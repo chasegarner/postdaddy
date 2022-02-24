@@ -1,0 +1,4 @@
+aws_embedded_metrics
+boto3
+mypy_boto3_cognito_idp
+requests

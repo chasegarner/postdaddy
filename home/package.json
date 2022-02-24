@@ -1,0 +1,51 @@
+{
+  "name": "login-app",
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=17.0.0"
+  },
+  "scripts": {
+    "start": "webpack serve --open",
+    "build": "webpack",
+    "watch": "webpack --watch",
+    "test": "react-scripts test",
+    "eject": "react-scripts eject",
+    "format": "prettier --write '**/*.ts' '**/*.tsx' '**/*.js' '*.json'",
+    "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
+    "lint-fix": "eslint . --ext .js,.jsx,.ts,.tsx --fix"
+  },
+  "private": true,
+  "dependencies": {
+    "@aws-amplify/ui-react": "^2.5.0",
+    "@chakra-ui/icons": "^1.1.7",
+    "@chakra-ui/pro-theme": "^0.0.29",
+    "@chakra-ui/react": "^1.8.5",
+    "@emotion/react": "^11.8.1",
+    "@emotion/styled": "^11.8.1",
+    "@fontsource/inter": "^4.5.4",
+    "amazon-cognito-identity-js": "^5.2.6",
+    "aws-amplify": "^4.3.14",
+    "framer-motion": "^6.2.7",
+    "react": "^17.0.2",
+    "react-icons": "^4.3.1",
+    "react-router-dom": "^6.2.1"
+  },
+  "devDependencies": {
+    "@types/react": "^17.0.39",
+    "@types/react-dom": "^17.0.11",
+    "@typescript-eslint/eslint-plugin": "^5.12.1",
+    "@typescript-eslint/parser": "^5.12.1",
+    "@vanilla-extract/webpack-plugin": "^2.1.5",
+    "copy-webpack-plugin": "^10.2.4",
+    "css-loader": "^6.6.0",
+    "eslint": "^8.9.0",
+    "html-webpack-plugin": "^5.5.0",
+    "mini-css-extract-plugin": "^2.5.3",
+    "prettier": "^2.5.1",
+    "style-loader": "^3.3.1",
+    "ts-loader": "^9.2.6",
+    "typescript": "^4.5.5",
+    "webpack-cli": "^4.9.2",
+    "webpack-dev-server": "^4.7.4"
+  }
+}
