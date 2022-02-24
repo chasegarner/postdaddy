@@ -1,4 +1,7 @@
 aws_embedded_metrics
 boto3
+cryptography
 mypy_boto3_cognito_idp
+pyjwt
 requests
+rsa

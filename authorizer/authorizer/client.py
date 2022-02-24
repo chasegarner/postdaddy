@@ -1,12 +1,15 @@
 import base64
 import hashlib
 import hmac
+from typing import Any, Optional
 
 import boto3
+from botocore import exceptions
+import jwt
 from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
 from mypy_boto3_cognito_idp.type_defs import AdminInitiateAuthResponseTypeDef
 
-from .types import Credentials, Tokens  # Auto typing didn't work for some reason
+from .model import Credentials, Tokens
 
 
 class HighLevelCognitoClient:
@@ -21,39 +24,59 @@ class HighLevelCognitoClient:
         secret_hash = _make_secret_hash(
             self._client_secret, self._client_id, credentials.username
         )
-        self._client.sign_up(
-            ClientId=self._client_id,
-            Username=credentials.username,
-            Password=credentials.password,
-            SecretHash=secret_hash,
-        )
+        try:
+            self._client.sign_up(
+                ClientId=self._client_id,
+                Username=credentials.username,
+                Password=credentials.password,
+                SecretHash=secret_hash,
+            )
+        except self._client.exceptions.UsernameExistsException:
+            raise UsernameAlreadyExistsError(credentials.username)
+        except self._client.exceptions.InvalidPasswordException:
+            raise SimplePasswordError
+        except (
+            exceptions.ParamValidationError,
+            self._client.exceptions.InvalidParameterException,
+        ):
+            raise BadInputError
         self._client.admin_confirm_sign_up(
             UserPoolId=self._pool_id, Username=credentials.username
         )
 
     def login(self, credentials: Credentials):
-        response = self._client.admin_initiate_auth(
-            AuthFlow="ADMIN_USER_PASSWORD_AUTH",
-            AuthParameters={
-                "USERNAME": credentials.username,
-                "PASSWORD": credentials.password,
-                "SECRET_HASH": _make_secret_hash(
-                    self._client_secret, self._client_id, credentials.username
-                ),
-            },
-            ClientId=self._client_id,
-            UserPoolId=self._pool_id,
-        )
+        try:
+            response = self._client.admin_initiate_auth(
+                AuthFlow="ADMIN_USER_PASSWORD_AUTH",
+                AuthParameters={
+                    "USERNAME": credentials.username,
+                    "PASSWORD": credentials.password,
+                    "SECRET_HASH": _make_secret_hash(
+                        self._client_secret, self._client_id, credentials.username
+                    ),
+                },
+                ClientId=self._client_id,
+                UserPoolId=self._pool_id,
+            )
+        except self._client.exceptions.NotAuthorizedException:
+            raise AuthorizationError
         # Return challenge info if received, else tokens
         return _get_tokens_from_response(response)
 
-    def refresh_token(self, refresh_token: str):
+    def refresh_token(self, tokens: Tokens):  # TODO: Get username from auth token
+        decoded_token: dict[str, str] = jwt.decode(tokens.auth, options={"verify_signature": False})  # type: ignore
         response = self._client.admin_initiate_auth(
             AuthFlow="REFRESH_TOKEN_AUTH",
             ClientId=self._client_id,
             UserPoolId=self._pool_id,
+            AuthParameters={
+                "SECRET_HASH": _make_secret_hash(
+                    self._client_secret, self._client_id, decoded_token["username"]
+                ),
+                "REFRESH_TOKEN": tokens.refresh,
+            },
         )
-        return _get_tokens_from_response(response)
+        return _get_tokens_from_response(response, tokens.refresh)
 
     def revoke_token(self, refresh_token: str):
         self._client.revoke_token(
@@ -63,15 +86,24 @@ class HighLevelCognitoClient:
         )
 
 
-def _get_tokens_from_response(response: AdminInitiateAuthResponseTypeDef):
+def _get_tokens_from_response(
+    response: AdminInitiateAuthResponseTypeDef,
+    existing_refresh_token: Optional[str] = None,
+):
     try:
         result = response["AuthenticationResult"]
     except KeyError:
         raise RuntimeError("Did not expect a challenge here")
     try:
-        return Tokens(result["AccessToken"], result["RefreshToken"], result["IdToken"])
+        return Tokens(
+            result["AccessToken"],
+            existing_refresh_token
+            if existing_refresh_token
+            else result["RefreshToken"],
+            result["IdToken"],
+        )
     except KeyError:
-        raise RuntimeError("Failed to auth, tokens not in response")
+        raise RuntimeError(f"Failed to auth, tokens not in response: {result}")
 
 
 def _make_secret_hash(client_secret: str, client_id: str, username: str):
@@ -82,3 +114,25 @@ def _make_secret_hash(client_secret: str, client_id: str, username: str):
     )
     digest = h.digest()
     return base64.b64encode(digest).decode()
+
+
+class ExpectedError(Exception):
+    pass
+
+
+class UsernameAlreadyExistsError(ExpectedError):
+    def __init__(self, username: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.username = username
+
+
+class SimplePasswordError(ExpectedError):
+    pass
+
+
+class AuthorizationError(ExpectedError):
+    pass
+
+
+class BadInputError(ExpectedError):
+    pass

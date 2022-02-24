@@ -1,11 +1,20 @@
 from dataclasses import asdict
+from http import HTTPStatus
 import json
+import logging
 import os
 import traceback
 from typing import Any, Optional, Union
 
-from .client import HighLevelCognitoClient
-from .types import Credentials, LambdaApiGatewayEvent, Tokens
+from .client import (
+    AuthorizationError,
+    BadInputError,
+    HighLevelCognitoClient,
+    SimplePasswordError,
+    UsernameAlreadyExistsError,
+)
+from .model import Credentials, ErrorCodes, Tokens
+from .types import LambdaApiGatewayEvent
 
 
 DEBUG = os.environ.get("STAGE", "prod") == "beta"
@@ -14,8 +23,7 @@ CLIENT_ID = os.environ.get("CLIENT_ID", "<not_loaded>")
 CLIENT_SECRET = os.environ.get("CLIENT_SECRET", "<not_loaded>")
 USER_POOL_ID = os.environ.get("USER_POOL_ID", "<not_loaded>")
 
-MAIN_APP = f"https://app.{DOMAIN_NAME}"
-LOGIN_PAGE = f"https://{DOMAIN_NAME}/login"
+logger = logging.getLogger(__name__)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: Any):
@@ -23,22 +31,25 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
 
     # Allow CORS requests to succeed
     if http_method == "OPTIONS":
-        return respond(200)
+        return respond(HTTPStatus.OK)
 
     path = event["requestContext"]["http"]["path"]
     query_params = event.get("queryStringParameters", {})
-    body = json.loads(event.get("body", "{}"))
+
+    try:
+        body = json.loads(event.get("body", "{}"))
+    except:
+        return respond(HTTPStatus.BAD_REQUEST)
 
     try:
         handler_function = ROUTES[path][http_method]
     except KeyError:
-        return respond(404, body=event if DEBUG else None)
-
-    client = HighLevelCognitoClient(
-        pool_id=USER_POOL_ID, client_id=CLIENT_ID, client_secret=CLIENT_SECRET
-    )
+        return respond(HTTPStatus.NOT_FOUND, body=event if DEBUG else None)
 
     try:
+        client = HighLevelCognitoClient(
+            pool_id=USER_POOL_ID, client_id=CLIENT_ID, client_secret=CLIENT_SECRET
+        )
         cookies = parse_cookies(event.get("cookies", []))
         response = handler_function(
             query_params=query_params,
@@ -46,26 +57,32 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
             cookies=cookies,
             client=client,
         )
-    except BadRequest as e:
-        response = respond_with_error(400, "Bad request")
+    except ErrorResponse as e:
+        response = respond_with_error(e.status_code, e.error_code)
     except Exception as e:
-        response = respond_with_error(500, "Unhandled exception", exception=e)
+        response = respond_with_error(
+            HTTPStatus.INTERNAL_SERVER_ERROR, "Unhandled exception", exception=e
+        )
 
     return response
 
 
 def respond(
-    status_code: int,
+    status_code: HTTPStatus,
     body: Optional[Any] = None,
     headers: Optional[dict[str, str]] = None,
+    cookies: Optional[list[str]] = None,
 ):
     if not headers:
         headers = {}
+    if not cookies:
+        cookies = []
 
     response: dict[str, Any] = {
         "isBase64Encoded": False,
         "statusCode": status_code,
         "headers": {"content-type": "application/json", **headers},
+        "cookies": cookies,
     }
 
     if body:
@@ -74,47 +91,26 @@ def respond(
     return response
 
 
-def redirect(
-    redirect_header: str,
-    cookies: Optional[dict[str, str]] = None,
-    expire_cookies: bool = False,
-):
-    if not cookies:
-        cookies = {}
-    return respond(
-        302,
-        headers={
-            **make_cookie_header(cookies, expire_cookies),
-            "Location": redirect_header,
-        },
-    )
-
-
 def respond_with_cookies(
-    status_code: int,
+    status_code: HTTPStatus,
     cookies: dict[str, str],
     expire_cookies: bool = False,
 ):
-    return respond(
-        status_code,
-        headers={
-            **make_cookie_header(cookies, expire_cookies),
-        },
-    )
+    return respond(status_code, cookies=make_cookie_strings(cookies, expire_cookies))
 
 
-def make_cookie_header(cookies: dict[str, str], expire: bool):
-    return {"Set-Cookie": make_cookie_string(cookies, expire)}
+def make_cookie_strings(cookies: dict[str, str], expire: bool):
+    return list(_make_cookie_strings(cookies, expire))
 
 
-def make_cookie_string(cookies: dict[str, str], expire: bool):
-    base = ",".join(f"{name}={value}" for name, value in cookies.items())
+def _make_cookie_strings(cookies: dict[str, str], expire: bool):
     expire_string = "; Max-Age=0" if expire else ""
-    return f"{base}; HttpOnly; SamSite=Lax; Secure; Domain={DOMAIN_NAME}{expire_string}"
+    for name, value in cookies.items():
+        yield f"{name}={value}; HttpOnly; SamSite=Lax; Secure; Domain={DOMAIN_NAME}{expire_string}"
 
 
 def respond_with_error(
-    status_code: int,
+    status_code: HTTPStatus,
     error_message: Union[str, list[str]],
     *,
     exception: Optional[Exception] = None,
@@ -140,12 +136,18 @@ def sign_up(
     cookies: dict[str, str],
     client: HighLevelCognitoClient,
 ):
-    if cookies.get("auth"):
-        raise BadRequest("User is already signed up and logged in.")
-    credentials = get_credentials(body)
-    client.sign_up(credentials)
-    tokens = client.login(credentials)
-    return respond_with_cookies(200, cookies=asdict(tokens))
+    credentials = _check_cookies_and_get_credentials(body, cookies)
+
+    try:
+        client.sign_up(credentials)
+    except UsernameAlreadyExistsError:
+        raise ErrorResponse(HTTPStatus.CONFLICT, ErrorCodes.USERNAME_TAKEN)
+    except SimplePasswordError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.PASSWORD_TOO_SIMPLE)
+    except BadInputError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.OTHER_BAD_INPUT)
+
+    return _attempt_login(client, credentials)
 
 
 def login(
@@ -155,11 +157,27 @@ def login(
     cookies: dict[str, str],
     client: HighLevelCognitoClient,
 ):
+    return _attempt_login(client, _check_cookies_and_get_credentials(body, cookies))
+
+
+def _check_cookies_and_get_credentials(body: dict[str, Any], cookies: dict[str, str]):
     if cookies.get("auth"):
-        raise BadRequest("User is already logged in")
-    credentials = get_credentials(body)
-    tokens = client.login(credentials)
-    return respond_with_cookies(200, cookies=asdict(tokens))
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.ALREADY_LOGGED_IN)
+
+    try:
+        return Credentials.from_dict(body)
+    except ValueError:
+        raise ErrorResponse(
+            HTTPStatus.BAD_REQUEST, ErrorCodes.BAD_OR_MISSING_CREDENTIALS
+        )
+
+
+def _attempt_login(client: HighLevelCognitoClient, credentials: Credentials):
+    try:
+        tokens = client.login(credentials)
+    except AuthorizationError:
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, ErrorCodes.INVALID_CREDENTIALS)
+    return respond_with_cookies(HTTPStatus.OK, cookies=asdict(tokens))
 
 
 def logout(
@@ -169,12 +187,13 @@ def logout(
     cookies: dict[str, str],
     client: HighLevelCognitoClient,
 ):
-    if refresh_token := cookies["refresh"]:
+    if refresh_token := cookies.get("refresh"):
         client.revoke_token(refresh_token)
+    if cookies.get("auth") or cookies.get("id") or cookies.get("refresh"):
         return respond_with_cookies(
-            200, cookies=asdict(Tokens.empty()), expire_cookies=True
+            HTTPStatus.OK, cookies=asdict(Tokens.empty()), expire_cookies=True
         )
-    return respond(200)
+    return respond(HTTPStatus.OK)
 
 
 def refresh_token(
@@ -184,30 +203,13 @@ def refresh_token(
     cookies: dict[str, str],
     client: HighLevelCognitoClient,
 ):
-    if refresh_token := cookies.get("refresh"):
-        tokens = client.refresh_token(refresh_token)
-        return respond(200, headers={**make_cookie_header(asdict(tokens), False)})
-    return respond(401)
-
-
-def get_credentials(body: dict[str, Any]):
     try:
-        return Credentials(body["username"], body["password"])
-    except KeyError:
-        raise BadRequest("Missing username and/or password")
+        current_tokens = Tokens.from_dict(cookies)
+    except ValueError:
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, ErrorCodes.MISSING_TOKENS)
 
-
-def get_user_info(*, query_params: dict[str, str], body: dict[str, Any]):
-    return respond(501)
-    # if not cookies:
-    #     respond_with_error(400, "Cookies missing")
-    # auth_token = parse_auth_cookie(cookies)
-    # client = boto3.client("cognito-idp")
-    # try:
-    #     response = client.get_user(AccessToken=auth_token)
-    # except Exception as e:
-    #     return respond_with_error(500, "User lookup failed", exception=e)
-    # return respond(200, body=response)
+    new_tokens = client.refresh_token(current_tokens)
+    return respond_with_cookies(HTTPStatus.OK, asdict(new_tokens))
 
 
 def parse_cookies(cookies: list[str]):
@@ -228,5 +230,16 @@ ROUTES = {
 }
 
 
-class BadRequest(Exception):
-    pass
+class ErrorResponse(Exception):
+    def __init__(
+        self,
+        status_code: HTTPStatus,
+        error_code: ErrorCodes,
+        *args: object,
+        clear_cookies: bool = False,
+        **kwargs: object,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.status_code = status_code
+        self.error_code = error_code
+        self.clear_cookies = clear_cookies

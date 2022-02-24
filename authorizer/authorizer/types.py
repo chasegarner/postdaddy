@@ -1,5 +1,4 @@
-from dataclasses import dataclass
-from typing import Any, NamedTuple, TypedDict
+from typing import TypedDict
 
 
 class _HttpSegment(TypedDict):
@@ -13,8 +12,8 @@ class _HttpSegment(TypedDict):
 class _RequestContext(TypedDict):
     accoundId: str
     apiId: str
-    authentication: Any
-    authorizer: Any
+    authentication: object
+    authorizer: object
     domainName: str
     domainPrefix: str
     http: _HttpSegment
@@ -38,20 +37,3 @@ class LambdaApiGatewayEvent(TypedDict):
     pathParameters: dict[str, str]
     isBase64Encoded: bool
     stageVariables: dict[str, str]
-
-
-Credentials = NamedTuple("Credentials", [("username", str), ("password", str)])
-
-
-@dataclass
-class Tokens:
-    auth: str
-    refresh: str
-    id: str
-
-    def is_auth_expired(self):
-        pass
-
-    @classmethod
-    def empty(cls):
-        return cls("", "", "")
