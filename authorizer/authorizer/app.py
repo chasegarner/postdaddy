@@ -209,7 +209,14 @@ def refresh_token(
     except ValueError:
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, ErrorCodes.MISSING_TOKENS)
 
-    new_tokens = client.refresh_token(current_tokens)
+    try:
+        new_tokens = client.refresh_token(current_tokens)
+    except Exception:
+        logger.exception("TODO: You should handle this error in refresh_token")
+        return respond_with_cookies(
+            HTTPStatus.UNAUTHORIZED, cookies=asdict(Tokens.empty()), expire_cookies=True
+        )
+
     return respond_with_cookies(HTTPStatus.OK, asdict(new_tokens))
 
 
