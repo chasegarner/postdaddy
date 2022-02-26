@@ -1,0 +1,120 @@
+import {
+  Button,
+  Checkbox,
+  FormControl,
+  FormLabel,
+  Heading,
+  HStack,
+  Input,
+  Stack,
+  StackProps,
+  Text,
+  useBoolean,
+  useBreakpointValue,
+} from "@chakra-ui/react";
+import * as React from "react";
+import { Link } from "react-router-dom";
+import request from "superagent";
+import { LogoIcon } from "./Logo";
+
+export const SignInForm = (props: StackProps) => {
+  const isMobile = useBreakpointValue({ base: true, md: false });
+  const [email, changeEmail] = React.useState("");
+  const [password, changePassword] = React.useState("");
+  const [signUpLoading, setSignUpLoading] = useBoolean(false);
+  return (
+    <Stack spacing="8" {...props}>
+      <Stack spacing="6">
+        {isMobile && <LogoIcon />}
+        <Stack spacing={{ base: "2", md: "3" }} textAlign="center">
+          <Heading size={useBreakpointValue({ base: "xs", md: "sm" })}>
+            {"Sign in to your account"}
+          </Heading>
+          <HStack spacing="1" justify="center">
+            <Text color="muted">{"Don't have an account?"}</Text>
+            <Button as={Link} to="/sign-up" variant="link" colorScheme="blue">
+              {"Sign up"}
+            </Button>
+          </HStack>
+        </Stack>
+      </Stack>
+      <Stack spacing="6">
+        <Stack spacing="5">
+          <FormControl>
+            <FormLabel htmlFor="email">{"Email"}</FormLabel>
+            <Input
+              isDisabled={signUpLoading}
+              id="email"
+              value={email}
+              onChange={(f) => changeEmail(f.target.value)}
+              placeholder="Enter your email"
+              type="email"
+            />
+          </FormControl>
+          <FormControl>
+            <FormLabel htmlFor="password">{"Password"}</FormLabel>
+            <Input
+              id="password"
+              value={password}
+              isDisabled={signUpLoading}
+              onChange={(f) => changePassword(f.target.value)}
+              placeholder="********"
+              type="password"
+            />
+          </FormControl>
+        </Stack>
+        <HStack justify="space-between">
+          <Checkbox isDisabled={signUpLoading} defaultIsChecked>
+            {"Remember me"}
+          </Checkbox>
+          <Button variant="link" colorScheme="blue" size="sm">
+            {"Forgot password"}
+          </Button>
+        </HStack>
+        <Stack spacing="4">
+          <Button
+            loadingText="Signing in..."
+            isLoading={signUpLoading}
+            onClick={() => {
+              signIn(
+                email,
+                password,
+                () => setSignUpLoading.off(),
+                () => setSignUpLoading.off()
+              );
+              setSignUpLoading.on();
+            }}
+            variant="solid"
+            colorScheme={"blue"}
+          >
+            Sign up
+          </Button>
+        </Stack>
+      </Stack>
+    </Stack>
+  );
+};
+
+async function signIn(
+  email: string,
+  password: string,
+  onSuccess: () => void,
+  onFail: () => void
+) {
+  try {
+    const result = await request
+      .post("https://auth.of-tools-beta.xyz/v1/login")
+      .send({
+        username: email,
+        password: password,
+      });
+    if (result.statusCode == 200) {
+      onSuccess();
+      alert("Logged in");
+      window.location.replace("https://app.of-tools-beta.xyz");
+    }
+  } catch (e) {
+    onFail();
+    alert(e);
+  }
+}

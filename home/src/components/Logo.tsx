@@ -1,9 +1,8 @@
 import React from "react";
-import { chakra, HTMLChakraProps } from '@chakra-ui/react'
+import { chakra, HTMLChakraProps } from "@chakra-ui/react";
 
-export const Logo = (props: HTMLChakraProps<'svg'>) => (
+export const Logo = (props: HTMLChakraProps<"svg">) => (
   <chakra.svg
-    color="accent"
     height="8"
     width="auto"
     viewBox="0 0 482 89"
@@ -55,4 +54,4 @@ export const Logo = (props: HTMLChakraProps<'svg'>) => (
       </linearGradient>
     </defs>
   </chakra.svg>
-)
+);

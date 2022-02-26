@@ -1,9 +1,21 @@
+import { Box } from "@chakra-ui/react";
 import React from "react";
-import { Shell } from "./shell/Shell";
+import { Route, Routes } from "react-router-dom";
+import Home from "./Home";
+import { Layout } from "./Layout";
+import { SignInScreen } from "./LoginWithLeftBackground/SigninScreen";
+import { SignupScreen } from "./LoginWithLeftBackground/SignupScreen";
 
 function App() {
   return (
-    <Shell></Shell>
+    <Routes>
+      <Route path="/" element={<Layout />}>
+        <Route index element={<Home />} />
+        <Route path="*" element={<Box>Not Found</Box>} />
+      </Route>
+      <Route path="/sign-up" element={<SignupScreen></SignupScreen>}></Route>
+      <Route path="/login" element={<SignInScreen></SignInScreen>}></Route>
+    </Routes>
   );
 }
 
