@@ -22,6 +22,7 @@ DOMAIN_NAME = os.environ.get("DOMAIN_NAME", "<not_loaded>")
 CLIENT_ID = os.environ.get("CLIENT_ID", "<not_loaded>")
 CLIENT_SECRET = os.environ.get("CLIENT_SECRET", "<not_loaded>")
 USER_POOL_ID = os.environ.get("USER_POOL_ID", "<not_loaded>")
+SECONDS_IN_A_MONTH = 2_628_288
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +107,7 @@ def make_cookie_strings(cookies: dict[str, str], expire: bool):
 def _make_cookie_strings(cookies: dict[str, str], expire: bool):
     expire_string = "; Max-Age=0" if expire else ""
     for name, value in cookies.items():
-        yield f"{name}={value}; HttpOnly; SamSite=Lax; Secure; Domain={DOMAIN_NAME}{expire_string}"
+        yield f"{name}={value}; HttpOnly; SameSite=Lax; Max-Age={SECONDS_IN_A_MONTH}; Secure; Domain={DOMAIN_NAME}{expire_string}"
 
 
 def respond_with_error(
