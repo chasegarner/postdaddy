@@ -24,6 +24,8 @@ CLIENT_SECRET = os.environ.get("CLIENT_SECRET", "<not_loaded>")
 USER_POOL_ID = os.environ.get("USER_POOL_ID", "<not_loaded>")
 SECONDS_IN_A_MONTH = 2_628_288
 
+WHITELIST = frozenset(["chase@garner.red"])
+
 logger = logging.getLogger(__name__)
 
 
@@ -138,6 +140,9 @@ def sign_up(
     client: HighLevelCognitoClient,
 ):
     credentials = _check_cookies_and_get_credentials(body, cookies)
+
+    if credentials.username.lower() not in WHITELIST:
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, ErrorCodes.USER_NOT_PERMITTED)
 
     try:
         client.sign_up(credentials)

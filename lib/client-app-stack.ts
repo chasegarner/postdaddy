@@ -5,7 +5,7 @@ import {
 } from "aws-cdk-lib/aws-cloudfront";
 import { ARecord, CnameRecord, RecordTarget } from "aws-cdk-lib/aws-route53";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
-import { Bucket } from "aws-cdk-lib/aws-s3";
+import { Bucket, ReplaceKey } from "aws-cdk-lib/aws-s3";
 import { BucketDeployment, Source } from "aws-cdk-lib/aws-s3-deployment";
 import { Construct } from "constructs";
 import { FixedResourceStack } from "./fixed-resource-stack";
@@ -23,6 +23,7 @@ export class HomepageAppStack extends Stack {
     const siteDomain = props.domain;
     const deploymentBucket = new Bucket(this, "RpHomepageDeploymentBucket", {
       websiteIndexDocument: "index.html",
+      websiteErrorDocument: "index.html",
       publicReadAccess: true,
       removalPolicy: RemovalPolicy.DESTROY, // TODO: Change for production
     });
@@ -47,6 +48,13 @@ export class HomepageAppStack extends Stack {
             sslSupportMethod: "sni-only",
           },
         },
+        errorConfigurations: [
+          {
+            errorCode: 403,
+            responsePagePath: "/index.html",
+            responseCode: 200,
+          },
+        ],
       }
     );
 

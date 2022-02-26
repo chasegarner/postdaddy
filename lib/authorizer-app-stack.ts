@@ -98,7 +98,11 @@ export class AuthorizerAppStack extends Stack {
           CorsHttpMethod.DELETE,
           CorsHttpMethod.OPTIONS,
         ],
-        allowOrigins: [`https://${props.domainName}`, "http://localhost:8080"],
+        allowOrigins: [
+          `https://${props.domainName}`,
+          `https://app.${props.domainName}`,
+          "http://localhost:8080",
+        ],
         allowCredentials: true,
       },
       defaultIntegration: lambdaIntegration,
