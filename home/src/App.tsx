@@ -3,6 +3,7 @@ import React from "react";
 import { Route, Routes } from "react-router-dom";
 import Home from "./Home";
 import { Layout } from "./Layout";
+import { LoginLayout } from "./LoginLogic";
 import { SignInScreen } from "./LoginWithLeftBackground/SigninScreen";
 import { SignupScreen } from "./LoginWithLeftBackground/SignupScreen";
 
@@ -13,8 +14,10 @@ function App() {
         <Route index element={<Home />} />
         <Route path="*" element={<Box>Not Found</Box>} />
       </Route>
-      <Route path="/sign-up" element={<SignupScreen></SignupScreen>}></Route>
-      <Route path="/login" element={<SignInScreen></SignInScreen>}></Route>
+      <Route path="/" element={<LoginLayout />}>
+        <Route path="/sign-up" element={<SignupScreen></SignupScreen>}></Route>
+        <Route path="/login" element={<SignInScreen></SignInScreen>}></Route>
+      </Route>
     </Routes>
   );
 }

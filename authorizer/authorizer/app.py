@@ -232,7 +232,7 @@ ROUTES = {
     "/login": {
         "POST": login,
     },
-    "/logout": {"POST": logout},
+    "/logout": {"GET": logout, "POST": logout},
     "/sign-up": {"POST": sign_up},
     "/refresh-token": {"POST": refresh_token},
 }
