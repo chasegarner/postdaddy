@@ -88,10 +88,14 @@ export class AuthorizerAppStack extends Stack {
       certificate: props.fixedResourceStack.localCertificate,
     });
 
-    // TODO: Remove localhost from CORS in production
+    const debugOrigins =
+      props.stage === "beta"
+        ? ["http://localhost:8080", "http://localhost:8081"]
+        : [];
+
     const api = new HttpApi(this, "RPAuthHttpApi", {
       corsPreflight: {
-        allowHeaders: ["Authorization", "Content-Type", "localdevelopment"],
+        allowHeaders: ["Authorization", "Content-Type", "x-auth", "x-refresh"],
         allowMethods: [
           CorsHttpMethod.GET,
           CorsHttpMethod.POST,
@@ -101,7 +105,7 @@ export class AuthorizerAppStack extends Stack {
         allowOrigins: [
           `https://${props.domainName}`,
           `https://app.${props.domainName}`,
-          "http://localhost:8080",
+          ...debugOrigins,
         ],
         allowCredentials: true,
       },

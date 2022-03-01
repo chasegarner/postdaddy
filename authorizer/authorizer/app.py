@@ -1,3 +1,4 @@
+import contextlib
 from dataclasses import asdict
 from http import HTTPStatus
 import json
@@ -53,7 +54,7 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
         client = HighLevelCognitoClient(
             pool_id=USER_POOL_ID, client_id=CLIENT_ID, client_secret=CLIENT_SECRET
         )
-        cookies = parse_cookies(event.get("cookies", []))
+        cookies = load_cookies(event.get("cookies", []), event["headers"])
         response = handler_function(
             query_params=query_params,
             body=body,
@@ -99,6 +100,12 @@ def respond_with_cookies(
     cookies: dict[str, str],
     expire_cookies: bool = False,
 ):
+    if DEBUG:
+        return respond(
+            status_code,
+            cookies if not expire_cookies else {},
+            cookies=make_cookie_strings(cookies, expire_cookies),
+        )
     return respond(status_code, cookies=make_cookie_strings(cookies, expire_cookies))
 
 
@@ -163,7 +170,10 @@ def login(
     cookies: dict[str, str],
     client: HighLevelCognitoClient,
 ):
-    return _attempt_login(client, _check_cookies_and_get_credentials(body, cookies))
+    return _attempt_login(
+        client,
+        _check_cookies_and_get_credentials(body, cookies),
+    )
 
 
 def _check_cookies_and_get_credentials(body: dict[str, Any], cookies: dict[str, str]):
@@ -178,12 +188,18 @@ def _check_cookies_and_get_credentials(body: dict[str, Any], cookies: dict[str, 
         )
 
 
-def _attempt_login(client: HighLevelCognitoClient, credentials: Credentials):
+def _attempt_login(
+    client: HighLevelCognitoClient,
+    credentials: Credentials,
+):
     try:
         tokens = client.login(credentials)
     except AuthorizationError:
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, ErrorCodes.INVALID_CREDENTIALS)
-    return respond_with_cookies(HTTPStatus.OK, cookies=asdict(tokens))
+    return respond_with_cookies(
+        HTTPStatus.OK,
+        cookies=asdict(tokens),
+    )
 
 
 def logout(
@@ -195,7 +211,7 @@ def logout(
 ):
     if refresh_token := cookies.get("refresh"):
         client.revoke_token(refresh_token)
-    if cookies.get("auth") or cookies.get("id") or cookies.get("refresh"):
+    if cookies.get("auth") or cookies.get("refresh"):
         return respond_with_cookies(
             HTTPStatus.OK, cookies=asdict(Tokens.empty()), expire_cookies=True
         )
@@ -222,7 +238,17 @@ def refresh_token(
             HTTPStatus.UNAUTHORIZED, cookies=asdict(Tokens.empty()), expire_cookies=True
         )
 
-    return respond_with_cookies(HTTPStatus.OK, asdict(new_tokens))
+    return respond_with_cookies(
+        HTTPStatus.OK,
+        asdict(new_tokens),
+    )
+
+
+def load_cookies(cookies_array: list[str], headers: dict[str, str]):
+    if DEBUG:
+        with contextlib.suppress(KeyError):
+            return {"auth": headers["x-auth"], "refresh": headers["x-refresh"]}
+    return parse_cookies(cookies_array)
 
 
 def parse_cookies(cookies: list[str]):

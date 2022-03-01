@@ -15,6 +15,7 @@ import {
 import * as React from "react";
 import { Link } from "react-router-dom";
 import request from "superagent";
+import { storeCredentialsIfLocalhost } from "../utils";
 import { LogoIcon } from "./Logo";
 
 export const SignInForm = (props: StackProps) => {
@@ -111,8 +112,7 @@ async function signIn(
       });
     if (result.statusCode == 200) {
       onSuccess();
-      alert("Logged in");
-      window.location.replace("https://app.of-tools-beta.xyz");
+      storeCredentialsIfLocalhost(result);
     }
   } catch (e) {
     onFail();

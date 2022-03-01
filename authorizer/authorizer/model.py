@@ -23,19 +23,18 @@ class Credentials:
 class Tokens:
     auth: str
     refresh: str
-    id: str
 
     def is_auth_expired(self):
         pass
 
     @classmethod
     def empty(cls):
-        return cls("", "", "")
+        return cls("", "")
 
     @classmethod
     def from_dict(cls, cookies: dict[str, str]):
         try:
-            return cls(cookies["auth"], cookies["refresh"], cookies["id"])
+            return cls(cookies["auth"], cookies["refresh"])
         except KeyError:
             raise ValueError
 

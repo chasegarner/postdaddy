@@ -28,10 +28,6 @@ export class UserResourceStack extends Stack {
 
     this.userPool = new UserPool(this, "OfToolsUserPool", {
       autoVerify: { email: true },
-      deviceTracking: {
-        challengeRequiredOnNewDevice: true,
-        deviceOnlyRememberedOnUserPrompt: true,
-      },
       selfSignUpEnabled: true,
       signInAliases: {
         email: true,
@@ -57,7 +53,7 @@ export class UserResourceStack extends Stack {
       },
       removalPolicy: RemovalPolicy.DESTROY, // TODO: Change this for production
     });
-    const poolClient = this.userPool.addClient("DjangoClient", {
+    const poolClient = this.userPool.addClient("RPWebAppPoolClient", {
       authFlows: {
         adminUserPassword: true,
       },

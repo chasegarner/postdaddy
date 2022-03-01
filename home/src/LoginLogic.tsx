@@ -1,7 +1,9 @@
-import { Box, Center, Spinner } from "@chakra-ui/react";
+import { Center, Spinner } from "@chakra-ui/react";
+import Cookies from "js-cookie";
 import * as React from "react";
 import { Outlet } from "react-router-dom";
 import request from "superagent";
+import { storeCredentialsIfLocalhost } from "./utils";
 
 export const LoginLayout = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -29,7 +31,7 @@ async function checkIfLoggedIn(changeState: (state: boolean) => void) {
       .post("https://auth.of-tools-beta.xyz/v1/refresh-token")
       .withCredentials();
     if (result.statusCode == 200) {
-      window.location.replace("https://app.of-tools-beta.xyz");
+      storeCredentialsIfLocalhost(result);
     }
   } catch (e) {
     changeState(false);
