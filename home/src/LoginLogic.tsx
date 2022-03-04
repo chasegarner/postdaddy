@@ -27,13 +27,31 @@ export const LoginLayout = () => {
 
 async function checkIfLoggedIn(changeState: (state: boolean) => void) {
   try {
-    const result = await request
-      .post("https://auth.of-tools-beta.xyz/v1/refresh-token")
-      .withCredentials();
+    const result = await makePostRequest(
+      "https://auth.of-tools-beta.xyz/v1/refresh-token"
+    );
     if (result.statusCode == 200) {
       storeCredentialsIfLocalhost(result);
     }
   } catch (e) {
     changeState(false);
   }
+}
+
+function makePostRequest(url: string) {
+  return makeBaseRequest(request.post(url));
+}
+
+function makeBaseRequest(request: request.SuperAgentRequest) {
+  request
+    .set("Authorization", "ok") // Key this per user. May make lookups faster.
+    .withCredentials()
+    .retry(0);
+
+  if (location.hostname === "localhost") {
+    request.set("x-auth", Cookies.get("auth") ?? "");
+    request.set("x-refresh", Cookies.get("refresh") ?? "");
+  }
+
+  return request;
 }
