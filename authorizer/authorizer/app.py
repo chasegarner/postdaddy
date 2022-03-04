@@ -18,6 +18,9 @@ from .model import Credentials, ErrorCodes, Tokens
 from .types import LambdaApiGatewayEvent
 
 
+# TODO: Rename to the authenticator
+
+
 DEBUG = os.environ.get("STAGE", "prod") == "beta"
 DOMAIN_NAME = os.environ.get("DOMAIN_NAME", "<not_loaded>")
 CLIENT_ID = os.environ.get("CLIENT_ID", "<not_loaded>")

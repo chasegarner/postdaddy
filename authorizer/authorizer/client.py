@@ -100,7 +100,6 @@ def _get_tokens_from_response(
             existing_refresh_token
             if existing_refresh_token
             else result["RefreshToken"],
-            # result["IdToken"],
         )
     except KeyError:
         raise RuntimeError(f"Failed to auth, tokens not in response: {result}")

@@ -23,6 +23,17 @@ export const SignInForm = (props: StackProps) => {
   const [email, changeEmail] = React.useState("");
   const [password, changePassword] = React.useState("");
   const [signUpLoading, setSignUpLoading] = useBoolean(false);
+
+  const signInEvent = () => {
+    signIn(
+      email,
+      password,
+      () => setSignUpLoading.off(),
+      () => setSignUpLoading.off()
+    );
+    setSignUpLoading.on();
+  };
+
   return (
     <Stack spacing="8" {...props}>
       <Stack spacing="6">
@@ -50,6 +61,11 @@ export const SignInForm = (props: StackProps) => {
               onChange={(f) => changeEmail(f.target.value)}
               placeholder="Enter your email"
               type="email"
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  signInEvent();
+                }
+              }}
             />
           </FormControl>
           <FormControl>
@@ -61,6 +77,11 @@ export const SignInForm = (props: StackProps) => {
               onChange={(f) => changePassword(f.target.value)}
               placeholder="********"
               type="password"
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  signInEvent();
+                }
+              }}
             />
           </FormControl>
         </Stack>
@@ -76,15 +97,7 @@ export const SignInForm = (props: StackProps) => {
           <Button
             loadingText="Signing in..."
             isLoading={signUpLoading}
-            onClick={() => {
-              signIn(
-                email,
-                password,
-                () => setSignUpLoading.off(),
-                () => setSignUpLoading.off()
-              );
-              setSignUpLoading.on();
-            }}
+            onClick={() => signInEvent()}
             variant="solid"
             colorScheme={"blue"}
           >
