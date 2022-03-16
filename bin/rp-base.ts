@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import "source-map-support/register";
 import * as cdk from "aws-cdk-lib";
-import { FixedResourceStack } from "../lib/fixed-resource-stack";
+import { CertificateStack } from "../lib/certificate-stack";
 import { UserResourceStack } from "../lib/user-stack";
 import { readFileSync } from "fs";
 import { HomepageAppStack } from "../lib/client-app-stack";
@@ -12,7 +12,7 @@ const app = new cdk.App();
 const config = getStageConfig("beta");
 const domain = config["endpoint"];
 
-const fixedResourceStack = new FixedResourceStack(app, "FixedResourceStack", {
+const certificateStack = new CertificateStack(app, "CertificateStack", {
   env: { account: "030855387310", region: "us-west-2" },
   stage: "beta",
   domain,
@@ -27,14 +27,14 @@ new AuthorizerAppStack(app, "AuthorizerAppStack", {
   env: { account: "030855387310", region: "us-west-2" },
   stage: "beta",
   domainName: domain,
-  fixedResourceStack,
+  certificateStack,
   userResourceStack,
 });
 
 new HomepageAppStack(app, "HomepageAppStack", {
   env: { account: "030855387310", region: "us-west-2" },
   stage: "beta",
-  fixedResourceStack,
+  certificateStack,
   domain,
 });
 

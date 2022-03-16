@@ -7,17 +7,17 @@ import {
 import { HostedZone } from "aws-cdk-lib/aws-route53";
 import { Construct } from "constructs";
 
-interface FixedResourceStackProps extends StackProps {
+interface CertificateStackProps extends StackProps {
   stage: string;
   domain: string;
 }
 
-export class FixedResourceStack extends Stack {
+export class CertificateStack extends Stack {
   hostedZone: HostedZone;
   endpointCertificate: Certificate;
   localCertificate: Certificate;
 
-  constructor(scope: Construct, id: string, props: FixedResourceStackProps) {
+  constructor(scope: Construct, id: string, props: CertificateStackProps) {
     super(scope, id, props);
 
     // MANUAL STEP: Whenever you create/re-create this resource, you'll have to set the nameservers for the domain

@@ -8,12 +8,12 @@ import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 import { Bucket, ReplaceKey } from "aws-cdk-lib/aws-s3";
 import { BucketDeployment, Source } from "aws-cdk-lib/aws-s3-deployment";
 import { Construct } from "constructs";
-import { FixedResourceStack } from "./fixed-resource-stack";
+import { CertificateStack } from "./certificate-stack";
 
 interface HomepageAppStackProps extends StackProps {
   stage: string;
   domain: string;
-  fixedResourceStack: FixedResourceStack;
+  certificateStack: CertificateStack;
 }
 
 export class HomepageAppStack extends Stack {
@@ -44,7 +44,7 @@ export class HomepageAppStack extends Stack {
           aliases: [siteDomain],
           props: {
             acmCertificateArn:
-              props.fixedResourceStack.endpointCertificate.certificateArn,
+              props.certificateStack.endpointCertificate.certificateArn,
             sslSupportMethod: "sni-only",
           },
         },
@@ -59,12 +59,12 @@ export class HomepageAppStack extends Stack {
     );
 
     new ARecord(this, "HomepageARecord", {
-      zone: props.fixedResourceStack.hostedZone,
+      zone: props.certificateStack.hostedZone,
       target: RecordTarget.fromAlias(new CloudFrontTarget(distribution)),
     });
 
     new CnameRecord(this, "HomepageWwwCnameRecord", {
-      zone: props.fixedResourceStack.hostedZone,
+      zone: props.certificateStack.hostedZone,
       domainName: props.domain,
       recordName: "www",
     });

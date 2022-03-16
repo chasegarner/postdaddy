@@ -19,11 +19,11 @@ import {
 } from "aws-cdk-lib/aws-route53";
 import { Construct } from "constructs";
 import * as path from "path";
-import { FixedResourceStack } from "./fixed-resource-stack";
+import { CertificateStack } from "./certificate-stack";
 import { UserResourceStack } from "./user-stack";
 
 interface AuthorizerAppStackProps extends StackProps {
-  fixedResourceStack: FixedResourceStack;
+  certificateStack: CertificateStack;
   userResourceStack: UserResourceStack;
   stage: string;
   domainName: string;
@@ -85,7 +85,7 @@ export class AuthorizerAppStack extends Stack {
     // to pull the ARN programatically long-term.
     const domainName = new DomainName(this, "AuthApiDomainName", {
       domainName: `auth.${props.domainName}`,
-      certificate: props.fixedResourceStack.localCertificate,
+      certificate: props.certificateStack.localCertificate,
     });
 
     const debugOrigins =
@@ -129,7 +129,7 @@ export class AuthorizerAppStack extends Stack {
     new ARecord(this, "AuthApiARecord", {
       target: RecordTarget.fromAlias(apiDomainRecordTarget),
       recordName: `auth.${props.domainName}`,
-      zone: props.fixedResourceStack.hostedZone,
+      zone: props.certificateStack.hostedZone,
     });
   }
 }
