@@ -95,12 +95,14 @@ def success():
 
 def respond_with_error(
     status_code: int,
-    error_message: Union[str, list[str]],
+    error_message: Union[str, list[str], dict[str, Any]],
     *,
     exception: Optional[Exception] = None,
     debug: bool
 ):
-    response_body: dict[str, Union[str, list[str]]] = {"error": error_message}
+    response_body: dict[str, Union[str, list[str], dict[str, Any]]] = {
+        "error": error_message
+    }
     if debug and exception:
         response_body["exception"] = _format_exception(exception)
     return respond(status_code, body=response_body)

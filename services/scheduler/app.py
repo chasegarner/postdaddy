@@ -5,9 +5,13 @@ from typing import Any, Optional
 import uuid
 
 from .scheduler import PostScheduler
+from .request.create_standalone_post import (
+    create_standalone_post_from_request,
+    LoadError,
+)
 from shared.dynamo import LogicError
 from shared.error import ErrorResponse
-from shared.model import StandalonePost, StandalonePostContent
+from shared.model import StandalonePost
 from shared.reddit.authorization import (
     RedditConnectionsAccessor,
     generate_reddit_connection_url,
@@ -19,9 +23,9 @@ from shared.routing import (
     respond_with_error,
     run_router,
 )
-from shared.types import CreatePostRequest, LambdaApiGatewayEvent, LambdaContext
+from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import get_authorized_user, update_user_attributes, User
-from shared.util import get_iso_time_string, require
+from shared.util import require
 
 
 APP_ID = require("APP_ID")
@@ -136,51 +140,14 @@ def _is_valid_uuid(value: Optional[str]):
 
 def schedule_new_post(context: RequestContext, authorized_user: User):
     try:
-        post = create_post_object_from_payload(context.body, authorized_user)
-    except (TypeError, ValueError) as e:
-        return respond_with_error(
-            HTTPStatus.BAD_REQUEST, "Bad POST arguments", exception=e, debug=DEBUG
-        )
-
-    results = post.validate_locally()
-    if not results.succeeded:
-        return respond_with_error(HTTPStatus.BAD_REQUEST, results.problems, debug=DEBUG)
+        post = create_standalone_post_from_request(context.body, authorized_user)
+    except LoadError as e:
+        return respond_with_error(HTTPStatus.BAD_REQUEST, e.errors, debug=DEBUG)
 
     the_scheduler = PostScheduler(POST_TABLE_NAME)
     the_scheduler.schedule_post(post)
 
     return respond(HTTPStatus.OK)
-
-
-def create_post_object_from_payload(request: CreatePostRequest, authorized_user: User):
-    # {
-    #     "as": "team-id",
-    #     "scheduled-date": "",
-    #     "content": {
-
-    #     }
-    # }
-    payload = request["content"]
-    return StandalonePost(
-        app_id=authorized_user.app_id,
-        team_id=authorized_user.id,
-        contents=StandalonePostContent(
-            account=payload.get("account"),
-            title=payload.get("title"),
-            content=payload.get("content"),
-            link=payload.get("link"),
-            subreddit=payload.get("subreddit"),
-            send_replies_to_inbox=payload.get("send_replies_to_inbox"),
-            nsfw=payload.get("nsfw"),
-            spoilers=payload.get("spoilers"),
-            original_content=payload.get("original_content"),
-        ),
-        date_created=get_iso_time_string(),
-        created_by=authorized_user.id,
-        date_updated=get_iso_time_string(),
-        last_updated_by=authorized_user.id,
-        scheduled_date=request["scheduled_date"],
-    )
 
 
 def delete_scheduled_post(context: RequestContext, authorized_user: User):
