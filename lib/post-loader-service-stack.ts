@@ -47,6 +47,7 @@ export class PostLoaderServiceStack extends Stack {
         DATE_INDEX_NAME: props.dateIndexName,
         POST_QUEUE_URL: props.postQueue.queueUrl,
       },
+      timeout: Duration.seconds(20),
     });
 
     props.postTable.grant(lambda, "dynamodb:Query", "dynamodb:UpdateItem");

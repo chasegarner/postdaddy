@@ -93,7 +93,7 @@ export class PostSchedulerServiceStack extends Stack {
         DOMAIN_NAME: props.domainName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
-      timeout: Duration.seconds(10),
+      timeout: Duration.seconds(20),
     });
 
     // TODO: Update for production, setting a retention period
@@ -231,7 +231,7 @@ export class PostSchedulerServiceStack extends Stack {
         STAGE: props.stage,
       },
       logRetention: RetentionDays.FIVE_DAYS,
-      timeout: Duration.seconds(10),
+      timeout: Duration.seconds(20),
     });
 
     // TODO: Update for production, setting a retention period

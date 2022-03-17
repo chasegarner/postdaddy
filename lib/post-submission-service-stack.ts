@@ -1,4 +1,4 @@
-import { Stack, StackProps } from "aws-cdk-lib";
+import { Duration, Stack, StackProps } from "aws-cdk-lib";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
 import {
   Architecture,
@@ -49,6 +49,7 @@ export class PostSubmissionServiceStack extends Stack {
         POST_QUEUE_URL: this.queue.queueUrl,
         AUTHORIZATION_TABLE_NAME: props.authorizationTableName,
       },
+      timeout: Duration.seconds(20),
     });
 
     const authTableReference = Table.fromTableName(

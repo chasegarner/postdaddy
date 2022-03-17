@@ -63,6 +63,7 @@ const authorizerServiceStack = new AuthorizerServiceStack(
     env: { account, region },
     stage,
     alarmTopicArn,
+    userPoolId: userPoolStack.userPool.userPoolId,
   }
 );
 

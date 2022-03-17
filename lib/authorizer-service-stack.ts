@@ -17,6 +17,7 @@ import * as path from "path";
 interface AuthorizerServiceStackProps extends StackProps {
   stage: string;
   alarmTopicArn: string;
+  userPoolId: string;
 }
 
 export class AuthorizerServiceStack extends Stack {
@@ -39,7 +40,12 @@ export class AuthorizerServiceStack extends Stack {
       // Required because Docker is building on an Apple ARM platform. Either an ARM target
       // must be specified here or x86_64 must be specified to the Docker build command.
       architecture: Architecture.ARM_64,
-      environment: { STAGE: props.stage },
+      environment: {
+        STAGE: props.stage,
+        REGION: props.env!.region!,
+        USER_POOL_ID: props.userPoolId,
+      },
+      timeout: Duration.seconds(20),
     });
 
     this.authorizer = new HttpLambdaAuthorizer("RedditApiAuthorizer", lambda, {
