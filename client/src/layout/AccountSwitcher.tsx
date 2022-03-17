@@ -1,0 +1,82 @@
+import {
+  Menu,
+  MenuDivider,
+  MenuItem,
+  MenuItemOption,
+  MenuList,
+  MenuOptionGroup,
+  Text,
+  useColorModeValue,
+} from "@chakra-ui/react";
+import * as React from "react";
+import { Link } from "react-router-dom";
+import { Team, useUserInfo } from "../context/UserInfoContext";
+import { clearLoginCookies, runPostRequest } from "../utils";
+import { AccountSwitcherButton } from "./AccountSwitcherButton";
+
+export const AccountSwitcher = () => {
+  const userInfo = useUserInfo();
+  return (
+    <Menu>
+      <AccountSwitcherButton />
+      <MenuList
+        shadow="lg"
+        py="4"
+        color={useColorModeValue("gray.600", "gray.200")}
+        px="3"
+      >
+        {generateTeams(userInfo.state.email, userInfo.state.teams)}
+        <MenuItem as={Link} to="/settings" rounded="md">
+          Add a Reddit account
+        </MenuItem>
+        <MenuItem rounded="md">Create a team</MenuItem>
+        <MenuItem>Upgrade account</MenuItem>
+        <MenuDivider />
+        <MenuItem onClick={() => logout()} rounded="md">
+          Logout
+        </MenuItem>
+      </MenuList>
+    </Menu>
+  );
+};
+
+function generateTeams(email?: string, teams?: Team[]) {
+  if (teams === undefined || teams.length === 0) {
+    return null;
+  }
+
+  const menuItems = teams.map((team) => (
+    <MenuItemOption value={team.id} fontWeight="semibold" rounded="md">
+      {team.name}
+    </MenuItemOption>
+  ));
+
+  menuItems.unshift(
+    <MenuItemOption value="personal" fontWeight="semibold" rounded="md">
+      Personal Account
+    </MenuItemOption>
+  );
+
+  return (
+    <>
+      <Text fontWeight="medium" mb="2">
+        {email}
+      </Text>
+      <MenuOptionGroup defaultValue="personal">{menuItems}</MenuOptionGroup>
+      <MenuDivider />
+    </>
+  );
+}
+
+async function logout() {
+  try {
+    await runPostRequest("https://auth.of-tools-beta.xyz/v1/logout");
+    clearLoginCookies();
+  } catch (e) {
+    alert(e);
+  }
+  window.location.href =
+    location.hostname === "localhost"
+      ? "http://localhost:8080"
+      : "https://of-tools-beta.xyz";
+}

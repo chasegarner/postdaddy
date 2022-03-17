@@ -1,0 +1,243 @@
+from typing import Any, Mapping, NamedTuple, Optional
+
+from botocore.exceptions import ClientError
+import boto3
+
+from shared.types import DynamoFilter, DynamoKey
+
+
+UpdateComponents = NamedTuple(
+    "UpdateComponents",
+    [
+        ("expression", str),
+        ("attribute_names", dict[str, str]),
+        ("attribute_values", dict[str, Any]),
+    ],
+)
+
+
+class DynamoAdapter:
+    def __init__(self, table_name: str):
+        dynamodb = boto3.resource("dynamodb")  # type: ignore
+        self.table = dynamodb.Table(table_name)
+
+    def read(self, partition_key: DynamoKey, sort_key: Optional[DynamoKey] = None):
+        key = _build_keys(partition_key, sort_key)
+        return self.table.get_item(Key=key).get("Item")
+
+    def query(
+        self,
+        partition_key: DynamoKey,
+        limit: Optional[int] = None,
+        last_key: Optional[dict[str, str]] = None,
+        index_name: Optional[str] = None,
+        filter: Optional[DynamoFilter] = None,
+        additional_attribute_values: Optional[dict[str, str]] = None,
+        predicate_extension: Optional[str] = None,
+    ):
+        if not additional_attribute_values:
+            additional_attribute_values = {}
+        if not predicate_extension:
+            predicate_extension = ""
+        kwargs = {}
+        if limit:
+            kwargs["Limit"] = limit
+        if last_key:
+            kwargs["ExclusiveStartKey"] = last_key
+        if index_name:
+            kwargs["IndexName"] = index_name
+        if filter:
+            attribute_values, filter_string = _build_filter_expression(filter)
+            for key, value in attribute_values.items():
+                additional_attribute_values[key] = value
+            kwargs["FilterExpression"] = filter_string
+        return self.table.query(
+            ExpressionAttributeValues={
+                ":partition_key": partition_key["value"],
+                **additional_attribute_values,
+            },
+            KeyConditionExpression=f"{partition_key['name']} = :partition_key {predicate_extension}",
+            **kwargs,
+        )
+
+    def query_all(
+        self,
+        partition_key: DynamoKey,
+        limit: Optional[int] = None,
+        index_name: Optional[str] = None,
+        filter: Optional[DynamoFilter] = None,
+        additional_attribute_values: Optional[dict[str, str]] = None,
+        predicate_extension: Optional[str] = None,
+    ):
+        yield from self._query_all(
+            partition_key,
+            limit,
+            index_name,
+            filter,
+            additional_attribute_values,
+            predicate_extension,
+        )
+
+    def _query_all(
+        self,
+        partition_key: DynamoKey,
+        limit: Optional[int] = None,
+        index_name: Optional[str] = None,
+        filter: Optional[DynamoFilter] = None,
+        additional_attribute_values: Optional[dict[str, str]] = None,
+        predicate_extension: Optional[str] = None,
+    ):
+        if not additional_attribute_values:
+            additional_attribute_values = {}
+        if not predicate_extension:
+            predicate_extension = ""
+        kwargs = {}
+        if limit:
+            kwargs["Limit"] = limit
+        if index_name:
+            kwargs["IndexName"] = index_name
+        if filter:
+            attribute_values, filter_string = _build_filter_expression(filter)
+            for key, value in attribute_values.items():
+                additional_attribute_values[key] = value
+            kwargs["FilterExpression"] = filter_string
+        last_key: Optional[dict[str, str]] = None
+        while True:
+            if last_key:
+                kwargs["ExclusiveStartKey"] = last_key
+            current_set = self.table.query(
+                ExpressionAttributeValues={
+                    ":partition_key": partition_key["value"],
+                    **additional_attribute_values,
+                },
+                KeyConditionExpression=f"{partition_key['name']} = :partition_key {predicate_extension}",
+                **kwargs,
+            )
+            yield current_set["Items"]
+            if not current_set["LastEvaluatedKey"]:
+                break
+
+    def query_begins_with(
+        self,
+        partition_key: DynamoKey,
+        sort_key_name: str,
+        sort_key_begins_with: str,
+        limit: Optional[int] = None,
+        last_key: Optional[dict[str, str]] = None,
+        index_name: Optional[str] = None,
+        filter: Optional[DynamoFilter] = None,
+    ):
+        additional_attribute_values = {":sort_key": sort_key_begins_with}
+        predicate_extension = f"AND begins_with ( {sort_key_name}, :sort_key )"
+        return self.query(
+            partition_key=partition_key,
+            limit=limit,
+            last_key=last_key,
+            index_name=index_name,
+            filter=filter,
+            additional_attribute_values=additional_attribute_values,
+            predicate_extension=predicate_extension,
+        )
+
+    def query_all_begins_with(
+        self,
+        partition_key: DynamoKey,
+        sort_key_name: str,
+        sort_key_begins_with: str,
+        limit: Optional[int] = None,
+        index_name: Optional[str] = None,
+        filter: Optional[DynamoFilter] = None,
+    ):
+        additional_attribute_values = {":sort_key": sort_key_begins_with}
+        predicate_extension = f"AND begins_with ( {sort_key_name}, :sort_key )"
+        return list(
+            self.query_all(
+                partition_key=partition_key,
+                limit=limit,
+                index_name=index_name,
+                filter=filter,
+                additional_attribute_values=additional_attribute_values,
+                predicate_extension=predicate_extension,
+            )
+        )
+
+    def write(self, formatted_item: Mapping[str, Any]):
+        self.table.put_item(Item=formatted_item)
+
+    def delete(self, partition_key: DynamoKey, sort_key: DynamoKey):
+        primary_key = {
+            partition_key["name"]: partition_key["value"],
+            sort_key["name"]: sort_key["value"],
+        }
+        try:
+            self.table.delete_item(Key=primary_key)
+        except ClientError as exception:
+            try:
+                error = exception.response["Error"]
+            except KeyError:
+                pass
+            else:
+                try:
+                    code = error["Code"]
+                except KeyError:
+                    pass
+                else:
+                    if code == "ValidationException":
+                        raise LogicError("Key validation failed", exception)
+            # if error := exception.response.get("Error"):
+            #     if error.get("Code") == "ValidationException":
+            #         raise LogicError("Key validation failed", exception)
+            raise
+
+    def update(
+        self,
+        partition_key: DynamoKey,
+        sort_key: Optional[DynamoKey],
+        values_to_update: dict[str, Any],
+    ):
+        if len(values_to_update) == 0:
+            raise ValueError("Update statement should contain values to update")
+        components = _build_update_components(values_to_update)
+        return self.table.update_item(
+            Key=_build_keys(partition_key, sort_key),
+            UpdateExpression=components.expression,
+            ExpressionAttributeNames=components.attribute_names,
+            ExpressionAttributeValues=components.attribute_values,
+            ReturnValues="NONE",
+        )
+
+
+def _build_keys(partition_key: DynamoKey, sort_key: Optional[DynamoKey] = None):
+    key = {
+        partition_key["name"]: partition_key["value"],
+    }
+    if sort_key:
+        key[sort_key["name"]] = sort_key["value"]
+    return key
+
+
+def _build_update_components(values_to_update: dict[str, Any]):
+    names = {f"#{key}": key for key in values_to_update.keys()}
+    values = {f":{key}": value for key, value in values_to_update.items()}
+    expression = ", ".join(f"#{key} = :{key}" for key in values_to_update.keys())
+    return UpdateComponents(expression, names, values)
+
+
+class InputError(Exception):
+    pass
+
+
+class LogicError(Exception):
+    pass
+
+
+def _build_filter_expression(filter: DynamoFilter):
+    attributes: dict[str, str] = {}
+    for value in filter["values"]:
+        attributes[f":x{value}"] = value
+
+    filter_string = f" {filter['condition']} ".join(
+        [f"{filter['property_name']} = {item}" for item in attributes.keys()]
+    )
+
+    return attributes, filter_string

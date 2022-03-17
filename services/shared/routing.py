@@ -1,0 +1,136 @@
+from http import HTTPStatus
+import json
+import traceback
+from typing import Any, Callable, NamedTuple, Optional, Union
+
+from .error import ErrorResponse
+from .types import LambdaApiGatewayEvent
+from .user import User
+
+
+RequestContext = NamedTuple(
+    "RequestContext",
+    [
+        ("path", str),
+        ("method", str),
+        ("query_params", dict[str, str]),
+        ("body", Any),
+        ("cookies", dict[str, str]),
+    ],
+)
+
+
+Routes = dict[str, dict[str, Callable[[RequestContext, User], dict[str, Any]]]]
+
+
+def run_router(
+    event: LambdaApiGatewayEvent,
+    authorized_user: Callable[[RequestContext], User],
+    routes: Routes,
+    debug: bool,
+):
+    if is_cors_request(event):
+        return success()
+
+    context = build_request_context(event, debug)
+
+    try:
+        handler_function = routes[context.path][context.method]
+    except KeyError:
+        return respond(HTTPStatus.NOT_FOUND, body=event if debug else None)
+
+    try:
+        response = handler_function(
+            context,
+            authorized_user(context),
+        )
+    except ErrorResponse as e:
+        response = respond_with_error(
+            e.status_code, e.message, exception=e, debug=debug
+        )
+    except Exception as e:
+        response = respond_with_error(
+            HTTPStatus.INTERNAL_SERVER_ERROR,
+            "Unhandled exception",
+            exception=e,
+            debug=debug,
+        )
+
+    return response
+
+
+def build_request_context(event: LambdaApiGatewayEvent, debug: bool):
+    path = event["requestContext"]["http"]["path"]
+    method = event["requestContext"]["http"]["method"]
+    body = json.loads(event.get("body", "{}"))
+    query_params = event.get("queryStringParameters", {})
+    cookies = load_cookies(event.get("cookies", []), event["headers"], debug)
+
+    return RequestContext(path, method, query_params, body, cookies)
+
+
+def respond(
+    status_code: int,
+    body: Optional[Any] = None,
+    headers: Optional[dict[str, str]] = None,
+):
+    if not headers:
+        headers = {}
+
+    response: dict[str, Any] = {
+        "isBase64Encoded": False,
+        "statusCode": status_code,
+        "headers": {"content-type": "application/json", **headers},
+    }
+
+    if body:
+        response["body"] = json.dumps(body, indent=2)
+
+    return response
+
+
+def success():
+    return respond(HTTPStatus.OK)
+
+
+def respond_with_error(
+    status_code: int,
+    error_message: Union[str, list[str]],
+    *,
+    exception: Optional[Exception] = None,
+    debug: bool
+):
+    response_body: dict[str, Union[str, list[str]]] = {"error": error_message}
+    if debug and exception:
+        response_body["exception"] = _format_exception(exception)
+    return respond(status_code, body=response_body)
+
+
+def _format_exception(exception: Exception):
+    return [
+        sep
+        for line in traceback.format_exception(None, exception, exception.__traceback__)
+        for sep in line.rstrip().split("\n")
+    ]
+
+
+def load_cookies(cookies_array: list[str], headers: dict[str, str], debug: bool):
+    if debug:
+        try:
+            return {"auth": headers["x-auth"], "refresh": headers["x-refresh"]}
+        except KeyError:
+            pass
+    return parse_cookies(cookies_array)
+
+
+def parse_cookies(cookies: list[str]):
+    cookies_dict: dict[str, str] = {}
+    for cookie in cookies:
+        name, value = cookie.split("=")
+        cookies_dict[name] = value
+    return cookies_dict
+
+
+def is_cors_request(event: LambdaApiGatewayEvent):
+    http_method = event["requestContext"]["http"]["method"]
+    return http_method == "OPTIONS"

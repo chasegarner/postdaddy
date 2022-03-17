@@ -1,0 +1,70 @@
+from dataclasses import dataclass
+from http import HTTPStatus
+import logging
+from typing import Optional
+
+import boto3
+from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
+
+from .error import ErrorResponse
+
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class User:
+
+    id: str
+    auth_token: str
+    app_id: str
+    email: str
+    name: Optional[str] = None
+
+    @property
+    def app_team_id(self):
+        return f"{self.app_id}_{self.id}"
+
+
+def get_authorized_user(app_id: str, cookies: dict[str, str]):
+    user_info = _get_user_info(cookies)
+
+    attributes = user_info["UserAttributes"]
+    flattened_attributes = {item["Name"]: item.get("Value", "") for item in attributes}
+
+    try:
+        authorized_user = User(
+            "u" + flattened_attributes["sub"],
+            cookies["auth"],
+            app_id,
+            flattened_attributes["email"],
+            flattened_attributes.get("name"),
+        )
+    except KeyError:
+        raise ErrorResponse(
+            HTTPStatus.INTERNAL_SERVER_ERROR,
+            "Failed to resolve attributes for the current user",
+        )
+
+    return authorized_user
+
+
+def _get_user_info(cookies: dict[str, str]):
+    if not (auth_token := cookies.get("auth")):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
+    client: CognitoIdentityProviderClient = boto3.client("cognito-idp")  # type: ignore
+    try:
+        response = client.get_user(AccessToken=auth_token)
+    except Exception as e:
+        logger.exception("Failed to lookup user")
+        raise e
+    return response
+
+
+def update_user_attributes(auth_token: str, attributes: dict[str, str]):
+    client: CognitoIdentityProviderClient = boto3.client("cognito-idp")  # type: ignore
+    return client.update_user_attributes(AccessToken=auth_token, UserAttributes=(_to_long_form_dict(attributes)))  # type: ignore
+
+
+def _to_long_form_dict(normal_dict: dict[str, str]):
+    return [{"Name": key, "Value": value} for key, value in normal_dict.items()]

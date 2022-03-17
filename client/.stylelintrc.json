@@ -1,0 +1,14 @@
+{
+  "extends": "stylelint-config-standard",
+  "rules": {
+    "at-rule-empty-line-before": null,
+    "comment-empty-line-before": null,
+    "comment-whitespace-inside": null,
+    "indentation": null,
+    "max-line-length": null,
+    "rule-empty-line-before": null,
+    "selector-class-pattern": null,
+    "selector-type-case": null,
+    "string-quotes": null
+  }
+}

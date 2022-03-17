@@ -1,0 +1,108 @@
+import Cookies from "js-cookie";
+import request from "superagent";
+
+function makeGetRequest(url: string) {
+  return makeBaseRequest(request.get(url));
+}
+
+export async function runGetRequest(
+  url: string,
+  queryArgs?: Record<string, string>
+) {
+  const request = makeGetRequest(url);
+
+  if (queryArgs) {
+    request.query(queryArgs);
+  }
+
+  return await runRequest(request);
+}
+
+function makePostRequest(url: string) {
+  return makeBaseRequest(request.post(url));
+}
+
+export async function runPostRequest(url: string, body?: string | object) {
+  return await runRequest(makePostRequest(url).send(body));
+}
+
+function makePutRequest(url: string) {
+  return makeBaseRequest(request.put(url));
+}
+
+export async function runPutRequest(url: string, body?: string | object) {
+  return await runRequest(makePutRequest(url).send(body));
+}
+
+function makeDeleteRequest(url: string) {
+  return makeBaseRequest(request.delete(url));
+}
+
+export async function runDeleteRequest(url: string, body: string | object) {
+  return await runRequest(makeDeleteRequest(url).send(body));
+}
+
+function makeBaseRequest(request: request.SuperAgentRequest) {
+  request
+    .set("Authorization", "ok") // Key this per user. May make lookups faster.
+    .withCredentials()
+    .retry(0);
+
+  if (location.hostname === "localhost") {
+    request.set("x-auth", Cookies.get("auth") ?? "");
+    request.set("x-refresh", Cookies.get("refresh") ?? "");
+  }
+
+  return request;
+}
+
+export function clearLoginCookies() {
+  Cookies.remove("auth");
+  Cookies.remove("refresh");
+}
+
+export async function refreshTokens(
+  onSuccess?: (result: request.Response) => void
+) {
+  try {
+    const result = await makePostRequest(
+      "https://auth.of-tools-beta.xyz/v1/refresh-token"
+    );
+    if (result.statusCode == 200) {
+      storeCredentialsIfLocalhost(result);
+      onSuccess?.(result);
+    }
+  } catch (e) {
+    alert(e);
+    clearLoginCookies();
+    if (window.location.hostname === "localhost") {
+      window.location.replace("http://localhost:8080/login");
+    } else {
+      window.location.replace("https://of-tools-beta.xyz/login");
+    }
+  }
+}
+
+function storeCredentialsIfLocalhost(result: request.Response) {
+  // TODO: Ensure that we're not in the prod stage
+  if (window.location.hostname === "localhost") {
+    Cookies.set("auth", result.body["auth"]);
+    Cookies.set("refresh", result.body["refresh"]);
+  }
+}
+
+export async function runRequest(
+  request: request.SuperAgentRequest,
+  autoRetry: boolean = true
+) {
+  try {
+    return await request;
+  } catch (e: any) {
+    const error = e as request.ResponseError;
+    if (error.status === 401) {
+      await refreshTokens();
+      return await request;
+    }
+    throw e;
+  }
+}

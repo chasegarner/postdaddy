@@ -2,40 +2,103 @@
 import "source-map-support/register";
 import * as cdk from "aws-cdk-lib";
 import { CertificateStack } from "../lib/certificate-stack";
-import { UserResourceStack } from "../lib/user-stack";
+import { UserPoolStack } from "../lib/user-stack";
 import { readFileSync } from "fs";
-import { HomepageAppStack } from "../lib/client-app-stack";
-import { AuthorizerAppStack } from "../lib/authorizer-app-stack";
+import { HomepageAppStack } from "../lib/homepage-app-stack";
+import { AuthenticationServiceStack } from "../lib/authentication-service-stack";
+import { WebClientAppStack } from "../lib/web-client-app-stack";
+import { PostLoaderServiceStack } from "../lib/post-loader-service-stack";
+import { AuthorizerServiceStack } from "../lib/authorizer-service-stack";
+import { PostSchedulerServiceStack } from "../lib/post-scheduler-service-stack";
+import { PostSubmissionServiceStack } from "../lib/post-submission-service-stack";
 
 const app = new cdk.App();
 
-const config = getStageConfig("beta");
-const domain = config["endpoint"];
+const stage = "beta";
+const config = getStageConfig(stage);
+const account = config["account"];
+const region = config["region"];
+const domainName = config["domainName"];
+const alarmTopicArn = config["alarmTopicArn"];
 
-const certificateStack = new CertificateStack(app, "CertificateStack", {
-  env: { account: "030855387310", region: "us-west-2" },
-  stage: "beta",
-  domain,
+const certificateStack = new CertificateStack(app, "Certificates", {
+  env: { account, region },
+  stage,
+  domainName,
 });
 
-const userResourceStack = new UserResourceStack(app, "UserResourceStack", {
-  env: { account: "030855387310", region: "us-west-2" },
-  domain,
+const userPoolStack = new UserPoolStack(app, "UserPool", {
+  env: { account, region },
+  domainName,
 });
 
-new AuthorizerAppStack(app, "AuthorizerAppStack", {
-  env: { account: "030855387310", region: "us-west-2" },
-  stage: "beta",
-  domainName: domain,
+new AuthenticationServiceStack(app, "AuthenticationService", {
+  env: { account, region },
+  stage,
+  domainName,
   certificateStack,
-  userResourceStack,
+  userPoolStack,
 });
 
-new HomepageAppStack(app, "HomepageAppStack", {
-  env: { account: "030855387310", region: "us-west-2" },
-  stage: "beta",
+new HomepageAppStack(app, "HomepageApp", {
+  env: { account, region },
+  stage,
   certificateStack,
-  domain,
+  domainName,
+});
+
+new WebClientAppStack(app, "WebClientApp", {
+  env: { account, region },
+  domainName,
+  cloudfrontCertificateArn:
+    certificateStack.cloudfrontCertificate.certificateArn,
+  applicationSubdomain: config["applicationSubdomain"],
+  hostedZone: certificateStack.hostedZone,
+});
+
+const authorizerServiceStack = new AuthorizerServiceStack(
+  app,
+  "AuthorizerService",
+  {
+    env: { account, region },
+    stage,
+    alarmTopicArn,
+  }
+);
+
+const postSchedulerServiceStack = new PostSchedulerServiceStack(
+  app,
+  "PostSchedulerService",
+  {
+    env: { account, region },
+    domainName,
+    userPoolArn: userPoolStack.userPool.userPoolArn,
+    certificateArn: certificateStack.localCertificate.certificateArn,
+    stage,
+    authorizerServiceStack,
+    alarmTopicArn,
+    hostedZone: certificateStack.hostedZone,
+  }
+);
+
+const postSubmissionServiceStack = new PostSubmissionServiceStack(
+  app,
+  "PostSubmissionService",
+  {
+    env: { account, region },
+    stage: stage,
+    authorizationTableName:
+      postSchedulerServiceStack.redditAccountsTable.tableName,
+  }
+);
+
+new PostLoaderServiceStack(app, "PostLoaderService", {
+  env: { account, region },
+  stage,
+  postTable: postSchedulerServiceStack.table,
+  dateIndexName: postSchedulerServiceStack.dateIndexName,
+  postQueue: postSubmissionServiceStack.queue,
+  alarmTopicArn,
 });
 
 function getStageConfig(stage: string) {

@@ -1,0 +1,34 @@
+def scheduler_handler(event, context):
+    from scheduler.app import handler
+
+    return handler(event, context)
+
+
+def loader_handler(event, context):
+    from loader.app import handler
+
+    return handler(event, context)
+
+
+def submitter_handler(event, context):
+    from submitter.app import handler
+
+    return handler(event, context)
+
+
+def feedback_handler(event, context):
+    from feedback.app import handler
+
+    return handler(event, context)
+
+
+def authorizer_handler(event, context):
+    from authorizer.app import handler
+
+    return handler(event, context)
+
+
+def authenticator_handler(event, context):
+    from authenticator.app import handler
+
+    return handler(event, context)

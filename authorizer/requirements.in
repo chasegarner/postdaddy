@@ -1,8 +1,0 @@
-aws_embedded_metrics
-boto3
-cryptography
-mypy_boto3_cognito_idp
-pycryptodome
-pyjwt
-requests
-rsa

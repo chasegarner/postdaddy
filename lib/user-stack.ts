@@ -13,15 +13,15 @@ import {
 } from "aws-cdk-lib/custom-resources";
 import { Construct } from "constructs";
 
-interface UserResourceStackProps extends StackProps {
-  domain: string;
+interface UserPoolStackProps extends StackProps {
+  domainName: string;
 }
 
-export class UserResourceStack extends Stack {
+export class UserPoolStack extends Stack {
   userPool: UserPool;
   clientId: string;
   clientSecret: string;
-  constructor(scope: Construct, id: string, props: UserResourceStackProps) {
+  constructor(scope: Construct, id: string, props: UserPoolStackProps) {
     super(scope, id, props);
 
     const domainPrefix = "of-tools-beta";
@@ -41,9 +41,9 @@ export class UserResourceStack extends Stack {
       },
       accountRecovery: AccountRecovery.EMAIL_ONLY,
       // email: UserPoolEmail.withSES({
-      //   fromEmail: `no-reply@${props.domain}`,
+      //   fromEmail: `no-reply@${props.domainName}`,
       //   fromName: "OF Tools (beta)",
-      //   replyTo: `support@${props.domain}`
+      //   replyTo: `support@${props.domainName}`
       // }),
       userVerification: {
         emailBody:
@@ -52,6 +52,11 @@ export class UserResourceStack extends Stack {
         emailSubject: "Verify your OF Tools account",
       },
       removalPolicy: RemovalPolicy.DESTROY, // TODO: Change this for production
+    });
+    this.userPool.addDomain("CDomain", {
+      cognitoDomain: {
+        domainPrefix,
+      },
     });
     const poolClient = this.userPool.addClient("RPWebAppPoolClient", {
       authFlows: {
@@ -69,20 +74,15 @@ export class UserResourceStack extends Stack {
           OAuthScope.PROFILE,
         ],
         callbackUrls: [
-          `https://${props.domain}`,
-          `https://${props.domain}/accounts/user-pool/login/callback/`,
+          `https://${props.domainName}`,
+          `https://${props.domainName}/accounts/user-pool/login/callback/`,
         ],
-        logoutUrls: [`https://${props.domain}`],
+        logoutUrls: [`https://${props.domainName}`],
       },
       preventUserExistenceErrors: true,
       enableTokenRevocation: true,
       generateSecret: true,
       supportedIdentityProviders: [UserPoolClientIdentityProvider.COGNITO],
-    });
-    this.userPool.addDomain("CDomain", {
-      cognitoDomain: {
-        domainPrefix,
-      },
     });
 
     // TODO: IDK if this is a secure thing to do.

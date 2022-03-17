@@ -4,42 +4,50 @@ import {
   CertificateValidation,
   DnsValidatedCertificate,
 } from "aws-cdk-lib/aws-certificatemanager";
-import { HostedZone } from "aws-cdk-lib/aws-route53";
+import { HostedZone, IHostedZone } from "aws-cdk-lib/aws-route53";
 import { Construct } from "constructs";
 
 interface CertificateStackProps extends StackProps {
   stage: string;
-  domain: string;
+  domainName: string;
 }
 
 export class CertificateStack extends Stack {
-  hostedZone: HostedZone;
-  endpointCertificate: Certificate;
+  hostedZone: IHostedZone;
+  cloudfrontCertificate: Certificate;
   localCertificate: Certificate;
 
   constructor(scope: Construct, id: string, props: CertificateStackProps) {
     super(scope, id, props);
 
-    // MANUAL STEP: Whenever you create/re-create this resource, you'll have to set the nameservers for the domain
+    // MANUAL STEP: Whenever you create/re-create this resource, you'll have to set the nameservers for the domainName
     // to whatever is generated here.
-    this.hostedZone = new HostedZone(this, "OfToolsHostedZone", {
-      zoneName: props.domain,
-    });
-
-    this.endpointCertificate = new DnsValidatedCertificate(
+    this.hostedZone = HostedZone.fromHostedZoneAttributes(
       this,
-      "OfToolsEndpointCertificate",
+      "ApplicationDomainHostedZone",
       {
-        domainName: props.domain,
-        subjectAlternativeNames: [
-          `www.${props.domain}`,
-          `auth.${props.domain}`,
-          `app.${props.domain}`,
-          `api.${props.domain}`,
-          `support.${props.domain}`,
-          `blog.${props.domain}`,
-          `status.${props.domain}`,
-        ],
+        zoneName: props.domainName,
+        hostedZoneId: "Z00163741B96S9ZJMSJN1",
+      }
+    );
+
+    const registeredSubdomains = [
+      `www.${props.domainName}`,
+      `auth.${props.domainName}`,
+      `app.${props.domainName}`,
+      `api.${props.domainName}`,
+      `support.${props.domainName}`,
+      `blog.${props.domainName}`,
+      `status.${props.domainName}`,
+      `identity.${props.domainName}`,
+    ];
+
+    this.cloudfrontCertificate = new DnsValidatedCertificate(
+      this,
+      "AppCloudfrontEndpointCertificate",
+      {
+        domainName: props.domainName,
+        subjectAlternativeNames: registeredSubdomains,
         region: "us-east-1",
         hostedZone: this.hostedZone,
       }
@@ -47,18 +55,10 @@ export class CertificateStack extends Stack {
 
     this.localCertificate = new Certificate(
       this,
-      "OfToolsEndpointCertificateLocal",
+      "AppLocalEndpointCertificate",
       {
-        domainName: props.domain,
-        subjectAlternativeNames: [
-          `www.${props.domain}`,
-          `auth.${props.domain}`,
-          `app.${props.domain}`,
-          `api.${props.domain}`,
-          `support.${props.domain}`,
-          `blog.${props.domain}`,
-          `status.${props.domain}`,
-        ],
+        domainName: props.domainName,
+        subjectAlternativeNames: registeredSubdomains,
         validation: CertificateValidation.fromDns(this.hostedZone),
       }
     );
