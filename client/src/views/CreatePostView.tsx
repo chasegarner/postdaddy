@@ -492,11 +492,11 @@ function buildPayload(state: State) {
     payload["spoilers"] = state.spoilers;
     payload["original_content"] = state.originalContent;
     payload["send_replies_to_inbox"] = state.repliesToInbox;
-    payload["account"] = state.account;
   }
 
   // "as": getTeamContext() ?? null
   return {
+    account: state.account,
     scheduled_date: makeDateFromData(state.day, state.hour, state.minute),
     content: payload,
   };

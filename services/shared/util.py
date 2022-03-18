@@ -1,9 +1,13 @@
 from datetime import datetime, timezone
 import os
+from typing import Optional
 
 
-def get_iso_time_string():
-    return datetime.utcnow().replace(tzinfo=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+def get_iso_time_string(date: Optional[datetime] = None):
+    # TODO: this doesn't account for TZ in the input date.
+    if date is None:
+        date = datetime.utcnow().replace(tzinfo=timezone.utc)
+    return date.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def require(environment_variable_name: str):

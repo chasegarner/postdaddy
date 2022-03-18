@@ -54,7 +54,7 @@ class _TeamMixin(TypedDict, total=False):
 
 class CreatePostRequest(_TeamMixin):
     account: str
-    scheduled_date: str
+    scheduled_date: datetime
     content: _CreatePostRequestPayload
 
 
@@ -191,7 +191,7 @@ def create_standalone_post_from_request(body: Any, user: User):
             original_content=post_content["original_content"],
             flair=None,
         ),
-        scheduled_date=the_post["scheduled_date"],
+        scheduled_date=get_iso_time_string(the_post["scheduled_date"]),
         status=PostStatus.SCHEDULED,
         date_created=current_date,
         created_by=user.id,
