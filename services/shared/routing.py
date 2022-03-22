@@ -16,6 +16,8 @@ RequestContext = NamedTuple(
         ("query_params", dict[str, str]),
         ("body", Any),
         ("cookies", dict[str, str]),
+        ("headers", dict[str, str]),
+        ("raw_body", str),
     ],
 )
 
@@ -62,11 +64,13 @@ def run_router(
 def build_request_context(event: LambdaApiGatewayEvent, debug: bool):
     path = event["requestContext"]["http"]["path"]
     method = event["requestContext"]["http"]["method"]
-    body = json.loads(event.get("body", "{}"))
+    raw_body = event.get("body", "{}")
+    body = json.loads(raw_body)
     query_params = event.get("queryStringParameters", {})
-    cookies = load_cookies(event.get("cookies", []), event["headers"], debug)
+    headers = event["headers"]
+    cookies = load_cookies(event.get("cookies", []), headers, debug)
 
-    return RequestContext(path, method, query_params, body, cookies)
+    return RequestContext(path, method, query_params, body, cookies, headers, raw_body)
 
 
 def respond(

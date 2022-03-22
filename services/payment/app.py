@@ -1,8 +1,11 @@
 from http import HTTPStatus
+import json
 from time import time
-from typing import TypedDict
+from typing import Any, TypedDict
 import uuid
 
+import boto3
+from mypy_boto3_sqs import SQSClient
 import stripe
 from stripe import error as stripe_error
 
@@ -25,6 +28,8 @@ DEBUG = require("STAGE") == "beta"
 DOMAIN_NAME = require("DOMAIN_NAME")
 TEMP_PAYMENT_TABLE_NAME = require("TEMP_PAYMENT_TABLE_NAME")
 SECONDS_IN_AN_HOUR = 3600
+STRIPE_EVENT_QUEUE_URL = require("STRIPE_EVENT_QUEUE_URL")
+UNAUTHORIZED_PATHS = frozenset(["/process-event"])
 
 
 stripe.api_key = get_secret("Stripe")["secret_key"]
@@ -35,8 +40,10 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
 
 
 def _build_authorized_user(context: RequestContext):
-    # return User("unauthorized", "unauthorized", "unauthorized", "unauthorized")
-    return get_authorized_user(APP_ID, context.cookies)
+    if context.path not in UNAUTHORIZED_PATHS:
+        return get_authorized_user(APP_ID, context.cookies)
+    else:
+        return User("unauthorized", "unauthorized", "unauthorized", "unauthorized")
 
 
 def stage_new_subscription(context: RequestContext, authorized_user: User):
@@ -95,10 +102,41 @@ def load_portal(context: RequestContext, authorized_user: User):
     return respond(200)
 
 
+def process_event(context: RequestContext, authorized_user: User):
+    # try:
+    event = _validate_webhook_data(context)
+    # except RuntimeError:
+    #     return respond_with_error(400, "Bad payload", debug=DEBUG)
+    _enqueue_item(event)
+    return respond(200)
+
+
+def _validate_webhook_data(context: RequestContext) -> dict[str, Any]:
+    sig_header = context.headers.get("stripe-signature")
+    try:
+        return stripe.Webhook.construct_event(
+            context.raw_body, sig_header, "whsec_czN2kla1uXofw8PmOH4CTuyXFr7Wf2Sy"
+        )
+    except stripe_error.SignatureVerificationError:
+        raise RuntimeError("Webhook payload is invalid")
+
+
+def _enqueue_item(message: dict[str, Any]):
+    sqs_adapter: SQSClient = boto3.client("sqs")  # type: ignore
+    sqs_adapter.send_message(
+        QueueUrl=STRIPE_EVENT_QUEUE_URL,
+        MessageBody=json.dumps(message),
+        MessageAttributes={
+            "Version": {"StringValue": "0", "DataType": "String"},
+        },
+    )
+
+
 ROUTES = {
     "/purchase-new-subscription": {"GET": stage_new_subscription},
     "/confirm-subscription": {"GET": finalize_subscription},
     "/subscriptions": {"GET": load_portal},
+    "/process-event": {"POST": process_event},
 }
 
 

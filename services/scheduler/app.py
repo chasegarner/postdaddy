@@ -205,6 +205,7 @@ def get_context(context: RequestContext, authorized_user: User):
 
 
 def stage_reddit_connection(context: RequestContext, authorized_user: User):
+    # def stage_reddit_connection(context: RequestContext, entity: Entity, subscription: Subscription)
     auth_id = generate_reddit_connection_url(
         DOMAIN_NAME, authorized_user.app_team_id, authorized_user.id
     )
