@@ -38,3 +38,9 @@ def payment_handler(event, context):
     from payment.app import handler
 
     return handler(event, context)
+
+
+def subscription_handler(event, context):
+    from subscription_listener.app import handler
+
+    return handler(event, context)

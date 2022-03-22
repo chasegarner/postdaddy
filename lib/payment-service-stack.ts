@@ -15,6 +15,7 @@ import {
   DockerImageCode,
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
+import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { RetentionDays } from "aws-cdk-lib/aws-logs";
 import {
   ARecord,
@@ -170,5 +171,63 @@ export class PaymentServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem"
     );
+
+    const subscriptionTableName = "SubscriptionTable";
+
+    const subscriptionTable = new Table(this, "SubscriptionTable", {
+      tableName: subscriptionTableName,
+      partitionKey: {
+        name: "id",
+        type: AttributeType.STRING,
+      },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod
+    });
+
+    subscriptionTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:DeleteItem"
+    );
+
+    const subscriptionLambda = new DockerImageFunction(
+      this,
+      "SubscriptionServiceLambda",
+      {
+        memorySize: 1024,
+        code: DockerImageCode.fromImageAsset(
+          path.join(__dirname, "..", "services"),
+          {
+            cmd: ["app.subscription_handler"],
+          }
+        ),
+        // Required because Docker is building on an Apple ARM platform. Either an ARM target
+        // must be specified here or x86_64 must be specified to the Docker build command.
+        architecture: Architecture.ARM_64,
+        environment: {
+          STAGE: props.stage,
+          POST_QUEUE_URL: stripeEventQueue.queueUrl,
+          SUBSCRIPTION_TABLE_NAME: subscriptionTableName
+        },
+        timeout: Duration.seconds(20),
+      }
+    );
+
+    subscriptionTable.grant(
+      subscriptionLambda,
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:DeleteItem"
+    );
+
+    const sqsEventSource = new SqsEventSource(stripeEventQueue, {
+      reportBatchItemFailures: true,
+    });
+    subscriptionLambda.addEventSource(sqsEventSource);
+
+    stripeEventQueue.grantConsumeMessages(subscriptionLambda);
   }
 }

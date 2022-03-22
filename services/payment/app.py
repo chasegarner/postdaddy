@@ -62,8 +62,8 @@ def stage_new_subscription(context: RequestContext, authorized_user: User):
 
 def _create_stripe_session(price_id: str, user: User):
     # TODO: Add messaging in the URLs
-    temp_reference_id = str(uuid.uuid4())
-    _write_temporary_payment_reference_id(temp_reference_id, user.id)
+    # temp_reference_id = str(uuid.uuid4())
+    # _write_temporary_payment_reference_id(temp_reference_id, user.id)
     try:
         return stripe.checkout.Session.create(
             success_url=f"https://payments.{DOMAIN_NAME}/v1/confirm-subscription?session_id={{CHECKOUT_SESSION_ID}}",
@@ -76,6 +76,8 @@ def _create_stripe_session(price_id: str, user: User):
                 }
             ],
             expires_at=int(time()) + SECONDS_IN_AN_HOUR,
+            customer_email=user.email,
+            subscription_data={"metadata": {"owner": user.app_team_id}},
         )
     except stripe_error.InvalidRequestError:
         return None
