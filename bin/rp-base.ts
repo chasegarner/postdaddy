@@ -11,6 +11,7 @@ import { PostLoaderServiceStack } from "../lib/post-loader-service-stack";
 import { AuthorizerServiceStack } from "../lib/authorizer-service-stack";
 import { PostSchedulerServiceStack } from "../lib/post-scheduler-service-stack";
 import { PostSubmissionServiceStack } from "../lib/post-submission-service-stack";
+import { PaymentServiceStack } from "../lib/payment-service-stack";
 
 const app = new cdk.App();
 
@@ -100,6 +101,14 @@ new PostLoaderServiceStack(app, "PostLoaderService", {
   dateIndexName: postSchedulerServiceStack.dateIndexName,
   postQueue: postSubmissionServiceStack.queue,
   alarmTopicArn,
+});
+
+new PaymentServiceStack(app, "PaymentService", {
+  env: { account, region },
+  stage,
+  domainName,
+  certificate: certificateStack.localCertificate,
+  hostedZone: certificateStack.hostedZone,
 });
 
 function getStageConfig(stage: string) {

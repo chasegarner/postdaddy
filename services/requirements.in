@@ -10,3 +10,5 @@ pycryptodome
 pyjwt
 requests
 rsa
+stripe
+types-stripe

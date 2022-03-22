@@ -72,6 +72,7 @@ requests==2.27.1
     # via
     #   -r requirements.in
     #   prawcore
+    #   stripe
     #   update-checker
 rsa==4.8
     # via -r requirements.in
@@ -79,6 +80,10 @@ s3transfer==0.5.2
     # via boto3
 six==1.16.0
     # via python-dateutil
+stripe==2.67.0
+    # via -r requirements.in
+types-stripe==2.59.8
+    # via -r requirements.in
 update-checker==0.18.0
     # via praw
 urllib3==1.26.8

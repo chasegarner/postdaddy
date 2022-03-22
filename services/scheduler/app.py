@@ -18,6 +18,7 @@ from shared.reddit.authorization import (
     process_authorization_response,
 )
 from shared.routing import (
+    redirect_found,
     RequestContext,
     respond,
     respond_with_error,
@@ -46,10 +47,6 @@ def _build_authorized_user(context: RequestContext):
         return get_authorized_user(APP_ID, context.cookies)
     else:
         return User("unauthorized", "unauthorized", "unauthorized", "unauthorized")
-
-
-def redirect(new_url: str):
-    return respond(HTTPStatus.FOUND, headers={"Location": new_url})
 
 
 def get_posts(context: RequestContext, authorized_user: User):
@@ -218,7 +215,7 @@ def connect_reddit_account(context: RequestContext, authorized_user: User):
     if "state" not in context.query_params:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Request missing state")
     process_authorization_response(DOMAIN_NAME, context.query_params)
-    return redirect(f"https://app.{DOMAIN_NAME}/settings/user")
+    return redirect_found(f"https://app.{DOMAIN_NAME}/settings/user")
 
 
 def delete_reddit_account_connection(context: RequestContext, authorized_user: User):

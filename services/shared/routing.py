@@ -136,3 +136,11 @@ def parse_cookies(cookies: list[str]):
 def is_cors_request(event: LambdaApiGatewayEvent):
     http_method = event["requestContext"]["http"]["method"]
     return http_method == "OPTIONS"
+
+
+def redirect_found(new_url: str):
+    return respond(HTTPStatus.FOUND, headers={"Location": new_url})
+
+
+def redirect_other(new_url: str):
+    return respond(HTTPStatus.SEE_OTHER, headers={"Location": new_url})

@@ -32,3 +32,9 @@ def authenticator_handler(event, context):
     from authenticator.app import handler
 
     return handler(event, context)
+
+
+def payment_handler(event, context):
+    from payment.app import handler
+
+    return handler(event, context)

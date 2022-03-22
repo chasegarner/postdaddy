@@ -39,7 +39,8 @@ export class CertificateStack extends Stack {
       `support.${props.domainName}`,
       `blog.${props.domainName}`,
       `status.${props.domainName}`,
-      `identity.${props.domainName}`,
+      `payments.${props.domainName}`,
+      `hooks.${props.domainName}`,
     ];
 
     this.cloudfrontCertificate = new DnsValidatedCertificate(

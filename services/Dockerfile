@@ -12,6 +12,7 @@ COPY submitter ./submitter
 COPY feedback ./feedback
 COPY authorizer ./authorizer
 COPY authenticator ./authenticator
+COPY payment ./payment
 COPY setup.py .
 
 # Install the function's dependencies using file requirements.txt
