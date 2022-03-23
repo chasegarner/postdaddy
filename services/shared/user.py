@@ -25,6 +25,10 @@ class User:
     def app_team_id(self):
         return f"{self.app_id}_{self.id}"
 
+    @classmethod
+    def from_id(cls, id: str):
+        return cls(id, "", "", "")
+
 
 def get_authorized_user(app_id: str, cookies: dict[str, str]):
     user_info = _get_user_info(cookies)

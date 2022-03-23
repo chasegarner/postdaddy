@@ -3,7 +3,6 @@ from typing import Optional
 from shared.converter import DynamoPostConverter
 from shared.dynamo import DynamoAdapter
 from shared.model import StandalonePost
-from shared.user import User
 
 
 class PostScheduler:
@@ -57,8 +56,8 @@ class PostScheduler:
             **kwargs,
         )
 
-    def delete_post(self, user: User, content_type: str, uuid: str):
+    def delete_post(self, app_team_id: str, content_type: str, post_id: str):
         self.engine.delete(
-            {"name": "app_team_id", "value": user.app_team_id},
-            {"name": "sort_key", "value": f"{content_type}_{uuid}"},
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": "sort_key", "value": f"{content_type}_{post_id}"},
         )

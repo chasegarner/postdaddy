@@ -1,7 +1,7 @@
 from hashlib import md5
 from http import HTTPStatus
 import logging
-from typing import Any, Optional
+from typing import Any, Optional, cast
 import uuid
 
 from .scheduler import PostScheduler
@@ -11,18 +11,25 @@ from .request.create_standalone_post import (
 )
 from shared.dynamo import LogicError
 from shared.error import ErrorResponse
-from shared.model import StandalonePost
+from shared.extended_user import (
+    ConnectedUser,
+    Entity,
+    RouteOptions,
+    RoutingTable,
+    run_principal_router,
+    Team,
+)
 from shared.reddit.authorization import (
+    AuthorizationResponse,
     RedditConnectionsAccessor,
     generate_reddit_connection_url,
-    process_authorization_response,
+    TemporaryAuthorizationAdapter,
 )
 from shared.routing import (
     redirect_found,
     RequestContext,
     respond,
     respond_with_error,
-    run_router,
 )
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import get_authorized_user, update_user_attributes, User
@@ -39,7 +46,19 @@ logger = logging.getLogger(__name__)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
-    return run_router(event, _build_authorized_user, ROUTES, DEBUG)
+    # TODO: Disambiguate the registered_user and entity differently per route
+    # to make run_router generic
+    return run_principal_router(
+        event,
+        _build_user,
+        ROUTES,
+        DEBUG,
+    )
+
+
+def _build_user(context: RequestContext):
+    user = _build_authorized_user(context)
+    return user, _build_entity_from_header(context, user)
 
 
 def _build_authorized_user(context: RequestContext):
@@ -49,18 +68,46 @@ def _build_authorized_user(context: RequestContext):
         return User("unauthorized", "unauthorized", "unauthorized", "unauthorized")
 
 
-def get_posts(context: RequestContext, authorized_user: User):
+def _build_entity_from_header(context: RequestContext, user: User):
+    try:
+        entity = context.headers["x-as"]
+    except KeyError:
+        entity = user.app_team_id
+    return _build_entity(entity, user)
+
+
+def _build_entity(entity_id: str, user: User):
+    team = entity_id.startswith("t")
+
+    if team:
+        # check that user has access to the associated team
+        return Team(
+            entity_id,
+            connections_accessor=RedditConnectionsAccessor(DOMAIN_NAME),
+            post_scheduler=PostScheduler(POST_TABLE_NAME),
+        )
+    else:
+        if entity_id != user.app_team_id:
+            # TODO: For spoofing, enable my account to assume any user
+            raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
+        return ConnectedUser(
+            entity_id,
+            connections_accessor=RedditConnectionsAccessor(DOMAIN_NAME),
+            post_scheduler=PostScheduler(POST_TABLE_NAME),
+        )
+
+
+def get_posts(context: RequestContext, entity: Entity, authorized_user: User):
     try:
         post_id = context.query_params["id"]
     except KeyError:
         return _get_all_posts(authorized_user, context.query_params)
     else:
-        return _get_single_post(authorized_user, post_id)
+        return _get_single_post(entity, post_id)
 
 
-def _get_single_post(authorized_user: User, post_id: str):
-    the_scheduler = PostScheduler(POST_TABLE_NAME)
-    response = the_scheduler.get_post(authorized_user.app_team_id, post_id)
+def _get_single_post(entity: Entity, post_id: str):
+    response = entity.get_standalone_post(post_id)
 
     if response is None:
         return respond_with_error(
@@ -135,19 +182,20 @@ def _is_valid_uuid(value: Optional[str]):
     return True
 
 
-def schedule_new_post(context: RequestContext, authorized_user: User):
+def schedule_new_post(context: RequestContext, entity: Entity, authorized_user: User):
     try:
         post = create_standalone_post_from_request(context.body, authorized_user)
     except LoadError as e:
         return respond_with_error(HTTPStatus.BAD_REQUEST, e.errors, debug=DEBUG)
 
-    the_scheduler = PostScheduler(POST_TABLE_NAME)
-    the_scheduler.schedule_post(post)
+    entity.schedule_standalone_post(post)
 
     return respond(HTTPStatus.OK)
 
 
-def delete_scheduled_post(context: RequestContext, authorized_user: User):
+def delete_scheduled_post(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
     try:
         content_uuid = context.body["id"]
     except KeyError:
@@ -155,9 +203,8 @@ def delete_scheduled_post(context: RequestContext, authorized_user: User):
             HTTPStatus.BAD_REQUEST, "Request missing id field", debug=DEBUG
         )
 
-    the_scheduler = PostScheduler(POST_TABLE_NAME)
     try:
-        the_scheduler.delete_post(authorized_user, StandalonePost.TYPE, content_uuid)
+        entity.delete_scheduled_post(content_uuid)
     except LogicError as e:
         respond_with_error(
             HTTPStatus.INTERNAL_SERVER_ERROR,
@@ -169,19 +216,15 @@ def delete_scheduled_post(context: RequestContext, authorized_user: User):
     return respond(HTTPStatus.OK)
 
 
-def get_test(context: RequestContext, authorized_user: User):
-    return respond(HTTPStatus.OK, body="Success!")
-
-
-def get_available_reddit_accounts(context: RequestContext, authorized_user: User):
-    accessor = RedditConnectionsAccessor()
-    accounts = accessor.get_accounts(authorized_user.app_team_id)
+def get_available_reddit_accounts(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+    accounts = entity.get_connected_reddit_accounts()
     return respond(HTTPStatus.OK, body=accounts)
 
 
-def get_context(context: RequestContext, authorized_user: User):
-    accessor = RedditConnectionsAccessor()
-    accounts = accessor.get_accounts(authorized_user.app_team_id)
+def get_context(context: RequestContext, entity: Entity, authorized_user: User):
+    accounts = entity.get_connected_reddit_accounts()
     teams = [
         {"name": "Big Marketing Firm", "id": str(uuid.uuid4())},
         {"name": "128 Technology", "id": str(uuid.uuid4())},
@@ -204,7 +247,9 @@ def get_context(context: RequestContext, authorized_user: User):
     )
 
 
-def stage_reddit_connection(context: RequestContext, authorized_user: User):
+def stage_reddit_connection(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
     # def stage_reddit_connection(context: RequestContext, entity: Entity, subscription: Subscription)
     auth_id = generate_reddit_connection_url(
         DOMAIN_NAME, authorized_user.app_team_id, authorized_user.id
@@ -212,20 +257,40 @@ def stage_reddit_connection(context: RequestContext, authorized_user: User):
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": auth_id})
 
 
-def connect_reddit_account(context: RequestContext, authorized_user: User):
-    if "state" not in context.query_params:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Request missing state")
-    process_authorization_response(DOMAIN_NAME, context.query_params)
+def connect_reddit_account(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+    entity.connect_reddit_account(
+        authorized_user.app_team_id, cast(AuthorizationResponse, context.query_params)
+    )
     return redirect_found(f"https://app.{DOMAIN_NAME}/settings/user")
 
 
-def delete_reddit_account_connection(context: RequestContext, authorized_user: User):
-    accessor = RedditConnectionsAccessor()
-    accessor.delete_connection(authorized_user.app_team_id, context.body["account"])
+def _build_user_from_reddit_response(context: RequestContext):
+    # TODO: Build a validator for the response so it can be safely casted
+    # to AuthorizationResponse
+    if "state" not in context.query_params:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Request missing state parameter")
+    casted_response = cast(AuthorizationResponse, context.query_params)
+    user_info = TemporaryAuthorizationAdapter().get_user_for_record(casted_response)
+    if not user_info:
+        raise ErrorResponse(
+            HTTPStatus.NOT_FOUND, "Connection request expired or not found"
+        )
+    user = User.from_id(user_info["user_id"])
+    return user, _build_entity(user_info["app_team_id"], user)
+
+
+def delete_reddit_account_connection(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+    entity.delete_reddit_account_connection(context.body["account"])
     return respond(HTTPStatus.OK)
 
 
-def update_account_information(context: RequestContext, authorized_user: User):
+def update_account_information(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
     attributes = {}
     if name := context.body.get("name"):
         attributes["name"] = name
@@ -235,20 +300,24 @@ def update_account_information(context: RequestContext, authorized_user: User):
     return respond(HTTPStatus.OK)
 
 
-ROUTES = {
+ROUTES: RoutingTable = {
     "/reddit/posts": {
         "GET": get_posts,
         "POST": schedule_new_post,
         "DELETE": delete_scheduled_post,
     },
-    "/reddit/test": {"GET": get_test},
     "/reddit/context/accounts": {"GET": get_available_reddit_accounts},
     "/context": {"GET": get_context},
     "/reddit/connect-account": {
         "POST": stage_reddit_connection,
     },
     # "/reddit/interactive/create-account": {"POST": sign_up_via_reddit},
-    "/reddit/interactive/accept-connection": {"GET": connect_reddit_account},
+    "/reddit/interactive/accept-connection": {
+        "GET": RouteOptions(connect_reddit_account, _build_user_from_reddit_response)
+    },
     "/reddit/account": {"DELETE": delete_reddit_account_connection},
     "/user": {"PUT": update_account_information},
 }
+
+
+PRINCIPAL_ROUTES = {}

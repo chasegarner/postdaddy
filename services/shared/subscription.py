@@ -15,3 +15,11 @@ class Subscription:
 
     def is_within_post_limits(self):
         pass
+
+
+def create_personal_subscription():
+    pass
+
+
+def create_team():
+    pass
