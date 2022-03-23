@@ -8,14 +8,15 @@ from marshmallow import (
     # post_load,
     pre_load,
     Schema,
-    ValidationError,
+    ValidationError as MValidationError,
     validate,
     validates,
     validates_schema,
 )
-from shared.model import StandalonePostContent
 
-from shared.model import generate_id, PostStatus, StandalonePost
+from shared.error import ValidationError
+from shared.model import generate_id, PostStatus, StandalonePost, StandalonePostContent
+from shared.routing import RequestContext
 from shared.user import User
 from shared.util import get_iso_time_string, require
 
@@ -162,15 +163,16 @@ def _clean_account_name(name: str):
 
 
 # @beartype
-def _validate_standalone_post_request(body: Any):
+def validate_standalone_post_request(context: RequestContext):
     try:
-        return cast(CreatePostRequest, _CreateStandalonePostRequestSchema().load(body))
-    except ValidationError as e:
-        raise LoadError(e.messages)  # type: ignore
+        return cast(
+            CreatePostRequest, _CreateStandalonePostRequestSchema().load(context.body)
+        )
+    except MValidationError as e:
+        raise ValidationError(e.messages)  # type: ignore
 
 
-def create_standalone_post_from_request(body: Any, user: User):
-    the_post = _validate_standalone_post_request(body)
+def create_standalone_post_from_request(the_post: CreatePostRequest, user: User):
     # TODO: Validate user is a member of the specified team, if one exists
     team_id = the_post.get("team", user.id)
     current_date = get_iso_time_string()

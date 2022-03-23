@@ -26,8 +26,8 @@ class User:
         return f"{self.app_id}_{self.id}"
 
     @classmethod
-    def from_id(cls, id: str):
-        return cls(id, "", "", "")
+    def from_id(cls, id: str, app_id: str):
+        return cls(id, "", app_id, "")
 
 
 def get_authorized_user(app_id: str, cookies: dict[str, str]):

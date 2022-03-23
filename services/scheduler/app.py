@@ -6,8 +6,10 @@ import uuid
 
 from .scheduler import PostScheduler
 from .request.create_standalone_post import (
+    CreatePostRequest,
     create_standalone_post_from_request,
     LoadError,
+    validate_standalone_post_request,
 )
 from shared.dynamo import LogicError
 from shared.error import ErrorResponse
@@ -22,7 +24,6 @@ from shared.extended_user import (
 from shared.reddit.authorization import (
     AuthorizationResponse,
     RedditConnectionsAccessor,
-    generate_reddit_connection_url,
     TemporaryAuthorizationAdapter,
 )
 from shared.routing import (
@@ -40,7 +41,6 @@ APP_ID = require("APP_ID")
 DEBUG = require("STAGE") == "beta"
 DOMAIN_NAME = require("DOMAIN_NAME")
 POST_TABLE_NAME = require("POST_TABLE_NAME")
-UNAUTHORIZED_PATHS = frozenset(["/reddit/interactive/accept-connection"])
 
 logger = logging.getLogger(__name__)
 
@@ -62,10 +62,7 @@ def _build_user(context: RequestContext):
 
 
 def _build_authorized_user(context: RequestContext):
-    if context.path not in UNAUTHORIZED_PATHS:
-        return get_authorized_user(APP_ID, context.cookies)
-    else:
-        return User("unauthorized", "unauthorized", "unauthorized", "unauthorized")
+    return get_authorized_user(APP_ID, context.cookies)
 
 
 def _build_entity_from_header(context: RequestContext, user: User):
@@ -182,9 +179,11 @@ def _is_valid_uuid(value: Optional[str]):
     return True
 
 
-def schedule_new_post(context: RequestContext, entity: Entity, authorized_user: User):
+def schedule_new_post(
+    request: CreatePostRequest, entity: Entity, authorized_user: User
+):
     try:
-        post = create_standalone_post_from_request(context.body, authorized_user)
+        post = create_standalone_post_from_request(request, authorized_user)
     except LoadError as e:
         return respond_with_error(HTTPStatus.BAD_REQUEST, e.errors, debug=DEBUG)
 
@@ -250,34 +249,35 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
 def stage_reddit_connection(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-    # def stage_reddit_connection(context: RequestContext, entity: Entity, subscription: Subscription)
-    auth_id = generate_reddit_connection_url(
-        DOMAIN_NAME, authorized_user.app_team_id, authorized_user.id
-    )
-    return respond(HTTPStatus.ACCEPTED, {"redirect_uri": auth_id})
+    redirect_url = entity.initiate_connect_reddit_account(authorized_user.app_team_id)
+    return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
 
 
 def connect_reddit_account(
-    context: RequestContext, entity: Entity, authorized_user: User
+    response: AuthorizationResponse, entity: Entity, authorized_user: User
 ):
-    entity.connect_reddit_account(
-        authorized_user.app_team_id, cast(AuthorizationResponse, context.query_params)
-    )
-    return redirect_found(f"https://app.{DOMAIN_NAME}/settings/user")
+    entity.connect_reddit_account(authorized_user.app_team_id, response)
+    return redirect_found(f"https://app.{DOMAIN_NAME}/settings")
 
 
-def _build_user_from_reddit_response(context: RequestContext):
+def _validate_reddit_response(context: RequestContext):
     # TODO: Build a validator for the response so it can be safely casted
     # to AuthorizationResponse
     if "state" not in context.query_params:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Request missing state parameter")
-    casted_response = cast(AuthorizationResponse, context.query_params)
-    user_info = TemporaryAuthorizationAdapter().get_user_for_record(casted_response)
+    return cast(AuthorizationResponse, context.query_params)
+
+
+def _build_user_from_reddit_response(context: RequestContext):
+    # Allow this cast because the type has already been checked
+    response = cast(AuthorizationResponse, context.query_params)
+
+    user_info = TemporaryAuthorizationAdapter().get_user_for_record(response)
     if not user_info:
         raise ErrorResponse(
             HTTPStatus.NOT_FOUND, "Connection request expired or not found"
         )
-    user = User.from_id(user_info["user_id"])
+    user = User.from_id(user_info["user_id"].split("_")[-1], APP_ID)
     return user, _build_entity(user_info["app_team_id"], user)
 
 
@@ -303,7 +303,9 @@ def update_account_information(
 ROUTES: RoutingTable = {
     "/reddit/posts": {
         "GET": get_posts,
-        "POST": schedule_new_post,
+        "POST": RouteOptions(
+            schedule_new_post, validate_standalone_post_request, _build_user
+        ),
         "DELETE": delete_scheduled_post,
     },
     "/reddit/context/accounts": {"GET": get_available_reddit_accounts},
@@ -313,11 +315,12 @@ ROUTES: RoutingTable = {
     },
     # "/reddit/interactive/create-account": {"POST": sign_up_via_reddit},
     "/reddit/interactive/accept-connection": {
-        "GET": RouteOptions(connect_reddit_account, _build_user_from_reddit_response)
+        "GET": RouteOptions(
+            connect_reddit_account,
+            _validate_reddit_response,
+            _build_user_from_reddit_response,
+        )
     },
     "/reddit/account": {"DELETE": delete_reddit_account_connection},
     "/user": {"PUT": update_account_information},
 }
-
-
-PRINCIPAL_ROUTES = {}

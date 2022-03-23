@@ -21,13 +21,6 @@ REDDIT_REVOKE_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/revoke_token"
 logger = logging.getLogger(__name__)
 
 
-def generate_reddit_connection_url(domain_name: str, app_team_id: str, user_id: str):
-    authorization_id = TemporaryAuthorizationAdapter().write_record(
-        app_team_id, user_id
-    )
-    return f"https://www.reddit.com/api/v1/authorize?client_id={CLIENT_INFO['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(domain_name)}&duration=permanent&scope={SCOPES}"
-
-
 def _generate_temporary_auth_id():
     return str(uuid.uuid4())
 
@@ -120,39 +113,6 @@ class RedditAccountInfo(TypedDict):
     avatar: str
 
 
-# def process_authorization_response(domain_name: str, response: dict[str, str]):
-#     casted_response = cast(AuthorizationResponse, response)
-
-#     record = cast(
-#         _TempAuthRecord,
-#         DynamoAdapter(REDDIT_AUTH_STATE_TABLE_NAME).read(
-#             {"name": "auth_id", "value": casted_response["state"]}
-#         ),
-#     )
-
-#     if not record:
-#         return
-
-#     app_team_id = record["app_team_id"]
-#     user_id = record["user_id"]
-
-#     if code := casted_response.get("code"):
-#         connection_accessor = RedditConnectionsAccessor()
-#         response_data = _get_access_token(code, domain_name)
-#         account_info = _get_reddit_account_info(response_data["access_token"])
-#         connection_accessor.create_connection(
-#             app_team_id, user_id, response_data, account_info
-#         )
-#     else:
-#         casted_response = cast(AuthorizationErrorResponse, casted_response)
-#         if casted_response["error"] == "access_denied":
-#             pass
-#         else:
-#             raise RuntimeError(
-#                 f"An unexpected error was returned from Reddit during the OAuth flow: {casted_response['error']} (reference state {casted_response['state']} in Dynamo table)"
-#             )
-
-
 def _get_reddit_account_info(auth_token: str):
     with requests.get(
         "https://oauth.reddit.com/api/v1/me",
@@ -239,6 +199,12 @@ class RedditConnectionsAccessor:
     def __init__(self, domain_name: str):
         self._adapter = DynamoAdapter("RegisteredRedditAccounts")
         self._domain_name = domain_name
+
+    def initiate_account_connection(self, app_team_id: str, user_id: str):
+        authorization_id = TemporaryAuthorizationAdapter().write_record(
+            app_team_id, user_id
+        )
+        return f"https://www.reddit.com/api/v1/authorize?client_id={CLIENT_INFO['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._domain_name)}&duration=permanent&scope={SCOPES}"
 
     def create_connection(
         self,

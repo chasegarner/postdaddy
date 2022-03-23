@@ -1,14 +1,29 @@
 from http import HTTPStatus
+from typing import Any, Union
 
 
 class ErrorResponse(Exception):
     def __init__(
         self,
         status_code: HTTPStatus,
-        message: str,
+        message: Union[str, list[str], dict[str, Any]],
         *args: object,
         **kwargs: object,
     ) -> None:
         super().__init__(*args, **kwargs)
         self.status_code = status_code
         self.message = message
+
+
+class ValidationError(Exception):
+    def __init__(
+        self, messages: Union[str, list[str], dict[str, Any]], *args: Any, **kwargs: Any
+    ):
+        super().__init__(*args, **kwargs)
+        self.messages = messages
+
+
+class LimitError(Exception):
+    def __init__(self, explanation: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.explanation = explanation

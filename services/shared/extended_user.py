@@ -1,9 +1,10 @@
 import abc
 from enum import Enum
 from http import HTTPStatus
-from typing import Any, Callable, NamedTuple, Tuple, TypedDict, Union
+from typing import Any, Callable, NamedTuple, Tuple, TypeVar, TypedDict, Union
 
 from scheduler.scheduler import PostScheduler
+from shared.error import LimitError, ValidationError
 from shared.model import StandalonePost
 from shared.reddit.authorization import AuthorizationResponse, RedditConnectionsAccessor
 from shared.routing import (
@@ -49,7 +50,9 @@ class Entity(metaclass=abc.ABCMeta):
         if self.is_within_post_limits():
             self._post_scheduler.schedule_post(post)
         else:
-            raise LimitError
+            raise LimitError(
+                "Post limit exceeded. You must upgrade your account to increase your post limit."
+            )
 
     def delete_scheduled_post(self, post_id: str):
         self._post_scheduler.delete_post(self._id, StandalonePost.TYPE, post_id)
@@ -70,6 +73,11 @@ class Entity(metaclass=abc.ABCMeta):
     @abc.abstractmethod
     def has_content_manager_access(self) -> bool:
         raise NotImplementedError
+
+    def initiate_connect_reddit_account(self, user_id: str):
+        # if is_within_account_limit
+        url = self._reddit_accessor.initiate_account_connection(self._id, user_id)
+        return url
 
     def connect_reddit_account(
         self, user_id: str, authorization_response: AuthorizationResponse
@@ -119,23 +127,33 @@ class Team(Entity):
         raise NotImplementedError
 
 
+# The use of this TypeVar provides little value as Python type checkers
+# are limited in enforcing that that type that goes in one function is
+# the same that comes out of another. Basicallly, this isn't doing what
+# I want it to do, but it enables "Any" as an option on route handlers.
+PayloadType = TypeVar("PayloadType", bound=Any)
+
+PayloadConverter = Callable[[RequestContext], PayloadType]
 UserResolver = Callable[[RequestContext], Tuple[User, Entity]]
-SingleEntry = Callable[[RequestContext, Entity, User], dict[str, Any]]
+SingleEntry = Callable[[PayloadType, Entity, User], dict[str, Any]]
 RouteOptions = NamedTuple(
     "RouteOptions",
     [
-        ("entry", SingleEntry),
+        ("entry", SingleEntry[PayloadType]),
+        ("payload_converter", PayloadConverter[PayloadType]),
         ("user_resolver", UserResolver),
     ],
 )
-Entry = Union[SingleEntry, RouteOptions]
+Entry = Union[SingleEntry[PayloadType], RouteOptions]
+
+TypedEntry = Entry[Union[Any, RequestContext]]
 
 
 class Methods(TypedDict, total=False):
-    GET: Entry
-    POST: Entry
-    DELETE: Entry
-    PUT: Entry
+    GET: TypedEntry
+    POST: TypedEntry
+    DELETE: TypedEntry
+    PUT: TypedEntry
 
 
 RoutingTable = dict[str, Methods]
@@ -153,25 +171,33 @@ def run_principal_router(
     context = build_request_context(event, debug)
 
     try:
-        route_info: Entry = routes[context.path][context.method]
+        route_info: TypedEntry = routes[context.path][context.method]
     except KeyError:
         return respond(HTTPStatus.NOT_FOUND, body=event if debug else None)
 
-    if isinstance(route_info, RouteOptions):
-        handler_function = route_info.entry
-        the_user, entity = route_info.user_resolver(context)
-    elif isinstance(route_info, SingleEntry):
-        handler_function = route_info
-        the_user, entity = default_user_resolver(context)
-    else:
-        raise TypeError
+    try:
+        if isinstance(route_info, Callable):
+            handler_function = route_info
+            payload = context
+            the_user, entity = default_user_resolver(context)
+        else:
+            handler_function = route_info.entry
+            try:
+                payload = route_info.payload_converter(context)
+            except ValidationError as e:
+                raise ErrorResponse(HTTPStatus.BAD_REQUEST, e.messages)
+            the_user, entity = route_info.user_resolver(context)
+    except ErrorResponse as e:
+        return respond_with_error(e.status_code, e.message, exception=e, debug=debug)
 
     try:
         response = handler_function(
-            context,
+            payload,
             entity,
             the_user,
         )
+    except LimitError as e:
+        response = respond(HTTPStatus.FORBIDDEN, e.explanation)
     except ErrorResponse as e:
         response = respond_with_error(
             e.status_code, e.message, exception=e, debug=debug
@@ -185,7 +211,3 @@ def run_principal_router(
         )
 
     return response
-
-
-class LimitError(Exception):
-    pass
