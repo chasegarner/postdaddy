@@ -32,6 +32,7 @@ from shared.routing import (
     respond,
     respond_with_error,
 )
+from shared.subscription import SubscriptionManager
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import get_authorized_user, update_user_attributes, User
 from shared.util import require
@@ -41,6 +42,7 @@ APP_ID = require("APP_ID")
 DEBUG = require("STAGE") == "beta"
 DOMAIN_NAME = require("DOMAIN_NAME")
 POST_TABLE_NAME = require("POST_TABLE_NAME")
+SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +83,7 @@ def _build_entity(entity_id: str, user: User):
         return Team(
             entity_id,
             connections_accessor=RedditConnectionsAccessor(DOMAIN_NAME),
+            subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
             post_scheduler=PostScheduler(POST_TABLE_NAME),
         )
     else:
@@ -90,6 +93,7 @@ def _build_entity(entity_id: str, user: User):
         return ConnectedUser(
             entity_id,
             connections_accessor=RedditConnectionsAccessor(DOMAIN_NAME),
+            subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
             post_scheduler=PostScheduler(POST_TABLE_NAME),
         )
 
@@ -236,12 +240,18 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
             "email": authorized_user.email,
             "username": authorized_user.id,
             "name": authorized_user.name,
-            "reddit_accounts": accounts,
-            "teams": teams,
-            "plan_name": "God Mode"
-            if authorized_user.email == "chase@garner.red"
-            else "Free Plan",
             "profile_picture": f"https://www.gravatar.com/avatar/{gravitar_hash}?d=404&s=200",
+            "teams": teams,
+            "current_plan_info": {
+                "reddit_accounts": accounts,
+                "plan_name": entity.subscription.properties["name"],
+                "monthly_post_limit": entity.subscription.properties[
+                    "monthly_post_limit"
+                ],
+                "reddit_account_connection_limit": entity.subscription.properties[
+                    "reddit_account_connection_limit"
+                ],
+            },
         },
     )
 

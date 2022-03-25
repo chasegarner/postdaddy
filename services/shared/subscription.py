@@ -1,20 +1,136 @@
+from datetime import datetime, timezone
+from dateutil.relativedelta import relativedelta
+from enum import Enum
+from typing import Optional, TypedDict, Union, cast
+
+from shared.dynamo import DynamoAdapter
+from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
+
+
+PERSONAL_IDENTIFIER = "PERSONAL"
+FREE_PERSONAL_POST_COUNT = 5
+
+
+class SubscriptionRow(TypedDict):
+    id: str
+    composite_key: str
+    type: str
+    expiry_date: str
+
+
+class SubscriptionDuration(Enum):
+    MONTHLY = "MONTHLY"
+    YEARLY = "YEARLY"
+
+
+class PersonalSubscriptionTypes(Enum):
+    NONE = "NONE"
+    BASIC = "BASIC"
+    PLUS = "PLUS"
+    UNLIMITED = "UNLIMITED"
+
+
+class TeamSubscriptionTypes(Enum):
+    NONE = "NONE"
+    SMALL_BUSINESS = "SMALL_BUSINESS"
+    ENTERPRISE = "ENTERPRISE"
+
+
+SubscriptionType = Union[PersonalSubscriptionTypes, TeamSubscriptionTypes]
+
+
 class Subscription:
-    def __init__(self):
-        pass
+    def __init__(self, owner: str, type_: SubscriptionType, expiry_date: str):
+        self._owner = owner
+        self._type = type_
+        self._expiry_date = expiry_date
 
     @property
-    def max_posts_per_period(self):
-        pass
+    def type(self):
+        return self._type
 
     @property
-    def max_reddit_accounts(self):
-        pass
+    def properties(self):
+        return _SUBSCRIPTION_PROPERTIES[self._type]
 
     def is_active(self):
-        pass
+        if self._type not in [
+            PersonalSubscriptionTypes.NONE,
+            TeamSubscriptionTypes.NONE,
+        ]:
+            expiry_time = get_datetime_from_iso_string(self._expiry_date)
+            return expiry_time < datetime.utcnow().replace(tzinfo=timezone.utc)
+        return False
 
-    def is_within_post_limits(self):
-        pass
+
+class SubscriptionManager:
+    def __init__(self, subscription_table_name: str):
+        self._data_handle = DynamoAdapter(subscription_table_name)
+
+    def write_personal_subscription(
+        self,
+        owner: str,
+        type: PersonalSubscriptionTypes,
+        duration: SubscriptionDuration,
+    ):
+        if self._get_subscription_row(owner) is not None:
+            raise RuntimeError(
+                "Attempting to re-write an existing subscription instead of updating"
+            )
+        subscription_row: SubscriptionRow = {
+            "id": owner,
+            "composite_key": PERSONAL_IDENTIFIER,
+            "expiry_date": _compute_expiry_date_string(duration),
+            "type": type.name,
+        }
+        self._data_handle.write(subscription_row)
+
+    def update_personal_subscription(
+        self,
+        owner: str,
+        type: PersonalSubscriptionTypes,
+        duration: SubscriptionDuration,
+    ):
+        if self._get_subscription_row(owner) is None:
+            raise RuntimeError(
+                "Attempting to update a subscription instead of writing a new one"
+            )
+        self._data_handle.update(
+            {"name": "id", "value": owner},
+            {"name": "composite_key", "value": PERSONAL_IDENTIFIER},
+            {"expiry_date": _compute_expiry_date_string(duration), "type": type.name},
+        )
+
+    def get_personal_subscription(self, owner: str):
+        subscription_row = self._get_subscription_row(owner)
+        if not subscription_row:
+            return Subscription(owner, PersonalSubscriptionTypes.NONE, "")
+
+        return Subscription(
+            owner,
+            PersonalSubscriptionTypes[subscription_row["type"]],
+            subscription_row["expiry_date"],
+        )
+
+    def _get_subscription_row(self, owner: str):
+        subscription_row = self._data_handle.read(
+            {"name": "id", "value": owner},
+            {"name": "composite_key", "value": PERSONAL_IDENTIFIER},
+        )
+        return cast(Optional[SubscriptionRow], subscription_row)
+
+    def get_team_subscription(self, owner: str, app_team_id: str):
+        return Subscription(owner, TeamSubscriptionTypes.NONE, "")
+
+
+def _compute_expiry_date_string(duration: SubscriptionDuration):
+    if duration == SubscriptionDuration.MONTHLY:
+        expiry_datetime = now() + relativedelta(months=1)
+    elif duration == SubscriptionDuration.YEARLY:
+        expiry_datetime = now() + relativedelta(years=1)
+    else:
+        raise RuntimeError("Unrecognized subscription time period")
+    return get_iso_time_string(expiry_datetime)
 
 
 def create_personal_subscription():
@@ -23,3 +139,57 @@ def create_personal_subscription():
 
 def create_team():
     pass
+
+
+class SubscriptionProperties(TypedDict):
+    name: str
+    monthly_post_limit: Optional[int]
+    reddit_account_connection_limit: Optional[int]
+    content_manager_access: bool
+    team_member_count: Optional[int]
+
+
+_SUBSCRIPTION_PROPERTIES: dict[SubscriptionType, SubscriptionProperties] = {
+    PersonalSubscriptionTypes.NONE: {
+        "name": "Free Plan",
+        "monthly_post_limit": FREE_PERSONAL_POST_COUNT,
+        "reddit_account_connection_limit": 1,
+        "content_manager_access": False,
+        "team_member_count": None,
+    },
+    PersonalSubscriptionTypes.BASIC: {
+        "name": "Personal Plan",
+        "monthly_post_limit": 120,
+        "reddit_account_connection_limit": 3,
+        "content_manager_access": False,
+        "team_member_count": None,
+    },
+    PersonalSubscriptionTypes.PLUS: {
+        "name": "Personal Plus Plan",
+        "monthly_post_limit": 150,
+        "reddit_account_connection_limit": 3,
+        "content_manager_access": True,
+        "team_member_count": None,
+    },
+    PersonalSubscriptionTypes.UNLIMITED: {
+        "name": "God Mode",
+        "monthly_post_limit": None,
+        "reddit_account_connection_limit": None,
+        "content_manager_access": True,
+        "team_member_count": None,
+    },
+    TeamSubscriptionTypes.SMALL_BUSINESS: {
+        "name": "Small Business Plan",
+        "monthly_post_limit": None,
+        "reddit_account_connection_limit": 15,
+        "content_manager_access": True,
+        "team_member_count": 5,
+    },
+    TeamSubscriptionTypes.ENTERPRISE: {
+        "name": "Enterprise Plan",
+        "monthly_post_limit": None,
+        "reddit_account_connection_limit": None,
+        "content_manager_access": True,
+        "team_member_count": 100,
+    },
+}

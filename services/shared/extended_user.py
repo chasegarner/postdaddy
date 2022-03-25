@@ -1,5 +1,5 @@
 import abc
-from enum import Enum
+import functools
 from http import HTTPStatus
 from typing import Any, Callable, NamedTuple, Tuple, TypeVar, TypedDict, Union
 
@@ -16,20 +16,14 @@ from shared.routing import (
     respond_with_error,
     success,
 )
+from shared.subscription import (
+    FREE_PERSONAL_POST_COUNT,
+    PersonalSubscriptionTypes,
+    Subscription,
+    SubscriptionManager,
+)
 from shared.types import LambdaApiGatewayEvent
 from shared.user import User
-
-
-class PersonalSubscriptionTypes(Enum):
-    NONE = "NONE"
-    BASIC = "BASIC"
-    PLUS = "PLUS"
-    UNLIMITED = "UNLIMITED"
-
-
-class TeamSubscriptionTypes(Enum):
-    SMALL_BUSINESS = "SMALL_BUSINESS"
-    ENTERPRISE = "ENTERPRISE"
 
 
 class Entity(metaclass=abc.ABCMeta):
@@ -38,13 +32,18 @@ class Entity(metaclass=abc.ABCMeta):
         entity_id: str,
         *,
         connections_accessor: RedditConnectionsAccessor,
+        subscription_manager: SubscriptionManager,
         post_scheduler: PostScheduler
     ):
         self._id = entity_id
         self._reddit_accessor = connections_accessor
-        # self._subscriptions_accessor = SubscriptionsAccessor() # type: ignore
+        self._subscription_manager = subscription_manager
         # self._usage_accessor = UsageAccessor() # type: ignore
         self._post_scheduler = post_scheduler
+
+    @functools.cached_property
+    def subscription(self) -> Subscription:
+        raise NotImplementedError
 
     def schedule_standalone_post(self, post: StandalonePost):
         if self.is_within_post_limits():
@@ -59,12 +58,6 @@ class Entity(metaclass=abc.ABCMeta):
 
     def get_standalone_post(self, post_id: str):
         return self._post_scheduler.get_post(self._id, post_id)
-
-    @abc.abstractmethod
-    def get_active_subscription(
-        self,
-    ) -> Union[PersonalSubscriptionTypes, TeamSubscriptionTypes]:
-        raise NotImplementedError
 
     @abc.abstractmethod
     def is_within_post_limits(self) -> bool:
@@ -94,20 +87,26 @@ class Entity(metaclass=abc.ABCMeta):
 
 
 class ConnectedUser(Entity):
-    def get_active_subscription(self) -> PersonalSubscriptionTypes:
-        # Lookup: app_user_id:PERSONAL
-        # If no entry, no subscription
-        # If entry, check that expiry date not passed
-        return PersonalSubscriptionTypes.UNLIMITED
+    @functools.cached_property
+    def subscription(self):
+        return self._subscription_manager.get_personal_subscription(self._id)
+
+    # def get_active_subscription(self) -> PersonalSubscriptionTypes:
+    #     # Lookup: app_user_id:PERSONAL
+    #     # If no entry, no subscription
+    #     # If entry, check that expiry date not passed
+    #     return PersonalSubscriptionTypes.UNLIMITED
 
     def get_post_count_for_current_period(self):
         pass
 
     def get_post_limit(self):
-        pass
+        if not self.subscription.is_active():
+            return FREE_PERSONAL_POST_COUNT
+        return self.subscription.properties["monthly_post_limit"]
 
     def has_content_manager_access(self):
-        return self.get_active_subscription() not in [
+        return self.subscription not in [
             PersonalSubscriptionTypes.NONE,
             PersonalSubscriptionTypes.BASIC,
         ]
@@ -117,14 +116,15 @@ class ConnectedUser(Entity):
 
 
 class Team(Entity):
+    @functools.cached_property
+    def subscription(self):
+        return self._subscription_manager.get_team_subscription("", self._id)
+
     def is_within_post_limits(self):
         return True
 
     def has_content_manager_access(self):
         return True
-
-    def get_active_subscription(self) -> TeamSubscriptionTypes:
-        raise NotImplementedError
 
 
 # The use of this TypeVar provides little value as Python type checkers

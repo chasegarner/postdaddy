@@ -68,6 +68,14 @@ const authorizerServiceStack = new AuthorizerServiceStack(
   }
 );
 
+const paymentServiceStack = new PaymentServiceStack(app, "PaymentService", {
+  env: { account, region },
+  stage,
+  domainName,
+  certificate: certificateStack.localCertificate,
+  hostedZone: certificateStack.hostedZone,
+});
+
 const postSchedulerServiceStack = new PostSchedulerServiceStack(
   app,
   "PostSchedulerService",
@@ -80,6 +88,7 @@ const postSchedulerServiceStack = new PostSchedulerServiceStack(
     authorizerServiceStack,
     alarmTopicArn,
     hostedZone: certificateStack.hostedZone,
+    subscriptionsTable: paymentServiceStack.subscriptionsTable,
   }
 );
 
@@ -101,14 +110,6 @@ new PostLoaderServiceStack(app, "PostLoaderService", {
   dateIndexName: postSchedulerServiceStack.dateIndexName,
   postQueue: postSubmissionServiceStack.queue,
   alarmTopicArn,
-});
-
-new PaymentServiceStack(app, "PaymentService", {
-  env: { account, region },
-  stage,
-  domainName,
-  certificate: certificateStack.localCertificate,
-  hostedZone: certificateStack.hostedZone,
 });
 
 function getStageConfig(stage: string) {

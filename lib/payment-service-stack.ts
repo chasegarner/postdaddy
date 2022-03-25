@@ -35,6 +35,8 @@ interface PaymentServiceStackProps extends StackProps {
 }
 
 export class PaymentServiceStack extends Stack {
+  subscriptionsTable: Table;
+
   constructor(scope: Construct, id: string, props: PaymentServiceStackProps) {
     super(scope, id, props);
 
@@ -174,17 +176,21 @@ export class PaymentServiceStack extends Stack {
 
     const subscriptionTableName = "SubscriptionTable";
 
-    const subscriptionTable = new Table(this, "SubscriptionTable", {
+    this.subscriptionsTable = new Table(this, "SubscriptionTable", {
       tableName: subscriptionTableName,
       partitionKey: {
         name: "id",
+        type: AttributeType.STRING,
+      },
+      sortKey: {
+        name: "composite_key",
         type: AttributeType.STRING,
       },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod
     });
 
-    subscriptionTable.grant(
+    this.subscriptionsTable.grant(
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
@@ -209,13 +215,13 @@ export class PaymentServiceStack extends Stack {
         environment: {
           STAGE: props.stage,
           POST_QUEUE_URL: stripeEventQueue.queueUrl,
-          SUBSCRIPTION_TABLE_NAME: subscriptionTableName
+          SUBSCRIPTION_TABLE_NAME: subscriptionTableName, // TODO: Add to scheduler
         },
         timeout: Duration.seconds(20),
       }
     );
 
-    subscriptionTable.grant(
+    this.subscriptionsTable.grant(
       subscriptionLambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",

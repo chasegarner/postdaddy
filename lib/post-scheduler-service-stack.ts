@@ -38,6 +38,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
   authorizerServiceStack: AuthorizerServiceStack;
   alarmTopicArn: string;
   hostedZone: IHostedZone;
+  subscriptionsTable: Table;
 }
 
 export class PostSchedulerServiceStack extends Stack {
@@ -91,6 +92,7 @@ export class PostSchedulerServiceStack extends Stack {
         POST_TABLE_NAME: this.table.tableName,
         APP_ID: appId,
         DOMAIN_NAME: props.domainName,
+        SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -360,5 +362,7 @@ export class PostSchedulerServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem"
     );
+
+    props.subscriptionsTable.grant(lambda, "dynamodb:GetItem");
   }
 }

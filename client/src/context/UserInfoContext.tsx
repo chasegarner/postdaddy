@@ -108,9 +108,9 @@ export async function reloadUserInfo(dispatch: Dispatch, team?: string) {
     email: data["email"],
     username: data["username"],
     name: data["name"],
-    redditAccounts: data["reddit_accounts"],
+    redditAccounts: data["current_plan_info"]["reddit_accounts"],
     teams: data["teams"],
-    planName: data["plan_name"],
+    planName: data["current_plan_info"]["plan_name"],
     profilePicture: data["profile_picture"],
   });
 }
