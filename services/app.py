@@ -44,3 +44,9 @@ def subscription_handler(event, context):
     from subscription_listener.app import handler
 
     return handler(event, context)
+
+
+def usage_handler(event, context):
+    from usage_tracker.app import handler
+
+    return handler(event, context)

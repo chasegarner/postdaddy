@@ -24,6 +24,9 @@ class ValidationError(Exception):
 
 
 class LimitError(Exception):
-    def __init__(self, explanation: str, *args: Any, **kwargs: Any):
+    def __init__(
+        self, explanation: str, caused_by_expiry: bool, *args: Any, **kwargs: Any
+    ):
         super().__init__(*args, **kwargs)
         self.explanation = explanation
+        self.caused_by_expiry = caused_by_expiry

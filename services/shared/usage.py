@@ -1,0 +1,127 @@
+from datetime import datetime
+from typing import cast
+
+from shared.dynamo import DynamoAdapter
+from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
+
+
+REDDIT_ACCOUNTS_COLUMN_NAME = "accounts"
+REDDIT_ACCOUNTS_SORT_KEY_VALUE = "reddit"
+TEAM_MEMBER_COUNT_COLUMN_NAME = "members"
+TEAM_SORT_KEY_VALUE = "team"
+SORT_KEY_NAME = "usage_type"
+POST_COUNT_COLUMN_NAME = "post_count"
+
+
+class UsageManager:
+    def __init__(self, usage_table_name: str):
+        self._data_handle = DynamoAdapter(usage_table_name)
+
+    def get_cumulative_monthly_posts(self, app_team_id: str, date_to_query: datetime):
+        date = _reduce_datetime_to_month_granularity(date_to_query)
+        row = self._data_handle.read(
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": SORT_KEY_NAME, "value": date},
+        )
+        if not row:
+            return 0
+        return cast(int, row[POST_COUNT_COLUMN_NAME])
+
+    def get_cumulative_current_month_usage(self, app_team_id: str):
+        return self.get_cumulative_monthly_posts(app_team_id, now())
+
+    def add_scheduled_post(self, app_team_id: str, scheduled_date: str):
+        month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
+        self._data_handle.increment(
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": SORT_KEY_NAME, "value": month_timestamp},
+            POST_COUNT_COLUMN_NAME,
+        )
+
+    def delete_scheduled_post(self, app_team_id: str, scheduled_date: str):
+        month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
+        self._data_handle.decrement(
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": SORT_KEY_NAME, "value": month_timestamp},
+            POST_COUNT_COLUMN_NAME,
+        )
+
+    def update_scheduled_post(
+        self, app_team_id: str, old_scheduled_date: str, new_scheduled_date: str
+    ):
+        if not _is_same_month(old_scheduled_date, new_scheduled_date):
+            self.add_scheduled_post(app_team_id, new_scheduled_date)
+            self.delete_scheduled_post(app_team_id, old_scheduled_date)
+
+    def add_reddit_account(self, app_team_id: str):
+        self._data_handle.increment(
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": SORT_KEY_NAME, "value": REDDIT_ACCOUNTS_SORT_KEY_VALUE},
+            REDDIT_ACCOUNTS_COLUMN_NAME,
+        )
+
+    def delete_reddit_account(self, app_team_id: str):
+        self._data_handle.decrement(
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": SORT_KEY_NAME, "value": REDDIT_ACCOUNTS_SORT_KEY_VALUE},
+            REDDIT_ACCOUNTS_COLUMN_NAME,
+        )
+
+    def get_reddit_account_count(self, app_team_id: str):
+        row = self._data_handle.read(
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": SORT_KEY_NAME, "value": REDDIT_ACCOUNTS_SORT_KEY_VALUE},
+        )
+        if not row:
+            return 0
+        return cast(int, row[REDDIT_ACCOUNTS_COLUMN_NAME])
+
+    def add_team_member(self, app_team_id: str):
+        _assert_team(app_team_id)
+        self._data_handle.increment(
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": SORT_KEY_NAME, "value": TEAM_SORT_KEY_VALUE},
+            TEAM_MEMBER_COUNT_COLUMN_NAME,
+        )
+
+    def delete_team_member(self, app_team_id: str):
+        _assert_team(app_team_id)
+        self._data_handle.decrement(
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": SORT_KEY_NAME, "value": TEAM_SORT_KEY_VALUE},
+            TEAM_MEMBER_COUNT_COLUMN_NAME,
+        )
+
+    def get_team_member_count(self, app_team_id: str):
+        _assert_team(app_team_id)
+        row = self._data_handle.read(
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": SORT_KEY_NAME, "value": TEAM_SORT_KEY_VALUE},
+        )
+        if not row:
+            return 0
+        return cast(int, row[TEAM_MEMBER_COUNT_COLUMN_NAME])
+
+
+def _reduce_timestamp_to_month_granularity(iso_date: str):
+    date = get_datetime_from_iso_string(iso_date)
+    return _reduce_datetime_to_month_granularity(date)
+
+
+def _reduce_datetime_to_month_granularity(date: datetime):
+    date = date.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return get_iso_time_string(date)
+
+
+def _is_same_month(first_date: str, second_date: str):
+    old_date = get_datetime_from_iso_string(first_date)
+    new_date = get_datetime_from_iso_string(second_date)
+
+    return old_date.year == new_date.year and old_date.month == new_date.month
+
+
+def _assert_team(app_team_id: str):
+    if "_t" not in app_team_id:
+        raise AssertionError(
+            f"Calling a team usage tracking operation on non-team {app_team_id}"
+        )

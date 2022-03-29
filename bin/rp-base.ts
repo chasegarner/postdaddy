@@ -12,6 +12,7 @@ import { AuthorizerServiceStack } from "../lib/authorizer-service-stack";
 import { PostSchedulerServiceStack } from "../lib/post-scheduler-service-stack";
 import { PostSubmissionServiceStack } from "../lib/post-submission-service-stack";
 import { PaymentServiceStack } from "../lib/payment-service-stack";
+import { UsageTrackerServiceStack } from "../lib/usage-tracker-service-stack";
 
 const app = new cdk.App();
 
@@ -76,6 +77,15 @@ const paymentServiceStack = new PaymentServiceStack(app, "PaymentService", {
   hostedZone: certificateStack.hostedZone,
 });
 
+const usageTrackerServiceStack = new UsageTrackerServiceStack(
+  app,
+  "UsageTrackerService",
+  {
+    env: { account, region },
+    stage,
+  }
+);
+
 const postSchedulerServiceStack = new PostSchedulerServiceStack(
   app,
   "PostSchedulerService",
@@ -89,6 +99,7 @@ const postSchedulerServiceStack = new PostSchedulerServiceStack(
     alarmTopicArn,
     hostedZone: certificateStack.hostedZone,
     subscriptionsTable: paymentServiceStack.subscriptionsTable,
+    usageTable: usageTrackerServiceStack.usageTable,
   }
 );
 
@@ -110,6 +121,8 @@ new PostLoaderServiceStack(app, "PostLoaderService", {
   dateIndexName: postSchedulerServiceStack.dateIndexName,
   postQueue: postSubmissionServiceStack.queue,
   alarmTopicArn,
+  subscriptionTable: paymentServiceStack.subscriptionsTable,
+  usageTable: usageTrackerServiceStack.usageTable,
 });
 
 function getStageConfig(stage: string) {

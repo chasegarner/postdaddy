@@ -13,6 +13,8 @@ COPY feedback ./feedback
 COPY authorizer ./authorizer
 COPY authenticator ./authenticator
 COPY payment ./payment
+COPY subscription_listener ./subscription_listener
+COPY usage_tracker ./usage_tracker
 COPY setup.py .
 
 # Install the function's dependencies using file requirements.txt

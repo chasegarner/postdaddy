@@ -39,6 +39,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
   alarmTopicArn: string;
   hostedZone: IHostedZone;
   subscriptionsTable: Table;
+  usageTable: Table;
 }
 
 export class PostSchedulerServiceStack extends Stack {
@@ -364,5 +365,6 @@ export class PostSchedulerServiceStack extends Stack {
     );
 
     props.subscriptionsTable.grant(lambda, "dynamodb:GetItem");
+    props.usageTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
   }
 }

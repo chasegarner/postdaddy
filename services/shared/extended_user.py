@@ -1,7 +1,8 @@
 import abc
+from enum import Enum
 import functools
 from http import HTTPStatus
-from typing import Any, Callable, NamedTuple, Tuple, TypeVar, TypedDict, Union
+from typing import Any, Callable, NamedTuple, Optional, Tuple, TypeVar, TypedDict, Union
 
 from scheduler.scheduler import PostScheduler
 from shared.error import LimitError, ValidationError
@@ -23,7 +24,14 @@ from shared.subscription import (
     SubscriptionManager,
 )
 from shared.types import LambdaApiGatewayEvent
+from shared.usage import UsageManager
 from shared.user import User
+
+
+class PostAbility(Enum):
+    ALLOWED = "ALLOWED"
+    DENIED_BY_LIMITS = "DENIED_BY_LIMITS"
+    DENIED_BY_EXPIRED_SUBSCRIPTION = "DENIED_BY_EXPIRED_SUBSCRIPTION"
 
 
 class Entity(metaclass=abc.ABCMeta):
@@ -33,20 +41,22 @@ class Entity(metaclass=abc.ABCMeta):
         *,
         connections_accessor: RedditConnectionsAccessor,
         subscription_manager: SubscriptionManager,
-        post_scheduler: PostScheduler
+        post_scheduler: PostScheduler,
+        usage_manager: UsageManager,
     ):
         self._id = entity_id
         self._reddit_accessor = connections_accessor
         self._subscription_manager = subscription_manager
-        # self._usage_accessor = UsageAccessor() # type: ignore
         self._post_scheduler = post_scheduler
+        self._usage_manager = usage_manager
 
     @functools.cached_property
     def subscription(self) -> Subscription:
         raise NotImplementedError
 
     def schedule_standalone_post(self, post: StandalonePost):
-        if self.is_within_post_limits():
+        # TODO: Must take the date of the post into account here...
+        if self.can_post():
             self._post_scheduler.schedule_post(post)
         else:
             raise LimitError(
@@ -60,7 +70,11 @@ class Entity(metaclass=abc.ABCMeta):
         return self._post_scheduler.get_post(self._id, post_id)
 
     @abc.abstractmethod
-    def is_within_post_limits(self) -> bool:
+    def can_post(self) -> bool:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def get_post_limit(self) -> Optional[int]:
         raise NotImplementedError
 
     @abc.abstractmethod
@@ -91,13 +105,7 @@ class ConnectedUser(Entity):
     def subscription(self):
         return self._subscription_manager.get_personal_subscription(self._id)
 
-    # def get_active_subscription(self) -> PersonalSubscriptionTypes:
-    #     # Lookup: app_user_id:PERSONAL
-    #     # If no entry, no subscription
-    #     # If entry, check that expiry date not passed
-    #     return PersonalSubscriptionTypes.UNLIMITED
-
-    def get_post_count_for_current_period(self):
+    def get_remaining_post_count_for_current_period(self):
         pass
 
     def get_post_limit(self):
@@ -106,13 +114,18 @@ class ConnectedUser(Entity):
         return self.subscription.properties["monthly_post_limit"]
 
     def has_content_manager_access(self):
-        return self.subscription not in [
+        return self.subscription.is_active() and self.subscription not in [
             PersonalSubscriptionTypes.NONE,
             PersonalSubscriptionTypes.BASIC,
         ]
 
-    def is_within_post_limits(self):
-        return False
+    def can_post(self):
+        if (post_limit := self.get_post_limit()) is None:
+            return True
+        return (
+            self._usage_manager.get_cumulative_current_month_usage(self._id)
+            < post_limit
+        )
 
 
 class Team(Entity):
@@ -120,7 +133,11 @@ class Team(Entity):
     def subscription(self):
         return self._subscription_manager.get_team_subscription("", self._id)
 
-    def is_within_post_limits(self):
+    def get_post_limit(self):
+        # None represents unlimited posts
+        return None
+
+    def can_post(self):
         return True
 
     def has_content_manager_access(self):

@@ -206,6 +206,41 @@ class DynamoAdapter:
             ReturnValues="NONE",
         )
 
+    def update_int_by_delta(
+        self,
+        partition_key: DynamoKey,
+        sort_key: Optional[DynamoKey],
+        value_to_update: str,
+        delta_by: int,
+        initial_value: int = 0,
+    ):
+        return self.table.update_item(
+            Key=_build_keys(partition_key, sort_key),
+            UpdateExpression="SET #field = if_not_exists(#field, :initial_value) + :delta",
+            ExpressionAttributeNames={"#field": value_to_update},
+            ExpressionAttributeValues={
+                ":delta": delta_by,
+                ":initial_value": initial_value,
+            },
+            ReturnValues="NONE",
+        )
+
+    def increment(
+        self,
+        partition_key: DynamoKey,
+        sort_key: Optional[DynamoKey],
+        value_to_increment: str,
+    ):
+        return self.update_int_by_delta(partition_key, sort_key, value_to_increment, 1)
+
+    def decrement(
+        self,
+        partition_key: DynamoKey,
+        sort_key: Optional[DynamoKey],
+        value_to_decrement: str,
+    ):
+        return self.update_int_by_delta(partition_key, sort_key, value_to_decrement, -1)
+
 
 def _build_keys(partition_key: DynamoKey, sort_key: Optional[DynamoKey] = None):
     key = {

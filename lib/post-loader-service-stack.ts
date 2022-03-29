@@ -20,6 +20,8 @@ interface PostLoaderServiceStackProps extends StackProps {
   dateIndexName: string;
   postQueue: Queue;
   alarmTopicArn: string;
+  subscriptionTable: Table;
+  usageTable: Table;
 }
 
 export class PostLoaderServiceStack extends Stack {
@@ -51,6 +53,8 @@ export class PostLoaderServiceStack extends Stack {
     });
 
     props.postTable.grant(lambda, "dynamodb:Query", "dynamodb:UpdateItem");
+    props.subscriptionTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
+    props.usageTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
 
     props.postQueue.grantSendMessages(lambda);
 
