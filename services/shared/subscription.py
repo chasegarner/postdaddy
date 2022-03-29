@@ -62,6 +62,9 @@ class Subscription:
             return expiry_time < datetime.utcnow().replace(tzinfo=timezone.utc)
         return False
 
+    def is_free_subscription(self):
+        return self.type is PersonalSubscriptionTypes.NONE
+
 
 class SubscriptionManager:
     def __init__(self, subscription_table_name: str):

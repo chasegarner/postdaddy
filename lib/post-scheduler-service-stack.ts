@@ -94,6 +94,7 @@ export class PostSchedulerServiceStack extends Stack {
         APP_ID: appId,
         DOMAIN_NAME: props.domainName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
+        USAGE_TABLE_NAME: props.usageTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),

@@ -1,5 +1,4 @@
 import abc
-from enum import Enum
 import functools
 from http import HTTPStatus
 from typing import Any, Callable, NamedTuple, Optional, Tuple, TypeVar, TypedDict, Union
@@ -26,12 +25,7 @@ from shared.subscription import (
 from shared.types import LambdaApiGatewayEvent
 from shared.usage import UsageManager
 from shared.user import User
-
-
-class PostAbility(Enum):
-    ALLOWED = "ALLOWED"
-    DENIED_BY_LIMITS = "DENIED_BY_LIMITS"
-    DENIED_BY_EXPIRED_SUBSCRIPTION = "DENIED_BY_EXPIRED_SUBSCRIPTION"
+from shared.util import get_datetime_from_iso_string
 
 
 class Entity(metaclass=abc.ABCMeta):
@@ -56,11 +50,15 @@ class Entity(metaclass=abc.ABCMeta):
 
     def schedule_standalone_post(self, post: StandalonePost):
         # TODO: Must take the date of the post into account here...
-        if self.can_post():
+        if self.can_post(post.scheduled_date):
             self._post_scheduler.schedule_post(post)
         else:
+            subscription_expired = not self.subscription.is_free_subscription()
             raise LimitError(
-                "Post limit exceeded. You must upgrade your account to increase your post limit."
+                "Cannot schedule a post. Subscription is not active."
+                if subscription_expired
+                else "Post limit exceeded. You must upgrade your account to increase your post limit.",
+                caused_by_expiry=subscription_expired,
             )
 
     def delete_scheduled_post(self, post_id: str):
@@ -69,9 +67,13 @@ class Entity(metaclass=abc.ABCMeta):
     def get_standalone_post(self, post_id: str):
         return self._post_scheduler.get_post(self._id, post_id)
 
-    @abc.abstractmethod
-    def can_post(self) -> bool:
-        raise NotImplementedError
+    def can_post(self, scheduled_date: str):
+        if (post_limit := self.get_post_limit()) is None:
+            return True
+        dt = get_datetime_from_iso_string(scheduled_date)
+        return (
+            self._usage_manager.get_cumulative_monthly_posts(self._id, dt) < post_limit
+        )
 
     @abc.abstractmethod
     def get_post_limit(self) -> Optional[int]:
@@ -99,14 +101,19 @@ class Entity(metaclass=abc.ABCMeta):
     def delete_reddit_account_connection(self, account_username: str):
         return self._reddit_accessor.delete_connection(self._id, account_username)
 
+    def get_current_month_post_stats(self):
+        return {
+            "limit": self.get_post_limit(),
+            "scheduled": self._usage_manager.get_cumulative_current_month_usage(
+                self._id
+            ),
+        }
+
 
 class ConnectedUser(Entity):
     @functools.cached_property
     def subscription(self):
         return self._subscription_manager.get_personal_subscription(self._id)
-
-    def get_remaining_post_count_for_current_period(self):
-        pass
 
     def get_post_limit(self):
         if not self.subscription.is_active():
@@ -119,14 +126,6 @@ class ConnectedUser(Entity):
             PersonalSubscriptionTypes.BASIC,
         ]
 
-    def can_post(self):
-        if (post_limit := self.get_post_limit()) is None:
-            return True
-        return (
-            self._usage_manager.get_cumulative_current_month_usage(self._id)
-            < post_limit
-        )
-
 
 class Team(Entity):
     @functools.cached_property
@@ -134,11 +133,10 @@ class Team(Entity):
         return self._subscription_manager.get_team_subscription("", self._id)
 
     def get_post_limit(self):
+        if not self.subscription.is_active():
+            return 0
         # None represents unlimited posts
         return None
-
-    def can_post(self):
-        return True
 
     def has_content_manager_access(self):
         return True
@@ -214,7 +212,10 @@ def run_principal_router(
             the_user,
         )
     except LimitError as e:
-        response = respond(HTTPStatus.FORBIDDEN, e.explanation)
+        response = respond(
+            HTTPStatus.PAYMENT_REQUIRED if e.caused_by_expiry else HTTPStatus.FORBIDDEN,
+            e.explanation,
+        )
     except ErrorResponse as e:
         response = respond_with_error(
             e.status_code, e.message, exception=e, debug=debug

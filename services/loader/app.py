@@ -10,6 +10,7 @@ DEBUG = require("STAGE") == "beta"
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 SQS_ENDPOINT = require("POST_QUEUE_URL")
+USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 

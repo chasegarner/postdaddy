@@ -34,6 +34,7 @@ from shared.routing import (
 )
 from shared.subscription import SubscriptionManager
 from shared.types import LambdaApiGatewayEvent, LambdaContext
+from shared.usage import UsageManager
 from shared.user import get_authorized_user, update_user_attributes, User
 from shared.util import require
 
@@ -43,6 +44,7 @@ DEBUG = require("STAGE") == "beta"
 DOMAIN_NAME = require("DOMAIN_NAME")
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
+USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +87,7 @@ def _build_entity(entity_id: str, user: User):
             connections_accessor=RedditConnectionsAccessor(DOMAIN_NAME),
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
             post_scheduler=PostScheduler(POST_TABLE_NAME),
+            usage_manager=UsageManager(USAGE_TABLE_NAME),
         )
     else:
         if entity_id != user.app_team_id:
@@ -95,6 +98,7 @@ def _build_entity(entity_id: str, user: User):
             connections_accessor=RedditConnectionsAccessor(DOMAIN_NAME),
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
             post_scheduler=PostScheduler(POST_TABLE_NAME),
+            usage_manager=UsageManager(USAGE_TABLE_NAME),
         )
 
 
@@ -245,9 +249,7 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
             "current_plan_info": {
                 "reddit_accounts": accounts,
                 "plan_name": entity.subscription.properties["name"],
-                "monthly_post_limit": entity.subscription.properties[
-                    "monthly_post_limit"
-                ],
+                "monthly_post_stats": entity.get_current_month_post_stats(),
                 "reddit_account_connection_limit": entity.subscription.properties[
                     "reddit_account_connection_limit"
                 ],
