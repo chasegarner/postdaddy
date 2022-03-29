@@ -10,7 +10,12 @@ import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
-import { AttributeType, BillingMode, Table } from "aws-cdk-lib/aws-dynamodb";
+import {
+  AttributeType,
+  BillingMode,
+  StreamViewType,
+  Table,
+} from "aws-cdk-lib/aws-dynamodb";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
   Architecture,
@@ -62,6 +67,7 @@ export class PostSchedulerServiceStack extends Stack {
       sortKey: { name: "sort_key", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod
+      stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
     this.dateIndexName = "FireDateLookupIndex";
@@ -348,7 +354,8 @@ export class PostSchedulerServiceStack extends Stack {
           type: AttributeType.STRING,
         },
         billingMode: BillingMode.PAY_PER_REQUEST,
-        removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod
+        removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod,
+        stream: StreamViewType.NEW_AND_OLD_IMAGES,
       }
     );
 

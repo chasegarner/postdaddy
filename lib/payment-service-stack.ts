@@ -7,7 +7,12 @@ import {
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
-import { AttributeType, BillingMode, Table } from "aws-cdk-lib/aws-dynamodb";
+import {
+  AttributeType,
+  BillingMode,
+  StreamViewType,
+  Table,
+} from "aws-cdk-lib/aws-dynamodb";
 import { HttpMethod } from "aws-cdk-lib/aws-events";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
@@ -187,7 +192,8 @@ export class PaymentServiceStack extends Stack {
         type: AttributeType.STRING,
       },
       billingMode: BillingMode.PAY_PER_REQUEST,
-      removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod
+      removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod,
+      stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
     this.subscriptionsTable.grant(

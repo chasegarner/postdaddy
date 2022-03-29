@@ -13,6 +13,7 @@ import { PostSchedulerServiceStack } from "../lib/post-scheduler-service-stack";
 import { PostSubmissionServiceStack } from "../lib/post-submission-service-stack";
 import { PaymentServiceStack } from "../lib/payment-service-stack";
 import { UsageTrackerServiceStack } from "../lib/usage-tracker-service-stack";
+import { UsageTableStack } from "../lib/usage-table-stack";
 
 const app = new cdk.App();
 
@@ -77,14 +78,10 @@ const paymentServiceStack = new PaymentServiceStack(app, "PaymentService", {
   hostedZone: certificateStack.hostedZone,
 });
 
-const usageTrackerServiceStack = new UsageTrackerServiceStack(
-  app,
-  "UsageTrackerService",
-  {
-    env: { account, region },
-    stage,
-  }
-);
+const usageTableStack = new UsageTableStack(app, "UsageTable", {
+  env: { account, region },
+  stage,
+});
 
 const postSchedulerServiceStack = new PostSchedulerServiceStack(
   app,
@@ -99,7 +96,20 @@ const postSchedulerServiceStack = new PostSchedulerServiceStack(
     alarmTopicArn,
     hostedZone: certificateStack.hostedZone,
     subscriptionsTable: paymentServiceStack.subscriptionsTable,
-    usageTable: usageTrackerServiceStack.usageTable,
+    usageTable: usageTableStack.usageTable,
+  }
+);
+
+const usageTrackerServiceStack = new UsageTrackerServiceStack(
+  app,
+  "UsageTrackerService",
+  {
+    env: { account, region },
+    stage,
+    subscriptionsTable: paymentServiceStack.subscriptionsTable,
+    redditAccountsTable: postSchedulerServiceStack.redditAccountsTable,
+    usageTable: usageTableStack.usageTable,
+    redditPostsTable: postSchedulerServiceStack.table,
   }
 );
 
@@ -122,7 +132,7 @@ new PostLoaderServiceStack(app, "PostLoaderService", {
   postQueue: postSubmissionServiceStack.queue,
   alarmTopicArn,
   subscriptionTable: paymentServiceStack.subscriptionsTable,
-  usageTable: usageTrackerServiceStack.usageTable,
+  usageTable: usageTableStack.usageTable,
 });
 
 function getStageConfig(stage: string) {
