@@ -47,6 +47,9 @@ export class UsageTrackerServiceStack extends Stack {
         environment: {
           STAGE: props.stage,
           USAGE_TABLE_NAME: props.usageTable.tableName,
+          POST_TABLE_NAME: props.redditPostsTable.tableName,
+          ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
+          SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         },
         timeout: Duration.seconds(20),
       }
