@@ -16,16 +16,17 @@ from .client import (
 )
 from .model import Credentials, ErrorCodes, Tokens
 from shared.types import LambdaApiGatewayEvent
+from shared.util import require
 
 
 # TODO: Rename to the authenticator
 
 
 DEBUG = os.environ.get("STAGE", "prod") == "beta"
-DOMAIN_NAME = os.environ.get("DOMAIN_NAME", "<not_loaded>")
-CLIENT_ID = os.environ.get("CLIENT_ID", "<not_loaded>")
-CLIENT_SECRET = os.environ.get("CLIENT_SECRET", "<not_loaded>")
-USER_POOL_ID = os.environ.get("USER_POOL_ID", "<not_loaded>")
+DOMAIN_NAME = require("DOMAIN_NAME")
+CLIENT_ID = require("CLIENT_ID")
+CLIENT_SECRET = require("CLIENT_SECRET")
+USER_POOL_ID = require("USER_POOL_ID")
 SECONDS_IN_A_MONTH = 2_628_288
 
 WHITELIST = frozenset(["chase@garner.red"])

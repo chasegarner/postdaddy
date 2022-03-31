@@ -44,6 +44,7 @@ class UsageManager:
             {"name": "app_team_id", "value": app_team_id},
             {"name": SORT_KEY_NAME, "value": month_timestamp},
             POST_COUNT_COLUMN_NAME,
+            0,
         )
 
     def update_scheduled_post(
@@ -65,6 +66,7 @@ class UsageManager:
             {"name": "app_team_id", "value": app_team_id},
             {"name": SORT_KEY_NAME, "value": REDDIT_ACCOUNTS_SORT_KEY_VALUE},
             REDDIT_ACCOUNTS_COLUMN_NAME,
+            0,
         )
 
     def get_reddit_account_count(self, app_team_id: str):
@@ -90,6 +92,7 @@ class UsageManager:
             {"name": "app_team_id", "value": app_team_id},
             {"name": SORT_KEY_NAME, "value": TEAM_SORT_KEY_VALUE},
             TEAM_MEMBER_COUNT_COLUMN_NAME,
+            0,
         )
 
     def get_team_member_count(self, app_team_id: str):

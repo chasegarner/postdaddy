@@ -24,6 +24,7 @@ from shared.extended_user import (
 from shared.reddit.authorization import (
     AuthorizationResponse,
     RedditConnectionsAccessor,
+    RedditSecret,
     TemporaryAuthorizationAdapter,
 )
 from shared.routing import (
@@ -32,6 +33,7 @@ from shared.routing import (
     respond,
     respond_with_error,
 )
+from shared.secret import get_secret
 from shared.subscription import SubscriptionManager
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.usage import UsageManager
@@ -261,14 +263,18 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
 def stage_reddit_connection(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-    redirect_url = entity.initiate_connect_reddit_account(authorized_user.app_team_id)
+    reddit_secret = cast(RedditSecret, get_secret("RedditApplication"))
+    redirect_url = entity.initiate_connect_reddit_account(
+        authorized_user.app_team_id, reddit_secret
+    )
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
 
 
 def connect_reddit_account(
     response: AuthorizationResponse, entity: Entity, authorized_user: User
 ):
-    entity.connect_reddit_account(authorized_user.app_team_id, response)
+    reddit_secret = cast(RedditSecret, get_secret("RedditApplication"))
+    entity.connect_reddit_account(authorized_user.app_team_id, reddit_secret, response)
     return redirect_found(f"https://app.{DOMAIN_NAME}/settings")
 
 
@@ -296,7 +302,8 @@ def _build_user_from_reddit_response(context: RequestContext):
 def delete_reddit_account_connection(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-    entity.delete_reddit_account_connection(context.body["account"])
+    reddit_secret = cast(RedditSecret, get_secret("RedditApplication"))
+    entity.delete_reddit_account_connection(context.body["account"], reddit_secret)
     return respond(HTTPStatus.OK)
 
 

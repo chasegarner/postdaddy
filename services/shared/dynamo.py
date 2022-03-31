@@ -212,17 +212,25 @@ class DynamoAdapter:
         sort_key: Optional[DynamoKey],
         value_to_update: str,
         delta_by: int,
+        min_value: Optional[int] = None,
         initial_value: int = 0,
     ):
+        attribute_values = {
+            ":delta": delta_by,
+            ":initial_value": initial_value,
+        }
+        if min_value:
+            attribute_values[":min_value"] = min_value
+            kwargs = {"ConditionExpression": "#field + :delta >= :min_value"}
+        else:
+            kwargs = {}
         return self.table.update_item(
             Key=_build_keys(partition_key, sort_key),
             UpdateExpression="SET #field = if_not_exists(#field, :initial_value) + :delta",
             ExpressionAttributeNames={"#field": value_to_update},
-            ExpressionAttributeValues={
-                ":delta": delta_by,
-                ":initial_value": initial_value,
-            },
+            ExpressionAttributeValues=attribute_values,
             ReturnValues="NONE",
+            **kwargs,
         )
 
     def increment(
@@ -238,8 +246,12 @@ class DynamoAdapter:
         partition_key: DynamoKey,
         sort_key: Optional[DynamoKey],
         value_to_decrement: str,
+        min_value: Optional[int] = None,
     ):
-        return self.update_int_by_delta(partition_key, sort_key, value_to_decrement, -1)
+        # TODO: min_value prevents bugs but it also hides them
+        return self.update_int_by_delta(
+            partition_key, sort_key, value_to_decrement, -1, min_value
+        )
 
 
 def _build_keys(partition_key: DynamoKey, sort_key: Optional[DynamoKey] = None):

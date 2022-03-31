@@ -6,7 +6,11 @@ from typing import Any, Callable, NamedTuple, Optional, Tuple, TypeVar, TypedDic
 from scheduler.scheduler import PostScheduler
 from shared.error import LimitError, ValidationError
 from shared.model import StandalonePost
-from shared.reddit.authorization import AuthorizationResponse, RedditConnectionsAccessor
+from shared.reddit.authorization import (
+    AuthorizationResponse,
+    RedditConnectionsAccessor,
+    RedditSecret,
+)
 from shared.routing import (
     build_request_context,
     ErrorResponse,
@@ -83,23 +87,37 @@ class Entity(metaclass=abc.ABCMeta):
     def has_content_manager_access(self) -> bool:
         raise NotImplementedError
 
-    def initiate_connect_reddit_account(self, user_id: str):
+    def initiate_connect_reddit_account(
+        self, user_id: str, reddit_secret: RedditSecret
+    ):
         # if is_within_account_limit
-        url = self._reddit_accessor.initiate_account_connection(self._id, user_id)
+        url = self._reddit_accessor.initiate_account_connection(
+            self._id, user_id, reddit_secret
+        )
         return url
 
     def connect_reddit_account(
-        self, user_id: str, authorization_response: AuthorizationResponse
+        self,
+        user_id: str,
+        reddit_secret: RedditSecret,
+        authorization_response: AuthorizationResponse,
     ):
         return self._reddit_accessor.create_connection(
-            self._id, user_id, authorization_response
+            self._id,
+            user_id,
+            reddit_secret,
+            authorization_response,
         )
 
     def get_connected_reddit_accounts(self):
         return self._reddit_accessor.get_accounts(self._id)
 
-    def delete_reddit_account_connection(self, account_username: str):
-        return self._reddit_accessor.delete_connection(self._id, account_username)
+    def delete_reddit_account_connection(
+        self, account_username: str, reddit_secret: RedditSecret
+    ):
+        return self._reddit_accessor.delete_connection(
+            self._id, account_username, reddit_secret
+        )
 
     def get_current_month_post_stats(self):
         return {
