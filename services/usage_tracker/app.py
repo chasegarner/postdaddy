@@ -1,11 +1,16 @@
 import abc
 import logging
-from typing import Any, Literal, TypedDict, TypeVar, Union
+from typing import Any, Literal, TypedDict, TypeVar, Union, cast
 
 from boto3.dynamodb.types import TypeDeserializer
 
+from shared.reddit.authorization import AccountConnectionRecord
 from shared.types import LambdaContext
+from shared.usage import UsageManager
 from shared.util import require
+
+
+# TODO: Subscription watcher should be both an audit log of subscription changes and a team user tracker.
 
 
 logger = logging.getLogger(__name__)
@@ -13,6 +18,7 @@ logger = logging.getLogger(__name__)
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 ACCOUNTS_TABLE_NAME = require("ACCOUNTS_TABLE_NAME")
 SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
+USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 
 
 class DynamoData(TypedDict, total=False):
@@ -48,31 +54,90 @@ class Records(TypedDict):
 
 
 class Handler(metaclass=abc.ABCMeta):
-    def __init__(self):
-        pass
+    def __init__(self, usage_table_name: str):
+        self._usage_manager = UsageManager(usage_table_name)
 
     @abc.abstractmethod
-    def handle_insert(self, record: StreamRecord) -> None:
+    def handle_insert(self, record: DynamoRecordInfo) -> None:
         raise NotImplementedError
 
     @abc.abstractmethod
-    def handle_modify(self, record: StreamRecord) -> None:
+    def handle_modify(self, record: DynamoRecordInfo) -> None:
         raise NotImplementedError
 
     @abc.abstractmethod
-    def handle_remove(self, record: StreamRecord) -> None:
+    def handle_remove(self, record: DynamoRecordInfo) -> None:
         raise NotImplementedError
 
 
 class PostHandler(Handler):
-    def handle_insert(self, record: StreamRecord):
-        pass
+    # TODO: There is no type bounding in this Handler class, so any changes to the
+    # base model could break this class. It should be bound to a TypedDict
+    # derived from the validated object types (StandalonePost, etc).
 
-    def handle_modify(self, record: StreamRecord):
-        pass
+    def handle_insert(self, record: DynamoRecordInfo):
+        new_item = _get_new_image(record)
 
-    def handle_remove(self, record: StreamRecord):
-        pass
+        self._usage_manager.add_scheduled_post(
+            new_item["app_team_id"], new_item["scheduled_date"]
+        )
+
+    def handle_modify(self, record: DynamoRecordInfo):
+        updated_item = _get_new_image(record)
+        previous_item = _get_old_image(record)
+
+        self._usage_manager.update_scheduled_post(
+            updated_item["app_team_id"],
+            previous_item["scheduled_date"],
+            updated_item["scheduled_date"],
+        )
+
+    def handle_remove(self, record: DynamoRecordInfo):
+        removed_item = _get_old_image(record)
+
+        self._usage_manager.delete_scheduled_post(
+            removed_item["app_team_id"], removed_item["scheduled_date"]
+        )
+
+
+class RedditAccountHandler(Handler):
+    def handle_insert(self, record: DynamoRecordInfo):
+        new_item = _get_new_image(record)
+        new_item = cast(AccountConnectionRecord, new_item)
+        self._usage_manager.add_reddit_account(new_item["app_team_id"])
+
+    def handle_modify(self, record: DynamoRecordInfo):
+        return  # No action on modify
+
+    def handle_remove(self, record: DynamoRecordInfo):
+        old_item = _get_old_image(record)
+        old_item = cast(AccountConnectionRecord, old_item)
+        self._usage_manager.delete_reddit_account(old_item["app_team_id"])
+
+
+class SubscriptionHandler(Handler):
+    def handle_insert(self, record: DynamoRecordInfo):
+        return
+
+    def handle_modify(self, record: DynamoRecordInfo):
+        return
+
+    def handle_remove(self, record: DynamoRecordInfo):
+        return
+
+
+def _get_new_image(record: DynamoRecordInfo):
+    try:
+        return record["NewImage"]
+    except KeyError:
+        raise RuntimeError("Record does not include the new image")
+
+
+def _get_old_image(record: DynamoRecordInfo):
+    try:
+        return record["OldImage"]
+    except KeyError:
+        raise RuntimeError("Record does not include the old image")
 
 
 def handler(events: Records, _context: LambdaContext):
@@ -94,11 +159,11 @@ def handler(events: Records, _context: LambdaContext):
 
         try:
             if event_type == "INSERT":
-                handler.handle_insert(event)
+                handler.handle_insert(event["dynamodb"])
             elif event_type == "MODIFY":
-                handler.handle_modify(event)
+                handler.handle_modify(event["dynamodb"])
             elif event_type == "REMOVE":
-                handler.handle_remove(event)
+                handler.handle_remove(event["dynamodb"])
             else:
                 raise AssertionError(f'Unrecognized event name "{event_type}"')
         except:
@@ -147,4 +212,8 @@ def deserialize(data: T) -> T:
         return data
 
 
-TABLE_NAMES_TO_HANDLERS: dict[str, Handler] = {POST_TABLE_NAME: PostHandler()}
+TABLE_NAMES_TO_HANDLERS: dict[str, Handler] = {
+    ACCOUNTS_TABLE_NAME: RedditAccountHandler(USAGE_TABLE_NAME),
+    POST_TABLE_NAME: PostHandler(USAGE_TABLE_NAME),
+    SUBSCRIPTION_TABLE_NAME: SubscriptionHandler(USAGE_TABLE_NAME),
+}
