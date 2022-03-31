@@ -23,6 +23,12 @@ const account = config["account"];
 const region = config["region"];
 const domainName = config["domainName"];
 const alarmTopicArn = config["alarmTopicArn"];
+const countryWhitelistPerCapita: string[] = config["countryWhitelistPerCapita"];
+const countryWhitelistForConvenience: string[] =
+  config["countryWhitelistForConvenience"];
+const countryWhitelist = countryWhitelistPerCapita.concat(
+  countryWhitelistForConvenience
+);
 
 const certificateStack = new CertificateStack(app, "Certificates", {
   env: { account, region },
@@ -48,6 +54,7 @@ new HomepageAppStack(app, "HomepageApp", {
   stage,
   certificateStack,
   domainName,
+  countryWhitelist,
 });
 
 new WebClientAppStack(app, "WebClientApp", {
@@ -57,6 +64,7 @@ new WebClientAppStack(app, "WebClientApp", {
     certificateStack.cloudfrontCertificate.certificateArn,
   applicationSubdomain: config["applicationSubdomain"],
   hostedZone: certificateStack.hostedZone,
+  countryWhitelist,
 });
 
 const authorizerServiceStack = new AuthorizerServiceStack(

@@ -14,6 +14,7 @@ interface WebClientAppStackProps extends StackProps {
   applicationSubdomain: string;
   cloudfrontCertificateArn: string;
   hostedZone: IHostedZone;
+  countryWhitelist: string[];
 }
 
 export class WebClientAppStack extends Stack {
@@ -37,7 +38,7 @@ export class WebClientAppStack extends Stack {
             behaviors: [{ isDefaultBehavior: true }],
           },
         ],
-        geoRestriction: GeoRestriction.allowlist("US"),
+        geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
         // loggingConfig TODO before production
         viewerCertificate: {
           aliases: [siteDomain],

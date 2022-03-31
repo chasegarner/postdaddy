@@ -14,6 +14,7 @@ interface HomepageAppStackProps extends StackProps {
   stage: string;
   domainName: string;
   certificateStack: CertificateStack;
+  countryWhitelist: string[];
 }
 
 export class HomepageAppStack extends Stack {
@@ -38,7 +39,7 @@ export class HomepageAppStack extends Stack {
             behaviors: [{ isDefaultBehavior: true }],
           },
         ],
-        geoRestriction: GeoRestriction.allowlist("US"),
+        geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
         // loggingConfig TODO before production
         viewerCertificate: {
           aliases: [siteDomain],
