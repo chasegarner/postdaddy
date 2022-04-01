@@ -2,7 +2,9 @@ import logging
 from typing import Any
 
 from .enqueue import PostEnqueuer
+from shared.subscription import SubscriptionManager
 from shared.types import LambdaEventBridgeEvent
+from shared.usage import UsageManager
 from shared.util import require
 
 
@@ -11,6 +13,7 @@ POST_TABLE_NAME = require("POST_TABLE_NAME")
 DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 SQS_ENDPOINT = require("POST_QUEUE_URL")
 USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
+SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -24,10 +27,17 @@ def handler(event: LambdaEventBridgeEvent, _context: Any):
 
     event_iso_date = event["time"]
 
+    usage_manager = UsageManager(USAGE_TABLE_NAME)
+    subscription_manager = SubscriptionManager(SUBSCRIPTION_TABLE_NAME)
+
     logger.info("Running post enqueue event for %s", event_iso_date)
-    PostEnqueuer(POST_TABLE_NAME, DATE_INDEX_NAME, SQS_ENDPOINT).enqueue_for_timestamp(
-        event_iso_date
-    )
+    PostEnqueuer(
+        POST_TABLE_NAME,
+        DATE_INDEX_NAME,
+        SQS_ENDPOINT,
+        usage_manager,
+        subscription_manager,
+    ).enqueue_for_timestamp(event_iso_date)
 
 
 def _is_scheduled_event(event: LambdaEventBridgeEvent):

@@ -83,14 +83,30 @@ class PostHandler(Handler):
         )
 
     def handle_modify(self, record: DynamoRecordInfo):
+        # SCHEDULED -> SCHEDULED
+        # SCHEDULED -> DELETED
+        # SCHEDULED -> FAILED (expired sub)
+        # SCHEDULED -> PENDING
+        # PENDING -> FAILED (API failure)
+        # PENDING -> POSTED
         updated_item = _get_new_image(record)
         previous_item = _get_old_image(record)
 
-        self._usage_manager.update_scheduled_post(
-            updated_item["app_team_id"],
-            previous_item["scheduled_date"],
-            updated_item["scheduled_date"],
-        )
+        if (
+            previous_item["status"] == "SCHEDULED"
+            and updated_item["status"] == "SCHEDULED"
+        ):
+            self._usage_manager.update_scheduled_post(
+                updated_item["app_team_id"],
+                previous_item["scheduled_date"],
+                updated_item["scheduled_date"],
+            )
+        elif (
+            previous_item["status"] == "PENDING" and updated_item["status"] == "POSTED"
+        ):
+            self._usage_manager.record_post(
+                updated_item["app_team_id"], updated_item["scheduled_date"]
+            )
 
     def handle_remove(self, record: DynamoRecordInfo):
         removed_item = _get_old_image(record)

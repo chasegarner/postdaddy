@@ -250,11 +250,9 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
             "teams": teams,
             "current_plan_info": {
                 "reddit_accounts": accounts,
-                "plan_name": entity.subscription.properties["name"],
+                "plan_name": entity.subscription.description,
                 "monthly_post_stats": entity.get_current_month_post_stats(),
-                "reddit_account_connection_limit": entity.subscription.properties[
-                    "reddit_account_connection_limit"
-                ],
+                "reddit_account_connection_limit": entity.subscription.reddit_account_connection_limit,
             },
         },
     )

@@ -249,6 +249,7 @@ class DynamoAdapter:
         min_value: Optional[int] = None,
     ):
         # TODO: min_value prevents bugs but it also hides them
+        # TODO: min_value doesn't work
         return self.update_int_by_delta(
             partition_key, sort_key, value_to_decrement, -1, min_value
         )

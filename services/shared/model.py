@@ -6,11 +6,11 @@ from dataclasses import dataclass
 
 
 class PostStatus:
-    SCHEDULED = "scheduled"
-    IN_PROGRESS = "in-progress"
-    PENDING = "pending"
-    POSTED = "posted"
-    ERROR = "error"
+    SCHEDULED = "SCHEDULED"
+    IN_PROGRESS = "IN_PROGRESS"
+    PENDING = "PENDING"
+    POSTED = "POSTED"
+    ERROR = "ERROR"
 
 
 @dataclass

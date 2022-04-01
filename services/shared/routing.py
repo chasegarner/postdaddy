@@ -1,3 +1,4 @@
+from decimal import Decimal
 from http import HTTPStatus
 import json
 import traceback
@@ -73,6 +74,13 @@ def build_request_context(event: LambdaApiGatewayEvent, debug: bool):
     return RequestContext(path, method, query_params, body, cookies, headers, raw_body)
 
 
+class DecimalEncoder(json.JSONEncoder):
+    def default(self, o: Any):
+        if isinstance(o, Decimal):
+            return int(o)
+        return json.JSONEncoder.default(self, o)
+
+
 def respond(
     status_code: int,
     body: Optional[Any] = None,
@@ -88,7 +96,7 @@ def respond(
     }
 
     if body:
-        response["body"] = json.dumps(body, indent=2)
+        response["body"] = json.dumps(body, indent=2, cls=DecimalEncoder)
 
     return response
 

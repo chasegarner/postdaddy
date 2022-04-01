@@ -10,14 +10,17 @@ REDDIT_ACCOUNTS_SORT_KEY_VALUE = "reddit"
 TEAM_MEMBER_COUNT_COLUMN_NAME = "members"
 TEAM_SORT_KEY_VALUE = "team"
 SORT_KEY_NAME = "usage_type"
-POST_COUNT_COLUMN_NAME = "post_count"
+POST_COUNT_COLUMN_NAME = "scheduled_post_count"
+COMPLETED_POST_COUNT_COLUMN_NAME = "completed_post_count"
 
 
 class UsageManager:
     def __init__(self, usage_table_name: str):
         self._data_handle = DynamoAdapter(usage_table_name)
 
-    def get_cumulative_monthly_posts(self, app_team_id: str, date_to_query: datetime):
+    def get_cumulative_monthly_scheduled_posts(
+        self, app_team_id: str, date_to_query: datetime
+    ):
         date = _reduce_datetime_to_month_granularity(date_to_query)
         row = self._data_handle.read(
             {"name": "app_team_id", "value": app_team_id},
@@ -27,8 +30,20 @@ class UsageManager:
             return 0
         return cast(int, row[POST_COUNT_COLUMN_NAME])
 
-    def get_cumulative_current_month_usage(self, app_team_id: str):
-        return self.get_cumulative_monthly_posts(app_team_id, now())
+    def get_cumulative_current_month_scheduled_posts(self, app_team_id: str):
+        return self.get_cumulative_monthly_scheduled_posts(app_team_id, now())
+
+    def get_cumulative_monthly_completed_posts(
+        self, app_team_id: str, date_to_query: datetime
+    ):
+        date = _reduce_datetime_to_month_granularity(date_to_query)
+        row = self._data_handle.read(
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": SORT_KEY_NAME, "value": date},
+        )
+        if not row:
+            return 0
+        return cast(int, row[COMPLETED_POST_COUNT_COLUMN_NAME])
 
     def add_scheduled_post(self, app_team_id: str, scheduled_date: str):
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
@@ -53,6 +68,15 @@ class UsageManager:
         if not _is_same_month(old_scheduled_date, new_scheduled_date):
             self.add_scheduled_post(app_team_id, new_scheduled_date)
             self.delete_scheduled_post(app_team_id, old_scheduled_date)
+
+    # TODO: Could use posted_date rather than scheduled_date here but with caveats
+    def record_post(self, app_team_id: str, scheduled_date: str):
+        month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
+        self._data_handle.increment(
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": SORT_KEY_NAME, "value": month_timestamp},
+            COMPLETED_POST_COUNT_COLUMN_NAME,
+        )
 
     def add_reddit_account(self, app_team_id: str):
         self._data_handle.increment(

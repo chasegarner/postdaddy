@@ -7,8 +7,8 @@ from shared.dynamo import DynamoAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 
-PERSONAL_IDENTIFIER = "PERSONAL"
-FREE_PERSONAL_POST_COUNT = 5
+_PERSONAL_IDENTIFIER = "PERSONAL"
+_FREE_PERSONAL_POST_COUNT = 5
 
 
 class SubscriptionRow(TypedDict):
@@ -40,18 +40,32 @@ SubscriptionType = Union[PersonalSubscriptionTypes, TeamSubscriptionTypes]
 
 
 class Subscription:
-    def __init__(self, owner: str, type_: SubscriptionType, expiry_date: str):
+    def __init__(
+        self, owner: str, type_: SubscriptionType, expiry_date: str, personal: bool
+    ):
         self._owner = owner
         self._type = type_
         self._expiry_date = expiry_date
+        self._personal = personal
 
     @property
     def type(self):
         return self._type
 
     @property
-    def properties(self):
-        return _SUBSCRIPTION_PROPERTIES[self._type]
+    def description(self):
+        return _SUBSCRIPTION_PROPERTIES[self._type]["name"]
+
+    @property
+    def reddit_account_connection_limit(self):
+        return _SUBSCRIPTION_PROPERTIES[self._type]["reddit_account_connection_limit"]
+
+    # @property
+    # def properties(self):
+    #     return _SUBSCRIPTION_PROPERTIES[self._type]
+
+    def is_personal(self):
+        return self._personal
 
     def is_active(self):
         if self._type not in [
@@ -64,6 +78,20 @@ class Subscription:
 
     def is_free_subscription(self):
         return self.type is PersonalSubscriptionTypes.NONE
+
+    def get_post_limit(self):
+        if not self.is_active():
+            return _FREE_PERSONAL_POST_COUNT if self.is_personal() else 0
+        return _SUBSCRIPTION_PROPERTIES[self._type]["monthly_post_limit"]
+
+    def has_content_manager_access(self):
+        if self.is_personal():
+            return self.is_active() and self.type not in [
+                PersonalSubscriptionTypes.NONE,
+                PersonalSubscriptionTypes.BASIC,
+            ]
+        else:
+            return True
 
 
 class SubscriptionManager:
@@ -82,7 +110,7 @@ class SubscriptionManager:
             )
         subscription_row: SubscriptionRow = {
             "id": owner,
-            "composite_key": PERSONAL_IDENTIFIER,
+            "composite_key": _PERSONAL_IDENTIFIER,
             "expiry_date": _compute_expiry_date_string(duration),
             "type": type.name,
         }
@@ -100,30 +128,31 @@ class SubscriptionManager:
             )
         self._data_handle.update(
             {"name": "id", "value": owner},
-            {"name": "composite_key", "value": PERSONAL_IDENTIFIER},
+            {"name": "composite_key", "value": _PERSONAL_IDENTIFIER},
             {"expiry_date": _compute_expiry_date_string(duration), "type": type.name},
         )
 
     def get_personal_subscription(self, owner: str):
         subscription_row = self._get_subscription_row(owner)
         if not subscription_row:
-            return Subscription(owner, PersonalSubscriptionTypes.NONE, "")
+            return Subscription(owner, PersonalSubscriptionTypes.NONE, "", True)
 
         return Subscription(
             owner,
             PersonalSubscriptionTypes[subscription_row["type"]],
             subscription_row["expiry_date"],
+            True,
         )
 
     def _get_subscription_row(self, owner: str):
         subscription_row = self._data_handle.read(
             {"name": "id", "value": owner},
-            {"name": "composite_key", "value": PERSONAL_IDENTIFIER},
+            {"name": "composite_key", "value": _PERSONAL_IDENTIFIER},
         )
         return cast(Optional[SubscriptionRow], subscription_row)
 
     def get_team_subscription(self, owner: str, app_team_id: str):
-        return Subscription(owner, TeamSubscriptionTypes.NONE, "")
+        return Subscription(owner, TeamSubscriptionTypes.NONE, "", False)
 
 
 def _compute_expiry_date_string(duration: SubscriptionDuration):
@@ -155,7 +184,7 @@ class SubscriptionProperties(TypedDict):
 _SUBSCRIPTION_PROPERTIES: dict[SubscriptionType, SubscriptionProperties] = {
     PersonalSubscriptionTypes.NONE: {
         "name": "Free Plan",
-        "monthly_post_limit": FREE_PERSONAL_POST_COUNT,
+        "monthly_post_limit": _FREE_PERSONAL_POST_COUNT,
         "reddit_account_connection_limit": 1,
         "content_manager_access": False,
         "team_member_count": None,

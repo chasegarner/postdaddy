@@ -48,6 +48,8 @@ export class PostLoaderServiceStack extends Stack {
         POST_TABLE_NAME: props.postTable.tableName,
         DATE_INDEX_NAME: props.dateIndexName,
         POST_QUEUE_URL: props.postQueue.queueUrl,
+        USAGE_TABLE_NAME: props.usageTable.tableName,
+        SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
       },
       timeout: Duration.seconds(20),
     });
