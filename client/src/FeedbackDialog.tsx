@@ -3,12 +3,16 @@ import {
   FormHelperText,
   FormLabel,
   Textarea,
-  useDisclosure,
 } from "@chakra-ui/react";
 import React, { useRef, useState } from "react";
-import { Alert } from "./components/Alert";
 import DialogBox from "./components/DialogBox";
+import {
+  NotificationType,
+  useNotificationInfo,
+} from "./context/NotificationContext";
 import { runPostRequest } from "./utils";
+
+// TODO: Need a stack for Alerts...
 
 interface Props {
   isOpen: boolean;
@@ -16,10 +20,10 @@ interface Props {
 }
 
 function FeedbackDialog(props: Props) {
-  const alertState = useDisclosure();
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const initialFocusRef = useRef(null);
+  const notificationInfo = useNotificationInfo();
   return (
     <>
       <DialogBox
@@ -32,7 +36,15 @@ function FeedbackDialog(props: Props) {
               props.onClose();
               setMessage("");
               setIsLoading(false);
-              alertState.onOpen();
+              notificationInfo.dispatch({
+                type: "push",
+                notification: {
+                  title: "Feedback Sent",
+                  description: "Thank you.",
+                  type: NotificationType.Informational,
+                  hasClose: true,
+                },
+              });
             },
             () => {
               alert("failed");
@@ -63,21 +75,15 @@ function FeedbackDialog(props: Props) {
           <FormHelperText>{"We'll respond soon."}</FormHelperText>
         </FormControl>
       </DialogBox>
-      <Alert
-        title="Feedback Sent"
-        message="Thank you."
-        isVisible={alertState.isOpen}
-        onClose={alertState.onClose}
-      ></Alert>
     </>
   );
 }
 
 export function BugReportingDialog(props: Props) {
-  const alertState = useDisclosure();
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const initialFocusRef = useRef(null);
+  const notificationInfo = useNotificationInfo();
   return (
     <>
       <DialogBox
@@ -90,7 +96,15 @@ export function BugReportingDialog(props: Props) {
               props.onClose();
               setMessage("");
               setIsLoading(false);
-              alertState.onOpen();
+              notificationInfo.dispatch({
+                type: "push",
+                notification: {
+                  title: "Feedback Sent",
+                  description: "Thank you.",
+                  type: NotificationType.Informational,
+                  hasClose: true,
+                },
+              });
             },
             () => {
               alert("failed");
@@ -123,12 +137,6 @@ export function BugReportingDialog(props: Props) {
           <FormHelperText>{"We'll respond soon."}</FormHelperText>
         </FormControl>
       </DialogBox>
-      <Alert
-        title="Feedback Sent"
-        message="Thank you."
-        isVisible={alertState.isOpen}
-        onClose={alertState.onClose}
-      ></Alert>
     </>
   );
 }

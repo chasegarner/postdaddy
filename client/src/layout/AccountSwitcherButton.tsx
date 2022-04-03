@@ -35,16 +35,16 @@ export const AccountSwitcherButton = (props: FlexProps) => {
     >
       <HStack flex="1" spacing="3">
         <Avatar
-          src={userInfo.state.profilePicture}
+          src={userInfo.state.userInfo.profilePicture}
           size={"sm"}
-          name={userInfo.state.email}
+          name={userInfo.state.userInfo.email}
         ></Avatar>
         <Box textAlign="start">
           <Box isTruncated fontWeight="semibold">
-            {userInfo.state.name ?? userInfo.state.email}
+            {userInfo.state.userInfo.name ?? userInfo.state.userInfo.email}
           </Box>
           <Box fontSize="xs" color="gray.400">
-            {userInfo.state.planName}
+            {userInfo.state.currentPlan.planName}
           </Box>
         </Box>
       </HStack>

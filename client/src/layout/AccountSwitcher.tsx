@@ -25,7 +25,10 @@ export const AccountSwitcher = () => {
         color={useColorModeValue("gray.600", "gray.200")}
         px="3"
       >
-        {generateTeams(userInfo.state.email, userInfo.state.teams)}
+        {generateTeams(
+          userInfo.state.userInfo.email,
+          userInfo.state.userInfo.teams
+        )}
         <MenuItem as={Link} to="/settings" rounded="md">
           Add a Reddit account
         </MenuItem>

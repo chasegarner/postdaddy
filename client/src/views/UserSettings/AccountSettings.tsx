@@ -14,6 +14,10 @@ import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
 import { runPutRequest } from "../../utils";
 import { Card } from "../../components/Card";
 import { HeadingGroup } from "./HeadingGroup";
+import {
+  NotificationType,
+  useNotificationInfo,
+} from "../../context/NotificationContext";
 
 export const AccountSettings = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
@@ -29,10 +33,13 @@ export const AccountSettings = (props: StackProps) => (
 
 const EditUserForm = () => {
   const userInfo = useUserInfo();
-  const [name, updateName] = React.useState<string>(userInfo.state.name ?? "");
-  const [email, updateEmail] = React.useState<string>(
-    userInfo.state.email ?? ""
+  const [name, updateName] = React.useState<string>(
+    userInfo.state.userInfo.name ?? ""
   );
+  const [email, updateEmail] = React.useState<string>(
+    userInfo.state.userInfo.email ?? ""
+  );
+  const notificationInfo = useNotificationInfo();
   return (
     <Container>
       <Stack spacing="5">
@@ -47,7 +54,7 @@ const EditUserForm = () => {
               <Input
                 onChange={(event) => updateName(event.target.value)}
                 maxW={{ md: "3xl" }}
-                defaultValue={userInfo.state.name ?? ""}
+                defaultValue={userInfo.state.userInfo.name ?? ""}
               />
             </Stack>
           </FormControl>
@@ -61,7 +68,7 @@ const EditUserForm = () => {
               <Input
                 type="email"
                 maxW={{ md: "3xl" }}
-                defaultValue={userInfo.state.email ?? ""}
+                defaultValue={userInfo.state.userInfo.email ?? ""}
                 onChange={(event) => updateEmail(event.target.value)}
               />
             </Stack>
@@ -81,7 +88,14 @@ const EditUserForm = () => {
           </FormControl>
           <Flex direction="row-reverse">
             <Button
-              onClick={() => updateUser(name, email, userInfo.dispatch)}
+              onClick={() =>
+                updateUser(
+                  name,
+                  email,
+                  userInfo.dispatch,
+                  notificationInfo.dispatch
+                )
+              }
               variant="primary"
             >
               Save
@@ -96,11 +110,23 @@ const EditUserForm = () => {
 async function updateUser(
   name: string,
   email: string,
-  dispatch: ReturnType<typeof useUserInfo>["dispatch"]
+  userDispatch: ReturnType<typeof useUserInfo>["dispatch"],
+  notificationDispatch: ReturnType<typeof useNotificationInfo>["dispatch"]
 ) {
   const response = await runPutRequest(
     "https://api.of-tools-beta.xyz/v1/user",
     { name, email }
   );
-  reloadUserInfo(dispatch);
+  if (response.statusCode === 200) {
+    notificationDispatch({
+      type: "push",
+      notification: {
+        title: "User data updated",
+        description: "Successfully updated user data.",
+        type: NotificationType.Informational,
+        hasClose: true,
+      },
+    });
+  }
+  reloadUserInfo(userDispatch);
 }

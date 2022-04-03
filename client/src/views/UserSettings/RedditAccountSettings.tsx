@@ -17,6 +17,10 @@ import * as React from "react";
 import { BsPlusLg } from "react-icons/bs";
 import { FiTrash2 } from "react-icons/fi";
 import RPTable, { Column } from "../../components/RPTable";
+import {
+  NotificationType,
+  useNotificationInfo,
+} from "../../context/NotificationContext";
 import { RedditAccount, useUserInfo } from "../../context/UserInfoContext";
 import { runDeleteRequest, runPostRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
@@ -36,17 +40,31 @@ export const RedditAccountSettings = (props: StackProps) => {
 const AccountsTable = () => {
   const isMobile = useBreakpointValue({ base: true, md: false });
   const userData = useUserInfo();
+  const numberOfConnectedRedditAccounts =
+    userData.state.currentPlan.redditAccounts?.length;
+  const redditAccountConnectionLimit =
+    userData.state.currentPlan.limits?.redditAccountConnectionLimit;
+
+  const accountsMaxed =
+    numberOfConnectedRedditAccounts !== undefined &&
+    redditAccountConnectionLimit !== undefined &&
+    numberOfConnectedRedditAccounts >= redditAccountConnectionLimit;
+
+  const notifcationInfo = useNotificationInfo();
+
   return (
     <Box
       bg="bg-surface"
       boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
       borderRadius={useBreakpointValue({ base: "none", md: "lg" })}
     >
-      <Skeleton isLoaded={userData.state.redditAccounts !== undefined}>
+      <Skeleton
+        isLoaded={userData.state.currentPlan.redditAccounts !== undefined}
+      >
         <Stack spacing="5">
           <Box overflowX="auto">
             <RPTable
-              rows={userData.state.redditAccounts}
+              rows={userData.state.currentPlan.redditAccounts}
               columns={columns}
               loadingRowCount={3}
             ></RPTable>
@@ -62,12 +80,13 @@ const AccountsTable = () => {
                 <Button
                   leftIcon={<BsPlusLg />}
                   variant={"solid"}
-                  colorScheme={"blue"}
-                  onClick={() => addRedditAccount()}
+                  colorScheme={accountsMaxed ? "gray" : "blue"}
+                  //isDisabled={accountsMaxed}
+                  onClick={() => addRedditAccount(notifcationInfo)}
                   size={"sm"}
                 >
-                  Link a Reddit Account ({userData.state.redditAccounts?.length}
-                  /{userData.state.limits?.maxAllowedRedditAccounts})
+                  Link a Reddit Account ({numberOfConnectedRedditAccounts}/
+                  {redditAccountConnectionLimit})
                 </Button>
               </ButtonGroup>
             </HStack>
@@ -78,14 +97,25 @@ const AccountsTable = () => {
   );
 };
 
-async function addRedditAccount() {
+async function addRedditAccount(
+  notificationInfo: ReturnType<typeof useNotificationInfo>
+) {
   const response = await runPostRequest(
     "https://api.of-tools-beta.xyz/v1/reddit/connect-account"
   );
   if (response.status === 202) {
     window.location = response.body["redirect_uri"];
   } else {
-    alert("Request failed:");
+    notificationInfo.dispatch({
+      type: "push",
+      notification: {
+        title: "Error",
+        description: response.body,
+        type: NotificationType.Error,
+        hasClose: true,
+      },
+    });
+    // alert("Request failed:");
   }
 }
 

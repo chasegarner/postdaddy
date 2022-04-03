@@ -25,23 +25,22 @@ import Banner from "../components/Banner";
 import DayPickerInput from "react-day-picker/DayPickerInput";
 import "react-day-picker/lib/style.css";
 import { runPostRequest } from "../utils";
+import {
+  NotificationType,
+  useNotificationInfo,
+} from "../context/NotificationContext";
 
 type PostType = "text" | "link" | "image";
 type PostMode = "standalone" | "content";
 
 function CreatePostView() {
   const [state, dispatch] = useReducer(reducer, defaultState);
+  const notificationInfo = useNotificationInfo();
 
   return (
     <Flex direction="column" align="stretch" px={10}>
       <Heading isTruncated={true}>Create Post</Heading>
       <Text mb={4}>{"Let's do some text"}</Text>
-      <Banner
-        title={state.banner.title}
-        description={state.banner.description}
-        isVisible={state.banner.isVisible}
-        onClick={() => dispatch({ type: "close" })}
-      ></Banner>
       <Divider mb={6}></Divider>
       <Flex mb={8} direction={"row"}>
         <FormControl as="fieldset" isRequired={true}>
@@ -302,7 +301,7 @@ function CreatePostView() {
         colorScheme={"blue"}
         isLoading={state.isLoading}
         onClick={(_event) => {
-          submitForm(state, dispatch);
+          submitForm(state, dispatch, notificationInfo.dispatch);
         }}
       >
         {state.postMode === "content" ? "Save Content" : "Schedule Post"}
@@ -311,7 +310,7 @@ function CreatePostView() {
         colorScheme={"green"}
         isLoading={state.isLoading}
         onClick={(_event) => {
-          submitForm(state, dispatch);
+          submitForm(state, dispatch, notificationInfo.dispatch);
         }}
       >
         {state.postMode === "content"
@@ -328,11 +327,6 @@ interface State {
   postTitle: string;
   postLink: string;
   isLoading: boolean;
-  banner: {
-    isVisible: boolean;
-    title: string;
-    description: string;
-  };
   subreddit: string;
   nsfw: boolean;
   spoilers: boolean;
@@ -350,11 +344,6 @@ const defaultState: State = {
   postType: "text",
   postTitle: "",
   postLink: "",
-  banner: {
-    isVisible: false,
-    title: "",
-    description: "",
-  },
   subreddit: "",
   nsfw: false,
   spoilers: false,
@@ -415,11 +404,6 @@ function reducer(state: State, action: Action): State {
       return {
         ...state,
         isLoading: false,
-        banner: {
-          title: "Success",
-          description: "The operation completed successfully",
-          isVisible: true,
-        },
         postTitle: "",
         postLink: "",
         nsfw: false,
@@ -430,16 +414,9 @@ function reducer(state: State, action: Action): State {
       return {
         ...state,
         isLoading: false,
-        banner: {
-          title: "Oops",
-          description: action.errorReason,
-          isVisible: true,
-        },
       };
     case "loading":
       return { ...state, isLoading: true };
-    case "close":
-      return { ...state, banner: { ...state.banner, isVisible: false } };
     default:
       return { ...state };
   }
@@ -449,7 +426,11 @@ function showIf<T>(state: T, value: T) {
   return state === value ? "flex" : "none";
 }
 
-async function submitForm(state: State, dispatch: Dispatch<Action>) {
+async function submitForm(
+  state: State,
+  dispatch: Dispatch<Action>,
+  notificationDispatch: ReturnType<typeof useNotificationInfo>["dispatch"]
+) {
   const payload = buildPayload(state);
   dispatch({ type: "loading" });
   try {
@@ -458,6 +439,15 @@ async function submitForm(state: State, dispatch: Dispatch<Action>) {
       payload
     );
     dispatch({ type: "success", response: r });
+    notificationDispatch({
+      type: "push",
+      notification: {
+        title: "Post Scheduled",
+        description: "The operation completed successfully.",
+        type: NotificationType.Informational,
+        hasClose: true,
+      },
+    });
   } catch (error) {
     let errorReason: string;
     if (error instanceof Error) {
@@ -469,6 +459,15 @@ async function submitForm(state: State, dispatch: Dispatch<Action>) {
     }
     console.log("Failed");
     dispatch({ type: "failure", errorReason });
+    notificationDispatch({
+      type: "push",
+      notification: {
+        title: "Oops",
+        description: "...",
+        type: NotificationType.Error,
+        hasClose: true,
+      },
+    });
   }
 }
 

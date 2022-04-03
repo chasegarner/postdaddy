@@ -7,7 +7,11 @@ export interface Team {
 }
 
 interface SubscriptionLimits {
-  maxAllowedRedditAccounts: number;
+  redditAccountConnectionLimit: number;
+  monthlyPostStats: {
+    limit: number;
+    scheduled: number;
+  };
 }
 
 export interface RedditAccount {
@@ -24,21 +28,30 @@ interface LoadUserInfoAction {
   teams: Team[];
   planName: string;
   profilePicture: string;
+  redditAccountConnectionLimit: number;
+  monthlyPostStats: {
+    limit: number;
+    scheduled: number;
+  };
 }
 
 type Action = LoadUserInfoAction;
 type Dispatch = (action: Action) => void;
 
 interface State {
-  email?: string;
-  username?: string;
-  name?: string;
-  redditAccounts?: RedditAccount[];
-  teams?: Team[];
-  asTeam: string | undefined;
-  planName?: string;
-  profilePicture?: string;
-  limits?: SubscriptionLimits;
+  userInfo: {
+    email?: string;
+    username?: string;
+    name?: string;
+    profilePicture?: string;
+    teams?: Team[];
+  };
+  activeTeam: string | undefined;
+  currentPlan: {
+    limits?: SubscriptionLimits;
+    planName?: string;
+    redditAccounts?: RedditAccount[];
+  };
 }
 
 interface UserInfoProvider {
@@ -54,15 +67,20 @@ function userInfoReducer(state: State, action: LoadUserInfoAction): State {
     case "load": {
       return {
         ...state,
-        email: action.email,
-        username: action.username,
-        name: action.name === null ? undefined : action.name,
-        redditAccounts: action.redditAccounts,
-        teams: action.teams,
-        planName: action.planName,
-        profilePicture: action.profilePicture,
-        limits: {
-          maxAllowedRedditAccounts: 5,
+        userInfo: {
+          email: action.email,
+          username: action.username,
+          name: action.name === null ? undefined : action.name,
+          teams: action.teams,
+          profilePicture: action.profilePicture,
+        },
+        currentPlan: {
+          planName: action.planName,
+          redditAccounts: action.redditAccounts,
+          limits: {
+            redditAccountConnectionLimit: action.redditAccountConnectionLimit,
+            monthlyPostStats: action.monthlyPostStats,
+          },
         },
       };
     }
@@ -74,7 +92,9 @@ function userInfoReducer(state: State, action: LoadUserInfoAction): State {
 
 function UserInfoProvider({ children }: UserInfoProvider) {
   const [state, dispatch] = React.useReducer(userInfoReducer, {
-    asTeam: undefined,
+    activeTeam: undefined,
+    userInfo: {},
+    currentPlan: {},
   });
   // NOTE: you *might* need to memoize this value
   // Learn more in http://kcd.im/optimize-context
@@ -103,7 +123,7 @@ export async function reloadUserInfo(dispatch: Dispatch, team?: string) {
   // Unauthorized if user isn't in team
   const response = await request;
   const data = response.body;
-  dispatch({
+  const loadAction: LoadUserInfoAction = {
     type: "load",
     email: data["email"],
     username: data["username"],
@@ -112,7 +132,11 @@ export async function reloadUserInfo(dispatch: Dispatch, team?: string) {
     teams: data["teams"],
     planName: data["current_plan_info"]["plan_name"],
     profilePicture: data["profile_picture"],
-  });
+    redditAccountConnectionLimit:
+      data["current_plan_info"]["reddit_account_connection_limit"],
+    monthlyPostStats: data["current_plan_info"]["monthly_post_stats"],
+  };
+  dispatch(loadAction);
 }
 
 export { UserInfoProvider, useUserInfo };

@@ -13,6 +13,10 @@ import { Loadable, stateSpecificGet } from "../../loadable";
 import { PostData, PostRow } from "../../model/posts";
 import { User } from "./User";
 import { runDeleteRequest } from "../../utils";
+import {
+  NotificationType,
+  useNotificationInfo,
+} from "../../context/NotificationContext";
 
 export const ScheduledTableView = () => {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -58,6 +62,8 @@ export const ScheduledTableView = () => {
     contents.loading === "complete" && contents.result === "success"
       ? contents.data.posts
       : undefined;
+
+  const notificationInfo = useNotificationInfo();
   return (
     <>
       <Box as="section" py="4">
@@ -105,6 +111,15 @@ export const ScheduledTableView = () => {
                     setIsOpen(false);
                     setAwaitingDeletion(false);
                     updateContents({ loading: "uninitalized" });
+                    notificationInfo.dispatch({
+                      type: "push",
+                      notification: {
+                        title: "Post Deleted",
+                        description: "Post deleted successfully.",
+                        type: NotificationType.Informational,
+                        hasClose: true,
+                      },
+                    });
                   },
                   (error) => {
                     setIsOpen(false);
