@@ -48,7 +48,7 @@ function notificationInfoReducer(state: State, action: Action): State {
         ++CURRENT_ID;
       }
       return {
-        notifications: [action.notification, ...state.notifications],
+        notifications: [...state.notifications, action.notification],
       };
     }
     case "dismiss": {

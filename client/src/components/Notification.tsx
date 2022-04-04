@@ -8,40 +8,31 @@ import {
   CloseButton,
   Flex,
   Icon,
-  Progress,
   Stack,
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { IconType } from "react-icons/lib";
-import { useNotificationInfo } from "../context/NotificationContext";
-
-export interface IconInfo {
-  theIcon: IconType;
-  backgroundColor: BackgroundProps["bg"];
-  color: IconProps["color"];
-}
 
 interface Props {
   title: string;
   content: string;
-  icon: IconInfo;
+  icon: {
+    icon: IconType;
+    backgroundColor: BackgroundProps["bg"];
+    color: IconProps["color"];
+  };
   primaryButton?: typeof Button;
   secondaryButton?: typeof Button;
   hasClose?: boolean;
+  onClose?: () => void;
   id: string;
 }
 
 export const Notification = (props: Props) => {
-  const notificationInfo = useNotificationInfo();
   return (
-    <Box
-      as="section"
-      // pt={{ base: '4', md: '8' }}
-      // pb={{ base: '12', md: '24' }}
-      px={{ base: "4", md: "8" }}
-    >
+    <Box as="section" pb={{ base: "2", md: "4" }} px={{ base: "4", md: "8" }}>
       <Flex direction="row-reverse">
         <Flex
           direction={{ base: "column", sm: "row" }}
@@ -56,11 +47,7 @@ export const Notification = (props: Props) => {
             bg={props.icon.backgroundColor}
             px="5"
           >
-            <Icon
-              as={props.icon.theIcon}
-              boxSize="10"
-              color={props.icon.color}
-            />
+            <Icon as={props.icon.icon} boxSize="10" color={props.icon.color} />
           </Center>
           <Stack direction="row" p="4" spacing="3" flex="1">
             <Stack spacing="2.5" flex="1">
@@ -79,12 +66,7 @@ export const Notification = (props: Props) => {
             </Stack>
             {props.hasClose && (
               <CloseButton
-                onClick={() =>
-                  notificationInfo.dispatch({
-                    type: "dismiss",
-                    id: props.id,
-                  })
-                }
+                onClick={props.onClose}
                 transform="translateY(-6px)"
               />
             )}
