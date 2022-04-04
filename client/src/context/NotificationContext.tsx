@@ -12,7 +12,15 @@ interface DismissNotificationAction {
   id: string;
 }
 
-type Action = PushNotificationAction | DismissNotificationAction;
+interface RemoveNotificationAction {
+  type: "remove";
+  id: string;
+}
+
+type Action =
+  | PushNotificationAction
+  | DismissNotificationAction
+  | RemoveNotificationAction;
 type Dispatch = (action: Action) => void;
 
 export enum NotificationType {
@@ -26,6 +34,7 @@ interface Notification {
   type: NotificationType;
   hasClose: boolean;
   id?: string;
+  visible?: boolean;
 }
 
 interface State {
@@ -46,12 +55,27 @@ function notificationInfoReducer(state: State, action: Action): State {
       if (action.notification.id === undefined) {
         action.notification.id = CURRENT_ID.toString();
         ++CURRENT_ID;
+        action.notification.visible = true;
       }
       return {
         notifications: [...state.notifications, action.notification],
       };
     }
     case "dismiss": {
+      return {
+        notifications: state.notifications.map((notification) => {
+          if (action.id === notification.id) {
+            console.log(action);
+            return {
+              ...notification,
+              visible: false,
+            };
+          }
+          return notification;
+        }),
+      };
+    }
+    case "remove": {
       return {
         notifications: state.notifications.filter(
           (notification) => notification.id != action.id
@@ -60,7 +84,6 @@ function notificationInfoReducer(state: State, action: Action): State {
     }
     default: {
       return state;
-      //throw new Error(`Unhandled action type: ${action.type}`);
     }
   }
 }

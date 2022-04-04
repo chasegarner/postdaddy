@@ -19,18 +19,25 @@ export const NotificationStack = () => {
     >
       {notificationInfo.state.notifications.map((notification) => {
         return (
-          <SlideFade in={true} unmountOnExit={true} offsetX="100px">
+          <SlideFade in={notification.visible} offsetX="100px">
             <Notification
               title={notification.title}
               content={notification.description}
               icon={buildIcon(notification.type)}
               hasClose={notification.hasClose}
-              onClose={() =>
+              onClose={async () => {
+                console.log("DISMISS");
                 notificationInfo.dispatch({
                   type: "dismiss",
                   id: notification.id!,
-                })
-              }
+                });
+                await new Promise((resolve) => setTimeout(resolve, 200));
+                console.log("REMOVE");
+                notificationInfo.dispatch({
+                  type: "remove",
+                  id: notification.id!,
+                });
+              }}
               id={notification.id!}
             ></Notification>
           </SlideFade>
