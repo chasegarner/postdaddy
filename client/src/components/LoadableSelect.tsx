@@ -9,7 +9,9 @@ interface Props extends SelectProps {
 }
 
 export const LoadableSelect = (props: Props) => {
-  const [contents, updateContents] = React.useState<Loadable<RedditAccount[]>>({
+  const [contents, updateContents] = React.useState<
+    Loadable<RedditAccount[] | undefined>
+  >({
     loading: "uninitalized",
   });
 
@@ -27,6 +29,7 @@ export const LoadableSelect = (props: Props) => {
       >
         {contents.loading === "complete" &&
           contents.result === "success" &&
+          contents.data &&
           contents.data.map((choice: RedditAccount) => {
             return <option key={choice.username}>{choice.username}</option>;
           })}

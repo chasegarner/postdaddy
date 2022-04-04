@@ -11,17 +11,16 @@ import {
 import { RiAddFill } from "react-icons/ri";
 import ScheduledTableView from "./ScheduledTableView";
 import { Link } from "react-router-dom";
+import { HeadingGroup } from "../UserSettings/HeadingGroup";
 
 function ScheduledPostView() {
   return (
     <Flex direction="column" align="stretch" px={10} py={2}>
-      <HStack justify={"space-between"}>
-        <Flex direction="column" align="stretch">
-          <Heading size={"lg"} mb={1} isTruncated={true}>
-            {"Scheduled Posts"}
-          </Heading>
-          <Text mb={4}>{"See your scheduled posts."}</Text>
-        </Flex>
+      <HStack justify={"space-between"} mb={4}>
+        <HeadingGroup
+          title="Scheduled Posts"
+          description="See your scheduled posts."
+        />
         <ButtonGroup size="sm">
           {/* <Button
             variant="outline"

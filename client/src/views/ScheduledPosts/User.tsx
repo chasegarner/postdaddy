@@ -1,6 +1,7 @@
 import { Box, Img, Stack } from "@chakra-ui/react";
 import * as React from "react";
 import { BsFileEarmark } from "react-icons/bs";
+import { ContentPreview, ContentType } from "../../components/ContentPreview";
 
 interface UserProps {
   title: string;
@@ -13,7 +14,17 @@ export const User = (props: UserProps) => {
   return (
     <Stack overflow={"hidden"} direction="row" spacing="4" align="center">
       <Box flexShrink={0} h="10" w="10">
-        {link && isImage(link) ? (
+        {link &&
+          ContentPreview({
+            initialContentType: ContentType.Image,
+            content: link,
+          })}
+        {excerpt &&
+          ContentPreview({
+            initialContentType: ContentType.Text,
+            content: excerpt,
+          })}
+        {/* {link && isImage(link) ? (
           <Img
             objectFit="cover"
             htmlWidth="160px"
@@ -22,10 +33,11 @@ export const User = (props: UserProps) => {
             h="10"
             src={link}
             alt=""
+            onError={(self) => self.currentTarget.src = ""}
           />
         ) : (
           <BsFileEarmark size={"30px"} />
-        )}
+        )} */}
       </Box>
       <Box>
         <Box

@@ -3,6 +3,7 @@ import {
   Button,
   Heading,
   HStack,
+  IconButton,
   useColorModeValue,
 } from "@chakra-ui/react";
 import * as React from "react";
@@ -17,6 +18,7 @@ import {
   NotificationType,
   useNotificationInfo,
 } from "../../context/NotificationContext";
+import { FiEdit, FiTrash2 } from "react-icons/fi";
 
 export const ScheduledTableView = () => {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -180,25 +182,22 @@ function generateEndButtons(
   data: PostRow
 ) {
   return (
-    <>
-      {/* <Button variant="link" colorScheme="blue">
-    Edit
-  </Button> */}
-      <Button
+    <HStack spacing="1">
+      <IconButton
+        icon={<FiEdit fontSize="1.25rem" />}
+        variant="ghost"
+        aria-label="Edit post"
+      />
+      <IconButton
+        icon={<FiTrash2 fontSize="1.25rem" />}
+        variant="ghost"
+        aria-label="Delete post"
         onClick={() => {
           openModal(true);
           setRef(data.id);
         }}
-        variant="link"
-        fontSize={"sm"}
-        colorScheme="red"
-      >
-        Delete
-      </Button>
-      {/* <Button variant="link" colorScheme="gray">
-    Duplicate
-  </Button> */}
-    </>
+      />
+    </HStack>
   );
 }
 

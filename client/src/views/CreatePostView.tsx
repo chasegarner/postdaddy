@@ -29,6 +29,7 @@ import {
   NotificationType,
   useNotificationInfo,
 } from "../context/NotificationContext";
+import { HeadingGroup } from "./UserSettings/HeadingGroup";
 
 type PostType = "text" | "link" | "image";
 type PostMode = "standalone" | "content";
@@ -39,9 +40,13 @@ function CreatePostView() {
 
   return (
     <Flex direction="column" align="stretch" px={10}>
-      <Heading isTruncated={true}>Create Post</Heading>
-      <Text mb={4}>{"Let's do some text"}</Text>
-      <Divider mb={6}></Divider>
+      <HeadingGroup
+        title="Create Post"
+        description="Create a new standalone post."
+      />
+      {/* <Heading isTruncated={true}>Create Post</Heading>
+      <Text mb={4}>{"Let's do some text"}</Text> */}
+      <Divider mt={4} mb={6}></Divider>
       <Flex mb={8} direction={"row"}>
         <FormControl as="fieldset" isRequired={true}>
           <FormLabel as="legend">Post Type</FormLabel>

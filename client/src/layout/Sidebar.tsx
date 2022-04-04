@@ -29,7 +29,7 @@ import {
   FiSettings,
   FiUsers,
 } from "react-icons/fi";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import FeedbackDialog, { BugReportingDialog } from "../FeedbackDialog";
 import { SidebarLink } from "../SidebarLink";
 import { AccountSwitcher } from "./AccountSwitcher";
@@ -39,6 +39,10 @@ import { NavButton } from "./NavButton";
 export const Sidebar = () => {
   const feedbackState = useDisclosure();
   const bugReportModalState = useDisclosure();
+  const hoverProps = { color: "blue.700", bg: "white" };
+  const currentLocation = useLocation();
+  const activeProps =
+    currentLocation.pathname === "/create-post" ? hoverProps : {};
   return (
     <Flex
       flex="1"
@@ -60,7 +64,8 @@ export const Sidebar = () => {
             color="white"
             width={"100%"}
             variant="outline"
-            _hover={{ color: "blue.700", bg: "white" }}
+            _hover={hoverProps}
+            {...activeProps}
           >
             Create a Post
           </Button>

@@ -17,7 +17,7 @@ export const Layout = () => {
     >
       {isDesktop ? <Sidebar /> : <Navbar />}
       <Container overflowY={"scroll"} py="8" flex="1">
-        <Stack spacing={{ base: "8", lg: "6" }}>
+        <Stack>
           <NotificationStack></NotificationStack>
           <Outlet />
         </Stack>
