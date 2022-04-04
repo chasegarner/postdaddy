@@ -30,3 +30,7 @@ class LimitError(Exception):
         super().__init__(*args, **kwargs)
         self.explanation = explanation
         self.caused_by_expiry = caused_by_expiry
+
+
+class CursorError(Exception):
+    pass

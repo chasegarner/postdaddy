@@ -1,8 +1,10 @@
-from typing import Optional
+from typing import Any, Optional
 
 from shared.converter import DynamoPostConverter
 from shared.dynamo import DynamoAdapter
+from shared.error import CursorError
 from shared.model import StandalonePost
+from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
 
 
 class PostScheduler:
@@ -30,7 +32,6 @@ class PostScheduler:
         status: Optional[str],
         accounts: list[str],
         limit: int,
-        last_key: Optional[dict[str, str]],
     ):
         if status:
             sort_key_begins_with = f"post_{status}_"
@@ -40,21 +41,37 @@ class PostScheduler:
             kwargs = {
                 "filter": {
                     "condition": "OR",
-                    "property_name": "contents.account",
+                    "property_name": "account",
                     "values": accounts,
                 }
             }
         else:
             kwargs = {}
-        return self.engine.query_begins_with(
-            {"name": "app_team_id", "value": app_team_id},
-            sort_key_name="composite_key",
-            sort_key_begins_with=sort_key_begins_with,
-            limit=limit,
-            last_key=last_key,
-            index_name="GroupLookupIndex",
+        query = {
+            "sort_key_name": "composite_key",
+            "sort_key_begins_with": sort_key_begins_with,
+            "limit": limit,
+            "index_name": "GroupLookupIndex",
             **kwargs,
+        }
+        return self._make_get_post_query(app_team_id, query)
+
+    def get_posts_subsequent_page(self, app_team_id: str, cursor: str):
+        try:
+            query = decrypt_and_ub64_json(cursor)
+        except:
+            raise CursorError("Invalid cursor")
+        return self._make_get_post_query(app_team_id, query)
+
+    def _make_get_post_query(self, app_team_id: str, query: Any):
+        results = self.engine.query_begins_with(
+            {"name": "app_team_id", "value": app_team_id}, **query
         )
+        rv: Any = {"posts": results["Items"]}
+        if results.get("LastEvaluatedKey") is not None:
+            query["ExclusiveStartKey"] = results["LastEvaluatedKey"]
+            rv["cursor"] = encrypt_and_b64_json(query)
+        return rv
 
     def delete_post(self, app_team_id: str, content_type: str, post_id: str):
         self.engine.delete(

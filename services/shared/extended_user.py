@@ -1,7 +1,7 @@
 import abc
 import functools
 from http import HTTPStatus
-from typing import Any, Callable, NamedTuple, Tuple, TypeVar, TypedDict, Union
+from typing import Any, Callable, NamedTuple, Optional, Tuple, TypeVar, TypedDict, Union
 
 from scheduler.scheduler import PostScheduler
 from shared.error import LimitError, ValidationError
@@ -68,6 +68,17 @@ class Entity(metaclass=abc.ABCMeta):
 
     def get_standalone_post(self, post_id: str):
         return self._post_scheduler.get_post(self._id, post_id)
+
+    def get_all_posts(
+        self,
+        status: Optional[str],
+        accounts: list[str],
+        limit: int,
+    ):
+        return self._post_scheduler.get_posts(self._id, status, accounts, limit)
+
+    def get_all_posts_subsequent(self, cursor: str):
+        return self._post_scheduler.get_posts_subsequent_page(self._id, cursor)
 
     def can_schedule_post(self, scheduled_date: str):
         if (post_limit := self.subscription.get_post_limit()) is None:

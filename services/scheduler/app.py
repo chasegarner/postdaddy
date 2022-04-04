@@ -1,7 +1,7 @@
 from hashlib import md5
 from http import HTTPStatus
 import logging
-from typing import Any, Optional, cast
+from typing import cast
 import uuid
 
 from .scheduler import PostScheduler
@@ -108,7 +108,7 @@ def get_posts(context: RequestContext, entity: Entity, authorized_user: User):
     try:
         post_id = context.query_params["id"]
     except KeyError:
-        return _get_all_posts(authorized_user, context.query_params)
+        return _get_all_posts(entity, context.query_params)
     else:
         return _get_single_post(entity, post_id)
 
@@ -127,66 +127,24 @@ def _get_single_post(entity: Entity, post_id: str):
     )
 
 
-def _get_all_posts(authorized_user: User, query_params: dict[str, str]):
-    last_post_id = query_params.get("last")
+def _get_all_posts(entity: Entity, query_params: dict[str, str]):
+    cursor = query_params.get("cursor")
 
-    if last_post_id and not _is_valid_uuid(last_post_id):
-        return respond_with_error(
-            HTTPStatus.BAD_REQUEST, "Pagination continuation is invalid", debug=DEBUG
+    if cursor:
+        payload = entity.get_all_posts_subsequent(cursor)
+    else:
+        if target_accounts := query_params.get("accounts"):
+            target_accounts = target_accounts.split(",")
+            accounts = target_accounts
+        else:
+            accounts = []
+        payload = entity.get_all_posts(
+            status=query_params.get("status"),
+            accounts=accounts,
+            limit=20,
         )
 
-    the_scheduler = PostScheduler(POST_TABLE_NAME)
-    if last_post_id:
-        last_key = {
-            "app_team_id": authorized_user.app_id,
-            "composite_key": last_post_id,
-        }
-    else:
-        last_key = None
-    if target_accounts := query_params.get("accounts"):
-        target_accounts = target_accounts.split(",")
-        accounts = target_accounts
-    else:
-        accounts = []
-    response = the_scheduler.get_posts(
-        authorized_user.app_team_id,
-        status=query_params.get("status"),
-        accounts=accounts,
-        limit=20,
-        last_key=last_key,
-    )
-    posts = _trim_posts(response["Items"])
-    payload: dict[str, Any] = {
-        "posts": posts,
-    }
-    if last := response.get("LastEvaluatedKey"):
-        last = last["composite_key"].rpartition("_")[2]  # type: ignore
-        payload["last"] = last
-
-    return respond(HTTPStatus.OK, payload)
-
-
-def _trim_posts(posts: list[dict[str, Any]]):
-    return [_trim_post(post) for post in posts]
-
-
-def _trim_post(post: dict[str, Any]):
-    return {
-        "id": post["id"],
-        "scheduled_date": post["scheduled_date"],
-        "status": post["status"],
-        "date_created": post["date_created"],
-        "date_updated": post["date_updated"],
-        **post["contents"],
-    }
-
-
-def _is_valid_uuid(value: Optional[str]):
-    try:
-        uuid.UUID(value, version=4)
-    except:
-        return False
-    return True
+    return respond(200, payload)
 
 
 def schedule_new_post(

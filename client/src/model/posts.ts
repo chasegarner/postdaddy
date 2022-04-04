@@ -26,15 +26,15 @@ interface PostContent extends ContentBase {
 
 type PostStatus = "scheduled" | "posted";
 
-export interface PostRow extends PostContent, Metadata {
-  // contents: PostContent,
+export interface PostRow extends Metadata {
+  contents: PostContent;
   status: PostStatus;
   scheduled_date: string;
 }
 
 export interface PostData {
   posts: PostRow[];
-  last?: string;
+  cursor?: string;
 }
 
 enum ContentStatus {

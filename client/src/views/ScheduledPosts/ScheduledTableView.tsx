@@ -150,7 +150,11 @@ const columns: Column<PostRow>[] = [
     accessor: "content",
     transformer: (data: PostRow) => {
       return (
-        <User title={data.title} link={data.link} excerpt={data.content} />
+        <User
+          title={data.contents.title}
+          link={data.contents.link}
+          excerpt={data.contents.content}
+        />
       );
     },
   },
