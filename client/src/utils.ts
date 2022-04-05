@@ -64,14 +64,11 @@ export function clearLoginCookies() {
 export async function refreshTokens(
   onSuccess?: (result: request.Response) => void
 ) {
+  let result;
   try {
-    const result = await makePostRequest(
+    result = await makePostRequest(
       "https://auth.of-tools-beta.xyz/v1/refresh-token"
     );
-    if (result.statusCode == 200) {
-      storeCredentialsIfLocalhost(result);
-      onSuccess?.(result);
-    }
   } catch (e) {
     alert(e);
     clearLoginCookies();
@@ -79,6 +76,12 @@ export async function refreshTokens(
       window.location.replace("http://localhost:8080/login");
     } else {
       window.location.replace("https://of-tools-beta.xyz/login");
+    }
+  }
+  if (result) {
+    if (result.statusCode == 200) {
+      storeCredentialsIfLocalhost(result);
+      onSuccess?.(result);
     }
   }
 }
@@ -98,12 +101,14 @@ export async function runRequest(
   try {
     return await request;
   } catch (e: any) {
-    const error = e as request.ResponseError;
-    if (error.status === 401) {
-      await refreshTokens();
-      return await request;
+    if ("response" in e && "status" in e) {
+      const error = e as request.ResponseError;
+      if (error.status === 401) {
+        await refreshTokens();
+        return await request;
+      }
+      return error.response!;
     }
-    //throw e;
-    return error.response!;
+    throw e;
   }
 }

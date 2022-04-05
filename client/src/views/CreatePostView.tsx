@@ -7,29 +7,28 @@ import {
   FormControl,
   FormHelperText,
   FormLabel,
-  Heading,
   HStack,
   Input,
   InputGroup,
   InputLeftAddon,
   InputRightAddon,
-  Radio,
-  RadioGroup,
   Select,
   Stack,
-  Text,
 } from "@chakra-ui/react";
 import React, { Dispatch, useReducer } from "react";
+import { useNavigate } from "react-router-dom";
 import { Response } from "superagent";
-import Banner from "../components/Banner";
-import DayPickerInput from "react-day-picker/DayPickerInput";
-import "react-day-picker/lib/style.css";
+import "react-day-picker/dist/style.css";
 import { runPostRequest } from "../utils";
 import {
   NotificationType,
   useNotificationInfo,
 } from "../context/NotificationContext";
 import { HeadingGroup } from "./UserSettings/HeadingGroup";
+import { RedditAccountSelect } from "../components/RedditSelect";
+import { RadioButton, RadioButtonGroup } from "../components/RadioButtonGroup";
+import { Dropzone } from "../components/DropZone";
+import DatePickerInput from "../components/DatePickerInput";
 
 type PostType = "text" | "link" | "image";
 type PostMode = "standalone" | "content";
@@ -38,16 +37,37 @@ function CreatePostView() {
   const [state, dispatch] = useReducer(reducer, defaultState);
   const notificationInfo = useNotificationInfo();
 
+  const titleIsInvalid = state.postTitle.length > 300;
+
+  const navigate = useNavigate();
+
   return (
     <Flex direction="column" align="stretch" px={10}>
-      <HeadingGroup
-        title="Create Post"
-        description="Create a new standalone post."
-      />
+      <HStack justifyContent={"space-between"}>
+        <HeadingGroup
+          title="Create Post"
+          description="Create a new standalone post."
+        />
+        <RadioButtonGroup
+          defaultValue="link"
+          size={"md"}
+          onChange={(updatedValue) =>
+            dispatch({
+              type: "input",
+              propertyName: "postType",
+              updatedProperty: updatedValue,
+            })
+          }
+        >
+          <RadioButton value="text">Text</RadioButton>
+          <RadioButton value="link">Link</RadioButton>
+          <RadioButton value="image">Image</RadioButton>
+        </RadioButtonGroup>
+      </HStack>
       {/* <Heading isTruncated={true}>Create Post</Heading>
       <Text mb={4}>{"Let's do some text"}</Text> */}
       <Divider mt={4} mb={6}></Divider>
-      <Flex mb={8} direction={"row"}>
+      {/* <Flex mb={8} direction={"row"}>
         <FormControl as="fieldset" isRequired={true}>
           <FormLabel as="legend">Post Type</FormLabel>
           <RadioGroup
@@ -91,142 +111,76 @@ function CreatePostView() {
           </RadioGroup>
           <FormHelperText>For info, see this?</FormHelperText>
         </FormControl>
-      </Flex>
-      <FormControl>
-        <FormLabel htmlFor="title">Post Title</FormLabel>
-        <InputGroup>
-          <Input
-            id="title"
-            isRequired={true}
-            value={state.postTitle}
-            onChange={(updatedValue) =>
-              dispatch({
-                type: "input",
-                propertyName: "postTitle",
-                updatedProperty: updatedValue.target.value,
-              })
-            }
-          />
-          <InputRightAddon>0/300</InputRightAddon>
-        </InputGroup>
-      </FormControl>
-      <Flex display={showIf<PostType>(state.postType, "text")}>
-        this is the text content
-      </Flex>
-      <Flex display={showIf<PostType>(state.postType, "link")}>
-        <FormControl>
-          <FormLabel htmlFor="link">Post Link</FormLabel>
+      </Flex> */}
+      <Stack spacing={"4"} direction={"column"}>
+        <FormControl isInvalid={titleIsInvalid}>
+          <FormLabel htmlFor="title">Post Title</FormLabel>
           <InputGroup>
             <Input
-              value={state.postLink}
-              id="link"
+              id="title"
               isRequired={true}
+              value={state.postTitle}
               onChange={(updatedValue) =>
                 dispatch({
                   type: "input",
-                  propertyName: "postLink",
+                  propertyName: "postTitle",
                   updatedProperty: updatedValue.target.value,
                 })
               }
             />
+            <InputRightAddon>{state.postTitle.length}/300</InputRightAddon>
           </InputGroup>
         </FormControl>
-      </Flex>
-      <Flex display={showIf<PostType>(state.postType, "image")}>
-        this is the image content
-      </Flex>
-      <Flex
+        <Flex display={showIf<PostType>(state.postType, "text")}>
+          this is the text content
+        </Flex>
+        <Flex display={showIf<PostType>(state.postType, "link")}>
+          <FormControl>
+            <FormLabel htmlFor="link">Post Link</FormLabel>
+            <InputGroup>
+              <Input
+                value={state.postLink}
+                id="link"
+                isRequired={true}
+                onChange={(updatedValue) =>
+                  dispatch({
+                    type: "input",
+                    propertyName: "postLink",
+                    updatedProperty: updatedValue.target.value,
+                  })
+                }
+              />
+            </InputGroup>
+          </FormControl>
+        </Flex>
+        <Flex
+          direction={"column"}
+          display={showIf<PostType>(state.postType, "image")}
+        >
+          <FormControl>
+            <FormLabel htmlFor="link">Image Upload</FormLabel>
+            <Dropzone></Dropzone>
+          </FormControl>
+        </Flex>
+        {/* <Flex
         direction={"column"}
         display={showIf<PostMode>(state.postMode, "standalone")}
-      >
+      > */}
         <FormControl>
           <FormLabel htmlFor="account">Reddit Account to Use</FormLabel>
-          <Select
-            onChange={(updatedAccount) =>
+          <RedditAccountSelect
+            onChangeCallback={(account) =>
               dispatch({
                 type: "input",
                 propertyName: "account",
-                updatedProperty: updatedAccount.currentTarget.value,
+                updatedProperty: account,
               })
             }
             id="account"
             placeholder="Select Reddit account"
-          >
-            <option>chasegarner</option>
-            <option>another_one</option>
-          </Select>
+            backgroundColor={"bg-surface"}
+          />
         </FormControl>
-        <HStack>
-          <FormControl>
-            <FormLabel>Date</FormLabel>
-            <DayPickerInput
-              onDayChange={(day) =>
-                dispatch({ type: "date", updatedDate: day })
-              }
-            />
-          </FormControl>
-          <FormControl>
-            <FormLabel>Time</FormLabel>
-            <Select
-              onChange={(hour) =>
-                dispatch({
-                  type: "input",
-                  propertyName: "hour",
-                  updatedProperty: hour.target.value,
-                })
-              }
-              placeholder="Select Hour"
-            >
-              <option>0</option>
-              <option>1</option>
-              <option>2</option>
-              <option>3</option>
-              <option>4</option>
-              <option>5</option>
-              <option>6</option>
-              <option>7</option>
-              <option>8</option>
-              <option>9</option>
-              <option>10</option>
-              <option>11</option>
-              <option>12</option>
-              <option>13</option>
-              <option>14</option>
-              <option>15</option>
-              <option>16</option>
-              <option>17</option>
-              <option>18</option>
-              <option>19</option>
-              <option>20</option>
-              <option>21</option>
-              <option>22</option>
-              <option>23</option>
-            </Select>
-            <Select
-              onChange={(update) =>
-                dispatch({
-                  type: "input",
-                  propertyName: "minute",
-                  updatedProperty: update.target.value,
-                })
-              }
-              placeholder="Select Minute"
-            >
-              <option>00</option>
-              <option>05</option>
-              <option>10</option>
-              <option>15</option>
-              <option>20</option>
-              <option>25</option>
-              <option>30</option>
-              <option>35</option>
-              <option>40</option>
-              <option>45</option>
-              <option>50</option>
-              <option>55</option>
-            </Select>
-          </FormControl>
-        </HStack>
         <FormControl>
           <FormLabel htmlFor="subreddit">Subreddit</FormLabel>
           <InputGroup>
@@ -244,84 +198,179 @@ function CreatePostView() {
             />
           </InputGroup>
         </FormControl>
-        <Flex direction={"column"}>
-          <CheckboxGroup>
-            <Stack spacing={[1, 5]} direction={["column", "row"]}>
-              <Checkbox
-                size={"lg"}
-                isChecked={state.nsfw}
-                onChange={() =>
-                  dispatch({ type: "toggle", propertyName: "nsfw" })
-                }
-                value="nsfw"
-              >
-                NSFW
-              </Checkbox>
-              <Checkbox
-                size={"lg"}
-                isChecked={state.spoilers}
-                onChange={() =>
-                  dispatch({ type: "toggle", propertyName: "spoilers" })
-                }
-                value="spoliers"
-              >
-                Spoilers
-              </Checkbox>
-              <Checkbox
-                size={"lg"}
-                isChecked={state.originalContent}
-                onChange={() =>
-                  dispatch({ type: "toggle", propertyName: "originalContent" })
-                }
-                value="oc"
-              >
-                OC
-              </Checkbox>
-            </Stack>
-          </CheckboxGroup>
-          <CheckboxGroup>
-            <Checkbox
-              size={"lg"}
-              isChecked={state.repliesToInbox}
-              onChange={() =>
-                dispatch({ type: "toggle", propertyName: "repliesToInbox" })
+        <Stack
+          direction={{ base: "column", md: "row" }}
+          spacing={{ base: "4", md: "8" }}
+        >
+          <FormControl>
+            <FormLabel>Date</FormLabel>
+            <DatePickerInput
+              onDateChange={(day) =>
+                dispatch({ type: "date", updatedDate: day })
               }
-              value="repliesToInbox"
-            >
-              Send Replies to Inbox
-            </Checkbox>
-          </CheckboxGroup>
+            />
+          </FormControl>
+          <FormControl>
+            <FormLabel>Time</FormLabel>
+            <Stack direction={"row"}>
+              <Select
+                onChange={(hour) =>
+                  dispatch({
+                    type: "input",
+                    propertyName: "hour",
+                    updatedProperty: hour.target.value,
+                  })
+                }
+                placeholder="Select Hour"
+                backgroundColor={"bg-surface"}
+              >
+                <option>0</option>
+                <option>1</option>
+                <option>2</option>
+                <option>3</option>
+                <option>4</option>
+                <option>5</option>
+                <option>6</option>
+                <option>7</option>
+                <option>8</option>
+                <option>9</option>
+                <option>10</option>
+                <option>11</option>
+                <option>12</option>
+                <option>13</option>
+                <option>14</option>
+                <option>15</option>
+                <option>16</option>
+                <option>17</option>
+                <option>18</option>
+                <option>19</option>
+                <option>20</option>
+                <option>21</option>
+                <option>22</option>
+                <option>23</option>
+              </Select>
+              <Select
+                onChange={(update) =>
+                  dispatch({
+                    type: "input",
+                    propertyName: "minute",
+                    updatedProperty: update.target.value,
+                  })
+                }
+                placeholder="Select Minute"
+                backgroundColor={"bg-surface"}
+              >
+                <option>00</option>
+                <option>05</option>
+                <option>10</option>
+                <option>15</option>
+                <option>20</option>
+                <option>25</option>
+                <option>30</option>
+                <option>35</option>
+                <option>40</option>
+                <option>45</option>
+                <option>50</option>
+                <option>55</option>
+              </Select>
+            </Stack>
+            <FormHelperText>
+              Using timezone {Intl.DateTimeFormat().resolvedOptions().timeZone}
+            </FormHelperText>
+          </FormControl>
+        </Stack>
+        <Flex direction={"column"}>
+          <FormControl>
+            <FormLabel>Post Options</FormLabel>
+            <CheckboxGroup>
+              <Stack spacing={"5"} direction={"row"}>
+                <Checkbox
+                  size={"lg"}
+                  isChecked={state.nsfw}
+                  onChange={() =>
+                    dispatch({ type: "toggle", propertyName: "nsfw" })
+                  }
+                  value="nsfw"
+                >
+                  NSFW
+                </Checkbox>
+                <Checkbox
+                  size={"lg"}
+                  isChecked={state.spoilers}
+                  onChange={() =>
+                    dispatch({ type: "toggle", propertyName: "spoilers" })
+                  }
+                  value="spoliers"
+                >
+                  Spoilers
+                </Checkbox>
+                <Checkbox
+                  size={"lg"}
+                  isChecked={state.originalContent}
+                  onChange={() =>
+                    dispatch({
+                      type: "toggle",
+                      propertyName: "originalContent",
+                    })
+                  }
+                  value="oc"
+                >
+                  OC
+                </Checkbox>
+                <Checkbox
+                  size={"lg"}
+                  isChecked={state.repliesToInbox}
+                  onChange={() =>
+                    dispatch({ type: "toggle", propertyName: "repliesToInbox" })
+                  }
+                  value="repliesToInbox"
+                >
+                  Send Replies to Inbox
+                </Checkbox>
+              </Stack>
+            </CheckboxGroup>
+          </FormControl>
         </Flex>
-      </Flex>
-      <Flex display={showIf<PostMode>(state.postMode, "content")}>
-        <FormControl>
-          <FormLabel htmlFor="country">Reddit Account to Use</FormLabel>
-          <Select id="country" placeholder="Select Reddit account (optional)">
-            <option>u/chasegarner</option>
-            <option>u/another_one</option>
-          </Select>
-        </FormControl>
-      </Flex>
-      <Button
-        colorScheme={"blue"}
-        isLoading={state.isLoading}
-        onClick={(_event) => {
-          submitForm(state, dispatch, notificationInfo.dispatch);
-        }}
-      >
-        {state.postMode === "content" ? "Save Content" : "Schedule Post"}
-      </Button>
-      <Button
-        colorScheme={"green"}
-        isLoading={state.isLoading}
-        onClick={(_event) => {
-          submitForm(state, dispatch, notificationInfo.dispatch);
-        }}
-      >
-        {state.postMode === "content"
-          ? "Save Content + Create New"
-          : "Schedule Post + Create New"}
-      </Button>
+        {/* </Flex> */}
+        <Flex display={showIf<PostMode>(state.postMode, "content")}>
+          <FormControl>
+            <FormLabel htmlFor="country">Reddit Account to Use</FormLabel>
+            <Select id="country" placeholder="Select Reddit account (optional)">
+              <option>u/chasegarner</option>
+              <option>u/another_one</option>
+            </Select>
+          </FormControl>
+        </Flex>
+        <Stack direction={{ base: "column", md: "row-reverse" }}>
+          <Button
+            colorScheme={"blue"}
+            isLoading={state.isLoading}
+            onClick={async (_event) => {
+              const success = await submitForm(
+                state,
+                dispatch,
+                notificationInfo.dispatch
+              );
+              if (success) {
+                navigate("/scheduled-posts", { replace: true });
+              }
+            }}
+          >
+            {state.postMode === "content" ? "Save Content" : "Schedule Post"}
+          </Button>
+          <Button
+            colorScheme={"green"}
+            isLoading={state.isLoading}
+            onClick={(_event) => {
+              submitForm(state, dispatch, notificationInfo.dispatch);
+            }}
+          >
+            {state.postMode === "content"
+              ? "Save Content + Create New"
+              : "Schedule Post + Create New"}
+          </Button>
+        </Stack>
+      </Stack>
     </Flex>
   );
 }
@@ -346,7 +395,7 @@ interface State {
 const defaultState: State = {
   isLoading: false,
   postMode: "standalone",
-  postType: "text",
+  postType: "link",
   postTitle: "",
   postLink: "",
   subreddit: "",
@@ -436,23 +485,14 @@ async function submitForm(
   dispatch: Dispatch<Action>,
   notificationDispatch: ReturnType<typeof useNotificationInfo>["dispatch"]
 ) {
+  let response: Response;
   const payload = buildPayload(state);
   dispatch({ type: "loading" });
   try {
-    const r = await runPostRequest(
+    response = await runPostRequest(
       "https://api.of-tools-beta.xyz/v1/reddit/posts",
       payload
     );
-    dispatch({ type: "success", response: r });
-    notificationDispatch({
-      type: "push",
-      notification: {
-        title: "Post Scheduled",
-        description: "The operation completed successfully.",
-        type: NotificationType.Informational,
-        hasClose: true,
-      },
-    });
   } catch (error) {
     let errorReason: string;
     if (error instanceof Error) {
@@ -462,18 +502,47 @@ async function submitForm(
     } else {
       errorReason = "An error occurred";
     }
-    console.log("Failed");
-    dispatch({ type: "failure", errorReason });
+    dispatchError(errorReason, dispatch, notificationDispatch);
+    return false;
+  }
+  if (response.statusCode == 200) {
+    dispatch({ type: "success", response });
     notificationDispatch({
       type: "push",
       notification: {
-        title: "Oops",
-        description: "...",
-        type: NotificationType.Error,
+        title: "Post Scheduled",
+        description: "The operation completed successfully.",
+        type: NotificationType.Informational,
         hasClose: true,
       },
     });
+    return true;
+  } else {
+    dispatchError(
+      JSON.stringify(response.body),
+      dispatch,
+      notificationDispatch
+    );
+    return false;
   }
+}
+
+function dispatchError(
+  errorReason: string,
+  dispatch: Dispatch<Action>,
+  notificationDispatch: ReturnType<typeof useNotificationInfo>["dispatch"]
+) {
+  console.log("Failed");
+  dispatch({ type: "failure", errorReason });
+  notificationDispatch({
+    type: "push",
+    notification: {
+      title: "Oops",
+      description: errorReason,
+      type: NotificationType.Error,
+      hasClose: true,
+    },
+  });
 }
 
 function buildPayload(state: State) {

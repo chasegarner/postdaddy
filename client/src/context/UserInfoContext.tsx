@@ -1,6 +1,8 @@
 import * as React from "react";
 import { runGetRequest } from "../utils";
 
+// TODO: There should be some error handling in here.
+
 export interface Team {
   name: string;
   id: string;

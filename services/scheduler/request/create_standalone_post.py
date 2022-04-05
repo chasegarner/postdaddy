@@ -88,7 +88,7 @@ class _InnerStandalonePostRequest(Schema):
         **kwargs: Any,
     ):
         if not isinstance(data, dict):
-            raise ValidationError("Improper format")
+            raise MValidationError("Improper format")
         _strip_strings(data)
         with contextlib.suppress(KeyError):
             data["subreddit"] = _clean_subreddit_name(data["subreddit"])
@@ -100,11 +100,11 @@ class _InnerStandalonePostRequest(Schema):
     def validate_local_semantics(self, data: dict[str, Any], **kwargs: Any):
         # Validate content or link but not both
         if data.get("content") and data.get("link"):
-            raise ValidationError(
+            raise MValidationError(
                 "Post may contain text content or a link, but not both", "link"
             )
         if not (data.get("content") or data.get("link")):
-            raise ValidationError(
+            raise MValidationError(
                 "Post must contain text content or a link; neither specified", "content"
             )
         return data
@@ -127,17 +127,17 @@ class _CreateStandalonePostRequestSchema(Schema):
         now = datetime.utcnow()
         now = now.replace(tzinfo=timezone.utc)
         if scheduled_date <= now + timedelta(minutes=10):
-            raise ValidationError(
+            raise MValidationError(
                 "Posts must be scheduled more than 10 minutes in advance"
             )
 
         # Validate that seconds are unused
         if scheduled_date.second != 0:
-            raise ValidationError("Posts cannot be scheduled with seconds granularity")
+            raise MValidationError("Posts cannot be scheduled with seconds granularity")
 
         # Validate the time is on a 5 minute boundary
         if scheduled_date.minute % 5 != 0:
-            raise ValidationError("Scheduled date must be on a 5 minute boundary")
+            raise MValidationError("Scheduled date must be on a 5 minute boundary")
 
 
 def _strip_strings(data: dict[str, Any]):

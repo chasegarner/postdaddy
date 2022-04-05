@@ -1,14 +1,15 @@
 import {
   Box,
   Button,
-  Heading,
+  Container,
   HStack,
   IconButton,
+  Stack,
+  Text,
   useColorModeValue,
 } from "@chakra-ui/react";
 import * as React from "react";
 import ConfirmDialog from "../../components/ConfirmDialog";
-import LoadableSelect from "../../components/LoadableSelect";
 import RPTable, { Column } from "../../components/RPTable";
 import { Loadable, stateSpecificGet } from "../../loadable";
 import { PostData, PostRow } from "../../model/posts";
@@ -19,6 +20,9 @@ import {
   useNotificationInfo,
 } from "../../context/NotificationContext";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
+import { Link } from "react-router-dom";
+import { RiAddFill } from "react-icons/ri";
+import { RedditAccountSelect } from "../../components/RedditSelect";
 
 export const ScheduledTableView = () => {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -46,8 +50,47 @@ export const ScheduledTableView = () => {
     string | undefined
   >(undefined);
 
+  // const alternateContent = (
+  //   <>
+  //   <Heading mb={"3"} size={"md"} color="gray.400">{"No posts scheduled."}</Heading>
+  //   <Text>Add one here.</Text>
+  //   </>
+  // );
+
   const alternateContent = (
-    <Heading color="gray.200">{"There's nothing here."}</Heading>
+    <Box as="section" py={{ base: "4", md: "8" }}>
+      <Container maxW="3xl">
+        <Box borderRadius="lg" p={{ base: "4", md: "6" }}>
+          <Stack
+            direction="column"
+            spacing={{ base: "5", md: "6" }}
+            justify="space-between"
+          >
+            <Stack spacing="1">
+              <Text fontSize="xl" fontWeight="medium">
+                No posts scheduled.
+              </Text>
+              <Text fontSize="sm" color="muted">
+                ...for the current filters at least.
+              </Text>
+            </Stack>
+            <Stack>
+              <Button
+                as={Link}
+                to={"/create-post"}
+                colorScheme={"gray"}
+                iconSpacing="1"
+                size={"xs"}
+                variant={"outline"}
+                leftIcon={<RiAddFill fontSize="1.25em" />}
+              >
+                {"Add one here..."}
+              </Button>
+            </Stack>
+          </Stack>
+        </Box>
+      </Container>
+    </Box>
   );
 
   React.useEffect(() => {
@@ -72,7 +115,7 @@ export const ScheduledTableView = () => {
         <Box maxW={{ base: "xl", md: "7xl" }} mx="auto">
           <Box overflowX="auto">
             <HStack>
-              <LoadableSelect
+              <RedditAccountSelect
                 onChangeCallback={(value) => {
                   if (value) {
                     updateSelectedAccount(value);
@@ -81,7 +124,6 @@ export const ScheduledTableView = () => {
                   }
                   updateContents({ loading: "uninitalized" });
                 }}
-                path="/context/accounts"
                 rounded="base"
                 size="sm"
                 minW={"sm"}
