@@ -57,6 +57,11 @@ export default function DatePickerInput(props: Props) {
     }
   };
 
+  const today = new Date();
+  const fiveYearsFromNow = new Date(
+    new Date().setFullYear(today.getFullYear() + 5)
+  );
+
   return (
     <Box>
       <Stack direction={"row"} ref={popperRef}>
@@ -102,6 +107,9 @@ export default function DatePickerInput(props: Props) {
               defaultMonth={selected}
               selected={selected}
               onSelect={handleDaySelect}
+              fromDate={today}
+              toDate={fiveYearsFromNow}
+              captionLayout="dropdown"
             />
           </div>
         </FocusTrap>
