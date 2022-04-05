@@ -160,6 +160,7 @@ function CreatePostView() {
           <FormControl>
             <FormLabel htmlFor="link">Image Upload</FormLabel>
             <Dropzone></Dropzone>
+            <FormHelperText>Images are uploaded to imgur.</FormHelperText>
           </FormControl>
         </Flex>
         {/* <Flex

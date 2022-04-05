@@ -68,10 +68,10 @@ export const ScheduledTableView = () => {
           >
             <Stack spacing="1">
               <Text fontSize="xl" fontWeight="medium">
-                No posts scheduled.
+                No posts scheduled...
               </Text>
               <Text fontSize="sm" color="muted">
-                ...for the current filters at least.
+                For the current filters at least.
               </Text>
             </Stack>
             <Stack>
