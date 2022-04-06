@@ -29,7 +29,18 @@ export class PipelineStack extends Stack {
           }
         ),
         // Install dependencies, build and run cdk synth
-        commands: ["npm install", "npm run build", "npx cdk synth"],
+        commands: [
+          "cd client",
+          "npm install",
+          "npm run build -- --env stage=first --env service_url=app.null",
+          "cd ../home",
+          "npm install",
+          "npm run build -- --env stage=first --env service_url=app.null",
+          "cd ..",
+          "npm install",
+          "npm run build",
+          "npx cdk synth",
+        ],
       }),
     });
 
@@ -45,10 +56,10 @@ export class PipelineStack extends Stack {
           commands: [
             "cd client",
             "npm install",
-            "npm run build --env stage=$STAGE_NAME --env service_url=$DOMAIN_NAME",
+            "npm run build -- --env stage=$STAGE_NAME --env service_url=$DOMAIN_NAME",
             "cd ../home",
             "npm install",
-            "npm run build --env stage=$STAGE_NAME --env service_url=$DOMAIN_NAME",
+            "npm run build -- --env stage=$STAGE_NAME --env service_url=$DOMAIN_NAME",
           ],
           env: {
             DOMAIN_NAME: beta.domainName,
