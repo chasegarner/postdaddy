@@ -1,4 +1,5 @@
 import { Stack, StackProps } from "aws-cdk-lib";
+import { LinuxBuildImage } from "aws-cdk-lib/aws-codebuild";
 import {
   CodePipeline,
   CodePipelineSource,
@@ -42,6 +43,11 @@ export class PipelineStack extends Stack {
           "npx cdk synth",
         ],
       }),
+      codeBuildDefaults: {
+        buildEnvironment: {
+          buildImage: LinuxBuildImage.AMAZON_LINUX_2_ARM_2
+        }
+      }
     });
 
     const betaConfig = getStageConfig("beta");
