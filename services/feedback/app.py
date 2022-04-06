@@ -15,7 +15,8 @@ from shared.util import require
 
 APP_ID = require("APP_ID")
 BASE_PAYLOAD = {"parse_mode": "HTML"}
-BOT_TOKEN = get_secret("TelegramFeedbackKey")["key"]
+TELEGRAM_SECRET_NAME = require("TELEGRAM_SECRET_NAME")
+BOT_TOKEN = get_secret(TELEGRAM_SECRET_NAME)["key"]
 BUG_CHANNEL_ID = "-1001666434999"
 DEBUG = require("STAGE") != "prod"
 FEEDBACK_CHANNEL_ID = "-1001554843354"

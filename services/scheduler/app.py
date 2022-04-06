@@ -45,6 +45,7 @@ APP_ID = require("APP_ID")
 DEBUG = require("STAGE") != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
 POST_TABLE_NAME = require("POST_TABLE_NAME")
+REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 
@@ -219,7 +220,7 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
 def stage_reddit_connection(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-    reddit_secret = cast(RedditSecret, get_secret("RedditApplication"))
+    reddit_secret = cast(RedditSecret, get_secret(REDDIT_SECRET_NAME))
     redirect_url = entity.initiate_connect_reddit_account(
         authorized_user.app_team_id, reddit_secret
     )
@@ -229,7 +230,7 @@ def stage_reddit_connection(
 def connect_reddit_account(
     response: AuthorizationResponse, entity: Entity, authorized_user: User
 ):
-    reddit_secret = cast(RedditSecret, get_secret("RedditApplication"))
+    reddit_secret = cast(RedditSecret, get_secret(REDDIT_SECRET_NAME))
     entity.connect_reddit_account(authorized_user.app_team_id, reddit_secret, response)
     return redirect_found(f"https://app.{DOMAIN_NAME}/settings")
 
@@ -258,7 +259,7 @@ def _build_user_from_reddit_response(context: RequestContext):
 def delete_reddit_account_connection(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-    reddit_secret = cast(RedditSecret, get_secret("RedditApplication"))
+    reddit_secret = cast(RedditSecret, get_secret(REDDIT_SECRET_NAME))
     entity.delete_reddit_account_connection(context.body["account"], reddit_secret)
     return respond(HTTPStatus.OK)
 

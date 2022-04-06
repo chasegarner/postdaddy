@@ -38,13 +38,14 @@ import { AuthorizerServiceStack } from "./authorizer-service-stack";
 interface PostSchedulerServiceStackProps extends StackProps {
   domainName: string;
   userPoolArn: string;
-  certificateArn: string;
+  certificate: Certificate;
   stage: string;
   authorizerServiceStack: AuthorizerServiceStack;
   alarmTopicArn: string;
   hostedZone: IHostedZone;
   subscriptionsTable: Table;
   usageTable: Table;
+  redditSecretName: string;
 }
 
 export class PostSchedulerServiceStack extends Stack {
@@ -60,6 +61,7 @@ export class PostSchedulerServiceStack extends Stack {
     super(scope, id, props);
 
     const appId = "schedule-for-reddit";
+    const telegramSecretName = "TelegramFeedbackKey";
 
     // TODO: Before going into production, some backup and replication options should be specified.
     this.table = new Table(this, "RedditPostTable", {
@@ -101,6 +103,7 @@ export class PostSchedulerServiceStack extends Stack {
         DOMAIN_NAME: props.domainName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         USAGE_TABLE_NAME: props.usageTable.tableName,
+        REDDIT_SECRET_NAME: props.redditSecretName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -126,16 +129,9 @@ export class PostSchedulerServiceStack extends Stack {
       lambda
     );
 
-    // MANUAL STEP: Recreating the certificate for the website in the web setup stack will change
-    // the ARN here. It must be updated in the build config file if changed. It may be better
-    // to pull the ARN programatically long-term.
     const domainName = new DomainName(this, "ApiDomainName", {
       domainName: `api.${props.domainName}`,
-      certificate: Certificate.fromCertificateArn(
-        this,
-        "CertRef",
-        props.certificateArn
-      ),
+      certificate: props.certificate,
     });
 
     const debugOrigins =
@@ -239,6 +235,7 @@ export class PostSchedulerServiceStack extends Stack {
       environment: {
         APP_ID: appId,
         STAGE: props.stage,
+        TELEGRAM_SECRET_NAME: telegramSecretName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -247,8 +244,11 @@ export class PostSchedulerServiceStack extends Stack {
     // TODO: Update for production, setting a retention period
     // lambda.logGroup.applyRemovalPolicy(RemovalPolicy.DESTROY);
 
-    // TODO: The ARN from this resource didn't work for some reason
-    // const secret = Secret.fromSecretNameV2(this, "TelegramSecretReference", "TelegramFeedbackKey");
+    const secret = Secret.fromSecretNameV2(
+      this,
+      "TelegramSecretReference",
+      telegramSecretName
+    );
 
     feedbackLambda.role?.attachInlinePolicy(
       new Policy(this, "ReadUserPoolPolicyForFeedback", {
@@ -261,16 +261,11 @@ export class PostSchedulerServiceStack extends Stack {
             resources: [props.userPoolArn],
             effect: Effect.ALLOW,
           }),
-          new PolicyStatement({
-            actions: ["secretsmanager:GetSecretValue"],
-            resources: [
-              "arn:aws:secretsmanager:us-west-2:030855387310:secret:TelegramFeedbackKey-p79WA5",
-            ],
-            effect: Effect.ALLOW,
-          }),
         ],
       })
     );
+
+    secret.grantRead(feedbackLambda);
 
     const feedbackLambdaIntegration = new HttpLambdaIntegration(
       "RPSFeedbackLambdaApiIntegration",
@@ -317,7 +312,7 @@ export class PostSchedulerServiceStack extends Stack {
     const applicationSecret = Secret.fromSecretNameV2(
       this,
       "RedditScheduleAppSecretRef",
-      "RedditApplication"
+      props.redditSecretName
     );
     applicationSecret.grantRead(lambda);
 

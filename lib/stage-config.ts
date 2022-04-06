@@ -8,6 +8,7 @@ export interface StageConfig {
   alarmTopicArn: string;
   countryWhitelistPerCapita: string[];
   countryWhitelistForConvenience: string[];
+  hostedZoneId: string;
 }
 
 export function getStageConfig(stageName: string): StageConfig {

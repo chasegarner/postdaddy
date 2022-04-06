@@ -84,9 +84,6 @@ export class AuthenticationServiceStack extends Stack {
       lambda
     );
 
-    // MANUAL STEP: Recreating the certificate for the website in the web setup stack will change
-    // the ARN here. It must be updated in the build config file if changed. It may be better
-    // to pull the ARN programatically long-term.
     const domainName = new DomainName(this, "AuthenticationApiDomainName", {
       domainName: `auth.${props.domainName}`,
       certificate: props.certificateStack.localCertificate,

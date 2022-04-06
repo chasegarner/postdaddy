@@ -43,10 +43,12 @@ export class ApplicationStage extends Stage {
     const countryWhitelist = countryWhitelistPerCapita.concat(
       countryWhitelistForConvenience
     );
+    const redditSecretName = "RedditApplication";
 
     const certificateStack = new CertificateStack(this, "Certificates", {
       stage: props.stageName,
       domainName,
+      hostedZoneId: props.stageConfig.hostedZoneId,
     });
 
     const userPoolStack = new UserPoolStack(this, "UserPool", {
@@ -109,13 +111,14 @@ export class ApplicationStage extends Stage {
       {
         domainName,
         userPoolArn: userPoolStack.userPool.userPoolArn,
-        certificateArn: certificateStack.localCertificate.certificateArn,
+        certificate: certificateStack.localCertificate,
         stage: props.stageName,
         authorizerServiceStack,
         alarmTopicArn,
         hostedZone: certificateStack.hostedZone,
         subscriptionsTable: paymentServiceStack.subscriptionsTable,
         usageTable: usageTableStack.usageTable,
+        redditSecretName,
       }
     );
 
@@ -138,6 +141,7 @@ export class ApplicationStage extends Stage {
         stage: props.stageName,
         authorizationTableName:
           postSchedulerServiceStack.redditAccountsTable.tableName,
+        redditSecretName,
       }
     );
 

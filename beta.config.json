@@ -2,6 +2,7 @@
   "account": "257527685719",
   "region": "us-west-2",
   "domainName": "agent-beta.us",
+  "hostedZoneId": "Z00419539Y1INRU192MK",
   "applicationSubdomain": "app",
   "alarmTopicArn": "arn:aws:sns:us-west-2:257527685719:Default_CloudWatch_Alarms_Topic",
   "countryWhitelistPerCapita": [

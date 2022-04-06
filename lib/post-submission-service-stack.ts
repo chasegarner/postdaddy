@@ -14,6 +14,7 @@ import * as path from "path";
 interface PostSubmissionServiceStackProps extends StackProps {
   stage: string;
   authorizationTableName: string;
+  redditSecretName: string;
 }
 
 export class PostSubmissionServiceStack extends Stack {
@@ -48,6 +49,7 @@ export class PostSubmissionServiceStack extends Stack {
         STAGE: props.stage,
         POST_QUEUE_URL: this.queue.queueUrl,
         AUTHORIZATION_TABLE_NAME: props.authorizationTableName,
+        REDDIT_SECRET_NAME: props.redditSecretName,
       },
       timeout: Duration.seconds(20),
     });
@@ -73,12 +75,10 @@ export class PostSubmissionServiceStack extends Stack {
 
     this.queue.grantConsumeMessages(lambda);
 
-    // MANUAL STEP: Add the RedditApplication secret in the console as:
-    // {"client_id": "...", "client_secret": "..."}
     const applicationSecret = Secret.fromSecretNameV2(
       this,
       "RedditAppSecretRef",
-      "RedditApplication"
+      props.redditSecretName
     );
     applicationSecret.grantRead(lambda);
   }

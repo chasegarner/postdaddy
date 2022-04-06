@@ -10,6 +10,7 @@ import { Construct } from "constructs";
 interface CertificateStackProps extends StackProps {
   stage: string;
   domainName: string;
+  hostedZoneId: string;
 }
 
 export class CertificateStack extends Stack {
@@ -20,14 +21,12 @@ export class CertificateStack extends Stack {
   constructor(scope: Construct, id: string, props: CertificateStackProps) {
     super(scope, id, props);
 
-    // MANUAL STEP: Whenever you create/re-create this resource, you'll have to set the nameservers for the domainName
-    // to whatever is generated here.
     this.hostedZone = HostedZone.fromHostedZoneAttributes(
       this,
       "ApplicationDomainHostedZone",
       {
         zoneName: props.domainName,
-        hostedZoneId: "Z00163741B96S9ZJMSJN1",
+        hostedZoneId: props.hostedZoneId,
       }
     );
 

@@ -15,12 +15,13 @@ from shared.util import require
 
 AUTHORIZATION_TABLE_NAME = require("AUTHORIZATION_TABLE_NAME")
 DEBUG = require("STAGE") != "prod"
+REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 
 
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     records = event["Records"]
 
-    application_secrets = get_secret("RedditApplication")
+    application_secrets = get_secret(REDDIT_SECRET_NAME)
 
     auth_table_client = DynamoAdapter(AUTHORIZATION_TABLE_NAME)
 
