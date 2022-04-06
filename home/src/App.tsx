@@ -4,7 +4,7 @@ import { Route, Routes } from "react-router-dom";
 import Home from "./Home";
 import { Layout } from "./Layout";
 import { LoginLayout } from "./LoginLogic";
-import { SignInScreen } from "./LoginWithLeftBackground/SigninScreen";
+import { SignInScreen } from "./LoginWithLeftBackground/SignInScreen";
 import { SignupScreen } from "./LoginWithLeftBackground/SignupScreen";
 
 function App() {
