@@ -67,7 +67,7 @@ export async function refreshTokens(
   let result;
   try {
     result = await makePostRequest(
-      "https://auth.of-tools-beta.xyz/v1/refresh-token"
+      `https://auth.${SERVICE_URL}/v1/refresh-token`
     );
   } catch (e) {
     alert(e);
@@ -75,7 +75,7 @@ export async function refreshTokens(
     if (window.location.hostname === "localhost") {
       window.location.replace("http://localhost:8080/login");
     } else {
-      window.location.replace("https://of-tools-beta.xyz/login");
+      window.location.replace(`https://${SERVICE_URL}/login`);
     }
   }
   if (result) {

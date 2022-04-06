@@ -1,0 +1,16 @@
+import { readFileSync } from "fs";
+
+export interface StageConfig {
+  account: string;
+  region: string;
+  domainName: string;
+  applicationSubdomain: string;
+  alarmTopicArn: string;
+  countryWhitelistPerCapita: string[];
+  countryWhitelistForConvenience: string[];
+}
+
+export function getStageConfig(stageName: string): StageConfig {
+  const data = readFileSync(`${stageName}.config.json`).toString();
+  return JSON.parse(data);
+}

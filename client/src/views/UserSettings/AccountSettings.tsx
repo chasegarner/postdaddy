@@ -113,10 +113,10 @@ async function updateUser(
   userDispatch: ReturnType<typeof useUserInfo>["dispatch"],
   notificationDispatch: ReturnType<typeof useNotificationInfo>["dispatch"]
 ) {
-  const response = await runPutRequest(
-    "https://api.of-tools-beta.xyz/v1/user",
-    { name, email }
-  );
+  const response = await runPutRequest(`https://api.${SERVICE_URL}/v1/user`, {
+    name,
+    email,
+  });
   if (response.statusCode === 200) {
     notificationDispatch({
       type: "push",

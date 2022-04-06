@@ -17,7 +17,7 @@ APP_ID = require("APP_ID")
 BASE_PAYLOAD = {"parse_mode": "HTML"}
 BOT_TOKEN = get_secret("TelegramFeedbackKey")["key"]
 BUG_CHANNEL_ID = "-1001666434999"
-DEBUG = require("STAGE") == "beta"
+DEBUG = require("STAGE") != "prod"
 FEEDBACK_CHANNEL_ID = "-1001554843354"
 SEND_MESSAGE_URL = "https://api.telegram.org/bot{bot_token}/sendMessage"
 

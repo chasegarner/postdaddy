@@ -22,7 +22,7 @@ from shared.util import require
 # TODO: Rename to the authenticator
 
 
-DEBUG = os.environ.get("STAGE", "prod") == "beta"
+DEBUG = os.environ.get("STAGE", "prod") != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
 CLIENT_ID = require("CLIENT_ID")
 CLIENT_SECRET = require("CLIENT_SECRET")

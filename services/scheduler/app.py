@@ -42,7 +42,7 @@ from shared.util import require
 
 
 APP_ID = require("APP_ID")
-DEBUG = require("STAGE") == "beta"
+DEBUG = require("STAGE") != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")

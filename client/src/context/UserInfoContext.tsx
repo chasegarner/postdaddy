@@ -118,7 +118,7 @@ function useUserInfo() {
 
 export async function reloadUserInfo(dispatch: Dispatch, team?: string) {
   const request = runGetRequest(
-    "https://api.of-tools-beta.xyz/v1/context",
+    `https://api.${SERVICE_URL}/v1/context`,
     team ? { team } : {}
   );
 

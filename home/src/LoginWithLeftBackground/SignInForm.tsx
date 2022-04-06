@@ -117,7 +117,7 @@ async function signIn(
 ) {
   try {
     const result = await request
-      .post("https://auth.of-tools-beta.xyz/v1/login")
+      .post(`https://auth.${SERVICE_URL}/v1/login`)
       .withCredentials()
       .send({
         username: email,

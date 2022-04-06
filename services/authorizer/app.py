@@ -14,7 +14,7 @@ from shared.util import require
 REGION = require("REGION")
 USER_POOL_ID = require("USER_POOL_ID")
 ISSUER = f"https://cognito-idp.{REGION}.amazonaws.com/{USER_POOL_ID}"
-DEBUG = require("STAGE") == "beta"
+DEBUG = require("STAGE") != "prod"
 
 logger = logging.getLogger(__name__)
 

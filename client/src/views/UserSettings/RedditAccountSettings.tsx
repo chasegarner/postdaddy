@@ -101,7 +101,7 @@ async function addRedditAccount(
   notificationInfo: ReturnType<typeof useNotificationInfo>
 ) {
   const response = await runPostRequest(
-    "https://api.of-tools-beta.xyz/v1/reddit/connect-account"
+    `https://api.${SERVICE_URL}/v1/reddit/connect-account`
   );
   if (response.status === 202) {
     window.location = response.body["redirect_uri"];
@@ -162,12 +162,9 @@ const columns: Column<RedditAccount>[] = [
             variant="ghost"
             aria-label="Delete account"
             onClick={() =>
-              runDeleteRequest(
-                "https://api.of-tools-beta.xyz/v1/reddit/account",
-                {
-                  account: account.username,
-                }
-              )
+              runDeleteRequest(`https://api.${SERVICE_URL}/v1/reddit/account`, {
+                account: account.username,
+              })
             }
           />
         </HStack>

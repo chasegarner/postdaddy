@@ -254,10 +254,7 @@ async function callDelete(
   failure: (error: Error | string) => void
 ) {
   try {
-    await runDeleteRequest(
-      `https://api.of-tools-beta.xyz/v1/reddit${path}`,
-      body
-    );
+    await runDeleteRequest(`https://api.${SERVICE_URL}/v1/reddit${path}`, body);
     success();
   } catch (error) {
     let narrowedError: string | Error;

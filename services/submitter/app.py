@@ -14,7 +14,7 @@ from shared.util import require
 
 
 AUTHORIZATION_TABLE_NAME = require("AUTHORIZATION_TABLE_NAME")
-DEBUG = require("STAGE") == "beta"
+DEBUG = require("STAGE") != "prod"
 
 
 def handler(event: LambdaSqsEvent, _context: LambdaContext):

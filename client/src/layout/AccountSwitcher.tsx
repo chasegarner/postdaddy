@@ -73,7 +73,7 @@ function generateTeams(email?: string, teams?: Team[]) {
 
 async function logout() {
   try {
-    await runPostRequest("https://auth.of-tools-beta.xyz/v1/logout");
+    await runPostRequest(`https://auth.${SERVICE_URL}/v1/logout`);
     clearLoginCookies();
   } catch (e) {
     alert(e);
@@ -81,5 +81,5 @@ async function logout() {
   window.location.href =
     location.hostname === "localhost"
       ? "http://localhost:8080"
-      : "https://of-tools-beta.xyz";
+      : `https://${SERVICE_URL}`;
 }

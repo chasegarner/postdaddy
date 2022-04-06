@@ -499,7 +499,7 @@ async function submitForm(
   dispatch({ type: "loading" });
   try {
     response = await runPostRequest(
-      "https://api.of-tools-beta.xyz/v1/reddit/posts",
+      `https://api.${SERVICE_URL}/v1/reddit/posts`,
       payload
     );
   } catch (error) {

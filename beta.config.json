@@ -1,9 +1,9 @@
 {
-  "account": "030855387310",
+  "account": "257527685719",
   "region": "us-west-2",
-  "domainName": "of-tools-beta.xyz",
+  "domainName": "agent-beta.us",
   "applicationSubdomain": "app",
-  "alarmTopicArn": "arn:aws:sns:us-west-2:030855387310:Default_CloudWatch_Alarms_Topic",
+  "alarmTopicArn": "arn:aws:sns:us-west-2:257527685719:Default_CloudWatch_Alarms_Topic",
   "countryWhitelistPerCapita": [
     "LI",
     "LU",

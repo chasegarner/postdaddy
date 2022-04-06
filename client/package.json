@@ -32,7 +32,7 @@
     "yup": "^1.0.0-beta.3"
   },
   "scripts": {
-    "start": "webpack serve --open",
+    "start": "webpack serve --open --env stage=dev --env service_url=of-tools-beta.xyz",
     "build": "webpack",
     "watch": "webpack --watch",
     "test": "react-scripts test",

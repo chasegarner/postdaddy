@@ -148,10 +148,7 @@ async function callPost(
   failure: (error: Error | string) => void
 ) {
   try {
-    await runPostRequest(
-      `https://api.of-tools-beta.xyz/v1/support${path}`,
-      body
-    );
+    await runPostRequest(`https://api.${SERVICE_URL}/v1/support${path}`, body);
     success();
   } catch (error) {
     let narrowedError: string | Error;

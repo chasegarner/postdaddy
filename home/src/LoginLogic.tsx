@@ -28,7 +28,7 @@ export const LoginLayout = () => {
 async function checkIfLoggedIn(changeState: (state: boolean) => void) {
   try {
     const result = await makePostRequest(
-      "https://auth.of-tools-beta.xyz/v1/refresh-token"
+      `https://auth.${SERVICE_URL}/v1/refresh-token`
     );
     if (result.statusCode == 200) {
       storeCredentialsIfLocalhost(result);

@@ -24,7 +24,7 @@ export class UserPoolStack extends Stack {
   constructor(scope: Construct, id: string, props: UserPoolStackProps) {
     super(scope, id, props);
 
-    const domainPrefix = "of-tools-beta";
+    const domainPrefix = props.domainName.split(".")[0]!;
 
     this.userPool = new UserPool(this, "OfToolsUserPool", {
       autoVerify: { email: true },

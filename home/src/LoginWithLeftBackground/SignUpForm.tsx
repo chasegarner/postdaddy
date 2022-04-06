@@ -121,7 +121,7 @@ async function createUser(
 ) {
   try {
     const result = await request
-      .post("https://auth.of-tools-beta.xyz/v1/sign-up")
+      .post(`https://auth.${SERVICE_URL}/v1/sign-up`)
       .withCredentials()
       .send({
         username: email,

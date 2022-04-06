@@ -24,7 +24,7 @@ from shared.util import require
 
 
 APP_ID = require("APP_ID")
-DEBUG = require("STAGE") == "beta"
+DEBUG = require("STAGE") != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
 TEMP_PAYMENT_TABLE_NAME = require("TEMP_PAYMENT_TABLE_NAME")
 SECONDS_IN_AN_HOUR = 3600

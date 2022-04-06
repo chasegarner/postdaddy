@@ -3,3 +3,5 @@ declare module "*.png";
 declare module "*.jpeg";
 declare module "*.gif";
 declare module "*.svg";
+
+declare var SERVICE_URL: string;

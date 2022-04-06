@@ -41,7 +41,7 @@ export async function get<T>(
   });
   try {
     const r = await runGetRequest(
-      `https://api.of-tools-beta.xyz/v1/reddit${path}`
+      `https://api.${SERVICE_URL}/v1/reddit${path}`
     );
     dispatch({
       type: "load-change",
@@ -76,7 +76,7 @@ export async function stateSpecificGet<T>(
   callback({ loading: "in-progress" });
   try {
     const r = await runGetRequest(
-      `https://api.of-tools-beta.xyz/v1/reddit${path}`,
+      `https://api.${SERVICE_URL}/v1/reddit${path}`,
       queryArgs
     );
     callback({ loading: "complete", result: "success", data: r.body });

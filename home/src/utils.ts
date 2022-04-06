@@ -8,6 +8,6 @@ export function storeCredentialsIfLocalhost(result: request.Response) {
     Cookies.set("refresh", result.body["refresh"]);
     window.location.replace("http://localhost:8081");
   } else {
-    window.location.replace("https://app.of-tools-beta.xyz");
+    window.location.replace(`https://app.${SERVICE_URL}`);
   }
 }

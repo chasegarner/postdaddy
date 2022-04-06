@@ -103,7 +103,7 @@ export class PaymentServiceStack extends Stack {
     stripeEventQueue.grantSendMessages(lambda);
 
     const debugOrigins =
-      props.stage === "beta"
+      props.stage === "dev"
         ? ["http://localhost:8080", "http://localhost:8081"]
         : [];
 
