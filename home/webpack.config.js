@@ -3,6 +3,7 @@ const { VanillaExtractPlugin } = require("@vanilla-extract/webpack-plugin");
 const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const CopyPlugin = require("copy-webpack-plugin");
+const webpack = require("webpack");
 
 module.exports = (env) => {
   if (!env.stage) {
@@ -73,6 +74,9 @@ module.exports = (env) => {
       new MiniCssExtractPlugin(),
       new CopyPlugin({
         patterns: [{ from: "static", to: "static" }],
+      }),
+      new webpack.DefinePlugin({
+        SERVICE_URL: JSON.stringify(env.service_url),
       }),
     ],
   };
