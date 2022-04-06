@@ -3,6 +3,7 @@ import {
   Button,
   ButtonGroup,
   ButtonGroupProps,
+  ButtonOptions,
   ButtonProps,
   useId,
   useRadio,
@@ -65,6 +66,7 @@ export const RadioButtonGroup = <T extends string>(
 interface RadioButtonProps extends ButtonProps {
   value: string;
   radioProps?: UseRadioProps;
+  leftIcon?: ButtonOptions["leftIcon"];
 }
 
 export const RadioButton = (props: RadioButtonProps) => {
@@ -93,6 +95,7 @@ export const RadioButton = (props: RadioButtonProps) => {
       <Button
         id={id}
         as="div"
+        leftIcon={props.leftIcon}
         _checked={{ backgroundColor: "gray.200" }}
         _focus={{ boxShadow: "none" }}
         {...checkboxProps}

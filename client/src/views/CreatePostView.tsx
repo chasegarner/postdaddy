@@ -5,15 +5,16 @@ import {
   Divider,
   Flex,
   FormControl,
+  FormErrorMessage,
   FormHelperText,
   FormLabel,
-  HStack,
   Input,
   InputGroup,
   InputLeftAddon,
   InputRightAddon,
   Select,
   Stack,
+  Textarea,
 } from "@chakra-ui/react";
 import React, { Dispatch, useReducer } from "react";
 import { useNavigate } from "react-router-dom";
@@ -29,376 +30,51 @@ import { RedditAccountSelect } from "../components/RedditSelect";
 import { RadioButton, RadioButtonGroup } from "../components/RadioButtonGroup";
 import { Dropzone } from "../components/DropZone";
 import DatePickerInput from "../components/DatePickerInput";
+import * as Yup from "yup";
+import { Formik } from "formik";
+import { FiFileText, FiImage, FiLink } from "react-icons/fi";
 
 type PostType = "text" | "link" | "image";
 type PostMode = "standalone" | "content";
 
-function CreatePostView() {
-  const [state, dispatch] = useReducer(reducer, defaultState);
-  const notificationInfo = useNotificationInfo();
+const StandalonePostSchema = Yup.object().shape({
+  type: Yup.string().oneOf(["text", "link", "image"]),
+  title: Yup.string().min(5).max(300).required("Title is required"),
+  link: Yup.string()
+    .url()
+    .when("type", {
+      is: (type: string) => type === "link",
+      then: (schema) => schema.required(),
+    }),
+  subreddit: Yup.string().min(3).max(61).required(),
+  nsfw: Yup.boolean().required(),
+  spoilers: Yup.boolean().required(),
+  originalContent: Yup.boolean().required(),
+  repliesToInbox: Yup.boolean().required(),
+  account: Yup.string().required(),
+  hour: Yup.string().required(),
+  minute: Yup.string().required(),
+  day: Yup.date().required().defined(),
+  content: Yup.string(),
+});
 
-  const titleIsInvalid = state.postTitle.length > 300;
-
-  const navigate = useNavigate();
-
-  return (
-    <Flex direction="column" align="stretch" px={10}>
-      <HStack justifyContent={"space-between"}>
-        <HeadingGroup
-          title="Create Post"
-          description="Create a new standalone post."
-        />
-        <RadioButtonGroup
-          defaultValue="link"
-          size={"md"}
-          onChange={(updatedValue) =>
-            dispatch({
-              type: "input",
-              propertyName: "postType",
-              updatedProperty: updatedValue,
-            })
-          }
-        >
-          <RadioButton value="text">Text</RadioButton>
-          <RadioButton value="link">Link</RadioButton>
-          <RadioButton value="image">Image</RadioButton>
-        </RadioButtonGroup>
-      </HStack>
-      {/* <Heading isTruncated={true}>Create Post</Heading>
-      <Text mb={4}>{"Let's do some text"}</Text> */}
-      <Divider mt={4} mb={6}></Divider>
-      {/* <Flex mb={8} direction={"row"}>
-        <FormControl as="fieldset" isRequired={true}>
-          <FormLabel as="legend">Post Type</FormLabel>
-          <RadioGroup
-            defaultValue="text"
-            onChange={(updatedValue) =>
-              dispatch({
-                type: "input",
-                propertyName: "postType",
-                updatedProperty: updatedValue,
-              })
-            }
-          >
-            <HStack spacing="24px">
-              <Radio value="text">Text</Radio>
-              <Radio value="link">Link</Radio>
-              <Radio isDisabled={true} value="image">
-                Image
-              </Radio>
-            </HStack>
-          </RadioGroup>
-          <FormHelperText>For info, see this?</FormHelperText>
-        </FormControl>
-        <FormControl as="fieldset" isRequired={true}>
-          <FormLabel as="legend">Post Mode</FormLabel>
-          <RadioGroup
-            defaultValue="standalone"
-            onChange={(updatedValue) =>
-              dispatch({
-                type: "input",
-                propertyName: "postMode",
-                updatedProperty: updatedValue,
-              })
-            }
-          >
-            <HStack spacing="24px">
-              <Radio isDisabled={true} value="content">
-                Content (Reusable Post)
-              </Radio>
-              <Radio value="standalone">Standalone (One-Time Post)</Radio>
-            </HStack>
-          </RadioGroup>
-          <FormHelperText>For info, see this?</FormHelperText>
-        </FormControl>
-      </Flex> */}
-      <Stack spacing={"4"} direction={"column"}>
-        <FormControl isInvalid={titleIsInvalid}>
-          <FormLabel htmlFor="title">Post Title</FormLabel>
-          <InputGroup>
-            <Input
-              id="title"
-              isRequired={true}
-              value={state.postTitle}
-              onChange={(updatedValue) =>
-                dispatch({
-                  type: "input",
-                  propertyName: "postTitle",
-                  updatedProperty: updatedValue.target.value,
-                })
-              }
-            />
-            <InputRightAddon>{state.postTitle.length}/300</InputRightAddon>
-          </InputGroup>
-        </FormControl>
-        <Flex display={showIf<PostType>(state.postType, "text")}>
-          this is the text content
-        </Flex>
-        <Flex display={showIf<PostType>(state.postType, "link")}>
-          <FormControl>
-            <FormLabel htmlFor="link">Post Link</FormLabel>
-            <InputGroup>
-              <Input
-                value={state.postLink}
-                id="link"
-                isRequired={true}
-                onChange={(updatedValue) =>
-                  dispatch({
-                    type: "input",
-                    propertyName: "postLink",
-                    updatedProperty: updatedValue.target.value,
-                  })
-                }
-              />
-            </InputGroup>
-          </FormControl>
-        </Flex>
-        <Flex
-          direction={"column"}
-          display={showIf<PostType>(state.postType, "image")}
-        >
-          <FormControl>
-            <FormLabel htmlFor="link">Image Upload</FormLabel>
-            <Dropzone></Dropzone>
-            <FormHelperText>Images are uploaded to imgur.</FormHelperText>
-          </FormControl>
-        </Flex>
-        {/* <Flex
-        direction={"column"}
-        display={showIf<PostMode>(state.postMode, "standalone")}
-      > */}
-        <FormControl>
-          <FormLabel htmlFor="account">Reddit Account to Use</FormLabel>
-          <RedditAccountSelect
-            onChangeCallback={(account) =>
-              dispatch({
-                type: "input",
-                propertyName: "account",
-                updatedProperty: account,
-              })
-            }
-            id="account"
-            placeholder="Select Reddit account"
-            backgroundColor={"bg-surface"}
-          />
-        </FormControl>
-        <FormControl>
-          <FormLabel htmlFor="subreddit">Subreddit</FormLabel>
-          <InputGroup>
-            <InputLeftAddon>r/</InputLeftAddon>
-            <Input
-              id="subreddit"
-              isRequired={true}
-              onChange={(updatedValue) =>
-                dispatch({
-                  type: "input",
-                  propertyName: "subreddit",
-                  updatedProperty: updatedValue.target.value,
-                })
-              }
-            />
-          </InputGroup>
-        </FormControl>
-        <Stack
-          direction={{ base: "column", md: "row" }}
-          spacing={{ base: "4", md: "8" }}
-        >
-          <FormControl>
-            <FormLabel>Date</FormLabel>
-            <DatePickerInput
-              onDateChange={(day) =>
-                dispatch({ type: "date", updatedDate: day })
-              }
-            />
-          </FormControl>
-          <FormControl>
-            <FormLabel>Time</FormLabel>
-            <Stack direction={"row"}>
-              <Select
-                onChange={(hour) =>
-                  dispatch({
-                    type: "input",
-                    propertyName: "hour",
-                    updatedProperty: hour.target.value,
-                  })
-                }
-                placeholder="Select Hour"
-                backgroundColor={"bg-surface"}
-              >
-                <option>0</option>
-                <option>1</option>
-                <option>2</option>
-                <option>3</option>
-                <option>4</option>
-                <option>5</option>
-                <option>6</option>
-                <option>7</option>
-                <option>8</option>
-                <option>9</option>
-                <option>10</option>
-                <option>11</option>
-                <option>12</option>
-                <option>13</option>
-                <option>14</option>
-                <option>15</option>
-                <option>16</option>
-                <option>17</option>
-                <option>18</option>
-                <option>19</option>
-                <option>20</option>
-                <option>21</option>
-                <option>22</option>
-                <option>23</option>
-              </Select>
-              <Select
-                onChange={(update) =>
-                  dispatch({
-                    type: "input",
-                    propertyName: "minute",
-                    updatedProperty: update.target.value,
-                  })
-                }
-                placeholder="Select Minute"
-                backgroundColor={"bg-surface"}
-              >
-                <option>00</option>
-                <option>05</option>
-                <option>10</option>
-                <option>15</option>
-                <option>20</option>
-                <option>25</option>
-                <option>30</option>
-                <option>35</option>
-                <option>40</option>
-                <option>45</option>
-                <option>50</option>
-                <option>55</option>
-              </Select>
-            </Stack>
-            <FormHelperText>
-              Using timezone {Intl.DateTimeFormat().resolvedOptions().timeZone}
-            </FormHelperText>
-          </FormControl>
-        </Stack>
-        <Flex direction={"column"}>
-          <FormControl>
-            <FormLabel>Post Options</FormLabel>
-            <CheckboxGroup>
-              <Stack spacing={"5"} direction={"row"}>
-                <Checkbox
-                  size={"lg"}
-                  isChecked={state.nsfw}
-                  onChange={() =>
-                    dispatch({ type: "toggle", propertyName: "nsfw" })
-                  }
-                  value="nsfw"
-                >
-                  NSFW
-                </Checkbox>
-                <Checkbox
-                  size={"lg"}
-                  isChecked={state.spoilers}
-                  onChange={() =>
-                    dispatch({ type: "toggle", propertyName: "spoilers" })
-                  }
-                  value="spoliers"
-                >
-                  Spoilers
-                </Checkbox>
-                <Checkbox
-                  size={"lg"}
-                  isChecked={state.originalContent}
-                  onChange={() =>
-                    dispatch({
-                      type: "toggle",
-                      propertyName: "originalContent",
-                    })
-                  }
-                  value="oc"
-                >
-                  OC
-                </Checkbox>
-                <Checkbox
-                  size={"lg"}
-                  isChecked={state.repliesToInbox}
-                  onChange={() =>
-                    dispatch({ type: "toggle", propertyName: "repliesToInbox" })
-                  }
-                  value="repliesToInbox"
-                >
-                  Send Replies to Inbox
-                </Checkbox>
-              </Stack>
-            </CheckboxGroup>
-          </FormControl>
-        </Flex>
-        {/* </Flex> */}
-        <Flex display={showIf<PostMode>(state.postMode, "content")}>
-          <FormControl>
-            <FormLabel htmlFor="country">Reddit Account to Use</FormLabel>
-            <Select id="country" placeholder="Select Reddit account (optional)">
-              <option>u/chasegarner</option>
-              <option>u/another_one</option>
-            </Select>
-          </FormControl>
-        </Flex>
-        <Stack direction={{ base: "column", md: "row-reverse" }}>
-          <Button
-            colorScheme={"blue"}
-            isLoading={state.isLoading}
-            onClick={async (_event) => {
-              const success = await submitForm(
-                state,
-                dispatch,
-                notificationInfo.dispatch
-              );
-              if (success) {
-                navigate("/scheduled-posts", { replace: true });
-              }
-            }}
-          >
-            {state.postMode === "content" ? "Save Content" : "Schedule Post"}
-          </Button>
-          <Button
-            colorScheme={"green"}
-            isLoading={state.isLoading}
-            onClick={(_event) => {
-              submitForm(state, dispatch, notificationInfo.dispatch);
-            }}
-          >
-            {state.postMode === "content"
-              ? "Save Content + Create New"
-              : "Schedule Post + Create New"}
-          </Button>
-        </Stack>
-      </Stack>
-    </Flex>
-  );
-}
+interface StandalonePostState
+  extends Yup.InferType<typeof StandalonePostSchema> {}
 
 interface State {
   postMode: PostMode;
-  postType: PostType;
-  postTitle: string;
-  postLink: string;
   isLoading: boolean;
-  subreddit: string;
-  nsfw: boolean;
-  spoilers: boolean;
-  originalContent: boolean;
-  repliesToInbox: boolean;
-  account: string;
-  hour: string;
-  minute: string;
-  day: Date;
 }
 
 const defaultState: State = {
   isLoading: false,
   postMode: "standalone",
-  postType: "link",
-  postTitle: "",
-  postLink: "",
+};
+
+const initialValues: StandalonePostState = {
+  type: "link",
+  title: "",
+  link: "",
   subreddit: "",
   nsfw: false,
   spoilers: false,
@@ -408,7 +84,361 @@ const defaultState: State = {
   day: new Date(),
   hour: "",
   minute: "",
+  content: "",
 };
+
+function CreatePostView() {
+  const [state, dispatch] = useReducer(reducer, defaultState);
+  const notificationInfo = useNotificationInfo();
+
+  const navigate = useNavigate();
+
+  return (
+    <Flex direction="column" align="stretch" px={10}>
+      <Formik
+        initialValues={initialValues}
+        validationSchema={StandalonePostSchema}
+        onSubmit={async (values) => console.log(values)}
+      >
+        {(formik) => (
+          <>
+            <Stack
+              alignItems={{ base: "stretch", md: "flex-end" }}
+              direction={{ base: "column", md: "row" }}
+              justifyContent={"space-between"}
+            >
+              <HeadingGroup
+                title="Create Post"
+                description="Create a new standalone post."
+              />
+              <RadioButtonGroup
+                id="type"
+                defaultValue="link"
+                size={"md"}
+                onChange={(updatedValue) =>
+                  formik.setFieldValue("type", updatedValue, true)
+                }
+              >
+                <RadioButton leftIcon={<FiFileText />} value="text">
+                  Text
+                </RadioButton>
+                <RadioButton leftIcon={<FiLink />} value="link">
+                  Link
+                </RadioButton>
+                <RadioButton leftIcon={<FiImage />} value="image">
+                  Image
+                </RadioButton>
+              </RadioButtonGroup>
+            </Stack>
+            <Divider mt={4} mb={6}></Divider>
+            <form onSubmit={formik.handleSubmit}>
+              <Stack spacing={"4"} direction={"column"}>
+                <FormControl
+                  isInvalid={
+                    formik.touched.title === true &&
+                    formik.errors.title !== undefined
+                  }
+                >
+                  <FormLabel htmlFor="title">Post Title</FormLabel>
+                  <InputGroup>
+                    <Input
+                      id="title"
+                      isRequired={true}
+                      {...formik.getFieldProps("title")}
+                    />
+                    <InputRightAddon>
+                      {formik.values.title.length}/300
+                    </InputRightAddon>
+                  </InputGroup>
+                  <FormErrorMessage>{formik.errors.title}</FormErrorMessage>
+                </FormControl>
+                <Flex display={showIf(formik.values.type, "text")}>
+                  <FormControl
+                    isInvalid={
+                      formik.touched.content === true &&
+                      formik.errors.content !== undefined
+                    }
+                  >
+                    <FormLabel htmlFor="content">Post Content</FormLabel>
+                    <Textarea
+                      id="content"
+                      backgroundColor={"bg-surface"}
+                      {...formik.getFieldProps("content")}
+                    ></Textarea>
+                    <FormErrorMessage>{formik.errors.content}</FormErrorMessage>
+                  </FormControl>
+                </Flex>
+                <Flex display={showIf(formik.values.type, "link")}>
+                  <FormControl
+                    isInvalid={
+                      formik.touched.link === true &&
+                      formik.errors.link !== undefined
+                    }
+                  >
+                    <FormLabel htmlFor="link">Post Link</FormLabel>
+                    <InputGroup>
+                      <Input
+                        id="link"
+                        isRequired={true}
+                        {...formik.getFieldProps("link")}
+                      />
+                    </InputGroup>
+                    <FormErrorMessage>{formik.errors.link}</FormErrorMessage>
+                  </FormControl>
+                </Flex>
+                <Flex
+                  direction={"column"}
+                  display={showIf(formik.values.type, "image")}
+                >
+                  <FormControl>
+                    <FormLabel htmlFor="link">Image Upload</FormLabel>
+                    <Dropzone></Dropzone>
+                    <FormHelperText>
+                      Images are uploaded to imgur.
+                    </FormHelperText>
+                  </FormControl>
+                </Flex>
+                <FormControl>
+                  <FormLabel htmlFor="account">Reddit Account to Use</FormLabel>
+                  <RedditAccountSelect
+                    onChangeCallback={(account) =>
+                      formik.setFieldValue("account", account, true)
+                    }
+                    id="account"
+                    placeholder="Select Reddit account"
+                    backgroundColor={"bg-surface"}
+                  />
+                </FormControl>
+                <FormControl
+                  isInvalid={
+                    formik.touched.subreddit === true &&
+                    formik.errors.subreddit !== undefined
+                  }
+                >
+                  <FormLabel htmlFor="subreddit">Subreddit</FormLabel>
+                  <InputGroup>
+                    <InputLeftAddon>r/</InputLeftAddon>
+                    <Input
+                      id="subreddit"
+                      isRequired={true}
+                      {...formik.getFieldProps("subreddit")}
+                    />
+                  </InputGroup>
+                  <FormErrorMessage>{formik.errors.subreddit}</FormErrorMessage>
+                </FormControl>
+                <Stack
+                  direction={{ base: "column", md: "row" }}
+                  spacing={{ base: "4", md: "8" }}
+                >
+                  <FormControl
+                    isInvalid={
+                      formik.touched.day === true &&
+                      formik.errors.day !== undefined
+                    }
+                  >
+                    <FormLabel>Date</FormLabel>
+                    {/* <Stack dir="row"> */}
+                    <DatePickerInput
+                      id="day"
+                      onDateChange={(day) => {
+                        formik.setFieldValue("day", day, true);
+                      }}
+                      onBlur={formik.getFieldProps("day").onBlur}
+                      value={formik.values.day}
+                    />
+                    {/* <IconButton aria-label="Magic scheduler" icon={<FaMagic/>}></IconButton>
+                    </Stack> */}
+                    <FormErrorMessage>{formik.errors.day}</FormErrorMessage>
+                  </FormControl>
+                  <FormControl>
+                    <FormLabel>Time</FormLabel>
+                    <Stack direction={"row"}>
+                      <Select
+                        placeholder="Hour"
+                        {...formik.getFieldProps("hour")}
+                        backgroundColor={"bg-surface"}
+                      >
+                        <option>0</option>
+                        <option>1</option>
+                        <option>2</option>
+                        <option>3</option>
+                        <option>4</option>
+                        <option>5</option>
+                        <option>6</option>
+                        <option>7</option>
+                        <option>8</option>
+                        <option>9</option>
+                        <option>10</option>
+                        <option>11</option>
+                        <option>12</option>
+                        <option>13</option>
+                        <option>14</option>
+                        <option>15</option>
+                        <option>16</option>
+                        <option>17</option>
+                        <option>18</option>
+                        <option>19</option>
+                        <option>20</option>
+                        <option>21</option>
+                        <option>22</option>
+                        <option>23</option>
+                      </Select>
+                      <Select
+                        {...formik.getFieldProps("minute")}
+                        placeholder="Minute"
+                        backgroundColor={"bg-surface"}
+                      >
+                        <option>00</option>
+                        <option>05</option>
+                        <option>10</option>
+                        <option>15</option>
+                        <option>20</option>
+                        <option>25</option>
+                        <option>30</option>
+                        <option>35</option>
+                        <option>40</option>
+                        <option>45</option>
+                        <option>50</option>
+                        <option>55</option>
+                      </Select>
+                    </Stack>
+                    <FormHelperText>
+                      Using timezone{" "}
+                      {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                    </FormHelperText>
+                  </FormControl>
+                </Stack>
+                <Flex direction={"column"}>
+                  <FormControl>
+                    <FormLabel>Post Options</FormLabel>
+                    <CheckboxGroup>
+                      <Stack
+                        borderWidth="1px"
+                        backgroundColor="bg-surface"
+                        padding={4}
+                        spacing={"5"}
+                        borderRadius="lg"
+                        direction={{ base: "row" }}
+                      >
+                        <Stack
+                          spacing={"5"}
+                          direction={{ base: "column", md: "row" }}
+                        >
+                          <Checkbox
+                            size={"md"}
+                            isChecked={formik.values.nsfw}
+                            onChange={(event) =>
+                              formik.setFieldValue("nsfw", event.target.checked)
+                            }
+                          >
+                            NSFW
+                          </Checkbox>
+                          <Checkbox
+                            size={"md"}
+                            isChecked={formik.values.spoilers}
+                            onChange={(event) =>
+                              formik.setFieldValue(
+                                "spoilers",
+                                event.target.checked
+                              )
+                            }
+                          >
+                            Spoilers
+                          </Checkbox>
+                        </Stack>
+                        <Stack
+                          spacing={"5"}
+                          direction={{ base: "column", md: "row" }}
+                        >
+                          <Checkbox
+                            size={"md"}
+                            isChecked={formik.values.originalContent}
+                            onChange={(event) =>
+                              formik.setFieldValue(
+                                "originalContent",
+                                event.target.checked
+                              )
+                            }
+                          >
+                            OC
+                          </Checkbox>
+                          <Checkbox
+                            size={"md"}
+                            isChecked={formik.values.repliesToInbox}
+                            onChange={(event) =>
+                              formik.setFieldValue(
+                                "repliesToInbox",
+                                event.target.checked
+                              )
+                            }
+                          >
+                            Send Replies to Inbox
+                          </Checkbox>
+                        </Stack>
+                      </Stack>
+                    </CheckboxGroup>
+                  </FormControl>
+                </Flex>
+                <Flex display={showIf<PostMode>(state.postMode, "content")}>
+                  <FormControl>
+                    <FormLabel htmlFor="country">
+                      Reddit Account to Use
+                    </FormLabel>
+                    <Select
+                      id="country"
+                      placeholder="Select Reddit account (optional)"
+                    >
+                      <option>u/chasegarner</option>
+                      <option>u/another_one</option>
+                    </Select>
+                  </FormControl>
+                </Flex>
+                <Stack pt={4} direction={{ base: "column", md: "row-reverse" }}>
+                  <Button
+                    colorScheme={"blue"}
+                    isLoading={state.isLoading}
+                    onClick={async (_event) => {
+                      const success = await submitForm(
+                        formik.values,
+                        dispatch,
+                        notificationInfo.dispatch
+                      );
+                      if (success) {
+                        navigate("/scheduled-posts", { replace: true });
+                      }
+                    }}
+                  >
+                    {state.postMode === "content"
+                      ? "Save Content"
+                      : "Schedule Post"}
+                  </Button>
+                  <Button
+                    colorScheme={"gray"}
+                    isLoading={state.isLoading}
+                    onClick={async (_event) => {
+                      const success = await submitForm(
+                        formik.values,
+                        dispatch,
+                        notificationInfo.dispatch
+                      );
+                      if (success) {
+                        formik.resetForm();
+                      }
+                    }}
+                  >
+                    {state.postMode === "content"
+                      ? "Save Content + Create New"
+                      : "Schedule + Create New"}
+                  </Button>
+                </Stack>
+              </Stack>
+            </form>
+          </>
+        )}
+      </Formik>
+    </Flex>
+  );
+}
 
 interface SuccessAction {
   type: "success";
@@ -424,18 +454,9 @@ interface LoadingAction {
 interface CloseMenuAction {
   type: "close";
 }
-interface InputChangeAction {
-  type: "input";
-  propertyName: keyof State;
-  updatedProperty: string;
-}
 interface DateChangeAction {
   type: "date";
   updatedDate: Date;
-}
-interface ToggleBooleanAction {
-  type: "toggle";
-  propertyName: keyof State;
 }
 
 type Action =
@@ -443,27 +464,14 @@ type Action =
   | FailureAction
   | LoadingAction
   | CloseMenuAction
-  | InputChangeAction
-  | ToggleBooleanAction
   | DateChangeAction;
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
-    case "input":
-      return { ...state, [action.propertyName]: action.updatedProperty };
-    case "toggle":
-      return { ...state, [action.propertyName]: ![action.propertyName] };
-    case "date":
-      return { ...state, day: action.updatedDate };
     case "success":
       return {
         ...state,
         isLoading: false,
-        postTitle: "",
-        postLink: "",
-        nsfw: false,
-        spoilers: false,
-        originalContent: false,
       };
     case "failure":
       return {
@@ -482,7 +490,7 @@ function showIf<T>(state: T, value: T) {
 }
 
 async function submitForm(
-  state: State,
+  state: StandalonePostState,
   dispatch: Dispatch<Action>,
   notificationDispatch: ReturnType<typeof useNotificationInfo>["dispatch"]
 ) {
@@ -546,27 +554,28 @@ function dispatchError(
   });
 }
 
-function buildPayload(state: State) {
+function buildPayload(state: StandalonePostState) {
   const payload: any = {
-    title: state.postTitle,
+    title: state.title,
   };
 
-  switch (state.postType) {
+  switch (state.type) {
     case "link":
     case "image":
-      payload["link"] = state.postLink;
+      payload["link"] = state.link;
       break;
     case "text":
+      payload["content"] = state.content;
       break;
   }
 
-  if (state.postMode === "standalone") {
-    payload["subreddit"] = state.subreddit;
-    payload["nsfw"] = state.nsfw;
-    payload["spoilers"] = state.spoilers;
-    payload["original_content"] = state.originalContent;
-    payload["send_replies_to_inbox"] = state.repliesToInbox;
-  }
+  // if (state.postMode === "standalone") {
+  payload["subreddit"] = state.subreddit;
+  payload["nsfw"] = state.nsfw;
+  payload["spoilers"] = state.spoilers;
+  payload["original_content"] = state.originalContent;
+  payload["send_replies_to_inbox"] = state.repliesToInbox;
+  // }
 
   // "as": getTeamContext() ?? null
   return {

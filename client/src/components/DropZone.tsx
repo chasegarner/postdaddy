@@ -2,9 +2,10 @@ import {
   Button,
   Center,
   CenterProps,
-  Flex,
   HStack,
   Icon,
+  IconButton,
+  Img,
   Square,
   Text,
   useColorModeValue,
@@ -12,13 +13,21 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { useDropzone } from "react-dropzone";
-import { FiUploadCloud } from "react-icons/fi";
+import { FiTrash2, FiUploadCloud } from "react-icons/fi";
+
+interface Preview {
+  file: File;
+  previewUrl: string;
+}
 
 export const Dropzone = (props: CenterProps) => {
-  const onDrop = React.useCallback((acceptedFiles) => {
-    // Do something with the files
-    console.log("Files accepted");
-    console.log(acceptedFiles);
+  const [file, setFile] = React.useState<Preview | undefined>();
+
+  const onDrop = React.useCallback((acceptedFiles: File[]) => {
+    setFile({
+      file: acceptedFiles[0]!,
+      previewUrl: URL.createObjectURL(acceptedFiles[0]!),
+    });
   }, []);
   // TODO: https://help.imgur.com/hc/en-us/articles/115000083326-What-files-can-I-upload-Is-there-a-size-limit-
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -29,13 +38,42 @@ export const Dropzone = (props: CenterProps) => {
     multiple: false,
   });
 
+  if (file !== undefined) {
+    return (
+      <>
+        <Center
+          borderWidth="1px"
+          borderRadius="lg"
+          px="6"
+          py="8"
+          bg={useColorModeValue("white", "gray.800")}
+          {...props}
+        >
+          <Img maxH={"200px"} src={file.previewUrl}></Img>
+          <IconButton
+            position={"absolute"}
+            top={"2.75rem"}
+            right={"1.25rem"}
+            icon={<FiTrash2 fontSize="1.25rem" />}
+            variant="solid"
+            aria-label="Delete account"
+            onClick={() => {
+              URL.revokeObjectURL(file.previewUrl);
+              setFile(undefined);
+            }}
+          />
+        </Center>
+      </>
+    );
+  }
+
   return (
     <Center
       borderWidth="3px"
       borderRadius="lg"
       borderStyle={"dashed"}
       px="6"
-      py="8"
+      py="10"
       bg={useColorModeValue("white", "gray.800")}
       {...props}
       {...getRootProps()}

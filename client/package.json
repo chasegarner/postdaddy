@@ -11,8 +11,11 @@
     "@chakra-ui/react": "^1.8.3",
     "@emotion/react": "^11.7.1",
     "@emotion/styled": "^11.6.0",
+    "@tiptap/react": "^2.0.0-beta.108",
+    "@tiptap/starter-kit": "^2.0.0-beta.183",
     "@vanilla-extract/css-utils": "^0.1.2",
     "focus-trap-react": "^8.9.2",
+    "formik": "^2.2.9",
     "framer-motion": "^6.2.6",
     "js-cookie": "^3.0.1",
     "react": "^17.0.2",
@@ -25,7 +28,8 @@
     "slate": "^0.72.8",
     "slate-react": "^0.72.9",
     "superagent": "^7.1.1",
-    "web-vitals": "^2.1.4"
+    "web-vitals": "^2.1.4",
+    "yup": "^1.0.0-beta.3"
   },
   "scripts": {
     "start": "webpack serve --open",
