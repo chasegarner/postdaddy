@@ -1,5 +1,5 @@
 import { Stack, StackProps } from "aws-cdk-lib";
-import { LinuxBuildImage } from "aws-cdk-lib/aws-codebuild";
+import { ComputeType, LinuxBuildImage } from "aws-cdk-lib/aws-codebuild";
 import {
   CodePipeline,
   CodePipelineSource,
@@ -45,9 +45,10 @@ export class PipelineStack extends Stack {
       }),
       codeBuildDefaults: {
         buildEnvironment: {
-          buildImage: LinuxBuildImage.AMAZON_LINUX_2_ARM_2
-        }
-      }
+          buildImage: LinuxBuildImage.AMAZON_LINUX_2_ARM_2,
+          computeType: ComputeType.LARGE,
+        },
+      },
     });
 
     const betaConfig = getStageConfig("beta");
