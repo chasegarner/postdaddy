@@ -13,13 +13,27 @@ const theTheme = extendTheme(
   theme
 );
 
-ReactDOM.render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <ChakraProvider theme={theTheme}>
-        <App />
-      </ChakraProvider>
-    </BrowserRouter>
-  </React.StrictMode>,
-  document.querySelector("#root")
-);
+window.SERVICE_URL = "web.null";
+
+interface Config {
+  endpoint: string;
+}
+
+fetch("config.json")
+  .then((response) => {
+    return response.json();
+  })
+  .then((data: Config) => {
+    window.SERVICE_URL = data["endpoint"];
+
+    ReactDOM.render(
+      <React.StrictMode>
+        <BrowserRouter>
+          <ChakraProvider theme={theTheme}>
+            <App />
+          </ChakraProvider>
+        </BrowserRouter>
+      </React.StrictMode>,
+      document.querySelector("#root")
+    );
+  });

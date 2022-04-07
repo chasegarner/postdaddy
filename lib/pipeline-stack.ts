@@ -33,10 +33,10 @@ export class PipelineStack extends Stack {
         commands: [
           "cd client",
           "npm install",
-          "npm run build -- --env stage=first --env service_url=app.null",
+          "npm run build",
           "cd ../home",
           "npm install",
-          "npm run build -- --env stage=first --env service_url=app.null",
+          "npm run build",
           "cd ..",
           "npm install",
           "npm run build",
@@ -58,22 +58,7 @@ export class PipelineStack extends Stack {
       env: { account: betaConfig.account, region: betaConfig.region },
     });
     const betaStage = pipeline.addStage(beta, {
-      pre: [
-        new ShellStep("BuildWebServices", {
-          commands: [
-            "cd client",
-            "npm install",
-            "npm run build -- --env stage=$STAGE_NAME --env service_url=$DOMAIN_NAME",
-            "cd ../home",
-            "npm install",
-            "npm run build -- --env stage=$STAGE_NAME --env service_url=$DOMAIN_NAME",
-          ],
-          env: {
-            DOMAIN_NAME: beta.domainName,
-            STAGE_NAME: beta.stage,
-          },
-        }),
-      ],
+      pre: [],
       post: [],
     });
   }

@@ -64,7 +64,12 @@ export class WebClientAppStack extends Stack {
     });
 
     new BucketDeployment(this, "SiteDeployment", {
-      sources: [Source.asset("client/dist")],
+      sources: [
+        Source.asset("client/dist"),
+        Source.jsonData("config.json", {
+          endpoint: props.domainName,
+        }),
+      ],
       destinationBucket: deploymentBucket,
       distribution,
       distributionPaths: ["/*"],

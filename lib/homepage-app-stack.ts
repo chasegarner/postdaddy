@@ -71,7 +71,12 @@ export class HomepageAppStack extends Stack {
     });
 
     new BucketDeployment(this, "HomepageSiteDeployment", {
-      sources: [Source.asset("home/dist")],
+      sources: [
+        Source.asset("home/dist"),
+        Source.jsonData("config.json", {
+          endpoint: props.domainName,
+        }),
+      ],
       destinationBucket: deploymentBucket,
       distribution,
       distributionPaths: ["/*"],
