@@ -45,7 +45,7 @@ export const SignupScreen = () => (
               <Stack spacing="8">
                 <Stack spacing="6">
                   <Heading size={useBreakpointValue({ md: "lg", xl: "xl" })}>
-                    Automate your karma with Scheduled!
+                    Automate your karma with Agent!
                   </Heading>
                   <Text fontSize="lg" maxW="md" fontWeight="medium">
                     Create an account and schedule up to 5 posts a month for

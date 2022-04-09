@@ -4,6 +4,7 @@ import {
   ButtonGroup,
   Container,
   Drawer,
+  DrawerCloseButton,
   DrawerContent,
   DrawerOverlay,
   Flex,
@@ -59,14 +60,24 @@ export const Navbar = () => {
             </HStack>
           ) : (
             <>
-              <ToggleButton
-                isOpen={isOpen}
-                aria-label="Open Menu"
-                onClick={onToggle}
-              />
+              <HStack spacing={4}>
+                <Button
+                  size={"sm"}
+                  as={Link}
+                  to="/sign-up"
+                  colorScheme={"blue"}
+                >
+                  Try for Free
+                </Button>
+                <ToggleButton
+                  isOpen={isOpen}
+                  aria-label="Open Menu"
+                  onClick={onToggle}
+                />
+              </HStack>
               <Drawer
                 isOpen={isOpen}
-                placement="left"
+                placement="right"
                 onClose={onClose}
                 isFullHeight
                 preserveScrollBarGap
@@ -75,6 +86,7 @@ export const Navbar = () => {
               >
                 <DrawerOverlay />
                 <DrawerContent>
+                  <DrawerCloseButton />
                   <Sidebar />
                 </DrawerContent>
               </Drawer>

@@ -101,7 +101,7 @@ export const SignInForm = (props: StackProps) => {
             variant="solid"
             colorScheme={"blue"}
           >
-            Sign up
+            Sign in
           </Button>
         </Stack>
       </Stack>

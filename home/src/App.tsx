@@ -1,7 +1,7 @@
 import { Box } from "@chakra-ui/react";
 import React from "react";
 import { Route, Routes } from "react-router-dom";
-import Home from "./Home";
+import Home from "./Home/Home";
 import { Layout } from "./Layout";
 import { LoginLayout } from "./LoginLogic";
 import { SignInScreen } from "./LoginWithLeftBackground/SignInScreen";

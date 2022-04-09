@@ -25,7 +25,7 @@ export const Footer = () => (
         <Stack spacing={{ base: "6", md: "8" }} align="start">
           <Logo color={"white"} />
           <Text color="on-accent-muted">
-            Create beautiful websites remarkably fast.
+            Your personal assistant for Reddit.
           </Text>
         </Stack>
         <Stack
@@ -62,7 +62,7 @@ export const Footer = () => (
               </Stack>
             </Stack>
           </Stack>
-          <Stack spacing="4">
+          {/* <Stack spacing="4">
             <Text fontSize="sm" fontWeight="semibold" color="on-accent-subtle">
               Stay up to date
             </Text>
@@ -81,7 +81,7 @@ export const Footer = () => (
                 Subscribe
               </Button>
             </Stack>
-          </Stack>
+          </Stack> */}
         </Stack>
       </Stack>
       <Divider borderColor="bg-accent-subtle" />
@@ -93,10 +93,9 @@ export const Footer = () => (
         align="center"
       >
         <Text fontSize="sm" color="on-accent-subtle">
-          &copy; {new Date().getFullYear()} Chakra UI Pro, Inc. All rights
-          reserved.
+          &copy; {new Date().getFullYear()} Rigatoni LLC. All rights reserved.
         </Text>
-        <ButtonGroup variant="ghost-on-accent">
+        {/* <ButtonGroup variant="ghost-on-accent">
           <IconButton
             as="a"
             href="#"
@@ -115,7 +114,7 @@ export const Footer = () => (
             aria-label="Twitter"
             icon={<FaTwitter fontSize="1.25rem" />}
           />
-        </ButtonGroup>
+        </ButtonGroup> */}
       </Stack>
     </Container>
   </Box>

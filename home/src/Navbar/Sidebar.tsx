@@ -1,24 +1,6 @@
-import { Icon } from "@chakra-ui/icons";
-import {
-  Divider,
-  Flex,
-  Input,
-  InputGroup,
-  InputLeftElement,
-  Stack,
-  useColorModeValue,
-} from "@chakra-ui/react";
+import { Button, Flex, Stack, useColorModeValue } from "@chakra-ui/react";
 import * as React from "react";
-import {
-  FiBarChart2,
-  FiBookmark,
-  FiCheckSquare,
-  FiHelpCircle,
-  FiHome,
-  FiSearch,
-  FiSettings,
-  FiUsers,
-} from "react-icons/fi";
+import { FiBarChart2, FiCheckSquare, FiHome } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { SideNavButton } from "./SideNavButton";
@@ -48,9 +30,13 @@ export const Sidebar = () => (
           </Stack>
         </Stack>
         <Stack spacing={{ base: "5", sm: "6" }}>
-          <Stack spacing="1">
-            <SideNavButton label="Help" icon={FiHelpCircle} />
-            <SideNavButton label="Settings" icon={FiSettings} />
+          <Stack spacing="3">
+            <Button colorScheme={"blue"} as={Link} to="/sign-up">
+              Try for Free
+            </Button>
+            <Button as={Link} to="/login">
+              Login
+            </Button>
           </Stack>
         </Stack>
       </Stack>
