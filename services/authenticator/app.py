@@ -122,7 +122,7 @@ def _make_cookie_strings(cookies: dict[str, str], expire: bool):
     expire_string = "; Max-Age=0" if expire else ""
     for name, value in cookies.items():
         if name == LOGGED_IN_COOKIE_NAME:
-            yield f"{name}={value}; SameSite=Lax; Max-Age={SECONDS_IN_A_MONTH}; Secure; Domain={DOMAIN_NAME}{expire_string}"
+            yield f"{name}={value}; SameSite=Lax; Max-Age={SECONDS_IN_A_MONTH}; Secure; Path=/; Domain={DOMAIN_NAME}{expire_string}"
         else:
             yield f"{name}={value}; HttpOnly; SameSite=Lax; Max-Age={SECONDS_IN_A_MONTH}; Secure; Domain={DOMAIN_NAME}{expire_string}"
 

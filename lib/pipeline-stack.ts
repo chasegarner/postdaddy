@@ -3,6 +3,7 @@ import { ComputeType, LinuxBuildImage } from "aws-cdk-lib/aws-codebuild";
 import {
   CodePipeline,
   CodePipelineSource,
+  ManualApprovalStep,
   ShellStep,
 } from "aws-cdk-lib/pipelines";
 import { Construct } from "constructs";
@@ -58,7 +59,7 @@ export class PipelineStack extends Stack {
       env: { account: betaConfig.account, region: betaConfig.region },
     });
     const betaStage = pipeline.addStage(beta, {
-      pre: [],
+      pre: [new ManualApprovalStep("ManualApproval")],
       post: [],
     });
   }
