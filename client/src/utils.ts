@@ -59,6 +59,7 @@ function makeBaseRequest(request: request.SuperAgentRequest) {
 export function clearLoginCookies() {
   Cookies.remove("auth");
   Cookies.remove("refresh");
+  Cookies.remove("logged-in");
 }
 
 export async function refreshTokens(
@@ -91,6 +92,7 @@ function storeCredentialsIfLocalhost(result: request.Response) {
   if (window.location.hostname === "localhost") {
     Cookies.set("auth", result.body["auth"]);
     Cookies.set("refresh", result.body["refresh"]);
+    Cookies.set("logged-in", result.body["logged-in"]);
   }
 }
 

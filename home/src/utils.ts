@@ -6,8 +6,19 @@ export function storeCredentialsIfLocalhost(result: request.Response) {
   if (window.location.hostname === "localhost") {
     Cookies.set("auth", result.body["auth"]);
     Cookies.set("refresh", result.body["refresh"]);
+    Cookies.set("logged-in", "true");
+  }
+}
+
+export function redirectToMainApp() {
+  if (window.location.hostname === "localhost") {
     window.location.replace("http://localhost:8081");
   } else {
     window.location.replace(`https://app.${SERVICE_URL}`);
   }
+}
+
+export function getLoggedIn() {
+  const loggedInCookie = Cookies.get("logged-in");
+  return loggedInCookie !== undefined && loggedInCookie !== "";
 }

@@ -2,7 +2,9 @@ import { Button, Flex, Stack, useColorModeValue } from "@chakra-ui/react";
 import * as React from "react";
 import { FiBarChart2, FiCheckSquare, FiHome } from "react-icons/fi";
 import { Link } from "react-router-dom";
+import { LogInButton } from "../components/LogInButton";
 import { Logo } from "../components/Logo";
+import { TryItButton } from "../components/TryItButton";
 import { SideNavButton } from "./SideNavButton";
 
 export const Sidebar = () => (
@@ -31,12 +33,8 @@ export const Sidebar = () => (
         </Stack>
         <Stack spacing={{ base: "5", sm: "6" }}>
           <Stack spacing="3">
-            <Button colorScheme={"blue"} as={Link} to="/sign-up">
-              Try for Free
-            </Button>
-            <Button as={Link} to="/login">
-              Login
-            </Button>
+            <TryItButton />
+            <LogInButton />
           </Stack>
         </Stack>
       </Stack>

@@ -26,6 +26,7 @@ DEBUG = os.environ.get("STAGE", "prod") != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
 CLIENT_ID = require("CLIENT_ID")
 CLIENT_SECRET = require("CLIENT_SECRET")
+LOGGED_IN_COOKIE_NAME = "logged-in"
 USER_POOL_ID = require("USER_POOL_ID")
 SECONDS_IN_A_MONTH = 2_628_288
 
@@ -120,7 +121,10 @@ def make_cookie_strings(cookies: dict[str, str], expire: bool):
 def _make_cookie_strings(cookies: dict[str, str], expire: bool):
     expire_string = "; Max-Age=0" if expire else ""
     for name, value in cookies.items():
-        yield f"{name}={value}; HttpOnly; SameSite=Lax; Max-Age={SECONDS_IN_A_MONTH}; Secure; Domain={DOMAIN_NAME}{expire_string}"
+        if name == LOGGED_IN_COOKIE_NAME:
+            yield f"{name}={value}; SameSite=Lax; Max-Age={SECONDS_IN_A_MONTH}; Secure; Domain={DOMAIN_NAME}{expire_string}"
+        else:
+            yield f"{name}={value}; HttpOnly; SameSite=Lax; Max-Age={SECONDS_IN_A_MONTH}; Secure; Domain={DOMAIN_NAME}{expire_string}"
 
 
 def respond_with_error(
@@ -200,9 +204,10 @@ def _attempt_login(
         tokens = client.login(credentials)
     except AuthorizationError:
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, ErrorCodes.INVALID_CREDENTIALS)
+    all_cookies = {**asdict(tokens), LOGGED_IN_COOKIE_NAME: "true"}
     return respond_with_cookies(
         HTTPStatus.OK,
-        cookies=asdict(tokens),
+        cookies=all_cookies,
     )
 
 
@@ -216,8 +221,9 @@ def logout(
     if refresh_token := cookies.get("refresh"):
         client.revoke_token(refresh_token)
     if cookies.get("auth") or cookies.get("refresh"):
+        all_cookies = {**asdict(Tokens.empty()), LOGGED_IN_COOKIE_NAME: ""}
         return respond_with_cookies(
-            HTTPStatus.OK, cookies=asdict(Tokens.empty()), expire_cookies=True
+            HTTPStatus.OK, cookies=all_cookies, expire_cookies=True
         )
     return respond(HTTPStatus.OK)
 
@@ -238,13 +244,16 @@ def refresh_token(
         new_tokens = client.refresh_token(current_tokens)
     except Exception:
         logger.exception("TODO: You should handle this error in refresh_token")
+        all_cookies = {**asdict(Tokens.empty()), LOGGED_IN_COOKIE_NAME: ""}
         return respond_with_cookies(
-            HTTPStatus.UNAUTHORIZED, cookies=asdict(Tokens.empty()), expire_cookies=True
+            HTTPStatus.UNAUTHORIZED, cookies=all_cookies, expire_cookies=True
         )
+
+    all_cookies = {**asdict(new_tokens), LOGGED_IN_COOKIE_NAME: "true"}
 
     return respond_with_cookies(
         HTTPStatus.OK,
-        asdict(new_tokens),
+        all_cookies,
     )
 
 

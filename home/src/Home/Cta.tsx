@@ -1,6 +1,5 @@
 import {
   Box,
-  Button,
   Container,
   Heading,
   ListItem,
@@ -10,7 +9,7 @@ import {
   useBreakpointValue,
 } from "@chakra-ui/react";
 import React from "react";
-import { Link } from "react-router-dom";
+import { TryItButton } from "../components/TryItButton";
 
 export function Cta() {
   return (
@@ -36,10 +35,7 @@ export function Cta() {
             direction={{ base: "column", sm: "row" }}
             justify="center"
           >
-            <Button variant="primary" size="lg" as={Link} to="/sign-up">
-              {/* TODO: Make an XL button variant for here. */}
-              Try for Free
-            </Button>
+            <TryItButton />
           </Stack>
         </Stack>
       </Container>

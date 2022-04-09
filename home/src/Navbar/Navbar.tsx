@@ -19,6 +19,8 @@ import { NavButton } from "../components/NavButton";
 import { Logo } from "../components/Logo";
 import { Sidebar } from "./Sidebar";
 import { ToggleButton } from "./ToggleButton";
+import { TryItButton } from "../components/TryItButton";
+import { LogInButton } from "../components/LogInButton";
 
 export const Navbar = () => {
   const isDesktop = useBreakpointValue({ base: false, lg: true });
@@ -50,25 +52,14 @@ export const Navbar = () => {
           {isDesktop ? (
             <HStack spacing="4">
               <ButtonGroup variant="solid" spacing="4">
-                <Button as={Link} to="/sign-up" colorScheme={"blue"}>
-                  Try for Free
-                </Button>
-                <Button as={Link} to="/login">
-                  Login
-                </Button>
+                <TryItButton />
+                <LogInButton />
               </ButtonGroup>
             </HStack>
           ) : (
             <>
               <HStack spacing={4}>
-                <Button
-                  size={"sm"}
-                  as={Link}
-                  to="/sign-up"
-                  colorScheme={"blue"}
-                >
-                  Try for Free
-                </Button>
+                <TryItButton size={"sm"} />
                 <ToggleButton
                   isOpen={isOpen}
                   aria-label="Open Menu"
