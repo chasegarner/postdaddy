@@ -1,5 +1,4 @@
 import contextlib
-from dataclasses import asdict
 from http import HTTPStatus
 import json
 import logging
@@ -14,12 +13,10 @@ from .client import (
     SimplePasswordError,
     UsernameAlreadyExistsError,
 )
-from .model import Credentials, ErrorCodes, Tokens
+from .model import SECONDS_IN_A_MONTH, Cookie, Credentials, ErrorCodes, Tokens
+from shared.error import ValidationError
 from shared.types import LambdaApiGatewayEvent
 from shared.util import require
-
-
-# TODO: Rename to the authenticator
 
 
 DEBUG = os.environ.get("STAGE", "prod") != "prod"
@@ -28,7 +25,6 @@ CLIENT_ID = require("CLIENT_ID")
 CLIENT_SECRET = require("CLIENT_SECRET")
 LOGGED_IN_COOKIE_NAME = "logged-in"
 USER_POOL_ID = require("USER_POOL_ID")
-SECONDS_IN_A_MONTH = 2_628_288
 
 WHITELIST = frozenset(["chase@garner.red"])
 
@@ -102,29 +98,25 @@ def respond(
 
 def respond_with_cookies(
     status_code: HTTPStatus,
-    cookies: dict[str, str],
+    cookies: dict[str, Cookie],
     expire_cookies: bool = False,
 ):
     if DEBUG:
         return respond(
             status_code,
-            cookies if not expire_cookies else {},
+            {
+                cookie_name: cookie_data.value
+                for cookie_name, cookie_data in cookies.items()
+            }
+            if not expire_cookies
+            else {},
             cookies=make_cookie_strings(cookies, expire_cookies),
         )
     return respond(status_code, cookies=make_cookie_strings(cookies, expire_cookies))
 
 
-def make_cookie_strings(cookies: dict[str, str], expire: bool):
-    return list(_make_cookie_strings(cookies, expire))
-
-
-def _make_cookie_strings(cookies: dict[str, str], expire: bool):
-    expire_string = "; Max-Age=0" if expire else ""
-    for name, value in cookies.items():
-        if name == LOGGED_IN_COOKIE_NAME:
-            yield f"{name}={value}; SameSite=Lax; Max-Age={SECONDS_IN_A_MONTH}; Secure; Path=/; Domain={DOMAIN_NAME}{expire_string}"
-        else:
-            yield f"{name}={value}; HttpOnly; SameSite=Lax; Max-Age={SECONDS_IN_A_MONTH}; Secure; Domain={DOMAIN_NAME}{expire_string}"
+def make_cookie_strings(cookies: dict[str, Cookie], expire: bool):
+    return [cookie.as_string(cookie_name) for cookie_name, cookie in cookies.items()]
 
 
 def respond_with_error(
@@ -154,7 +146,12 @@ def sign_up(
     cookies: dict[str, str],
     client: HighLevelCognitoClient,
 ):
-    credentials = _check_cookies_and_get_credentials(body, cookies)
+    try:
+        credentials = Credentials.from_sign_in(body)
+    except ValidationError:
+        raise ErrorResponse(
+            HTTPStatus.BAD_REQUEST, ErrorCodes.BAD_OR_MISSING_CREDENTIALS
+        )
 
     if credentials.username.lower() not in WHITELIST:
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, ErrorCodes.USER_NOT_PERMITTED)
@@ -178,22 +175,16 @@ def login(
     cookies: dict[str, str],
     client: HighLevelCognitoClient,
 ):
-    return _attempt_login(
-        client,
-        _check_cookies_and_get_credentials(body, cookies),
-    )
-
-
-def _check_cookies_and_get_credentials(body: dict[str, Any], cookies: dict[str, str]):
-    if cookies.get("auth"):
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.ALREADY_LOGGED_IN)
-
     try:
-        return Credentials.from_dict(body)
-    except ValueError:
+        credentials = Credentials.from_sign_in(body)
+    except ValidationError:
         raise ErrorResponse(
             HTTPStatus.BAD_REQUEST, ErrorCodes.BAD_OR_MISSING_CREDENTIALS
         )
+    return _attempt_login(
+        client,
+        credentials,
+    )
 
 
 def _attempt_login(
@@ -204,7 +195,12 @@ def _attempt_login(
         tokens = client.login(credentials)
     except AuthorizationError:
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, ErrorCodes.INVALID_CREDENTIALS)
-    all_cookies = {**asdict(tokens), LOGGED_IN_COOKIE_NAME: "true"}
+    all_cookies = {
+        **tokens.as_cookies(DOMAIN_NAME, False),
+        LOGGED_IN_COOKIE_NAME: Cookie(
+            "true", DOMAIN_NAME, False, SECONDS_IN_A_MONTH, "/"
+        ),
+    }
     return respond_with_cookies(
         HTTPStatus.OK,
         cookies=all_cookies,
@@ -221,7 +217,10 @@ def logout(
     if refresh_token := cookies.get("refresh"):
         client.revoke_token(refresh_token)
     if cookies.get("auth") or cookies.get("refresh"):
-        all_cookies = {**asdict(Tokens.empty()), LOGGED_IN_COOKIE_NAME: ""}
+        all_cookies = {
+            **Tokens.empty().as_cookies(DOMAIN_NAME, True),
+            LOGGED_IN_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
+        }
         return respond_with_cookies(
             HTTPStatus.OK, cookies=all_cookies, expire_cookies=True
         )
@@ -244,12 +243,20 @@ def refresh_token(
         new_tokens = client.refresh_token(current_tokens)
     except Exception:
         logger.exception("TODO: You should handle this error in refresh_token")
-        all_cookies = {**asdict(Tokens.empty()), LOGGED_IN_COOKIE_NAME: ""}
+        all_cookies = {
+            **Tokens.empty().as_cookies(DOMAIN_NAME, True),
+            LOGGED_IN_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
+        }
         return respond_with_cookies(
             HTTPStatus.UNAUTHORIZED, cookies=all_cookies, expire_cookies=True
         )
 
-    all_cookies = {**asdict(new_tokens), LOGGED_IN_COOKIE_NAME: "true"}
+    all_cookies = {
+        **new_tokens.as_cookies(DOMAIN_NAME, False),
+        LOGGED_IN_COOKIE_NAME: Cookie(
+            "true", DOMAIN_NAME, False, SECONDS_IN_A_MONTH, "/"
+        ),
+    }
 
     return respond_with_cookies(
         HTTPStatus.OK,
