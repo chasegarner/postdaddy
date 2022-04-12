@@ -10,7 +10,7 @@ from shared.types import DynamoKey
 from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 
-SCOPES = "submit identity"
+SCOPES = "submit identity flair read"
 SECONDS_IN_AN_HOUR = 3600
 REDDIT_AUTH_STATE_TABLE_NAME = "RedditAuthStateTable"
 REDDIT_ACCESS_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/access_token"
