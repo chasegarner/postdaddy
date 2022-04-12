@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 import os
-from typing import Optional
+from typing import Optional, Union
 
 
 def now():
@@ -12,6 +12,10 @@ def get_iso_time_string(date: Optional[datetime] = None):
     if date is None:
         date = now()
     return date.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def get_iso_time_string_from_epoch(epoch: Union[int, float]):
+    return get_iso_time_string(datetime.fromtimestamp(int(epoch)))
 
 
 def get_datetime_from_iso_string(iso_string: str):

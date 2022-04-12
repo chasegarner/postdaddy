@@ -7,7 +7,7 @@ import uuid
 
 from shared.dynamo import DynamoAdapter
 from shared.types import DynamoKey
-from shared.util import get_iso_time_string
+from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 
 SCOPES = "submit identity"
@@ -50,6 +50,16 @@ class AuthRecordUser(TypedDict):
 class _TempAuthRecord(AuthRecordUser):
     auth_id: str
     ttl: int
+
+
+class RedditIdentityResponse(TypedDict):
+    snoovatar_img: str
+    created_utc: float
+    comment_karma: int
+    link_karma: int
+    is_suspended: bool
+    verified: bool
+    name: str
 
 
 class TemporaryAuthorizationAdapter:
@@ -104,11 +114,24 @@ class AccountConnectionRecord(TypedDict):
     authorized_by: str
     scope: str
     avatar: str
+    link_karma: int
+    comment_karma: int
+    date_account_created: str
+    last_updated: str
+    is_suspended: bool
+    is_verified: bool
 
 
 class RedditAccountInfo(TypedDict):
     username: str
     avatar: str
+    comment_karma: int
+    link_karma: int
+    is_verified: bool
+    is_suspended: bool
+    date_created: str
+    score: str
+    last_updated: str
 
 
 class RedditSecret(TypedDict):
@@ -116,7 +139,7 @@ class RedditSecret(TypedDict):
     client_secret: str
 
 
-def _get_reddit_account_info(auth_token: str):
+def _get_reddit_account_info(auth_token: str) -> RedditIdentityResponse:
     with requests.get(
         "https://oauth.reddit.com/api/v1/me",
         headers={
@@ -131,7 +154,7 @@ def _make_registration_record(
     app_team_id: str,
     user_id: str,
     account_name: str,
-    avatar: str,
+    account_info: RedditIdentityResponse,
     response_data: AccessTokenPayload,
 ) -> AccountConnectionRecord:
     if not response_data["refresh_token"]:
@@ -146,7 +169,15 @@ def _make_registration_record(
         "date_added": get_iso_time_string(),
         "authorized_by": user_id,
         "scope": response_data["scope"],
-        "avatar": avatar,
+        "avatar": account_info["snoovatar_img"],
+        "link_karma": account_info["link_karma"],
+        "comment_karma": account_info["comment_karma"],
+        "date_account_created": get_iso_time_string_from_epoch(
+            account_info["created_utc"]
+        ),
+        "last_updated": get_iso_time_string(),
+        "is_suspended": account_info["is_suspended"],
+        "is_verified": account_info["verified"],
     }
 
 
@@ -250,7 +281,7 @@ class RedditConnectionsAccessor:
             app_team_id,
             user_id,
             username,
-            account_info["snoovatar_img"],
+            account_info,
             access_token_payload,
         )
         self._adapter.write(record)
@@ -289,7 +320,17 @@ class RedditConnectionsAccessor:
         )
         account_rows = cast(list[AccountConnectionRecord], results.get("Items", []))
         return [
-            {"username": row["account_name"], "avatar": row["avatar"]}
+            {
+                "username": row["account_name"],
+                "avatar": row["avatar"],
+                "link_karma": row["link_karma"],
+                "comment_karma": row["comment_karma"],
+                "is_verified": row["is_verified"],
+                "is_suspended": row["is_suspended"],
+                "date_created": row["date_account_created"],
+                "score": _compute_posting_score(row),
+                "last_updated": row["last_updated"],
+            }
             for row in account_rows
         ]
 
@@ -322,3 +363,7 @@ def _make_keys(app_team_id: str, account_name: str):
     sort_key: DynamoKey = {"name": "sort_key", "value": f"account_{account_name}"}
 
     return {"partition_key": partition_key, "sort_key": sort_key}
+
+
+def _compute_posting_score(row: AccountConnectionRecord):
+    return "green"
