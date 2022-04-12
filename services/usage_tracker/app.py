@@ -102,7 +102,7 @@ class PostHandler(Handler):
                 updated_item["scheduled_date"],
             )
         elif (
-            previous_item["status"] == "PENDING" and updated_item["status"] == "POSTED"
+            previous_item["status"] == "PENDING" and updated_item["status"] == "SUCCESS"
         ):
             self._usage_manager.record_post(
                 updated_item["app_team_id"], updated_item["scheduled_date"]

@@ -43,7 +43,11 @@ class UsageManager:
         )
         if not row:
             return 0
-        return cast(int, row[COMPLETED_POST_COUNT_COLUMN_NAME])
+
+        try:
+            return cast(int, row[COMPLETED_POST_COUNT_COLUMN_NAME])
+        except KeyError:
+            return 0
 
     def add_scheduled_post(self, app_team_id: str, scheduled_date: str):
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)

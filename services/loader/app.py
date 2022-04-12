@@ -1,9 +1,8 @@
 import logging
-from typing import Any
 
 from .enqueue import PostEnqueuer
 from shared.subscription import SubscriptionManager
-from shared.types import LambdaEventBridgeEvent
+from shared.types import LambdaContext, LambdaEventBridgeEvent
 from shared.usage import UsageManager
 from shared.util import require
 
@@ -15,11 +14,12 @@ SQS_ENDPOINT = require("POST_QUEUE_URL")
 USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 
+logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
 
 # TODO: Metric the total time of this operation
-def handler(event: LambdaEventBridgeEvent, _context: Any):
+def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
     if not _is_scheduled_event(event):
         raise RuntimeError(
             "Post SQS loader function called outside of an EventBridge context"

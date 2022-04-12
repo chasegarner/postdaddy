@@ -1,5 +1,5 @@
 import abc
-from typing import Optional
+from typing import Optional, TypedDict
 import uuid
 
 from dataclasses import dataclass
@@ -106,6 +106,46 @@ class ContentPost(PostableItemMixin, BaseMetadata):
     @property
     def composite_key(self):
         return f"{self.SECONDARY_TYPE}_{self.status}_{self.scheduled_date}_{self.id}"
+
+
+class _DynamoPostContent(TypedDict):
+    spoilers: bool
+    original_content: bool
+    nsfw: bool
+    link: Optional[str]
+    flair: Optional[str]
+    title: str
+    content: Optional[str]
+    subreddit: str
+    send_replies_to_inbox: bool
+
+
+class DynamoStandalonePost(TypedDict):
+    app_team_id: str
+    sort_key: str
+    composite_key: str
+    scheduled_date: str
+    fire_date: str
+    date_updated: str
+    created_by: str
+    status: str
+    contents: _DynamoPostContent
+    team_id: str
+    last_updated_by: str
+    date_created: str
+    posted_date: Optional[str]
+    app_id: str
+    account: str
+    id: str
+    type: str
+
+
+class SqsStandalonePostPayload(TypedDict):
+    app_team_id: str
+    sort_key: str
+    id: str
+    account: str
+    contents: _DynamoPostContent
 
 
 def generate_id():

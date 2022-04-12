@@ -85,6 +85,25 @@ export class PostSchedulerServiceStack extends Stack {
       sortKey: { name: "composite_key", type: AttributeType.STRING },
     });
 
+    this.redditAccountsTable = new Table(
+      this,
+      "RegisteredRedditAccountsTable",
+      {
+        tableName: "RegisteredRedditAccounts",
+        partitionKey: {
+          name: "app_team_id",
+          type: AttributeType.STRING,
+        },
+        sortKey: {
+          name: "sort_key",
+          type: AttributeType.STRING,
+        },
+        billingMode: BillingMode.PAY_PER_REQUEST,
+        removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod,
+        stream: StreamViewType.NEW_AND_OLD_IMAGES,
+      }
+    );
+
     const lambda = new DockerImageFunction(this, "RedditPostSchedulerLambda", {
       memorySize: 1024,
       code: DockerImageCode.fromImageAsset(
@@ -104,6 +123,7 @@ export class PostSchedulerServiceStack extends Stack {
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         USAGE_TABLE_NAME: props.usageTable.tableName,
         REDDIT_SECRET_NAME: props.redditSecretName,
+        REDDIT_ACCOUNTS_TABLE_NAME: this.redditAccountsTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -333,25 +353,6 @@ export class PostSchedulerServiceStack extends Stack {
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem"
-    );
-
-    this.redditAccountsTable = new Table(
-      this,
-      "RegisteredRedditAccountsTable",
-      {
-        tableName: "RegisteredRedditAccounts",
-        partitionKey: {
-          name: "app_team_id",
-          type: AttributeType.STRING,
-        },
-        sortKey: {
-          name: "sort_key",
-          type: AttributeType.STRING,
-        },
-        billingMode: BillingMode.PAY_PER_REQUEST,
-        removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod,
-        stream: StreamViewType.NEW_AND_OLD_IMAGES,
-      }
     );
 
     this.redditAccountsTable.grant(

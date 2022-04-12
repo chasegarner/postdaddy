@@ -4,7 +4,6 @@ import logging
 from typing import cast
 import uuid
 
-from .scheduler import PostScheduler
 from .request.create_standalone_post import (
     CreatePostRequest,
     create_standalone_post_from_request,
@@ -33,6 +32,7 @@ from shared.routing import (
     respond,
     respond_with_error,
 )
+from shared.scheduler import PostScheduler
 from shared.secret import get_secret
 from shared.subscription import SubscriptionManager
 from shared.types import LambdaApiGatewayEvent, LambdaContext
@@ -45,6 +45,7 @@ APP_ID = require("APP_ID")
 DEBUG = require("STAGE") != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
 POST_TABLE_NAME = require("POST_TABLE_NAME")
+REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
 REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
@@ -87,7 +88,9 @@ def _build_entity(entity_id: str, user: User):
         # check that user has access to the associated team
         return Team(
             entity_id,
-            connections_accessor=RedditConnectionsAccessor(DOMAIN_NAME),
+            connections_accessor=RedditConnectionsAccessor(
+                REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME
+            ),
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
             post_scheduler=PostScheduler(POST_TABLE_NAME),
             usage_manager=UsageManager(USAGE_TABLE_NAME),
@@ -98,7 +101,9 @@ def _build_entity(entity_id: str, user: User):
             raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
         return ConnectedUser(
             entity_id,
-            connections_accessor=RedditConnectionsAccessor(DOMAIN_NAME),
+            connections_accessor=RedditConnectionsAccessor(
+                REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME
+            ),
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
             post_scheduler=PostScheduler(POST_TABLE_NAME),
             usage_manager=UsageManager(USAGE_TABLE_NAME),

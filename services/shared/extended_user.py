@@ -3,7 +3,6 @@ import functools
 from http import HTTPStatus
 from typing import Any, Callable, NamedTuple, Optional, Tuple, TypeVar, TypedDict, Union
 
-from scheduler.scheduler import PostScheduler
 from shared.error import LimitError, ValidationError
 from shared.model import StandalonePost
 from shared.reddit.authorization import (
@@ -20,6 +19,7 @@ from shared.routing import (
     respond_with_error,
     success,
 )
+from shared.scheduler import PostScheduler
 from shared.subscription import (
     Subscription,
     SubscriptionManager,

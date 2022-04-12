@@ -150,6 +150,10 @@ def _get_reddit_account_info(auth_token: str) -> RedditIdentityResponse:
         return response.json()
 
 
+# TODO: Separate Reddit keys from account info rows (eg: app_team_id keys_<name>
+# vs app_team_id account_<name>)
+
+
 def _make_registration_record(
     app_team_id: str,
     user_id: str,
@@ -234,8 +238,8 @@ def _get_encoded_http_auth_credentials(reddit_secret: RedditSecret):
 
 
 class RedditConnectionsAccessor:
-    def __init__(self, domain_name: str):
-        self._adapter = DynamoAdapter("RegisteredRedditAccounts")
+    def __init__(self, reddit_acounts_table_name: str, domain_name: str):
+        self._adapter = DynamoAdapter(reddit_acounts_table_name)
         self._domain_name = domain_name
 
     def initiate_account_connection(
@@ -304,6 +308,16 @@ class RedditConnectionsAccessor:
         self._update_connection(app_team_id, account_name, payload)
 
         return payload["access_token"]
+
+    def get_refresh_token(self, app_team_id: str, account_name: str):
+        current_record = self._get_connection_record(app_team_id, account_name)
+
+        if not current_record:
+            raise RuntimeError(
+                "Connection not found for user/team and account combination"
+            )
+
+        return current_record["refresh_token"]
 
     def delete_connection(
         self, app_team_id: str, account_name: str, reddit_secret: RedditSecret

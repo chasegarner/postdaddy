@@ -1,10 +1,11 @@
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 from shared.converter import DynamoPostConverter
 from shared.dynamo import DynamoAdapter
 from shared.error import CursorError
-from shared.model import StandalonePost
+from shared.model import DynamoStandalonePost, StandalonePost
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
+from shared.types import DynamoKey
 
 
 class PostScheduler:
@@ -24,6 +25,16 @@ class PostScheduler:
         return self.engine.read(
             {"name": "app_team_id", "value": app_team_id},
             {"name": "sort_key", "value": sort_key},
+        )
+
+    def update_post_status(self, app_team_id: str, sort_key: str, status: str):
+        self.engine.update(
+            {"name": "app_team_id", "value": app_team_id},
+            {
+                "name": "sort_key",
+                "value": sort_key,
+            },
+            {"status": status},
         )
 
     def get_posts(
@@ -77,4 +88,22 @@ class PostScheduler:
         self.engine.delete(
             {"name": "app_team_id", "value": app_team_id},
             {"name": "sort_key", "value": f"{content_type}_{post_id}"},
+        )
+
+    def mark_post_as_succeeded(self, app_team_id: str, sort_key: str, posted_date: str):
+        p_key: DynamoKey = {"name": "app_team_id", "value": app_team_id}
+        s_key: DynamoKey = {
+            "name": "sort_key",
+            "value": sort_key,
+        }
+        row = cast(DynamoStandalonePost, self.engine.read(p_key, s_key))
+
+        self.engine.update(
+            p_key,
+            s_key,
+            {
+                "status": "SUCCESS",
+                "composite_key": row["composite_key"].replace("SCHEDULED", "COMPLETED"),
+                "posted_date": posted_date,
+            },
         )

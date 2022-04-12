@@ -139,9 +139,10 @@ export class ApplicationStage extends Stage {
       "PostSubmissionService",
       {
         stage: props.stageName,
-        authorizationTableName:
-          postSchedulerServiceStack.redditAccountsTable.tableName,
+        redditAccountsTable: postSchedulerServiceStack.redditAccountsTable,
         redditSecretName,
+        domainName,
+        postTable: postSchedulerServiceStack.table,
       }
     );
 

@@ -268,7 +268,7 @@ def _build_update_components(values_to_update: dict[str, Any]):
     names = {f"#{key}": key for key in values_to_update.keys()}
     values = {f":{key}": value for key, value in values_to_update.items()}
     expression = ", ".join(f"#{key} = :{key}" for key in values_to_update.keys())
-    return UpdateComponents(expression, names, values)
+    return UpdateComponents(f"SET {expression}", names, values)
 
 
 class InputError(Exception):

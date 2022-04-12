@@ -13,8 +13,10 @@ import * as path from "path";
 
 interface PostSubmissionServiceStackProps extends StackProps {
   stage: string;
-  authorizationTableName: string;
+  redditAccountsTable: Table;
   redditSecretName: string;
+  domainName: string;
+  postTable: Table;
 }
 
 export class PostSubmissionServiceStack extends Stack {
@@ -48,25 +50,24 @@ export class PostSubmissionServiceStack extends Stack {
       environment: {
         STAGE: props.stage,
         POST_QUEUE_URL: this.queue.queueUrl,
-        AUTHORIZATION_TABLE_NAME: props.authorizationTableName,
+        REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
         REDDIT_SECRET_NAME: props.redditSecretName,
+        DOMAIN_NAME: props.domainName,
+        POST_TABLE_NAME: props.postTable.tableName,
       },
       timeout: Duration.seconds(20),
     });
 
-    const authTableReference = Table.fromTableName(
-      this,
-      "AuthTableReference",
-      props.authorizationTableName
-    );
     // Granting individually so that "scan" isn't granted.
-    authTableReference.grant(
+    props.redditAccountsTable.grant(
       lambda,
       "dynamodb:BatchGetItem",
       "dynamodb:ConditionCheckItem",
       "dynamodb:GetItem",
       "dynamodb:Query"
     );
+
+    props.postTable.grant(lambda, "dynamodb:GetItem", "dynamodb:UpdateItem");
 
     const sqsEventSource = new SqsEventSource(this.queue, {
       reportBatchItemFailures: true,

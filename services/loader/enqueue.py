@@ -1,12 +1,18 @@
 import json
+import logging
 from typing import Any, Optional, cast
 
 import boto3
 from mypy_boto3_sqs import SQSClient
 
 from shared.dynamo import DynamoAdapter
+from shared.model import DynamoStandalonePost, SqsStandalonePostPayload
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
+from shared.util import get_datetime_from_iso_string
+
+
+logger = logging.getLogger(__name__)
 
 
 # TODO: This class is directly tied to the use case, and it's driving my inner perfectionist crazy, but this does the job for now.
@@ -27,6 +33,7 @@ class PostEnqueuer:
         self._subscription_manager = subscription_manager
 
     def enqueue_for_timestamp(self, iso_timestamp: str):
+        # TODO: Metric the number of pages per run event
         last_key = self._enqueue_page(iso_timestamp)
         while last_key is not None:
             last_key = self._enqueue_page(iso_timestamp, last_key)
@@ -43,7 +50,7 @@ class PostEnqueuer:
 
         for item in results.get("Items", []):
             item = cast(
-                Any, item
+                DynamoStandalonePost, item
             )  # TODO: There should be types for the dynamo row data
 
             entity_post_limit = self._subscription_manager.get_personal_subscription(
@@ -51,9 +58,10 @@ class PostEnqueuer:
             ).get_post_limit()
 
             if entity_post_limit is not None:
+                date = get_datetime_from_iso_string(item["scheduled_date"])
                 if (
                     self._usage_manager.get_cumulative_monthly_completed_posts(
-                        item["app_team_id"], item["scheduled_date"]
+                        item["app_team_id"], date
                     )
                     >= entity_post_limit
                 ):
@@ -64,29 +72,28 @@ class PostEnqueuer:
 
         return results.get("LastEvaluatedKey")
 
-    def _enqueue_post(self, item: Any):
+    def _enqueue_post(self, item: DynamoStandalonePost):
         self._dynamo_adapter.update(
             {"name": "app_team_id", "value": item["app_team_id"]},
             {
-                "name": "composite_key",
-                "value": item["composite_key"],
+                "name": "sort_key",
+                "value": item["sort_key"],
             },
             {"status": "PENDING"},
         )
         self._enqueue_item(item)
 
-    def _cancel_post(self, item: Any):
+    def _cancel_post(self, item: DynamoStandalonePost):
         self._dynamo_adapter.update(
             {"name": "app_team_id", "value": item["app_team_id"]},
             {
-                "name": "composite_key",
-                "value": item["composite_key"],
+                "name": "sort_key",
+                "value": item["sort_key"],
             },
             {"status": "CANCELED"},
         )
-        self._enqueue_item(item)
 
-    def _enqueue_item(self, post_item: Any):
+    def _enqueue_item(self, post_item: DynamoStandalonePost):
         message = _encode_v0_message(post_item)
         self._sqs_adapter.send_message(
             QueueUrl=self._queue_url,
@@ -101,5 +108,13 @@ class PostEnqueuer:
         )
 
 
-def _encode_v0_message(dynamo_formatted_post: dict[str, Any]) -> dict[str, Any]:
-    return {**dynamo_formatted_post["contents"]}
+def _encode_v0_message(
+    dynamo_formatted_post: DynamoStandalonePost,
+) -> SqsStandalonePostPayload:
+    return {
+        "app_team_id": dynamo_formatted_post["app_team_id"],
+        "id": dynamo_formatted_post["id"],
+        "sort_key": dynamo_formatted_post["sort_key"],
+        "account": dynamo_formatted_post["account"],
+        "contents": dynamo_formatted_post["contents"],
+    }
