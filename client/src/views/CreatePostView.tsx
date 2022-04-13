@@ -28,24 +28,31 @@ import {
 import { HeadingGroup } from "./UserSettings/HeadingGroup";
 import { RedditAccountSelect } from "../components/RedditSelect";
 import { RadioButton, RadioButtonGroup } from "../components/RadioButtonGroup";
-import { Dropzone } from "../components/DropZone";
 import DatePickerInput from "../components/DatePickerInput";
 import * as Yup from "yup";
 import { Formik } from "formik";
 import { FiFileText, FiImage, FiLink } from "react-icons/fi";
+import { ImgurDropzone } from "../components/ImgurDropZone";
 
 type PostType = "text" | "link" | "image";
 type PostMode = "standalone" | "content";
 
+function today() {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDay(), 0, 0, 0, 0);
+}
+
 const StandalonePostSchema = Yup.object().shape({
   type: Yup.string().oneOf(["text", "link", "image"]),
   title: Yup.string().min(5).max(300).required("Title is required"),
-  link: Yup.string()
-    .url()
-    .when("type", {
-      is: (type: string) => type === "link",
-      then: (schema) => schema.required(),
-    }),
+  link: Yup.string().when("type", {
+    is: "link",
+    then: (schema) => schema.url().required(),
+  }),
+  imageLink: Yup.string().when("type", {
+    is: "image",
+    then: (schema) => schema.url().required(),
+  }),
   subreddit: Yup.string().min(3).max(61).required(),
   nsfw: Yup.boolean().required(),
   spoilers: Yup.boolean().required(),
@@ -54,8 +61,11 @@ const StandalonePostSchema = Yup.object().shape({
   account: Yup.string().required(),
   hour: Yup.string().required(),
   minute: Yup.string().required(),
-  day: Yup.date().required().defined(),
-  content: Yup.string(),
+  day: Yup.date().required().min(today()).defined(),
+  content: Yup.string().when("type", {
+    is: "text",
+    then: (schema) => schema.min(10).required(),
+  }),
 });
 
 interface StandalonePostState
@@ -75,6 +85,7 @@ const initialValues: StandalonePostState = {
   type: "link",
   title: "",
   link: "",
+  imageLink: "",
   subreddit: "",
   nsfw: false,
   spoilers: false,
@@ -99,6 +110,7 @@ function CreatePostView() {
         initialValues={initialValues}
         validationSchema={StandalonePostSchema}
         onSubmit={async (values) => console.log(values)}
+        validateOnMount={true}
       >
         {(formik) => (
           <>
@@ -115,6 +127,7 @@ function CreatePostView() {
                 id="type"
                 defaultValue="link"
                 size={"md"}
+                {...formik.getFieldProps("type")}
                 onChange={(updatedValue) =>
                   formik.setFieldValue("type", updatedValue, true)
                 }
@@ -192,9 +205,21 @@ function CreatePostView() {
                 >
                   <FormControl>
                     <FormLabel htmlFor="link">Image Upload</FormLabel>
-                    <Dropzone></Dropzone>
+                    <ImgurDropzone
+                      onUploadComplete={(link) => {
+                        console.log(link);
+                        formik.setFieldValue("imageLink", link, true);
+                        console.log(formik.values);
+                      }}
+                      onUploadFailure={() =>
+                        alert("Upload failed. Try again later.")
+                      }
+                      onClear={() =>
+                        formik.setFieldValue("imageLink", "", true)
+                      }
+                    />
                     <FormHelperText>
-                      Images are uploaded to imgur.
+                      Images are uploaded anonymously to imgur.
                     </FormHelperText>
                   </FormControl>
                 </Flex>
@@ -204,9 +229,14 @@ function CreatePostView() {
                     onChangeCallback={(account) =>
                       formik.setFieldValue("account", account, true)
                     }
+                    {...formik.getFieldProps("account")}
                     id="account"
                     placeholder="Select Reddit account"
                     backgroundColor={"bg-surface"}
+                    isInvalid={
+                      formik.touched.account &&
+                      formik.errors.account !== undefined
+                    }
                   />
                 </FormControl>
                 <FormControl
@@ -257,6 +287,10 @@ function CreatePostView() {
                         placeholder="Hour"
                         {...formik.getFieldProps("hour")}
                         backgroundColor={"bg-surface"}
+                        isInvalid={
+                          formik.touched.hour &&
+                          formik.errors.hour !== undefined
+                        }
                       >
                         <option>0</option>
                         <option>1</option>
@@ -287,6 +321,10 @@ function CreatePostView() {
                         {...formik.getFieldProps("minute")}
                         placeholder="Minute"
                         backgroundColor={"bg-surface"}
+                        isInvalid={
+                          formik.touched.minute &&
+                          formik.errors.minute !== undefined
+                        }
                       >
                         <option>00</option>
                         <option>05</option>
@@ -395,6 +433,7 @@ function CreatePostView() {
                 </Flex>
                 <Stack pt={4} direction={{ base: "column", md: "row-reverse" }}>
                   <Button
+                    isDisabled={!formik.isValid}
                     colorScheme={"blue"}
                     isLoading={state.isLoading}
                     onClick={async (_event) => {
@@ -413,6 +452,7 @@ function CreatePostView() {
                       : "Schedule Post"}
                   </Button>
                   <Button
+                    isDisabled={!formik.isValid}
                     colorScheme={"gray"}
                     isLoading={state.isLoading}
                     onClick={async (_event) => {
@@ -561,23 +601,21 @@ function buildPayload(state: StandalonePostState) {
 
   switch (state.type) {
     case "link":
-    case "image":
       payload["link"] = state.link;
       break;
+    case "image":
+      payload["link"] = state.imageLink;
     case "text":
       payload["content"] = state.content;
       break;
   }
 
-  // if (state.postMode === "standalone") {
   payload["subreddit"] = state.subreddit;
   payload["nsfw"] = state.nsfw;
   payload["spoilers"] = state.spoilers;
   payload["original_content"] = state.originalContent;
   payload["send_replies_to_inbox"] = state.repliesToInbox;
-  // }
 
-  // "as": getTeamContext() ?? null
   return {
     account: state.account,
     scheduled_date: makeDateFromData(state.day, state.hour, state.minute),
