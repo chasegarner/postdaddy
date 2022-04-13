@@ -18,6 +18,7 @@ class BaseMetadata(metaclass=abc.ABCMeta):
     id: str
     app_id: str
     team_id: str
+    context_id: Optional[str]
     date_created: str
     created_by: str
     date_updated: str
@@ -71,7 +72,8 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
 
     @property
     def composite_key(self):
-        return f"{self.SECONDARY_TYPE}_{self.status}_{self.scheduled_date}_{self.id}"
+        context_id = self.context_id if self.context_id else "PERSONAL"
+        return f"{self.SECONDARY_TYPE}_{self.status}_{context_id}_{self.scheduled_date}_{self.id}"
 
 
 @dataclass
@@ -122,6 +124,7 @@ class _DynamoPostContent(TypedDict):
 
 class DynamoStandalonePost(TypedDict):
     app_team_id: str
+    context_id: str
     sort_key: str
     composite_key: str
     scheduled_date: str

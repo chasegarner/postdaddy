@@ -32,5 +32,9 @@ class LimitError(Exception):
         self.caused_by_expiry = caused_by_expiry
 
 
+class PermissionsError(Exception):
+    pass
+
+
 class CursorError(Exception):
     pass

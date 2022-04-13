@@ -16,6 +16,7 @@ class DynamoPostConverter:
             "created_by": post.created_by,
             "status": post.status,
             "team_id": post.team_id,
+            "context_id": post.context_id if post.context_id else "PERSONAL",
             "last_updated_by": post.last_updated_by,
             "date_created": post.date_created,
             "posted_date": post.posted_date,

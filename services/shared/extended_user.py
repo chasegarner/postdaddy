@@ -3,8 +3,8 @@ import functools
 from http import HTTPStatus
 from typing import Any, Callable, NamedTuple, Optional, Tuple, TypeVar, TypedDict, Union
 
-from shared.error import LimitError, ValidationError
-from shared.model import StandalonePost
+from shared.error import LimitError, PermissionsError, ValidationError
+from shared.model import PostStatus, StandalonePost, StandalonePostContent, generate_id
 from shared.reddit.authorization import (
     AuthorizationResponse,
     RedditConnectionsAccessor,
@@ -27,13 +27,15 @@ from shared.subscription import (
 from shared.types import LambdaApiGatewayEvent
 from shared.usage import UsageManager
 from shared.user import User
-from shared.util import get_datetime_from_iso_string
+from shared.util import get_datetime_from_iso_string, get_iso_time_string
 
 
 class Entity(metaclass=abc.ABCMeta):
     def __init__(
         self,
         entity_id: str,
+        app_id: str,
+        context_id: Optional[str],
         *,
         connections_accessor: RedditConnectionsAccessor,
         subscription_manager: SubscriptionManager,
@@ -41,6 +43,8 @@ class Entity(metaclass=abc.ABCMeta):
         usage_manager: UsageManager,
     ):
         self._id = entity_id
+        self._app_id = app_id
+        self._context_id = context_id
         self._reddit_accessor = connections_accessor
         self._subscription_manager = subscription_manager
         self._post_scheduler = post_scheduler
@@ -50,10 +54,20 @@ class Entity(metaclass=abc.ABCMeta):
     def subscription(self) -> Subscription:
         raise NotImplementedError
 
-    def schedule_standalone_post(self, post: StandalonePost):
-        # TODO: Must take the date of the post into account here...
-        if self.can_schedule_post(post.scheduled_date):
-            self._post_scheduler.schedule_post(post)
+    def schedule_standalone_post(
+        self,
+        post: StandalonePostContent,
+        user_id: str,
+        scheduled_date: str,
+        account_name: str,
+    ):
+        if not self.can_access_reddit_account(account_name):
+            raise PermissionsError("Reddit account not recognized.")
+        full_post = self._create_standalone_post_from_request(
+            post, user_id, account_name, scheduled_date
+        )
+        if self.can_schedule_post(scheduled_date):
+            self._post_scheduler.schedule_post(full_post)
         else:
             subscription_expired = not self.subscription.is_free_subscription()
             raise LimitError(
@@ -62,6 +76,31 @@ class Entity(metaclass=abc.ABCMeta):
                 else "Post limit exceeded. You must upgrade your account to increase your post limit.",
                 caused_by_expiry=subscription_expired,
             )
+
+    def _create_standalone_post_from_request(
+        self,
+        content: StandalonePostContent,
+        user_id: str,
+        reddit_account: str,
+        scheduled_date: str,
+    ):
+        # TODO: Validate user is a member of the specified team, if one exists
+        current_date = get_iso_time_string()
+        return StandalonePost(
+            id=generate_id(),
+            app_id=self._app_id,
+            team_id=self._id.split("_")[-1],
+            context_id=self._context_id,
+            account=reddit_account,
+            contents=content,
+            scheduled_date=scheduled_date,
+            status=PostStatus.SCHEDULED,
+            date_created=current_date,
+            created_by=user_id,
+            date_updated=current_date,
+            last_updated_by=user_id,
+            posted_date=None,
+        )
 
     def delete_scheduled_post(self, post_id: str):
         self._post_scheduler.delete_post(self._id, StandalonePost.TYPE, post_id)
@@ -94,6 +133,10 @@ class Entity(metaclass=abc.ABCMeta):
         if not account_limit:
             return True
         return self._usage_manager.get_reddit_account_count(self._id) < account_limit
+
+    @abc.abstractmethod
+    def can_access_reddit_account(self, account_name: str) -> bool:
+        raise NotImplementedError
 
     def initiate_connect_reddit_account(
         self, user_id: str, reddit_secret: RedditSecret
@@ -150,11 +193,18 @@ class ConnectedUser(Entity):
     def subscription(self):
         return self._subscription_manager.get_personal_subscription(self._id)
 
+    def can_access_reddit_account(self, account_name: str):
+        return self._reddit_accessor.get_account(self._id, account_name) is not None
+
 
 class Team(Entity):
     @functools.cached_property
     def subscription(self):
         return self._subscription_manager.get_team_subscription("", self._id)
+
+    def can_access_reddit_account(self, account_name: str):
+        # Check that user has access to context and that reddit account is within the context
+        return False
 
 
 # The use of this TypeVar provides little value as Python type checkers
@@ -230,6 +280,10 @@ def run_principal_router(
         response = respond(
             HTTPStatus.PAYMENT_REQUIRED if e.caused_by_expiry else HTTPStatus.FORBIDDEN,
             e.explanation,
+        )
+    except PermissionsError as e:
+        response = respond_with_error(
+            HTTPStatus.FORBIDDEN, "Permissions error", exception=e, debug=debug
         )
     except ErrorResponse as e:
         response = respond_with_error(

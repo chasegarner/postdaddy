@@ -1,7 +1,7 @@
 from hashlib import md5
 from http import HTTPStatus
 import logging
-from typing import cast
+from typing import Optional, cast
 import uuid
 
 from .request.create_standalone_post import (
@@ -75,19 +75,24 @@ def _build_authorized_user(context: RequestContext):
 
 def _build_entity_from_header(context: RequestContext, user: User):
     try:
-        entity = context.headers["x-as"]
+        assumed_entity = context.headers["x-as"]
     except KeyError:
-        entity = user.app_team_id
-    return _build_entity(entity, user)
+        assumed_entity = user.app_team_id
+    return _build_entity(assumed_entity, user, context.headers.get("x-context"))
 
 
-def _build_entity(entity_id: str, user: User):
+def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
     team = entity_id.startswith("t")
 
     if team:
-        # check that user has access to the associated team
+        # TODO: Check that user has access to the associated team
+        # TODO: Check that a context is set, and that the user is associated with it
+        if context_id is None:
+            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "")
         return Team(
             entity_id,
+            APP_ID,
+            context_id,
             connections_accessor=RedditConnectionsAccessor(
                 REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME
             ),
@@ -101,6 +106,8 @@ def _build_entity(entity_id: str, user: User):
             raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
         return ConnectedUser(
             entity_id,
+            APP_ID,
+            None,
             connections_accessor=RedditConnectionsAccessor(
                 REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME
             ),
@@ -157,11 +164,14 @@ def schedule_new_post(
     request: CreatePostRequest, entity: Entity, authorized_user: User
 ):
     try:
-        post = create_standalone_post_from_request(request, authorized_user)
+        results = create_standalone_post_from_request(request, authorized_user)
     except LoadError as e:
         return respond_with_error(HTTPStatus.BAD_REQUEST, e.errors, debug=DEBUG)
 
-    entity.schedule_standalone_post(post)
+    # TODO: Check if Reddit account is linked to team
+    entity.schedule_standalone_post(
+        results.content, authorized_user.id, results.scheduled_date, results.account
+    )
 
     return respond(HTTPStatus.OK)
 
@@ -258,7 +268,7 @@ def _build_user_from_reddit_response(context: RequestContext):
             HTTPStatus.NOT_FOUND, "Connection request expired or not found"
         )
     user = User.from_id(user_info["user_id"].split("_")[-1], APP_ID)
-    return user, _build_entity(user_info["app_team_id"], user)
+    return user, _build_entity(user_info["app_team_id"], user, None)
 
 
 def delete_reddit_account_connection(

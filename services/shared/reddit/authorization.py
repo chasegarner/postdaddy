@@ -348,6 +348,13 @@ class RedditConnectionsAccessor:
             for row in account_rows
         ]
 
+    def get_account(self, app_team_id: str, account_name: str):
+        result = self._adapter.read(
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": "sort_key", "value": f"account_{account_name}"},
+        )
+        return cast(Optional[AccountConnectionRecord], result)
+
     def _get_connection_record(self, app_team_id: str, account_name: str):
         return cast(
             Optional[AccountConnectionRecord],

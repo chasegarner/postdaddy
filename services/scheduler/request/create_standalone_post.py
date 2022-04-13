@@ -1,7 +1,7 @@
 import contextlib
 from datetime import datetime, timedelta, timezone
 import re
-from typing import Any, TypedDict, Union, cast
+from typing import Any, NamedTuple, TypedDict, Union, cast
 
 from marshmallow import (
     fields,
@@ -15,7 +15,7 @@ from marshmallow import (
 )
 
 from shared.error import ValidationError
-from shared.model import generate_id, PostStatus, StandalonePost, StandalonePostContent
+from shared.model import StandalonePostContent
 from shared.routing import RequestContext
 from shared.user import User
 from shared.util import get_iso_time_string, require
@@ -49,11 +49,7 @@ class _CreatePostRequestPayload(_InternalContentMixin):
     original_content: bool
 
 
-class _TeamMixin(TypedDict, total=False):
-    team: str
-
-
-class CreatePostRequest(_TeamMixin):
+class CreatePostRequest(TypedDict):
     account: str
     scheduled_date: datetime
     content: _CreatePostRequestPayload
@@ -117,7 +113,6 @@ class _CreateStandalonePostRequestSchema(Schema):
             _USERNAME_REGEX, error="Reddit account name is invalid"
         ),
     )
-    team = fields.Str()
     scheduled_date = fields.DateTime(required=True)
     content = fields.Nested(_InnerStandalonePostRequest, required=True)
 
@@ -172,34 +167,29 @@ def validate_standalone_post_request(context: RequestContext):
         raise ValidationError(e.messages)  # type: ignore
 
 
+StandalonePostResult = NamedTuple(
+    "StandalonePostResult",
+    [("content", StandalonePostContent), ("scheduled_date", str), ("account", str)],
+)
+
+
 def create_standalone_post_from_request(the_post: CreatePostRequest, user: User):
-    # TODO: Validate user is a member of the specified team, if one exists
-    team_id = the_post.get("team", user.id)
-    current_date = get_iso_time_string()
     post_content = the_post["content"]
-    return StandalonePost(
-        id=generate_id(),
-        app_id=APP_ID,
-        team_id=team_id,
-        account=the_post["account"],
-        contents=StandalonePostContent(
-            title=post_content["title"],
-            content=post_content.get("content"),
-            link=post_content.get("link"),
-            subreddit=post_content["subreddit"],
-            send_replies_to_inbox=post_content["send_replies_to_inbox"],
-            spoilers=post_content["spoilers"],
-            nsfw=post_content["nsfw"],
-            original_content=post_content["original_content"],
-            flair=None,
-        ),
-        scheduled_date=get_iso_time_string(the_post["scheduled_date"]),
-        status=PostStatus.SCHEDULED,
-        date_created=current_date,
-        created_by=user.id,
-        date_updated=current_date,
-        last_updated_by=user.id,
-        posted_date=None,
+
+    content = StandalonePostContent(
+        title=post_content["title"],
+        content=post_content.get("content"),
+        link=post_content.get("link"),
+        subreddit=post_content["subreddit"],
+        send_replies_to_inbox=post_content["send_replies_to_inbox"],
+        spoilers=post_content["spoilers"],
+        nsfw=post_content["nsfw"],
+        original_content=post_content["original_content"],
+        flair=None,
+    )
+
+    return StandalonePostResult(
+        content, get_iso_time_string(the_post["scheduled_date"]), the_post["account"]
     )
 
 

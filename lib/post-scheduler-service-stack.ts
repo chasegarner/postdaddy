@@ -167,6 +167,8 @@ export class PostSchedulerServiceStack extends Stack {
           "x-auth",
           "x-refresh",
           "x-id",
+          "x-as",
+          "x-context",
         ],
         allowMethods: [
           CorsHttpMethod.GET,
