@@ -19,6 +19,13 @@ interface SubscriptionLimits {
 export interface RedditAccount {
   username: string;
   avatar: string;
+  link_karma: number;
+  comment_karma: number;
+  is_verified: boolean;
+  is_suspended: boolean;
+  date_created: string;
+  score: string;
+  last_updated: string;
 }
 
 interface LoadUserInfoAction {

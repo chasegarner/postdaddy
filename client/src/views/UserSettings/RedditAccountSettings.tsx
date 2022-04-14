@@ -21,9 +21,14 @@ import {
   NotificationType,
   useNotificationInfo,
 } from "../../context/NotificationContext";
-import { RedditAccount, useUserInfo } from "../../context/UserInfoContext";
+import {
+  RedditAccount,
+  reloadUserInfo,
+  useUserInfo,
+} from "../../context/UserInfoContext";
 import { runDeleteRequest, runPostRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
+import { DateTime } from "luxon";
 
 export const RedditAccountSettings = (props: StackProps) => {
   return (
@@ -65,7 +70,7 @@ const AccountsTable = () => {
           <Box overflowX="auto">
             <RPTable
               rows={userData.state.currentPlan.redditAccounts}
-              columns={columns}
+              columns={buildColumns(userData.dispatch)}
               loadingRowCount={3}
             ></RPTable>
           </Box>
@@ -81,7 +86,7 @@ const AccountsTable = () => {
                   leftIcon={<BsPlusLg />}
                   variant={"solid"}
                   colorScheme={accountsMaxed ? "gray" : "blue"}
-                  //isDisabled={accountsMaxed}
+                  isDisabled={accountsMaxed}
                   onClick={() => addRedditAccount(notifcationInfo)}
                   size={"sm"}
                 >
@@ -119,56 +124,72 @@ async function addRedditAccount(
   }
 }
 
-const columns: Column<RedditAccount>[] = [
-  {
-    header: "Name",
-    transformer: (account) => {
-      return (
-        <HStack spacing="3">
-          <Avatar src={account.avatar} name={account.username} boxSize="10" />
-          <Box>
-            <Text fontWeight="medium">{account.username}</Text>
-            <Text color="muted">{"u/" + account.username}</Text>
-          </Box>
-        </HStack>
-      );
+function buildColumns(
+  userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
+): Column<RedditAccount>[] {
+  return [
+    {
+      header: "Name",
+      transformer: (account) => {
+        return (
+          <HStack spacing="3">
+            <Avatar src={account.avatar} name={account.username} boxSize="10" />
+            <Box>
+              <Text fontWeight="medium">{account.username}</Text>
+              <Text color="muted">{"u/" + account.username}</Text>
+            </Box>
+          </HStack>
+        );
+      },
     },
-  },
-  {
-    header: "Status",
-    transformer: (account) => {
-      return (
-        <Badge size="sm" colorScheme={"blue"}>
-          {account.username}
-        </Badge>
-      );
+    {
+      header: "Creation date",
+      transformer: (account) => {
+        const date = DateTime.fromISO(account.date_created);
+        const durationAgo = date.toRelativeCalendar();
+        return durationAgo !== null
+          ? durationAgo
+          : date.toLocaleString(DateTime.DATE_FULL);
+      },
     },
-  },
-  {
-    header: "Email",
-    accessor: "username",
-  },
-  {
-    header: "Role",
-    accessor: "username",
-  },
-  {
-    header: "",
-    transformer: (account) => {
-      return (
-        <HStack spacing="1">
-          <IconButton
-            icon={<FiTrash2 fontSize="1.25rem" />}
-            variant="ghost"
-            aria-label="Delete account"
-            onClick={() =>
-              runDeleteRequest(`https://api.${SERVICE_URL}/v1/reddit/account`, {
-                account: account.username,
-              })
-            }
-          />
-        </HStack>
-      );
+    {
+      header: "Total Karma",
+      transformer: (account) => {
+        return `${account.comment_karma + account.link_karma}`;
+      },
     },
-  },
-];
+    {
+      header: "Rating",
+      transformer: (account) => {
+        return (
+          <Badge size="sm" colorScheme={account.score}>
+            {account.score}
+          </Badge>
+        );
+      },
+    },
+    {
+      header: "",
+      transformer: (account) => {
+        return (
+          <HStack spacing="1">
+            <IconButton
+              icon={<FiTrash2 fontSize="1.25rem" />}
+              variant="ghost"
+              aria-label="Delete account"
+              onClick={async () => {
+                await runDeleteRequest(
+                  `https://api.${SERVICE_URL}/v1/reddit/account`,
+                  {
+                    account: account.username,
+                  }
+                );
+                reloadUserInfo(userDispatch);
+              }}
+            />
+          </HStack>
+        );
+      },
+    },
+  ];
+}

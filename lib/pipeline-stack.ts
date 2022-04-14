@@ -12,6 +12,7 @@ import { getStageConfig } from "./stage-config";
 
 export class PipelineStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
+    // TODO: Alarm on pipeline failures.
     super(scope, id, props);
 
     const pipeline = new CodePipeline(this, "Pipeline", {
