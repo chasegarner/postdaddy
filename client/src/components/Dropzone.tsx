@@ -16,11 +16,18 @@ import React from "react";
 import { useDropzone } from "react-dropzone";
 import { FiTrash2, FiUploadCloud } from "react-icons/fi";
 
-export interface DropzoneProps extends CenterProps {
+const BYTES_IN_A_MEGABYTE = 1000000;
+
+export interface BaseDropzoneProps {
+  maxSizeInMegabytes: number;
+  acceptedMimeTypes: string[];
   loading: boolean;
   onFileDrop: (file: File, clearDropzone: () => void) => void;
+  onFileRejected: (file: File, code: string) => void;
   onClear: () => void;
 }
+
+export interface DropzoneProps extends CenterProps, BaseDropzoneProps {}
 
 interface Preview {
   file: File;
@@ -31,6 +38,9 @@ export const Dropzone = (props: DropzoneProps) => {
   const [file, setFile] = React.useState<Preview | undefined>();
 
   const onDrop = React.useCallback((acceptedFiles: File[]) => {
+    if (acceptedFiles.length < 1) {
+      return;
+    }
     setFile({
       file: acceptedFiles[0]!,
       previewUrl: URL.createObjectURL(acceptedFiles[0]!),
@@ -40,12 +50,14 @@ export const Dropzone = (props: DropzoneProps) => {
       props.onClear();
     });
   }, []);
-  // TODO: https://help.imgur.com/hc/en-us/articles/115000083326-What-files-can-I-upload-Is-there-a-size-limit-
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: "image/jpeg,image/png,image/gif",
+    onDropRejected: (rejections, event) => {
+      props.onFileRejected(rejections[0]!.file, rejections[0]!.errors[0]!.code);
+    },
+    accept: props.acceptedMimeTypes.join(","),
     maxFiles: 1,
-    maxSize: 20971520,
+    maxSize: props.maxSizeInMegabytes * BYTES_IN_A_MEGABYTE,
     multiple: false,
   });
 

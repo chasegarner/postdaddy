@@ -1,18 +1,33 @@
 import React from "react";
 import { Dropzone, DropzoneProps } from "./Dropzone";
 import request from "superagent";
+import { ErrorCode } from "react-dropzone";
 
 interface ImgurDropzoneProps
-  extends Omit<DropzoneProps, "onFileDrop" | "loading"> {
+  extends Omit<
+    DropzoneProps,
+    | "onClear"
+    | "onFileDrop"
+    | "maxSizeInMegabytes"
+    | "acceptedMimeTypes"
+    | "loading"
+    | "onFileRejected"
+  > {
   onUploadComplete: (link: string) => void;
   onUploadFailure: () => void;
+  onDeleteClick: () => void;
 }
 
 export function ImgurDropzone(props: ImgurDropzoneProps) {
   const [uploading, setUploading] = React.useState<boolean>(false);
+  const [deleteHash, setDeleteHash] = React.useState<string | undefined>(
+    undefined
+  );
   return (
     <Dropzone
       loading={uploading}
+      maxSizeInMegabytes={20}
+      acceptedMimeTypes={["image/jpeg", "image/png", "image/gif"]}
       onFileDrop={async (file, clearData) => {
         setUploading(true);
         const data = new FormData();
@@ -31,7 +46,34 @@ export function ImgurDropzone(props: ImgurDropzoneProps) {
         }
         console.log(response.body);
         setUploading(false);
+        setDeleteHash(response.body.data["deletehash"]);
         props.onUploadComplete(response.body.data["link"]);
+      }}
+      onClear={async () => {
+        props.onDeleteClick();
+        let response;
+        try {
+          response = await request
+            .delete(`https://api.imgur.com/3/image/${deleteHash}`)
+            .set("Authorization", "Client-ID 4682dce69de7062")
+            .send();
+        } catch (e) {
+          console.error("Failed to delete the image from Imgur");
+        }
+        setDeleteHash(undefined);
+      }}
+      onFileRejected={(file, code) => {
+        if (code === ErrorCode.FileTooLarge) {
+          alert(`File "${file.name}" is too large to upload.`);
+        } else if (code === ErrorCode.FileInvalidType) {
+          alert(
+            `File "${file.name}" cannot be uploaded. Only JPG, GIF, and PNG files can be uploaded.`
+          );
+        } else if (code === ErrorCode.TooManyFiles) {
+          alert("Only one file may be uploaded at at time.");
+        } else if (code === ErrorCode.FileTooSmall) {
+          alert(`File "${file.name}" is too small to upload.`);
+        }
       }}
       {...props}
     ></Dropzone>

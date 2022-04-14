@@ -57,7 +57,7 @@ function isToday(date: Date) {
   return (
     date.getFullYear() === today.getFullYear() &&
     date.getMonth() === today.getMonth() &&
-    date.getDay() === today.getDay()
+    date.getDate() === today.getDate()
   );
 }
 
@@ -271,7 +271,7 @@ function CreatePostView() {
                       onUploadFailure={() =>
                         alert("Upload failed. Try again later.")
                       }
-                      onClear={() =>
+                      onDeleteClick={() =>
                         formik.setFieldValue("imageLink", "", true)
                       }
                     />
@@ -529,13 +529,6 @@ function CreatePostView() {
                     {state.postMode === "content"
                       ? "Save Content + Create New"
                       : "Schedule + Create New"}
-                  </Button>
-                  <Button
-                    onClick={() =>
-                      alert(JSON.stringify(formik.values, undefined, 2))
-                    }
-                  >
-                    Values
                   </Button>
                 </Stack>
               </Stack>
