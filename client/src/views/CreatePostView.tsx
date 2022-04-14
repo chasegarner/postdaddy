@@ -33,39 +33,96 @@ import * as Yup from "yup";
 import { Formik } from "formik";
 import { FiFileText, FiImage, FiLink } from "react-icons/fi";
 import { ImgurDropzone } from "../components/ImgurDropzone";
+import { DateTime } from "luxon";
 
 type PostType = "text" | "link" | "image";
 type PostMode = "standalone" | "content";
 
-function today() {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDay(), 0, 0, 0, 0);
+function getToday() {
+  return DateTime.now()
+    .set({ hour: 0, minute: 0, second: 0, millisecond: 0 })
+    .toJSDate();
+}
+
+function getCurrentHour() {
+  return DateTime.now().toJSDate().getHours();
+}
+
+function getCurrentMinute() {
+  return DateTime.now().toJSDate().getMinutes();
+}
+
+function isToday(date: Date) {
+  const today = getToday();
+  return (
+    date.getFullYear() === today.getFullYear() &&
+    date.getMonth() === today.getMonth() &&
+    date.getDay() === today.getDay()
+  );
 }
 
 const StandalonePostSchema = Yup.object().shape({
   type: Yup.string().oneOf(["text", "link", "image"]),
-  title: Yup.string().min(5).max(300).required("Title is required"),
-  link: Yup.string().when("type", {
-    is: "link",
-    then: (schema) => schema.url().required(),
-  }),
+  title: Yup.string()
+    .trim()
+    .min(5, "Post titles must be at least 5 characters long.")
+    .max(300, "Post titles cannot be longer than 300 characters.")
+    .required("Posts must have a title."),
+  link: Yup.string()
+    .trim()
+    .when("type", {
+      is: "link",
+      then: (schema) =>
+        schema
+          .url("A valid URL is required for link posts.")
+          .required("Link posts must specify a link."),
+    }),
   imageLink: Yup.string().when("type", {
     is: "image",
     then: (schema) => schema.url().required(),
   }),
-  subreddit: Yup.string().min(3).max(61).required(),
+  subreddit: Yup.string()
+    .trim()
+    .min(3, "Subreddit names must be longer than 3 characters.")
+    .max(61, "Subreddit names cannot be longer than 61 characters.")
+    .required("Subreddit is required."),
   nsfw: Yup.boolean().required(),
   spoilers: Yup.boolean().required(),
   originalContent: Yup.boolean().required(),
   repliesToInbox: Yup.boolean().required(),
   account: Yup.string().required(),
-  hour: Yup.string().required(),
-  minute: Yup.string().required(),
-  day: Yup.date().required().min(today()).defined(),
-  content: Yup.string().when("type", {
-    is: "text",
-    then: (schema) => schema.min(10).required(),
-  }),
+  day: Yup.date()
+    .min(getToday(), "Day must be today or in the future.")
+    .required("A valid date is required."),
+  hour: Yup.number()
+    .required()
+    .max(23)
+    .when("day", {
+      is: (value: Date | undefined) => value !== undefined && isToday(value),
+      then: (schema) => schema.min(getCurrentHour()),
+      otherwise: (schema) => schema.min(0),
+    }),
+  minute: Yup.number()
+    .required()
+    .when(["day", "hour"], {
+      is: (day: Date | undefined, hour: number) =>
+        day !== undefined && isToday(day) && hour === getCurrentHour(),
+      then: (schema) => schema.min(getCurrentMinute() + 10),
+    })
+    .when(["day", "hour"], {
+      is: (day: Date | undefined, hour: number) =>
+        day !== undefined && isToday(day) && hour === getCurrentHour() + 1,
+      then: (schema) => schema.min(getCurrentMinute() + 10 - 60),
+    }),
+  content: Yup.string()
+    .trim()
+    .when("type", {
+      is: "text",
+      then: (schema) =>
+        schema
+          .min(10, "Post content must be longer than 10 characters.")
+          .required("Content posts must specify post content."),
+    }),
 });
 
 interface StandalonePostState
@@ -93,8 +150,8 @@ const initialValues: StandalonePostState = {
   repliesToInbox: false,
   account: "",
   day: new Date(),
-  hour: "",
-  minute: "",
+  hour: -1,
+  minute: -1,
   content: "",
 };
 
@@ -160,7 +217,7 @@ function CreatePostView() {
                       {...formik.getFieldProps("title")}
                     />
                     <InputRightAddon>
-                      {formik.values.title.length}/300
+                      {formik.values.title.trim().length}/300
                     </InputRightAddon>
                   </InputGroup>
                   <FormErrorMessage>{formik.errors.title}</FormErrorMessage>
@@ -266,14 +323,14 @@ function CreatePostView() {
                       formik.errors.day !== undefined
                     }
                   >
-                    <FormLabel>Date</FormLabel>
+                    <FormLabel>Post Date</FormLabel>
                     {/* <Stack dir="row"> */}
                     <DatePickerInput
                       id="day"
                       onDateChange={(day) => {
                         formik.setFieldValue("day", day, true);
+                        formik.setFieldTouched("day", true, false);
                       }}
-                      onBlur={formik.getFieldProps("day").onBlur}
                       value={formik.values.day}
                     />
                     {/* <IconButton aria-label="Magic scheduler" icon={<FaMagic/>}></IconButton>
@@ -344,6 +401,9 @@ function CreatePostView() {
                       Using timezone{" "}
                       {Intl.DateTimeFormat().resolvedOptions().timeZone}
                     </FormHelperText>
+                    <FormErrorMessage>
+                      {formik.errors.hour ?? formik.errors.minute}
+                    </FormErrorMessage>
                   </FormControl>
                 </Stack>
                 <Flex direction={"column"}>
@@ -469,6 +529,13 @@ function CreatePostView() {
                     {state.postMode === "content"
                       ? "Save Content + Create New"
                       : "Schedule + Create New"}
+                  </Button>
+                  <Button
+                    onClick={() =>
+                      alert(JSON.stringify(formik.values, undefined, 2))
+                    }
+                  >
+                    Values
                   </Button>
                 </Stack>
               </Stack>
@@ -623,11 +690,9 @@ function buildPayload(state: StandalonePostState) {
   };
 }
 
-function makeDateFromData(day: Date, hour: string, minute: string) {
-  console.log(day);
-  day.setHours(Number.parseInt(hour), Number.parseInt(minute));
+function makeDateFromData(day: Date, hour: number, minute: number) {
+  day.setHours(hour, minute);
   const dateString = day.toISOString();
-  console.log(dateString);
   return dateString.replace(/\.\d{3}/, "");
 }
 

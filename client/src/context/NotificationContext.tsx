@@ -65,7 +65,6 @@ function notificationInfoReducer(state: State, action: Action): State {
       return {
         notifications: state.notifications.map((notification) => {
           if (action.id === notification.id) {
-            console.log(action);
             return {
               ...notification,
               visible: false,

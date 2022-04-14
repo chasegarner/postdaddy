@@ -18,6 +18,7 @@ export default function DatePickerInput(props: Props) {
   const [textValue, setTextValue] = useState(
     props.value !== undefined ? format(props.value, "y-MM-dd") : ""
   );
+  const [dateValue, setDateValue] = useState(props.value);
   const [isPopperOpen, setIsPopperOpen] = useState(false);
 
   const popperRef = useRef<HTMLDivElement>(null);
@@ -40,9 +41,11 @@ export default function DatePickerInput(props: Props) {
     const date = parse(value, "y-MM-dd", new Date());
     if (isValid(date)) {
       setTextValue(value);
+      setDateValue(date);
       props.onDateChange(date);
     } else {
       setTextValue(value);
+      setDateValue(undefined);
       props.onDateChange(undefined);
     }
   };
@@ -54,11 +57,14 @@ export default function DatePickerInput(props: Props) {
   const handleDaySelect = (date?: Date) => {
     if (date) {
       setTextValue(format(date, "y-MM-dd"));
+      setDateValue(date);
       props.onDateChange(date);
-      closePopper();
     } else {
-      props.onDateChange(undefined);
+      setTextValue("");
+      setDateValue(undefined);
+      props.onDateChange(date);
     }
+    closePopper();
   };
 
   const today = new Date();
@@ -71,11 +77,10 @@ export default function DatePickerInput(props: Props) {
       <Stack direction={"row"} ref={popperRef}>
         <Input
           id={props.id}
-          placeholder={format(new Date(), "y-MM-dd")}
+          placeholder={"YYYY-MM-DD"}
           value={textValue}
-          onChange={(e) => setTextValue(e.target.value)}
+          onChange={(e) => handleInputChange(e)}
           onBlur={(event) => {
-            handleInputChange(event);
             props.onBlur?.(event);
           }}
           className="input-reset pa2 ma2 bg-white black ba"
@@ -113,8 +118,8 @@ export default function DatePickerInput(props: Props) {
             <DayPicker
               initialFocus={isPopperOpen}
               mode="single"
-              defaultMonth={props.value}
-              selected={props.value}
+              defaultMonth={dateValue}
+              selected={dateValue}
               onSelect={handleDaySelect}
               fromDate={today}
               toDate={fiveYearsFromNow}
