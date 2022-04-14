@@ -32,7 +32,7 @@ import DatePickerInput from "../components/DatePickerInput";
 import * as Yup from "yup";
 import { Formik } from "formik";
 import { FiFileText, FiImage, FiLink } from "react-icons/fi";
-import { ImgurDropzone } from "../components/ImgurDropZone";
+import { ImgurDropzone } from "../components/ImgurDropzone";
 
 type PostType = "text" | "link" | "image";
 type PostMode = "standalone" | "content";
