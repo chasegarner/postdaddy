@@ -31,7 +31,7 @@ import {
 } from "react-icons/fi";
 import { Link, useLocation } from "react-router-dom";
 import FeedbackDialog, { BugReportingDialog } from "../FeedbackDialog";
-import { SidebarLink } from "../SidebarLink";
+import { SidebarLink } from "../components/SidebarLink";
 import { AccountSwitcher } from "./AccountSwitcher";
 import { Logo } from "./Logo";
 import { NavButton } from "./NavButton";
@@ -76,14 +76,14 @@ export const Sidebar = (props: SidebarProps) => {
           </Button>
           <Stack spacing="1">
             <SidebarLink
-              onButtonClick={() => props.clickAction?.()}
+              onClick={() => props.clickAction?.()}
               location="/scheduled-posts"
               icon={BsClockFill}
             >
               Scheduled Posts
             </SidebarLink>
             <SidebarLink
-              onButtonClick={() => props.clickAction?.()}
+              onClick={() => props.clickAction?.()}
               location="/completed-posts"
               icon={BsFillInboxesFill}
             >
@@ -94,13 +94,13 @@ export const Sidebar = (props: SidebarProps) => {
         <Stack spacing={{ base: "5", sm: "6" }}>
           <Stack spacing="1">
             <SidebarLink
-              onButtonClick={() => bugReportModalState.onOpen()}
+              onClick={() => bugReportModalState.onOpen()}
               icon={BsFillExclamationTriangleFill}
             >
               Report a Bug
             </SidebarLink>
             <SidebarLink
-              onButtonClick={() => feedbackState.onOpen()}
+              onClick={() => feedbackState.onOpen()}
               icon={BsChatDotsFill}
             >
               Request a Feature
@@ -109,14 +109,14 @@ export const Sidebar = (props: SidebarProps) => {
           <Divider borderColor={"gray.300"}></Divider>
           <Stack spacing="1">
             <SidebarLink
-              onButtonClick={() => props.clickAction?.()}
+              onClick={() => props.clickAction?.()}
               location="/settings"
               icon={FiSettings}
             >
               Settings
             </SidebarLink>
             <SidebarLink
-              onButtonClick={() => props.clickAction?.()}
+              onClick={() => props.clickAction?.()}
               location="/support"
               icon={BsQuestionCircleFill}
             >

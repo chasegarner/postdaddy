@@ -11,10 +11,9 @@ import { BsFillCaretRightFill } from "react-icons/bs";
 import * as React from "react";
 import { Link, useLocation } from "react-router-dom";
 
-interface SidebarLinkProps extends Omit<ButtonProps, "onClick"> {
+interface SidebarLinkProps extends ButtonProps {
   icon?: As;
   location?: string;
-  onButtonClick?: () => void;
 }
 
 export const SidebarLink = (props: SidebarLinkProps) => {
@@ -45,7 +44,6 @@ export const SidebarLink = (props: SidebarLinkProps) => {
         cursor="pointer"
         _hover={activeStyle}
         transition="background .1s ease-out"
-        onClick={() => props.onButtonClick?.()}
         {...activeProps}
         {...buttonProps}
       >
