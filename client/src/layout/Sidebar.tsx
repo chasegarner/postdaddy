@@ -36,7 +36,11 @@ import { AccountSwitcher } from "./AccountSwitcher";
 import { Logo } from "./Logo";
 import { NavButton } from "./NavButton";
 
-export const Sidebar = () => {
+interface SidebarProps {
+  clickAction?: () => void;
+}
+
+export const Sidebar = (props: SidebarProps) => {
   const feedbackState = useDisclosure();
   const bugReportModalState = useDisclosure();
   const hoverProps = { color: "blue.700", bg: "white" };
@@ -64,16 +68,25 @@ export const Sidebar = () => {
             color="white"
             width={"100%"}
             variant="outline"
+            onClick={() => props.clickAction?.()}
             _hover={hoverProps}
             {...activeProps}
           >
             Create a Post
           </Button>
           <Stack spacing="1">
-            <SidebarLink location="/scheduled-posts" icon={BsClockFill}>
+            <SidebarLink
+              onButtonClick={() => props.clickAction?.()}
+              location="/scheduled-posts"
+              icon={BsClockFill}
+            >
               Scheduled Posts
             </SidebarLink>
-            <SidebarLink location="/completed-posts" icon={BsFillInboxesFill}>
+            <SidebarLink
+              onButtonClick={() => props.clickAction?.()}
+              location="/completed-posts"
+              icon={BsFillInboxesFill}
+            >
               Completed Posts
             </SidebarLink>
           </Stack>
@@ -81,13 +94,13 @@ export const Sidebar = () => {
         <Stack spacing={{ base: "5", sm: "6" }}>
           <Stack spacing="1">
             <SidebarLink
-              onClick={() => bugReportModalState.onOpen()}
+              onButtonClick={() => bugReportModalState.onOpen()}
               icon={BsFillExclamationTriangleFill}
             >
               Report a Bug
             </SidebarLink>
             <SidebarLink
-              onClick={() => feedbackState.onOpen()}
+              onButtonClick={() => feedbackState.onOpen()}
               icon={BsChatDotsFill}
             >
               Request a Feature
@@ -95,10 +108,18 @@ export const Sidebar = () => {
           </Stack>
           <Divider borderColor={"gray.300"}></Divider>
           <Stack spacing="1">
-            <SidebarLink location="/settings" icon={FiSettings}>
+            <SidebarLink
+              onButtonClick={() => props.clickAction?.()}
+              location="/settings"
+              icon={FiSettings}
+            >
               Settings
             </SidebarLink>
-            <SidebarLink location="/support" icon={BsQuestionCircleFill}>
+            <SidebarLink
+              onButtonClick={() => props.clickAction?.()}
+              location="/support"
+              icon={BsQuestionCircleFill}
+            >
               Help &amp; Support
             </SidebarLink>
           </Stack>

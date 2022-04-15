@@ -17,7 +17,7 @@ import { AccountSwitcherButton } from "./AccountSwitcherButton";
 export const AccountSwitcher = () => {
   const userInfo = useUserInfo();
   return (
-    <Menu>
+    <Menu placement="top">
       <AccountSwitcherButton />
       <MenuList
         shadow="lg"

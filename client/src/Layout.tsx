@@ -11,9 +11,8 @@ export const Layout = () => {
     <Flex
       as="section"
       direction={{ base: "column", lg: "row" }}
-      height="100vh"
+      height={{ base: "inherit", lg: "100vh" }}
       bg="bg-canvas"
-      overflowY="auto"
     >
       {isDesktop ? <Sidebar /> : <Navbar />}
       <Container overflowY={"scroll"} py="8" flex="1">

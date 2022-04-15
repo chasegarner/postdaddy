@@ -14,7 +14,15 @@ import { ToggleButton } from "./ToggleButton";
 export const Navbar = () => {
   const { isOpen, onToggle, onClose } = useDisclosure();
   return (
-    <Box width="full" py="4" px={{ base: "4", md: "8" }} bg="bg-accent">
+    <Box
+      zIndex={1000}
+      position={"sticky"}
+      top={0}
+      width="full"
+      py="4"
+      px={{ base: "4", md: "8" }}
+      bg="bg-accent"
+    >
       <Flex justify="space-between">
         <Logo />
         <ToggleButton
@@ -33,7 +41,7 @@ export const Navbar = () => {
         >
           <DrawerOverlay />
           <DrawerContent>
-            <Sidebar />
+            <Sidebar clickAction={() => onClose()} />
           </DrawerContent>
         </Drawer>
       </Flex>
