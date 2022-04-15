@@ -18,7 +18,7 @@ export default function DatePickerInput(props: Props) {
   const [textValue, setTextValue] = useState(
     props.value !== undefined ? format(props.value, "y-MM-dd") : ""
   );
-  const [dateValue, setDateValue] = useState(props.value);
+  const [inputFieldFocused, setInputFieldFocused] = useState(false);
   const [isPopperOpen, setIsPopperOpen] = useState(false);
 
   const popperRef = useRef<HTMLDivElement>(null);
@@ -26,6 +26,12 @@ export default function DatePickerInput(props: Props) {
   const [popperElement, setPopperElement] = useState<HTMLDivElement | null>(
     null
   );
+
+  React.useEffect(() => {
+    if (props.value !== undefined && !inputFieldFocused) {
+      setTextValue(format(props.value, "y-MM-dd"));
+    }
+  });
 
   const popper = usePopper(popperRef.current, popperElement, {
     placement: "bottom-start",
@@ -39,13 +45,10 @@ export default function DatePickerInput(props: Props) {
   const handleInputChange: ChangeEventHandler<HTMLInputElement> = (e) => {
     const { value } = e.currentTarget;
     const date = parse(value, "y-MM-dd", new Date());
+    setTextValue(value);
     if (isValid(date)) {
-      setTextValue(value);
-      setDateValue(date);
       props.onDateChange(date);
     } else {
-      setTextValue(value);
-      setDateValue(undefined);
       props.onDateChange(undefined);
     }
   };
@@ -57,11 +60,9 @@ export default function DatePickerInput(props: Props) {
   const handleDaySelect = (date?: Date) => {
     if (date) {
       setTextValue(format(date, "y-MM-dd"));
-      setDateValue(date);
       props.onDateChange(date);
     } else {
       setTextValue("");
-      setDateValue(undefined);
       props.onDateChange(date);
     }
     closePopper();
@@ -80,7 +81,9 @@ export default function DatePickerInput(props: Props) {
           placeholder={"YYYY-MM-DD"}
           value={textValue}
           onChange={(e) => handleInputChange(e)}
+          onFocus={(e) => setInputFieldFocused(true)}
           onBlur={(event) => {
+            setInputFieldFocused(false);
             props.onBlur?.(event);
           }}
           className="input-reset pa2 ma2 bg-white black ba"
@@ -118,8 +121,8 @@ export default function DatePickerInput(props: Props) {
             <DayPicker
               initialFocus={isPopperOpen}
               mode="single"
-              defaultMonth={dateValue}
-              selected={dateValue}
+              defaultMonth={props.value}
+              selected={props.value}
               onSelect={handleDaySelect}
               fromDate={today}
               toDate={fiveYearsFromNow}
