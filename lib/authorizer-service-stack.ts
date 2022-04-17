@@ -48,13 +48,13 @@ export class AuthorizerServiceStack extends Stack {
       timeout: Duration.seconds(20),
     });
 
+    const isDev = props.stage === "dev";
+
     this.authorizer = new HttpLambdaAuthorizer("RedditApiAuthorizer", lambda, {
-      responseTypes: [HttpLambdaResponseType.SIMPLE], // Define if returns simple and/or iam response
-      resultsCacheTtl: Duration.minutes(5),
+      responseTypes: [HttpLambdaResponseType.SIMPLE],
+      resultsCacheTtl: isDev ? Duration.seconds(0) : Duration.minutes(5),
       identitySource: [
-        // TODO: The comment below is a cope. Fix it the right way.
-        // Cookie is the real authorization source but it causes problems when testing.
-        "$request.header.Authorization",
+        isDev ? "$request.header.Authorization" : "$request.header.Cookie",
       ],
     });
 
