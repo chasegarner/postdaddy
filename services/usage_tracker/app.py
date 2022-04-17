@@ -120,7 +120,8 @@ class RedditAccountHandler(Handler):
     def handle_insert(self, record: DynamoRecordInfo):
         new_item = _get_new_image(record)
         new_item = cast(AccountConnectionRecord, new_item)
-        self._usage_manager.add_reddit_account(new_item["app_team_id"])
+        if new_item["sort_key"].startswith("account_"):
+            self._usage_manager.add_reddit_account(new_item["app_team_id"])
 
     def handle_modify(self, record: DynamoRecordInfo):
         return  # No action on modify
@@ -128,7 +129,8 @@ class RedditAccountHandler(Handler):
     def handle_remove(self, record: DynamoRecordInfo):
         old_item = _get_old_image(record)
         old_item = cast(AccountConnectionRecord, old_item)
-        self._usage_manager.delete_reddit_account(old_item["app_team_id"])
+        if old_item["sort_key"].startswith("account_"):
+            self._usage_manager.delete_reddit_account(old_item["app_team_id"])
 
 
 class SubscriptionHandler(Handler):
