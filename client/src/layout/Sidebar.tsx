@@ -33,7 +33,6 @@ import { Link, useLocation } from "react-router-dom";
 import FeedbackDialog, { BugReportingDialog } from "../FeedbackDialog";
 import { SidebarLink } from "../components/SidebarLink";
 import { AccountSwitcher } from "./AccountSwitcher";
-import { Logo } from "./Logo";
 import { NavButton } from "./NavButton";
 
 interface SidebarProps {
@@ -59,7 +58,6 @@ export const Sidebar = (props: SidebarProps) => {
     >
       <Stack width={"100%"} justify="space-between" spacing="1">
         <Stack spacing={{ base: "5", sm: "6" }} shouldWrapChildren>
-          {/* <Logo /> */}
           <Button
             as={Link}
             to="/create-post"

@@ -7,7 +7,6 @@ import {
   useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { Logo } from "./Logo";
 import { Sidebar } from "./Sidebar";
 import { ToggleButton } from "./ToggleButton";
 
@@ -24,7 +23,6 @@ export const Navbar = () => {
       bg="bg-accent"
     >
       <Flex justify="space-between">
-        <Logo />
         <ToggleButton
           isOpen={isOpen}
           aria-label="Open Menu"
