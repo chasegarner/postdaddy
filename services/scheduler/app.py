@@ -1,7 +1,7 @@
 from hashlib import md5
 from http import HTTPStatus
 import logging
-from typing import Optional, cast
+from typing import Optional, Union, cast
 import uuid
 
 from .request.create_standalone_post import (
@@ -34,6 +34,7 @@ from shared.routing import (
 )
 from shared.scheduler import PostScheduler
 from shared.secret import get_secret
+from shared.settings import SettingsAccessor
 from shared.subscription import SubscriptionManager
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.usage import UsageManager
@@ -96,6 +97,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             connections_accessor=RedditConnectionsAccessor(
                 REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME
             ),
+            settings_accessor=SettingsAccessor(REDDIT_ACCOUNTS_TABLE_NAME),
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
             post_scheduler=PostScheduler(POST_TABLE_NAME),
             usage_manager=UsageManager(USAGE_TABLE_NAME),
@@ -111,6 +113,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             connections_accessor=RedditConnectionsAccessor(
                 REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME
             ),
+            settings_accessor=SettingsAccessor(REDDIT_ACCOUNTS_TABLE_NAME),
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
             post_scheduler=PostScheduler(POST_TABLE_NAME),
             usage_manager=UsageManager(USAGE_TABLE_NAME),
@@ -222,6 +225,7 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
             "name": authorized_user.name,
             "profile_picture": f"https://www.gravatar.com/avatar/{gravitar_hash}?d=404&s=200",
             "teams": teams,
+            "settings": entity.get_base_settings(authorized_user.app_team_id),
             "current_plan_info": {
                 "reddit_accounts": accounts,
                 "plan_name": entity.subscription.description,
@@ -291,6 +295,22 @@ def update_account_information(
     return respond(HTTPStatus.OK)
 
 
+def update_account_settings(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+    new_settings = context.body
+    if not isinstance(new_settings, dict):
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
+    for name, value in new_settings.items():  # type: ignore
+        if not isinstance(name, str):
+            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
+        if not isinstance(value, (int, str, bool)):
+            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
+    new_settings = cast(dict[str, Union[str, int, bool]], new_settings)
+    entity.update_base_settings(new_settings, authorized_user.app_team_id)
+    return respond(HTTPStatus.OK)
+
+
 ROUTES: RoutingTable = {
     "/reddit/posts": {
         "GET": get_posts,
@@ -314,4 +334,5 @@ ROUTES: RoutingTable = {
     },
     "/reddit/account": {"DELETE": delete_reddit_account_connection},
     "/user": {"PUT": update_account_information},
+    "/settings": {"PUT": update_account_settings},
 }

@@ -10,6 +10,7 @@ import {
   Stack,
   StackProps,
   Text,
+  Tooltip,
   useBreakpointValue,
   useColorModeValue,
 } from "@chakra-ui/react";
@@ -36,6 +37,7 @@ export const RedditAccountSettings = (props: StackProps) => {
       <HeadingGroup
         title="Reddit accounts"
         description="Connect accounts to schedule posts"
+        size={"sm"}
       />
       <AccountsTable></AccountsTable>
     </Stack>
@@ -82,17 +84,26 @@ const AccountsTable = () => {
                 width={{ base: "full", md: "auto" }}
                 variant="secondary"
               >
-                <Button
-                  leftIcon={<BsPlusLg />}
-                  variant={"solid"}
-                  colorScheme={accountsMaxed ? "gray" : "blue"}
-                  isDisabled={accountsMaxed}
-                  onClick={() => addRedditAccount(notifcationInfo)}
-                  size={"sm"}
+                <Tooltip
+                  hasArrow={true}
+                  label="Upgrade your plan to add more accounts."
+                  fontSize="sm"
+                  isDisabled={!accountsMaxed}
+                  shouldWrapChildren
+                  mt="1"
                 >
-                  Link a Reddit Account ({numberOfConnectedRedditAccounts}/
-                  {redditAccountConnectionLimit})
-                </Button>
+                  <Button
+                    leftIcon={<BsPlusLg />}
+                    variant={"solid"}
+                    colorScheme={accountsMaxed ? "gray" : "blue"}
+                    isDisabled={accountsMaxed}
+                    onClick={() => addRedditAccount(notifcationInfo)}
+                    size={"sm"}
+                  >
+                    Link a Reddit Account ({numberOfConnectedRedditAccounts}/
+                    {redditAccountConnectionLimit})
+                  </Button>
+                </Tooltip>
               </ButtonGroup>
             </HStack>
           </Box>

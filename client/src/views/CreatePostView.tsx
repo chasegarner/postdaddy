@@ -34,6 +34,8 @@ import { Formik } from "formik";
 import { FiFileText, FiImage, FiLink } from "react-icons/fi";
 import { ImgurDropzone } from "../components/ImgurDropzone";
 import { DateTime } from "luxon";
+import { TimeSelect } from "../components/TimeSelect";
+import { useUserInfo } from "../context/UserInfoContext";
 
 type PostType = "text" | "link" | "image";
 type PostMode = "standalone" | "content";
@@ -105,12 +107,12 @@ const StandalonePostSchema = Yup.object().shape({
   minute: Yup.number()
     .required()
     .when(["day", "hour"], {
-      is: (day: Date | undefined, hour: number) =>
+      is: (day: Date | undefined, hour?: number) =>
         day !== undefined && isToday(day) && hour === getCurrentHour(),
       then: (schema) => schema.min(getCurrentMinute() + 10),
     })
     .when(["day", "hour"], {
-      is: (day: Date | undefined, hour: number) =>
+      is: (day: Date | undefined, hour?: number) =>
         day !== undefined && isToday(day) && hour === getCurrentHour() + 1,
       then: (schema) => schema.min(getCurrentMinute() + 10 - 60),
     }),
@@ -150,13 +152,14 @@ const initialValues: StandalonePostState = {
   repliesToInbox: false,
   account: "",
   day: new Date(),
-  hour: -1,
-  minute: -1,
+  hour: undefined as unknown as number,
+  minute: undefined,
   content: "",
 };
 
 function CreatePostView() {
   const [state, dispatch] = useReducer(reducer, defaultState);
+  const userInfo = useUserInfo();
   const notificationInfo = useNotificationInfo();
 
   const navigate = useNavigate();
@@ -337,66 +340,30 @@ function CreatePostView() {
                     </Stack> */}
                     <FormErrorMessage>{formik.errors.day}</FormErrorMessage>
                   </FormControl>
-                  <FormControl>
+                  <FormControl
+                    isInvalid={
+                      (formik.touched.hour &&
+                        formik.errors.hour !== undefined) ||
+                      (formik.touched.minute &&
+                        formik.errors.minute !== undefined)
+                    }
+                  >
                     <FormLabel>Time</FormLabel>
-                    <Stack direction={"row"}>
-                      <Select
-                        placeholder="Hour"
-                        {...formik.getFieldProps("hour")}
-                        backgroundColor={"bg-surface"}
-                        isInvalid={
-                          formik.touched.hour &&
-                          formik.errors.hour !== undefined
-                        }
-                      >
-                        <option>0</option>
-                        <option>1</option>
-                        <option>2</option>
-                        <option>3</option>
-                        <option>4</option>
-                        <option>5</option>
-                        <option>6</option>
-                        <option>7</option>
-                        <option>8</option>
-                        <option>9</option>
-                        <option>10</option>
-                        <option>11</option>
-                        <option>12</option>
-                        <option>13</option>
-                        <option>14</option>
-                        <option>15</option>
-                        <option>16</option>
-                        <option>17</option>
-                        <option>18</option>
-                        <option>19</option>
-                        <option>20</option>
-                        <option>21</option>
-                        <option>22</option>
-                        <option>23</option>
-                      </Select>
-                      <Select
-                        {...formik.getFieldProps("minute")}
-                        placeholder="Minute"
-                        backgroundColor={"bg-surface"}
-                        isInvalid={
-                          formik.touched.minute &&
-                          formik.errors.minute !== undefined
-                        }
-                      >
-                        <option>00</option>
-                        <option>05</option>
-                        <option>10</option>
-                        <option>15</option>
-                        <option>20</option>
-                        <option>25</option>
-                        <option>30</option>
-                        <option>35</option>
-                        <option>40</option>
-                        <option>45</option>
-                        <option>50</option>
-                        <option>55</option>
-                      </Select>
-                    </Stack>
+                    <TimeSelect
+                      twentyFourHour={
+                        userInfo.state.userInfo.settings?.use_24_hour_time ??
+                        false
+                      }
+                      hour={formik.values.hour}
+                      minute={formik.values.minute}
+                      onTimeChange={(hour, minute) => {
+                        console.log(`Hour ${hour}, minute ${minute}`);
+                        formik.setFieldValue("hour", hour, true);
+                        formik.setFieldValue("minute", minute, true);
+                        formik.setFieldTouched("hour", true, false);
+                        formik.setFieldTouched("minute", true, false);
+                      }}
+                    ></TimeSelect>
                     <FormHelperText>
                       Using timezone{" "}
                       {Intl.DateTimeFormat().resolvedOptions().timeZone}

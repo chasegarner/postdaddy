@@ -1,0 +1,193 @@
+import { Select, Stack } from "@chakra-ui/react";
+import React from "react";
+import { RadioButton, RadioButtonGroup } from "./RadioButtonGroup";
+
+type Hour =
+  | 0
+  | 1
+  | 2
+  | 3
+  | 4
+  | 5
+  | 6
+  | 7
+  | 8
+  | 9
+  | 10
+  | 11
+  | 12
+  | 13
+  | 14
+  | 15
+  | 16
+  | 17
+  | 18
+  | 19
+  | 20
+  | 21
+  | 22
+  | 23;
+type Minute = 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 40 | 45 | 50 | 55;
+
+interface TimeSelectProps {
+  hour?: number;
+  minute?: Minute;
+  twentyFourHour: boolean;
+  onTimeChange: (hour?: number, minute?: number) => void;
+}
+
+export function TimeSelect(props: TimeSelectProps) {
+  const isPm = props.hour !== undefined ? props.hour >= 12 : undefined;
+  return (
+    <Stack direction={"row"}>
+      {props.twentyFourHour && (
+        <Select
+          value={props.hour}
+          placeholder="Hour"
+          backgroundColor={"bg-surface"}
+          onChange={(newHour) =>
+            props.onTimeChange(Number(newHour.target.value), props.minute)
+          }
+        >
+          <option>0</option>
+          <option>1</option>
+          <option>2</option>
+          <option>3</option>
+          <option>4</option>
+          <option>5</option>
+          <option>6</option>
+          <option>7</option>
+          <option>8</option>
+          <option>9</option>
+          <option>10</option>
+          <option>11</option>
+          <option>12</option>
+          <option>13</option>
+          <option>14</option>
+          <option>15</option>
+          <option>16</option>
+          <option>17</option>
+          <option>18</option>
+          <option>19</option>
+          <option>20</option>
+          <option>21</option>
+          <option>22</option>
+          <option>23</option>
+        </Select>
+      )}
+      {!props.twentyFourHour && (
+        <Select
+          value={props.hour ? convert24HourTo12(props.hour) : undefined}
+          placeholder="Hour"
+          backgroundColor={"bg-surface"}
+          onChange={(event) => {
+            const newHour = event.target.value;
+            props.onTimeChange(
+              newHour === ""
+                ? undefined
+                : convert12HourTo24(parseInt(newHour), props.hour),
+              props.minute
+            );
+          }}
+        >
+          <option>1</option>
+          <option>2</option>
+          <option>3</option>
+          <option>4</option>
+          <option>5</option>
+          <option>6</option>
+          <option>7</option>
+          <option>8</option>
+          <option>9</option>
+          <option>10</option>
+          <option>11</option>
+          <option>12</option>
+        </Select>
+      )}
+      <Select
+        value={getMinuteValue(props.minute)}
+        placeholder="Minute"
+        backgroundColor={"bg-surface"}
+        onChange={(newMinute) =>
+          props.onTimeChange(props.hour, parseInt(newMinute.target.value))
+        }
+      >
+        <option>00</option>
+        <option>05</option>
+        <option>10</option>
+        <option>15</option>
+        <option>20</option>
+        <option>25</option>
+        <option>30</option>
+        <option>35</option>
+        <option>40</option>
+        <option>45</option>
+        <option>50</option>
+        <option>55</option>
+      </Select>
+      {!props.twentyFourHour && (
+        <RadioButtonGroup
+          value={isPm === true ? "pm" : isPm === false ? "am" : undefined}
+          id="type"
+          defaultValue="link"
+          size={"md"}
+          onChange={(type) => {
+            const hour = recomputeAmPm(type, props.hour);
+            return props.onTimeChange(hour, props.minute);
+          }}
+        >
+          <RadioButton value="am">AM</RadioButton>
+          <RadioButton value="pm">PM</RadioButton>
+        </RadioButtonGroup>
+      )}
+    </Stack>
+  );
+}
+
+function recomputeAmPm(newType: "am" | "pm", previousHour?: number) {
+  if (previousHour === undefined) {
+    return previousHour;
+  }
+  if (newType === "am") {
+    return previousHour - 12;
+  }
+  return previousHour + 12;
+}
+
+function getMinuteValue(minute?: number) {
+  if (minute === undefined) {
+    return undefined;
+  }
+  if (minute === 5) {
+    return "05";
+  } else if (minute === 0) {
+    return "00";
+  }
+  return minute;
+}
+
+function convert24HourTo12(tfTime: number) {
+  if (tfTime === 0) {
+    return 12;
+  } else if (tfTime >= 1 && tfTime <= 12) {
+    return tfTime;
+  } else {
+    return tfTime - 12;
+  }
+}
+
+function convert12HourTo24(newTime: number, originalTime?: number) {
+  if (originalTime === undefined || originalTime < 12) {
+    if (newTime === 12) {
+      return 0;
+    } else {
+      return newTime;
+    }
+  } else {
+    if (newTime === 12) {
+      return 12;
+    } else {
+      return newTime + 12;
+    }
+  }
+}

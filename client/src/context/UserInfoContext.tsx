@@ -28,11 +28,16 @@ export interface RedditAccount {
   last_updated: string;
 }
 
+export interface Settings {
+  use_24_hour_time: boolean;
+}
+
 interface LoadUserInfoAction {
   type: "load";
   email: string;
   username: string;
   name: string | null;
+  settings: Settings;
   redditAccounts: RedditAccount[];
   teams: Team[];
   planName: string;
@@ -54,6 +59,7 @@ interface State {
     name?: string;
     profilePicture?: string;
     teams?: Team[];
+    settings?: Settings;
   };
   activeTeam: string | undefined;
   currentPlan: {
@@ -82,6 +88,7 @@ function userInfoReducer(state: State, action: LoadUserInfoAction): State {
           name: action.name === null ? undefined : action.name,
           teams: action.teams,
           profilePicture: action.profilePicture,
+          settings: action.settings,
         },
         currentPlan: {
           planName: action.planName,
@@ -144,6 +151,7 @@ export async function reloadUserInfo(dispatch: Dispatch, team?: string) {
     redditAccountConnectionLimit:
       data["current_plan_info"]["reddit_account_connection_limit"],
     monthlyPostStats: data["current_plan_info"]["monthly_post_stats"],
+    settings: data["settings"],
   };
   dispatch(loadAction);
 }

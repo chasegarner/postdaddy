@@ -8,6 +8,7 @@ export const DangerZoneSettings = (props: StackProps) => (
     <HeadingGroup
       title="Danger zone"
       description="Irreversible and destructive actions"
+      size={"sm"}
     />
     <Card>
       <Text fontWeight="bold">Delete Schedule account</Text>

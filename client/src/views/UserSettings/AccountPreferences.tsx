@@ -1,0 +1,95 @@
+import {
+  Box,
+  Container,
+  Stack,
+  StackDivider,
+  StackProps,
+  Switch,
+  Text,
+  useColorModeValue,
+} from "@chakra-ui/react";
+import * as React from "react";
+import { Card } from "../../components/Card";
+import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
+import { runPutRequest } from "../../utils";
+import { HeadingGroup } from "./HeadingGroup";
+
+export function buildSettings(
+  userState: ReturnType<typeof useUserInfo>["state"],
+  userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
+) {
+  return [
+    {
+      type: "Use 24 hour time",
+      description:
+        "If selected, all time formats and inputs will be displayed in military time.",
+      isActive: userState.userInfo.settings?.use_24_hour_time ?? false,
+      onClick: (value: boolean) => {
+        updateSettings(
+          {
+            use_24_hour_time: value,
+          },
+          userDispatch
+        );
+      },
+    },
+  ];
+}
+
+export const AccountPreferences = (props: StackProps) => (
+  <Stack as="section" spacing="6" {...props}>
+    <HeadingGroup
+      title="Preferences"
+      size="sm"
+      description="Options that apply inside Agent"
+    />
+    <PreferencesCard />
+  </Stack>
+);
+
+const PreferencesCard = () => {
+  const userInfo = useUserInfo();
+  return (
+    <Card>
+      <Stack spacing="5" divider={<StackDivider />}>
+        {/* <Stack spacing="1">
+            <Text fontSize="lg" fontWeight="medium">
+              Preferences
+            </Text>
+            <Text fontSize="sm" color="muted">
+              Options that apply inside Agent.
+            </Text>
+          </Stack> */}
+        {buildSettings(userInfo.state, userInfo.dispatch).map((setting, id) => (
+          <Stack key={id} justify="space-between" direction="row" spacing="4">
+            <Stack spacing="0.5" fontSize="sm">
+              <Text color="emphasized" fontWeight="medium">
+                {setting.type}
+              </Text>
+              <Text color="muted">{setting.description}</Text>
+            </Stack>
+            {userInfo.state.userInfo.settings && (
+              <Switch
+                onChange={(event) => setting.onClick(event.target.checked)}
+                defaultChecked={setting.isActive}
+              />
+            )}
+          </Stack>
+        ))}
+      </Stack>
+    </Card>
+  );
+};
+
+async function updateSettings(
+  settings: Record<string, any>,
+  userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
+) {
+  const response = await runPutRequest(
+    `https://api.${SERVICE_URL}/v1/settings`,
+    settings
+  );
+  if (response.statusCode === 200) {
+  }
+  reloadUserInfo(userDispatch);
+}

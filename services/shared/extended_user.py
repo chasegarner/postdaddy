@@ -20,6 +20,7 @@ from shared.routing import (
     success,
 )
 from shared.scheduler import PostScheduler
+from shared.settings import SettingsAccessor
 from shared.subscription import (
     Subscription,
     SubscriptionManager,
@@ -38,6 +39,7 @@ class Entity(metaclass=abc.ABCMeta):
         context_id: Optional[str],
         *,
         connections_accessor: RedditConnectionsAccessor,
+        settings_accessor: SettingsAccessor,
         subscription_manager: SubscriptionManager,
         post_scheduler: PostScheduler,
         usage_manager: UsageManager,
@@ -46,6 +48,7 @@ class Entity(metaclass=abc.ABCMeta):
         self._app_id = app_id
         self._context_id = context_id
         self._reddit_accessor = connections_accessor
+        self._settings_accessor = settings_accessor
         self._subscription_manager = subscription_manager
         self._post_scheduler = post_scheduler
         self._usage_manager = usage_manager
@@ -186,6 +189,18 @@ class Entity(metaclass=abc.ABCMeta):
                 self._id
             ),
         }
+
+    def get_base_settings(self, override_id: Optional[str]):
+        return self._settings_accessor.get_settings(
+            override_id if override_id else self._id
+        )
+
+    def update_base_settings(
+        self, settings: dict[str, Any], override_id: Optional[str]
+    ):
+        return self._settings_accessor.set_settings(
+            override_id if override_id else self._id, settings
+        )
 
 
 class ConnectedUser(Entity):

@@ -1,8 +1,9 @@
 import { Box, Stack, useColorModeValue } from "@chakra-ui/react";
 import * as React from "react";
-import { AccountSettings } from "./AccountSettings";
+import { PersonalDetails } from "./PersonalDetails";
 import { DangerZoneSettings } from "./DangerZoneSettings";
 import { RedditAccountSettings } from "./RedditAccountSettings";
+import { AccountPreferences } from "./AccountPreferences";
 
 const UserSettings = () => (
   <Box
@@ -11,7 +12,8 @@ const UserSettings = () => (
     py="16"
   >
     <Stack spacing="12">
-      <AccountSettings />
+      <PersonalDetails />
+      <AccountPreferences />
       <RedditAccountSettings />
       <DangerZoneSettings />
     </Stack>

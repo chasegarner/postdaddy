@@ -5,6 +5,8 @@ import {
   FormControl,
   FormLabel,
   Input,
+  Radio,
+  RadioGroup,
   Stack,
   StackDivider,
   StackProps,
@@ -19,11 +21,12 @@ import {
   useNotificationInfo,
 } from "../../context/NotificationContext";
 
-export const AccountSettings = (props: StackProps) => (
+export const PersonalDetails = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
     <HeadingGroup
-      title="Account Settings"
+      title="Personal Details"
       description="Change your profile, request your data, and more"
+      size={"sm"}
     />
     <Card>
       <EditUserForm></EditUserForm>
@@ -39,6 +42,12 @@ const EditUserForm = () => {
   const [email, updateEmail] = React.useState<string>(
     userInfo.state.userInfo.email ?? ""
   );
+  const [useTwentyFourHourTime, setUseTwentyFourHourTime] =
+    React.useState<boolean>(
+      // userInfo.state.userInfo.useTwentyFourHourTime ?? ""
+      false
+    );
+
   const notificationInfo = useNotificationInfo();
   return (
     <Container>

@@ -91,8 +91,10 @@ def _post_to_reddit(
     submission = cast(praw_models.Submission, submission)
     post_date = get_iso_time_string()
 
-    if body["contents"]["original_content"]:
-        submission.mod.set_original_content()
+    # TODO: This implementation of OC doesn't work. Posting should be the only thing that happens
+    # here because we can get duplicate posts.
+    # if body["contents"]["original_content"]:
+    #     submission.mod.set_original_content()
 
     scheduler.mark_post_as_succeeded(body["app_team_id"], body["sort_key"], post_date)
 
