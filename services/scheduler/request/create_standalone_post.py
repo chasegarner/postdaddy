@@ -160,11 +160,13 @@ def _clean_account_name(name: str):
 # @beartype
 def validate_standalone_post_request(context: RequestContext):
     try:
-        return cast(
+        validated_body = cast(
             CreatePostRequest, _CreateStandalonePostRequestSchema().load(context.body)
         )
     except MValidationError as e:
         raise ValidationError(e.messages)  # type: ignore
+
+    return validated_body
 
 
 StandalonePostResult = NamedTuple(

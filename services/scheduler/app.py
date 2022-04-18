@@ -20,6 +20,7 @@ from shared.extended_user import (
     run_principal_router,
     Team,
 )
+from shared.model import decode_post_id, encode_post_id
 from shared.reddit.authorization import (
     AuthorizationResponse,
     RedditConnectionsAccessor,
@@ -130,16 +131,28 @@ def get_posts(context: RequestContext, entity: Entity, authorized_user: User):
 
 
 def _get_single_post(entity: Entity, post_id: str):
-    response = entity.get_standalone_post(post_id)
+    try:
+        full_post_id = decode_post_id(post_id)
+    except Exception:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid post ID")
 
-    if response is None:
+    post = entity.get_standalone_post(full_post_id)
+
+    if post is None:
         return respond_with_error(
             HTTPStatus.NOT_FOUND, "Specified post doesn't exist", debug=DEBUG
         )
 
+    user_facing_id = encode_post_id(post)
+
     return respond(
         HTTPStatus.OK,
-        body={"contents": response["Contents"], "id": response["composite_key"]},
+        body={
+            "contents": post["contents"],
+            "scheduled_date": post["scheduled_date"],
+            "account": post["account"],
+            "id": user_facing_id,
+        },
     )
 
 
@@ -160,6 +173,9 @@ def _get_all_posts(entity: Entity, query_params: dict[str, str]):
             limit=20,
         )
 
+    for post in payload["posts"]:
+        post["id"] = encode_post_id(post)
+
     return respond(200, payload)
 
 
@@ -179,6 +195,30 @@ def schedule_new_post(
     return respond(HTTPStatus.OK)
 
 
+def edit_scheduled_post(context: RequestContext, entity: Entity, authorized_user: User):
+    try:
+        full_post_id = decode_post_id(context.query_params["id"])
+    except Exception:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid post ID")
+
+    request = validate_standalone_post_request(context)
+
+    try:
+        body = create_standalone_post_from_request(request, authorized_user)
+    except LoadError as e:
+        return respond_with_error(HTTPStatus.BAD_REQUEST, e.errors, debug=DEBUG)
+
+    entity.edit_standalone_post(
+        body.content,
+        authorized_user.id,
+        body.scheduled_date,
+        body.account,
+        full_post_id.split("_")[-1],
+    )
+
+    return respond(HTTPStatus.OK)
+
+
 def delete_scheduled_post(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
@@ -190,7 +230,12 @@ def delete_scheduled_post(
         )
 
     try:
-        entity.delete_scheduled_post(content_uuid)
+        full_post_id = decode_post_id(content_uuid)
+    except Exception:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid post ID")
+
+    try:
+        entity.delete_scheduled_post(full_post_id)
     except LogicError as e:
         respond_with_error(
             HTTPStatus.INTERNAL_SERVER_ERROR,
@@ -311,12 +356,15 @@ def update_account_settings(
     return respond(HTTPStatus.OK)
 
 
+# TODO: Update this table to break down routes into nested path mapping rather
+# than a flat model. This will enable support for path parameters.
 ROUTES: RoutingTable = {
     "/reddit/posts": {
         "GET": get_posts,
         "POST": RouteOptions(
             schedule_new_post, validate_standalone_post_request, _build_user
         ),
+        "PUT": edit_scheduled_post,
         "DELETE": delete_scheduled_post,
     },
     "/reddit/context/accounts": {"GET": get_available_reddit_accounts},

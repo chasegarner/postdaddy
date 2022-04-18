@@ -13,13 +13,14 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 
-interface Props<RowType> extends TableProps {
+interface Props<RowType> {
   rows?: RowType[];
   columns: Column<RowType>[];
   loadingRowCount?: number;
   noDataContent?: React.ReactElement;
   tableHeadProps?: TableHeadProps;
   tableColumnHeaderProps?: TableColumnHeaderProps;
+  tableProps?: TableProps;
 }
 
 // TODO: Empty table view, error table view
@@ -32,7 +33,7 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
 
   return (
     <>
-      <Table {...props}>
+      <Table {...props.tableProps}>
         <Thead {...props.tableHeadProps}>
           <Tr>
             {props.columns.map((column, index) => (

@@ -2,13 +2,14 @@ import { Center, Spinner } from "@chakra-ui/react";
 import * as React from "react";
 import { Route, Routes } from "react-router-dom";
 import { Layout } from "./Layout";
-import CreatePostView from "./views/CreatePostView";
+import { CreatePostView } from "./views/CreateView/CreatePostView";
 import ScheduledPostView from "./views/ScheduledPosts/ScheduledPostView";
 import { reloadUserInfo, useUserInfo } from "./context/UserInfoContext";
 import { refreshTokens } from "./utils";
 import UserView from "./views/UserSettings/Settings";
 import { MainContent } from "./views/MainContent";
 import { ContentOverview } from "./views/ContentOverview/ContentOverview";
+import { EditPostView } from "./views/CreateView/EditPostView";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -32,6 +33,7 @@ export const App = () => {
       <Route path="/" element={<Layout />}>
         <Route index element={<MainContent></MainContent>}></Route>
         <Route path="/create-post" element={<CreatePostView />} />
+        <Route path="/edit-post/:postId" element={<EditPostView />} />
         <Route path="/scheduled-posts" element={<ScheduledPostView />} />
         <Route path="/settings" element={<UserView />} />
         <Route

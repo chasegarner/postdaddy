@@ -1,0 +1,122 @@
+import {
+  Button,
+  Center,
+  Heading,
+  Icon,
+  Spinner,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
+import React from "react";
+import { FiAlertTriangle, FiArrowLeft } from "react-icons/fi";
+import { Link, useParams } from "react-router-dom";
+import { useNotificationInfo } from "../../context/NotificationContext";
+import { PostRow } from "../../model/posts";
+import { CreateStandalonePostSchema } from "../../model/standalone";
+import { runGetRequest } from "../../utils";
+import { submitForm } from "./shared";
+import StandalonePostForm from "./StandalonePostForm";
+
+export function EditPostView() {
+  const params = useParams<{ postId: string }>();
+  const [error, setError] = React.useState<number | undefined>(undefined);
+  const [existingPost, setExistingPost] = React.useState<PostRow | undefined>(
+    undefined
+  );
+  const notificationInfo = useNotificationInfo();
+
+  React.useEffect(() => {
+    runGetRequest(`https://api.${SERVICE_URL}/v1/reddit/posts`, {
+      id: params["postId"]!,
+    }).then((response) => {
+      if (response.statusCode === 200) {
+        setExistingPost(response.body);
+      } else {
+        setError(response.statusCode);
+      }
+    });
+  }, [params]);
+
+  if (error !== undefined) {
+    if (error === 400 || error === 404) {
+      return (
+        <Center height={{ base: "50vh", lg: "90vh" }}>
+          <Stack
+            padding={10}
+            border={"1px"}
+            borderColor={"gray.300"}
+            borderRadius={"md"}
+            alignItems={"center"}
+          >
+            <Icon color={"gray.600"} boxSize={"16"} as={FiAlertTriangle}></Icon>
+            <Heading size={"md"}>404'd.</Heading>
+            <Text pb={2}>The post you've requested does not exist.</Text>
+            <Button
+              as={Link}
+              to={"/scheduled-posts"}
+              colorScheme={"gray"}
+              iconSpacing="1"
+              size={"xs"}
+              variant={"outline"}
+              leftIcon={<FiArrowLeft fontSize="1.25em" />}
+            >
+              {"Return to Posts"}
+            </Button>
+          </Stack>
+        </Center>
+      );
+    }
+  }
+
+  if (!existingPost) {
+    return (
+      <Center height={{ base: "50vh", lg: "90vh" }}>
+        <Spinner size={"xl"} />
+      </Center>
+    );
+  }
+
+  const { day, hours, minutes } = splitDate(existingPost.scheduled_date);
+
+  return (
+    <StandalonePostForm
+      title="Edit Post"
+      description="Modifying post X by user X."
+      actionName="Update"
+      showPostType={false}
+      showSecondaryButton={false}
+      schema={CreateStandalonePostSchema}
+      initialValues={{
+        type: existingPost.contents.link !== null ? "link" : "text",
+        title: existingPost.contents.title,
+        link: existingPost.contents.link ?? "",
+        imageLink: "",
+        subreddit: existingPost.contents.subreddit,
+        nsfw: existingPost.contents.nsfw,
+        spoilers: existingPost.contents.spoilers,
+        originalContent: existingPost.contents.original_content,
+        repliesToInbox: existingPost.contents.send_replies_to_inbox,
+        account: (existingPost as any).account,
+        day: day,
+        hour: hours,
+        minute: minutes,
+        content: existingPost.contents.content ?? "",
+      }}
+      onSubmit={async (state) =>
+        await submitForm(state, params["postId"], notificationInfo.dispatch)
+      }
+    />
+  );
+}
+
+function splitDate(isoDate: string) {
+  const date = new Date(isoDate);
+  const hours = date.getHours();
+  const minutes = date.getMinutes();
+  date.setHours(0, 0, 0, 0);
+  return {
+    day: date,
+    hours: hours,
+    minutes: minutes,
+  };
+}

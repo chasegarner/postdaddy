@@ -3,8 +3,11 @@ import { Dropzone, DropzoneProps } from "./Dropzone";
 import request from "superagent";
 import { ErrorCode } from "react-dropzone";
 
-interface ImgurDropzoneProps
-  extends Omit<
+interface ImgurDropzoneProps {
+  onUploadComplete: (link: string) => void;
+  onUploadFailure: () => void;
+  onDeleteClick: () => void;
+  dropzoneProps?: Omit<
     DropzoneProps,
     | "onClear"
     | "onFileDrop"
@@ -12,10 +15,7 @@ interface ImgurDropzoneProps
     | "acceptedMimeTypes"
     | "loading"
     | "onFileRejected"
-  > {
-  onUploadComplete: (link: string) => void;
-  onUploadFailure: () => void;
-  onDeleteClick: () => void;
+  >;
 }
 
 export function ImgurDropzone(props: ImgurDropzoneProps) {
@@ -27,7 +27,7 @@ export function ImgurDropzone(props: ImgurDropzoneProps) {
     <Dropzone
       loading={uploading}
       maxSizeInMegabytes={20}
-      acceptedMimeTypes={["image/jpeg", "image/png", "image/gif"]}
+      acceptedMimeTypes={["image/jpeg", "image/png", "image/gif", "image/tiff"]}
       onFileDrop={async (file, clearData) => {
         setUploading(true);
         const data = new FormData();
@@ -67,7 +67,7 @@ export function ImgurDropzone(props: ImgurDropzoneProps) {
           alert(`File "${file.name}" is too large to upload.`);
         } else if (code === ErrorCode.FileInvalidType) {
           alert(
-            `File "${file.name}" cannot be uploaded. Only JPG, GIF, and PNG files can be uploaded.`
+            `File "${file.name}" cannot be uploaded. Only JPG, PNG, GIF, and TIFF files can be uploaded.`
           );
         } else if (code === ErrorCode.TooManyFiles) {
           alert("Only one file may be uploaded at at time.");
@@ -75,7 +75,7 @@ export function ImgurDropzone(props: ImgurDropzoneProps) {
           alert(`File "${file.name}" is too small to upload.`);
         }
       }}
-      {...props}
+      {...props.dropzoneProps}
     ></Dropzone>
   );
 }

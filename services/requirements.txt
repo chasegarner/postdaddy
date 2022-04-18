@@ -78,6 +78,8 @@ rsa==4.8
     # via -r requirements.in
 s3transfer==0.5.2
     # via boto3
+shortuuid==1.0.8
+    # via -r requirements.in
 six==1.16.0
     # via python-dateutil
 stripe==2.67.0

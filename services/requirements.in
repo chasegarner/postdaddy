@@ -10,5 +10,6 @@ pycryptodome
 pyjwt
 requests
 rsa
+shortuuid
 stripe
 types-stripe

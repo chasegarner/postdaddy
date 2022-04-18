@@ -1,9 +1,13 @@
+import logging
 from typing import Any, Mapping, NamedTuple, Optional
 
 from botocore.exceptions import ClientError
 import boto3
 
 from shared.types import DynamoFilter, DynamoKey
+
+
+logger = logging.getLogger(__name__)
 
 
 UpdateComponents = NamedTuple(
@@ -194,16 +198,34 @@ class DynamoAdapter:
         partition_key: DynamoKey,
         sort_key: Optional[DynamoKey],
         values_to_update: dict[str, Any],
+        strict_update: bool = False,
     ):
         if len(values_to_update) == 0:
             raise ValueError("Update statement should contain values to update")
-        components = _build_update_components(values_to_update)
+        sort_key_name = sort_key["name"] if sort_key is not None else ""
+        components = _build_update_components(
+            values_to_update, {partition_key["name"], sort_key_name}
+        )
+        if strict_update:
+            sort_key_eq = (
+                f" and #{sort_key['name']} = :{sort_key['name']}" if sort_key else ""
+            )
+            kwargs = {
+                "ConditionExpression": f"#{partition_key['name']} = :{partition_key['name']}{sort_key_eq}"
+            }
+            logger.warn("Here it is")
+            logger.warn(kwargs["ConditionExpression"])
+            logger.warn(components.attribute_names)
+            logger.warn(components.attribute_values)
+        else:
+            kwargs = {}
         return self.table.update_item(
             Key=_build_keys(partition_key, sort_key),
             UpdateExpression=components.expression,
             ExpressionAttributeNames=components.attribute_names,
             ExpressionAttributeValues=components.attribute_values,
             ReturnValues="NONE",
+            **kwargs,
         )
 
     def update_int_by_delta(
@@ -264,10 +286,12 @@ def _build_keys(partition_key: DynamoKey, sort_key: Optional[DynamoKey] = None):
     return key
 
 
-def _build_update_components(values_to_update: dict[str, Any]):
+def _build_update_components(values_to_update: dict[str, Any], key_names: set[str]):
     names = {f"#{key}": key for key in values_to_update.keys()}
     values = {f":{key}": value for key, value in values_to_update.items()}
-    expression = ", ".join(f"#{key} = :{key}" for key in values_to_update.keys())
+    expression = ", ".join(
+        f"#{key} = :{key}" for key in values_to_update.keys() if key not in key_names
+    )
     return UpdateComponents(f"SET {expression}", names, values)
 
 

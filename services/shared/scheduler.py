@@ -1,4 +1,4 @@
-from typing import Any, Optional, cast
+from typing import Any, Optional, TypedDict, cast
 
 from shared.converter import DynamoPostConverter
 from shared.dynamo import DynamoAdapter
@@ -6,6 +6,14 @@ from shared.error import CursorError
 from shared.model import DynamoStandalonePost, StandalonePost
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
 from shared.types import DynamoKey
+
+
+class _AllPostsBase(TypedDict, total=False):
+    cursor: str
+
+
+class AllPosts(_AllPostsBase):
+    posts: list[DynamoStandalonePost]
 
 
 class PostScheduler:
@@ -21,11 +29,25 @@ class PostScheduler:
     def schedule_post(self, post: StandalonePost):
         self.engine.write(self.converter.to_dynamo_format(post))
 
+    def update_post(self, post: StandalonePost):
+        # Ensure existing post is in "SCHEDULED" state
+        # Update composite key
+        updated_content = cast(dict[str, Any], self.converter.to_dynamo_format(post))
+        del updated_content["date_created"]
+        del updated_content["created_by"]
+        self.engine.update(
+            {"name": "app_team_id", "value": post.app_team_id},
+            {"name": "sort_key", "value": post.sort_key},
+            updated_content,
+            strict_update=True,
+        )
+
     def get_post(self, app_team_id: str, sort_key: str):
-        return self.engine.read(
+        post = self.engine.read(
             {"name": "app_team_id", "value": app_team_id},
             {"name": "sort_key", "value": sort_key},
         )
+        return cast(Optional[DynamoStandalonePost], post)
 
     def update_post_status(self, app_team_id: str, sort_key: str, status: str):
         self.engine.update(
@@ -78,16 +100,16 @@ class PostScheduler:
         results = self.engine.query_begins_with(
             {"name": "app_team_id", "value": app_team_id}, **query
         )
-        rv: Any = {"posts": results["Items"]}
+        rv: AllPosts = {"posts": cast(list[DynamoStandalonePost], results["Items"])}
         if results.get("LastEvaluatedKey") is not None:
             query["ExclusiveStartKey"] = results["LastEvaluatedKey"]
             rv["cursor"] = encrypt_and_b64_json(query)
         return rv
 
-    def delete_post(self, app_team_id: str, content_type: str, post_id: str):
+    def delete_post(self, app_team_id: str, post_id: str):
         self.engine.delete(
             {"name": "app_team_id", "value": app_team_id},
-            {"name": "sort_key", "value": f"{content_type}_{post_id}"},
+            {"name": "sort_key", "value": post_id},
         )
 
     def mark_post_as_succeeded(self, app_team_id: str, sort_key: str, posted_date: str):

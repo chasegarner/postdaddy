@@ -1,4 +1,4 @@
-import { Img } from "@chakra-ui/react";
+import { Center, Img, Square } from "@chakra-ui/react";
 import React from "react";
 import { FiFileText, FiLink } from "react-icons/fi";
 
@@ -24,7 +24,11 @@ export function ContentPreview(props: Props) {
 
   switch (contentType) {
     case ContentType.Link:
-      return <FiLink size={40}></FiLink>;
+      return (
+        <Center boxSize={10}>
+          <FiLink size={30}></FiLink>
+        </Center>
+      );
     case ContentType.Image:
       return (
         <Img
@@ -39,6 +43,10 @@ export function ContentPreview(props: Props) {
         />
       );
     case ContentType.Text:
-      return <FiFileText size={40}></FiFileText>;
+      return (
+        <Center boxSize={10}>
+          <FiFileText size={30}></FiFileText>
+        </Center>
+      );
   }
 }

@@ -18,16 +18,15 @@ import { FiTrash2, FiUploadCloud } from "react-icons/fi";
 
 const BYTES_IN_A_MEGABYTE = 1000000;
 
-export interface BaseDropzoneProps {
+export interface DropzoneProps {
   maxSizeInMegabytes: number;
   acceptedMimeTypes: string[];
   loading: boolean;
   onFileDrop: (file: File, clearDropzone: () => void) => void;
   onFileRejected: (file: File, code: string) => void;
   onClear: () => void;
+  centerProps?: CenterProps;
 }
-
-export interface DropzoneProps extends CenterProps, BaseDropzoneProps {}
 
 interface Preview {
   file: File;
@@ -70,7 +69,7 @@ export const Dropzone = (props: DropzoneProps) => {
           px="6"
           py="8"
           bg={useColorModeValue("white", "gray.800")}
-          {...props}
+          {...props.centerProps}
         >
           {props.loading && <Spinner />}
           {!props.loading && (
@@ -104,7 +103,7 @@ export const Dropzone = (props: DropzoneProps) => {
       px="6"
       py="10"
       bg={useColorModeValue("white", "gray.800")}
-      {...props}
+      {...props.centerProps}
       {...getRootProps()}
     >
       <input {...getInputProps()}></input>
@@ -122,7 +121,7 @@ export const Dropzone = (props: DropzoneProps) => {
             </Text>
           </HStack>
           <Text fontSize="xs" color="muted">
-            PNG, JPG or GIF up to 2MB
+            JPG, PNG, GIF, or TIFF up to 20MB
           </Text>
         </VStack>
       </VStack>

@@ -12,163 +12,54 @@ import {
   InputGroup,
   InputLeftAddon,
   InputRightAddon,
-  Select,
   Stack,
   Textarea,
 } from "@chakra-ui/react";
-import React, { Dispatch, useReducer } from "react";
+import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Response } from "superagent";
 import "react-day-picker/dist/style.css";
-import { runPostRequest } from "../utils";
+import { HeadingGroup } from "../UserSettings/HeadingGroup";
+import { RedditAccountSelect } from "../../components/RedditSelect";
 import {
-  NotificationType,
-  useNotificationInfo,
-} from "../context/NotificationContext";
-import { HeadingGroup } from "./UserSettings/HeadingGroup";
-import { RedditAccountSelect } from "../components/RedditSelect";
-import { RadioButton, RadioButtonGroup } from "../components/RadioButtonGroup";
-import DatePickerInput from "../components/DatePickerInput";
-import * as Yup from "yup";
+  RadioButton,
+  RadioButtonGroup,
+} from "../../components/RadioButtonGroup";
+import DatePickerInput from "../../components/DatePickerInput";
 import { Formik } from "formik";
 import { FiFileText, FiImage, FiLink } from "react-icons/fi";
-import { ImgurDropzone } from "../components/ImgurDropzone";
-import { DateTime } from "luxon";
-import { TimeSelect } from "../components/TimeSelect";
-import { useUserInfo } from "../context/UserInfoContext";
+import { ImgurDropzone } from "../../components/ImgurDropzone";
+import { TimeSelect } from "../../components/TimeSelect";
+import { useUserInfo } from "../../context/UserInfoContext";
+import { CreateStandalonePostSchema } from "../../model/standalone";
+import * as Yup from "yup";
 
 type PostType = "text" | "link" | "image";
-type PostMode = "standalone" | "content";
 
-function getToday() {
-  return DateTime.now()
-    .set({ hour: 0, minute: 0, second: 0, millisecond: 0 })
-    .toJSDate();
+interface StandalonePostFormProps<T extends typeof CreateStandalonePostSchema> {
+  schema: T;
+  initialValues: Yup.InferType<T>;
+  title: string;
+  description: string;
+  actionName: string;
+  showSecondaryButton: boolean;
+  showPostType: boolean;
+  onSubmit: (state: Yup.InferType<T>) => Promise<boolean>;
 }
 
-function getCurrentHour() {
-  return DateTime.now().toJSDate().getHours();
-}
+// TODO: Shallow comparison on difference between initialValues and current values
+// to disable submit button.
 
-function getCurrentMinute() {
-  return DateTime.now().toJSDate().getMinutes();
-}
-
-function isToday(date: Date) {
-  const today = getToday();
-  return (
-    date.getFullYear() === today.getFullYear() &&
-    date.getMonth() === today.getMonth() &&
-    date.getDate() === today.getDate()
-  );
-}
-
-const StandalonePostSchema = Yup.object().shape({
-  type: Yup.string().oneOf(["text", "link", "image"]),
-  title: Yup.string()
-    .trim()
-    .min(5, "Post titles must be at least 5 characters long.")
-    .max(300, "Post titles cannot be longer than 300 characters.")
-    .required("Posts must have a title."),
-  link: Yup.string()
-    .trim()
-    .when("type", {
-      is: "link",
-      then: (schema) =>
-        schema
-          .url("A valid URL is required for link posts.")
-          .required("Link posts must specify a link."),
-    }),
-  imageLink: Yup.string().when("type", {
-    is: "image",
-    then: (schema) => schema.url().required(),
-  }),
-  subreddit: Yup.string()
-    .trim()
-    .min(3, "Subreddit names must be longer than 3 characters.")
-    .max(61, "Subreddit names cannot be longer than 61 characters.")
-    .required("Subreddit is required."),
-  nsfw: Yup.boolean().required(),
-  spoilers: Yup.boolean().required(),
-  originalContent: Yup.boolean().required(),
-  repliesToInbox: Yup.boolean().required(),
-  account: Yup.string().required(),
-  day: Yup.date()
-    .min(getToday(), "Day must be today or in the future.")
-    .required("A valid date is required."),
-  hour: Yup.number()
-    .required()
-    .max(23)
-    .when("day", {
-      is: (value: Date | undefined) => value !== undefined && isToday(value),
-      then: (schema) => schema.min(getCurrentHour()),
-      otherwise: (schema) => schema.min(0),
-    }),
-  minute: Yup.number()
-    .required()
-    .when(["day", "hour"], {
-      is: (day: Date | undefined, hour?: number) =>
-        day !== undefined && isToday(day) && hour === getCurrentHour(),
-      then: (schema) => schema.min(getCurrentMinute() + 10),
-    })
-    .when(["day", "hour"], {
-      is: (day: Date | undefined, hour?: number) =>
-        day !== undefined && isToday(day) && hour === getCurrentHour() + 1,
-      then: (schema) => schema.min(getCurrentMinute() + 10 - 60),
-    }),
-  content: Yup.string()
-    .trim()
-    .when("type", {
-      is: "text",
-      then: (schema) =>
-        schema
-          .min(10, "Post content must be longer than 10 characters.")
-          .required("Content posts must specify post content."),
-    }),
-});
-
-interface StandalonePostState
-  extends Yup.InferType<typeof StandalonePostSchema> {}
-
-interface State {
-  postMode: PostMode;
-  isLoading: boolean;
-}
-
-const defaultState: State = {
-  isLoading: false,
-  postMode: "standalone",
-};
-
-const initialValues: StandalonePostState = {
-  type: "link",
-  title: "",
-  link: "",
-  imageLink: "",
-  subreddit: "",
-  nsfw: false,
-  spoilers: false,
-  originalContent: false,
-  repliesToInbox: false,
-  account: "",
-  day: new Date(),
-  hour: undefined as unknown as number,
-  minute: undefined,
-  content: "",
-};
-
-function CreatePostView() {
-  const [state, dispatch] = useReducer(reducer, defaultState);
+function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
+  props: StandalonePostFormProps<T>
+) {
   const userInfo = useUserInfo();
-  const notificationInfo = useNotificationInfo();
-
   const navigate = useNavigate();
 
   return (
     <Flex direction="column" align="stretch" px={10}>
       <Formik
-        initialValues={initialValues}
-        validationSchema={StandalonePostSchema}
+        initialValues={props.initialValues}
+        validationSchema={CreateStandalonePostSchema}
         onSubmit={async (values) => console.log(values)}
         validateOnMount={true}
       >
@@ -180,28 +71,30 @@ function CreatePostView() {
               justifyContent={"space-between"}
             >
               <HeadingGroup
-                title="Create Post"
-                description="Create a new standalone post."
+                title={props.title}
+                description={props.description}
               />
-              <RadioButtonGroup
-                id="type"
-                defaultValue="link"
-                size={"md"}
-                {...formik.getFieldProps("type")}
-                onChange={(updatedValue) =>
-                  formik.setFieldValue("type", updatedValue, true)
-                }
-              >
-                <RadioButton leftIcon={<FiFileText />} value="text">
-                  Text
-                </RadioButton>
-                <RadioButton leftIcon={<FiLink />} value="link">
-                  Link
-                </RadioButton>
-                <RadioButton leftIcon={<FiImage />} value="image">
-                  Image
-                </RadioButton>
-              </RadioButtonGroup>
+              {props.showPostType && (
+                <RadioButtonGroup
+                  id="type"
+                  defaultValue="link"
+                  size={"md"}
+                  {...formik.getFieldProps("type")}
+                  onChange={(updatedValue) =>
+                    formik.setFieldValue("type", updatedValue, true)
+                  }
+                >
+                  <RadioButton leftIcon={<FiFileText />} value="text">
+                    Text
+                  </RadioButton>
+                  <RadioButton leftIcon={<FiLink />} value="link">
+                    Link
+                  </RadioButton>
+                  <RadioButton leftIcon={<FiImage />} value="image">
+                    Image
+                  </RadioButton>
+                </RadioButtonGroup>
+              )}
             </Stack>
             <Divider mt={4} mb={6}></Divider>
             <form onSubmit={formik.handleSubmit}>
@@ -267,9 +160,7 @@ function CreatePostView() {
                     <FormLabel htmlFor="link">Image Upload</FormLabel>
                     <ImgurDropzone
                       onUploadComplete={(link) => {
-                        console.log(link);
                         formik.setFieldValue("imageLink", link, true);
-                        console.log(formik.values);
                       }}
                       onUploadFailure={() =>
                         alert("Upload failed. Try again later.")
@@ -279,7 +170,7 @@ function CreatePostView() {
                       }
                     />
                     <FormHelperText>
-                      Images are uploaded anonymously to imgur.
+                      Images are anonymously uploaded to imgur.
                     </FormHelperText>
                   </FormControl>
                 </Flex>
@@ -289,14 +180,16 @@ function CreatePostView() {
                     onChangeCallback={(account) =>
                       formik.setFieldValue("account", account, true)
                     }
-                    {...formik.getFieldProps("account")}
-                    id="account"
-                    placeholder="Select Reddit account"
-                    backgroundColor={"bg-surface"}
-                    isInvalid={
-                      formik.touched.account &&
-                      formik.errors.account !== undefined
-                    }
+                    value={formik.values.account}
+                    selectProps={{
+                      // ...formik.getFieldProps("account"),
+                      // id: "account",
+                      placeholder: "Select Reddit account",
+                      backgroundColor: "bg-surface",
+                      isInvalid:
+                        formik.touched.account &&
+                        formik.errors.account !== undefined,
+                    }}
                   />
                 </FormControl>
                 <FormControl
@@ -357,7 +250,6 @@ function CreatePostView() {
                       hour={formik.values.hour}
                       minute={formik.values.minute}
                       onTimeChange={(hour, minute) => {
-                        console.log(`Hour ${hour}, minute ${minute}`);
                         formik.setFieldValue("hour", hour, true);
                         formik.setFieldValue("minute", minute, true);
                         formik.setFieldTouched("hour", true, false);
@@ -444,59 +336,35 @@ function CreatePostView() {
                     </CheckboxGroup>
                   </FormControl>
                 </Flex>
-                <Flex display={showIf<PostMode>(state.postMode, "content")}>
-                  <FormControl>
-                    <FormLabel htmlFor="country">
-                      Reddit Account to Use
-                    </FormLabel>
-                    <Select
-                      id="country"
-                      placeholder="Select Reddit account (optional)"
-                    >
-                      <option>u/chasegarner</option>
-                      <option>u/another_one</option>
-                    </Select>
-                  </FormControl>
-                </Flex>
                 <Stack pt={4} direction={{ base: "column", md: "row-reverse" }}>
                   <Button
                     isDisabled={!formik.isValid}
                     colorScheme={"blue"}
-                    isLoading={state.isLoading}
+                    isLoading={formik.isSubmitting}
                     onClick={async (_event) => {
-                      const success = await submitForm(
-                        formik.values,
-                        dispatch,
-                        notificationInfo.dispatch
-                      );
+                      const success = await props.onSubmit(formik.values);
                       if (success) {
                         navigate("/scheduled-posts", { replace: true });
                       }
                     }}
                   >
-                    {state.postMode === "content"
-                      ? "Save Content"
-                      : "Schedule Post"}
+                    {`${props.actionName} Post`}
                   </Button>
-                  <Button
-                    isDisabled={!formik.isValid}
-                    colorScheme={"gray"}
-                    isLoading={state.isLoading}
-                    onClick={async (_event) => {
-                      const success = await submitForm(
-                        formik.values,
-                        dispatch,
-                        notificationInfo.dispatch
-                      );
-                      if (success) {
-                        formik.resetForm();
-                      }
-                    }}
-                  >
-                    {state.postMode === "content"
-                      ? "Save Content + Create New"
-                      : "Schedule + Create New"}
-                  </Button>
+                  {props.showSecondaryButton && (
+                    <Button
+                      isDisabled={!formik.isValid}
+                      colorScheme={"gray"}
+                      isLoading={formik.isSubmitting}
+                      onClick={async (_event) => {
+                        const success = await props.onSubmit(formik.values);
+                        if (success) {
+                          formik.resetForm();
+                        }
+                      }}
+                    >
+                      {`${props.actionName} + Create New`}
+                    </Button>
+                  )}
                 </Stack>
               </Stack>
             </form>
@@ -507,153 +375,8 @@ function CreatePostView() {
   );
 }
 
-interface SuccessAction {
-  type: "success";
-  response: Response;
-}
-interface FailureAction {
-  type: "failure";
-  errorReason: string;
-}
-interface LoadingAction {
-  type: "loading";
-}
-interface CloseMenuAction {
-  type: "close";
-}
-interface DateChangeAction {
-  type: "date";
-  updatedDate: Date;
-}
-
-type Action =
-  | SuccessAction
-  | FailureAction
-  | LoadingAction
-  | CloseMenuAction
-  | DateChangeAction;
-
-function reducer(state: State, action: Action): State {
-  switch (action.type) {
-    case "success":
-      return {
-        ...state,
-        isLoading: false,
-      };
-    case "failure":
-      return {
-        ...state,
-        isLoading: false,
-      };
-    case "loading":
-      return { ...state, isLoading: true };
-    default:
-      return { ...state };
-  }
-}
-
 function showIf<T>(state: T, value: T) {
   return state === value ? "flex" : "none";
 }
 
-async function submitForm(
-  state: StandalonePostState,
-  dispatch: Dispatch<Action>,
-  notificationDispatch: ReturnType<typeof useNotificationInfo>["dispatch"]
-) {
-  let response: Response;
-  const payload = buildPayload(state);
-  dispatch({ type: "loading" });
-  try {
-    response = await runPostRequest(
-      `https://api.${SERVICE_URL}/v1/reddit/posts`,
-      payload
-    );
-  } catch (error) {
-    let errorReason: string;
-    if (error instanceof Error) {
-      errorReason = error.message;
-    } else if (typeof error === "string") {
-      errorReason = error;
-    } else {
-      errorReason = "An error occurred";
-    }
-    dispatchError(errorReason, dispatch, notificationDispatch);
-    return false;
-  }
-  if (response.statusCode == 200) {
-    dispatch({ type: "success", response });
-    notificationDispatch({
-      type: "push",
-      notification: {
-        title: "Post Scheduled",
-        description: "The operation completed successfully.",
-        type: NotificationType.Informational,
-        hasClose: true,
-      },
-    });
-    return true;
-  } else {
-    dispatchError(
-      JSON.stringify(response.body),
-      dispatch,
-      notificationDispatch
-    );
-    return false;
-  }
-}
-
-function dispatchError(
-  errorReason: string,
-  dispatch: Dispatch<Action>,
-  notificationDispatch: ReturnType<typeof useNotificationInfo>["dispatch"]
-) {
-  console.log("Failed");
-  dispatch({ type: "failure", errorReason });
-  notificationDispatch({
-    type: "push",
-    notification: {
-      title: "Oops",
-      description: errorReason,
-      type: NotificationType.Error,
-      hasClose: true,
-    },
-  });
-}
-
-function buildPayload(state: StandalonePostState) {
-  const payload: any = {
-    title: state.title,
-  };
-
-  switch (state.type) {
-    case "link":
-      payload["link"] = state.link;
-      break;
-    case "image":
-      payload["link"] = state.imageLink;
-    case "text":
-      payload["content"] = state.content;
-      break;
-  }
-
-  payload["subreddit"] = state.subreddit;
-  payload["nsfw"] = state.nsfw;
-  payload["spoilers"] = state.spoilers;
-  payload["original_content"] = state.originalContent;
-  payload["send_replies_to_inbox"] = state.repliesToInbox;
-
-  return {
-    account: state.account,
-    scheduled_date: makeDateFromData(state.day, state.hour, state.minute),
-    content: payload,
-  };
-}
-
-function makeDateFromData(day: Date, hour: number, minute: number) {
-  day.setHours(hour, minute);
-  const dateString = day.toISOString();
-  return dateString.replace(/\.\d{3}/, "");
-}
-
-export default CreatePostView;
+export default StandalonePostForm;

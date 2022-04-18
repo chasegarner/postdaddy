@@ -14,6 +14,7 @@ import * as React from "react";
 import {
   BsChatDotsFill,
   BsClockFill,
+  BsFillBugFill,
   BsFillExclamationTriangleFill,
   BsFillInboxesFill,
   BsPencilSquare,
@@ -87,13 +88,22 @@ export const Sidebar = (props: SidebarProps) => {
             >
               Completed Posts
             </SidebarLink>
+            {false && (
+              <SidebarLink
+                onClick={() => props.clickAction?.()}
+                location="/issues"
+                icon={BsFillExclamationTriangleFill}
+              >
+                Attention Required
+              </SidebarLink>
+            )}
           </Stack>
         </Stack>
         <Stack spacing={{ base: "5", sm: "6" }}>
           <Stack spacing="1">
             <SidebarLink
               onClick={() => bugReportModalState.onOpen()}
-              icon={BsFillExclamationTriangleFill}
+              icon={BsFillBugFill}
             >
               Report a Bug
             </SidebarLink>

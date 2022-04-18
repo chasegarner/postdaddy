@@ -49,13 +49,23 @@ function generateTeams(email?: string, teams?: Team[]) {
   }
 
   const menuItems = teams.map((team) => (
-    <MenuItemOption value={team.id} fontWeight="semibold" rounded="md">
+    <MenuItemOption
+      key={team.id}
+      value={team.id}
+      fontWeight="semibold"
+      rounded="md"
+    >
       {team.name}
     </MenuItemOption>
   ));
 
   menuItems.unshift(
-    <MenuItemOption value="personal" fontWeight="semibold" rounded="md">
+    <MenuItemOption
+      key={"first"}
+      value="personal"
+      fontWeight="semibold"
+      rounded="md"
+    >
       Personal Account
     </MenuItemOption>
   );

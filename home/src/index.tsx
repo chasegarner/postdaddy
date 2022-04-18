@@ -19,7 +19,7 @@ interface Config {
   endpoint: string;
 }
 
-fetch("config.json")
+fetch("/config.json")
   .then((response) => {
     return response.json();
   })

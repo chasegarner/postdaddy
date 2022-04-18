@@ -1,6 +1,7 @@
 import {
   Box,
   Container,
+  Select,
   Stack,
   StackDivider,
   StackProps,
@@ -14,15 +15,53 @@ import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
 import { runPutRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 
+interface BaseSetting {
+  name: string;
+  description: string;
+  type: string;
+}
+
+interface SwitchSetting extends BaseSetting {
+  type: "switch";
+  isActive: boolean;
+  onClick: (value: boolean) => void;
+}
+
+interface SelectSetting extends BaseSetting {
+  type: "select";
+  selected: string | undefined;
+  options: string[];
+  onChange: (value: string) => void;
+}
+
+type Settings = SwitchSetting | SelectSetting;
+
 export function buildSettings(
   userState: ReturnType<typeof useUserInfo>["state"],
   userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
-) {
+): Settings[] {
   return [
     {
-      type: "Use 24 hour time",
+      name: "Application Mode",
+      description: "Optimizes Agent's interface for different use cases.",
+      type: "select",
+      selected: "Normal Mode",
+      options: ["Marketing Firm", "OnlyFans Agency"],
+      onChange: (value) => {},
+    },
+    {
+      name: "Color Mode",
+      description: "Sets Agent's color scheme.",
+      type: "select",
+      selected: "Use System Settings",
+      options: ["Use System Settings", "Light Mode", "Dark Mode"],
+      onChange: (value) => {},
+    },
+    {
+      name: "Use 24 hour time",
       description:
         "If selected, all time formats and inputs will be displayed in military time.",
+      type: "switch",
       isActive: userState.userInfo.settings?.use_24_hour_time ?? false,
       onClick: (value: boolean) => {
         updateSettings(
@@ -64,15 +103,25 @@ const PreferencesCard = () => {
           <Stack key={id} justify="space-between" direction="row" spacing="4">
             <Stack spacing="0.5" fontSize="sm">
               <Text color="emphasized" fontWeight="medium">
-                {setting.type}
+                {setting.name}
               </Text>
               <Text color="muted">{setting.description}</Text>
             </Stack>
-            {userInfo.state.userInfo.settings && (
+            {userInfo.state.userInfo.settings && setting.type === "switch" && (
               <Switch
                 onChange={(event) => setting.onClick(event.target.checked)}
                 defaultChecked={setting.isActive}
               />
+            )}
+            {userInfo.state.userInfo.settings && setting.type === "select" && (
+              <Select
+                onChange={(event) => setting.onChange(event.target.value)}
+                value={setting.selected}
+              >
+                {setting.options.map((option) => (
+                  <option key={option}>{option}</option>
+                ))}
+              </Select>
             )}
           </Stack>
         ))}

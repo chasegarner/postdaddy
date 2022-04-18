@@ -23,15 +23,20 @@ import { FiEdit, FiTrash2 } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { RiAddFill } from "react-icons/ri";
 import { RedditAccountSelect } from "../../components/RedditSelect";
+import { useNavigate } from "react-router-dom";
 
 export const ScheduledTableView = () => {
   const [isOpen, setIsOpen] = React.useState(false);
   const [queuedForDeletion, setQueuedForDeletion] = React.useState("");
   const [awaitingDeletion, setAwaitingDeletion] = React.useState(false);
+
+  const navigate = useNavigate();
+
   const generateButtons = generateEndButtons.bind(
     undefined,
     setIsOpen,
-    setQueuedForDeletion
+    setQueuedForDeletion,
+    navigate
   );
 
   const col: Column<PostRow> = {
@@ -124,10 +129,13 @@ export const ScheduledTableView = () => {
                   }
                   updateContents({ loading: "uninitalized" });
                 }}
-                rounded="base"
-                size="sm"
-                minW={"sm"}
-                placeholder="All accounts"
+                value={selectedAccount}
+                selectProps={{
+                  rounded: "base",
+                  size: "sm",
+                  minW: "sm",
+                  placeholder: "All accounts",
+                }}
               />
             </HStack>
             <RPTable
@@ -137,10 +145,12 @@ export const ScheduledTableView = () => {
               noDataContent={alternateContent}
               tableHeadProps={{ bg: useColorModeValue("gray.50", "gray.800") }}
               tableColumnHeaderProps={{ whiteSpace: "nowrap", scope: "col" }}
-              mt={8}
-              mb={rows?.length == 0 ? 0 : 8}
-              borderWidth="1px"
-              fontSize="sm"
+              tableProps={{
+                mt: 8,
+                mb: rows?.length == 0 ? 0 : 8,
+                borderWidth: "1px",
+                fontSize: "sm",
+              }}
             ></RPTable>
             <ConfirmDialog
               title="Delete this post?"
@@ -225,6 +235,7 @@ const columns: Column<PostRow>[] = [
 function generateEndButtons(
   openModal: (open: boolean) => void,
   setRef: (toDelete: string) => void,
+  navigate: ReturnType<typeof useNavigate>,
   data: PostRow
 ) {
   return (
@@ -233,6 +244,9 @@ function generateEndButtons(
         icon={<FiEdit fontSize="1.25rem" />}
         variant="ghost"
         aria-label="Edit post"
+        onClick={() => {
+          navigate(`/edit-post/${data["id"]}`, { replace: false });
+        }}
       />
       <IconButton
         icon={<FiTrash2 fontSize="1.25rem" />}

@@ -32,25 +32,29 @@ export function ConfirmDialog(props: Props) {
     >
       <AlertDialogOverlay>
         <AlertDialogContent>
-          {!props.awaiting && (
-            <>
-              <AlertDialogHeader fontSize="lg" fontWeight="bold">
-                {props.title}
-              </AlertDialogHeader>
+          <AlertDialogHeader fontSize="lg" fontWeight="bold">
+            {props.title}
+          </AlertDialogHeader>
 
-              <AlertDialogBody>{props.description}</AlertDialogBody>
+          <AlertDialogBody>{props.description}</AlertDialogBody>
 
-              <AlertDialogFooter>
-                <Button ref={cancelRef} onClick={props.cancelAction}>
-                  Cancel
-                </Button>
-                <Button colorScheme="red" onClick={props.okAction} ml={3}>
-                  Delete
-                </Button>
-              </AlertDialogFooter>
-            </>
-          )}
-          {props.awaiting && <Spinner size={"xl"}></Spinner>}
+          <AlertDialogFooter>
+            <Button
+              isDisabled={props.awaiting}
+              ref={cancelRef}
+              onClick={props.cancelAction}
+            >
+              Cancel
+            </Button>
+            <Button
+              colorScheme="red"
+              isLoading={props.awaiting}
+              onClick={props.okAction}
+              ml={3}
+            >
+              Delete
+            </Button>
+          </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialogOverlay>
     </AlertDialog>

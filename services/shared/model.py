@@ -2,6 +2,8 @@ import abc
 from typing import Optional, TypedDict
 import uuid
 
+import shortuuid
+
 from dataclasses import dataclass
 
 
@@ -153,3 +155,24 @@ class SqsStandalonePostPayload(TypedDict):
 
 def generate_id():
     return str(uuid.uuid4())
+
+
+def encode_post_id(post: DynamoStandalonePost):
+    post_id = uuid.UUID(post["id"])
+    short_post_id = shortuuid.encode(post_id)  # type: ignore
+    prefix = _TYPE_TO_ENCODING_PREFIX[post["type"]]
+    return f"{prefix}{short_post_id}"
+
+
+def decode_post_id(id: str):
+    prefix, short_post_id = id[:1], id[1:]
+    type_ = _ENCODING_PREFIX_TO_TYPE[prefix]
+    long_id = str(shortuuid.decode(short_post_id))  # type: ignore
+    return f"{type_}_{long_id}"
+
+
+_TYPE_TO_ENCODING_PREFIX = {"standalone": "s"}
+
+_ENCODING_PREFIX_TO_TYPE = {
+    value: key for key, value in _TYPE_TO_ENCODING_PREFIX.items()
+}

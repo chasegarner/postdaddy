@@ -86,11 +86,12 @@ class Entity(metaclass=abc.ABCMeta):
         user_id: str,
         reddit_account: str,
         scheduled_date: str,
+        id_: Optional[str] = None,
     ):
         # TODO: Validate user is a member of the specified team, if one exists
         current_date = get_iso_time_string()
         return StandalonePost(
-            id=generate_id(),
+            id=generate_id() if id_ is None else id_,
             app_id=self._app_id,
             team_id=self._id.split("_")[-1],
             context_id=self._context_id,
@@ -105,8 +106,23 @@ class Entity(metaclass=abc.ABCMeta):
             posted_date=None,
         )
 
+    def edit_standalone_post(
+        self,
+        post: StandalonePostContent,
+        user_id: str,
+        scheduled_date: str,
+        account_name: str,
+        post_id: str,
+    ):
+        if not self.can_access_reddit_account(account_name):
+            raise PermissionsError("Reddit account not recognized.")
+        full_post = self._create_standalone_post_from_request(
+            post, user_id, account_name, scheduled_date, post_id
+        )
+        self._post_scheduler.update_post(full_post)
+
     def delete_scheduled_post(self, post_id: str):
-        self._post_scheduler.delete_post(self._id, StandalonePost.TYPE, post_id)
+        self._post_scheduler.delete_post(self._id, post_id)
 
     def get_standalone_post(self, post_id: str):
         return self._post_scheduler.get_post(self._id, post_id)

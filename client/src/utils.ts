@@ -30,8 +30,16 @@ function makePutRequest(url: string) {
   return makeBaseRequest(request.put(url));
 }
 
-export async function runPutRequest(url: string, body?: string | object) {
-  return await runRequest(makePutRequest(url).send(body));
+export async function runPutRequest(
+  url: string,
+  body?: string | object,
+  queryArgs?: Record<string, string>
+) {
+  return await runRequest(
+    makePutRequest(url)
+      .query(queryArgs ?? {})
+      .send(body)
+  );
 }
 
 function makeDeleteRequest(url: string) {
@@ -71,13 +79,13 @@ export async function refreshTokens(
       `https://auth.${SERVICE_URL}/v1/refresh-token`
     );
   } catch (e) {
-    alert(e);
-    clearLoginCookies();
-    if (window.location.hostname === "localhost") {
-      window.location.replace("http://localhost:8080/login");
-    } else {
-      window.location.replace(`https://${SERVICE_URL}/login`);
-    }
+    // alert(e);
+    // clearLoginCookies();
+    // if (window.location.hostname === "localhost") {
+    //   window.location.replace("http://localhost:8080/login");
+    // } else {
+    //   window.location.replace(`https://${SERVICE_URL}/login`);
+    // }
   }
   if (result) {
     if (result.statusCode == 200) {
