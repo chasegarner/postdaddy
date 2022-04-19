@@ -44,6 +44,7 @@ export class ApplicationStage extends Stage {
       countryWhitelistForConvenience
     );
     const redditSecretName = "RedditApplication";
+    const cursorEncSecretName = "CursorKey";
 
     const certificateStack = new CertificateStack(this, "Certificates", {
       stage: props.stageName,
@@ -119,6 +120,7 @@ export class ApplicationStage extends Stage {
         subscriptionsTable: paymentServiceStack.subscriptionsTable,
         usageTable: usageTableStack.usageTable,
         redditSecretName,
+        cursorEncSecretName,
       }
     );
 

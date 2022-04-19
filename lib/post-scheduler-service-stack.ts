@@ -46,6 +46,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
   subscriptionsTable: Table;
   usageTable: Table;
   redditSecretName: string;
+  cursorEncSecretName: string;
 }
 
 export class PostSchedulerServiceStack extends Stack {
@@ -104,6 +105,12 @@ export class PostSchedulerServiceStack extends Stack {
       }
     );
 
+    const cursorEncSecret = Secret.fromSecretNameV2(
+      this,
+      "CursorSecretReference",
+      props.cursorEncSecretName
+    );
+
     const lambda = new DockerImageFunction(this, "RedditPostSchedulerLambda", {
       memorySize: 1024,
       code: DockerImageCode.fromImageAsset(
@@ -124,10 +131,13 @@ export class PostSchedulerServiceStack extends Stack {
         USAGE_TABLE_NAME: props.usageTable.tableName,
         REDDIT_SECRET_NAME: props.redditSecretName,
         REDDIT_ACCOUNTS_TABLE_NAME: this.redditAccountsTable.tableName,
+        CURSOR_ENC_KEY_NAME: props.cursorEncSecretName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
     });
+
+    cursorEncSecret.grantRead(lambda);
 
     // TODO: Update for production, setting a retention period
     // lambda.logGroup.applyRemovalPolicy(RemovalPolicy.DESTROY);

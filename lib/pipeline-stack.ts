@@ -61,7 +61,11 @@ export class PipelineStack extends Stack {
     });
     const betaStage = pipeline.addStage(beta, {
       pre: [new ManualApprovalStep("ManualApproval")],
-      post: [],
+      post: [
+        new ShellStep("BackendUnitTestStep", {
+          commands: ["pip install tox", "cd services", "tox"],
+        }),
+      ],
     });
   }
 }

@@ -51,6 +51,8 @@ REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
 REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
+CURSOR_ENC_KEY_NAME = require("CURSOR_ENC_KEY_NAME")
+CURSOR_ENC_KEY = get_secret(CURSOR_ENC_KEY_NAME)["key"]
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +102,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             ),
             settings_accessor=SettingsAccessor(REDDIT_ACCOUNTS_TABLE_NAME),
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
-            post_scheduler=PostScheduler(POST_TABLE_NAME),
+            post_scheduler=PostScheduler(POST_TABLE_NAME, CURSOR_ENC_KEY),
             usage_manager=UsageManager(USAGE_TABLE_NAME),
         )
     else:
@@ -116,7 +118,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             ),
             settings_accessor=SettingsAccessor(REDDIT_ACCOUNTS_TABLE_NAME),
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
-            post_scheduler=PostScheduler(POST_TABLE_NAME),
+            post_scheduler=PostScheduler(POST_TABLE_NAME, CURSOR_ENC_KEY),
             usage_manager=UsageManager(USAGE_TABLE_NAME),
         )
 

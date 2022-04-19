@@ -5,18 +5,15 @@ from typing import Any
 from cryptography.fernet import Fernet
 
 
-KEY = b"qLrHAON6pvUVn7wUo_S1GlFJ5lacIHQnFtN8LUhlJS4="
-
-
-def encrypt_and_b64_json(payload: dict[str, Any]):
+def encrypt_and_b64_json(payload: dict[str, Any], key: bytes):
     text = json.dumps(payload)
-    encrypted = _encrypt(text.encode("utf-8"), KEY)
+    encrypted = _encrypt(text.encode("utf-8"), key)
     return base64.b64encode(encrypted).decode("utf-8")
 
 
-def decrypt_and_ub64_json(payload: str):
+def decrypt_and_ub64_json(payload: str, key: bytes):
     payload_bytes = base64.b64decode(payload.encode("utf-8"))
-    decrypted = _decrypt(payload_bytes, KEY)
+    decrypted = _decrypt(payload_bytes, key)
     return json.loads(decrypted.decode("utf-8"))
 
 
