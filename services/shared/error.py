@@ -38,3 +38,7 @@ class PermissionsError(Exception):
 
 class CursorError(Exception):
     pass
+
+
+class DisallowedOperationError(Exception):
+    pass

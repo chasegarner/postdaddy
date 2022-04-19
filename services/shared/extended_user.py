@@ -119,7 +119,7 @@ class Entity(metaclass=abc.ABCMeta):
         full_post = self._create_standalone_post_from_request(
             post, user_id, account_name, scheduled_date, post_id
         )
-        self._post_scheduler.update_post(full_post)
+        self._post_scheduler.update_post_as_user(full_post)
 
     def delete_scheduled_post(self, post_id: str):
         self._post_scheduler.delete_post(self._id, post_id)

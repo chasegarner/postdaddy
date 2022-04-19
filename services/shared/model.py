@@ -2,17 +2,50 @@ import abc
 from typing import Optional, TypedDict
 import uuid
 
-import shortuuid
+import shortuuid  # type: ignore
 
 from dataclasses import dataclass
 
 
 class PostStatus:
     SCHEDULED = "SCHEDULED"
-    IN_PROGRESS = "IN_PROGRESS"
+    RESCHEDULED = "RESCHEDULED"
     PENDING = "PENDING"
-    POSTED = "POSTED"
+    SUCCESS = "SUCCESS"
     ERROR = "ERROR"
+
+
+class _DynamoPostContent(TypedDict):
+    spoilers: bool
+    original_content: bool
+    nsfw: bool
+    link: Optional[str]
+    flair: Optional[str]
+    title: str
+    content: Optional[str]
+    subreddit: str
+    send_replies_to_inbox: bool
+
+
+class DynamoStandalonePost(TypedDict):
+    app_team_id: str
+    context_id: str
+    sort_key: str
+    composite_key: str
+    scheduled_date: str
+    fire_date: str
+    date_updated: str
+    created_by: str
+    status: str
+    contents: _DynamoPostContent
+    team_id: str
+    last_updated_by: str
+    date_created: str
+    posted_date: Optional[str]
+    app_id: str
+    account: str
+    id: str
+    type: str
 
 
 @dataclass
@@ -77,6 +110,38 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
         context_id = self.context_id if self.context_id else "PERSONAL"
         return f"{self.SECONDARY_TYPE}_{self.status}_{context_id}_{self.scheduled_date}_{self.id}"
 
+    def as_dict(self) -> DynamoStandalonePost:
+        return {
+            "app_team_id": self.app_team_id,
+            "sort_key": self.sort_key,
+            "composite_key": self.composite_key,
+            "scheduled_date": self.scheduled_date,
+            "fire_date": self.scheduled_date,
+            "date_updated": self.date_updated,
+            "created_by": self.created_by,
+            "status": self.status,
+            "team_id": self.team_id,
+            "context_id": self.context_id if self.context_id else "PERSONAL",
+            "last_updated_by": self.last_updated_by,
+            "date_created": self.date_created,
+            "posted_date": self.posted_date,
+            "app_id": self.app_id,
+            "account": self.account,
+            "id": self.id,
+            "type": self.TYPE,
+            "contents": {
+                "spoilers": self.contents.spoilers,
+                "original_content": self.contents.original_content,
+                "nsfw": self.contents.nsfw,
+                "link": self.contents.link,
+                "flair": self.contents.flair,
+                "title": self.contents.title,
+                "content": self.contents.content,
+                "subreddit": self.contents.subreddit,
+                "send_replies_to_inbox": self.contents.send_replies_to_inbox,
+            },
+        }
+
 
 @dataclass
 class Content(BaseMetadata):
@@ -110,39 +175,6 @@ class ContentPost(PostableItemMixin, BaseMetadata):
     @property
     def composite_key(self):
         return f"{self.SECONDARY_TYPE}_{self.status}_{self.scheduled_date}_{self.id}"
-
-
-class _DynamoPostContent(TypedDict):
-    spoilers: bool
-    original_content: bool
-    nsfw: bool
-    link: Optional[str]
-    flair: Optional[str]
-    title: str
-    content: Optional[str]
-    subreddit: str
-    send_replies_to_inbox: bool
-
-
-class DynamoStandalonePost(TypedDict):
-    app_team_id: str
-    context_id: str
-    sort_key: str
-    composite_key: str
-    scheduled_date: str
-    fire_date: str
-    date_updated: str
-    created_by: str
-    status: str
-    contents: _DynamoPostContent
-    team_id: str
-    last_updated_by: str
-    date_created: str
-    posted_date: Optional[str]
-    app_id: str
-    account: str
-    id: str
-    type: str
 
 
 class SqsStandalonePostPayload(TypedDict):
