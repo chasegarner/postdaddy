@@ -6,7 +6,6 @@ import { BrowserRouter } from "react-router-dom";
 import { ChakraProvider, extendTheme } from "@chakra-ui/react";
 import { theme } from "@chakra-ui/pro-theme";
 import { UserInfoProvider } from "./context/UserInfoContext";
-import { NotificationContextProvider } from "./context/NotificationContext";
 
 const theTheme = extendTheme(
   {
@@ -33,9 +32,7 @@ fetch("/config.json")
         <BrowserRouter>
           <ChakraProvider theme={theTheme}>
             <UserInfoProvider>
-              <NotificationContextProvider>
-                <App />
-              </NotificationContextProvider>
+              <App />
             </UserInfoProvider>
           </ChakraProvider>
         </BrowserRouter>

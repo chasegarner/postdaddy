@@ -6,11 +6,11 @@ import {
   Spinner,
   Stack,
   Text,
+  useToast,
 } from "@chakra-ui/react";
 import React from "react";
 import { FiAlertTriangle, FiArrowLeft } from "react-icons/fi";
 import { Link, useParams } from "react-router-dom";
-import { useNotificationInfo } from "../../context/NotificationContext";
 import { PostRow } from "../../model/posts";
 import { CreateStandalonePostSchema } from "../../model/standalone";
 import { Paths } from "../../routes";
@@ -24,7 +24,7 @@ export function EditPostView() {
   const [existingPost, setExistingPost] = React.useState<PostRow | undefined>(
     undefined
   );
-  const notificationInfo = useNotificationInfo();
+  const toast = useToast();
 
   React.useEffect(() => {
     runGetRequest(`https://api.${SERVICE_URL}/v1/reddit/posts`, {
@@ -104,7 +104,7 @@ export function EditPostView() {
         content: existingPost.contents.content ?? "",
       }}
       onSubmit={async (state) =>
-        await submitForm(state, params["postId"], notificationInfo.dispatch)
+        await submitForm(state, params["postId"], toast)
       }
     />
   );

@@ -1,34 +1,14 @@
+import { useToast } from "@chakra-ui/react";
 import * as React from "react";
-
-let CURRENT_ID = 0;
-
-interface PushNotificationAction {
-  type: "push";
-  notification: Notification;
-}
-
-interface DismissNotificationAction {
-  type: "dismiss";
-  id: string;
-}
-
-interface RemoveNotificationAction {
-  type: "remove";
-  id: string;
-}
-
-type Action =
-  | PushNotificationAction
-  | DismissNotificationAction
-  | RemoveNotificationAction;
-type Dispatch = (action: Action) => void;
+import { FiAlertCircle, FiInfo } from "react-icons/fi";
+import { Notification } from "../components/Notification";
 
 export enum NotificationType {
   Informational,
   Error,
 }
 
-interface Notification {
+export interface Notification {
   title: string;
   description: string;
   type: NotificationType;
@@ -37,80 +17,42 @@ interface Notification {
   visible?: boolean;
 }
 
-interface State {
-  notifications: Notification[];
-}
-
-interface NotificationContextProvider {
-  children: React.ReactNode;
-}
-
-const NotificationContext = React.createContext<
-  { state: State; dispatch: Dispatch } | undefined
->(undefined);
-
-function notificationInfoReducer(state: State, action: Action): State {
-  switch (action.type) {
-    case "push": {
-      if (action.notification.id === undefined) {
-        action.notification.id = CURRENT_ID.toString();
-        ++CURRENT_ID;
-        action.notification.visible = true;
-      }
-      return {
-        notifications: [...state.notifications, action.notification],
-      };
-    }
-    case "dismiss": {
-      return {
-        notifications: state.notifications.map((notification) => {
-          if (action.id === notification.id) {
-            return {
-              ...notification,
-              visible: false,
-            };
-          }
-          return notification;
-        }),
-      };
-    }
-    case "remove": {
-      return {
-        notifications: state.notifications.filter(
-          (notification) => notification.id != action.id
-        ),
-      };
-    }
-    default: {
-      return state;
-    }
-  }
-}
-
-function NotificationContextProvider({
-  children,
-}: NotificationContextProvider) {
-  const [state, dispatch] = React.useReducer(notificationInfoReducer, {
-    notifications: [],
+export function generateNotification(
+  notification: Notification,
+  toast: ReturnType<typeof useToast>,
+  autoclose: boolean = true
+) {
+  toast({
+    position: "top-right",
+    duration: autoclose ? 10_000 : null,
+    render: (props) => (
+      <Notification
+        title={notification.title}
+        content={notification.description}
+        icon={buildIcon(notification.type)}
+        hasClose={notification.hasClose}
+        onClose={props.onClose}
+        id={props.id}
+      ></Notification>
+    ),
   });
-  // NOTE: you *might* need to memoize this value
-  // Learn more in http://kcd.im/optimize-context
-  const value = { state, dispatch };
-  return (
-    <NotificationContext.Provider value={value}>
-      {children}
-    </NotificationContext.Provider>
-  );
 }
 
-function useNotificationInfo() {
-  const context = React.useContext(NotificationContext);
-  if (context === undefined) {
-    throw new Error(
-      "useNotificationInfo must be used within a NotificationContextProvider"
-    );
+function buildIcon(
+  notificationType: NotificationType
+): React.ComponentProps<typeof Notification>["icon"] {
+  switch (notificationType) {
+    case NotificationType.Informational:
+      return {
+        icon: FiInfo,
+        backgroundColor: "blue",
+        color: "white",
+      };
+    case NotificationType.Error:
+      return {
+        icon: FiAlertCircle,
+        backgroundColor: "red",
+        color: "white",
+      };
   }
-  return context;
 }
-
-export { NotificationContextProvider, useNotificationInfo };

@@ -1,5 +1,5 @@
+import { useToast } from "@chakra-ui/react";
 import React from "react";
-import { useNotificationInfo } from "../../context/NotificationContext";
 import { CreateStandalonePostSchema } from "../../model/standalone";
 import { submitForm } from "./shared";
 import StandalonePostForm from "./StandalonePostForm";
@@ -7,7 +7,7 @@ import StandalonePostForm from "./StandalonePostForm";
 export function CreatePostView() {
   const initialDate = new Date();
   initialDate.setHours(0, 0, 0, 0);
-  const notificationInfo = useNotificationInfo();
+  const toast = useToast();
   return (
     <StandalonePostForm
       title="Create Post"
@@ -32,9 +32,7 @@ export function CreatePostView() {
         minute: undefined,
         content: "",
       }}
-      onSubmit={async (state) =>
-        await submitForm(state, undefined, notificationInfo.dispatch)
-      }
+      onSubmit={async (state) => await submitForm(state, undefined, toast)}
     />
   );
 }

@@ -3,12 +3,13 @@ import {
   FormHelperText,
   FormLabel,
   Textarea,
+  useToast,
 } from "@chakra-ui/react";
 import React, { useRef, useState } from "react";
 import DialogBox from "./components/DialogBox";
 import {
+  generateNotification,
   NotificationType,
-  useNotificationInfo,
 } from "./context/NotificationContext";
 import { runPostRequest } from "./utils";
 
@@ -23,7 +24,7 @@ function FeedbackDialog(props: Props) {
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const initialFocusRef = useRef(null);
-  const notificationInfo = useNotificationInfo();
+  const toast = useToast();
   return (
     <>
       <DialogBox
@@ -36,15 +37,15 @@ function FeedbackDialog(props: Props) {
               props.onClose();
               setMessage("");
               setIsLoading(false);
-              notificationInfo.dispatch({
-                type: "push",
-                notification: {
+              generateNotification(
+                {
                   title: "Feedback Sent",
                   description: "Thank you.",
                   type: NotificationType.Informational,
                   hasClose: true,
                 },
-              });
+                toast
+              );
             },
             () => {
               alert("failed");
@@ -83,7 +84,7 @@ export function BugReportingDialog(props: Props) {
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const initialFocusRef = useRef(null);
-  const notificationInfo = useNotificationInfo();
+  const toast = useToast();
   return (
     <>
       <DialogBox
@@ -96,15 +97,15 @@ export function BugReportingDialog(props: Props) {
               props.onClose();
               setMessage("");
               setIsLoading(false);
-              notificationInfo.dispatch({
-                type: "push",
-                notification: {
+              generateNotification(
+                {
                   title: "Feedback Sent",
                   description: "Thank you.",
                   type: NotificationType.Informational,
                   hasClose: true,
                 },
-              });
+                toast
+              );
             },
             () => {
               alert("failed");

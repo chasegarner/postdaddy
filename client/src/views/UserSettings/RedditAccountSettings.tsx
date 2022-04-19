@@ -13,14 +13,15 @@ import {
   Tooltip,
   useBreakpointValue,
   useColorModeValue,
+  useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { BsPlusLg } from "react-icons/bs";
 import { FiTrash2 } from "react-icons/fi";
 import RPTable, { Column } from "../../components/RPTable";
 import {
+  generateNotification,
   NotificationType,
-  useNotificationInfo,
 } from "../../context/NotificationContext";
 import {
   RedditAccount,
@@ -57,7 +58,7 @@ const AccountsTable = () => {
     redditAccountConnectionLimit !== undefined &&
     numberOfConnectedRedditAccounts >= redditAccountConnectionLimit;
 
-  const notifcationInfo = useNotificationInfo();
+  const toast = useToast();
 
   return (
     <Box
@@ -97,7 +98,7 @@ const AccountsTable = () => {
                     variant={"solid"}
                     colorScheme={accountsMaxed ? "gray" : "blue"}
                     isDisabled={accountsMaxed}
-                    onClick={() => addRedditAccount(notifcationInfo)}
+                    onClick={() => addRedditAccount(toast)}
                     size={"sm"}
                   >
                     Link a Reddit Account ({numberOfConnectedRedditAccounts}/
@@ -113,24 +114,22 @@ const AccountsTable = () => {
   );
 };
 
-async function addRedditAccount(
-  notificationInfo: ReturnType<typeof useNotificationInfo>
-) {
+async function addRedditAccount(toast: ReturnType<typeof useToast>) {
   const response = await runPostRequest(
     `https://api.${SERVICE_URL}/v1/reddit/connect-account`
   );
   if (response.status === 202) {
     window.location = response.body["redirect_uri"];
   } else {
-    notificationInfo.dispatch({
-      type: "push",
-      notification: {
+    generateNotification(
+      {
         title: "Error",
         description: response.body,
         type: NotificationType.Error,
         hasClose: true,
       },
-    });
+      toast
+    );
     // alert("Request failed:");
   }
 }

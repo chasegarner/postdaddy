@@ -44,7 +44,6 @@ export function ImgurDropzone(props: ImgurDropzoneProps) {
           clearData();
           return;
         }
-        console.log(response.body);
         setUploading(false);
         setDeleteHash(response.body.data["deletehash"]);
         props.onUploadComplete(response.body.data["link"]);

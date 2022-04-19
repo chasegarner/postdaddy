@@ -100,6 +100,25 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
             <Divider mt={4} mb={6}></Divider>
             <form onSubmit={formik.handleSubmit}>
               <Stack spacing={"4"} direction={"column"}>
+                <FormControl>
+                  <FormLabel htmlFor="account">Reddit Account</FormLabel>
+                  <RedditAccountSelect
+                    onChangeCallback={(account) =>
+                      formik.setFieldValue("account", account, true)
+                    }
+                    value={formik.values.account}
+                    showAddNewAccount={true}
+                    selectProps={{
+                      // ...formik.getFieldProps("account"),
+                      // id: "account",
+                      placeholder: "Select Reddit account",
+                      backgroundColor: "bg-surface",
+                      isInvalid:
+                        formik.touched.account &&
+                        formik.errors.account !== undefined,
+                    }}
+                  />
+                </FormControl>
                 <FormControl
                   isInvalid={
                     formik.touched.title === true &&
@@ -175,24 +194,6 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
                     </FormHelperText>
                   </FormControl>
                 </Flex>
-                <FormControl>
-                  <FormLabel htmlFor="account">Reddit Account to Use</FormLabel>
-                  <RedditAccountSelect
-                    onChangeCallback={(account) =>
-                      formik.setFieldValue("account", account, true)
-                    }
-                    value={formik.values.account}
-                    selectProps={{
-                      // ...formik.getFieldProps("account"),
-                      // id: "account",
-                      placeholder: "Select Reddit account",
-                      backgroundColor: "bg-surface",
-                      isInvalid:
-                        formik.touched.account &&
-                        formik.errors.account !== undefined,
-                    }}
-                  />
-                </FormControl>
                 <FormControl
                   isInvalid={
                     formik.touched.subreddit === true &&

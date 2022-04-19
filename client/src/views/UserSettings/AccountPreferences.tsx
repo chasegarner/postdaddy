@@ -117,6 +117,7 @@ const PreferencesCard = () => {
               <Select
                 onChange={(event) => setting.onChange(event.target.value)}
                 value={setting.selected}
+                maxWidth={"50%"}
               >
                 {setting.options.map((option) => (
                   <option key={option}>{option}</option>

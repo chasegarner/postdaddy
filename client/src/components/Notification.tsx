@@ -10,6 +10,7 @@ import {
   Icon,
   Stack,
   Text,
+  ToastId,
   useColorModeValue,
 } from "@chakra-ui/react";
 import * as React from "react";
@@ -27,7 +28,7 @@ interface Props {
   secondaryButton?: typeof Button;
   hasClose?: boolean;
   onClose?: () => void;
-  id: string;
+  id: ToastId;
 }
 
 export const Notification = (props: Props) => {

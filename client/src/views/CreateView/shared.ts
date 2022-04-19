@@ -1,7 +1,8 @@
+import { useToast } from "@chakra-ui/react";
 import { Response } from "superagent";
 import {
+  generateNotification,
   NotificationType,
-  useNotificationInfo,
 } from "../../context/NotificationContext";
 import { CreateStandalonePostState } from "../../model/standalone";
 import { runPostRequest, runPutRequest } from "../../utils";
@@ -9,7 +10,7 @@ import { runPostRequest, runPutRequest } from "../../utils";
 export async function submitForm(
   state: CreateStandalonePostState,
   id: string | undefined,
-  notificationDispatch: ReturnType<typeof useNotificationInfo>["dispatch"]
+  toast: ReturnType<typeof useToast>
 ) {
   let response: Response;
   const payload = buildPayload(state);
@@ -35,40 +36,40 @@ export async function submitForm(
     } else {
       errorReason = "An error occurred";
     }
-    dispatchError(errorReason, notificationDispatch);
+    dispatchError(errorReason, toast);
     return false;
   }
   if (response.statusCode == 200) {
-    notificationDispatch({
-      type: "push",
-      notification: {
+    generateNotification(
+      {
         title: "Post Scheduled",
         description: "The operation completed successfully.",
         type: NotificationType.Informational,
         hasClose: true,
       },
-    });
+      toast
+    );
     return true;
   } else {
-    dispatchError(JSON.stringify(response.body), notificationDispatch);
+    dispatchError(JSON.stringify(response.body), toast);
     return false;
   }
 }
 
 function dispatchError(
   errorReason: string,
-  notificationDispatch: ReturnType<typeof useNotificationInfo>["dispatch"]
+  toast: ReturnType<typeof useToast>
 ) {
   console.log("Failed");
-  notificationDispatch({
-    type: "push",
-    notification: {
+  generateNotification(
+    {
       title: "Oops",
       description: errorReason,
       type: NotificationType.Error,
       hasClose: true,
     },
-  });
+    toast
+  );
 }
 
 function buildPayload(state: CreateStandalonePostState) {

@@ -8,7 +8,7 @@ import {
   HStack,
   Text,
 } from "@chakra-ui/react";
-import { RiAddFill } from "react-icons/ri";
+import { RiAddFill, RiArrowRightDownLine } from "react-icons/ri";
 import ScheduledTableView from "./ScheduledTableView";
 import { Link } from "react-router-dom";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
@@ -17,19 +17,19 @@ import { Paths } from "../../routes";
 function ScheduledPostView() {
   return (
     <Flex direction="column" align="stretch" px={10} py={2}>
-      <HStack justify={"space-between"} mb={4}>
+      <HStack alignItems={"flex-end"} justify={"space-between"} mb={4}>
         <HeadingGroup
           title="Scheduled Posts"
           description="See your scheduled posts."
         />
         <ButtonGroup size="sm">
-          {/* <Button
+          <Button
             variant="outline"
             iconSpacing="1"
             leftIcon={<RiArrowRightDownLine fontSize="1.25em" />}
           >
             Import from CSV
-          </Button> */}
+          </Button>
           <Button
             as={Link}
             to={Paths.CreatePost}

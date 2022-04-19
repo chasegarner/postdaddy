@@ -7,6 +7,7 @@ import {
   Stack,
   Text,
   useColorModeValue,
+  useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
 import ConfirmDialog from "../../components/ConfirmDialog";
@@ -16,20 +17,22 @@ import { PostData, PostRow } from "../../model/posts";
 import { User } from "./User";
 import { runDeleteRequest } from "../../utils";
 import {
+  generateNotification,
   NotificationType,
-  useNotificationInfo,
 } from "../../context/NotificationContext";
-import { FiEdit, FiTrash2 } from "react-icons/fi";
+import { FiEdit, FiRefreshCw, FiTrash2 } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { RiAddFill } from "react-icons/ri";
 import { RedditAccountSelect } from "../../components/RedditSelect";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
+import { TableWrapper } from "./TableWrapper";
 
 export const ScheduledTableView = () => {
   const [isOpen, setIsOpen] = React.useState(false);
   const [queuedForDeletion, setQueuedForDeletion] = React.useState("");
   const [awaitingDeletion, setAwaitingDeletion] = React.useState(false);
+  const toast = useToast();
 
   const navigate = useNavigate();
 
@@ -114,45 +117,57 @@ export const ScheduledTableView = () => {
       ? contents.data.posts
       : undefined;
 
-  const notificationInfo = useNotificationInfo();
   return (
     <>
       <Box as="section" py="4">
         <Box maxW={{ base: "xl", md: "7xl" }} mx="auto">
           <Box overflowX="auto">
             <HStack>
-              <RedditAccountSelect
-                onChangeCallback={(value) => {
-                  if (value) {
-                    updateSelectedAccount(value);
-                  } else {
-                    updateSelectedAccount(undefined);
-                  }
-                  updateContents({ loading: "uninitalized" });
-                }}
-                value={selectedAccount}
-                selectProps={{
-                  rounded: "base",
-                  size: "sm",
-                  minW: "sm",
-                  placeholder: "All accounts",
-                }}
-              />
+              <Stack>
+                <Text>Reddit Account</Text>
+                <RedditAccountSelect
+                  onChangeCallback={(value) => {
+                    if (value) {
+                      updateSelectedAccount(value);
+                    } else {
+                      updateSelectedAccount(undefined);
+                    }
+                    updateContents({ loading: "uninitalized" });
+                  }}
+                  value={selectedAccount}
+                  showAddNewAccount={false}
+                  selectProps={{
+                    rounded: "base",
+                    size: "md",
+                    minW: "sm",
+                    placeholder: "All accounts",
+                    backgroundColor: "bg-surface",
+                  }}
+                />
+              </Stack>
+              <IconButton
+                aria-label="Refresh"
+                icon={<FiRefreshCw fontSize="1.25rem" />}
+              ></IconButton>
             </HStack>
-            <RPTable
-              rows={rows}
-              columns={columnsWithButtons}
-              loadingRowCount={7}
-              noDataContent={alternateContent}
-              tableHeadProps={{ bg: useColorModeValue("gray.50", "gray.800") }}
-              tableColumnHeaderProps={{ whiteSpace: "nowrap", scope: "col" }}
-              tableProps={{
-                mt: 8,
-                mb: rows?.length == 0 ? 0 : 8,
-                borderWidth: "1px",
-                fontSize: "sm",
-              }}
-            ></RPTable>
+            <TableWrapper>
+              <RPTable
+                rows={rows}
+                columns={columnsWithButtons}
+                loadingRowCount={7}
+                noDataContent={alternateContent}
+                tableHeadProps={{
+                  bg: useColorModeValue("gray.50", "gray.800"),
+                }}
+                tableColumnHeaderProps={{ whiteSpace: "nowrap", scope: "col" }}
+                tableProps={{
+                  mt: 8,
+                  mb: rows?.length == 0 ? 0 : 8,
+                  borderWidth: "1px",
+                  fontSize: "sm",
+                }}
+              ></RPTable>
+            </TableWrapper>
             <ConfirmDialog
               title="Delete this post?"
               description="This action cannot be undone."
@@ -166,15 +181,15 @@ export const ScheduledTableView = () => {
                     setIsOpen(false);
                     setAwaitingDeletion(false);
                     updateContents({ loading: "uninitalized" });
-                    notificationInfo.dispatch({
-                      type: "push",
-                      notification: {
+                    generateNotification(
+                      {
                         title: "Post Deleted",
                         description: "Post deleted successfully.",
                         type: NotificationType.Informational,
                         hasClose: true,
                       },
-                    });
+                      toast
+                    );
                   },
                   (error) => {
                     setIsOpen(false);

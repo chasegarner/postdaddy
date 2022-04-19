@@ -10,6 +10,7 @@ import {
   Stack,
   StackDivider,
   StackProps,
+  useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
@@ -17,8 +18,8 @@ import { runPutRequest } from "../../utils";
 import { Card } from "../../components/Card";
 import { HeadingGroup } from "./HeadingGroup";
 import {
+  generateNotification,
   NotificationType,
-  useNotificationInfo,
 } from "../../context/NotificationContext";
 
 export const PersonalDetails = (props: StackProps) => (
@@ -48,7 +49,8 @@ const EditUserForm = () => {
       false
     );
 
-  const notificationInfo = useNotificationInfo();
+  const toast = useToast();
+
   return (
     <Container>
       <Stack spacing="5">
@@ -97,14 +99,7 @@ const EditUserForm = () => {
           </FormControl>
           <Flex direction="row-reverse">
             <Button
-              onClick={() =>
-                updateUser(
-                  name,
-                  email,
-                  userInfo.dispatch,
-                  notificationInfo.dispatch
-                )
-              }
+              onClick={() => updateUser(name, email, userInfo.dispatch, toast)}
               variant="primary"
             >
               Save
@@ -120,22 +115,22 @@ async function updateUser(
   name: string,
   email: string,
   userDispatch: ReturnType<typeof useUserInfo>["dispatch"],
-  notificationDispatch: ReturnType<typeof useNotificationInfo>["dispatch"]
+  toast: ReturnType<typeof useToast>
 ) {
   const response = await runPutRequest(`https://api.${SERVICE_URL}/v1/user`, {
     name,
     email,
   });
   if (response.statusCode === 200) {
-    notificationDispatch({
-      type: "push",
-      notification: {
+    generateNotification(
+      {
         title: "User data updated",
         description: "Successfully updated user data.",
         type: NotificationType.Informational,
         hasClose: true,
       },
-    });
+      toast
+    );
   }
   reloadUserInfo(userDispatch);
 }

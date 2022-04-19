@@ -26,14 +26,14 @@ export const AccountSwitcher = () => {
         color={useColorModeValue("gray.600", "gray.200")}
         px="3"
       >
-        {generateTeams(
+        {/* {generateTeams(
           userInfo.state.userInfo.email,
           userInfo.state.userInfo.teams
-        )}
+        )} */}
         <MenuItem as={Link} to={Paths.Settings} rounded="md">
           Add a Reddit account
         </MenuItem>
-        <MenuItem rounded="md">Create a team</MenuItem>
+        {/* <MenuItem rounded="md">Create a team</MenuItem> */}
         <MenuItem>Upgrade account</MenuItem>
         <MenuDivider />
         <MenuItem onClick={() => logout()} rounded="md">
