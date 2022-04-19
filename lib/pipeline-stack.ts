@@ -60,12 +60,14 @@ export class PipelineStack extends Stack {
       env: { account: betaConfig.account, region: betaConfig.region },
     });
     const betaStage = pipeline.addStage(beta, {
-      pre: [new ManualApprovalStep("ManualApproval")],
-      post: [
+      pre: [
+        new ManualApprovalStep("ManualApproval"),
         new ShellStep("BackendUnitTestStep", {
           commands: ["pip install tox", "cd services", "tox"],
         }),
       ],
+      // Integ tests will go here.
+      post: [],
     });
   }
 }
