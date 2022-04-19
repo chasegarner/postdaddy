@@ -12,6 +12,7 @@ import { RiAddFill } from "react-icons/ri";
 import ScheduledTableView from "./ScheduledTableView";
 import { Link } from "react-router-dom";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
+import { Paths } from "../../routes";
 
 function ScheduledPostView() {
   return (
@@ -31,7 +32,7 @@ function ScheduledPostView() {
           </Button> */}
           <Button
             as={Link}
-            to={"/create-post"}
+            to={Paths.CreatePost}
             colorScheme={"blue"}
             iconSpacing="1"
             leftIcon={<RiAddFill fontSize="1.25em" />}

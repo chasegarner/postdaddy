@@ -35,6 +35,7 @@ import FeedbackDialog, { BugReportingDialog } from "../FeedbackDialog";
 import { SidebarLink } from "../components/SidebarLink";
 import { AccountSwitcher } from "./AccountSwitcher";
 import { NavButton } from "./NavButton";
+import { Paths } from "../routes";
 
 interface SidebarProps {
   clickAction?: () => void;
@@ -46,7 +47,7 @@ export const Sidebar = (props: SidebarProps) => {
   const hoverProps = { color: "blue.700", bg: "white" };
   const currentLocation = useLocation();
   const activeProps =
-    currentLocation.pathname === "/create-post" ? hoverProps : {};
+    currentLocation.pathname === Paths.CreatePost ? hoverProps : {};
   return (
     <Flex
       flex="1"
@@ -61,7 +62,7 @@ export const Sidebar = (props: SidebarProps) => {
         <Stack spacing={{ base: "5", sm: "6" }} shouldWrapChildren>
           <Button
             as={Link}
-            to="/create-post"
+            to={Paths.CreatePost}
             size={"md"}
             leftIcon={<BsPencilSquare />}
             color="white"
@@ -76,14 +77,14 @@ export const Sidebar = (props: SidebarProps) => {
           <Stack spacing="1">
             <SidebarLink
               onClick={() => props.clickAction?.()}
-              location="/scheduled-posts"
+              location={Paths.ScheduledPosts}
               icon={BsClockFill}
             >
               Scheduled Posts
             </SidebarLink>
             <SidebarLink
               onClick={() => props.clickAction?.()}
-              location="/completed-posts"
+              location={Paths.CompletedPosts}
               icon={BsFillInboxesFill}
             >
               Completed Posts
@@ -118,7 +119,7 @@ export const Sidebar = (props: SidebarProps) => {
           <Stack spacing="1">
             <SidebarLink
               onClick={() => props.clickAction?.()}
-              location="/settings"
+              location={Paths.Settings}
               icon={FiSettings}
             >
               Settings

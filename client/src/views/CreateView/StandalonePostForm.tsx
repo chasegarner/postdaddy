@@ -32,6 +32,7 @@ import { TimeSelect } from "../../components/TimeSelect";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { CreateStandalonePostSchema } from "../../model/standalone";
 import * as Yup from "yup";
+import { Paths } from "../../routes";
 
 type PostType = "text" | "link" | "image";
 
@@ -344,7 +345,7 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
                     onClick={async (_event) => {
                       const success = await props.onSubmit(formik.values);
                       if (success) {
-                        navigate("/scheduled-posts", { replace: true });
+                        navigate(Paths.ScheduledPosts, { replace: true });
                       }
                     }}
                   >

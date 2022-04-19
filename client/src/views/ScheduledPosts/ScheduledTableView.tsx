@@ -24,6 +24,7 @@ import { Link } from "react-router-dom";
 import { RiAddFill } from "react-icons/ri";
 import { RedditAccountSelect } from "../../components/RedditSelect";
 import { useNavigate } from "react-router-dom";
+import { Paths } from "../../routes";
 
 export const ScheduledTableView = () => {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -82,7 +83,7 @@ export const ScheduledTableView = () => {
             <Stack>
               <Button
                 as={Link}
-                to={"/create-post"}
+                to={Paths.CreatePost}
                 colorScheme={"gray"}
                 iconSpacing="1"
                 size={"xs"}

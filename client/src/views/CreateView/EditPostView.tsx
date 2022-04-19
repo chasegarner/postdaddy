@@ -13,6 +13,7 @@ import { Link, useParams } from "react-router-dom";
 import { useNotificationInfo } from "../../context/NotificationContext";
 import { PostRow } from "../../model/posts";
 import { CreateStandalonePostSchema } from "../../model/standalone";
+import { Paths } from "../../routes";
 import { runGetRequest } from "../../utils";
 import { submitForm } from "./shared";
 import StandalonePostForm from "./StandalonePostForm";
@@ -53,7 +54,7 @@ export function EditPostView() {
             <Text pb={2}>The post you've requested does not exist.</Text>
             <Button
               as={Link}
-              to={"/scheduled-posts"}
+              to={Paths.ScheduledPosts}
               colorScheme={"gray"}
               iconSpacing="1"
               size={"xs"}

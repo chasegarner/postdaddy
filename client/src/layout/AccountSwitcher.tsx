@@ -11,6 +11,7 @@ import {
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { Team, useUserInfo } from "../context/UserInfoContext";
+import { Paths } from "../routes";
 import { clearLoginCookies, runPostRequest } from "../utils";
 import { AccountSwitcherButton } from "./AccountSwitcherButton";
 
@@ -29,7 +30,7 @@ export const AccountSwitcher = () => {
           userInfo.state.userInfo.email,
           userInfo.state.userInfo.teams
         )}
-        <MenuItem as={Link} to="/settings" rounded="md">
+        <MenuItem as={Link} to={Paths.Settings} rounded="md">
           Add a Reddit account
         </MenuItem>
         <MenuItem rounded="md">Create a team</MenuItem>

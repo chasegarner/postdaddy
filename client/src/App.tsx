@@ -10,6 +10,7 @@ import UserView from "./views/UserSettings/Settings";
 import { MainContent } from "./views/MainContent";
 import { ContentOverview } from "./views/ContentOverview/ContentOverview";
 import { EditPostView } from "./views/CreateView/EditPostView";
+import { Paths } from "./routes";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -32,14 +33,15 @@ export const App = () => {
     <Routes>
       <Route path="/" element={<Layout />}>
         <Route index element={<MainContent></MainContent>}></Route>
-        <Route path="/create-post" element={<CreatePostView />} />
-        <Route path="/edit-post/:postId" element={<EditPostView />} />
-        <Route path="/scheduled-posts" element={<ScheduledPostView />} />
-        <Route path="/settings" element={<UserView />} />
+        <Route path={Paths.CreatePost} element={<CreatePostView />} />
+        <Route path={Paths.EditPost} element={<EditPostView />} />
+        <Route path={Paths.ScheduledPosts} element={<ScheduledPostView />} />
+        <Route path={Paths.Settings} element={<UserView />} />
         <Route
           path="/sample-content"
           element={<ContentOverview></ContentOverview>}
         ></Route>
+        <Route path="*" element={<div>Not found</div>} />
       </Route>
     </Routes>
   );
