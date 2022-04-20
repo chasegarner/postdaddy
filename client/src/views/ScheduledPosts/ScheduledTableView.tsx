@@ -4,6 +4,7 @@ import {
   Container,
   HStack,
   IconButton,
+  Select,
   Stack,
   Text,
   useColorModeValue,
@@ -20,13 +21,14 @@ import {
   generateNotification,
   NotificationType,
 } from "../../context/NotificationContext";
-import { FiEdit, FiRefreshCw, FiTrash2 } from "react-icons/fi";
+import { FiCalendar, FiEdit, FiList, FiRefreshCw, FiTrash2 } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { RiAddFill } from "react-icons/ri";
 import { RedditAccountSelect } from "../../components/RedditSelect";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
 import { TableWrapper } from "./TableWrapper";
+import { RadioButton, RadioButtonGroup } from "../../components/RadioButtonGroup";
 
 export const ScheduledTableView = () => {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -122,7 +124,7 @@ export const ScheduledTableView = () => {
       <Box as="section" py="4">
         <Box maxW={{ base: "xl", md: "7xl" }} mx="auto">
           <Box overflowX="auto">
-            <HStack>
+            <HStack justifyContent={"space-between"} alignItems={"flex-end"}>
               <Stack>
                 <Text>Reddit Account</Text>
                 <RedditAccountSelect
@@ -145,10 +147,36 @@ export const ScheduledTableView = () => {
                   }}
                 />
               </Stack>
+              <Stack>
+                <Text>Subreddit</Text>
+                <Select
+                    rounded="base"
+                    size="md"
+                    minW="sm"
+                    placeholder="All subreddits"
+                    backgroundColor="bg-surface"
+                />
+              </Stack>
+              <Stack>
+                <Text>Date Range</Text>
+                <Select
+                    rounded="base"
+                    size="md"
+                    minW="sm"
+                    placeholder="All posts"
+                    backgroundColor="bg-surface"
+                />
+              </Stack>
+              <HStack>
+              <RadioButtonGroup>
+                <RadioButton leftIcon={<FiList/>} value={"List"}>List</RadioButton>
+                <RadioButton leftIcon={<FiCalendar />} value={"Calendar"}>Calendar</RadioButton>
+              </RadioButtonGroup>
               <IconButton
                 aria-label="Refresh"
                 icon={<FiRefreshCw fontSize="1.25rem" />}
               ></IconButton>
+              </HStack>
             </HStack>
             <TableWrapper>
               <RPTable
@@ -156,14 +184,13 @@ export const ScheduledTableView = () => {
                 columns={columnsWithButtons}
                 loadingRowCount={7}
                 noDataContent={alternateContent}
-                tableHeadProps={{
-                  bg: useColorModeValue("gray.50", "gray.800"),
-                }}
+                // TODO: Breaks border radius
+                // tableHeadProps={{
+                //   bg: useColorModeValue("blue.50", "blue.800"),
+                // }}
                 tableColumnHeaderProps={{ whiteSpace: "nowrap", scope: "col" }}
                 tableProps={{
-                  mt: 8,
                   mb: rows?.length == 0 ? 0 : 8,
-                  borderWidth: "1px",
                   fontSize: "sm",
                 }}
               ></RPTable>

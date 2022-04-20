@@ -24,11 +24,12 @@ ORDERS = get_args(Order)
 
 @dataclass
 class NewGetPostsRequest:
-    year: Optional[str] = None
-    month: Optional[str] = None
-    day: Optional[str] = None
+    year: Optional[int] = None
+    month: Optional[int] = None
+    day: Optional[int] = None
     order: Order = "ascending"
     status: Status = "scheduled"  # TODO: consistent and lower
+    utc_offset: int = 0
     accounts: list[str] = field(default_factory=list)
     subreddits: list[str] = field(default_factory=list)
 
@@ -51,9 +52,12 @@ class _GetPostsRequestSchema(Schema):
     accounts = fields.List(fields.String(required=True), required=False)
     subreddits = fields.List(fields.String(required=True), required=False)
     order = fields.String(required=False, validate=validate.OneOf(ORDERS))
-    year = fields.String(required=False)
-    month = fields.String(required=False)
-    day = fields.String(required=False)
+    utc_offset = fields.Integer(
+        required=False, validate=validate.Range(min=-12, max=14)
+    )
+    year = fields.Integer(required=False, validate=validate.Range(min=2022))
+    month = fields.Integer(required=False, validate=validate.Range(min=1, max=12))
+    day = fields.Integer(required=False, validate=validate.Range(min=1, max=31))
 
     @pre_load
     def clean_data(

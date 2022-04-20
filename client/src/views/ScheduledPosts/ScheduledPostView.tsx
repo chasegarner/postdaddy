@@ -6,6 +6,7 @@ import {
   Flex,
   Heading,
   HStack,
+  Stack,
   Text,
 } from "@chakra-ui/react";
 import { RiAddFill, RiArrowRightDownLine } from "react-icons/ri";
@@ -17,7 +18,7 @@ import { Paths } from "../../routes";
 function ScheduledPostView() {
   return (
     <Flex direction="column" align="stretch" px={10} py={2}>
-      <HStack alignItems={"flex-end"} justify={"space-between"} mb={4}>
+      <Stack direction={{base: "column", md: "row"}} alignItems={{base: "flex-start", md: "flex-end"}} justify={"space-between"} mb={4}>
         <HeadingGroup
           title="Scheduled Posts"
           description="See your scheduled posts."
@@ -40,7 +41,7 @@ function ScheduledPostView() {
             {"New Post"}
           </Button>
         </ButtonGroup>
-      </HStack>
+      </Stack>
       <Divider mb={6} />
       <ScheduledTableView></ScheduledTableView>
     </Flex>

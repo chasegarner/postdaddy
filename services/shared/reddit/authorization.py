@@ -5,7 +5,7 @@ from time import time
 from typing import Literal, Optional, TypedDict, Union, cast
 import uuid
 
-from shared.dynamo import DynamoAdapter
+from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.types import DynamoKey
 from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
@@ -329,8 +329,10 @@ class RedditConnectionsAccessor:
         _revoke_token(record["refresh_token"], reddit_secret)
 
     def get_accounts(self, app_team_id: str) -> list[RedditAccountInfo]:
-        results = self._adapter.query_begins_with(
-            {"name": "app_team_id", "value": app_team_id}, "sort_key", "account_"
+        results = self._adapter.query(
+            QueryArgsBuilder(
+                partition_key={"name": "app_team_id", "value": app_team_id}
+            ).begins_with("sort_key", "account_")
         )
         account_rows = cast(list[AccountConnectionRecord], results.get("Items", []))
         return [
@@ -374,8 +376,10 @@ class RedditConnectionsAccessor:
         )
 
     def _get_all_connections(self, app_team_id: str):
-        return self._adapter.query_all_begins_with(
-            {"name": "app_team_id", "value": app_team_id}, "sort_key", "account_"
+        return self._adapter.query_all(
+            QueryArgsBuilder(
+                partition_key={"name": "app_team_id", "value": app_team_id}
+            ).begins_with("sort_key", "account_")
         )
 
 

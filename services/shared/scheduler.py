@@ -1,9 +1,15 @@
+import logging
 from typing import Any, Literal, Optional, TypedDict, cast
 
-from shared.dynamo import DynamoAdapter
+from shared.dynamo import DynamoAdapter, QueryArgsBuilder, QueryOpArgs
 from shared.error import CursorError, DisallowedOperationError, ValidationError
 from shared.model import DynamoStandalonePost, PostStatus, StandalonePost
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
+from shared.types import DynamoKey
+from shared.util import compute_local_date_bounds
+
+
+logger = logging.getLogger(__name__)
 
 
 class _AllPostsBase(TypedDict, total=False):
@@ -91,54 +97,65 @@ class PostScheduler:
     def get_posts(
         self,
         app_team_id: str,
-        status: Optional[str],
+        context: str,
+        status: str,
         accounts: list[str],
         limit: int,
         order: Literal["ascending", "descending"],
+        utc_offset: int,
+        year: Optional[int],
+        month: Optional[int],
+        day: Optional[int],
     ):
-        if status:
-            sort_key_begins_with = f"post_{status.upper()}_"
-        else:
-            sort_key_begins_with = "post_"
-        if accounts:
-            kwargs = {
-                "filter": {
-                    "condition": "OR",
-                    "property_name": "account",
-                    "values": accounts,
-                }
+        base_key = f"post_{status.upper()}_{context}_"
+        query_args_builder = QueryArgsBuilder(
+            partition_key={"name": "app_team_id", "value": app_team_id},
+            limit=limit,
+            index_name="GroupLookupIndex",
+            ascending=order == "ascending",
+            filter={
+                "condition": "OR",
+                "property_name": "account",
+                "values": accounts,
             }
+            if accounts
+            else None,
+        )
+        if year is not None:
+            min_date, max_date = compute_local_date_bounds(utc_offset, year, month, day)
+            query_args = query_args_builder.between(
+                "composite_key", base_key + min_date, base_key + max_date
+            )
         else:
-            kwargs = {}
-        query = {
-            "sort_key_name": "composite_key",
-            "sort_key_begins_with": sort_key_begins_with,
-            "limit": limit,
-            "index_name": "GroupLookupIndex",
-            "ascending": order == "ascending",
-            **kwargs,
-        }
-        return self._make_get_post_query(app_team_id, query)
+            query_args = query_args_builder.begins_with("composite_key", base_key)
+
+        return self._make_get_post_query(query_args)
 
     def get_posts_subsequent_page(self, app_team_id: str, cursor: str):
         if self._enc_key is None:
             raise ValueError("Internal error. Cursor encryption key was not defined.")
         try:
-            query = decrypt_and_ub64_json(cursor, self._enc_key)
+            query = cast(QueryOpArgs, decrypt_and_ub64_json(cursor, self._enc_key))
         except:
             raise CursorError("Invalid cursor")
-        return self._make_get_post_query(app_team_id, query)
 
-    def _make_get_post_query(self, app_team_id: str, query: Any):
+        # Reset app_team_id here to prevent a security flaw where a user could steal another's
+        # cursor to access their records.
+        key: DynamoKey = {"name": "app_team_id", "value": app_team_id}
+        query["partition_key"] = key
+
+        return self._make_get_post_query(query)
+
+    def _make_get_post_query(self, query: QueryOpArgs):
         if self._enc_key is None:
             raise ValueError("Internal error. Cursor encryption key was not defined.")
-        results = self._engine.query_begins_with(
-            {"name": "app_team_id", "value": app_team_id}, **query
-        )
+        results = self._engine.query(query)
         rv: AllPosts = {"posts": cast(list[DynamoStandalonePost], results["Items"])}
+        query["last_key"] = results.get("LastEvaluatedKey")
         if results.get("LastEvaluatedKey") is not None:
-            query["ExclusiveStartKey"] = results["LastEvaluatedKey"]
-            rv["cursor"] = encrypt_and_b64_json(query, self._enc_key)
+            rv["cursor"] = encrypt_and_b64_json(
+                cast(dict[str, Any], query), self._enc_key
+            )
         return rv
 
     def delete_post(self, app_team_id: str, post_id: str):

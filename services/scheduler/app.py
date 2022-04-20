@@ -170,9 +170,14 @@ def _get_all_posts(entity: Entity, context: RequestContext):
     else:
         payload = entity.get_all_posts(
             status=get_posts_request.status,
+            context="PERSONAL",
             accounts=get_posts_request.accounts,
             limit=25,
             order=get_posts_request.order,
+            utc_offset=get_posts_request.utc_offset,
+            year=get_posts_request.year,
+            month=get_posts_request.month,
+            day=get_posts_request.day,
         )
 
     for post in payload["posts"]:

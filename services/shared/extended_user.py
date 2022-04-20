@@ -139,12 +139,28 @@ class Entity(metaclass=abc.ABCMeta):
 
     def get_all_posts(
         self,
-        status: Optional[str],
+        status: str,
+        context: str,
         accounts: list[str],
         limit: int,
         order: Literal["ascending", "descending"],
+        utc_offset: int,
+        year: Optional[int],
+        month: Optional[int],
+        day: Optional[int],
     ):
-        return self._post_scheduler.get_posts(self._id, status, accounts, limit, order)
+        return self._post_scheduler.get_posts(
+            self._id,
+            context,
+            status,
+            accounts,
+            limit,
+            order,
+            utc_offset,
+            year,
+            month,
+            day,
+        )
 
     def get_all_posts_subsequent(self, cursor: str):
         return self._post_scheduler.get_posts_subsequent_page(self._id, cursor)

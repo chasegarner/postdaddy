@@ -23,14 +23,14 @@ interface OuterTableProps {
 export const TableWrapper = (props: OuterTableProps) => {
   const isMobile = useBreakpointValue({ base: true, md: false });
   return (
-    <Container py={{ base: "4", md: "8" }} px={{ base: "0", md: 8 }}>
       <Box
         bg="bg-surface"
         boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
         borderRadius={useBreakpointValue({ base: "none", md: "lg" })}
+        my={{ base: "4", md: "8" }}
       >
         <Stack spacing="5">
-          <Box px={{ base: "4", md: "6" }} pt="5">
+          {/* <Box px={{ base: "4", md: "6" }} pt="5">
             <Stack
               direction={{ base: "column", md: "row" }}
               justify="space-between"
@@ -45,7 +45,7 @@ export const TableWrapper = (props: OuterTableProps) => {
                 <Input placeholder="Search" />
               </InputGroup>
             </Stack>
-          </Box>
+          </Box> */}
           <Box overflowX="auto">{props.children}</Box>
           <Box px={{ base: "4", md: "6" }} pb="5">
             <HStack spacing="3" justify="space-between">
@@ -67,6 +67,5 @@ export const TableWrapper = (props: OuterTableProps) => {
           </Box>
         </Stack>
       </Box>
-    </Container>
   );
 };

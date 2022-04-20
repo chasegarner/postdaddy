@@ -1,6 +1,8 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import os
 from typing import Optional, Union
+
+from dateutil.relativedelta import relativedelta
 
 
 def now():
@@ -20,6 +22,39 @@ def get_iso_time_string_from_epoch(epoch: Union[int, float]):
 
 def get_datetime_from_iso_string(iso_string: str):
     return datetime.strptime(iso_string, "%Y-%m-%dT%H:%M:%S%z")
+
+
+def compute_local_date_bounds(
+    utc_offset: int, year: int, month: Optional[int] = None, day: Optional[int] = None
+):
+    if utc_offset < -12 or utc_offset > 14:
+        raise ValueError("Invalid UTC offset specified")
+    if month is not None and (month < 1 or month > 12):
+        raise ValueError("Invalid month")
+    if day is not None and (day < 1 or day > 31):
+        raise ValueError("Invalid day")
+
+    try:
+        base_date = get_datetime_from_iso_string(
+            f"{year}-{month if month else '01'}-{day if day else '01'}T00:00:00Z"
+        )
+    except ValueError:
+        raise
+
+    offsetted_start_date = base_date + timedelta(hours=-utc_offset)
+
+    if not month and not day:
+        offsetted_end_date = offsetted_start_date + relativedelta(years=1)
+    elif not day:
+        offsetted_end_date = offsetted_start_date + relativedelta(months=1)
+    else:
+        offsetted_end_date = offsetted_start_date + timedelta(days=1)
+
+    offsetted_end_date = offsetted_end_date + timedelta(milliseconds=-1)
+
+    return get_iso_time_string(offsetted_start_date), get_iso_time_string(
+        offsetted_end_date
+    )
 
 
 def require(environment_variable_name: str):

@@ -1,5 +1,6 @@
+from dataclasses import dataclass
 import logging
-from typing import Any, Mapping, NamedTuple, Optional
+from typing import Any, Mapping, NamedTuple, Optional, TypedDict
 
 from botocore.exceptions import ClientError
 import boto3
@@ -20,6 +21,55 @@ UpdateComponents = NamedTuple(
 )
 
 
+class QueryOpArgs(TypedDict):
+    partition_key: DynamoKey
+    limit: Optional[int]
+    last_key: Optional[Any]
+    index_name: Optional[str]
+    filter: Optional[DynamoFilter]
+    additional_attribute_values: dict[str, str]
+    predicate_extension: str
+    ascending: bool
+
+
+@dataclass
+class QueryArgsBuilder:
+    partition_key: DynamoKey
+    limit: Optional[int] = None
+    last_key: Optional[Any] = None
+    index_name: Optional[str] = None
+    filter: Optional[DynamoFilter] = None
+    ascending: bool = True
+
+    def begins_with(self, sort_key_name: str, sort_key_begins_with: str) -> QueryOpArgs:
+        additional_attribute_values = {":sort_key": sort_key_begins_with}
+        predicate_extension = f"AND begins_with ( {sort_key_name}, :sort_key )"
+        return {
+            "partition_key": self.partition_key,
+            "limit": self.limit,
+            "last_key": self.last_key,
+            "index_name": self.index_name,
+            "filter": self.filter,
+            "ascending": self.ascending,
+            "additional_attribute_values": additional_attribute_values,
+            "predicate_extension": predicate_extension,
+        }
+
+    def between(self, sort_key_name: str, min: str, max: str) -> QueryOpArgs:
+        additional_attribute_values = {":min": min, ":max": max}
+        predicate_extension = f"AND {sort_key_name} BETWEEN :min AND :max"
+        return {
+            "partition_key": self.partition_key,
+            "limit": self.limit,
+            "last_key": self.last_key,
+            "index_name": self.index_name,
+            "filter": self.filter,
+            "ascending": self.ascending,
+            "additional_attribute_values": additional_attribute_values,
+            "predicate_extension": predicate_extension,
+        }
+
+
 class DynamoAdapter:
     def __init__(self, table_name: str):
         dynamodb = boto3.resource("dynamodb")  # type: ignore
@@ -29,86 +79,43 @@ class DynamoAdapter:
         key = _build_keys(partition_key, sort_key)
         return self.table.get_item(Key=key).get("Item")
 
-    def query(
-        self,
-        partition_key: DynamoKey,
-        limit: Optional[int] = None,
-        last_key: Optional[dict[str, str]] = None,
-        index_name: Optional[str] = None,
-        filter: Optional[DynamoFilter] = None,
-        additional_attribute_values: Optional[dict[str, str]] = None,
-        predicate_extension: Optional[str] = None,
-        ascending: bool = True,
-    ):
-        if not additional_attribute_values:
-            additional_attribute_values = {}
-        if not predicate_extension:
-            predicate_extension = ""
+    def query(self, args: QueryOpArgs):
+        logger.warn(args)
         kwargs = {}
-        if limit:
-            kwargs["Limit"] = limit
-        if last_key:
-            kwargs["ExclusiveStartKey"] = last_key
-        if index_name:
-            kwargs["IndexName"] = index_name
-        if filter:
-            attribute_values, filter_string = _build_filter_expression(filter)
+        if args["limit"]:
+            kwargs["Limit"] = args["limit"]
+        if args["last_key"]:
+            kwargs["ExclusiveStartKey"] = args["last_key"]
+        if args["index_name"]:
+            kwargs["IndexName"] = args["index_name"]
+        if args["filter"]:
+            attribute_values, filter_string = _build_filter_expression(args["filter"])
             for key, value in attribute_values.items():
-                additional_attribute_values[key] = value
+                args["additional_attribute_values"][key] = value
             kwargs["FilterExpression"] = filter_string
-        kwargs["ScanIndexForward"] = ascending
+        kwargs["ScanIndexForward"] = args["ascending"]
         return self.table.query(
             ExpressionAttributeValues={
-                ":partition_key": partition_key["value"],
-                **additional_attribute_values,
+                ":partition_key": args["partition_key"]["value"],
+                **args["additional_attribute_values"],
             },
-            KeyConditionExpression=f"{partition_key['name']} = :partition_key {predicate_extension}",
+            KeyConditionExpression=f"{args['partition_key']['name']} = :partition_key {args['predicate_extension']}",
             **kwargs,
         )
 
-    def query_all(
-        self,
-        partition_key: DynamoKey,
-        limit: Optional[int] = None,
-        index_name: Optional[str] = None,
-        filter: Optional[DynamoFilter] = None,
-        additional_attribute_values: Optional[dict[str, str]] = None,
-        predicate_extension: Optional[str] = None,
-        ascending: bool = True,
-    ):
-        yield from self._query_all(
-            partition_key,
-            limit,
-            index_name,
-            filter,
-            additional_attribute_values,
-            predicate_extension,
-            ascending,
-        )
+    def query_all(self, args: QueryOpArgs):
+        yield from self._query_all(args)
 
-    def _query_all(
-        self,
-        partition_key: DynamoKey,
-        limit: Optional[int] = None,
-        index_name: Optional[str] = None,
-        filter: Optional[DynamoFilter] = None,
-        additional_attribute_values: Optional[dict[str, str]] = None,
-        predicate_extension: Optional[str] = None,
-        ascending: bool = True,
-    ):
-        if not additional_attribute_values:
-            additional_attribute_values = {}
-        if not predicate_extension:
-            predicate_extension = ""
+    def _query_all(self, args: QueryOpArgs):
         kwargs = {}
-        if limit:
-            kwargs["Limit"] = limit
-        if index_name:
-            kwargs["IndexName"] = index_name
-        if filter:
-            attribute_values, filter_string = _build_filter_expression(filter)
+        if args["limit"]:
+            kwargs["Limit"] = args["limit"]
+        if args["index_name"]:
+            kwargs["IndexName"] = args["index_name"]
+        if args["filter"]:
+            attribute_values, filter_string = _build_filter_expression(args["filter"])
             for key, value in attribute_values.items():
-                additional_attribute_values[key] = value
+                args["additional_attribute_values"][key] = value
             kwargs["FilterExpression"] = filter_string
         last_key: Optional[dict[str, str]] = None
         while True:
@@ -116,63 +123,15 @@ class DynamoAdapter:
                 kwargs["ExclusiveStartKey"] = last_key
             current_set = self.table.query(
                 ExpressionAttributeValues={
-                    ":partition_key": partition_key["value"],
-                    **additional_attribute_values,
+                    ":partition_key": args["partition_key"]["value"],
+                    **args["additional_attribute_values"],
                 },
-                KeyConditionExpression=f"{partition_key['name']} = :partition_key {predicate_extension}",
+                KeyConditionExpression=f"{args['partition_key']['name']} = :partition_key {args['predicate_extension']}",
                 **kwargs,
             )
             yield current_set["Items"]
             if not current_set["LastEvaluatedKey"]:
                 break
-
-    def query_begins_with(
-        self,
-        partition_key: DynamoKey,
-        sort_key_name: str,
-        sort_key_begins_with: str,
-        limit: Optional[int] = None,
-        last_key: Optional[dict[str, str]] = None,
-        index_name: Optional[str] = None,
-        filter: Optional[DynamoFilter] = None,
-        ascending: bool = True,
-    ):
-        additional_attribute_values = {":sort_key": sort_key_begins_with}
-        predicate_extension = f"AND begins_with ( {sort_key_name}, :sort_key )"
-        return self.query(
-            partition_key=partition_key,
-            limit=limit,
-            last_key=last_key,
-            index_name=index_name,
-            filter=filter,
-            additional_attribute_values=additional_attribute_values,
-            predicate_extension=predicate_extension,
-            ascending=ascending,
-        )
-
-    def query_all_begins_with(
-        self,
-        partition_key: DynamoKey,
-        sort_key_name: str,
-        sort_key_begins_with: str,
-        limit: Optional[int] = None,
-        index_name: Optional[str] = None,
-        filter: Optional[DynamoFilter] = None,
-        ascending: bool = True,
-    ):
-        additional_attribute_values = {":sort_key": sort_key_begins_with}
-        predicate_extension = f"AND begins_with ( {sort_key_name}, :sort_key )"
-        return list(
-            self.query_all(
-                partition_key=partition_key,
-                limit=limit,
-                index_name=index_name,
-                filter=filter,
-                additional_attribute_values=additional_attribute_values,
-                predicate_extension=predicate_extension,
-                ascending=ascending,
-            )
-        )
 
     def write(self, formatted_item: Mapping[str, Any]):
         self.table.put_item(Item=formatted_item)

@@ -8,6 +8,7 @@ mypy_boto3_sqs
 praw
 pycryptodome
 pyjwt
+python-dateutil
 requests
 rsa
 shortuuid
