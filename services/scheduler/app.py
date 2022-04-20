@@ -10,6 +10,10 @@ from .request.create_standalone_post import (
     LoadError,
     validate_standalone_post_request,
 )
+from .request.get_posts_request import (
+    SubsequentGetPostsRequest,
+    validate_get_posts_request,
+)
 from shared.dynamo import LogicError
 from shared.error import ErrorResponse
 from shared.extended_user import (
@@ -127,7 +131,7 @@ def get_posts(context: RequestContext, entity: Entity, authorized_user: User):
     try:
         post_id = context.query_params["id"]
     except KeyError:
-        return _get_all_posts(entity, context.query_params)
+        return _get_all_posts(entity, context)
     else:
         return _get_single_post(entity, post_id)
 
@@ -158,21 +162,16 @@ def _get_single_post(entity: Entity, post_id: str):
     )
 
 
-def _get_all_posts(entity: Entity, query_params: dict[str, str]):
-    cursor = query_params.get("cursor")
+def _get_all_posts(entity: Entity, context: RequestContext):
+    get_posts_request = validate_get_posts_request(context)
 
-    if cursor:
-        payload = entity.get_all_posts_subsequent(cursor)
+    if isinstance(get_posts_request, SubsequentGetPostsRequest):
+        payload = entity.get_all_posts_subsequent(get_posts_request.cursor)
     else:
-        if target_accounts := query_params.get("accounts"):
-            target_accounts = target_accounts.split(",")
-            accounts = target_accounts
-        else:
-            accounts = []
         payload = entity.get_all_posts(
-            status=query_params.get("status"),
-            accounts=accounts,
-            limit=20,
+            status=get_posts_request.status,
+            accounts=get_posts_request.accounts,
+            limit=25,
         )
 
     for post in payload["posts"]:

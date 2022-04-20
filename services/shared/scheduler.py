@@ -96,7 +96,7 @@ class PostScheduler:
         limit: int,
     ):
         if status:
-            sort_key_begins_with = f"post_{status}_"
+            sort_key_begins_with = f"post_{status.upper()}_"
         else:
             sort_key_begins_with = "post_"
         if accounts:
