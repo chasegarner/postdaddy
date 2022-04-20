@@ -38,6 +38,7 @@ class DynamoAdapter:
         filter: Optional[DynamoFilter] = None,
         additional_attribute_values: Optional[dict[str, str]] = None,
         predicate_extension: Optional[str] = None,
+        ascending: bool = True,
     ):
         if not additional_attribute_values:
             additional_attribute_values = {}
@@ -55,6 +56,7 @@ class DynamoAdapter:
             for key, value in attribute_values.items():
                 additional_attribute_values[key] = value
             kwargs["FilterExpression"] = filter_string
+        kwargs["ScanIndexForward"] = ascending
         return self.table.query(
             ExpressionAttributeValues={
                 ":partition_key": partition_key["value"],
@@ -72,6 +74,7 @@ class DynamoAdapter:
         filter: Optional[DynamoFilter] = None,
         additional_attribute_values: Optional[dict[str, str]] = None,
         predicate_extension: Optional[str] = None,
+        ascending: bool = True,
     ):
         yield from self._query_all(
             partition_key,
@@ -80,6 +83,7 @@ class DynamoAdapter:
             filter,
             additional_attribute_values,
             predicate_extension,
+            ascending,
         )
 
     def _query_all(
@@ -90,6 +94,7 @@ class DynamoAdapter:
         filter: Optional[DynamoFilter] = None,
         additional_attribute_values: Optional[dict[str, str]] = None,
         predicate_extension: Optional[str] = None,
+        ascending: bool = True,
     ):
         if not additional_attribute_values:
             additional_attribute_values = {}
@@ -130,6 +135,7 @@ class DynamoAdapter:
         last_key: Optional[dict[str, str]] = None,
         index_name: Optional[str] = None,
         filter: Optional[DynamoFilter] = None,
+        ascending: bool = True,
     ):
         additional_attribute_values = {":sort_key": sort_key_begins_with}
         predicate_extension = f"AND begins_with ( {sort_key_name}, :sort_key )"
@@ -141,6 +147,7 @@ class DynamoAdapter:
             filter=filter,
             additional_attribute_values=additional_attribute_values,
             predicate_extension=predicate_extension,
+            ascending=ascending,
         )
 
     def query_all_begins_with(
@@ -151,6 +158,7 @@ class DynamoAdapter:
         limit: Optional[int] = None,
         index_name: Optional[str] = None,
         filter: Optional[DynamoFilter] = None,
+        ascending: bool = True,
     ):
         additional_attribute_values = {":sort_key": sort_key_begins_with}
         predicate_extension = f"AND begins_with ( {sort_key_name}, :sort_key )"
@@ -162,6 +170,7 @@ class DynamoAdapter:
                 filter=filter,
                 additional_attribute_values=additional_attribute_values,
                 predicate_extension=predicate_extension,
+                ascending=ascending,
             )
         )
 

@@ -1,7 +1,17 @@
 import abc
 import functools
 from http import HTTPStatus
-from typing import Any, Callable, NamedTuple, Optional, Tuple, TypeVar, TypedDict, Union
+from typing import (
+    Any,
+    Callable,
+    Literal,
+    NamedTuple,
+    Optional,
+    Tuple,
+    TypeVar,
+    TypedDict,
+    Union,
+)
 
 from shared.error import LimitError, PermissionsError, ValidationError
 from shared.model import PostStatus, StandalonePost, StandalonePostContent, generate_id
@@ -132,8 +142,9 @@ class Entity(metaclass=abc.ABCMeta):
         status: Optional[str],
         accounts: list[str],
         limit: int,
+        order: Literal["ascending", "descending"],
     ):
-        return self._post_scheduler.get_posts(self._id, status, accounts, limit)
+        return self._post_scheduler.get_posts(self._id, status, accounts, limit, order)
 
     def get_all_posts_subsequent(self, cursor: str):
         return self._post_scheduler.get_posts_subsequent_page(self._id, cursor)

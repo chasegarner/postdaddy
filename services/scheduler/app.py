@@ -172,6 +172,7 @@ def _get_all_posts(entity: Entity, context: RequestContext):
             status=get_posts_request.status,
             accounts=get_posts_request.accounts,
             limit=25,
+            order=get_posts_request.order,
         )
 
     for post in payload["posts"]:

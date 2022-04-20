@@ -1,4 +1,4 @@
-from typing import Any, Optional, TypedDict, cast
+from typing import Any, Literal, Optional, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter
 from shared.error import CursorError, DisallowedOperationError, ValidationError
@@ -94,6 +94,7 @@ class PostScheduler:
         status: Optional[str],
         accounts: list[str],
         limit: int,
+        order: Literal["ascending", "descending"],
     ):
         if status:
             sort_key_begins_with = f"post_{status.upper()}_"
@@ -114,6 +115,7 @@ class PostScheduler:
             "sort_key_begins_with": sort_key_begins_with,
             "limit": limit,
             "index_name": "GroupLookupIndex",
+            "ascending": order == "ascending",
             **kwargs,
         }
         return self._make_get_post_query(app_team_id, query)
