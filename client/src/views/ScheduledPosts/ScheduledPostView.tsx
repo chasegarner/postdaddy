@@ -18,7 +18,12 @@ import { Paths } from "../../routes";
 function ScheduledPostView() {
   return (
     <Flex direction="column" align="stretch" px={10} py={2}>
-      <Stack direction={{base: "column", md: "row"}} alignItems={{base: "flex-start", md: "flex-end"}} justify={"space-between"} mb={4}>
+      <Stack
+        direction={{ base: "column", md: "row" }}
+        alignItems={{ base: "flex-start", md: "flex-end" }}
+        justify={"space-between"}
+        mb={4}
+      >
         <HeadingGroup
           title="Scheduled Posts"
           description="See your scheduled posts."

@@ -8,6 +8,7 @@ import {
   Stack,
   Text,
   useColorModeValue,
+  useDisclosure,
   useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
@@ -21,20 +22,35 @@ import {
   generateNotification,
   NotificationType,
 } from "../../context/NotificationContext";
-import { FiCalendar, FiEdit, FiList, FiRefreshCw, FiTrash2 } from "react-icons/fi";
+import {
+  FiCalendar,
+  FiEdit,
+  FiList,
+  FiRefreshCw,
+  FiTrash2,
+} from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { RiAddFill } from "react-icons/ri";
 import { RedditAccountSelect } from "../../components/RedditSelect";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
 import { TableWrapper } from "./TableWrapper";
-import { RadioButton, RadioButtonGroup } from "../../components/RadioButtonGroup";
+import {
+  RadioButton,
+  RadioButtonGroup,
+} from "../../components/RadioButtonGroup";
+import { CalendarView } from "./CalendarView";
+import { DayView } from "./DayView";
+
+type ViewMode = "list" | "calendar";
 
 export const ScheduledTableView = () => {
   const [isOpen, setIsOpen] = React.useState(false);
   const [queuedForDeletion, setQueuedForDeletion] = React.useState("");
   const [awaitingDeletion, setAwaitingDeletion] = React.useState(false);
+  const [viewMode, setViewMode] = React.useState<ViewMode>("list");
   const toast = useToast();
+  const dayViewDisclosure = useDisclosure();
 
   const navigate = useNavigate();
 
@@ -125,7 +141,7 @@ export const ScheduledTableView = () => {
         <Box maxW={{ base: "xl", md: "7xl" }} mx="auto">
           <Box overflowX="auto">
             <HStack justifyContent={"space-between"} alignItems={"flex-end"}>
-              <Stack>
+              <Stack width={"100%"}>
                 <Text>Reddit Account</Text>
                 <RedditAccountSelect
                   onChangeCallback={(value) => {
@@ -141,60 +157,82 @@ export const ScheduledTableView = () => {
                   selectProps={{
                     rounded: "base",
                     size: "md",
-                    minW: "sm",
                     placeholder: "All accounts",
                     backgroundColor: "bg-surface",
                   }}
                 />
               </Stack>
-              <Stack>
+              <Stack width={"100%"}>
                 <Text>Subreddit</Text>
                 <Select
-                    rounded="base"
-                    size="md"
-                    minW="sm"
-                    placeholder="All subreddits"
-                    backgroundColor="bg-surface"
+                  rounded="base"
+                  size="md"
+                  placeholder="All subreddits"
+                  backgroundColor="bg-surface"
                 />
               </Stack>
-              <Stack>
-                <Text>Date Range</Text>
-                <Select
+              {viewMode === "list" && (
+                <Stack width={"100%"}>
+                  <Text>Date Range</Text>
+                  <Select
                     rounded="base"
                     size="md"
-                    minW="sm"
                     placeholder="All posts"
                     backgroundColor="bg-surface"
-                />
-              </Stack>
+                  />
+                </Stack>
+              )}
               <HStack>
-              <RadioButtonGroup>
-                <RadioButton leftIcon={<FiList/>} value={"List"}>List</RadioButton>
-                <RadioButton leftIcon={<FiCalendar />} value={"Calendar"}>Calendar</RadioButton>
-              </RadioButtonGroup>
-              <IconButton
-                aria-label="Refresh"
-                icon={<FiRefreshCw fontSize="1.25rem" />}
-              ></IconButton>
+                <RadioButtonGroup
+                  defaultValue="list"
+                  onChange={(value: ViewMode) => setViewMode(value)}
+                >
+                  <RadioButton leftIcon={<FiList />} value={"list"}>
+                    List
+                  </RadioButton>
+                  <RadioButton leftIcon={<FiCalendar />} value={"calendar"}>
+                    Calendar
+                  </RadioButton>
+                </RadioButtonGroup>
+                <IconButton
+                  aria-label="Refresh"
+                  icon={<FiRefreshCw fontSize="1.25rem" />}
+                  onClick={() => dayViewDisclosure.onOpen()}
+                ></IconButton>
               </HStack>
             </HStack>
-            <TableWrapper>
-              <RPTable
-                rows={rows}
-                columns={columnsWithButtons}
-                loadingRowCount={7}
-                noDataContent={alternateContent}
-                // TODO: Breaks border radius
-                // tableHeadProps={{
-                //   bg: useColorModeValue("blue.50", "blue.800"),
-                // }}
-                tableColumnHeaderProps={{ whiteSpace: "nowrap", scope: "col" }}
-                tableProps={{
-                  mb: rows?.length == 0 ? 0 : 8,
-                  fontSize: "sm",
-                }}
-              ></RPTable>
-            </TableWrapper>
+            {viewMode === "calendar" && (
+              <>
+                <CalendarView posts={rows} />
+                <DayView
+                  isOpen={dayViewDisclosure.isOpen}
+                  onClose={dayViewDisclosure.onClose}
+                  post={rows ? rows[0] : undefined}
+                />
+              </>
+            )}
+            {viewMode === "list" && (
+              <TableWrapper>
+                <RPTable
+                  rows={rows}
+                  columns={columnsWithButtons}
+                  loadingRowCount={7}
+                  noDataContent={alternateContent}
+                  // TODO: Breaks border radius
+                  // tableHeadProps={{
+                  //   bg: useColorModeValue("blue.50", "blue.800"),
+                  // }}
+                  tableColumnHeaderProps={{
+                    whiteSpace: "nowrap",
+                    scope: "col",
+                  }}
+                  tableProps={{
+                    mb: rows?.length == 0 ? 0 : 8,
+                    fontSize: "sm",
+                  }}
+                ></RPTable>
+              </TableWrapper>
+            )}
             <ConfirmDialog
               title="Delete this post?"
               description="This action cannot be undone."
