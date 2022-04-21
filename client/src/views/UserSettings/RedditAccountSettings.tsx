@@ -31,6 +31,7 @@ import {
 import { runDeleteRequest, runPostRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
+import ConfirmDialog from "../../components/ConfirmDialog";
 
 export const RedditAccountSettings = (props: StackProps) => {
   return (
@@ -47,6 +48,10 @@ export const RedditAccountSettings = (props: StackProps) => {
 
 const AccountsTable = () => {
   const isMobile = useBreakpointValue({ base: true, md: false });
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedAccount, setSelectedAccount] = React.useState("");
+  const [isDeleting, setIsDeleting] = React.useState(false);
+
   const userData = useUserInfo();
   const numberOfConnectedRedditAccounts =
     userData.state.currentPlan.redditAccounts?.length;
@@ -61,56 +66,106 @@ const AccountsTable = () => {
   const toast = useToast();
 
   return (
-    <Box
-      bg="bg-surface"
-      boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
-      borderRadius={useBreakpointValue({ base: "none", md: "lg" })}
-    >
-      <Skeleton
-        isLoaded={userData.state.currentPlan.redditAccounts !== undefined}
+    <>
+      <Box
+        bg="bg-surface"
+        boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
+        borderRadius={useBreakpointValue({ base: "none", md: "lg" })}
       >
-        <Stack spacing="5">
-          <Box overflowX="auto">
-            <RPTable
-              rows={userData.state.currentPlan.redditAccounts}
-              columns={buildColumns(userData.dispatch)}
-              loadingRowCount={3}
-            ></RPTable>
-          </Box>
-          <Box px={{ base: "4", md: "6" }} pb="5">
-            <HStack spacing="3" justify="space-between">
-              <ButtonGroup
-                spacing="3"
-                justifyContent="space-between"
-                width={{ base: "full", md: "auto" }}
-                variant="secondary"
-              >
-                <Tooltip
-                  hasArrow={true}
-                  label="Upgrade your plan to add more accounts."
-                  fontSize="sm"
-                  isDisabled={!accountsMaxed}
-                  shouldWrapChildren
-                  mt="1"
+        <Skeleton
+          isLoaded={userData.state.currentPlan.redditAccounts !== undefined}
+        >
+          <Stack spacing="5">
+            <Box overflowX="auto">
+              <RPTable
+                rows={userData.state.currentPlan.redditAccounts}
+                columns={buildColumns((accountName) => {
+                  setIsDeleteDialogOpen(true);
+                  setSelectedAccount(accountName);
+                })}
+                loadingRowCount={3}
+              ></RPTable>
+            </Box>
+            <Box px={{ base: "4", md: "6" }} pb="5">
+              <HStack spacing="3" justify="space-between">
+                <ButtonGroup
+                  spacing="3"
+                  justifyContent="space-between"
+                  width={{ base: "full", md: "auto" }}
+                  variant="secondary"
                 >
-                  <Button
-                    leftIcon={<BsPlusLg />}
-                    variant={"solid"}
-                    colorScheme={accountsMaxed ? "gray" : "blue"}
-                    isDisabled={accountsMaxed}
-                    onClick={() => addRedditAccount(toast)}
-                    size={"sm"}
+                  <Tooltip
+                    hasArrow={true}
+                    label="Upgrade your plan to add more accounts."
+                    fontSize="sm"
+                    isDisabled={!accountsMaxed}
+                    shouldWrapChildren
+                    mt="1"
                   >
-                    Link a Reddit Account ({numberOfConnectedRedditAccounts}/
-                    {redditAccountConnectionLimit})
-                  </Button>
-                </Tooltip>
-              </ButtonGroup>
-            </HStack>
-          </Box>
-        </Stack>
-      </Skeleton>
-    </Box>
+                    <Button
+                      leftIcon={<BsPlusLg />}
+                      variant={"solid"}
+                      colorScheme={accountsMaxed ? "gray" : "blue"}
+                      isDisabled={accountsMaxed}
+                      onClick={() => addRedditAccount(toast)}
+                      size={"sm"}
+                    >
+                      Link a Reddit Account ({numberOfConnectedRedditAccounts}/
+                      {redditAccountConnectionLimit})
+                    </Button>
+                  </Tooltip>
+                </ButtonGroup>
+              </HStack>
+            </Box>
+          </Stack>
+        </Skeleton>
+      </Box>
+      {/* TODO: On a connection deletion, the user can have 3 options. Leave all scheduled posts as is, reassign posts to a different account, or delete all associated with the account. */}
+      <ConfirmDialog
+        title="Delete this Reddit account connection?"
+        description={
+          <>
+            <Text
+              mb={2}
+            >{`The connection to Reddit account "${selectedAccount}" will be deleted. All content currently scheduled for this account will fail to post unless they are assigned a new account before the scheduled post date.`}</Text>
+            <Text mb={2}>This account may be reconnected later.</Text>
+          </>
+        }
+        actionName={`Delete "${selectedAccount}"`}
+        isOpen={isDeleteDialogOpen}
+        okAction={() => {
+          setIsDeleting(true);
+          callDelete(
+            selectedAccount,
+            () => {
+              setIsDeleteDialogOpen(false);
+              setIsDeleting(false);
+              reloadUserInfo(userData.dispatch);
+              generateNotification(
+                {
+                  title: "Post Deleted",
+                  description: "Post deleted successfully.",
+                  type: NotificationType.Informational,
+                  hasClose: true,
+                },
+                toast
+              );
+            },
+            (error) => {
+              setIsDeleteDialogOpen(false);
+              setIsDeleting(false);
+              alert(error);
+            }
+          );
+          setSelectedAccount("");
+        }}
+        cancelAction={() => {
+          setIsDeleteDialogOpen(false);
+          setSelectedAccount("");
+        }}
+        awaiting={isDeleting}
+      ></ConfirmDialog>
+    </>
   );
 };
 
@@ -135,7 +190,7 @@ async function addRedditAccount(toast: ReturnType<typeof useToast>) {
 }
 
 function buildColumns(
-  userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
+  onClickDelete: (account: string) => void
 ): Column<RedditAccount>[] {
   return [
     {
@@ -187,19 +242,34 @@ function buildColumns(
               icon={<FiTrash2 fontSize="1.25rem" />}
               variant="ghost"
               aria-label="Delete account"
-              onClick={async () => {
-                await runDeleteRequest(
-                  `https://api.${SERVICE_URL}/v1/reddit/account`,
-                  {
-                    account: account.username,
-                  }
-                );
-                reloadUserInfo(userDispatch);
-              }}
+              onClick={() => onClickDelete(account.username)}
             />
           </HStack>
         );
       },
     },
   ];
+}
+
+async function callDelete(
+  account: string,
+  success: () => void,
+  failure: (error: Error | string) => void
+) {
+  try {
+    await runDeleteRequest(`https://api.${SERVICE_URL}/v1/reddit/account`, {
+      account: account,
+    });
+    success();
+  } catch (error) {
+    let narrowedError: string | Error;
+    if (error instanceof Error) {
+      narrowedError = error;
+    } else if (typeof error === "string") {
+      narrowedError = error;
+    } else {
+      narrowedError = "An error occurred";
+    }
+    failure(narrowedError);
+  }
 }

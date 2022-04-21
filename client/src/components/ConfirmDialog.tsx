@@ -12,7 +12,8 @@ import React from "react";
 
 interface Props {
   title: string;
-  description: string;
+  description: string | React.ReactNode;
+  actionName?: string;
   isOpen: boolean;
   cancelAction: () => void;
   okAction: () => void;
@@ -52,7 +53,7 @@ export function ConfirmDialog(props: Props) {
               onClick={props.okAction}
               ml={3}
             >
-              Delete
+              {props.actionName ?? "Delete"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

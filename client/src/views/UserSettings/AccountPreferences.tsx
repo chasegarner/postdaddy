@@ -100,7 +100,13 @@ const PreferencesCard = () => {
             </Text>
           </Stack> */}
         {buildSettings(userInfo.state, userInfo.dispatch).map((setting, id) => (
-          <Stack key={id} justify="space-between" direction="row" spacing="4">
+          <Stack
+            key={id}
+            justify="space-between"
+            alignItems={"center"}
+            direction="row"
+            spacing="4"
+          >
             <Stack spacing="0.5" fontSize="sm">
               <Text color="emphasized" fontWeight="medium">
                 {setting.name}
@@ -111,6 +117,7 @@ const PreferencesCard = () => {
               <Switch
                 onChange={(event) => setting.onClick(event.target.checked)}
                 defaultChecked={setting.isActive}
+                size={"lg"}
               />
             )}
             {userInfo.state.userInfo.settings && setting.type === "select" && (
