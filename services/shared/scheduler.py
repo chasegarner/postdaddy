@@ -1,11 +1,10 @@
 import logging
 from typing import Any, Literal, Optional, TypedDict, cast
 
-from shared.dynamo import DynamoAdapter, QueryArgsBuilder, QueryOpArgs
+from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.error import CursorError, DisallowedOperationError, ValidationError
 from shared.model import DynamoStandalonePost, PostStatus, StandalonePost
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
-from shared.types import DynamoKey
 from shared.util import compute_local_date_bounds
 
 
@@ -100,6 +99,7 @@ class PostScheduler:
         context: str,
         status: str,
         accounts: list[str],
+        subreddits: list[str],
         limit: int,
         order: Literal["ascending", "descending"],
         utc_offset: int,
@@ -113,13 +113,18 @@ class PostScheduler:
             limit=limit,
             index_name="GroupLookupIndex",
             ascending=order == "ascending",
-            filter={
-                "condition": "OR",
-                "property_name": "account",
-                "values": accounts,
-            }
-            if accounts
-            else None,
+            filters=[
+                {
+                    "condition": "OR",
+                    "property_name": "account",
+                    "values": accounts,
+                },
+                {
+                    "condition": "OR",
+                    "property_name": "contents.subreddit",
+                    "values": subreddits,
+                },
+            ],
         )
         if year is not None:
             min_date, max_date = compute_local_date_bounds(utc_offset, year, month, day)

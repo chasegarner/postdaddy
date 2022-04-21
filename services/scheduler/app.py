@@ -172,6 +172,7 @@ def _get_all_posts(entity: Entity, context: RequestContext):
             status=get_posts_request.status,
             context="PERSONAL",
             accounts=get_posts_request.accounts,
+            subreddits=get_posts_request.subreddits,
             limit=25,
             order=get_posts_request.order,
             utc_offset=get_posts_request.utc_offset,

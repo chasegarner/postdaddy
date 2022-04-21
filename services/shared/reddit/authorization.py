@@ -5,8 +5,7 @@ from time import time
 from typing import Literal, Optional, TypedDict, Union, cast
 import uuid
 
-from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.types import DynamoKey
+from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 

@@ -1,4 +1,4 @@
-from typing import Any, Literal, Optional, TypedDict
+from typing import Any, Literal, TypedDict
 
 
 class _HttpSegment(TypedDict):
@@ -78,18 +78,6 @@ class LambdaSqsEvent(TypedDict):
     Records: list[_SqsMessage]
 
 
-class DynamoKey(TypedDict):
-    name: str
-    value: str
-
-
-# TODO: This should be nestable/composable, but for now keep it simple
-class DynamoFilter(TypedDict):
-    property_name: str
-    values: list[str]
-    condition: str
-
-
 class LambdaContext:
     def get_remaining_time_in_millis(self) -> int:
         ...
@@ -121,21 +109,3 @@ class LambdaContext:
     @property
     def log_stream_name(self) -> str:
         ...
-
-
-class _CreatePostRequestPayload(TypedDict):
-    account: str
-    title: str
-    content: Optional[str]
-    link: Optional[str]
-    subreddit: str
-    send_replies_to_inbox: bool
-    nsfw: bool
-    spoilers: bool
-    original_content: bool
-
-
-CreatePostRequest = TypedDict(
-    "CreatePostRequest",
-    {"as": Optional[str], "scheduled_date": str, "content": _CreatePostRequestPayload},
-)

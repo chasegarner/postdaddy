@@ -1,11 +1,9 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import logging
 from typing import Any, Mapping, NamedTuple, Optional, TypedDict
 
 from botocore.exceptions import ClientError
 import boto3
-
-from shared.types import DynamoFilter, DynamoKey
 
 
 logger = logging.getLogger(__name__)
@@ -21,15 +19,27 @@ UpdateComponents = NamedTuple(
 )
 
 
+class DynamoKey(TypedDict):
+    name: str
+    value: str
+
+
+# TODO: This should be nestable/composable, but for now keep it simple
+class DynamoFilter(TypedDict):
+    property_name: str
+    values: list[str]
+    condition: str
+
+
 class QueryOpArgs(TypedDict):
     partition_key: DynamoKey
-    limit: Optional[int]
-    last_key: Optional[Any]
     index_name: Optional[str]
-    filter: Optional[DynamoFilter]
+    last_key: Optional[Any]
+    limit: Optional[int]
+    ascending: bool
+    filters: list[DynamoFilter]
     additional_attribute_values: dict[str, str]
     predicate_extension: str
-    ascending: bool
 
 
 @dataclass
@@ -38,7 +48,7 @@ class QueryArgsBuilder:
     limit: Optional[int] = None
     last_key: Optional[Any] = None
     index_name: Optional[str] = None
-    filter: Optional[DynamoFilter] = None
+    filters: list[DynamoFilter] = field(default_factory=list)
     ascending: bool = True
 
     def begins_with(self, sort_key_name: str, sort_key_begins_with: str) -> QueryOpArgs:
@@ -49,7 +59,7 @@ class QueryArgsBuilder:
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filter": self.filter,
+            "filters": self.filters,
             "ascending": self.ascending,
             "additional_attribute_values": additional_attribute_values,
             "predicate_extension": predicate_extension,
@@ -63,7 +73,7 @@ class QueryArgsBuilder:
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filter": self.filter,
+            "filters": self.filters,
             "ascending": self.ascending,
             "additional_attribute_values": additional_attribute_values,
             "predicate_extension": predicate_extension,
@@ -88,11 +98,12 @@ class DynamoAdapter:
             kwargs["ExclusiveStartKey"] = args["last_key"]
         if args["index_name"]:
             kwargs["IndexName"] = args["index_name"]
-        if args["filter"]:
-            attribute_values, filter_string = _build_filter_expression(args["filter"])
-            for key, value in attribute_values.items():
-                args["additional_attribute_values"][key] = value
-            kwargs["FilterExpression"] = filter_string
+        if args["filters"]:
+            attribute_values, filter_string = build_filter_expression(args["filters"])
+            if attribute_values:
+                for key, value in attribute_values.items():
+                    args["additional_attribute_values"][key] = value
+                kwargs["FilterExpression"] = filter_string
         kwargs["ScanIndexForward"] = args["ascending"]
         return self.table.query(
             ExpressionAttributeValues={
@@ -112,11 +123,12 @@ class DynamoAdapter:
             kwargs["Limit"] = args["limit"]
         if args["index_name"]:
             kwargs["IndexName"] = args["index_name"]
-        if args["filter"]:
-            attribute_values, filter_string = _build_filter_expression(args["filter"])
-            for key, value in attribute_values.items():
-                args["additional_attribute_values"][key] = value
-            kwargs["FilterExpression"] = filter_string
+        if args["filters"]:
+            attribute_values, filter_string = build_filter_expression(args["filters"])
+            if attribute_values:
+                for key, value in attribute_values.items():
+                    args["additional_attribute_values"][key] = value
+                kwargs["FilterExpression"] = filter_string
         last_key: Optional[dict[str, str]] = None
         while True:
             if last_key:
@@ -271,13 +283,24 @@ class LogicError(Exception):
     pass
 
 
-def _build_filter_expression(filter: DynamoFilter):
+def build_filter_expression(filters: list[DynamoFilter]):
     attributes: dict[str, str] = {}
+
+    expression_string = " AND ".join(
+        f"({_build_single_filter_expression(filter, attributes)})"
+        for filter in filters
+        if filter["values"]
+    )
+
+    return attributes, expression_string
+
+
+def _build_single_filter_expression(filter: DynamoFilter, attributes: dict[str, str]):
     for value in filter["values"]:
         attributes[f":x{value}"] = value
 
     filter_string = f" {filter['condition']} ".join(
-        [f"{filter['property_name']} = {item}" for item in attributes.keys()]
+        [f"{filter['property_name']} = :x{item}" for item in filter["values"]]
     )
 
-    return attributes, filter_string
+    return filter_string

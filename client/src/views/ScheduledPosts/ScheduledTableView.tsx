@@ -137,6 +137,10 @@ export const ScheduledTableView = () => {
       ? contents.data.posts
       : undefined;
 
+  const availableSubreddits = Array.from(
+    new Set(rows?.map((value) => value.contents.subreddit))
+  ).sort();
+
   return (
     <>
       <Box as="section" py="4">
@@ -171,7 +175,11 @@ export const ScheduledTableView = () => {
                   size="md"
                   placeholder="All subreddits"
                   backgroundColor="bg-surface"
-                />
+                >
+                  {availableSubreddits.map((subreddit) => (
+                    <option key={subreddit}>{`r/${subreddit}`}</option>
+                  ))}
+                </Select>
               </Stack>
               {viewMode === "list" && (
                 <Stack width={"100%"}>
@@ -181,7 +189,11 @@ export const ScheduledTableView = () => {
                     size="md"
                     placeholder="All posts"
                     backgroundColor="bg-surface"
-                  />
+                  >
+                    <option>Today</option>
+                    <option>This Week</option>
+                    <option>This Month</option>
+                  </Select>
                 </Stack>
               )}
               <HStack>
