@@ -30,7 +30,7 @@ interface SwitchSetting extends BaseSetting {
 interface SelectSetting extends BaseSetting {
   type: "select";
   selected: string | undefined;
-  options: string[];
+  options: { label: string; value: string }[];
   onChange: (value: string) => void;
 }
 
@@ -45,16 +45,37 @@ export function buildSettings(
       name: "Application Mode",
       description: "Optimizes Agent's interface for different use cases.",
       type: "select",
-      selected: "Normal Mode",
-      options: ["Marketing Firm", "OnlyFans Agency"],
+      selected: "marketing",
+      options: [
+        { label: "Marketing Firm", value: "marketing" },
+        { label: "OnlyFans Agency", value: "of" },
+      ],
       onChange: (value) => {},
+    },
+    {
+      name: "Default View",
+      description:
+        "Sets Agent's default view for displaying scheduled content.",
+      type: "select",
+      selected: userState.userInfo.settings?.default_view ?? "list",
+      options: [
+        { label: "List", value: "list" },
+        { label: "Calendar", value: "calendar" },
+      ],
+      onChange: (value) => {
+        updateSettings({ default_view: value.toLowerCase() }, userDispatch);
+      },
     },
     {
       name: "Color Mode",
       description: "Sets Agent's color scheme.",
       type: "select",
-      selected: "Use System Settings",
-      options: ["Use System Settings", "Light Mode", "Dark Mode"],
+      selected: "system",
+      options: [
+        { label: "Use System Settings", value: "system" },
+        { label: "Light Mode", value: "light" },
+        { label: "Dark Mode", value: "dark" },
+      ],
       onChange: (value) => {},
     },
     {
@@ -127,7 +148,9 @@ const PreferencesCard = () => {
                 maxWidth={"50%"}
               >
                 {setting.options.map((option) => (
-                  <option key={option}>{option}</option>
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
                 ))}
               </Select>
             )}
@@ -148,5 +171,5 @@ async function updateSettings(
   );
   if (response.statusCode === 200) {
   }
-  reloadUserInfo(userDispatch);
+  await reloadUserInfo(userDispatch);
 }

@@ -41,6 +41,7 @@ import {
 } from "../../components/RadioButtonGroup";
 import { CalendarView } from "./CalendarView";
 import { DayView } from "./DayView";
+import { useUserInfo } from "../../context/UserInfoContext";
 
 type ViewMode = "list" | "calendar";
 
@@ -51,6 +52,7 @@ export const ScheduledTableView = () => {
   const [viewMode, setViewMode] = React.useState<ViewMode>("list");
   const toast = useToast();
   const dayViewDisclosure = useDisclosure();
+  const userInfo = useUserInfo();
 
   const navigate = useNavigate();
 
@@ -184,7 +186,9 @@ export const ScheduledTableView = () => {
               )}
               <HStack>
                 <RadioButtonGroup
-                  defaultValue="list"
+                  defaultValue={
+                    userInfo.state.userInfo.settings?.default_view ?? "list"
+                  }
                   onChange={(value: ViewMode) => setViewMode(value)}
                 >
                   <RadioButton leftIcon={<FiList />} value={"list"}>

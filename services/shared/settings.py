@@ -1,13 +1,14 @@
-from typing import Any, Optional, TypedDict, cast
+from typing import Any, Literal, Optional, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter
 
 
 class UserSettings(TypedDict):
     use_24_hour_time: bool
+    default_view: Literal["list", "calendar"]
 
 
-DEFAULT_SETTINGS: UserSettings = {"use_24_hour_time": False}
+DEFAULT_SETTINGS: UserSettings = {"use_24_hour_time": False, "default_view": "list"}
 
 
 class SettingsAccessor:

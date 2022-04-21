@@ -30,6 +30,7 @@ export interface RedditAccount {
 
 export interface Settings {
   use_24_hour_time: boolean;
+  default_view: "list" | "calendar";
 }
 
 interface LoadUserInfoAction {
