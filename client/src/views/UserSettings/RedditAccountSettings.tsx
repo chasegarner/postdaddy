@@ -37,9 +37,9 @@ export const RedditAccountSettings = (props: StackProps) => {
   return (
     <Stack as="section" spacing="6" {...props}>
       <HeadingGroup
-        title="Reddit accounts"
+        title="Reddit Accounts"
         description="Connect accounts to schedule posts"
-        size={"sm"}
+        size={"xs"}
       />
       <AccountsTable></AccountsTable>
     </Stack>

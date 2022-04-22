@@ -41,19 +41,19 @@ export function buildSettings(
   userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
 ): Settings[] {
   return [
+    // {
+    //   name: "Application Mode",
+    //   description: "Optimizes Agent's interface for different use cases.",
+    //   type: "select",
+    //   selected: "marketing",
+    //   options: [
+    //     { label: "Marketing Firm", value: "marketing" },
+    //     { label: "OnlyFans Agency", value: "of" },
+    //   ],
+    //   onChange: (value) => {},
+    // },
     {
-      name: "Application Mode",
-      description: "Optimizes Agent's interface for different use cases.",
-      type: "select",
-      selected: "marketing",
-      options: [
-        { label: "Marketing Firm", value: "marketing" },
-        { label: "OnlyFans Agency", value: "of" },
-      ],
-      onChange: (value) => {},
-    },
-    {
-      name: "Default View",
+      name: "Default view",
       description:
         "Sets Agent's default view for displaying scheduled content.",
       type: "select",
@@ -66,18 +66,18 @@ export function buildSettings(
         updateSettings({ default_view: value.toLowerCase() }, userDispatch);
       },
     },
-    {
-      name: "Color Mode",
-      description: "Sets Agent's color scheme.",
-      type: "select",
-      selected: "system",
-      options: [
-        { label: "Use System Settings", value: "system" },
-        { label: "Light Mode", value: "light" },
-        { label: "Dark Mode", value: "dark" },
-      ],
-      onChange: (value) => {},
-    },
+    // {
+    //   name: "Color Mode",
+    //   description: "Sets Agent's color scheme.",
+    //   type: "select",
+    //   selected: "system",
+    //   options: [
+    //     { label: "Use System Settings", value: "system" },
+    //     { label: "Light Mode", value: "light" },
+    //     { label: "Dark Mode", value: "dark" },
+    //   ],
+    //   onChange: (value) => {},
+    // },
     {
       name: "Use 24 hour time",
       description:
@@ -100,7 +100,7 @@ export const AccountPreferences = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
     <HeadingGroup
       title="Preferences"
-      size="sm"
+      size="xs"
       description="Options that apply inside Agent"
     />
     <PreferencesCard />
@@ -145,7 +145,7 @@ const PreferencesCard = () => {
               <Select
                 onChange={(event) => setting.onChange(event.target.value)}
                 value={setting.selected}
-                maxWidth={"50%"}
+                maxWidth={"40%"}
               >
                 {setting.options.map((option) => (
                   <option key={option.value} value={option.value}>

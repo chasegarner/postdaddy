@@ -27,7 +27,7 @@ export const PersonalDetails = (props: StackProps) => (
     <HeadingGroup
       title="Personal Details"
       description="Change your profile, request your data, and more"
-      size={"sm"}
+      size={"xs"}
     />
     <Card>
       <EditUserForm></EditUserForm>

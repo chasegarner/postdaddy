@@ -10,7 +10,7 @@ import * as React from "react";
 
 interface HeadingGroupProps extends StackProps {
   title: string;
-  description: string;
+  description?: string;
   size?: HeadingProps["size"];
 }
 
@@ -21,9 +21,11 @@ export const HeadingGroup = (props: HeadingGroupProps) => {
       <Heading size={size ?? "md"} fontWeight="semibold">
         {title}
       </Heading>
-      <Text color={useColorModeValue("gray.600", "gray.400")}>
-        {description}
-      </Text>
+      {props.description && (
+        <Text color={useColorModeValue("gray.600", "gray.400")}>
+          {description}
+        </Text>
+      )}
     </Stack>
   );
 };

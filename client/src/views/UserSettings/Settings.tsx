@@ -1,4 +1,14 @@
-import { Box, Stack, useColorModeValue } from "@chakra-ui/react";
+import {
+  Divider,
+  Flex,
+  Stack,
+  Tab,
+  TabList,
+  TabPanel,
+  TabPanels,
+  Tabs,
+  Text,
+} from "@chakra-ui/react";
 import * as React from "react";
 import { PersonalDetails } from "./PersonalDetails";
 import { DangerZoneSettings } from "./DangerZoneSettings";
@@ -6,18 +16,38 @@ import { RedditAccountSettings } from "./RedditAccountSettings";
 import { AccountPreferences } from "./AccountPreferences";
 
 const UserSettings = () => (
-  <Box
-    bg={useColorModeValue("gray.50", "gray.800")}
-    px={{ base: "4", md: "10" }}
-    py="16"
-  >
-    <Stack spacing="12">
-      <PersonalDetails />
-      <AccountPreferences />
-      <RedditAccountSettings />
-      <DangerZoneSettings />
-    </Stack>
-  </Box>
+  <Flex direction="column" align="stretch" px={10} pb={2}>
+    <Stack
+      direction={{ base: "column", md: "row" }}
+      alignItems={{ base: "flex-start", md: "flex-end" }}
+      justify={"space-between"}
+      mb={4}
+    ></Stack>
+    <Tabs variant={"solid-rounded"} size={"md"} isFitted={false}>
+      <TabList>
+        <Tab>Account Settings</Tab>
+        <Tab>Connected Accounts</Tab>
+        <Tab>Subscription</Tab>
+      </TabList>
+      <Divider mt={5} mb={6} />
+      <TabPanels>
+        <TabPanel>
+          <Stack spacing="10">
+            <PersonalDetails />
+            <AccountPreferences />
+            <DangerZoneSettings />
+          </Stack>
+        </TabPanel>
+        <TabPanel>
+          <RedditAccountSettings />
+        </TabPanel>
+        <TabPanel>
+          <Text>TBD</Text>
+        </TabPanel>
+      </TabPanels>
+    </Tabs>
+    <Stack spacing="12"></Stack>
+  </Flex>
 );
 
 export default UserSettings;

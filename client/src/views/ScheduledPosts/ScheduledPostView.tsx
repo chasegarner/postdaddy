@@ -74,24 +74,6 @@ function ScheduledPostView() {
           title="Scheduled Posts"
           description="See your scheduled posts."
         />
-        {/* <ButtonGroup size="sm">
-          <Button
-            variant="outline"
-            iconSpacing="1"
-            leftIcon={<RiArrowRightDownLine fontSize="1.25em" />}
-          >
-            Import from CSV
-          </Button>
-          <Button
-            as={Link}
-            to={Paths.CreatePost}
-            colorScheme={"blue"}
-            iconSpacing="1"
-            leftIcon={<RiAddFill fontSize="1.25em" />}
-          >
-            {"New Post"}
-          </Button>
-        </ButtonGroup> */}
         <RadioButtonGroup
           defaultValue={defaultView}
           onChange={(value: ViewMode) => setViewMode(value)}

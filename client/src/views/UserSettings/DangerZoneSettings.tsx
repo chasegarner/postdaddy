@@ -21,9 +21,17 @@ interface Option {
 export function buildOptions(): Option[] {
   return [
     {
+      name: "Delete all scheduled posts",
+      description:
+        "Deletes all currently scheduled posts from the queue. Does not delete content or records of completed posts.",
+      actionLabel: "Delete posts",
+      buttonColorScheme: "blue",
+      onClick: () => alert("Clicked"),
+    },
+    {
       name: "Delete Agent account",
       description:
-        "Deletes your account, all content, any teams you own, and all future posts.",
+        "Deletes your account, all content, any teams you own, all scheduled posts, and all data associated with your account.",
       actionLabel: "Delete account",
       buttonColorScheme: "red",
       onClick: () => alert("Clicked"),
@@ -34,9 +42,9 @@ export function buildOptions(): Option[] {
 export const DangerZoneSettings = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
     <HeadingGroup
-      title="Danger zone"
+      title="Danger Zone"
       description="Irreversible and destructive actions"
-      size={"sm"}
+      size={"xs"}
     />
     <Card>
       <Stack spacing="5" divider={<StackDivider />}>
@@ -46,7 +54,7 @@ export const DangerZoneSettings = (props: StackProps) => (
             justify="space-between"
             alignItems={"center"}
             direction="row"
-            spacing="4"
+            spacing={{ base: "8", md: "12", xl: "16" }}
           >
             <Stack spacing="0.5" fontSize="sm">
               <Text color="emphasized" fontWeight="medium">
@@ -55,6 +63,7 @@ export const DangerZoneSettings = (props: StackProps) => (
               <Text color="muted">{option.description}</Text>
             </Stack>
             <Button
+              minWidth={40}
               colorScheme={option.buttonColorScheme ?? "blue"}
               size={"sm"}
               onClick={option.onClick}
