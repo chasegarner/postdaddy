@@ -1,14 +1,31 @@
-from typing import Any, Literal, Optional, TypedDict, cast
+import functools
+from typing import Any, Iterable, Literal, Optional, TypedDict, cast, get_args
 
-from shared.dynamo import DynamoAdapter
+from shared.dynamo import DynamoAdapter, DynamoKey
+
+
+ViewType = Literal["list", "calendar"]
+VIEW_TYPES = get_args(ViewType)
 
 
 class UserSettings(TypedDict):
     use_24_hour_time: bool
-    default_view: Literal["list", "calendar"]
+    default_view: ViewType
+
+
+def _is_bool(x: Any):
+    return isinstance(x, bool)
+
+
+def _in(collection: Iterable[Any], x: Any):
+    return x in collection
 
 
 DEFAULT_SETTINGS: UserSettings = {"use_24_hour_time": False, "default_view": "list"}
+VALIDATORS = {
+    "use_24_hour_time": _is_bool,
+    "default_view": functools.partial(_in, VIEW_TYPES),
+}
 
 
 class SettingsAccessor:
@@ -16,10 +33,7 @@ class SettingsAccessor:
         self._adapter = DynamoAdapter(settings_table_name)
 
     def get_settings(self, app_team_id: str):
-        settings_data = self._adapter.read(
-            {"name": "app_team_id", "value": app_team_id},
-            {"name": "sort_key", "value": "settings"},
-        )
+        settings_data = self._adapter.read(**_make_keys(app_team_id))
 
         settings_data = cast(Optional[UserSettings], settings_data)
 
@@ -30,11 +44,18 @@ class SettingsAccessor:
 
     def set_settings(self, app_team_id: str, settings: dict[str, Any]):
         self._adapter.update(
-            {"name": "app_team_id", "value": app_team_id},
-            {"name": "sort_key", "value": "settings"},
-            {
+            **_make_keys(app_team_id),
+            values_to_update={
                 setting_name: setting_value
                 for setting_name, setting_value in settings.items()
                 if setting_name in DEFAULT_SETTINGS
+                and VALIDATORS[setting_name](setting_value)
             },
         )
+
+
+def _make_keys(app_team_id: str) -> dict[str, DynamoKey]:
+    return {
+        "partition_key": {"name": "app_team_id", "value": app_team_id},
+        "sort_key": {"name": "sort_key", "value": "settings"},
+    }
