@@ -5,7 +5,7 @@ from typing import Any, Optional, cast
 import boto3
 from mypy_boto3_sqs import SQSClient
 
-from shared.dynamo import DynamoAdapter
+from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.model import DynamoStandalonePost, SqsStandalonePostPayload
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
@@ -41,12 +41,14 @@ class PostEnqueuer:
     def _enqueue_page(
         self, iso_timestamp: str, last_key: Optional[dict[str, Any]] = None
     ):
-        kwargs = {"last_key": last_key} if last_key else {}
-        results = self._dynamo_adapter.query(
-            {"name": "fire_date", "value": iso_timestamp},
+
+        query_args_builder = QueryArgsBuilder(
+            partition_key={"name": "fire_date", "value": iso_timestamp},
             index_name=self._date_index_name,
-            **kwargs
+            last_key=last_key,
         )
+
+        results = self._dynamo_adapter.query(query_args_builder.exact())
 
         for item in results.get("Items", []):
             item = cast(

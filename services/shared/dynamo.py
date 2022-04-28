@@ -51,6 +51,18 @@ class QueryArgsBuilder:
     filters: list[DynamoFilter] = field(default_factory=list)
     ascending: bool = True
 
+    def exact(self) -> QueryOpArgs:
+        return {
+            "partition_key": self.partition_key,
+            "limit": self.limit,
+            "last_key": self.last_key,
+            "index_name": self.index_name,
+            "filters": self.filters,
+            "ascending": self.ascending,
+            "additional_attribute_values": {},
+            "predicate_extension": "",
+        }
+
     def begins_with(self, sort_key_name: str, sort_key_begins_with: str) -> QueryOpArgs:
         additional_attribute_values = {":sort_key": sort_key_begins_with}
         predicate_extension = f"AND begins_with ( {sort_key_name}, :sort_key )"
