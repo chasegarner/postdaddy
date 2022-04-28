@@ -1,4 +1,13 @@
-import { Center, Img, Square } from "@chakra-ui/react";
+import {
+  Center,
+  Img,
+  Popover,
+  PopoverArrow,
+  PopoverBody,
+  PopoverContent,
+  PopoverTrigger,
+  Square,
+} from "@chakra-ui/react";
 import React from "react";
 import { FiFileText, FiLink } from "react-icons/fi";
 
@@ -31,22 +40,49 @@ export function ContentPreview(props: Props) {
       );
     case ContentType.Image:
       return (
-        <Img
-          objectFit="cover"
-          htmlWidth="160px"
-          htmlHeight="160px"
-          w="10"
-          h="10"
-          src={props.content}
-          alt=""
-          onError={(self) => setContentType(ContentType.Link)}
+        <ContentPopover
+          trigger={
+            <Img
+              objectFit="cover"
+              htmlWidth="160px"
+              htmlHeight="160px"
+              w="10"
+              h="10"
+              src={props.content}
+              alt=""
+              onError={(self) => setContentType(ContentType.Link)}
+            />
+          }
+          content={<Img objectFit="cover" src={props.content} alt="" />}
         />
       );
     case ContentType.Text:
       return (
-        <Center boxSize={10}>
-          <FiFileText size={30}></FiFileText>
-        </Center>
+        <ContentPopover
+          trigger={
+            <Center boxSize={10}>
+              <FiFileText size={30}></FiFileText>
+            </Center>
+          }
+          content={props.content}
+        />
       );
   }
+}
+
+interface ContentPopoverProps {
+  trigger: React.ReactNode;
+  content: React.ReactNode;
+}
+
+function ContentPopover(props: ContentPopoverProps) {
+  return (
+    <Popover trigger="hover">
+      <PopoverTrigger>{props.trigger}</PopoverTrigger>
+      <PopoverContent>
+        <PopoverArrow />
+        <PopoverBody>{props.content}</PopoverBody>
+      </PopoverContent>
+    </Popover>
+  );
 }

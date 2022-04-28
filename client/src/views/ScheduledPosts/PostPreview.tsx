@@ -2,28 +2,33 @@ import { Box, Img, Stack } from "@chakra-ui/react";
 import * as React from "react";
 import { ContentPreview, ContentType } from "../../components/ContentPreview";
 
-interface UserProps {
+interface Props {
   title: string;
   link?: string | null;
   excerpt?: string | null;
+  showPreview: boolean;
+  accountName?: string;
+  subreddit?: string;
 }
 
-export const User = (props: UserProps) => {
-  const { title, link, excerpt } = props;
+export const PostPreview = (props: Props) => {
+  const { title, link, excerpt, showPreview, accountName, subreddit } = props;
   return (
     <Stack overflow={"hidden"} direction="row" spacing="4" align="center">
-      <Box flexShrink={0} h="10" w="10">
-        {link &&
-          ContentPreview({
-            initialContentType: ContentType.Image,
-            content: link,
-          })}
-        {excerpt &&
-          ContentPreview({
-            initialContentType: ContentType.Text,
-            content: excerpt,
-          })}
-      </Box>
+      {showPreview && (
+        <Box flexShrink={0} h="10" w="10">
+          {link &&
+            ContentPreview({
+              initialContentType: ContentType.Image,
+              content: link,
+            })}
+          {excerpt &&
+            ContentPreview({
+              initialContentType: ContentType.Text,
+              content: excerpt,
+            })}
+        </Box>
+      )}
       <Box>
         <Box
           fontSize="sm"
@@ -41,7 +46,9 @@ export const User = (props: UserProps) => {
           overflow={"hidden"}
           textOverflow={"ellipsis"}
         >
-          {link ?? excerpt ?? ""}
+          {subreddit && accountName
+            ? `r/${subreddit} as ${accountName}`
+            : link ?? excerpt ?? ""}
         </Box>
       </Box>
     </Stack>

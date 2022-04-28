@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  Box,
-  Divider,
-  Flex,
-  Stack,
-  useDisclosure,
-  useToast,
-} from "@chakra-ui/react";
+import { Box, Divider, Flex, Stack, useToast } from "@chakra-ui/react";
 import ScheduledTableView from "./ScheduledTableView";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import {
@@ -16,7 +9,6 @@ import {
 import { FiCalendar, FiList } from "react-icons/fi";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { CalendarView } from "./CalendarView";
-import { DayView } from "./DayView";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import {
   generateNotification,
@@ -25,15 +17,16 @@ import {
 import { runDeleteRequest } from "../../utils";
 import { PostData } from "../../model/posts";
 import { Loadable, stateSpecificGet } from "../../loadable";
+import { useNavigate } from "react-router-dom";
 
 type ViewMode = "list" | "calendar";
 
 function ScheduledPostView() {
   const userInfo = useUserInfo();
 
-  const defaultView = userInfo.state.userInfo.settings?.default_view ?? "list";
+  const defaultView =
+    userInfo.state.userInfo.settings?.default_view ?? "calendar";
 
-  const dayViewDisclosure = useDisclosure();
   const [isOpen, setIsOpen] = React.useState(false);
   const [queuedForDeletion, setQueuedForDeletion] = React.useState("");
   const [awaitingDeletion, setAwaitingDeletion] = React.useState(false);
@@ -61,6 +54,8 @@ function ScheduledPostView() {
     contents.loading === "complete" && contents.result === "success"
       ? contents.data.posts
       : undefined;
+
+  const navigate = useNavigate();
 
   return (
     <Flex direction="column" align="stretch" px={10} py={2}>
@@ -98,15 +93,26 @@ function ScheduledPostView() {
                 updateSelectedAccount={updateSelectedAccount}
                 updateContents={updateContents}
                 rows={rows}
+                onEditClick={(row) =>
+                  navigate(`/edit-post/${row["id"]}`, { replace: false })
+                }
+                onDeleteClick={(row) => {
+                  setIsOpen(true);
+                  setQueuedForDeletion(row.id);
+                }}
               ></ScheduledTableView>
             )}
             {viewMode === "calendar" && (
               <>
-                <CalendarView posts={rows} />
-                <DayView
-                  isOpen={dayViewDisclosure.isOpen}
-                  onClose={dayViewDisclosure.onClose}
-                  post={rows ? rows[0] : undefined}
+                <CalendarView
+                  posts={rows}
+                  onEditClick={(row) =>
+                    navigate(`/edit-post/${row["id"]}`, { replace: false })
+                  }
+                  onDeleteClick={(row) => {
+                    setIsOpen(true);
+                    setQueuedForDeletion(row.id);
+                  }}
                 />
               </>
             )}

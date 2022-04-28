@@ -1,0 +1,164 @@
+import { HStack, IconButton } from "@chakra-ui/react";
+import React from "react";
+import { FiEdit, FiTrash2 } from "react-icons/fi";
+import RPTable, { Column } from "../../components/RPTable";
+import { PostRow } from "../../model/posts";
+import { PostPreview } from "./PostPreview";
+
+type DateMode = "date" | "time" | "none";
+
+interface Props {
+  posts?: PostRow[];
+  showPreview: boolean;
+  condensed: boolean;
+  dateMode: DateMode;
+  onEditClick?: (post: PostRow) => void;
+  onDeleteClick?: (post: PostRow) => void;
+  alternateContent?: React.ReactNode;
+}
+
+export function PostTable(props: Props) {
+  const columns: Column<PostRow>[] = props.condensed
+    ? [
+        {
+          header: "Post",
+          accessor: "content",
+          transformer: (data: PostRow) => {
+            return (
+              <PostPreview
+                title={data.contents.title}
+                link={data.contents.link}
+                excerpt={data.contents.content}
+                showPreview={props.showPreview}
+                subreddit={data.contents.subreddit}
+                accountName={data.account}
+              />
+            );
+          },
+        },
+      ]
+    : [
+        {
+          header: "Content",
+          accessor: "content",
+          transformer: (data: PostRow) => {
+            return (
+              <PostPreview
+                title={data.contents.title}
+                link={data.contents.link}
+                excerpt={data.contents.content}
+                showPreview={props.showPreview}
+              />
+            );
+          },
+        },
+        {
+          header: "Posting Context",
+          accessor: "account",
+        },
+      ];
+
+  const timeRow = makeTimeRow(props.dateMode);
+
+  if (timeRow !== undefined) {
+    columns.push(timeRow);
+  }
+
+  if (props.onDeleteClick || props.onEditClick) {
+    const col: Column<PostRow> = {
+      header: "",
+      transformer: (postData) => {
+        return generateEndButtons(
+          props.onEditClick,
+          props.onDeleteClick,
+          postData
+        );
+      },
+    };
+    columns.push(col);
+  }
+
+  return (
+    <RPTable
+      rows={props.posts}
+      columns={columns}
+      loadingRowCount={7}
+      noDataContent={props.alternateContent}
+      // TODO: Breaks border radius
+      // tableHeadProps={{
+      //   bg: useColorModeValue("blue.50", "blue.800"),
+      // }}
+      tableColumnHeaderProps={{
+        whiteSpace: "nowrap",
+        scope: "col",
+      }}
+      tableProps={{
+        mb: props.posts?.length == 0 ? 0 : 8,
+        fontSize: "sm",
+      }}
+    ></RPTable>
+  );
+}
+
+// TODO: Make this respect the "24 hour" option
+function makeTimeRow(dateMode: DateMode) {
+  if (dateMode === "date") {
+    return {
+      header: "Scheduled Date",
+      accessor: "scheduled_date",
+      transformer: (row: PostRow) => {
+        const date = row.scheduled_date;
+        const userLang = navigator.language;
+        return new Date(date).toLocaleDateString(userLang, {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "numeric",
+          minute: "numeric",
+        });
+      },
+    };
+  } else if (dateMode === "time") {
+    return {
+      header: "Time",
+      accessor: "scheduled_date",
+      transformer: (row: PostRow) => {
+        const date = row.scheduled_date;
+        const userLang = navigator.language;
+        return new Date(date).toLocaleTimeString(userLang, {
+          hour: "numeric",
+          minute: "numeric",
+        });
+      },
+    };
+  }
+  return undefined;
+}
+
+function generateEndButtons(
+  onEditClick: Props["onEditClick"],
+  onDeleteClick: Props["onDeleteClick"],
+  data: PostRow
+) {
+  return (
+    <HStack spacing="1">
+      <IconButton
+        icon={<FiEdit fontSize="1.25rem" />}
+        variant="ghost"
+        aria-label="Edit post"
+        onClick={() => {
+          onEditClick?.(data);
+        }}
+      />
+      <IconButton
+        icon={<FiTrash2 fontSize="1.25rem" />}
+        variant="ghost"
+        aria-label="Delete post"
+        onClick={() => {
+          onDeleteClick?.(data);
+        }}
+      />
+    </HStack>
+  );
+}

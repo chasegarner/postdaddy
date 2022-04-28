@@ -2,6 +2,7 @@ import {
   Box,
   Button,
   Container,
+  Flex,
   HStack,
   IconButton,
   Select,
@@ -13,7 +14,6 @@ import * as React from "react";
 import RPTable, { Column } from "../../components/RPTable";
 import { Loadable } from "../../loadable";
 import { PostData, PostRow } from "../../model/posts";
-import { User } from "./User";
 import { FiEdit, FiRefreshCw, FiTrash2 } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { RiAddFill } from "react-icons/ri";
@@ -21,6 +21,7 @@ import { RedditAccountSelect } from "../../components/RedditSelect";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
 import { TableWrapper } from "./TableWrapper";
+import { PostTable } from "./PostTable";
 
 interface Props {
   rows?: PostRow[];
@@ -29,63 +30,57 @@ interface Props {
   selectedAccount: string | undefined;
   updateSelectedAccount: (s: string | undefined) => void;
   updateContents: (contents: Loadable<PostData>) => void;
+  onDeleteClick: (post: PostRow) => void;
+  onEditClick: (post: PostRow) => void;
 }
 
 export const ScheduledTableView = (props: Props) => {
-  const dayViewDisclosure = useDisclosure();
-
-  const navigate = useNavigate();
-
-  const generateButtons = generateEndButtons.bind(
-    undefined,
-    props.setIsOpen,
-    props.setQueuedForDeletion,
-    navigate
-  );
-
-  const col: Column<PostRow> = {
-    header: "",
-    transformer: (postData) => {
-      return generateButtons(postData);
-    },
-  };
-
-  const columnsWithButtons = columns.concat([col]);
-
   const alternateContent = (
-    <Box as="section" py={{ base: "4", md: "8" }}>
-      <Container maxW="3xl">
-        <Box borderRadius="lg" p={{ base: "4", md: "6" }}>
-          <Stack
-            direction="column"
-            spacing={{ base: "5", md: "6" }}
-            justify="space-between"
-          >
-            <Stack spacing="1">
-              <Text fontSize="xl" fontWeight="medium">
-                No posts scheduled...
-              </Text>
-              <Text fontSize="sm" color="muted">
-                For the current filters at least.
-              </Text>
+    <Flex
+      direction="column"
+      justify={"center"}
+      align="center"
+      borderWidth="1px"
+      borderTop={0}
+      borderLeft={0}
+      borderRight={0}
+      py={4}
+      minH={"sm"}
+    >
+      <Box as="section" py={{ base: "4", md: "8" }}>
+        <Container maxW="3xl">
+          <Box borderRadius="lg" p={{ base: "4", md: "6" }}>
+            <Stack
+              direction="column"
+              spacing={{ base: "5", md: "6" }}
+              justify="space-between"
+            >
+              <Stack spacing="1">
+                <Text fontSize="xl" fontWeight="medium">
+                  No posts scheduled...
+                </Text>
+                <Text fontSize="sm" color="muted">
+                  For the current filters at least.
+                </Text>
+              </Stack>
+              <Stack>
+                <Button
+                  as={Link}
+                  to={Paths.CreatePost}
+                  colorScheme={"gray"}
+                  iconSpacing="1"
+                  size={"xs"}
+                  variant={"outline"}
+                  leftIcon={<RiAddFill fontSize="1.25em" />}
+                >
+                  {"Add one here..."}
+                </Button>
+              </Stack>
             </Stack>
-            <Stack>
-              <Button
-                as={Link}
-                to={Paths.CreatePost}
-                colorScheme={"gray"}
-                iconSpacing="1"
-                size={"xs"}
-                variant={"outline"}
-                leftIcon={<RiAddFill fontSize="1.25em" />}
-              >
-                {"Add one here..."}
-              </Button>
-            </Stack>
-          </Stack>
-        </Box>
-      </Container>
-    </Box>
+          </Box>
+        </Container>
+      </Box>
+    </Flex>
   );
 
   const availableSubreddits = Array.from(
@@ -146,97 +141,22 @@ export const ScheduledTableView = (props: Props) => {
           <IconButton
             aria-label="Refresh"
             icon={<FiRefreshCw fontSize="1.25rem" />}
-            onClick={() => dayViewDisclosure.onOpen()}
           ></IconButton>
         </HStack>
       </HStack>
       <TableWrapper>
-        <RPTable
-          rows={props.rows}
-          columns={columnsWithButtons}
-          loadingRowCount={7}
-          noDataContent={alternateContent}
-          // TODO: Breaks border radius
-          // tableHeadProps={{
-          //   bg: useColorModeValue("blue.50", "blue.800"),
-          // }}
-          tableColumnHeaderProps={{
-            whiteSpace: "nowrap",
-            scope: "col",
-          }}
-          tableProps={{
-            mb: props.rows?.length == 0 ? 0 : 8,
-            fontSize: "sm",
-          }}
-        ></RPTable>
+        <PostTable
+          dateMode="date"
+          showPreview={true}
+          onDeleteClick={props.onDeleteClick}
+          onEditClick={props.onEditClick}
+          posts={props.rows}
+          alternateContent={alternateContent}
+          condensed={false}
+        ></PostTable>
       </TableWrapper>
     </>
   );
 };
-
-const columns: Column<PostRow>[] = [
-  {
-    header: "Content",
-    accessor: "content",
-    transformer: (data: PostRow) => {
-      return (
-        <User
-          title={data.contents.title}
-          link={data.contents.link}
-          excerpt={data.contents.content}
-        />
-      );
-    },
-  },
-  {
-    header: "Posting Context",
-    accessor: "account",
-  },
-  {
-    header: "Scheduled Date",
-    accessor: "scheduled_date",
-    transformer: (row: PostRow) => {
-      const date = row.scheduled_date;
-      const userLang = navigator.language;
-      return new Date(date).toLocaleDateString(userLang, {
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        hour: "numeric",
-        minute: "numeric",
-      });
-    },
-  },
-];
-
-function generateEndButtons(
-  openModal: (open: boolean) => void,
-  setRef: (toDelete: string) => void,
-  navigate: ReturnType<typeof useNavigate>,
-  data: PostRow
-) {
-  return (
-    <HStack spacing="1">
-      <IconButton
-        icon={<FiEdit fontSize="1.25rem" />}
-        variant="ghost"
-        aria-label="Edit post"
-        onClick={() => {
-          navigate(`/edit-post/${data["id"]}`, { replace: false });
-        }}
-      />
-      <IconButton
-        icon={<FiTrash2 fontSize="1.25rem" />}
-        variant="ghost"
-        aria-label="Delete post"
-        onClick={() => {
-          openModal(true);
-          setRef(data.id);
-        }}
-      />
-    </HStack>
-  );
-}
 
 export default ScheduledTableView;

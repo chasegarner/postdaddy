@@ -17,7 +17,7 @@ interface Props<RowType> {
   rows?: RowType[];
   columns: Column<RowType>[];
   loadingRowCount?: number;
-  noDataContent?: React.ReactElement;
+  noDataContent?: React.ReactNode;
   tableHeadProps?: TableHeadProps;
   tableColumnHeaderProps?: TableColumnHeaderProps;
   tableProps?: TableProps;
@@ -45,19 +45,7 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
         </Thead>
         <Tbody>{innerContent}</Tbody>
       </Table>
-      {tableHasNoRows && (
-        <Flex
-          direction="column"
-          justify={"center"}
-          align="center"
-          borderWidth="1px"
-          borderTop={0}
-          py={4}
-          minH={"sm"}
-        >
-          {props.noDataContent ?? null}
-        </Flex>
-      )}
+      {tableHasNoRows && (props.noDataContent ?? null)}
     </>
   );
 };

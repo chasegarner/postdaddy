@@ -16,7 +16,6 @@ interface Metadata {
 
 interface PostContent extends ContentBase {
   title: string;
-  account: string;
   subreddit: string;
   flair: string;
   original_content: boolean;
@@ -30,6 +29,7 @@ export interface PostRow extends Metadata {
   contents: PostContent;
   status: PostStatus;
   scheduled_date: string;
+  account: string;
 }
 
 export interface PostData {

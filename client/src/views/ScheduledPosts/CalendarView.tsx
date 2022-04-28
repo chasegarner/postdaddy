@@ -5,11 +5,12 @@ import parse from "date-fns/parse";
 import startOfWeek from "date-fns/startOfWeek";
 import getDay from "date-fns/getDay";
 import enUS from "date-fns/locale/en-US";
-import { Center, HStack } from "@chakra-ui/react";
+import { Center, HStack, useDisclosure } from "@chakra-ui/react";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import { CalendarToolbar } from "./CalendarToolbar";
 import { EventImage, EventWrapper } from "./EventImage";
 import { PostRow } from "../../model/posts";
+import { DayView } from "./DayView";
 
 const locales = {
   "en-US": enUS,
@@ -25,9 +26,15 @@ const localizer = dateFnsLocalizer({
 
 interface Props {
   posts?: PostRow[];
+  onDeleteClick: (post: PostRow) => void;
+  onEditClick: (post: PostRow) => void;
 }
 
 export function CalendarView(props: Props) {
+  const dayViewDisclosure = useDisclosure();
+  const [selectedDate, setSelectedDate] = React.useState<Date | undefined>(
+    undefined
+  );
   const eventPropGetter = React.useCallback(
     (event: any, start: Date, end: Date, isSelected: boolean) => ({
       ...(isSelected && {
@@ -57,21 +64,47 @@ export function CalendarView(props: Props) {
         });
 
   return (
-    <Center mt={4}>
-      <Calendar
-        localizer={localizer}
-        startAccessor="start"
-        endAccessor="end"
-        style={{ height: "80vh", width: "100%" }}
-        views={["month"]}
-        components={{
-          toolbar: CalendarToolbar,
-          // event: EventImage,
-          // eventWrapper: EventWrapper,
-        }}
-        eventPropGetter={eventPropGetter}
-        events={transformedPosts}
+    <>
+      <Center mt={4}>
+        <Calendar
+          localizer={localizer}
+          startAccessor="start"
+          endAccessor="end"
+          style={{ height: "80vh", width: "100%" }}
+          views={["month"]}
+          components={{
+            toolbar: CalendarToolbar,
+            // event: EventImage,
+            // eventWrapper: EventWrapper,
+          }}
+          // eventPropGetter={eventPropGetter}
+          events={transformedPosts}
+          onSelectEvent={(e) => {
+            alert(e.start);
+          }}
+          onSelectSlot={(info) => {
+            setSelectedDate(info.start);
+            dayViewDisclosure.onOpen();
+          }}
+          onRangeChange={(range) => dayViewDisclosure.onOpen()}
+          onDrillDown={(date) => {
+            setSelectedDate(date);
+            dayViewDisclosure.onOpen();
+          }}
+          selectable
+        />
+      </Center>
+      <DayView
+        isOpen={dayViewDisclosure.isOpen}
+        onClose={dayViewDisclosure.onClose}
+        posts={props.posts?.filter(
+          (row) =>
+            new Date(row.scheduled_date).getDate() === selectedDate?.getDate()
+        )}
+        date={selectedDate}
+        onDeleteClick={props.onDeleteClick}
+        onEditClick={props.onEditClick}
       />
-    </Center>
+    </>
   );
 }
