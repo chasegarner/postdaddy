@@ -24,7 +24,7 @@ export function generateNotification(
 ) {
   toast({
     position: "top-right",
-    duration: autoclose ? 10_000 : null,
+    duration: autoclose ? 7_000 : null,
     render: (props) => (
       <Notification
         title={notification.title}

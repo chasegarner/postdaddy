@@ -122,7 +122,7 @@ const AccountsTable = () => {
       </Box>
       {/* TODO: On a connection deletion, the user can have 3 options. Leave all scheduled posts as is, reassign posts to a different account, or delete all associated with the account. */}
       <ConfirmDialog
-        title="Delete this Reddit account connection?"
+        title="Delete Reddit account connection?"
         description={
           <>
             <Text
