@@ -35,7 +35,7 @@ class NewGetPostsRequest:
 
     def __post_init__(self):
         self.accounts = [account.lower() for account in self.accounts]
-        self.accounts = [subreddit.lower() for subreddit in self.subreddits]
+        self.subreddits = [subreddit.lower() for subreddit in self.subreddits]
 
 
 @dataclass
@@ -44,6 +44,11 @@ class SubsequentGetPostsRequest:
 
 
 GetPostsRequest = Union[NewGetPostsRequest, SubsequentGetPostsRequest]
+
+
+class _DateRangeSchema(Schema):
+    start = fields.DateTime(required=True)
+    end = fields.DateTime(required=False)
 
 
 class _GetPostsRequestSchema(Schema):
@@ -58,6 +63,7 @@ class _GetPostsRequestSchema(Schema):
     year = fields.Integer(required=False, validate=validate.Range(min=2022))
     month = fields.Integer(required=False, validate=validate.Range(min=1, max=12))
     day = fields.Integer(required=False, validate=validate.Range(min=1, max=31))
+    range = fields.Nested(_DateRangeSchema, required=False)
 
     @pre_load
     def clean_data(
@@ -86,6 +92,8 @@ class _GetPostsRequestSchema(Schema):
                 raise MValidationError(
                     "A request with a cursor cannot contain other information."
                 )
+        if data.get("range") and data.get("year"):
+            raise MValidationError("Cannot specify a range and use date selection.")
         if data.get("month") and not data.get("year"):
             raise MValidationError("Cannot specify a month without a year.")
         if data.get("day") and not data.get("month"):

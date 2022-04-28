@@ -18,14 +18,14 @@ import { runDeleteRequest } from "../../utils";
 import { PostData } from "../../model/posts";
 import { Loadable, stateSpecificGet } from "../../loadable";
 import { useNavigate } from "react-router-dom";
+import { FilterToolbar } from "./FilterToolbar";
 
 type ViewMode = "list" | "calendar";
 
-function ScheduledPostView() {
+export function ScheduledPostView() {
   const userInfo = useUserInfo();
 
-  const defaultView =
-    userInfo.state.userInfo.settings?.default_view ?? "calendar";
+  const defaultView = userInfo.state.userInfo.settings?.default_view ?? "list";
 
   const [isOpen, setIsOpen] = React.useState(false);
   const [queuedForDeletion, setQueuedForDeletion] = React.useState("");
@@ -39,15 +39,14 @@ function ScheduledPostView() {
   const [selectedAccount, updateSelectedAccount] = React.useState<
     string | undefined
   >(undefined);
+  const [selectedSubreddit, updateSelectedSubreddit] = React.useState<
+    string | undefined
+  >(undefined);
 
   React.useEffect(() => {
     if (contents.loading === "uninitalized") {
-      const qArgs = selectedAccount ? { accounts: selectedAccount } : {};
-      stateSpecificGet(
-        "/posts",
-        qArgs as Record<string, string>,
-        updateContents
-      );
+      const qArgs = buildQueryArgs(selectedAccount, selectedSubreddit);
+      stateSpecificGet("/posts", qArgs, updateContents);
     }
   }, [contents.loading]);
   const rows =
@@ -85,14 +84,24 @@ function ScheduledPostView() {
       <Box as="section" py="4">
         <Box maxW={{ base: "xl", md: "7xl" }} mx="auto">
           <Box overflowX="auto">
+            <FilterToolbar
+              selectedAccount={selectedAccount}
+              updateSelectedAccount={updateSelectedAccount}
+              selectedSubreddit={selectedSubreddit}
+              onSubredditChange={(newSubreddit) => {
+                alert(newSubreddit);
+                updateSelectedSubreddit(newSubreddit);
+                updateContents({ loading: "uninitalized" });
+              }}
+              updateContents={updateContents}
+              rows={rows}
+              onClickRefresh={() => updateContents({ loading: "uninitalized" })}
+            />
             {viewMode === "list" && (
               <ScheduledTableView
+                rows={rows}
                 setIsOpen={setIsOpen}
                 setQueuedForDeletion={setQueuedForDeletion}
-                selectedAccount={selectedAccount}
-                updateSelectedAccount={updateSelectedAccount}
-                updateContents={updateContents}
-                rows={rows}
                 onEditClick={(row) =>
                   navigate(`/edit-post/${row["id"]}`, { replace: false })
                 }
@@ -182,4 +191,19 @@ async function callDelete(
   }
 }
 
-export default ScheduledPostView;
+function buildQueryArgs(
+  selectedAccount: string | undefined,
+  selectedSubreddit: string | undefined
+): Record<string, string> {
+  const queryArgs: Record<string, string> = {};
+
+  if (selectedAccount) {
+    queryArgs["accounts"] = selectedAccount;
+  }
+
+  if (selectedSubreddit) {
+    queryArgs["subreddits"] = selectedSubreddit;
+  }
+
+  return queryArgs;
+}

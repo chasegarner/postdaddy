@@ -3,7 +3,7 @@ import * as React from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./Layout";
 import { CreatePostView } from "./views/CreateView/CreatePostView";
-import ScheduledPostView from "./views/ScheduledPosts/ScheduledPostView";
+import { ScheduledPostView } from "./views/ScheduledPosts/ScheduledPostView";
 import { reloadUserInfo, useUserInfo } from "./context/UserInfoContext";
 import { refreshTokens } from "./utils";
 import UserView from "./views/UserSettings/Settings";

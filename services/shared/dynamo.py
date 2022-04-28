@@ -102,7 +102,6 @@ class DynamoAdapter:
         return self.table.get_item(Key=key).get("Item")
 
     def query(self, args: QueryOpArgs):
-        logger.warn(args)
         kwargs = {}
         if args["limit"]:
             kwargs["Limit"] = args["limit"]
@@ -205,10 +204,6 @@ class DynamoAdapter:
             kwargs = {
                 "ConditionExpression": f"#{partition_key['name']} = :{partition_key['name']}{sort_key_eq}"
             }
-            logger.warn("Here it is")
-            logger.warn(kwargs["ConditionExpression"])
-            logger.warn(components.attribute_names)
-            logger.warn(components.attribute_values)
         else:
             kwargs = {}
         return self.table.update_item(
