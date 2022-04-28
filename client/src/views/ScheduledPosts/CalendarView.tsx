@@ -11,6 +11,7 @@ import { CalendarToolbar } from "./CalendarToolbar";
 import { EventImage, EventWrapper } from "./EventImage";
 import { PostRow } from "../../model/posts";
 import { DayView } from "./DayView";
+import { offsetDateByDays } from "../../utilities/date";
 
 const locales = {
   "en-US": enUS,
@@ -102,6 +103,12 @@ export function CalendarView(props: Props) {
             new Date(row.scheduled_date).getDate() === selectedDate?.getDate()
         )}
         date={selectedDate}
+        onNextClick={(lastDate) =>
+          setSelectedDate(offsetDateByDays(lastDate, 1))
+        }
+        onPreviousClick={(lastDate) =>
+          setSelectedDate(offsetDateByDays(lastDate, -1))
+        }
         onDeleteClick={props.onDeleteClick}
         onEditClick={props.onEditClick}
       />

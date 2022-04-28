@@ -6,6 +6,10 @@ export function getToday() {
     .toJSDate();
 }
 
+export function offsetDateByDays(date: Date, offsetInDays: number) {
+  return DateTime.fromJSDate(date).plus({ day: offsetInDays }).toJSDate();
+}
+
 export function getCurrentHour() {
   return DateTime.now().toJSDate().getHours();
 }

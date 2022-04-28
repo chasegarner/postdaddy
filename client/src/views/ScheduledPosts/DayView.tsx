@@ -32,6 +32,8 @@ interface Props {
   onClose: () => void;
   date?: Date;
   posts?: PostRow[];
+  onNextClick?: (lastDate: Date) => void;
+  onPreviousClick?: (lastDate: Date) => void;
   onDeleteClick: (post: PostRow) => void;
   onEditClick: (post: PostRow) => void;
 }
@@ -48,9 +50,9 @@ export function DayView(props: Props) {
     >
       <DrawerOverlay />
       <DrawerContent>
-        <DrawerCloseButton />
+        {/* <DrawerCloseButton /> */}
         <DrawerHeader>
-          <HStack mb={4}>
+          <HStack justify={"space-between"} mb={4}>
             <Heading size={"xs"}>
               {props.date?.toLocaleDateString(userLang, {
                 weekday: "long",
@@ -59,18 +61,23 @@ export function DayView(props: Props) {
                 day: "numeric",
               })}
             </Heading>
-            <IconButton
-              aria-label="Previous day"
-              icon={<FiChevronLeft />}
-              onClick={() => alert("should set date")}
-              variant="ghost"
-            />
-            <IconButton
-              aria-label="Next day"
-              icon={<FiChevronRight />}
-              variant="ghost"
-              onClick={() => alert("should set date")}
-            />
+            <HStack>
+              <Button variant={"ghost"}>Today</Button>
+              <IconButton
+                aria-label="Previous day"
+                icon={<FiChevronLeft />}
+                onClick={() =>
+                  props.onPreviousClick?.(props.date ?? new Date())
+                }
+                variant="ghost"
+              />
+              <IconButton
+                aria-label="Next day"
+                icon={<FiChevronRight />}
+                variant="ghost"
+                onClick={() => props.onNextClick?.(props.date ?? new Date())}
+              />
+            </HStack>
           </HStack>
           <Divider mt={2} />
         </DrawerHeader>
