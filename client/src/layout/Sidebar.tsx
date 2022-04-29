@@ -1,41 +1,22 @@
-import { Icon } from "@chakra-ui/icons";
-import {
-  Box,
-  Button,
-  Divider,
-  Flex,
-  HStack,
-  Progress,
-  Stack,
-  Text,
-  useDisclosure,
-} from "@chakra-ui/react";
+import { Button, Divider, Flex, Stack, useDisclosure } from "@chakra-ui/react";
 import * as React from "react";
 import {
   BsChatDotsFill,
   BsClockFill,
   BsFillBugFill,
+  BsFillCalendarWeekFill,
   BsFillExclamationTriangleFill,
   BsFillInboxesFill,
   BsPencilSquare,
   BsQuestionCircleFill,
 } from "react-icons/bs";
-import {
-  FiBarChart2,
-  FiBookmark,
-  FiCheckSquare,
-  FiHelpCircle,
-  FiHome,
-  FiSearch,
-  FiSettings,
-  FiUsers,
-} from "react-icons/fi";
+import { FiSettings } from "react-icons/fi";
 import { Link, useLocation } from "react-router-dom";
 import FeedbackDialog, { BugReportingDialog } from "../FeedbackDialog";
 import { SidebarLink } from "../components/SidebarLink";
 import { AccountSwitcher } from "./AccountSwitcher";
-import { NavButton } from "./NavButton";
 import { Paths } from "../routes";
+import { SidebarGroup } from "./SidebarGroup";
 
 interface SidebarProps {
   clickAction?: () => void;
@@ -74,7 +55,7 @@ export const Sidebar = (props: SidebarProps) => {
           >
             Create a Post
           </Button>
-          <Stack spacing="1">
+          <SidebarGroup label="Views">
             <SidebarLink
               onClick={() => props.clickAction?.()}
               location={Paths.ScheduledPosts}
@@ -89,24 +70,30 @@ export const Sidebar = (props: SidebarProps) => {
             >
               Completed Posts
             </SidebarLink>
+            <SidebarLink
+              onClick={() => props.clickAction?.()}
+              location={Paths.CompletedPosts}
+              icon={BsFillCalendarWeekFill}
+            >
+              Post Calendar
+            </SidebarLink>
             {false && (
               <SidebarLink
                 onClick={() => props.clickAction?.()}
                 location="/issues"
                 icon={BsFillExclamationTriangleFill}
               >
-                Attention Required
+                Needs Attention
               </SidebarLink>
             )}
-          </Stack>
-        </Stack>
-        <Stack spacing={{ base: "5", sm: "6" }}>
-          <Stack spacing="1">
+          </SidebarGroup>
+          <SidebarGroup label="Support">
             <SidebarLink
-              onClick={() => bugReportModalState.onOpen()}
-              icon={BsFillBugFill}
+              onClick={() => props.clickAction?.()}
+              location="/support"
+              icon={BsQuestionCircleFill}
             >
-              Report a Bug
+              Help &amp; Support
             </SidebarLink>
             <SidebarLink
               onClick={() => feedbackState.onOpen()}
@@ -114,7 +101,15 @@ export const Sidebar = (props: SidebarProps) => {
             >
               Request a Feature
             </SidebarLink>
-          </Stack>
+            <SidebarLink
+              onClick={() => bugReportModalState.onOpen()}
+              icon={BsFillBugFill}
+            >
+              Report a Bug
+            </SidebarLink>
+          </SidebarGroup>
+        </Stack>
+        <Stack spacing={{ base: "5", sm: "6" }}>
           <Divider borderColor={"gray.300"}></Divider>
           <Stack spacing="1">
             <SidebarLink
@@ -124,44 +119,7 @@ export const Sidebar = (props: SidebarProps) => {
             >
               Settings
             </SidebarLink>
-            <SidebarLink
-              onClick={() => props.clickAction?.()}
-              location="/support"
-              icon={BsQuestionCircleFill}
-            >
-              Help &amp; Support
-            </SidebarLink>
           </Stack>
-          {/* <Box bg="bg-accent-subtle" px="4" py="5" borderRadius="lg">
-            <Stack spacing="4">
-              <Stack spacing="1">
-                <Text fontSize="sm" fontWeight="medium">
-                  Almost there
-                </Text>
-                <Text fontSize="sm" color="on-accent-muted">
-                  Fill in some more information about you and your person.
-                </Text>
-              </Stack>
-              <Progress
-                value={80}
-                size="sm"
-                variant="on-accent"
-                aria-label="Profile Update Progress"
-              />
-              <HStack spacing="3">
-                <Button
-                  variant="link-on-accent"
-                  size="sm"
-                  color="on-accent-muted"
-                >
-                  Dismiss
-                </Button>
-                <Button variant="link-on-accent" size="sm">
-                  Update profile
-                </Button>
-              </HStack>
-            </Stack>
-          </Box> */}
           <AccountSwitcher></AccountSwitcher>
         </Stack>
       </Stack>

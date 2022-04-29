@@ -6,15 +6,22 @@ import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
 export function CalendarToolbar(props: ToolbarProps) {
   return (
     <HStack mb={2} justify={"space-between"}>
-      <Heading size={"sm"}>{props.label}</Heading>
+      <Heading size={"xs"}>{props.label}</Heading>
       <HStack>
-        <Button onClick={() => props.onNavigate(Navigate.TODAY)}>Today</Button>
+        <Button
+          variant={"ghost"}
+          onClick={() => props.onNavigate(Navigate.TODAY)}
+        >
+          Today
+        </Button>
         <IconButton
+          variant={"ghost"}
           aria-label="Previous month"
           icon={<FiArrowLeft />}
           onClick={() => props.onNavigate(Navigate.PREVIOUS)}
         />
         <IconButton
+          variant={"ghost"}
           aria-label="Next month"
           icon={<FiArrowRight />}
           onClick={() => props.onNavigate(Navigate.NEXT)}

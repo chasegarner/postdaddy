@@ -22,6 +22,7 @@ import {
   FiArrowRight,
   FiChevronLeft,
   FiChevronRight,
+  FiX,
 } from "react-icons/fi";
 import { RiAddFill } from "react-icons/ri";
 import { PostRow } from "../../model/posts";
@@ -50,7 +51,6 @@ export function DayView(props: Props) {
     >
       <DrawerOverlay />
       <DrawerContent>
-        {/* <DrawerCloseButton /> */}
         <DrawerHeader>
           <HStack justify={"space-between"} mb={4}>
             <Heading size={"xs"}>
@@ -76,6 +76,12 @@ export function DayView(props: Props) {
                 icon={<FiChevronRight />}
                 variant="ghost"
                 onClick={() => props.onNextClick?.(props.date ?? new Date())}
+              />
+              <IconButton
+                aria-label="Close"
+                icon={<FiX />}
+                variant="ghost"
+                onClick={props.onClose}
               />
             </HStack>
           </HStack>

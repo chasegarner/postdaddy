@@ -66,7 +66,7 @@ export function CalendarView(props: Props) {
 
   return (
     <>
-      <Center mt={4}>
+      <Center mt={6}>
         <Calendar
           localizer={localizer}
           startAccessor="start"
