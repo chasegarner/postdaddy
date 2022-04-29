@@ -175,10 +175,8 @@ def _get_all_posts(entity: Entity, context: RequestContext):
             subreddits=get_posts_request.subreddits,
             limit=25,
             order=get_posts_request.order,
-            utc_offset=get_posts_request.utc_offset,
-            year=get_posts_request.year,
-            month=get_posts_request.month,
-            day=get_posts_request.day,
+            range=get_posts_request.range,
+            all=get_posts_request.all,
         )
 
     for post in payload["posts"]:

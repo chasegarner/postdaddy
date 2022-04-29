@@ -35,7 +35,7 @@ from shared.subscription import (
     Subscription,
     SubscriptionManager,
 )
-from shared.types import LambdaApiGatewayEvent
+from shared.types import DateRange, LambdaApiGatewayEvent
 from shared.usage import UsageManager
 from shared.user import User
 from shared.util import get_datetime_from_iso_string, get_iso_time_string
@@ -145,23 +145,11 @@ class Entity(metaclass=abc.ABCMeta):
         subreddits: list[str],
         limit: int,
         order: Literal["ascending", "descending"],
-        utc_offset: int,
-        year: Optional[int],
-        month: Optional[int],
-        day: Optional[int],
+        range: Optional[DateRange],
+        all: bool,
     ):
         return self._post_scheduler.get_posts(
-            self._id,
-            context,
-            status,
-            accounts,
-            subreddits,
-            limit,
-            order,
-            utc_offset,
-            year,
-            month,
-            day,
+            self._id, context, status, accounts, subreddits, limit, order, range, all
         )
 
     def get_all_posts_subsequent(self, cursor: str):
@@ -349,6 +337,8 @@ def run_principal_router(
         response = respond_with_error(
             e.status_code, e.message, exception=e, debug=debug
         )
+    except ValidationError as e:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, e.messages)
     except Exception as e:
         response = respond_with_error(
             HTTPStatus.INTERNAL_SERVER_ERROR,

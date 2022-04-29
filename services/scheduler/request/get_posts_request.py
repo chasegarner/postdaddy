@@ -13,6 +13,8 @@ from marshmallow import (
 
 from shared.error import ValidationError
 from shared.routing import RequestContext
+from shared.types import DateRange
+from shared.util import compute_local_date_bounds
 
 
 Status = Literal["scheduled", "completed", "error"]
@@ -21,17 +23,18 @@ STATUSES = get_args(Status)
 Order = Literal["ascending", "descending"]
 ORDERS = get_args(Order)
 
+_TRUTHY = {True, "true", "TRUE", "True", 1, "1"}
+_FALSY = {False, "false", "FALSE", "False", 0, "0"}
+
 
 @dataclass
 class NewGetPostsRequest:
-    year: Optional[int] = None
-    month: Optional[int] = None
-    day: Optional[int] = None
+    all: bool = False
     order: Order = "ascending"
     status: Status = "scheduled"  # TODO: consistent and lower
-    utc_offset: int = 0
     accounts: list[str] = field(default_factory=list)
     subreddits: list[str] = field(default_factory=list)
+    range: Optional[DateRange] = None
 
     def __post_init__(self):
         self.accounts = [account.lower() for account in self.accounts]
@@ -46,11 +49,6 @@ class SubsequentGetPostsRequest:
 GetPostsRequest = Union[NewGetPostsRequest, SubsequentGetPostsRequest]
 
 
-class _DateRangeSchema(Schema):
-    start = fields.DateTime(required=True)
-    end = fields.DateTime(required=False)
-
-
 class _GetPostsRequestSchema(Schema):
     cursor = fields.String(required=False)
     status = fields.String(required=False, validate=validate.OneOf(STATUSES))
@@ -63,7 +61,9 @@ class _GetPostsRequestSchema(Schema):
     year = fields.Integer(required=False, validate=validate.Range(min=2022))
     month = fields.Integer(required=False, validate=validate.Range(min=1, max=12))
     day = fields.Integer(required=False, validate=validate.Range(min=1, max=31))
-    range = fields.Nested(_DateRangeSchema, required=False)
+    start = fields.DateTime(required=False)
+    end = fields.DateTime(required=False)
+    all = fields.Boolean(required=False, truthy=_TRUTHY, falsy=_FALSY)
 
     @pre_load
     def clean_data(
@@ -92,7 +92,9 @@ class _GetPostsRequestSchema(Schema):
                 raise MValidationError(
                     "A request with a cursor cannot contain other information."
                 )
-        if data.get("range") and data.get("year"):
+        if data.get("end") and not data.get("start"):
+            raise MValidationError("Must specify the start of a range.")
+        if data.get("start") and data.get("year"):
             raise MValidationError("Cannot specify a range and use date selection.")
         if data.get("month") and not data.get("year"):
             raise MValidationError("Cannot specify a month without a year.")
@@ -122,4 +124,33 @@ def validate_get_posts_request(context: RequestContext):
     if "cursor" in validated_body:
         return SubsequentGetPostsRequest(**validated_body)
 
+    if "year" in validated_body:
+        validated_body["range"] = _compute_range_from_date_bounds(validated_body)
+
+    if "start" in validated_body:
+        validated_body["range"] = _make_range(validated_body)
+
+    _remove_keys(validated_body, ["utc_offset", "year", "month", "day", "start", "end"])
+
     return NewGetPostsRequest(**validated_body)
+
+
+def _compute_range_from_date_bounds(validated_request: dict[str, Any]) -> DateRange:
+    min_date, max_date = compute_local_date_bounds(
+        validated_request.get("utc_offset"),
+        validated_request.get("year"),
+        validated_request.get("month"),
+        validated_request.get("day"),
+    )
+    return {"start": min_date, "end": max_date}
+
+
+def _make_range(validated_request: dict[str, Any]) -> DateRange:
+    if "end" in validated_request:
+        return {"start": validated_request["start"], "end": validated_request["end"]}
+    return {"start": validated_request["start"]}
+
+
+def _remove_keys(collection: dict[str, Any], keys: list[str]):
+    for key in keys:
+        collection.pop(key, None)

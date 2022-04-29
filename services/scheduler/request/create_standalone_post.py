@@ -31,8 +31,8 @@ _CONTENT_SIZE_LIMIT = 40_000
 _SUBREDDIT_NAME_SIZE_MIN = 2
 _SUBREDDIT_NAME_SIZE_MAX = 21
 
-_TRUTHY = {True, "true", "TRUE", "True"}
-_FALSY = {False, "false", "FALSE", "False"}
+_TRUTHY = {True, "true", "TRUE", "True", 1, "1"}
+_FALSY = {False, "false", "FALSE", "False", 0, "0"}
 
 
 class _InternalContentMixin(TypedDict, total=False):

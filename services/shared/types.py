@@ -1,6 +1,14 @@
 from typing import Any, Literal, TypedDict
 
 
+class _DateRangeBase(TypedDict, total=False):
+    end: str
+
+
+class DateRange(_DateRangeBase):
+    start: str
+
+
 class _HttpSegment(TypedDict):
     method: str
     path: str

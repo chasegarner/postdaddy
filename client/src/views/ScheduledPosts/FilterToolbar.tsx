@@ -13,6 +13,7 @@ interface Props {
   onSubredditChange: (s: string | undefined) => void;
   updateContents: (contents: Loadable<PostData>) => void;
   onClickRefresh: () => void;
+  showDateRange: boolean;
 }
 
 export function FilterToolbar(props: Props) {
@@ -61,19 +62,21 @@ export function FilterToolbar(props: Props) {
           ))}
         </Select>
       </Stack>
-      <Stack width={"100%"}>
-        <Text>Date Range</Text>
-        <Select
-          rounded="base"
-          size="md"
-          placeholder="All posts"
-          backgroundColor="bg-surface"
-        >
-          <option>Today</option>
-          <option>This Week</option>
-          <option>This Month</option>
-        </Select>
-      </Stack>
+      {props.showDateRange && (
+        <Stack width={"100%"}>
+          <Text>Date Range</Text>
+          <Select
+            rounded="base"
+            size="md"
+            placeholder="All posts"
+            backgroundColor="bg-surface"
+          >
+            <option>Today</option>
+            <option>This Week</option>
+            <option>This Month</option>
+          </Select>
+        </Stack>
+      )}
       <HStack>
         <IconButton
           aria-label="Refresh"

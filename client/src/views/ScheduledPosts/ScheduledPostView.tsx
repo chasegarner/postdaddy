@@ -45,7 +45,11 @@ export function ScheduledPostView() {
 
   React.useEffect(() => {
     if (contents.loading === "uninitalized") {
-      const qArgs = buildQueryArgs(selectedAccount, selectedSubreddit);
+      const qArgs = buildQueryArgs(
+        selectedAccount,
+        selectedSubreddit,
+        viewMode
+      );
       stateSpecificGet("/posts", qArgs, updateContents);
     }
   }, [contents.loading]);
@@ -96,6 +100,7 @@ export function ScheduledPostView() {
               updateContents={updateContents}
               rows={rows}
               onClickRefresh={() => updateContents({ loading: "uninitalized" })}
+              showDateRange={viewMode === "list"}
             />
             {viewMode === "list" && (
               <ScheduledTableView
@@ -193,7 +198,8 @@ async function callDelete(
 
 function buildQueryArgs(
   selectedAccount: string | undefined,
-  selectedSubreddit: string | undefined
+  selectedSubreddit: string | undefined,
+  viewMode: ViewMode
 ): Record<string, string> {
   const queryArgs: Record<string, string> = {};
 
@@ -203,6 +209,10 @@ function buildQueryArgs(
 
   if (selectedSubreddit) {
     queryArgs["subreddits"] = selectedSubreddit;
+  }
+
+  if (viewMode === "calendar") {
+    queryArgs["all"] = "true";
   }
 
   return queryArgs;

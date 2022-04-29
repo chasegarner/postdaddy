@@ -153,7 +153,7 @@ class DynamoAdapter:
                 **kwargs,
             )
             yield current_set["Items"]
-            if not current_set["LastEvaluatedKey"]:
+            if not current_set.get("LastEvaluatedKey"):
                 break
 
     def write(self, formatted_item: Mapping[str, Any]):
