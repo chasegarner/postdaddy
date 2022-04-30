@@ -32,6 +32,7 @@ class DynamoStandalonePost(TypedDict):
     context_id: str
     sort_key: str
     composite_key: str
+    calendar_key: str
     scheduled_date: str
     fire_date: str
     date_updated: str
@@ -69,6 +70,10 @@ class BaseMetadata(metaclass=abc.ABCMeta):
 
     @abc.abstractproperty
     def composite_key(self) -> str:
+        raise NotImplementedError
+
+    @abc.abstractproperty
+    def calendar_key(self) -> str:
         raise NotImplementedError
 
 
@@ -110,11 +115,17 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
         context_id = self.context_id if self.context_id else "PERSONAL"
         return f"{self.SECONDARY_TYPE}_{self.status}_{context_id}_{self.scheduled_date}_{self.id}"
 
+    @property
+    def calendar_key(self):
+        context_id = self.context_id if self.context_id else "PERSONAL"
+        return f"{self.SECONDARY_TYPE}_{context_id}_{self.scheduled_date}_{self.id}"
+
     def as_dict(self) -> DynamoStandalonePost:
         return {
             "app_team_id": self.app_team_id,
             "sort_key": self.sort_key,
             "composite_key": self.composite_key,
+            "calendar_key": self.calendar_key,
             "scheduled_date": self.scheduled_date,
             "fire_date": self.scheduled_date,
             "date_updated": self.date_updated,
@@ -159,6 +170,10 @@ class Content(BaseMetadata):
         # TODO: Determine what content should be sorted by (alphabetical probably)
         return f"{self.TYPE}_{self.status}_{self.id}"
 
+    @property
+    def calendar_key(self) -> str:
+        raise NotImplementedError
+
 
 @dataclass
 class ContentPost(PostableItemMixin, BaseMetadata):
@@ -174,7 +189,13 @@ class ContentPost(PostableItemMixin, BaseMetadata):
 
     @property
     def composite_key(self):
-        return f"{self.SECONDARY_TYPE}_{self.status}_{self.scheduled_date}_{self.id}"
+        context_id = self.context_id if self.context_id else "PERSONAL"
+        return f"{self.SECONDARY_TYPE}_{self.status}_{context_id}_{self.scheduled_date}_{self.id}"
+
+    @property
+    def calendar_key(self):
+        context_id = self.context_id if self.context_id else "PERSONAL"
+        return f"{self.SECONDARY_TYPE}_{context_id}_{self.scheduled_date}_{self.id}"
 
 
 class SqsStandalonePostPayload(TypedDict):

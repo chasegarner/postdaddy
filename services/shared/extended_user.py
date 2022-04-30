@@ -139,7 +139,7 @@ class Entity(metaclass=abc.ABCMeta):
 
     def get_all_posts(
         self,
-        status: str,
+        status: Optional[str],
         context: str,
         accounts: list[str],
         subreddits: list[str],

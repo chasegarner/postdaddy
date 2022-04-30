@@ -143,22 +143,26 @@ function generateEndButtons(
 ) {
   return (
     <HStack spacing="1">
-      <IconButton
-        icon={<FiEdit fontSize="1.25rem" />}
-        variant="ghost"
-        aria-label="Edit post"
-        onClick={() => {
-          onEditClick?.(data);
-        }}
-      />
-      <IconButton
-        icon={<FiTrash2 fontSize="1.25rem" />}
-        variant="ghost"
-        aria-label="Delete post"
-        onClick={() => {
-          onDeleteClick?.(data);
-        }}
-      />
+      {onEditClick && (
+        <IconButton
+          icon={<FiEdit fontSize="1.25rem" />}
+          variant="ghost"
+          aria-label="Edit post"
+          onClick={() => {
+            onEditClick(data);
+          }}
+        />
+      )}
+      {onDeleteClick && (
+        <IconButton
+          icon={<FiTrash2 fontSize="1.25rem" />}
+          variant="ghost"
+          aria-label="Delete post"
+          onClick={() => {
+            onDeleteClick(data);
+          }}
+        />
+      )}
     </HStack>
   );
 }

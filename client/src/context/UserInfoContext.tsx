@@ -28,9 +28,11 @@ export interface RedditAccount {
   last_updated: string;
 }
 
+export type ViewMode = "list" | "calendar";
+
 export interface Settings {
   use_24_hour_time: boolean;
-  default_view: "list" | "calendar";
+  default_view: ViewMode;
 }
 
 interface LoadUserInfoAction {

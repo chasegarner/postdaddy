@@ -72,7 +72,7 @@ export const Sidebar = (props: SidebarProps) => {
             </SidebarLink>
             <SidebarLink
               onClick={() => props.clickAction?.()}
-              location={Paths.CompletedPosts}
+              location={Paths.Calendar}
               icon={BsFillCalendarWeekFill}
             >
               Post Calendar

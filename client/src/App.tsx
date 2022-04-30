@@ -10,6 +10,8 @@ import UserView from "./views/UserSettings/Settings";
 import { ContentOverview } from "./views/ContentOverview/ContentOverview";
 import { EditPostView } from "./views/CreateView/EditPostView";
 import { Paths } from "./routes";
+import { CalendarView } from "./views/ScheduledPosts/CalendarView";
+import { CompletedPostView } from "./views/ScheduledPosts/CompletedPostView";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -38,6 +40,8 @@ export const App = () => {
         <Route path={Paths.CreatePost} element={<CreatePostView />} />
         <Route path={Paths.EditPost} element={<EditPostView />} />
         <Route path={Paths.ScheduledPosts} element={<ScheduledPostView />} />
+        <Route path={Paths.CompletedPosts} element={<CompletedPostView />} />
+        <Route path={Paths.Calendar} element={<CalendarView />} />
         <Route path={Paths.Settings} element={<UserView />} />
         <Route
           path="/sample-content"

@@ -9,10 +9,8 @@ import { PostTable } from "./PostTable";
 
 interface Props {
   rows: PostRow[] | undefined;
-  setIsOpen: (open: boolean) => void;
-  setQueuedForDeletion: (toDelete: string) => void;
-  onDeleteClick: (post: PostRow) => void;
-  onEditClick: (post: PostRow) => void;
+  onDeleteClick?: (post: PostRow) => void;
+  onEditClick?: (post: PostRow) => void;
 }
 
 export const ScheduledTableView = (props: Props) => {
@@ -63,7 +61,6 @@ export const ScheduledTableView = (props: Props) => {
       </Box>
     </Flex>
   );
-
   return (
     <>
       <TableWrapper>

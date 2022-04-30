@@ -31,7 +31,7 @@ _FALSY = {False, "false", "FALSE", "False", 0, "0"}
 class NewGetPostsRequest:
     all: bool = False
     order: Order = "ascending"
-    status: Status = "scheduled"  # TODO: consistent and lower
+    status: Optional[Status] = None  # TODO: consistent and lower
     accounts: list[str] = field(default_factory=list)
     subreddits: list[str] = field(default_factory=list)
     range: Optional[DateRange] = None

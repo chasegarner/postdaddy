@@ -86,6 +86,11 @@ export class PostSchedulerServiceStack extends Stack {
       sortKey: { name: "composite_key", type: AttributeType.STRING },
     });
 
+    this.table.addLocalSecondaryIndex({
+      indexName: "CalendarLookupIndex",
+      sortKey: { name: "calendar_key", type: AttributeType.STRING },
+    });
+
     this.redditAccountsTable = new Table(
       this,
       "RegisteredRedditAccountsTable",

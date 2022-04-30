@@ -98,7 +98,7 @@ class PostScheduler:
         self,
         app_team_id: str,
         context: str,
-        status: str,
+        status: Optional[str],
         accounts: list[str],
         subreddits: list[str],
         limit: int,
@@ -106,11 +106,12 @@ class PostScheduler:
         range: Optional[DateRange],
         all: bool,
     ):
-        base_key = f"post_{status.upper()}_{context}_"
+        status = f"{status.upper()}_" if status else ""
+        base_key = f"post_{status}{context}_"
         query_args_builder = QueryArgsBuilder(
             partition_key={"name": "app_team_id", "value": app_team_id},
             limit=limit,
-            index_name="GroupLookupIndex",
+            index_name="GroupLookupIndex" if status else "CalendarLookupIndex",
             ascending=order == "ascending",
             filters=[
                 {
@@ -127,12 +128,14 @@ class PostScheduler:
         )
         if range is not None:
             query_args = query_args_builder.between(
-                "composite_key",
+                "composite_key" if status else "calendar_key",
                 base_key + range["start"],
                 base_key + range.get("end", "2100-01-00T00:00:00.000Z"),
             )
         else:
-            query_args = query_args_builder.begins_with("composite_key", base_key)
+            query_args = query_args_builder.begins_with(
+                "composite_key" if status else "calendar_key", base_key
+            )
 
         return self._make_get_post_query(query_args, all)
 
