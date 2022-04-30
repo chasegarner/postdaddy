@@ -26,7 +26,9 @@ interface Props {
 
 export function BaseView(props: Props) {
   const [isOpen, setIsOpen] = React.useState(false);
-  const [queuedForDeletion, setQueuedForDeletion] = React.useState("");
+  const [queuedForDeletion, setQueuedForDeletion] = React.useState<
+    PostRow | undefined
+  >(undefined);
   const [awaitingDeletion, setAwaitingDeletion] = React.useState(false);
   const toast = useToast();
 
@@ -58,7 +60,7 @@ export function BaseView(props: Props) {
 
   function promptDeleteRow(row: PostRow) {
     setIsOpen(true);
-    setQueuedForDeletion(row.id);
+    setQueuedForDeletion(row);
   }
 
   return (
@@ -92,13 +94,13 @@ export function BaseView(props: Props) {
             {props.children && props.children(rows, promptDeleteRow)}
             <ConfirmDialog
               title="Delete this post?"
-              description="This action cannot be undone."
+              description={`The post titled "${queuedForDeletion?.contents.title}" will be deleted from the queue. This action cannot be undone.`}
               isOpen={isOpen}
               okAction={() => {
                 setAwaitingDeletion(true);
                 callDelete(
                   "/posts",
-                  { id: queuedForDeletion },
+                  { id: queuedForDeletion?.id },
                   () => {
                     setIsOpen(false);
                     setAwaitingDeletion(false);
@@ -119,11 +121,11 @@ export function BaseView(props: Props) {
                     alert(error);
                   }
                 );
-                setQueuedForDeletion("");
+                setQueuedForDeletion(undefined);
               }}
               cancelAction={() => {
                 setIsOpen(false);
-                setQueuedForDeletion("");
+                setQueuedForDeletion(undefined);
               }}
               awaiting={awaitingDeletion}
             ></ConfirmDialog>
