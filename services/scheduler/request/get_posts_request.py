@@ -1,9 +1,11 @@
 import contextlib
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Literal, Optional, Union, cast, get_args
 
 from marshmallow import (
     fields,
+    post_load,
     pre_load,
     Schema,
     ValidationError as MValidationError,
@@ -14,7 +16,7 @@ from marshmallow import (
 from shared.error import ValidationError
 from shared.routing import RequestContext
 from shared.types import DateRange
-from shared.util import compute_local_date_bounds
+from shared.util import compute_local_date_bounds, get_iso_time_string
 
 
 Status = Literal["scheduled", "completed", "error"]
@@ -82,6 +84,21 @@ class _GetPostsRequestSchema(Schema):
                 data["subreddits"] = _split_on_comma(data["subreddits"])
         except AttributeError:
             raise MValidationError("Invalid filter format")
+        return data
+
+    @post_load
+    def make_date_strings(
+        self,
+        data: dict[str, Any],
+        *args: Any,
+        **kwargs: Any,
+    ):
+        if start := data.get("start"):
+            start = cast(datetime, start)
+            data["start"] = get_iso_time_string(start)
+        if end := data.get("end"):
+            end = cast(datetime, end)
+            data["end"] = get_iso_time_string(end)
         return data
 
     @validates_schema

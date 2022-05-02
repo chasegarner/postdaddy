@@ -1,4 +1,15 @@
-import { Button, Divider, Flex, Stack, useDisclosure } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  Center,
+  Divider,
+  Flex,
+  HStack,
+  Progress,
+  Stack,
+  Text,
+  useDisclosure,
+} from "@chakra-ui/react";
 import * as React from "react";
 import {
   BsChatDotsFill,
@@ -17,6 +28,7 @@ import { SidebarLink } from "../components/SidebarLink";
 import { AccountSwitcher } from "./AccountSwitcher";
 import { Paths } from "../routes";
 import { SidebarGroup } from "./SidebarGroup";
+import { UsageBox } from "../components/UsageBox";
 
 interface SidebarProps {
   clickAction?: () => void;
@@ -109,6 +121,7 @@ export const Sidebar = (props: SidebarProps) => {
             </SidebarLink>
           </SidebarGroup>
         </Stack>
+        {false && <UsageBox />}
         <Stack spacing={{ base: "5", sm: "6" }}>
           <Divider borderColor={"gray.300"}></Divider>
           <Stack spacing="1">

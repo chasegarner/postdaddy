@@ -11,6 +11,7 @@ import { runDeleteRequest } from "../../utils";
 import { PostData, PostRow } from "../../model/posts";
 import { Loadable, stateSpecificGet } from "../../loadable";
 import { FilterToolbar } from "./FilterToolbar";
+import { DateRange } from "../../utilities/date";
 
 interface Props {
   title: string;
@@ -41,6 +42,9 @@ export function BaseView(props: Props) {
   const [selectedSubreddit, updateSelectedSubreddit] = React.useState<
     string | undefined
   >(undefined);
+  const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
+    undefined
+  );
 
   React.useEffect(() => {
     if (contents.loading === "uninitalized") {
@@ -48,6 +52,7 @@ export function BaseView(props: Props) {
         props.status,
         selectedAccount,
         selectedSubreddit,
+        dateRange,
         props.viewMode
       );
       stateSpecificGet("/posts", qArgs, updateContents);
@@ -84,6 +89,10 @@ export function BaseView(props: Props) {
               selectedSubreddit={selectedSubreddit}
               onSubredditChange={(newSubreddit) => {
                 updateSelectedSubreddit(newSubreddit);
+                updateContents({ loading: "uninitalized" });
+              }}
+              onDateRangeChange={(range) => {
+                setDateRange(range);
                 updateContents({ loading: "uninitalized" });
               }}
               updateContents={updateContents}
@@ -162,6 +171,7 @@ function buildQueryArgs(
   status: string | undefined,
   selectedAccount: string | undefined,
   selectedSubreddit: string | undefined,
+  dateRange: DateRange | undefined,
   viewMode: ViewMode
 ): Record<string, string> {
   const queryArgs: Record<string, string> = {};
@@ -180,6 +190,11 @@ function buildQueryArgs(
 
   if (viewMode === "calendar") {
     queryArgs["all"] = "true";
+  }
+
+  if (dateRange) {
+    queryArgs["start"] = dateRange["start"];
+    queryArgs["end"] = dateRange["end"];
   }
 
   return queryArgs;
