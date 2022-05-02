@@ -8,12 +8,12 @@ export function CompletedPostView() {
   return (
     <BaseView
       title="Completed Posts"
-      description="See your victories here..."
+      description="See completed posts and their statistics."
       status="completed" // TODO?
       viewMode="list"
     >
       {(rows, promptDeleteRow) => (
-        <ScheduledTableView rows={rows}></ScheduledTableView>
+        <ScheduledTableView rows={rows} isPast={true}></ScheduledTableView>
       )}
     </BaseView>
   );

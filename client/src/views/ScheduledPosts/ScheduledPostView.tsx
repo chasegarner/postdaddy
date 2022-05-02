@@ -44,7 +44,8 @@ export function ScheduledPostView() {
           onDeleteClick={(row) => {
             promptDeleteRow(row);
           }}
-        ></ScheduledTableView>
+          isPast={false}
+        />
       )}
     </BaseView>
   );

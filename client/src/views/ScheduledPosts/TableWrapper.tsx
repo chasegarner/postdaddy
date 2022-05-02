@@ -2,19 +2,13 @@ import {
   Box,
   Button,
   ButtonGroup,
-  Container,
   HStack,
-  Icon,
-  Input,
-  InputGroup,
-  InputLeftElement,
   Stack,
   Text,
   useBreakpointValue,
   useColorModeValue,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { FiSearch } from "react-icons/fi";
 
 interface OuterTableProps {
   children?: React.ReactNode;
