@@ -173,9 +173,14 @@ class PostScheduler:
         return rv
 
     def delete_post(self, app_team_id: str, post_id: str):
-        self._engine.delete(
+        self._engine.delete_conditionally(
             {"name": "app_team_id", "value": app_team_id},
             {"name": "sort_key", "value": post_id},
+            {
+                "property_name": "status",
+                "value": PostStatus.COMPLETED,
+                "operation": "<>",
+            },
         )
 
     def mark_post_as_succeeded(self, app_team_id: str, sort_key: str, posted_date: str):

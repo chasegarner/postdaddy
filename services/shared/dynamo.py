@@ -31,6 +31,12 @@ class DynamoFilter(TypedDict):
     condition: str
 
 
+class DynamoCondition(TypedDict):
+    property_name: str
+    operation: str
+    value: str
+
+
 class QueryOpArgs(TypedDict):
     partition_key: DynamoKey
     index_name: Optional[str]
@@ -200,6 +206,20 @@ class DynamoAdapter:
             #         raise LogicError("Key validation failed", exception)
             raise
 
+    def delete_conditionally(
+        self, partition_key: DynamoKey, sort_key: DynamoKey, condition: DynamoCondition
+    ):
+        primary_key = {
+            partition_key["name"]: partition_key["value"],
+            sort_key["name"]: sort_key["value"],
+        }
+        values, condition_str = build_condition_expression(condition)
+        self.table.delete_item(
+            Key=primary_key,
+            ExpressionAttributeValues=values,
+            ConditionExpression=condition_str,
+        )
+
     def update(
         self,
         partition_key: DynamoKey,
@@ -332,3 +352,10 @@ def _build_single_filter_expression(filter: DynamoFilter, attributes: dict[str, 
     )
 
     return filter_string
+
+
+def build_condition_expression(condition: DynamoCondition):
+    property_name = condition["property_name"]
+    expression_string = f"{property_name} {condition['operation']} :{property_name}"
+    expression_values = {f":{property_name}": condition["value"]}
+    return expression_values, expression_string
