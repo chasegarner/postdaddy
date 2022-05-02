@@ -19,21 +19,21 @@ class SubscriptionRow(TypedDict):
 
 
 class SubscriptionDuration(Enum):
-    MONTHLY = "MONTHLY"
-    YEARLY = "YEARLY"
+    MONTHLY = "monthly"
+    YEARLY = "yearly"
 
 
 class PersonalSubscriptionTypes(Enum):
-    NONE = "NONE"
-    BASIC = "BASIC"
-    PLUS = "PLUS"
-    UNLIMITED = "UNLIMITED"
+    NONE = "none"
+    BASIC = "basic"
+    PREMIUM = "premium"
+    UNLIMITED = "unlimited"
 
 
 class TeamSubscriptionTypes(Enum):
-    NONE = "NONE"
-    SMALL_BUSINESS = "SMALL_BUSINESS"
-    ENTERPRISE = "ENTERPRISE"
+    NONE = "none"
+    SMALL_BUSINESS = "business"
+    ENTERPRISE = "enterprise"
 
 
 SubscriptionType = Union[PersonalSubscriptionTypes, TeamSubscriptionTypes]
@@ -50,11 +50,7 @@ class Subscription:
 
     @property
     def type(self):
-        return self._type
-
-    @property
-    def description(self):
-        return _SUBSCRIPTION_PROPERTIES[self._type]["name"]
+        return self._type.value
 
     @property
     def reddit_account_connection_limit(self):
@@ -104,10 +100,16 @@ class SubscriptionManager:
         type: PersonalSubscriptionTypes,
         duration: SubscriptionDuration,
     ):
-        if self._get_subscription_row(owner) is not None:
-            raise RuntimeError(
-                "Attempting to re-write an existing subscription instead of updating"
-            )
+        if type is PersonalSubscriptionTypes.NONE:
+            return self._delete_personal_subscription(owner)
+        return self._write_personal_subscription(owner, type, duration)
+
+    def _write_personal_subscription(
+        self,
+        owner: str,
+        type: PersonalSubscriptionTypes,
+        duration: SubscriptionDuration,
+    ):
         subscription_row: SubscriptionRow = {
             "id": owner,
             "composite_key": _PERSONAL_IDENTIFIER,
@@ -116,21 +118,27 @@ class SubscriptionManager:
         }
         self._data_handle.write(subscription_row)
 
-    def update_personal_subscription(
-        self,
-        owner: str,
-        type: PersonalSubscriptionTypes,
-        duration: SubscriptionDuration,
-    ):
-        if self._get_subscription_row(owner) is None:
-            raise RuntimeError(
-                "Attempting to update a subscription instead of writing a new one"
-            )
-        self._data_handle.update(
+    def _delete_personal_subscription(self, owner: str):
+        self._data_handle.delete(
             {"name": "id", "value": owner},
             {"name": "composite_key", "value": _PERSONAL_IDENTIFIER},
-            {"expiry_date": _compute_expiry_date_string(duration), "type": type.name},
         )
+
+    # def update_personal_subscription(
+    #     self,
+    #     owner: str,
+    #     type: PersonalSubscriptionTypes,
+    #     duration: SubscriptionDuration,
+    # ):
+    #     if self._get_subscription_row(owner) is None:
+    #         raise RuntimeError(
+    #             "Attempting to update a subscription instead of writing a new one"
+    #         )
+    #     self._data_handle.update(
+    #         {"name": "id", "value": owner},
+    #         {"name": "composite_key", "value": _PERSONAL_IDENTIFIER},
+    #         {"expiry_date": _compute_expiry_date_string(duration), "type": type.name},
+    #     )
 
     def get_personal_subscription(self, owner: str):
         subscription_row = self._get_subscription_row(owner)
@@ -174,7 +182,6 @@ def create_team():
 
 
 class SubscriptionProperties(TypedDict):
-    name: str
     monthly_post_limit: Optional[int]
     reddit_account_connection_limit: Optional[int]
     content_manager_access: bool
@@ -183,42 +190,36 @@ class SubscriptionProperties(TypedDict):
 
 _SUBSCRIPTION_PROPERTIES: dict[SubscriptionType, SubscriptionProperties] = {
     PersonalSubscriptionTypes.NONE: {
-        "name": "Free Plan",
         "monthly_post_limit": _FREE_PERSONAL_POST_COUNT,
         "reddit_account_connection_limit": 1,
         "content_manager_access": False,
         "team_member_count": None,
     },
     PersonalSubscriptionTypes.BASIC: {
-        "name": "Personal Plan",
         "monthly_post_limit": 120,
         "reddit_account_connection_limit": 3,
         "content_manager_access": False,
         "team_member_count": None,
     },
-    PersonalSubscriptionTypes.PLUS: {
-        "name": "Personal Plus Plan",
+    PersonalSubscriptionTypes.PREMIUM: {
         "monthly_post_limit": 150,
         "reddit_account_connection_limit": 3,
         "content_manager_access": True,
         "team_member_count": None,
     },
     PersonalSubscriptionTypes.UNLIMITED: {
-        "name": "God Mode",
         "monthly_post_limit": None,
         "reddit_account_connection_limit": None,
         "content_manager_access": True,
         "team_member_count": None,
     },
     TeamSubscriptionTypes.SMALL_BUSINESS: {
-        "name": "Small Business Plan",
         "monthly_post_limit": None,
         "reddit_account_connection_limit": 15,
         "content_manager_access": True,
         "team_member_count": 5,
     },
     TeamSubscriptionTypes.ENTERPRISE: {
-        "name": "Enterprise Plan",
         "monthly_post_limit": None,
         "reddit_account_connection_limit": None,
         "content_manager_access": True,

@@ -159,6 +159,22 @@ class DynamoAdapter:
     def write(self, formatted_item: Mapping[str, Any]):
         self.table.put_item(Item=formatted_item)
 
+    def write_strict(
+        self,
+        partition_key: DynamoKey,
+        sort_key: Optional[DynamoKey],
+        formatted_item: Mapping[str, Any],
+    ):
+        sort_key_eq = (
+            f" AND attribute_not_exists({sort_key['name']})" if sort_key else ""
+        )
+        condition_expression = (
+            f"attribute_not_exists({partition_key['name']}){sort_key_eq}"
+        )
+        self.table.put_item(
+            Item=formatted_item, ConditionExpression=condition_expression
+        )
+
     def delete(self, partition_key: DynamoKey, sort_key: DynamoKey):
         primary_key = {
             partition_key["name"]: partition_key["value"],
@@ -197,7 +213,7 @@ class DynamoAdapter:
         components = _build_update_components(
             values_to_update, {partition_key["name"], sort_key_name}
         )
-        if strict_update:
+        if strict_update:  # TODO: I don't think this works as intended
             sort_key_eq = (
                 f" and #{sort_key['name']} = :{sort_key['name']}" if sort_key else ""
             )
@@ -274,12 +290,17 @@ def _build_keys(partition_key: DynamoKey, sort_key: Optional[DynamoKey] = None):
 
 
 def _build_update_components(values_to_update: dict[str, Any], key_names: set[str]):
-    names = {f"#{key}": key for key in values_to_update.keys()}
-    values = {f":{key}": value for key, value in values_to_update.items()}
+    names, values = _build_expression_attributes(values_to_update)
     expression = ", ".join(
         f"#{key} = :{key}" for key in values_to_update.keys() if key not in key_names
     )
     return UpdateComponents(f"SET {expression}", names, values)
+
+
+def _build_expression_attributes(attributes: dict[str, Any]):
+    names = {f"#{key}": key for key in attributes.keys()}
+    values = {f":{key}": value for key, value in attributes.items()}
+    return names, values
 
 
 class InputError(Exception):

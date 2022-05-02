@@ -1,0 +1,199 @@
+import {
+  HStack,
+  Select,
+  Spinner,
+  Stack,
+  StackDivider,
+  StackProps,
+  Switch,
+  Text,
+  useToast,
+} from "@chakra-ui/react";
+import * as React from "react";
+import { Card } from "../../components/Card";
+import {
+  generateNotification,
+  NotificationType,
+} from "../../context/NotificationContext";
+import {
+  DebugSettings,
+  reloadUserInfo,
+  useUserInfo,
+} from "../../context/UserInfoContext";
+import { runPutRequest } from "../../utils";
+import { HeadingGroup } from "./HeadingGroup";
+import { getLoadStateReducer, Setting, State } from "./model";
+
+const settings: Setting<DebugSettings>[] = [
+  {
+    displayName: "Personal Subscription Select",
+    description:
+      "(DEBUG) Changes the subscription level for your personal account.",
+    type: "select",
+    defaultValue: "list",
+    options: [
+      { label: "The Virgin Tryer", value: "none" },
+      { label: "The Basic Bro", value: "basic" },
+      { label: "The Chad Karma Grabber", value: "premium" },
+      { label: "God Mode", value: "unlimited" },
+    ],
+    internalName: "personal_subscription",
+    stateAccessor: (state, internalName) => {
+      return state.currentPlan.planType;
+    },
+  },
+];
+
+export const DebugOptions = (props: StackProps) => (
+  <Stack as="section" spacing="6" {...props}>
+    <HeadingGroup
+      title="Subscription (DEBUG)"
+      size="xs"
+      description="Change subscription types for testing."
+    />
+    <PreferencesCard />
+  </Stack>
+);
+
+const defaultState: State<DebugSettings, string | boolean> = {
+  personal_subscription: {
+    loading: false,
+    updatedValue: undefined,
+  },
+};
+
+const PreferencesCard = () => {
+  const [state, dispatch] = React.useReducer(
+    getLoadStateReducer<DebugSettings, string | boolean>(),
+    defaultState
+  );
+  const userInfo = useUserInfo();
+  const toast = useToast();
+
+  return (
+    <Card>
+      <Stack spacing="5" divider={<StackDivider />}>
+        {settings.map((setting, id) => (
+          <Stack
+            key={id}
+            justify="space-between"
+            alignItems={"center"}
+            direction="row"
+            spacing="4"
+          >
+            <Stack spacing="0.5" fontSize="sm">
+              <Text color="emphasized" fontWeight="medium">
+                {setting.displayName}
+              </Text>
+              <Text color="muted">{setting.description}</Text>
+            </Stack>
+            {userInfo.state.userInfo.settings && setting.type === "switch" && (
+              <HStack spacing={5}>
+                {state[setting.internalName].loading && <Spinner />}
+                <Switch
+                  isDisabled={state[setting.internalName].loading}
+                  onChange={async (event) => {
+                    dispatch({
+                      type: "submit",
+                      setting: setting.internalName,
+                      newValue: event.target.checked,
+                    });
+                    const result = await updateSettings(
+                      {
+                        [setting.internalName]: event.target.checked,
+                      },
+                      userInfo.dispatch
+                    );
+                    generateUpdateNotification(setting, result, toast);
+                    dispatch({
+                      type: "completed",
+                      setting: setting.internalName,
+                    });
+                  }}
+                  defaultChecked={
+                    (setting.stateAccessor?.(
+                      userInfo.state,
+                      setting.internalName
+                    ) as boolean) ?? setting.defaultValue
+                  }
+                  size={"lg"}
+                />
+              </HStack>
+            )}
+            {userInfo.state.userInfo.settings && setting.type === "select" && (
+              <HStack width={"40%"} spacing={5}>
+                {state[setting.internalName].loading && <Spinner />}
+                <Select
+                  isDisabled={state[setting.internalName].loading}
+                  onChange={async (event) => {
+                    dispatch({
+                      type: "submit",
+                      setting: setting.internalName,
+                      newValue: event.target.value,
+                    });
+                    const result = await updateSettings(
+                      { [setting.internalName]: event.target.value },
+                      userInfo.dispatch
+                    );
+                    generateUpdateNotification(setting, result, toast);
+                    dispatch({
+                      type: "completed",
+                      setting: setting.internalName,
+                    });
+                  }}
+                  value={
+                    (state[setting.internalName].updatedValue as string) ??
+                    setting.stateAccessor?.(
+                      userInfo.state,
+                      setting.internalName
+                    ) ??
+                    setting.defaultValue
+                  }
+                >
+                  {setting.options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              </HStack>
+            )}
+          </Stack>
+        ))}
+      </Stack>
+    </Card>
+  );
+};
+
+async function updateSettings(
+  settings: Record<string, any>,
+  userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
+) {
+  const response = await runPutRequest(
+    `https://api.${SERVICE_URL}/v1/debug`,
+    settings
+  );
+  if (response.statusCode === 200) {
+    await reloadUserInfo(userDispatch);
+    return true;
+  }
+  return false;
+}
+
+function generateUpdateNotification(
+  setting: Setting<DebugSettings>,
+  result: boolean,
+  toast: ReturnType<typeof useToast>
+) {
+  generateNotification(
+    {
+      title: result ? "Setting Saved" : "Update Failed",
+      description: result
+        ? `Setting "${setting.displayName}" has been updated.`
+        : `Setting "${setting.displayName}" was not updated.`,
+      hasClose: true,
+      type: result ? NotificationType.Informational : NotificationType.Error,
+    },
+    toast
+  );
+}

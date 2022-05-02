@@ -14,6 +14,7 @@ import { PersonalDetails } from "./PersonalDetails";
 import { DangerZoneSettings } from "./DangerZoneSettings";
 import { RedditAccountSettings } from "./RedditAccountSettings";
 import { AccountPreferences } from "./AccountPreferences";
+import { DebugOptions } from "./DebugOptions";
 
 const UserSettings = () => (
   <Flex direction="column" align="stretch" px={10} pb={2}>
@@ -42,7 +43,7 @@ const UserSettings = () => (
           <RedditAccountSettings />
         </TabPanel>
         <TabPanel>
-          <Text>TBD</Text>
+          <DebugOptions />
         </TabPanel>
       </TabPanels>
     </Tabs>

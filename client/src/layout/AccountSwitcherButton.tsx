@@ -44,7 +44,7 @@ export const AccountSwitcherButton = (props: FlexProps) => {
             {userInfo.state.userInfo.name ?? userInfo.state.userInfo.email}
           </Box>
           <Box fontSize="xs" color="gray.400">
-            {userInfo.state.currentPlan.planName}
+            {userInfo.state.currentPlan.planType}
           </Box>
         </Box>
       </HStack>

@@ -22,39 +22,9 @@ import {
 } from "../../context/UserInfoContext";
 import { runPutRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
+import { getLoadStateReducer, Setting, State } from "./model";
 
-interface BaseSetting {
-  displayName: string;
-  internalName: keyof Settings;
-  description: string;
-  type: string;
-}
-
-interface SwitchSetting extends BaseSetting {
-  type: "switch";
-  defaultValue: boolean;
-}
-
-interface SelectSetting extends BaseSetting {
-  type: "select";
-  defaultValue: string;
-  options: { label: string; value: string }[];
-}
-
-type Setting = SwitchSetting | SelectSetting;
-
-const settings: Setting[] = [
-  // {
-  //   displayName: "Application Mode",
-  //   description: "Optimizes Agent's interface for different use cases.",
-  //   type: "select",
-  //   selected: "marketing",
-  //   options: [
-  //     { label: "Marketing Firm", value: "marketing" },
-  //     { label: "OnlyFans Agency", value: "of" },
-  //   ],
-  //   onChange: (value) => {},
-  // },
+const settings: Setting<Settings>[] = [
   {
     displayName: "Default view",
     description: "Sets Agent's default view for displaying scheduled content.",
@@ -66,18 +36,6 @@ const settings: Setting[] = [
     ],
     internalName: "default_view",
   },
-  // {
-  //   displayName: "Color Mode",
-  //   description: "Sets Agent's color scheme.",
-  //   type: "select",
-  //   selected: "system",
-  //   options: [
-  //     { label: "Use System Settings", value: "system" },
-  //     { label: "Light Mode", value: "light" },
-  //     { label: "Dark Mode", value: "dark" },
-  //   ],
-  //   onChange: (value) => {},
-  // },
   {
     displayName: "Use 24 hour time",
     description:
@@ -99,79 +57,28 @@ export const AccountPreferences = (props: StackProps) => (
   </Stack>
 );
 
-interface TempValue<T> {
-  loading: boolean;
-  updatedValue: T | undefined;
-}
-
-type State<T> = Record<keyof Settings, TempValue<T>>;
-
-interface BaseAction<T> {
-  setting: keyof Settings;
-}
-
-interface SubmitAction<T> extends BaseAction<T> {
-  type: "submit";
-  newValue: T;
-}
-
-interface CompletedAction<T> extends BaseAction<T> {
-  type: "completed";
-}
-
-type Action<T> = SubmitAction<T> | CompletedAction<T>;
-
-function loadStateReducer<T>(state: State<T>, action: Action<T>): State<T> {
-  switch (action.type) {
-    case "submit": {
-      return {
-        ...state,
-        [action.setting]: {
-          loading: true,
-          updatedValue: action.newValue,
-        },
-      };
-    }
-    case "completed": {
-      return {
-        ...state,
-        [action.setting]: {
-          loading: false,
-          updatedValue: undefined,
-        },
-      };
-    }
-    default: {
-      throw new Error(`Unhandled action type: ${action}`);
-    }
-  }
-}
+const defaultState: State<Settings, string | boolean> = {
+  use_24_hour_time: {
+    loading: false,
+    updatedValue: undefined,
+  },
+  default_view: {
+    loading: false,
+    updatedValue: undefined,
+  },
+};
 
 const PreferencesCard = () => {
-  const [state, dispatch] = React.useReducer(loadStateReducer, {
-    use_24_hour_time: {
-      loading: false,
-      updatedValue: undefined,
-    },
-    default_view: {
-      loading: false,
-      updatedValue: undefined,
-    },
-  });
+  const [state, dispatch] = React.useReducer(
+    getLoadStateReducer<Settings, string | boolean>(),
+    defaultState
+  );
   const userInfo = useUserInfo();
   const toast = useToast();
 
   return (
     <Card>
       <Stack spacing="5" divider={<StackDivider />}>
-        {/* <Stack spacing="1">
-            <Text fontSize="lg" fontWeight="medium">
-              Preferences
-            </Text>
-            <Text fontSize="sm" color="muted">
-              Options that apply inside Agent.
-            </Text>
-          </Stack> */}
         {settings.map((setting, id) => (
           <Stack
             key={id}
@@ -210,9 +117,14 @@ const PreferencesCard = () => {
                     });
                   }}
                   defaultChecked={
+                    setting.stateAccessor?.(
+                      userInfo.state,
+                      setting.internalName
+                    ) ??
                     (userInfo.state.userInfo.settings[
                       setting.internalName
-                    ] as boolean) ?? setting.defaultValue
+                    ] as boolean) ??
+                    setting.defaultValue
                   }
                   size={"lg"}
                 />
@@ -241,6 +153,10 @@ const PreferencesCard = () => {
                   }}
                   value={
                     (state[setting.internalName].updatedValue as string) ??
+                    setting.stateAccessor?.(
+                      userInfo.state,
+                      setting.internalName
+                    ) ??
                     (userInfo.state.userInfo.settings[
                       setting.internalName
                     ] as string) ??
@@ -278,7 +194,7 @@ async function updateSettings(
 }
 
 function generateUpdateNotification(
-  setting: Setting,
+  setting: Setting<Settings>,
   result: boolean,
   toast: ReturnType<typeof useToast>
 ) {

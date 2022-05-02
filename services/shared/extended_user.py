@@ -11,6 +11,7 @@ from typing import (
     TypeVar,
     TypedDict,
     Union,
+    cast,
 )
 
 from shared.error import LimitError, PermissionsError, ValidationError
@@ -32,8 +33,11 @@ from shared.routing import (
 from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
 from shared.subscription import (
+    PersonalSubscriptionTypes,
     Subscription,
+    SubscriptionDuration,
     SubscriptionManager,
+    SubscriptionType,
 )
 from shared.types import DateRange, LambdaApiGatewayEvent
 from shared.usage import UsageManager
@@ -65,6 +69,13 @@ class Entity(metaclass=abc.ABCMeta):
 
     @functools.cached_property
     def subscription(self) -> Subscription:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def update_subscription_DEBUG(
+        self, type: SubscriptionType, duration: SubscriptionDuration
+    ) -> None:
+        # This method will not work in prod due to IAM permission failures.
         raise NotImplementedError
 
     def schedule_standalone_post(
@@ -240,6 +251,14 @@ class ConnectedUser(Entity):
     @functools.cached_property
     def subscription(self):
         return self._subscription_manager.get_personal_subscription(self._id)
+
+    def update_subscription_DEBUG(
+        self, type: SubscriptionType, duration: SubscriptionDuration
+    ):
+        type = cast(PersonalSubscriptionTypes, type)
+        return self._subscription_manager.write_personal_subscription(
+            self._id, type, duration
+        )
 
     def can_access_reddit_account(self, account_name: str):
         return self._reddit_accessor.get_account(self._id, account_name) is not None

@@ -10,6 +10,7 @@ from .request.create_standalone_post import (
     LoadError,
     validate_standalone_post_request,
 )
+from .request.debug_request import validate_debug_request
 from .request.get_posts_request import (
     SubsequentGetPostsRequest,
     validate_get_posts_request,
@@ -279,7 +280,7 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
             "settings": entity.get_base_settings(authorized_user.app_team_id),
             "current_plan_info": {
                 "reddit_accounts": accounts,
-                "plan_name": entity.subscription.description,
+                "plan_type": entity.subscription.type,
                 "monthly_post_stats": entity.get_current_month_post_stats(),
                 "reddit_account_connection_limit": entity.subscription.reddit_account_connection_limit,
             },
@@ -362,6 +363,19 @@ def update_account_settings(
     return respond(HTTPStatus.OK)
 
 
+def update_account_debug(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+    if not DEBUG:
+        raise ErrorResponse(HTTPStatus.NOT_FOUND, "")
+    request = validate_debug_request(context)
+    if request.personal_subscription is not None:
+        entity.update_subscription_DEBUG(
+            request.personal_subscription, request.subscription_duration
+        )
+    return respond(HTTPStatus.OK)
+
+
 # TODO: Update this table to break down routes into nested path mapping rather
 # than a flat model. This will enable support for path parameters.
 ROUTES: RoutingTable = {
@@ -389,4 +403,5 @@ ROUTES: RoutingTable = {
     "/reddit/account": {"DELETE": delete_reddit_account_connection},
     "/user": {"PUT": update_account_information},
     "/settings": {"PUT": update_account_settings},
+    "/debug": {"PUT": update_account_debug},
 }

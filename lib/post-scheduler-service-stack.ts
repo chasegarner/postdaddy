@@ -385,7 +385,18 @@ export class PostSchedulerServiceStack extends Stack {
       "dynamodb:DeleteItem"
     );
 
-    props.subscriptionsTable.grant(lambda, "dynamodb:GetItem");
+    if (props.stage !== "prod") {
+      props.subscriptionsTable.grant(
+        lambda,
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem"
+      );
+    } else {
+      props.subscriptionsTable.grant(lambda, "dynamodb:GetItem");
+    }
+
     props.usageTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
   }
 }

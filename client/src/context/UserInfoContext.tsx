@@ -35,6 +35,12 @@ export interface Settings {
   default_view: ViewMode;
 }
 
+type PlanType = "none" | "basic" | "premium" | "unlimited";
+
+export interface DebugSettings {
+  personal_subscription: PlanType;
+}
+
 interface LoadUserInfoAction {
   type: "load";
   email: string;
@@ -43,7 +49,7 @@ interface LoadUserInfoAction {
   settings: Settings;
   redditAccounts: RedditAccount[];
   teams: Team[];
-  planName: string;
+  planType: PlanType;
   profilePicture: string;
   redditAccountConnectionLimit: number;
   monthlyPostStats: {
@@ -55,7 +61,7 @@ interface LoadUserInfoAction {
 type Action = LoadUserInfoAction;
 type Dispatch = (action: Action) => void;
 
-interface State {
+export interface UserState {
   userInfo: {
     email?: string;
     username?: string;
@@ -67,7 +73,7 @@ interface State {
   activeTeam: string | undefined;
   currentPlan: {
     limits?: SubscriptionLimits;
-    planName?: string;
+    planType?: PlanType;
     redditAccounts?: RedditAccount[];
   };
 }
@@ -77,10 +83,13 @@ interface UserInfoProvider {
 }
 
 const UserInfoContext = React.createContext<
-  { state: State; dispatch: Dispatch } | undefined
+  { state: UserState; dispatch: Dispatch } | undefined
 >(undefined);
 
-function userInfoReducer(state: State, action: LoadUserInfoAction): State {
+function userInfoReducer(
+  state: UserState,
+  action: LoadUserInfoAction
+): UserState {
   switch (action.type) {
     case "load": {
       return {
@@ -94,7 +103,7 @@ function userInfoReducer(state: State, action: LoadUserInfoAction): State {
           settings: action.settings,
         },
         currentPlan: {
-          planName: action.planName,
+          planType: action.planType,
           redditAccounts: action.redditAccounts,
           limits: {
             redditAccountConnectionLimit: action.redditAccountConnectionLimit,
@@ -149,7 +158,7 @@ export async function reloadUserInfo(dispatch: Dispatch, team?: string) {
     name: data["name"],
     redditAccounts: data["current_plan_info"]["reddit_accounts"],
     teams: data["teams"],
-    planName: data["current_plan_info"]["plan_name"],
+    planType: data["current_plan_info"]["plan_type"],
     profilePicture: data["profile_picture"],
     redditAccountConnectionLimit:
       data["current_plan_info"]["reddit_account_connection_limit"],
