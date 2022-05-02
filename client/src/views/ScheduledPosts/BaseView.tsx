@@ -12,6 +12,8 @@ import { PostData, PostRow } from "../../model/posts";
 import { Loadable, stateSpecificGet } from "../../loadable";
 import { FilterToolbar } from "./FilterToolbar";
 import { DateRange } from "../../utilities/date";
+import { useLocation } from "react-router-dom";
+import { Paths } from "../../routes";
 
 interface Props {
   title: string;
@@ -45,6 +47,9 @@ export function BaseView(props: Props) {
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
     undefined
   );
+
+  const currentLocation = useLocation();
+  const past = currentLocation.pathname === Paths.CompletedPosts;
 
   React.useEffect(() => {
     if (contents.loading === "uninitalized") {
@@ -99,6 +104,7 @@ export function BaseView(props: Props) {
               rows={rows}
               onClickRefresh={() => updateContents({ loading: "uninitalized" })}
               showDateRange={props.viewMode !== "calendar"}
+              usePastDates={past}
             />
             {props.children && props.children(rows, promptDeleteRow)}
             <ConfirmDialog

@@ -26,6 +26,7 @@ import {
 } from "react-icons/fi";
 import { RiAddFill } from "react-icons/ri";
 import { PostRow } from "../../model/posts";
+import { isInDailyPast } from "../../utilities/date";
 import { PostTable } from "./PostTable";
 
 interface Props {
@@ -101,6 +102,7 @@ export function DayView(props: Props) {
             ></PostTable>
           </Box>
           <Button
+            isDisabled={props.date && isInDailyPast(props.date)}
             marginRight={10}
             size={"sm"}
             colorScheme={"blue"}

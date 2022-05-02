@@ -4,6 +4,7 @@ from typing import Any, Literal, TypedDict, TypeVar, Union, cast
 
 from boto3.dynamodb.types import TypeDeserializer
 
+from shared.model import PostStatus
 from shared.reddit.authorization import AccountConnectionRecord
 from shared.types import LambdaContext
 from shared.usage import UsageManager
@@ -93,8 +94,8 @@ class PostHandler(Handler):
         previous_item = _get_old_image(record)
 
         if (
-            previous_item["status"] == "SCHEDULED"
-            and updated_item["status"] == "SCHEDULED"
+            previous_item["status"] == PostStatus.SCHEDULED
+            and updated_item["status"] == PostStatus.SCHEDULED
         ):
             self._usage_manager.update_scheduled_post(
                 updated_item["app_team_id"],
@@ -102,7 +103,8 @@ class PostHandler(Handler):
                 updated_item["scheduled_date"],
             )
         elif (
-            previous_item["status"] == "PENDING" and updated_item["status"] == "SUCCESS"
+            previous_item["status"] == PostStatus.PENDING
+            and updated_item["status"] == PostStatus.COMPLETED
         ):
             self._usage_manager.record_post(
                 updated_item["app_team_id"], updated_item["scheduled_date"]

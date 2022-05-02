@@ -43,7 +43,7 @@ class PostScheduler:
         # Ensure existing post isn't already completed.
         # TODO: this should be moved to "update" as a condition expression, but that's
         # complicated atm.
-        if existing_post["status"] == PostStatus.SUCCESS:
+        if existing_post["status"] == PostStatus.COMPLETED:
             raise DisallowedOperationError("Cannot modify a completed post")
 
         updated_content = cast(dict[str, Any], post.as_dict())
@@ -180,7 +180,7 @@ class PostScheduler:
 
     def mark_post_as_succeeded(self, app_team_id: str, sort_key: str, posted_date: str):
         return self._update_post_status(
-            app_team_id, sort_key, PostStatus.SUCCESS, {"posted_date": posted_date}
+            app_team_id, sort_key, PostStatus.COMPLETED, {"posted_date": posted_date}
         )
 
     def mark_post_as_failed(self, app_team_id: str, sort_key: str, reason: str):

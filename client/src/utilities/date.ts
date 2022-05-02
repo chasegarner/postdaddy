@@ -14,7 +14,11 @@ function _getToday() {
 }
 
 export function offsetDateByDays(date: Date, offsetInDays: number) {
-  return DateTime.fromJSDate(date).plus({ day: offsetInDays }).toJSDate();
+  return _offsetDateByDays(date, offsetInDays).toJSDate();
+}
+
+function _offsetDateByDays(date: Date, offsetInDays: number) {
+  return DateTime.fromJSDate(date).plus({ day: offsetInDays });
 }
 
 export function getCurrentHour() {
@@ -35,24 +39,46 @@ export function isToday(date: Date) {
 }
 
 export function getTodayDateRange(): DateRange {
-  return getCurrentDateRange("day");
+  return getDateRange(DateTime.now(), "day");
 }
 
 // TODO: Support Sunday as first day of week as a setting.
 export function getWeekDateRange(): DateRange {
-  return getCurrentDateRange("week");
+  return getDateRange(DateTime.now(), "week");
 }
 
 export function getMonthDateRange(): DateRange {
-  return getCurrentDateRange("month");
+  return getDateRange(DateTime.now(), "month");
 }
 
-function getCurrentDateRange(unit: DateTimeUnit) {
-  const now = DateTime.now();
-  const start = now.startOf(unit).toISO();
-  const end = now.endOf(unit).toISO();
+function getDateRange(date: DateTime, unit: DateTimeUnit) {
+  const start = date.startOf(unit).toISO();
+  const end = date.endOf(unit).toISO();
   return {
     start,
     end,
   };
+}
+
+export function getWithinOffsetDateRange(
+  date: Date,
+  offsetInDays: number
+): DateRange {
+  if (offsetInDays > 0) {
+    return {
+      start: date.toISOString(),
+      end: _offsetDateByDays(date, offsetInDays).toISO(),
+    };
+  } else {
+    return {
+      end: date.toISOString(),
+      start: _offsetDateByDays(date, offsetInDays).toISO(),
+    };
+  }
+}
+
+export function isInDailyPast(date: Date) {
+  const otherDate = DateTime.fromJSDate(date);
+  const today = _getToday();
+  return today > otherDate.startOf("day");
 }

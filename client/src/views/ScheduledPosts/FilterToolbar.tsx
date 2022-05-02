@@ -9,6 +9,7 @@ import {
   getMonthDateRange,
   getTodayDateRange,
   getWeekDateRange,
+  getWithinOffsetDateRange,
 } from "../../utilities/date";
 
 interface Props {
@@ -21,6 +22,7 @@ interface Props {
   onDateRangeChange: (range: DateRange | undefined) => void;
   onClickRefresh: () => void;
   showDateRange: boolean;
+  usePastDates: boolean;
 }
 
 export function FilterToolbar(props: Props) {
@@ -80,19 +82,36 @@ export function FilterToolbar(props: Props) {
             onChange={(event) => {
               const newValue = event.target.value;
               let range: DateRange | undefined = undefined;
-              if (newValue === "today") {
-                range = getTodayDateRange();
-              } else if (newValue === "week") {
-                range = getWeekDateRange();
-              } else if (newValue === "month") {
-                range = getMonthDateRange();
+              if (newValue === "next24h") {
+                range = getWithinOffsetDateRange(new Date(), 1);
+              } else if (newValue === "next7d") {
+                range = getWithinOffsetDateRange(new Date(), 7);
+              } else if (newValue === "next30d") {
+                range = getWithinOffsetDateRange(new Date(), 30);
+              } else if (newValue === "last24h") {
+                range = getWithinOffsetDateRange(new Date(), -1);
+              } else if (newValue === "last7d") {
+                range = getWithinOffsetDateRange(new Date(), -7);
+              } else if (newValue === "last30d") {
+                range = getWithinOffsetDateRange(new Date(), -30);
               }
               props.onDateRangeChange(range);
             }}
           >
-            <option value="today">Today</option>
-            <option value="week">This Week</option>
-            <option value="month">This Month</option>
+            {!props.usePastDates && (
+              <>
+                <option value="next24h">Today</option>
+                <option value="next7d">Next 7 days</option>
+                <option value="next30d">Next 30 days</option>
+              </>
+            )}
+            {props.usePastDates && (
+              <>
+                <option value="last24h">Past day</option>
+                <option value="last7d">Last 7 days</option>
+                <option value="last30d">Last 30 days</option>
+              </>
+            )}
           </Select>
         </Stack>
       )}
