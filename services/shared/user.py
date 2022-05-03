@@ -25,6 +25,10 @@ class User:
     def app_team_id(self):
         return f"{self.app_id}_{self.id}"
 
+    @property
+    def unprefixed_id(self):
+        return self.id[1:]
+
     @classmethod
     def from_id(cls, id: str, app_id: str):
         return cls(id, "", app_id, "")

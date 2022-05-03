@@ -269,6 +269,11 @@ class Team(Entity):
     def subscription(self):
         return self._subscription_manager.get_team_subscription("", self._id)
 
+    def update_subscription_DEBUG(
+        self, type: SubscriptionType, duration: SubscriptionDuration
+    ) -> None:
+        raise NotImplementedError
+
     def can_access_reddit_account(self, account_name: str):
         # Check that user has access to context and that reddit account is within the context
         return False

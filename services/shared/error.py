@@ -42,3 +42,7 @@ class CursorError(Exception):
 
 class DisallowedOperationError(Exception):
     pass
+
+
+class ConflictError(Exception):
+    pass

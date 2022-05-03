@@ -4,6 +4,7 @@ cryptography
 marshmallow
 mypy_boto3_cognito_idp
 mypy_boto3_secretsmanager
+mypy_boto3_ses
 mypy_boto3_sqs
 praw
 pycryptodome

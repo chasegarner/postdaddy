@@ -52,6 +52,8 @@ mypy-boto3-cognito-idp==1.21.0
     # via -r requirements.in
 mypy-boto3-secretsmanager==1.21.0
     # via -r requirements.in
+mypy-boto3-ses==1.22.0.post1
+    # via -r requirements.in
 mypy-boto3-sqs==1.21.0
     # via -r requirements.in
 praw==7.5.0
@@ -88,6 +90,8 @@ stripe==2.67.0
     # via -r requirements.in
 types-stripe==2.59.8
     # via -r requirements.in
+typing-extensions==4.2.0
+    # via mypy-boto3-ses
 update-checker==0.18.0
     # via praw
 urllib3==1.26.8

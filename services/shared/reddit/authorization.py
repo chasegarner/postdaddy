@@ -11,7 +11,6 @@ from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 SCOPES = "submit identity flair read"
 SECONDS_IN_AN_HOUR = 3600
-REDDIT_AUTH_STATE_TABLE_NAME = "RedditAuthStateTable"
 REDDIT_ACCESS_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/access_token"
 REDDIT_REVOKE_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/revoke_token"
 
@@ -62,7 +61,7 @@ class RedditIdentityResponse(TypedDict):
 
 
 class TemporaryAuthorizationAdapter:
-    def __init__(self, table_name: str = REDDIT_AUTH_STATE_TABLE_NAME):
+    def __init__(self, table_name: str):
         self._adapter = DynamoAdapter(table_name)
 
     def write_record(self, app_team_id: str, user_id: str):
@@ -82,10 +81,8 @@ class TemporaryAuthorizationAdapter:
         # casted_response = cast(AuthorizationResponse, response)
 
         record = cast(
-            _TempAuthRecord,
-            DynamoAdapter(REDDIT_AUTH_STATE_TABLE_NAME).read(
-                {"name": "auth_id", "value": response["state"]}
-            ),
+            Optional[_TempAuthRecord],
+            self._adapter.read({"name": "auth_id", "value": response["state"]}),
         )
 
         if not record:
@@ -237,16 +234,22 @@ def _get_encoded_http_auth_credentials(reddit_secret: RedditSecret):
 
 
 class RedditConnectionsAccessor:
-    def __init__(self, reddit_acounts_table_name: str, domain_name: str):
-        self._adapter = DynamoAdapter(reddit_acounts_table_name)
+    def __init__(
+        self,
+        reddit_accounts_table_name: str,
+        domain_name: str,
+        temp_authorization_table_name: str,
+    ):
+        self._adapter = DynamoAdapter(reddit_accounts_table_name)
         self._domain_name = domain_name
+        self._authorization_table_name = temp_authorization_table_name
 
     def initiate_account_connection(
         self, app_team_id: str, user_id: str, reddit_secret: RedditSecret
     ):
-        authorization_id = TemporaryAuthorizationAdapter().write_record(
-            app_team_id, user_id
-        )
+        authorization_id = TemporaryAuthorizationAdapter(
+            self._authorization_table_name
+        ).write_record(app_team_id, user_id)
         return f"https://www.reddit.com/api/v1/authorize?client_id={reddit_secret['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._domain_name)}&duration=permanent&scope={SCOPES}"
 
     def create_connection(

@@ -121,6 +121,7 @@ export class ApplicationStage extends Stage {
         usageTable: usageTableStack.usageTable,
         redditSecretName,
         cursorEncSecretName,
+        userPoolId: userPoolStack.userPool.userPoolId,
       }
     );
 

@@ -46,7 +46,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
     failures: list[str] = []
 
-    accessor = RedditConnectionsAccessor(REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME)
+    accessor = RedditConnectionsAccessor(REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME, "")
     scheduler = PostScheduler(POST_TABLE_NAME)
 
     for record in records:

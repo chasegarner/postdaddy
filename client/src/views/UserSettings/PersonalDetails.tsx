@@ -99,7 +99,7 @@ const EditUserForm = () => {
           </FormControl>
           <Flex direction="row-reverse">
             <Button
-              onClick={() => updateUser(name, email, userInfo.dispatch, toast)}
+              onClick={() => updateUser(email, userInfo.dispatch, toast)}
               variant="primary"
             >
               Save
@@ -112,15 +112,17 @@ const EditUserForm = () => {
 };
 
 async function updateUser(
-  name: string,
-  email: string,
+  // name: string,
+  new_email: string,
   userDispatch: ReturnType<typeof useUserInfo>["dispatch"],
   toast: ReturnType<typeof useToast>
 ) {
-  const response = await runPutRequest(`https://api.${SERVICE_URL}/v1/user`, {
-    name,
-    email,
-  });
+  const response = await runPutRequest(
+    `https://api.${SERVICE_URL}/v1/user/update-email`,
+    {
+      new_email,
+    }
+  );
   if (response.statusCode === 200) {
     generateNotification(
       {

@@ -47,6 +47,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
   usageTable: Table;
   redditSecretName: string;
   cursorEncSecretName: string;
+  userPoolId: string;
 }
 
 export class PostSchedulerServiceStack extends Stack {
@@ -137,6 +138,7 @@ export class PostSchedulerServiceStack extends Stack {
         REDDIT_SECRET_NAME: props.redditSecretName,
         REDDIT_ACCOUNTS_TABLE_NAME: this.redditAccountsTable.tableName,
         CURSOR_ENC_KEY_NAME: props.cursorEncSecretName,
+        USER_POOL_ID: props.userPoolId,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -151,8 +153,18 @@ export class PostSchedulerServiceStack extends Stack {
       new Policy(this, "ReadUserPoolPolicy", {
         statements: [
           new PolicyStatement({
-            actions: ["cognito-idp:GetUser"],
+            actions: [
+              "cognito-idp:GetUser",
+              "cognito-idp:ListUsers",
+              "cognito-idp:UpdateUserAttributes",
+              "cognito-idp:AdminUpdateUserAttributes",
+            ],
             resources: [props.userPoolArn],
+            effect: Effect.ALLOW,
+          }),
+          new PolicyStatement({
+            actions: ["ses:SendEmail"],
+            resources: ["*"],
             effect: Effect.ALLOW,
           }),
         ],
@@ -228,6 +240,13 @@ export class PostSchedulerServiceStack extends Stack {
       authorizer: new HttpNoneAuthorizer(),
     });
 
+    api.addRoutes({
+      path: "/user/interactive/confirm-email-update",
+      methods: [HttpMethod.GET],
+      integration: lambdaIntegration,
+      authorizer: new HttpNoneAuthorizer(),
+    });
+
     const apiDomainRecordTarget: IAliasRecordTarget = {
       bind: (one, two) => {
         return {
@@ -291,10 +310,7 @@ export class PostSchedulerServiceStack extends Stack {
       new Policy(this, "ReadUserPoolPolicyForFeedback", {
         statements: [
           new PolicyStatement({
-            actions: [
-              "cognito-idp:GetUser",
-              "cognito-idp:UpdateUserAttributes",
-            ],
+            actions: ["cognito-idp:GetUser"],
             resources: [props.userPoolArn],
             effect: Effect.ALLOW,
           }),

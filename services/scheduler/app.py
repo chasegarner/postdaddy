@@ -4,6 +4,7 @@ import logging
 from typing import Optional, Union, cast
 import uuid
 
+from .email import EmailUpdater
 from .request.create_standalone_post import (
     CreatePostRequest,
     create_standalone_post_from_request,
@@ -58,6 +59,8 @@ SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 CURSOR_ENC_KEY_NAME = require("CURSOR_ENC_KEY_NAME")
 CURSOR_ENC_KEY = get_secret(CURSOR_ENC_KEY_NAME)["key"]
+USER_POOL_ID = require("USER_POOL_ID")
+REDDIT_AUTH_STATE_TABLE_NAME = "RedditAuthStateTable"
 
 logger = logging.getLogger(__name__)
 
@@ -103,7 +106,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             APP_ID,
             context_id,
             connections_accessor=RedditConnectionsAccessor(
-                REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME
+                REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME, REDDIT_AUTH_STATE_TABLE_NAME
             ),
             settings_accessor=SettingsAccessor(REDDIT_ACCOUNTS_TABLE_NAME),
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
@@ -119,7 +122,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             APP_ID,
             None,
             connections_accessor=RedditConnectionsAccessor(
-                REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME
+                REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME, REDDIT_AUTH_STATE_TABLE_NAME
             ),
             settings_accessor=SettingsAccessor(REDDIT_ACCOUNTS_TABLE_NAME),
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
@@ -318,7 +321,9 @@ def _build_user_from_reddit_response(context: RequestContext):
     # Allow this cast because the type has already been checked
     response = cast(AuthorizationResponse, context.query_params)
 
-    user_info = TemporaryAuthorizationAdapter().get_user_for_record(response)
+    user_info = TemporaryAuthorizationAdapter(
+        REDDIT_AUTH_STATE_TABLE_NAME
+    ).get_user_for_record(response)
     if not user_info:
         raise ErrorResponse(
             HTTPStatus.NOT_FOUND, "Connection request expired or not found"
@@ -376,6 +381,28 @@ def update_account_debug(
     return respond(HTTPStatus.OK)
 
 
+def update_email_address(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+    updater = EmailUpdater(REDDIT_AUTH_STATE_TABLE_NAME, USER_POOL_ID, DOMAIN_NAME)
+    updater.write_temporary_change_record(
+        authorized_user.unprefixed_id, context.body["new_email"]
+    )
+    return respond(HTTPStatus.OK)
+
+
+def confirm_email_address(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+    updater = EmailUpdater(REDDIT_AUTH_STATE_TABLE_NAME, USER_POOL_ID, DOMAIN_NAME)
+    try:
+        auth_id = context.query_params["request"]
+    except KeyError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
+    updater.confirm_change_record(auth_id)
+    return redirect_found("/settings")
+
+
 # TODO: Update this table to break down routes into nested path mapping rather
 # than a flat model. This will enable support for path parameters.
 ROUTES: RoutingTable = {
@@ -402,6 +429,8 @@ ROUTES: RoutingTable = {
     },
     "/reddit/account": {"DELETE": delete_reddit_account_connection},
     "/user": {"PUT": update_account_information},
+    "/user/update-email": {"PUT": update_email_address},
+    "/user/interactive/confirm-email-update": {"GET": confirm_email_address},
     "/settings": {"PUT": update_account_settings},
     "/debug": {"PUT": update_account_debug},
 }

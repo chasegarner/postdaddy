@@ -206,6 +206,12 @@ class DynamoAdapter:
             #         raise LogicError("Key validation failed", exception)
             raise
 
+    def delete_with_partition_key_only(self, partition_key: DynamoKey):
+        primary_key = {
+            partition_key["name"]: partition_key["value"],
+        }
+        self.table.delete_item(Key=primary_key)
+
     def delete_conditionally(
         self, partition_key: DynamoKey, sort_key: DynamoKey, condition: DynamoCondition
     ):
