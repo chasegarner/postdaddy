@@ -1,0 +1,279 @@
+from dataclasses import dataclass
+from typing import Optional, TypedDict, Union, cast
+from uuid import uuid4
+
+from shared.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.error import LimitError
+
+
+@dataclass
+class TeamMetadata:
+    name: str
+    description: str
+
+
+@dataclass
+class ContextMetadata:
+    name: str
+    description: str
+
+
+class ContextPermissions(TypedDict):
+    is_admin: bool
+    can_schedule_posts: bool
+    can_edit_scheduled_posts: bool
+    can_delete_scheduled_posts: bool
+    can_create_content: bool
+    can_edit_content: bool
+    can_delete_content: bool
+    can_add_reddit_accounts: bool
+    can_delete_reddit_accounts: bool
+    can_access_csv_import: bool
+    monthly_post_quota: Optional[int]
+
+
+class TeamRow(TypedDict):
+    # Although this is named team_context_id, for a team row, it only
+    # contains the team_id
+    team_context_id: str
+    name: str
+    description: str
+    user_id: str
+    owner: str
+
+
+class TeamMembershipRow(TypedDict):
+    team_context_id: str
+    user_id: str
+    is_admin: bool
+    pending: bool
+
+
+class ContextRow(TypedDict):
+    team_context_id: str
+    name: str
+    description: str
+    user_id: str
+
+
+class ContextMembershipRow(TypedDict):
+    team_context_id: str
+    user_id: str
+    permissions: ContextPermissions
+
+
+class ContextRedditAccountAssociationRow(TypedDict):
+    team_context_id: str
+    user_id: str
+
+
+class TeamResponse(TypedDict):
+    is_admin: bool
+    contexts: dict[str, ContextPermissions]
+
+
+class MembershipResponse(TypedDict):
+    teams: dict[str, TeamResponse]
+
+
+class TeamManager:
+    def __init__(self, team_table_name: str):
+        self._adapter = DynamoAdapter(team_table_name)
+
+    def create_new_team(self, user_id: str, metadata: TeamMetadata):
+        # Should this logic be one level up?
+        if not self._can_create_team(user_id):
+            raise LimitError("User cannot create a new team", False)
+        # TODO: Chance of a UUID collision, so change this to "write_strict"
+        team_id = _generate_team_id()
+        self._adapter.write(
+            _build_team_row(owner=user_id, team_id=team_id, team_metadata=metadata)
+        )
+        self._adapter.write(
+            _build_team_membership_row(
+                user_id=user_id, team_id=team_id, is_admin=True, pending=False
+            )
+        )
+        self.create_context(user_id, team_id, ContextMetadata("Default Context", ""))
+
+    def delete_team(self) -> None:
+        # TODO: This must trigger a content deletion cascade.
+        raise NotImplementedError
+
+    def update_team_metadata(self):
+        pass
+
+    def send_team_invite(self, email_address: str, team_id: str):
+        pass
+
+    def get_pending_invites(self, email_address: str):
+        pass
+
+    def delete_pending_invite(self, user_id: str, team_id: str):
+        # TODO: Need to cascade delete group memberships
+        pass
+
+    def confirm_pending_invite(self):
+        pass
+
+    def create_context(
+        self, owner: str, team_id: str, context_metadata: ContextMetadata
+    ):
+        context_id = _generate_context_id()
+        team_context_id = f"{team_id}_{context_id}"
+        self._adapter.write(_build_context_row(team_context_id, context_metadata))
+        self._adapter.write(
+            _build_context_membership(
+                user_id=owner, team_context_id=team_context_id, is_admin=True
+            )
+        )
+
+    def delete_context(self, team_context_id: str):
+        # Ensure that this isn't the last remaining context
+        # TODO: What happens to all of the content associated with a context when it's deleted?
+        # TODO: Will this fail since there are multiple types of rows using team_context_id?
+        self._adapter.delete_with_partition_key_only(
+            {"name": "team_context_id", "value": team_context_id}
+        )
+
+    def add_user_to_context(self, user_id: str, team_context_id: str):
+        self._adapter.write(
+            _build_context_membership(user_id=user_id, team_context_id=team_context_id)
+        )
+
+    def delete_user_from_context(self, user_id: str, team_context_id: str):
+        self._adapter.delete(
+            {"name": "user_id", "value": user_id},
+            {"name": "team_context_id", "value": team_context_id},
+        )
+
+    def update_user_permissions_for_context(self):
+        pass
+
+    def get_user_permissions_for_context(self, user_id: str, team_context_id: str):
+        result = self._adapter.read(
+            {"name": "user_id", "value": user_id},
+            {"name": "team_context_id", "value": team_context_id},
+        )
+        result = cast(Optional[ContextMembershipRow], result)
+        if not result:
+            raise RuntimeError("Why did we get here???")
+        return result["permissions"]
+
+    def get_teams_and_contexts_for_user(
+        self, user_id: str
+    ) -> None:  # MembershipResponse:
+        result = self._adapter.query(
+            QueryArgsBuilder({"name": "user_id", "value": user_id}).exact()
+        )
+        result = cast(list[Union[TeamRow, ContextMembershipRow]], result)
+
+    def is_user_admin_of_team(self, user_id: str, team_id: str):
+        result = self._adapter.read(
+            {"name": "user_id", "value": user_id},
+            {"name": "team_context_id", "value": team_id},
+        )
+        result = cast(Optional[TeamRow], result)
+        return result is not None
+
+    def add_reddit_account_to_context(self, team_context_id: str, account_name: str):
+        # Check if reddit account connection exists
+        self._adapter.write(
+            _build_reddit_context_row(
+                team_context_id=team_context_id, reddit_account_name=account_name
+            )
+        )
+
+    def delete_reddit_account_from_context(self, reddit_account_name: str):
+        # TODO: What to do with scheduled posts for reddit account?
+        pass
+
+    def validate_reddit_account_is_in_context(
+        self, team_context_id: str, account_name: str
+    ):
+        result = self._adapter.read(
+            {"name": "user_id", "value": _build_reddit_account_key(account_name)},
+            {"name": "team_context_id", "value": team_context_id},
+        )
+        result = cast(Optional[ContextRedditAccountAssociationRow], result)
+        return result is not None
+
+    def _can_create_team(self, user_id: str):
+        return True
+
+
+def _generate_team_id():
+    return f"t{str(uuid4())}"
+
+
+def _generate_context_id():
+    return f"c{str(uuid4())}"
+
+
+def _build_team_row(
+    *, owner: str, team_id: str, team_metadata: TeamMetadata
+) -> TeamRow:
+    return {
+        "team_context_id": team_id,
+        "name": team_metadata.name,
+        "description": team_metadata.description,
+        "user_id": "TEAM",
+        "owner": owner,
+    }
+
+
+def _build_team_membership_row(
+    *, user_id: str, team_id: str, is_admin: bool = False, pending: bool = False
+) -> TeamMembershipRow:
+    return {
+        "team_context_id": team_id,
+        "user_id": user_id,
+        "is_admin": is_admin,
+        "pending": pending,
+    }
+
+
+def _build_context_row(
+    team_context_id: str, context_metadata: ContextMetadata
+) -> ContextRow:
+    return {
+        "team_context_id": team_context_id,
+        "name": context_metadata.name,
+        "description": context_metadata.description,
+        "user_id": "CONTEXT",
+    }
+
+
+def _build_context_membership(
+    *, user_id: str, team_context_id: str, is_admin: bool = False
+) -> ContextMembershipRow:
+    return {
+        "team_context_id": team_context_id,
+        "user_id": user_id,
+        "permissions": {
+            "is_admin": is_admin,
+            "can_schedule_posts": True,
+            "can_edit_scheduled_posts": True,
+            "can_delete_scheduled_posts": True,
+            "can_create_content": True,
+            "can_edit_content": True,
+            "can_delete_content": True,
+            "can_add_reddit_accounts": True,
+            "can_delete_reddit_accounts": True,
+            "can_access_csv_import": True,
+            "monthly_post_quota": None,
+        },
+    }
+
+
+def _build_reddit_context_row(
+    *, team_context_id: str, reddit_account_name: str
+) -> ContextRedditAccountAssociationRow:
+    return {
+        "team_context_id": team_context_id,
+        "user_id": f"account_{_build_reddit_account_key(reddit_account_name)}",
+    }
+
+
+def _build_reddit_account_key(account_name: str):
+    return f"account_{account_name}"
