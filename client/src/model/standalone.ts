@@ -19,7 +19,9 @@ export const CreateStandalonePostSchema = Yup.object().shape({
       is: "link",
       then: (schema) =>
         schema
-          .url("A valid URL is required for link posts.")
+          .url(
+            'A valid URL is required for link posts. Must begin with "http://" or "https://".'
+          )
           .required("Link posts must specify a link."),
     }),
   imageLink: Yup.string().when("type", {

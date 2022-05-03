@@ -6,7 +6,6 @@ import {
   PopoverBody,
   PopoverContent,
   PopoverTrigger,
-  Square,
 } from "@chakra-ui/react";
 import React from "react";
 import { FiFileText, FiLink } from "react-icons/fi";
