@@ -79,7 +79,7 @@ function ContentPopover(props: ContentPopoverProps) {
   return (
     <Popover trigger="hover">
       <PopoverTrigger>{props.trigger}</PopoverTrigger>
-      <PopoverContent>
+      <PopoverContent style={{ whiteSpace: "normal" }}>
         <PopoverArrow />
         <PopoverBody>{props.content}</PopoverBody>
       </PopoverContent>
