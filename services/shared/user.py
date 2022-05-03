@@ -19,6 +19,7 @@ class User:
     auth_token: str
     app_id: str
     email: str
+    email_verified: bool
     name: Optional[str] = None
 
     @property
@@ -31,7 +32,11 @@ class User:
 
     @classmethod
     def from_id(cls, id: str, app_id: str):
-        return cls(id, "", app_id, "")
+        return cls(id, "", app_id, "", False)
+
+    @classmethod
+    def empty(cls):
+        return cls("", "", "", "", False)
 
 
 def get_authorized_user(app_id: str, cookies: dict[str, str]):
@@ -46,6 +51,7 @@ def get_authorized_user(app_id: str, cookies: dict[str, str]):
             cookies["auth"],
             app_id,
             flattened_attributes["email"],
+            flattened_attributes.get("email_verified") == "true",
             flattened_attributes.get("name"),
         )
     except KeyError:

@@ -263,6 +263,20 @@ class ConnectedUser(Entity):
     def can_access_reddit_account(self, account_name: str):
         return self._reddit_accessor.get_account(self._id, account_name) is not None
 
+    @classmethod
+    def empty(cls):
+        # TODO: This is hole in the design for sure...
+        return cls(
+            "",
+            "",
+            "",
+            connections_accessor=cast(Any, None),
+            settings_accessor=cast(Any, None),
+            subscription_manager=cast(Any, None),
+            post_scheduler=cast(Any, None),
+            usage_manager=cast(Any, None),
+        )
+
 
 class Team(Entity):
     @functools.cached_property

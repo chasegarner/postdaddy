@@ -44,6 +44,7 @@ export interface DebugSettings {
 interface LoadUserInfoAction {
   type: "load";
   email: string;
+  emailVerified: boolean;
   username: string;
   name: string | null;
   settings: Settings;
@@ -64,6 +65,7 @@ type Dispatch = (action: Action) => void;
 export interface UserState {
   userInfo: {
     email?: string;
+    emailVerified?: boolean;
     username?: string;
     name?: string;
     profilePicture?: string;
@@ -96,6 +98,7 @@ function userInfoReducer(
         ...state,
         userInfo: {
           email: action.email,
+          emailVerified: action.emailVerified,
           username: action.username,
           name: action.name === null ? undefined : action.name,
           teams: action.teams,
@@ -154,6 +157,7 @@ export async function reloadUserInfo(dispatch: Dispatch, team?: string) {
   const loadAction: LoadUserInfoAction = {
     type: "load",
     email: data["email"],
+    emailVerified: data["email_verifiec"],
     username: data["username"],
     name: data["name"],
     redditAccounts: data["current_plan_info"]["reddit_accounts"],

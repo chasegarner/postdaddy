@@ -84,5 +84,8 @@ class EmailUpdater:
         self._user_adapter.admin_update_user_attributes(
             UserPoolId=self._user_pool_id,
             Username=user_id,
-            UserAttributes=[{"Name": "email", "Value": new_email}],
+            UserAttributes=[
+                {"Name": "email", "Value": new_email},
+                {"Name": "email_verified", "Value": "true"},
+            ],
         )

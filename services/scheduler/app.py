@@ -276,6 +276,7 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
         HTTPStatus.OK,
         body={
             "email": authorized_user.email,
+            "email_verified": authorized_user.email_verified,
             "username": authorized_user.id,
             "name": authorized_user.name,
             "profile_picture": f"https://www.gravatar.com/avatar/{gravitar_hash}?d=404&s=200",
@@ -400,7 +401,19 @@ def confirm_email_address(
     except KeyError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
     updater.confirm_change_record(auth_id)
-    return redirect_found("/settings")
+    return redirect_found(f"https://app.{DOMAIN_NAME}/settings/personal")
+
+
+def _validate_confirm_email(context: RequestContext):
+    # TODO: Build a validator for the response so it can be safely casted
+    # to AuthorizationResponse
+    if "request" not in context.query_params:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad email confirmation")
+    return context
+
+
+def _build_user_from_confirm_email(context: RequestContext):
+    return User.empty(), ConnectedUser.empty()
 
 
 # TODO: Update this table to break down routes into nested path mapping rather
@@ -430,7 +443,13 @@ ROUTES: RoutingTable = {
     "/reddit/account": {"DELETE": delete_reddit_account_connection},
     "/user": {"PUT": update_account_information},
     "/user/update-email": {"PUT": update_email_address},
-    "/user/interactive/confirm-email-update": {"GET": confirm_email_address},
+    "/user/interactive/confirm-email-update": {
+        "GET": RouteOptions(
+            confirm_email_address,
+            _validate_confirm_email,
+            _build_user_from_confirm_email,
+        )
+    },
     "/settings": {"PUT": update_account_settings},
     "/debug": {"PUT": update_account_debug},
 }
