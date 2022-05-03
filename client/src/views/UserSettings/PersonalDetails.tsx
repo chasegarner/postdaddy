@@ -124,10 +124,11 @@ async function updateUser(
     }
   );
   if (response.statusCode === 200) {
+    // TODO: This notification shouldn't autoclose.
     generateNotification(
       {
-        title: "User data updated",
-        description: "Successfully updated user data.",
+        title: "Email update initiated",
+        description: `Click on the link sent to "${new_email}" within the next 24 hours to confirm the email address change.`,
         type: NotificationType.Informational,
         hasClose: true,
       },
