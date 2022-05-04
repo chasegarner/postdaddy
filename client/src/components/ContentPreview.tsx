@@ -19,6 +19,8 @@ export enum ContentType {
 interface Props {
   initialContentType: ContentType;
   content: string;
+  nsfw: boolean;
+  onClick?: () => void;
 }
 
 export function ContentPreview(props: Props) {
@@ -50,16 +52,30 @@ export function ContentPreview(props: Props) {
               src={props.content}
               alt=""
               onError={(self) => setContentType(ContentType.Link)}
+              cursor={props.onClick !== undefined ? "pointer" : "auto"}
+              onClick={props.onClick}
             />
           }
-          content={<Img objectFit="cover" src={props.content} alt="" />}
+          content={
+            <Img
+              filter={"auto"}
+              blur={props.nsfw ? "8px" : "none"}
+              objectFit="cover"
+              src={props.content}
+              alt=""
+            />
+          }
         />
       );
     case ContentType.Text:
       return (
         <ContentPopover
           trigger={
-            <Center boxSize={10}>
+            <Center
+              cursor={props.onClick !== undefined ? "pointer" : "auto"}
+              boxSize={10}
+              onClick={props.onClick}
+            >
               <FiFileText size={30}></FiFileText>
             </Center>
           }

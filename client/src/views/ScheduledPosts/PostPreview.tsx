@@ -9,10 +9,12 @@ interface Props {
   showPreview: boolean;
   accountName?: string;
   subreddit?: string;
+  nsfw: boolean;
 }
 
 export const PostPreview = (props: Props) => {
-  const { title, link, excerpt, showPreview, accountName, subreddit } = props;
+  const { title, link, excerpt, showPreview, accountName, subreddit, nsfw } =
+    props;
   return (
     <Stack overflow={"hidden"} direction="row" spacing="4" align="center">
       {showPreview && (
@@ -21,11 +23,13 @@ export const PostPreview = (props: Props) => {
             ContentPreview({
               initialContentType: ContentType.Image,
               content: link,
+              nsfw,
             })}
           {excerpt &&
             ContentPreview({
               initialContentType: ContentType.Text,
               content: excerpt,
+              nsfw,
             })}
         </Box>
       )}

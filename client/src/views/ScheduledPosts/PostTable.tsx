@@ -32,6 +32,7 @@ export function PostTable(props: Props) {
                 showPreview={props.showPreview}
                 subreddit={data.contents.subreddit}
                 accountName={data.account}
+                nsfw={data.contents.nsfw}
               />
             );
           },
@@ -48,6 +49,7 @@ export function PostTable(props: Props) {
                 link={data.contents.link}
                 excerpt={data.contents.content}
                 showPreview={props.showPreview}
+                nsfw={data.contents.nsfw}
               />
             );
           },

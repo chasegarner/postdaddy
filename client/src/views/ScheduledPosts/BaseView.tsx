@@ -23,7 +23,8 @@ interface Props {
   headerContent?: React.ReactNode;
   children?: (
     rows: PostRow[] | undefined,
-    fn: (row: PostRow) => void
+    fn: (row: PostRow) => void,
+    updateDateRange: (range: DateRange | undefined) => void
   ) => React.ReactNode;
 }
 
@@ -73,6 +74,13 @@ export function BaseView(props: Props) {
     setQueuedForDeletion(row);
   }
 
+  function updateDateRange(range: DateRange | undefined) {
+    console.log("Start: ", range?.start);
+    console.log("End: ", range?.end);
+    setDateRange(range);
+    updateContents({ loading: "uninitalized" });
+  }
+
   return (
     <Flex direction="column" align="stretch" px={10} py={2}>
       <Stack
@@ -96,17 +104,15 @@ export function BaseView(props: Props) {
                 updateSelectedSubreddit(newSubreddit);
                 updateContents({ loading: "uninitalized" });
               }}
-              onDateRangeChange={(range) => {
-                setDateRange(range);
-                updateContents({ loading: "uninitalized" });
-              }}
+              onDateRangeChange={updateDateRange}
               updateContents={updateContents}
               rows={rows}
               onClickRefresh={() => updateContents({ loading: "uninitalized" })}
               showDateRange={props.viewMode !== "calendar"}
               usePastDates={past}
             />
-            {props.children && props.children(rows, promptDeleteRow)}
+            {props.children &&
+              props.children(rows, promptDeleteRow, updateDateRange)}
             <ConfirmDialog
               title="Delete this post?"
               description={`The post titled "${queuedForDeletion?.contents.title}" will be deleted from the queue. This action cannot be undone.`}

@@ -21,6 +21,14 @@ function _offsetDateByDays(date: Date, offsetInDays: number) {
   return DateTime.fromJSDate(date).plus({ day: offsetInDays });
 }
 
+export function offsetDateByMonths(date: Date, offsetInMonths: number) {
+  return _offsetDateByMonths(date, offsetInMonths).toJSDate();
+}
+
+function _offsetDateByMonths(date: Date, offsetInMonths: number) {
+  return DateTime.fromJSDate(date).plus({ month: offsetInMonths });
+}
+
 export function getCurrentHour() {
   return DateTime.now().toJSDate().getHours();
 }
@@ -47,8 +55,11 @@ export function getWeekDateRange(): DateRange {
   return getDateRange(DateTime.now(), "week");
 }
 
-export function getMonthDateRange(): DateRange {
-  return getDateRange(DateTime.now(), "month");
+export function getMonthDateRange(date?: Date): DateRange {
+  return getDateRange(
+    date ? DateTime.fromJSDate(date) : DateTime.now(),
+    "month"
+  );
 }
 
 function getDateRange(date: DateTime, unit: DateTimeUnit) {
@@ -81,4 +92,9 @@ export function isInDailyPast(date: Date) {
   const otherDate = DateTime.fromJSDate(date);
   const today = _getToday();
   return today > otherDate.startOf("day");
+}
+
+export function getMonthFormat(date: Date) {
+  const dt = DateTime.fromJSDate(date);
+  return dt.toFormat("LLLL yyyy");
 }

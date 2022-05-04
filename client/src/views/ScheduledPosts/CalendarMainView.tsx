@@ -1,89 +1,107 @@
 import React from "react";
-import format from "date-fns/format";
-import parse from "date-fns/parse";
-import startOfWeek from "date-fns/startOfWeek";
-import getDay from "date-fns/getDay";
+import { format, subHours, startOfMonth } from "date-fns";
 import enUS from "date-fns/locale/en-US";
-import { Center, useDisclosure } from "@chakra-ui/react";
+import { Center, Flex, HStack, Stack, useDisclosure } from "@chakra-ui/react";
 import { CalendarToolbar } from "./CalendarToolbar";
 import { PostRow } from "../../model/posts";
 import { DayView } from "./DayView";
-import { offsetDateByDays } from "../../utilities/date";
+import {
+  DateRange,
+  getMonthDateRange,
+  offsetDateByDays,
+} from "../../utilities/date";
+import {
+  MonthlyBody,
+  MonthlyDay,
+  MonthlyCalendar,
+  MonthlyNav,
+  DefaultMonthlyEventItem,
+} from "@zach.codes/react-calendar";
+
+import "@zach.codes/react-calendar/dist/calendar-tailwind-no-reset.css";
+import { ContentPreview, ContentType } from "../../components/ContentPreview";
+import { useNavigate } from "react-router-dom";
 
 const locales = {
   "en-US": enUS,
 };
 
+interface Event {
+  date: Date;
+  row: PostRow;
+}
+
 interface Props {
   posts?: PostRow[];
   onDeleteClick: (post: PostRow) => void;
   onEditClick: (post: PostRow) => void;
+  updateDateRange: (range: DateRange | undefined) => void;
 }
 
 export function CalendarMainView(props: Props) {
+  let [currentMonth, setCurrentMonth] = React.useState<Date>(
+    startOfMonth(new Date())
+  );
+
   const dayViewDisclosure = useDisclosure();
   const [selectedDate, setSelectedDate] = React.useState<Date | undefined>(
     undefined
   );
-  const eventPropGetter = React.useCallback(
-    (event: any, start: Date, end: Date, isSelected: boolean) => ({
-      ...(isSelected && {
-        style: {
-          backgroundColor: "#000",
-          width: "20%",
-        },
-      }),
-      ...(event.title.includes("Meeting") && {
-        className: "darkGreen",
-      }),
-    }),
-    []
-  );
 
-  // const transformedPosts: Event[] =
-  //   props.posts === undefined
-  //     ? []
-  //     : props.posts.map((post) => {
-  //         const date = new Date(post.scheduled_date);
-  //         return {
-  //           title: post.contents.title,
-  //           start: date,
-  //           end: date,
-  //           allDay: false,
-  //         };
-  //       });
+  const transformedPosts: Event[] =
+    props.posts === undefined
+      ? []
+      : props.posts.map((post) => {
+          const date = new Date(post.scheduled_date);
+          return {
+            date: new Date(post.scheduled_date),
+            row: post,
+          };
+        });
+
+  React.useEffect(() => {
+    props.updateDateRange(getMonthDateRange(currentMonth));
+  }, [currentMonth]);
 
   return (
     <>
-      <Center mt={6}>
-        {/* <Calendar
-          localizer={localizer}
-          startAccessor="start"
-          endAccessor="end"
-          style={{ height: "80vh", width: "100%" }}
-          views={["month"]}
-          components={{
-            toolbar: CalendarToolbar,
-            // event: EventImage,
-            // eventWrapper: EventWrapper,
-          }}
-          // eventPropGetter={eventPropGetter}
-          events={transformedPosts}
-          onSelectEvent={(e) => {
-            alert(e.start);
-          }}
-          onSelectSlot={(info) => {
-            setSelectedDate(info.start);
-            dayViewDisclosure.onOpen();
-          }}
-          onRangeChange={(range) => dayViewDisclosure.onOpen()}
-          onDrillDown={(date) => {
-            setSelectedDate(date);
-            dayViewDisclosure.onOpen();
-          }}
-          selectable
-        /> */}
-      </Center>
+      <Stack mt={6}>
+        <MonthlyCalendar
+          currentMonth={currentMonth}
+          onCurrentMonthChange={(date) => setCurrentMonth(date)}
+        >
+          <CalendarToolbar />
+          <MonthlyBody events={transformedPosts}>
+            <MonthlyDay<Event>
+              renderDay={(data) => (
+                <Flex
+                  direction={"row"}
+                  onClick={() => {
+                    dayViewDisclosure.onOpen();
+                  }}
+                >
+                  {data.map((item, index) => (
+                    <ContentPreview
+                      nsfw={item.row.contents.nsfw}
+                      content={
+                        item.row.contents.link ??
+                        item.row.contents.content ??
+                        ""
+                      }
+                      initialContentType={
+                        item.row.contents.content === null
+                          ? ContentType.Image
+                          : ContentType.Text
+                      }
+                      onClick={() => props.onEditClick(item.row)}
+                    ></ContentPreview>
+                  ))}
+                </Flex>
+              )}
+            />
+          </MonthlyBody>
+        </MonthlyCalendar>
+      </Stack>
       <DayView
         isOpen={dayViewDisclosure.isOpen}
         onClose={dayViewDisclosure.onClose}
