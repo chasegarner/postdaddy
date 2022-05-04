@@ -10,12 +10,12 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FiAlertTriangle, FiArrowLeft } from "react-icons/fi";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { PostRow } from "../../model/posts";
 import { CreateStandalonePostSchema } from "../../model/standalone";
 import { Paths } from "../../routes";
 import { runGetRequest } from "../../utils";
-import { submitForm } from "./shared";
+import { getPathFromSearch, submitForm } from "./shared";
 import StandalonePostForm from "./StandalonePostForm";
 
 export function EditPostView() {
@@ -24,6 +24,14 @@ export function EditPostView() {
   const [existingPost, setExistingPost] = React.useState<PostRow | undefined>(
     undefined
   );
+
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const returnToParam = searchParams.get("returnTo");
+  const returnTo = returnToParam
+    ? getPathFromSearch(returnToParam)
+    : Paths.ScheduledPosts;
+
   const toast = useToast();
 
   React.useEffect(() => {
@@ -86,6 +94,7 @@ export function EditPostView() {
       actionName="Update"
       showPostType={false}
       showSecondaryButton={false}
+      showCancelButton={true}
       schema={CreateStandalonePostSchema}
       initialValues={{
         type: existingPost.contents.link !== null ? "link" : "text",
@@ -106,6 +115,7 @@ export function EditPostView() {
       onSubmit={async (state) =>
         await submitForm(state, params["postId"], toast)
       }
+      onSubmitLocation={returnTo}
     />
   );
 }

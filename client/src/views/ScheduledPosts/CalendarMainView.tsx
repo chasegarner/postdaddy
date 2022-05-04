@@ -75,9 +75,13 @@ export function CalendarMainView(props: Props) {
             <MonthlyDay<Event>
               renderDay={(data) => (
                 <Flex
+                  mt={2}
                   direction={"row"}
                   onClick={() => {
                     dayViewDisclosure.onOpen();
+                    if (data.length > 0) {
+                      setSelectedDate(data[0]?.date);
+                    }
                   }}
                 >
                   {data.map((item, index) => (
@@ -110,12 +114,20 @@ export function CalendarMainView(props: Props) {
             new Date(row.scheduled_date).getDate() === selectedDate?.getDate()
         )}
         date={selectedDate}
-        onNextClick={(lastDate) =>
-          setSelectedDate(offsetDateByDays(lastDate, 1))
-        }
-        onPreviousClick={(lastDate) =>
-          setSelectedDate(offsetDateByDays(lastDate, -1))
-        }
+        onNextClick={(lastDate) => {
+          const newDate = offsetDateByDays(lastDate, 1);
+          if (newDate.getMonth() !== lastDate.getMonth()) {
+            setCurrentMonth(startOfMonth(newDate));
+          }
+          setSelectedDate(newDate);
+        }}
+        onPreviousClick={(lastDate) => {
+          const newDate = offsetDateByDays(lastDate, -1);
+          if (newDate.getMonth() !== lastDate.getMonth()) {
+            setCurrentMonth(startOfMonth(newDate));
+          }
+          setSelectedDate(newDate);
+        }}
         onDeleteClick={props.onDeleteClick}
         onEditClick={props.onEditClick}
       />

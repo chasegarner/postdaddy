@@ -5,6 +5,7 @@ import {
   NotificationType,
 } from "../../context/NotificationContext";
 import { CreateStandalonePostState } from "../../model/standalone";
+import { Paths } from "../../routes";
 import { runPostRequest, runPutRequest } from "../../utils";
 
 export async function submitForm(
@@ -105,4 +106,15 @@ function makeDateFromData(day: Date, hour: number, minute: number) {
   day.setHours(hour, minute, 0, 0);
   const dateString = day.toISOString();
   return dateString.replace(/\.\d{3}/, "");
+}
+
+export function getPathFromSearch(pathId: string) {
+  switch (pathId) {
+    case "list":
+      return Paths.ScheduledPosts;
+    case "calendar":
+      return Paths.Calendar;
+    default:
+      return Paths.ScheduledPosts;
+  }
 }

@@ -2,6 +2,7 @@ import { HStack, IconButton } from "@chakra-ui/react";
 import React from "react";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
 import RPTable, { Column } from "../../components/RPTable";
+import { useUserInfo } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { PostPreview } from "./PostPreview";
 
@@ -60,7 +61,11 @@ export function PostTable(props: Props) {
         },
       ];
 
-  const timeRow = makeTimeRow(props.dateMode);
+  const userInfo = useUserInfo();
+
+  const use12Hour =
+    userInfo.state.userInfo.settings?.use_24_hour_time === false;
+  const timeRow = makeTimeRow(props.dateMode, use12Hour);
 
   if (timeRow !== undefined) {
     columns.push(timeRow);
@@ -103,7 +108,7 @@ export function PostTable(props: Props) {
 }
 
 // TODO: Make this respect the "24 hour" option
-function makeTimeRow(dateMode: DateMode) {
+function makeTimeRow(dateMode: DateMode, hour12: boolean) {
   if (dateMode === "date") {
     return {
       header: "Scheduled Date",
@@ -118,6 +123,7 @@ function makeTimeRow(dateMode: DateMode) {
           day: "numeric",
           hour: "numeric",
           minute: "numeric",
+          hour12,
         });
       },
     };
@@ -131,6 +137,7 @@ function makeTimeRow(dateMode: DateMode) {
         return new Date(date).toLocaleTimeString(userLang, {
           hour: "numeric",
           minute: "numeric",
+          hour12,
         });
       },
     };

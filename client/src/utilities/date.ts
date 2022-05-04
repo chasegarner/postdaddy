@@ -98,3 +98,11 @@ export function getMonthFormat(date: Date) {
   const dt = DateTime.fromJSDate(date);
   return dt.toFormat("LLLL yyyy");
 }
+
+export function fromMonthDay(monthDay: string) {
+  const date = DateTime.fromFormat(monthDay, "L-d").toJSDate();
+  if (isNaN(date.getTime())) {
+    return undefined;
+  }
+  return date;
+}

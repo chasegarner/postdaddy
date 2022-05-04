@@ -1,12 +1,26 @@
 import { useToast } from "@chakra-ui/react";
 import React from "react";
+import { useSearchParams } from "react-router-dom";
 import { CreateStandalonePostSchema } from "../../model/standalone";
-import { submitForm } from "./shared";
+import { Paths } from "../../routes";
+import { fromMonthDay } from "../../utilities/date";
+import { getPathFromSearch, submitForm } from "./shared";
 import StandalonePostForm from "./StandalonePostForm";
 
 export function CreatePostView() {
-  const initialDate = new Date();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const initialDateParam = searchParams.get("initialDate");
+  const initialDate = initialDateParam
+    ? fromMonthDay(initialDateParam) ?? new Date()
+    : new Date();
   initialDate.setHours(0, 0, 0, 0);
+
+  const returnToParam = searchParams.get("returnTo");
+  const returnTo = returnToParam
+    ? getPathFromSearch(returnToParam)
+    : Paths.ScheduledPosts;
+
   const toast = useToast();
   return (
     <StandalonePostForm
@@ -15,6 +29,7 @@ export function CreatePostView() {
       actionName="Schedule"
       showPostType={true}
       showSecondaryButton={true}
+      showCancelButton={false}
       schema={CreateStandalonePostSchema}
       initialValues={{
         type: "link",
@@ -33,6 +48,7 @@ export function CreatePostView() {
         content: "",
       }}
       onSubmit={async (state) => await submitForm(state, undefined, toast)}
+      onSubmitLocation={returnTo}
     />
   );
 }

@@ -25,7 +25,9 @@ import {
   FiX,
 } from "react-icons/fi";
 import { RiAddFill } from "react-icons/ri";
+import { Link } from "react-router-dom";
 import { PostRow } from "../../model/posts";
+import { Paths } from "../../routes";
 import { isInDailyPast } from "../../utilities/date";
 import { PostTable } from "./PostTable";
 
@@ -107,6 +109,11 @@ export function DayView(props: Props) {
             size={"sm"}
             colorScheme={"blue"}
             leftIcon={<RiAddFill fontSize="1.25em" />}
+            as={Link}
+            to={
+              Paths.CreatePost +
+              `?returnTo=calendar&initialDate=${props.date?.getMonth()}-${props.date?.getDate()}`
+            }
           >
             Schedule new post
           </Button>

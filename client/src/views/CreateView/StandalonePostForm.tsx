@@ -44,8 +44,10 @@ interface StandalonePostFormProps<T extends typeof CreateStandalonePostSchema> {
   description: string;
   actionName: string;
   showSecondaryButton: boolean;
+  showCancelButton: boolean;
   showPostType: boolean;
   onSubmit: (state: Yup.InferType<T>) => Promise<boolean>;
+  onSubmitLocation: Paths;
 }
 
 // TODO: Shallow comparison on difference between initialValues and current values
@@ -376,7 +378,7 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
                     onClick={async (_event) => {
                       const success = await props.onSubmit(formik.values);
                       if (success) {
-                        navigate(Paths.ScheduledPosts, { replace: true });
+                        navigate(props.onSubmitLocation, { replace: true });
                       }
                     }}
                   >
@@ -395,6 +397,17 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
                       }}
                     >
                       {`${props.actionName} + Create New`}
+                    </Button>
+                  )}
+                  {props.showCancelButton && (
+                    <Button
+                      colorScheme={"gray"}
+                      isDisabled={formik.isSubmitting}
+                      onClick={() =>
+                        navigate(props.onSubmitLocation, { replace: true })
+                      }
+                    >
+                      {"Cancel"}
                     </Button>
                   )}
                 </Stack>

@@ -25,7 +25,7 @@ export function CalendarView() {
           </Button>
           <Button
             as={Link}
-            to={Paths.CreatePost}
+            to={Paths.CreatePost + "?returnTo=calendar"}
             colorScheme={"blue"}
             iconSpacing="1"
             leftIcon={<RiAddFill fontSize="1.25em" />}
@@ -39,7 +39,9 @@ export function CalendarView() {
         <CalendarMainView
           posts={rows}
           onEditClick={(row) =>
-            navigate(`/edit-post/${row["id"]}`, { replace: false })
+            navigate(`/edit-post/${row["id"]}?returnTo=calendar`, {
+              replace: false,
+            })
           }
           onDeleteClick={(row) => {
             promptDeleteRow(row);
