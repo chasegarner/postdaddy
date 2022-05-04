@@ -1,12 +1,10 @@
 import React from "react";
-import { Calendar, dateFnsLocalizer, Event } from "react-big-calendar";
 import format from "date-fns/format";
 import parse from "date-fns/parse";
 import startOfWeek from "date-fns/startOfWeek";
 import getDay from "date-fns/getDay";
 import enUS from "date-fns/locale/en-US";
 import { Center, useDisclosure } from "@chakra-ui/react";
-import "react-big-calendar/lib/css/react-big-calendar.css";
 import { CalendarToolbar } from "./CalendarToolbar";
 import { PostRow } from "../../model/posts";
 import { DayView } from "./DayView";
@@ -15,14 +13,6 @@ import { offsetDateByDays } from "../../utilities/date";
 const locales = {
   "en-US": enUS,
 };
-
-const localizer = dateFnsLocalizer({
-  format,
-  parse,
-  startOfWeek,
-  getDay,
-  locales,
-});
 
 interface Props {
   posts?: PostRow[];
@@ -50,23 +40,23 @@ export function CalendarMainView(props: Props) {
     []
   );
 
-  const transformedPosts: Event[] =
-    props.posts === undefined
-      ? []
-      : props.posts.map((post) => {
-          const date = new Date(post.scheduled_date);
-          return {
-            title: post.contents.title,
-            start: date,
-            end: date,
-            allDay: false,
-          };
-        });
+  // const transformedPosts: Event[] =
+  //   props.posts === undefined
+  //     ? []
+  //     : props.posts.map((post) => {
+  //         const date = new Date(post.scheduled_date);
+  //         return {
+  //           title: post.contents.title,
+  //           start: date,
+  //           end: date,
+  //           allDay: false,
+  //         };
+  //       });
 
   return (
     <>
       <Center mt={6}>
-        <Calendar
+        {/* <Calendar
           localizer={localizer}
           startAccessor="start"
           endAccessor="end"
@@ -92,7 +82,7 @@ export function CalendarMainView(props: Props) {
             dayViewDisclosure.onOpen();
           }}
           selectable
-        />
+        /> */}
       </Center>
       <DayView
         isOpen={dayViewDisclosure.isOpen}
