@@ -157,7 +157,7 @@ export async function reloadUserInfo(dispatch: Dispatch, team?: string) {
   const loadAction: LoadUserInfoAction = {
     type: "load",
     email: data["email"],
-    emailVerified: data["email_verifiec"],
+    emailVerified: data["email_verified"],
     username: data["username"],
     name: data["name"],
     redditAccounts: data["current_plan_info"]["reddit_accounts"],

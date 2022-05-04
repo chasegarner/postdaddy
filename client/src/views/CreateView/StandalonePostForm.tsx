@@ -33,6 +33,7 @@ import { useUserInfo } from "../../context/UserInfoContext";
 import { CreateStandalonePostSchema } from "../../model/standalone";
 import * as Yup from "yup";
 import { Paths } from "../../routes";
+import { Banner } from "../../components/Banner";
 
 type PostType = "text" | "link" | "image";
 
@@ -58,6 +59,35 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
 
   return (
     <Flex direction="column" align="stretch" px={10}>
+      {userInfo.state.userInfo.emailVerified === false && (
+        <Banner
+          title="Confirm your email address"
+          description="You must confirm your email address to schedule a post."
+          allowClose={false}
+          buttonTitle={"Resend Confirmation Email"}
+          buttonOnClick={() => alert("TODO: need this endpoint")}
+        />
+      )}
+      {userInfo.state.currentPlan.redditAccounts?.length === 0 && (
+        <Banner
+          title="No Reddit accounts connected"
+          description="At least 1 Reddit account connection is required to schedule a post."
+          allowClose={false}
+          buttonTitle={"Connect an account"}
+          buttonOnClick={() => navigate(Paths.Settings)}
+        />
+      )}
+      {userInfo.state.currentPlan.limits !== undefined &&
+        userInfo.state.currentPlan.limits!.monthlyPostStats.scheduled >=
+          userInfo.state.currentPlan.limits!.monthlyPostStats.limit && (
+          <Banner
+            title="Scheduled post limit reached"
+            description="Upgrade your subscription to post more per month!"
+            allowClose={false}
+            buttonTitle={"Upgrade subscription"}
+            buttonOnClick={() => navigate(Paths.Settings)}
+          />
+        )}
       <Formik
         initialValues={props.initialValues}
         validationSchema={CreateStandalonePostSchema}
