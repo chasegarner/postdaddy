@@ -14,6 +14,7 @@ import { FilterToolbar } from "./FilterToolbar";
 import { DateRange } from "../../utilities/date";
 import { useLocation } from "react-router-dom";
 import { Paths } from "../../routes";
+import { SortOrder } from "./PostTable";
 
 interface Props {
   title: string;
@@ -23,8 +24,10 @@ interface Props {
   headerContent?: React.ReactNode;
   children?: (
     rows: PostRow[] | undefined,
+    sortOrder: SortOrder,
     fn: (row: PostRow) => void,
-    updateDateRange: (range: DateRange | undefined) => void
+    updateDateRange: (range: DateRange | undefined) => void,
+    changeSortOrder: () => void
   ) => React.ReactNode;
 }
 
@@ -48,6 +51,7 @@ export function BaseView(props: Props) {
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
     undefined
   );
+  const [sortOrder, setSortOrder] = React.useState<SortOrder>("ascending");
 
   const currentLocation = useLocation();
   const past = currentLocation.pathname === Paths.CompletedPosts;
@@ -55,6 +59,7 @@ export function BaseView(props: Props) {
   React.useEffect(() => {
     if (contents.loading === "uninitalized") {
       const qArgs = buildQueryArgs(
+        sortOrder,
         props.status,
         selectedAccount,
         selectedSubreddit,
@@ -78,6 +83,11 @@ export function BaseView(props: Props) {
     console.log("Start: ", range?.start);
     console.log("End: ", range?.end);
     setDateRange(range);
+    updateContents({ loading: "uninitalized" });
+  }
+
+  function changeSortOrder() {
+    setSortOrder(sortOrder === "descending" ? "ascending" : "descending");
     updateContents({ loading: "uninitalized" });
   }
 
@@ -112,7 +122,13 @@ export function BaseView(props: Props) {
               usePastDates={past}
             />
             {props.children &&
-              props.children(rows, promptDeleteRow, updateDateRange)}
+              props.children(
+                rows,
+                sortOrder,
+                promptDeleteRow,
+                updateDateRange,
+                changeSortOrder
+              )}
             <ConfirmDialog
               title="Delete this post?"
               description={`The post titled "${queuedForDeletion?.contents.title}" will be deleted from the queue. This action cannot be undone.`}
@@ -180,6 +196,7 @@ async function callDelete(
 }
 
 function buildQueryArgs(
+  sortOrder: SortOrder,
   status: string | undefined,
   selectedAccount: string | undefined,
   selectedSubreddit: string | undefined,
@@ -187,6 +204,8 @@ function buildQueryArgs(
   viewMode: ViewMode
 ): Record<string, string> {
   const queryArgs: Record<string, string> = {};
+
+  queryArgs["order"] = sortOrder;
 
   if (status) {
     queryArgs["status"] = status;

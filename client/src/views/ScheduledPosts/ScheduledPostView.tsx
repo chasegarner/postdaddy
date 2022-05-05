@@ -35,8 +35,10 @@ export function ScheduledPostView() {
         </ButtonGroup>
       }
     >
-      {(rows, promptDeleteRow) => (
+      {(rows, sortOrder, promptDeleteRow, updateDateRange, changeSortOrder) => (
         <ScheduledTableView
+          onDateSortClick={changeSortOrder}
+          dateSortOrder={sortOrder}
           rows={rows}
           onEditClick={(row) =>
             navigate(`/edit-post/${row["id"]}`, { replace: false })

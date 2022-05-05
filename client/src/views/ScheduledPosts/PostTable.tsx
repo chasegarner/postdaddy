@@ -1,12 +1,14 @@
 import { HStack, IconButton } from "@chakra-ui/react";
 import React from "react";
-import { FiEdit, FiTrash2 } from "react-icons/fi";
+import { BsArrowDown } from "react-icons/bs";
+import { FiArrowDown, FiArrowUp, FiEdit, FiTrash2 } from "react-icons/fi";
 import RPTable, { Column } from "../../components/RPTable";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { PostPreview } from "./PostPreview";
 
 type DateMode = "date" | "time" | "none";
+export type SortOrder = "ascending" | "descending";
 
 interface Props {
   posts?: PostRow[];
@@ -15,6 +17,8 @@ interface Props {
   dateMode: DateMode;
   onEditClick?: (post: PostRow) => void;
   onDeleteClick?: (post: PostRow) => void;
+  dateSortOrder?: SortOrder;
+  onDateSortClick?: () => void;
   alternateContent?: React.ReactNode;
 }
 
@@ -65,7 +69,12 @@ export function PostTable(props: Props) {
 
   const use12Hour =
     userInfo.state.userInfo.settings?.use_24_hour_time === false;
-  const timeRow = makeTimeRow(props.dateMode, use12Hour);
+  const timeRow = makeTimeRow(
+    props.dateMode,
+    use12Hour,
+    props.dateSortOrder,
+    props.onDateSortClick
+  );
 
   if (timeRow !== undefined) {
     columns.push(timeRow);
@@ -107,11 +116,28 @@ export function PostTable(props: Props) {
   );
 }
 
-// TODO: Make this respect the "24 hour" option
-function makeTimeRow(dateMode: DateMode, hour12: boolean) {
+function makeTimeRow(
+  dateMode: DateMode,
+  hour12: boolean,
+  order?: SortOrder,
+  onDateSortClick?: () => void
+): Column<PostRow> | undefined {
   if (dateMode === "date") {
     return {
-      header: "Scheduled Date",
+      header: (
+        <HStack>
+          <div>Scheduled Date</div>
+          {order !== undefined && (
+            <IconButton
+              onClick={onDateSortClick}
+              size={"xs"}
+              aria-label="change date sort"
+              icon={order === "descending" ? <FiArrowDown /> : <FiArrowUp />}
+              variant={"ghost"}
+            />
+          )}
+        </HStack>
+      ),
       accessor: "scheduled_date",
       transformer: (row: PostRow) => {
         const date = row.scheduled_date;

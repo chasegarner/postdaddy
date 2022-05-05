@@ -1,11 +1,13 @@
 import * as React from "react";
 import { PostRow } from "../../model/posts";
 import { TableWrapper } from "./TableWrapper";
-import { PostTable } from "./PostTable";
+import { PostTable, SortOrder } from "./PostTable";
 import { AlternativeTableContent } from "./AlternativeTableContent";
 
 interface Props {
   rows: PostRow[] | undefined;
+  dateSortOrder: SortOrder;
+  onDateSortClick?: () => void;
   onDeleteClick?: (post: PostRow) => void;
   onEditClick?: (post: PostRow) => void;
   isPast: boolean;
@@ -23,6 +25,8 @@ export const ScheduledTableView = (props: Props) => {
     <TableWrapper>
       <PostTable
         dateMode="date"
+        onDateSortClick={props.onDateSortClick}
+        dateSortOrder={props.dateSortOrder}
         showPreview={true}
         onDeleteClick={props.onDeleteClick}
         onEditClick={props.onEditClick}

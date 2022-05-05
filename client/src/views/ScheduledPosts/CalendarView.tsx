@@ -35,7 +35,7 @@ export function CalendarView() {
         </ButtonGroup>
       }
     >
-      {(rows, promptDeleteRow, updateDateRange) => (
+      {(rows, sortOrder, promptDeleteRow, updateDateRange, changeSortOrder) => (
         <CalendarMainView
           posts={rows}
           onEditClick={(row) =>
