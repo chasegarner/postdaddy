@@ -24,6 +24,7 @@ import {
   NotificationType,
 } from "../../context/NotificationContext";
 import {
+  hasUserMaxxedRedditConnections,
   RedditAccount,
   reloadUserInfo,
   useUserInfo,
@@ -53,17 +54,19 @@ const AccountsTable = () => {
   const [isDeleting, setIsDeleting] = React.useState(false);
 
   const userData = useUserInfo();
-  const numberOfConnectedRedditAccounts =
-    userData.state.currentPlan.redditAccounts?.length;
-  const redditAccountConnectionLimit =
-    userData.state.currentPlan.limits?.redditAccountConnectionLimit;
 
-  const accountsMaxed =
-    numberOfConnectedRedditAccounts !== undefined &&
-    redditAccountConnectionLimit !== undefined &&
-    numberOfConnectedRedditAccounts >= redditAccountConnectionLimit;
+  const {
+    numberOfConnectedRedditAccounts,
+    redditAccountConnectionLimit,
+    accountsMaxed,
+  } = hasUserMaxxedRedditConnections(userData.state);
 
   const toast = useToast();
+
+  const limits =
+    redditAccountConnectionLimit === null
+      ? ""
+      : ` (${numberOfConnectedRedditAccounts}/${redditAccountConnectionLimit})`;
 
   return (
     <>
@@ -110,8 +113,7 @@ const AccountsTable = () => {
                       onClick={() => addRedditAccount(toast)}
                       size={"sm"}
                     >
-                      Link a Reddit Account ({numberOfConnectedRedditAccounts}/
-                      {redditAccountConnectionLimit})
+                      Link a Reddit Account{limits}
                     </Button>
                   </Tooltip>
                 </ButtonGroup>

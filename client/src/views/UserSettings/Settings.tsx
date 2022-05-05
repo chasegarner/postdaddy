@@ -27,23 +27,21 @@ const TabToPath: Partial<Record<Paths, number>> = {
 const UserSettings = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [tabIndex, setTabIndex] = React.useState(
-    TabToPath[location.pathname as Paths]
-  );
+  const [tabIndex, setTabIndex] = React.useState<number | undefined>();
 
   function handleTabChange(index: number) {
-    setTabIndex(index);
+    if (index === 0) {
+      navigate(Paths.UserPreferences);
+    } else if (index === 1) {
+      navigate(Paths.RedditAccounts);
+    } else if (index === 2) {
+      navigate(Paths.Subscriptions);
+    }
   }
 
   React.useEffect(() => {
-    if (tabIndex === 0) {
-      navigate(Paths.UserPreferences);
-    } else if (tabIndex === 1) {
-      navigate(Paths.RedditAccounts);
-    } else if (tabIndex === 2) {
-      navigate(Paths.Subscriptions);
-    }
-  }, [tabIndex]);
+    setTabIndex(TabToPath[location.pathname as Paths]);
+  }, [tabIndex, location]);
 
   return (
     <Flex direction="column" align="stretch" px={10} pb={2}>
@@ -54,7 +52,7 @@ const UserSettings = () => {
         mb={4}
       ></Stack>
       <Tabs
-        defaultIndex={tabIndex}
+        index={tabIndex}
         onChange={handleTabChange}
         variant={"solid-rounded"}
         size={"md"}

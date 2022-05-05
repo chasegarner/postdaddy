@@ -10,13 +10,19 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { Link } from "react-router-dom";
-import { Team, useUserInfo } from "../context/UserInfoContext";
+import {
+  hasBestSubscription,
+  hasUserMaxxedRedditConnections,
+  Team,
+  useUserInfo,
+} from "../context/UserInfoContext";
 import { Paths } from "../routes";
 import { clearLoginCookies, runPostRequest } from "../utils";
 import { AccountSwitcherButton } from "./AccountSwitcherButton";
 
 export const AccountSwitcher = () => {
   const userInfo = useUserInfo();
+  const { accountsMaxed } = hasUserMaxxedRedditConnections(userInfo.state);
   return (
     <Menu placement="top">
       <AccountSwitcherButton />
@@ -30,11 +36,15 @@ export const AccountSwitcher = () => {
           userInfo.state.userInfo.email,
           userInfo.state.userInfo.teams
         )} */}
-        <MenuItem as={Link} to={Paths.Settings} rounded="md">
-          Add a Reddit account
+        <MenuItem as={Link} to={Paths.RedditAccounts} rounded="md">
+          {accountsMaxed ? "Manage Reddit accounts" : "Add a Reddit account"}
         </MenuItem>
         {/* <MenuItem rounded="md">Create a team</MenuItem> */}
-        <MenuItem>Upgrade account</MenuItem>
+        <MenuItem as={Link} to={Paths.Subscriptions}>
+          {hasBestSubscription(userInfo.state)
+            ? "Manage subscription"
+            : "Upgrade account"}
+        </MenuItem>
         <MenuDivider />
         <MenuItem onClick={() => logout()} rounded="md">
           Logout

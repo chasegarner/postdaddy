@@ -171,4 +171,32 @@ export async function reloadUserInfo(dispatch: Dispatch, team?: string) {
   dispatch(loadAction);
 }
 
+export function hasUserMaxxedRedditConnections(state: UserState) {
+  const numberOfConnectedRedditAccounts =
+    state.currentPlan.redditAccounts?.length;
+  const redditAccountConnectionLimit =
+    state.currentPlan.limits?.redditAccountConnectionLimit;
+
+  const accountsMaxed =
+    numberOfConnectedRedditAccounts !== undefined &&
+    redditAccountConnectionLimit === null
+      ? false
+      : numberOfConnectedRedditAccounts !== undefined &&
+        redditAccountConnectionLimit !== undefined &&
+        numberOfConnectedRedditAccounts >= redditAccountConnectionLimit;
+
+  return {
+    numberOfConnectedRedditAccounts,
+    redditAccountConnectionLimit,
+    accountsMaxed,
+  };
+}
+
+export function hasBestSubscription(state: UserState) {
+  return (
+    state.currentPlan.planType === "premium" ||
+    state.currentPlan.planType === "unlimited"
+  );
+}
+
 export { UserInfoProvider, useUserInfo };

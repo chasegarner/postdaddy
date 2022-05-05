@@ -32,7 +32,7 @@ const settings: Setting<DebugSettings>[] = [
     type: "select",
     defaultValue: "list",
     options: [
-      { label: "The Virgin Tryer (free)", value: "none" },
+      { label: "The Virgin Tryer (none)", value: "none" },
       { label: "The Basic Bro (basic)", value: "basic" },
       { label: "The Chad Karma Grabber (premium)", value: "premium" },
       { label: "God Mode (unlimited)", value: "unlimited" },
