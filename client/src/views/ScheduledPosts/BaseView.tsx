@@ -8,13 +8,28 @@ import {
   NotificationType,
 } from "../../context/NotificationContext";
 import { runDeleteRequest } from "../../utils";
-import { PostData, PostRow } from "../../model/posts";
-import { Loadable, stateSpecificGet } from "../../loadable";
+import { PostRow } from "../../model/posts";
 import { FilterToolbar } from "./FilterToolbar";
 import { DateRange } from "../../utilities/date";
 import { useLocation } from "react-router-dom";
 import { Paths } from "../../routes";
 import { SortOrder } from "./PostTable";
+import { PageGetter } from "../../utilities/page";
+
+type LoadingState =
+  | "uninitialized"
+  | "initial_loading"
+  | "subsequent_loading"
+  | "loaded_fully"
+  | "partially_loaded"
+  | "initial_failure"
+  | "subsequent_failure";
+
+export interface PaginationInfo {
+  isLoadingNextPage: boolean;
+  hasMorePages: boolean;
+  loadNextPage?: () => void;
+}
 
 interface Props {
   title: string;
@@ -25,9 +40,10 @@ interface Props {
   children?: (
     rows: PostRow[] | undefined,
     sortOrder: SortOrder,
-    fn: (row: PostRow) => void,
+    promptDeleteRow: (row: PostRow) => void,
     updateDateRange: (range: DateRange | undefined) => void,
-    changeSortOrder: () => void
+    changeSortOrder: () => void,
+    paginationInfo: PaginationInfo
   ) => React.ReactNode;
 }
 
@@ -39,9 +55,15 @@ export function BaseView(props: Props) {
   const [awaitingDeletion, setAwaitingDeletion] = React.useState(false);
   const toast = useToast();
 
-  const [contents, updateContents] = React.useState<Loadable<PostData>>({
-    loading: "uninitalized",
-  });
+  const [loadTrigger, setLoadTrigger] =
+    React.useState<LoadingState>("uninitialized");
+  const [pageGetter] = React.useState(
+    new PageGetter({
+      paginationKeyAccessor: (data) => data.cursor,
+      pageDataAccessor: (data) => data.posts,
+    })
+  );
+
   const [selectedAccount, updateSelectedAccount] = React.useState<
     string | undefined
   >(undefined);
@@ -56,8 +78,11 @@ export function BaseView(props: Props) {
   const currentLocation = useLocation();
   const past = currentLocation.pathname === Paths.CompletedPosts;
 
+  const onRowLoadSuccess = (hasMore: boolean) =>
+    setLoadTrigger(hasMore ? "partially_loaded" : "loaded_fully");
+
   React.useEffect(() => {
-    if (contents.loading === "uninitalized") {
+    if (loadTrigger === "uninitialized") {
       const qArgs = buildQueryArgs(
         sortOrder,
         props.status,
@@ -66,13 +91,20 @@ export function BaseView(props: Props) {
         dateRange,
         props.viewMode
       );
-      stateSpecificGet("/posts", qArgs, updateContents);
+      setLoadTrigger("initial_loading");
+      pageGetter.makeGetRequest("/posts", qArgs, onRowLoadSuccess, () =>
+        setLoadTrigger("initial_failure")
+      );
+    } else if (loadTrigger === "subsequent_loading") {
+      pageGetter.makeSubsequentRequest(onRowLoadSuccess, () =>
+        setLoadTrigger("subsequent_failure")
+      );
     }
-  }, [contents.loading]);
+  }, [loadTrigger]);
   const rows =
-    contents.loading === "complete" && contents.result === "success"
-      ? contents.data.posts
-      : undefined;
+    loadTrigger === "uninitialized" || loadTrigger === "initial_loading"
+      ? undefined
+      : pageGetter.getRows();
 
   function promptDeleteRow(row: PostRow) {
     setIsOpen(true);
@@ -83,12 +115,16 @@ export function BaseView(props: Props) {
     console.log("Start: ", range?.start);
     console.log("End: ", range?.end);
     setDateRange(range);
-    updateContents({ loading: "uninitalized" });
+    setLoadTrigger("uninitialized");
   }
 
   function changeSortOrder() {
     setSortOrder(sortOrder === "descending" ? "ascending" : "descending");
-    updateContents({ loading: "uninitalized" });
+    setLoadTrigger("uninitialized");
+  }
+
+  function loadMoreRows() {
+    setLoadTrigger("subsequent_loading");
   }
 
   return (
@@ -112,12 +148,12 @@ export function BaseView(props: Props) {
               selectedSubreddit={selectedSubreddit}
               onSubredditChange={(newSubreddit) => {
                 updateSelectedSubreddit(newSubreddit);
-                updateContents({ loading: "uninitalized" });
+                setLoadTrigger("uninitialized");
               }}
               onDateRangeChange={updateDateRange}
-              updateContents={updateContents}
+              resetTable={() => setLoadTrigger("uninitialized")}
               rows={rows}
-              onClickRefresh={() => updateContents({ loading: "uninitalized" })}
+              onClickRefresh={() => setLoadTrigger("uninitialized")}
               showDateRange={props.viewMode !== "calendar"}
               usePastDates={past}
             />
@@ -127,7 +163,18 @@ export function BaseView(props: Props) {
                 sortOrder,
                 promptDeleteRow,
                 updateDateRange,
-                changeSortOrder
+                changeSortOrder,
+                {
+                  isLoadingNextPage: loadTrigger === "subsequent_loading",
+                  hasMorePages:
+                    loadTrigger === "partially_loaded" ||
+                    loadTrigger === "subsequent_loading",
+                  loadNextPage:
+                    loadTrigger === "partially_loaded" ||
+                    loadTrigger === "subsequent_loading"
+                      ? loadMoreRows
+                      : undefined,
+                }
               )}
             <ConfirmDialog
               title="Delete this post?"
@@ -140,8 +187,9 @@ export function BaseView(props: Props) {
                   { id: queuedForDeletion?.id },
                   () => {
                     setIsOpen(false);
+                    setQueuedForDeletion(undefined);
                     setAwaitingDeletion(false);
-                    updateContents({ loading: "uninitalized" });
+                    setLoadTrigger("uninitialized");
                     generateNotification(
                       {
                         title: "Post Deleted",
@@ -155,10 +203,10 @@ export function BaseView(props: Props) {
                   (error) => {
                     setIsOpen(false);
                     setAwaitingDeletion(false);
+                    setQueuedForDeletion(undefined);
                     alert(error);
                   }
                 );
-                setQueuedForDeletion(undefined);
               }}
               cancelAction={() => {
                 setIsOpen(false);
@@ -179,6 +227,7 @@ async function callDelete(
   success: () => void,
   failure: (error: Error | string) => void
 ) {
+  // TODO: The exception-based error handling pattern was removed, but this was never updated.
   try {
     await runDeleteRequest(`https://api.${SERVICE_URL}/v1/reddit${path}`, body);
     success();

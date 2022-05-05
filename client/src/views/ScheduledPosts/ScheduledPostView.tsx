@@ -35,7 +35,14 @@ export function ScheduledPostView() {
         </ButtonGroup>
       }
     >
-      {(rows, sortOrder, promptDeleteRow, updateDateRange, changeSortOrder) => (
+      {(
+        rows,
+        sortOrder,
+        promptDeleteRow,
+        updateDateRange,
+        changeSortOrder,
+        paginationInfo
+      ) => (
         <ScheduledTableView
           onDateSortClick={changeSortOrder}
           dateSortOrder={sortOrder}
@@ -47,6 +54,7 @@ export function ScheduledPostView() {
             promptDeleteRow(row);
           }}
           isPast={false}
+          paginationInfo={paginationInfo}
         />
       )}
     </BaseView>

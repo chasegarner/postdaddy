@@ -33,7 +33,7 @@ export function RedditAccountSelect(props: Props) {
           ? [
               {
                 value: "Add a new Reddit account...",
-                onChange: (value) => navigate(Paths.Settings),
+                onChange: (value) => navigate(Paths.RedditAccounts),
               },
             ]
           : undefined

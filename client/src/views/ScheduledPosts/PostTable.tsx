@@ -1,6 +1,5 @@
 import { HStack, IconButton } from "@chakra-ui/react";
 import React from "react";
-import { BsArrowDown } from "react-icons/bs";
 import { FiArrowDown, FiArrowUp, FiEdit, FiTrash2 } from "react-icons/fi";
 import RPTable, { Column } from "../../components/RPTable";
 import { useUserInfo } from "../../context/UserInfoContext";

@@ -12,12 +12,20 @@ export function CompletedPostView() {
       status="completed" // TODO?
       viewMode="list"
     >
-      {(rows, sortOrder, promptDeleteRow, updateDateRange, changeSortOrder) => (
+      {(
+        rows,
+        sortOrder,
+        promptDeleteRow,
+        updateDateRange,
+        changeSortOrder,
+        paginationInfo
+      ) => (
         <ScheduledTableView
           onDateSortClick={changeSortOrder}
           dateSortOrder={sortOrder}
           rows={rows}
           isPast={true}
+          paginationInfo={paginationInfo}
         ></ScheduledTableView>
       )}
     </BaseView>

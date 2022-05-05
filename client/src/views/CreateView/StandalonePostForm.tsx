@@ -76,7 +76,7 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
           description="At least 1 Reddit account connection is required to schedule a post."
           allowClose={false}
           buttonTitle={"Connect an account"}
-          buttonOnClick={() => navigate(Paths.Settings)}
+          buttonOnClick={() => navigate(Paths.RedditAccounts)}
         />
       )}
       {userInfo.state.currentPlan.limits !== undefined &&
@@ -87,7 +87,7 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
             description="Upgrade your subscription to post more per month!"
             allowClose={false}
             buttonTitle={"Upgrade subscription"}
-            buttonOnClick={() => navigate(Paths.Settings)}
+            buttonOnClick={() => navigate(Paths.Subscriptions)}
           />
         )}
       <Formik

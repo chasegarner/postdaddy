@@ -18,7 +18,7 @@ interface Props {
   updateSelectedAccount: (s: string | undefined) => void;
   selectedSubreddit: string | undefined;
   onSubredditChange: (s: string | undefined) => void;
-  updateContents: (contents: Loadable<PostData>) => void;
+  resetTable: () => void;
   onDateRangeChange: (range: DateRange | undefined) => void;
   onClickRefresh: () => void;
   showDateRange: boolean;
@@ -41,7 +41,7 @@ export function FilterToolbar(props: Props) {
             } else {
               props.updateSelectedAccount(undefined);
             }
-            props.updateContents({ loading: "uninitalized" });
+            props.resetTable();
           }}
           value={props.selectedAccount}
           showAddNewAccount={false}
