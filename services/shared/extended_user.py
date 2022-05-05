@@ -125,6 +125,7 @@ class Entity(metaclass=abc.ABCMeta):
             date_updated=current_date,
             last_updated_by=user_id,
             posted_date=None,
+            service="reddit",
         )
 
     def edit_standalone_post(

@@ -1,5 +1,5 @@
 import abc
-from typing import Optional, TypedDict
+from typing import Literal, Optional, TypedDict
 import uuid
 
 import shortuuid  # type: ignore
@@ -47,6 +47,7 @@ class DynamoStandalonePost(TypedDict):
     account: str
     id: str
     type: str
+    service: Literal["reddit"]
 
 
 @dataclass
@@ -83,6 +84,7 @@ class PostableItemMixin:
     scheduled_date: str
     posted_date: Optional[str]
     status: str
+    service: Literal["reddit"]
 
 
 @dataclass
@@ -140,6 +142,7 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
             "account": self.account,
             "id": self.id,
             "type": self.TYPE,
+            "service": self.service,
             "contents": {
                 "spoilers": self.contents.spoilers,
                 "original_content": self.contents.original_content,
