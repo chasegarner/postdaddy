@@ -26,17 +26,6 @@ import { getLoadStateReducer, Setting, State } from "./model";
 
 const settings: Setting<Settings>[] = [
   {
-    displayName: "Default view",
-    description: "Sets Agent's default view for displaying scheduled content.",
-    type: "select",
-    defaultValue: "list",
-    options: [
-      { label: "List", value: "list" },
-      { label: "Calendar", value: "calendar" },
-    ],
-    internalName: "default_view",
-  },
-  {
     displayName: "Use 24 hour time",
     description:
       "If selected, all time formats and inputs will be displayed in military time.",
@@ -59,10 +48,6 @@ export const AccountPreferences = (props: StackProps) => (
 
 const defaultState: State<Settings, string | boolean> = {
   use_24_hour_time: {
-    loading: false,
-    updatedValue: undefined,
-  },
-  default_view: {
     loading: false,
     updatedValue: undefined,
   },
@@ -159,7 +144,7 @@ const PreferencesCard = () => {
                     ) ??
                     (userInfo.state.userInfo.settings[
                       setting.internalName
-                    ] as string) ??
+                    ] as unknown as string) ??
                     setting.defaultValue
                   }
                 >

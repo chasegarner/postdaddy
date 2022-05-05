@@ -26,16 +26,16 @@ import { getLoadStateReducer, Setting, State } from "./model";
 
 const settings: Setting<DebugSettings>[] = [
   {
-    displayName: "Personal Subscription Select",
+    displayName: "Subscription Select",
     description:
       "(DEBUG) Changes the subscription level for your personal account.",
     type: "select",
     defaultValue: "list",
     options: [
-      { label: "The Virgin Tryer", value: "none" },
-      { label: "The Basic Bro", value: "basic" },
-      { label: "The Chad Karma Grabber", value: "premium" },
-      { label: "God Mode", value: "unlimited" },
+      { label: "The Virgin Tryer (free)", value: "none" },
+      { label: "The Basic Bro (basic)", value: "basic" },
+      { label: "The Chad Karma Grabber (premium)", value: "premium" },
+      { label: "God Mode (unlimited)", value: "unlimited" },
     ],
     internalName: "personal_subscription",
     stateAccessor: (state, internalName) => {
@@ -47,9 +47,9 @@ const settings: Setting<DebugSettings>[] = [
 export const DebugOptions = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
     <HeadingGroup
-      title="Subscription (DEBUG)"
+      title="Personal Subscription"
       size="xs"
-      description="Change subscription types for testing."
+      description="Manage your individual subscription to Agent."
     />
     <PreferencesCard />
   </Stack>

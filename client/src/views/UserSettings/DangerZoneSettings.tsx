@@ -5,6 +5,7 @@ import {
   StackDivider,
   StackProps,
   Text,
+  Tooltip,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { Card } from "../../components/Card";
@@ -62,14 +63,23 @@ export const DangerZoneSettings = (props: StackProps) => (
               </Text>
               <Text color="muted">{option.description}</Text>
             </Stack>
-            <Button
-              minWidth={40}
-              colorScheme={option.buttonColorScheme ?? "blue"}
-              size={"sm"}
-              onClick={option.onClick}
+            <Tooltip
+              hasArrow={true}
+              label="Not implemented."
+              fontSize="sm"
+              shouldWrapChildren
+              mt="1"
             >
-              {option.actionLabel}
-            </Button>
+              <Button
+                minWidth={40}
+                colorScheme={option.buttonColorScheme ?? "blue"}
+                size={"sm"}
+                onClick={option.onClick}
+                isDisabled={true}
+              >
+                {option.actionLabel}
+              </Button>
+            </Tooltip>
           </Stack>
         ))}
       </Stack>

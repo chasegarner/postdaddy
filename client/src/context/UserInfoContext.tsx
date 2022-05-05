@@ -32,7 +32,6 @@ export type ViewMode = "list" | "calendar";
 
 export interface Settings {
   use_24_hour_time: boolean;
-  default_view: ViewMode;
 }
 
 type PlanType = "none" | "basic" | "premium" | "unlimited";

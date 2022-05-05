@@ -33,16 +33,19 @@ export const App = () => {
   return (
     <Routes>
       <Route path="/" element={<Layout />}>
-        <Route
-          index
-          element={<Navigate to={Paths.ScheduledPosts} replace />}
-        ></Route>
+        <Route index element={<Navigate to={Paths.ScheduledPosts} replace />} />
         <Route path={Paths.CreatePost} element={<CreatePostView />} />
         <Route path={Paths.EditPost} element={<EditPostView />} />
         <Route path={Paths.ScheduledPosts} element={<ScheduledPostView />} />
         <Route path={Paths.CompletedPosts} element={<CompletedPostView />} />
         <Route path={Paths.Calendar} element={<CalendarView />} />
-        <Route path={Paths.Settings} element={<UserView />} />
+        <Route
+          path={Paths.Settings}
+          element={<Navigate to={Paths.UserPreferences} replace />}
+        />
+        <Route path={Paths.UserPreferences} element={<UserView />} />
+        <Route path={Paths.RedditAccounts} element={<UserView />} />
+        <Route path={Paths.Subscriptions} element={<UserView />} />
         <Route
           path="/sample-content"
           element={<ContentOverview></ContentOverview>}

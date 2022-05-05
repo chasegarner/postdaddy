@@ -5,4 +5,7 @@ export enum Paths {
   CompletedPosts = "/posts/completed",
   Calendar = "/posts/calendar",
   Settings = "/settings",
+  UserPreferences = "/settings/user",
+  RedditAccounts = "/settings/accounts/reddit",
+  Subscriptions = "/settings/subscriptions",
 }
