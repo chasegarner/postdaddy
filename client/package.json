@@ -32,8 +32,8 @@
     "yup": "^1.0.0-beta.3"
   },
   "scripts": {
-    "start": "webpack serve --open",
-    "build": "webpack",
+    "start": "webpack serve --open --env mode=development",
+    "build": "webpack --env mode=production",
     "watch": "webpack --watch",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
