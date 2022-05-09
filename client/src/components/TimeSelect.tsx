@@ -36,8 +36,12 @@ interface TimeSelectProps {
   onTimeChange: (hour?: number, minute?: number) => void;
 }
 
+type Period = "am" | "pm";
+
 export function TimeSelect(props: TimeSelectProps) {
-  const isPm = props.hour !== undefined ? props.hour >= 12 : undefined;
+  const [selectedPeriod, setSelectedPeriod] = React.useState<
+    Period | undefined
+  >(undefined);
   return (
     <Stack direction={"row"}>
       {props.twentyFourHour && (
@@ -85,9 +89,12 @@ export function TimeSelect(props: TimeSelectProps) {
             props.onTimeChange(
               newHour === ""
                 ? undefined
-                : convert12HourTo24(parseInt(newHour), props.hour),
+                : convert12HourTo24(parseInt(newHour), selectedPeriod),
               props.minute
             );
+            if (selectedPeriod === undefined) {
+              setSelectedPeriod("am");
+            }
           }}
         >
           <option>1</option>
@@ -127,12 +134,13 @@ export function TimeSelect(props: TimeSelectProps) {
       </Select>
       {!props.twentyFourHour && (
         <RadioButtonGroup
-          value={isPm === true ? "pm" : isPm === false ? "am" : undefined}
+          value={selectedPeriod}
           id="type"
           defaultValue="link"
           size={"md"}
           onChange={(type) => {
             const hour = recomputeAmPm(type, props.hour);
+            setSelectedPeriod(type);
             return props.onTimeChange(hour, props.minute);
           }}
         >
@@ -176,8 +184,14 @@ function convert24HourTo12(tfTime: number) {
   }
 }
 
-function convert12HourTo24(newTime: number, originalTime?: number) {
-  if (originalTime === undefined || originalTime < 12) {
+function convert12HourTo24(
+  newTime: number | undefined,
+  selectedPeriod: Period | undefined
+) {
+  if (newTime === undefined) {
+    return undefined;
+  }
+  if (selectedPeriod === undefined || selectedPeriod === "am") {
     if (newTime === 12) {
       return 0;
     } else {

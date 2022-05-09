@@ -283,9 +283,9 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
                       }
                       hour={formik.values.hour}
                       minute={formik.values.minute}
-                      onTimeChange={(hour, minute) => {
-                        formik.setFieldValue("hour", hour, true);
-                        formik.setFieldValue("minute", minute, true);
+                      onTimeChange={async (hour, minute) => {
+                        await formik.setFieldValue("hour", hour, true);
+                        await formik.setFieldValue("minute", minute, true);
                         formik.setFieldTouched("hour", true, false);
                         formik.setFieldTouched("minute", true, false);
                       }}

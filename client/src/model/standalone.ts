@@ -46,7 +46,8 @@ export const CreateStandalonePostSchema = Yup.object().shape({
     .max(23)
     .when("day", {
       is: (value: Date | undefined) => value !== undefined && isToday(value),
-      then: (schema) => schema.min(getCurrentHour()),
+      then: (schema) =>
+        schema.min(getCurrentHour(), "Time must be in the future."),
       otherwise: (schema) => schema.min(0),
     }),
   minute: Yup.number()
