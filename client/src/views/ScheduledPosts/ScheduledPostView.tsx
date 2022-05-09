@@ -1,13 +1,26 @@
 import React from "react";
-import ScheduledTableView from "./ScheduledTableView";
+import PostTableView from "./PostTableView";
 import { Link, useNavigate } from "react-router-dom";
 import { BaseView } from "./BaseView";
-import { Button, ButtonGroup } from "@chakra-ui/react";
+import { Button, ButtonGroup, HStack, IconButton } from "@chakra-ui/react";
 import { RiAddFill, RiArrowRightDownLine } from "react-icons/ri";
 import { Paths } from "../../routes";
+import { PostTable } from "./PostTable";
+import { AlternativeTableContent } from "./AlternativeTableContent";
+import { Column } from "../../components/RPTable";
+import { PostRow } from "../../model/posts";
+import { PostPreview } from "./PostPreview";
+import { useUserInfo } from "../../context/UserInfoContext";
+import { FiArrowDown, FiArrowUp, FiEdit, FiTrash2 } from "react-icons/fi";
+import { generateEndButtons } from "./common";
 
 export function ScheduledPostView() {
+  const userInfo = useUserInfo();
+  const use12Hour =
+    userInfo.state.userInfo.settings?.use_24_hour_time === false;
+
   const navigate = useNavigate();
+
   return (
     <BaseView
       title="Scheduled Posts"
@@ -42,21 +55,91 @@ export function ScheduledPostView() {
         updateDateRange,
         changeSortOrder,
         paginationInfo
-      ) => (
-        <ScheduledTableView
-          onDateSortClick={changeSortOrder}
-          dateSortOrder={sortOrder}
-          rows={rows}
-          onEditClick={(row) =>
-            navigate(`/edit-post/${row["id"]}`, { replace: false })
-          }
-          onDeleteClick={(row) => {
-            promptDeleteRow(row);
-          }}
-          isPast={false}
-          paginationInfo={paginationInfo}
-        />
-      )}
+      ) => {
+        const columns: Column<PostRow>[] = [
+          {
+            header: "Content",
+            accessor: "content",
+            transformer: (data: PostRow) => {
+              return (
+                <PostPreview
+                  title={data.contents.title}
+                  link={data.contents.link}
+                  excerpt={data.contents.content}
+                  showPreview={true}
+                  nsfw={data.contents.nsfw}
+                />
+              );
+            },
+          },
+          {
+            header: "Posting Context",
+            accessor: "account",
+          },
+          {
+            header: (
+              <HStack>
+                <div>Scheduled Date</div>
+                {sortOrder !== undefined && (
+                  <IconButton
+                    onClick={changeSortOrder}
+                    size={"xs"}
+                    aria-label="change date sort"
+                    icon={
+                      sortOrder === "descending" ? (
+                        <FiArrowDown />
+                      ) : (
+                        <FiArrowUp />
+                      )
+                    }
+                    variant={"ghost"}
+                  />
+                )}
+              </HStack>
+            ),
+            accessor: "scheduled_date",
+            transformer: (row: PostRow) => {
+              const date = row.scheduled_date;
+              const userLang = navigator.language;
+              return new Date(date).toLocaleDateString(userLang, {
+                weekday: "long",
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+                hour: "numeric",
+                minute: "numeric",
+                hour12: use12Hour,
+              });
+            },
+          },
+          {
+            header: "",
+            transformer: (postData) => {
+              return generateEndButtons(
+                (row) =>
+                  navigate(`/edit-post/${row["id"]}`, { replace: false }),
+                promptDeleteRow,
+                postData
+              );
+            },
+          },
+        ];
+        return (
+          <PostTableView rows={rows} paginationInfo={paginationInfo}>
+            <PostTable
+              columns={columns}
+              posts={rows}
+              alternateContent={
+                <AlternativeTableContent
+                  errorTitle={"No posts scheduled..."}
+                  errorMessage={"For the current filters at least."}
+                  errorButtonText={"Add one here..."}
+                />
+              }
+            ></PostTable>
+          </PostTableView>
+        );
+      }}
     </BaseView>
   );
 }

@@ -1,7 +1,5 @@
 import * as React from "react";
 import { PostRow } from "../../model/posts";
-import { PostTable, SortOrder } from "./PostTable";
-import { AlternativeTableContent } from "./AlternativeTableContent";
 import {
   Box,
   Button,
@@ -14,25 +12,16 @@ import {
 } from "@chakra-ui/react";
 import { PaginationInfo } from "./BaseView";
 
+export type SortOrder = "ascending" | "descending";
+
 interface Props {
   rows: PostRow[] | undefined;
-  dateSortOrder: SortOrder;
-  onDateSortClick?: () => void;
-  onDeleteClick?: (post: PostRow) => void;
-  onEditClick?: (post: PostRow) => void;
-  isPast: boolean;
+  children: React.ReactNode;
   paginationInfo: PaginationInfo;
 }
 
-export const ScheduledTableView = (props: Props) => {
+export const PostTableView = (props: Props) => {
   const isMobile = useBreakpointValue({ base: true, md: false });
-  const errorTitle = props.isPast
-    ? "No post history..."
-    : "No posts scheduled...";
-  const errorMessage = "For the current filters at least.";
-  const errorButtonText = props.isPast
-    ? "Create new post..."
-    : "Add one here...";
   return (
     <Box
       bg="bg-surface"
@@ -41,25 +30,7 @@ export const ScheduledTableView = (props: Props) => {
       my={{ base: "4", md: "8" }}
     >
       <Stack spacing="5">
-        <Box overflowX="auto">
-          <PostTable
-            dateMode="date"
-            onDateSortClick={props.onDateSortClick}
-            dateSortOrder={props.dateSortOrder}
-            showPreview={true}
-            onDeleteClick={props.onDeleteClick}
-            onEditClick={props.onEditClick}
-            posts={props.rows}
-            alternateContent={
-              <AlternativeTableContent
-                errorTitle={errorTitle}
-                errorMessage={errorMessage}
-                errorButtonText={errorButtonText}
-              />
-            }
-            condensed={false}
-          ></PostTable>
-        </Box>
+        <Box overflowX="auto">{props.children}</Box>
         <Box px={{ base: "4", md: "6" }} pb="5">
           <HStack spacing="3" justify="space-between">
             {!isMobile && props.rows && (
@@ -89,4 +60,4 @@ export const ScheduledTableView = (props: Props) => {
   );
 };
 
-export default ScheduledTableView;
+export default PostTableView;

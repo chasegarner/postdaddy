@@ -23,12 +23,14 @@ interface PostContent extends ContentBase {
   spoilers: boolean;
 }
 
-type PostStatus = "scheduled" | "posted";
+type PostStatus = "SCHEDULED" | "COMPLETED";
 
 export interface PostRow extends Metadata {
   contents: PostContent;
   status: PostStatus;
   scheduled_date: string;
+  posted_date: string | null;
+  url: string | null;
   account: string;
 }
 

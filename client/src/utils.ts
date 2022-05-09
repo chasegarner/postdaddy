@@ -80,12 +80,12 @@ export async function refreshTokens(
     );
   } catch (e) {
     // alert(e);
-    // clearLoginCookies();
-    // if (window.location.hostname === "localhost") {
-    //   window.location.replace("http://localhost:8080/login");
-    // } else {
-    //   window.location.replace(`https://${SERVICE_URL}/login`);
-    // }
+    //clearLoginCookies();
+    if (window.location.hostname === "localhost") {
+      window.location.replace("http://localhost:8080/login");
+    } else {
+      window.location.replace(`https://${SERVICE_URL}/login`);
+    }
   }
   if (result) {
     if (result.statusCode == 200) {

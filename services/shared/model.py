@@ -48,6 +48,7 @@ class DynamoStandalonePost(TypedDict):
     id: str
     type: str
     service: Literal["reddit"]
+    url: Optional[str]
 
 
 @dataclass
@@ -83,6 +84,7 @@ class PostableItemMixin:
     account: str
     scheduled_date: str
     posted_date: Optional[str]
+    url: Optional[str]
     status: str
     service: Literal["reddit"]
 
@@ -143,6 +145,7 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
             "id": self.id,
             "type": self.TYPE,
             "service": self.service,
+            "url": self.url,
             "contents": {
                 "spoilers": self.contents.spoilers,
                 "original_content": self.contents.original_content,

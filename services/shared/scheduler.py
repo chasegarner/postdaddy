@@ -183,9 +183,14 @@ class PostScheduler:
             },
         )
 
-    def mark_post_as_succeeded(self, app_team_id: str, sort_key: str, posted_date: str):
+    def mark_post_as_succeeded(
+        self, app_team_id: str, sort_key: str, posted_date: str, url: str
+    ):
         return self._update_post_status(
-            app_team_id, sort_key, PostStatus.COMPLETED, {"posted_date": posted_date}
+            app_team_id,
+            sort_key,
+            PostStatus.COMPLETED,
+            {"posted_date": posted_date, "url": url},
         )
 
     def mark_post_as_failed(self, app_team_id: str, sort_key: str, reason: str):

@@ -5,7 +5,6 @@ import {
   Divider,
   Drawer,
   DrawerBody,
-  DrawerCloseButton,
   DrawerContent,
   DrawerFooter,
   DrawerHeader,
@@ -18,17 +17,19 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import {
-  FiArrowLeft,
-  FiArrowRight,
   FiChevronLeft,
   FiChevronRight,
+  FiExternalLink,
   FiX,
 } from "react-icons/fi";
 import { RiAddFill } from "react-icons/ri";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useUserInfo } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { Paths } from "../../routes";
 import { isInDailyPast } from "../../utilities/date";
+import { generateEndButtons } from "./common";
+import { PostPreview } from "./PostPreview";
 import { PostTable } from "./PostTable";
 
 interface Props {
@@ -44,6 +45,9 @@ interface Props {
 
 export function DayView(props: Props) {
   const userLang = navigator.language;
+  const userInfo = useUserInfo();
+  const use12Hour =
+    userInfo.state.userInfo.settings?.use_24_hour_time === false;
   return (
     <Drawer
       isOpen={props.isOpen}
@@ -94,12 +98,68 @@ export function DayView(props: Props) {
         <DrawerBody>
           <Box overflowX="auto">
             <PostTable
+              columns={[
+                {
+                  header: "Post",
+                  accessor: "content",
+                  transformer: (data: PostRow) => {
+                    return (
+                      <PostPreview
+                        title={data.contents.title}
+                        link={data.contents.link}
+                        excerpt={data.contents.content}
+                        showPreview={true}
+                        subreddit={data.contents.subreddit}
+                        accountName={data.account}
+                        nsfw={data.contents.nsfw}
+                      />
+                    );
+                  },
+                },
+                {
+                  header: "Time",
+                  accessor: "scheduled_date",
+                  transformer: (row: PostRow) => {
+                    const date = row.scheduled_date;
+                    const userLang = navigator.language;
+                    return new Date(date).toLocaleTimeString(userLang, {
+                      hour: "numeric",
+                      minute: "numeric",
+                      hour12: use12Hour,
+                    });
+                  },
+                },
+                {
+                  header: "",
+                  transformer: (row) => {
+                    if (row.status === "SCHEDULED") {
+                      return generateEndButtons(
+                        props.onEditClick,
+                        props.onDeleteClick,
+                        row
+                      );
+                    }
+                    if (row.url) {
+                      return (
+                        <IconButton
+                          aria-label="view on Reddit"
+                          icon={<FiExternalLink />}
+                          onClick={() =>
+                            row.url && window.open(row.url, "_blank")
+                          }
+                        />
+                      );
+                    }
+                    return null;
+                  },
+                },
+              ]}
               posts={props.posts}
-              showPreview={true}
-              dateMode="time"
-              onDeleteClick={props.onDeleteClick}
-              onEditClick={props.onEditClick}
-              condensed={true}
+              // showPreview={true}
+              // dateMode="time"
+              // onDeleteClick={props.onDeleteClick}
+              // onEditClick={props.onEditClick}
+              // condensed={true}
               alternateContent={<Center>No posts scheduled.</Center>}
             ></PostTable>
           </Box>

@@ -1,10 +1,20 @@
 import React from "react";
-import ScheduledTableView from "./ScheduledTableView";
-import { useNavigate } from "react-router-dom";
+import PostTableView from "./PostTableView";
 import { BaseView } from "./BaseView";
+import { PostTable } from "./PostTable";
+import { AlternativeTableContent } from "./AlternativeTableContent";
+import { HStack, IconButton } from "@chakra-ui/react";
+import { FiArrowDown, FiArrowUp, FiExternalLink } from "react-icons/fi";
+import { PostRow } from "../../model/posts";
+import { useUserInfo } from "../../context/UserInfoContext";
+import { PostPreview } from "./PostPreview";
+import { Column } from "../../components/RPTable";
 
 export function CompletedPostView() {
-  const navigate = useNavigate();
+  const userInfo = useUserInfo();
+  const use12Hour =
+    userInfo.state.userInfo.settings?.use_24_hour_time === false;
+
   return (
     <BaseView
       title="Completed Posts"
@@ -19,15 +29,92 @@ export function CompletedPostView() {
         updateDateRange,
         changeSortOrder,
         paginationInfo
-      ) => (
-        <ScheduledTableView
-          onDateSortClick={changeSortOrder}
-          dateSortOrder={sortOrder}
-          rows={rows}
-          isPast={true}
-          paginationInfo={paginationInfo}
-        ></ScheduledTableView>
-      )}
+      ) => {
+        const columns: Column<PostRow>[] = [
+          {
+            header: "Content",
+            accessor: "content",
+            transformer: (data: PostRow) => {
+              return (
+                <PostPreview
+                  title={data.contents.title}
+                  link={data.contents.link}
+                  excerpt={data.contents.content}
+                  showPreview={true}
+                  nsfw={data.contents.nsfw}
+                />
+              );
+            },
+          },
+          {
+            header: "Posting Context",
+            accessor: "account",
+          },
+          {
+            header: (
+              <HStack>
+                <div>Posted Date</div>
+                {sortOrder !== undefined && (
+                  <IconButton
+                    onClick={changeSortOrder}
+                    size={"xs"}
+                    aria-label="change date sort"
+                    icon={
+                      sortOrder === "descending" ? (
+                        <FiArrowDown />
+                      ) : (
+                        <FiArrowUp />
+                      )
+                    }
+                    variant={"ghost"}
+                  />
+                )}
+              </HStack>
+            ),
+            accessor: "posted_date",
+            transformer: (row: PostRow) => {
+              const date = row.posted_date;
+              const userLang = navigator.language;
+              return new Date(date ?? new Date()).toLocaleDateString(userLang, {
+                weekday: "long",
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+                hour: "numeric",
+                minute: "numeric",
+                hour12: use12Hour,
+              });
+            },
+          },
+          {
+            header: "",
+            transformer: (row) => {
+              return (
+                <IconButton
+                  aria-label="view on Reddit"
+                  icon={<FiExternalLink />}
+                  onClick={() => row.url && window.open(row.url, "_blank")}
+                />
+              );
+            },
+          },
+        ];
+        return (
+          <PostTableView rows={rows} paginationInfo={paginationInfo}>
+            <PostTable
+              columns={columns}
+              posts={rows}
+              alternateContent={
+                <AlternativeTableContent
+                  errorTitle={"No post history..."}
+                  errorMessage={"For the current filters at least."}
+                  errorButtonText={"Create new post..."}
+                />
+              }
+            ></PostTable>
+          </PostTableView>
+        );
+      }}
     </BaseView>
   );
 }

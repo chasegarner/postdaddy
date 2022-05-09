@@ -13,8 +13,8 @@ import { FilterToolbar } from "./FilterToolbar";
 import { DateRange } from "../../utilities/date";
 import { useLocation } from "react-router-dom";
 import { Paths } from "../../routes";
-import { SortOrder } from "./PostTable";
 import { PageGetter } from "../../utilities/page";
+import { SortOrder } from "./PostTableView";
 
 type LoadingState =
   | "uninitialized"

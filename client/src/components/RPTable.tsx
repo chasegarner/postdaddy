@@ -1,5 +1,4 @@
 import {
-  Flex,
   Skeleton,
   Table,
   TableColumnHeaderProps,
@@ -91,7 +90,7 @@ function renderSkeletonRows<RowType>(
 export interface Column<RowType> {
   header: string | JSX.Element;
   accessor?: string;
-  transformer?: (row: RowType) => string | JSX.Element;
+  transformer?: (row: RowType) => string | JSX.Element | null;
 }
 
 export default RPTable;
