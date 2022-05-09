@@ -14,12 +14,13 @@ from marshmallow import (
 )
 
 from shared.error import ValidationError
+from shared.model import PostStatus
 from shared.routing import RequestContext
 from shared.types import DateRange
 from shared.util import compute_local_date_bounds, get_iso_time_string
 
 
-Status = Literal["scheduled", "completed", "error"]
+Status = Literal[PostStatus.SCHEDULED, PostStatus.COMPLETED, PostStatus.FAILED]
 STATUSES = get_args(Status)
 
 Order = Literal["ascending", "descending"]

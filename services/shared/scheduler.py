@@ -195,5 +195,5 @@ class PostScheduler:
 
     def mark_post_as_failed(self, app_team_id: str, sort_key: str, reason: str):
         return self._update_post_status(
-            app_team_id, sort_key, PostStatus.ERROR, {"reason": reason}
+            app_team_id, sort_key, PostStatus.FAILED, {"reason": reason}
         )

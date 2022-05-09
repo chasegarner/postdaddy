@@ -23,7 +23,7 @@ interface PostContent extends ContentBase {
   spoilers: boolean;
 }
 
-type PostStatus = "SCHEDULED" | "COMPLETED";
+export type PostStatus = "scheduled" | "pending" | "completed" | "failed";
 
 export interface PostRow extends Metadata {
   contents: PostContent;

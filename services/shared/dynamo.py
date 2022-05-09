@@ -222,9 +222,10 @@ class DynamoAdapter:
             partition_key["name"]: partition_key["value"],
             sort_key["name"]: sort_key["value"],
         }
-        values, condition_str = build_condition_expression(condition)
+        names, values, condition_str = build_condition_expression(condition)
         self.table.delete_item(
             Key=primary_key,
+            ExpressionAttributeNames=names,
             ExpressionAttributeValues=values,
             ConditionExpression=condition_str,
         )
@@ -365,6 +366,7 @@ def _build_single_filter_expression(filter: DynamoFilter, attributes: dict[str, 
 
 def build_condition_expression(condition: DynamoCondition):
     property_name = condition["property_name"]
-    expression_string = f"{property_name} {condition['operation']} :{property_name}"
+    expression_names = {f"#{property_name}": property_name}
+    expression_string = f"#{property_name} {condition['operation']} :{property_name}"
     expression_values = {f":{property_name}": condition["value"]}
-    return expression_values, expression_string
+    return expression_names, expression_values, expression_string

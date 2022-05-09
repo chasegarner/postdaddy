@@ -6,7 +6,7 @@ import boto3
 from mypy_boto3_sqs import SQSClient
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.model import DynamoStandalonePost, SqsStandalonePostPayload
+from shared.model import DynamoStandalonePost, PostStatus, SqsStandalonePostPayload
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
 from shared.util import get_datetime_from_iso_string
@@ -81,7 +81,7 @@ class PostEnqueuer:
                 "name": "sort_key",
                 "value": item["sort_key"],
             },
-            {"status": "PENDING"},
+            {"status": PostStatus.PENDING},
         )
         self._enqueue_item(item)
 

@@ -19,7 +19,7 @@ export function CompletedPostView() {
     <BaseView
       title="Completed Posts"
       description="See completed posts and their statistics."
-      status="completed" // TODO?
+      status="completed"
       viewMode="list"
     >
       {(

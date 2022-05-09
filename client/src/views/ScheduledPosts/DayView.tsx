@@ -132,7 +132,7 @@ export function DayView(props: Props) {
                 {
                   header: "",
                   transformer: (row) => {
-                    if (row.status === "SCHEDULED") {
+                    if (row.status === "scheduled") {
                       return generateEndButtons(
                         props.onEditClick,
                         props.onDeleteClick,

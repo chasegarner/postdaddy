@@ -1,4 +1,5 @@
 import abc
+from enum import Enum
 from typing import Literal, Optional, TypedDict
 import uuid
 
@@ -7,12 +8,11 @@ import shortuuid  # type: ignore
 from dataclasses import dataclass
 
 
-class PostStatus:
-    SCHEDULED = "SCHEDULED"
-    RESCHEDULED = "RESCHEDULED"
-    PENDING = "PENDING"
-    COMPLETED = "COMPLETED"
-    ERROR = "ERROR"
+class PostStatus(str, Enum):
+    SCHEDULED = "scheduled"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    PENDING = "pending"
 
 
 class _DynamoPostContent(TypedDict):

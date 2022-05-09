@@ -8,7 +8,7 @@ import {
   NotificationType,
 } from "../../context/NotificationContext";
 import { runDeleteRequest } from "../../utils";
-import { PostRow } from "../../model/posts";
+import { PostRow, PostStatus } from "../../model/posts";
 import { FilterToolbar } from "./FilterToolbar";
 import { DateRange } from "../../utilities/date";
 import { useLocation } from "react-router-dom";
@@ -34,7 +34,7 @@ export interface PaginationInfo {
 interface Props {
   title: string;
   description: string;
-  status: string | undefined;
+  status: PostStatus | undefined;
   viewMode: ViewMode;
   headerContent?: React.ReactNode;
   children?: (
