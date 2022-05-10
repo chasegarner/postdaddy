@@ -72,14 +72,9 @@ function renderSkeletonRows<RowType>(
   return [...Array(rowCount)].map((_, index) => (
     <Tr key={index}>
       {columns.map((column, index) => {
-        // const cell = row[column.accessor as keyof typeof row];
-        // const element = column.transformer?.(row) ?? cell;
         return (
           <Td whiteSpace="nowrap" key={index}>
-            <Skeleton>
-              {"Loading..."}
-              {/* {element} */}
-            </Skeleton>
+            <Skeleton>{"Loading..."}</Skeleton>
           </Td>
         );
       })}

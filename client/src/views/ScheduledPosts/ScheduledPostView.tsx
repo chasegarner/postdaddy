@@ -29,13 +29,13 @@ export function ScheduledPostView() {
       viewMode="list"
       headerContent={
         <ButtonGroup size="sm">
-          <Button
+          {/* <Button
             variant="outline"
             iconSpacing="1"
             leftIcon={<RiArrowRightDownLine fontSize="1.25em" />}
           >
             Import from CSV
-          </Button>
+          </Button> */}
           <Button
             as={Link}
             to={Paths.CreatePost}
@@ -73,8 +73,14 @@ export function ScheduledPostView() {
             },
           },
           {
-            header: "Posting Context",
+            header: "Account",
             accessor: "account",
+          },
+          {
+            header: "Subreddit",
+            transformer: (row) => {
+              return row.contents.subreddit;
+            },
           },
           {
             header: (

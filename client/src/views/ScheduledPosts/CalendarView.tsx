@@ -16,13 +16,13 @@ export function CalendarView() {
       viewMode="calendar"
       headerContent={
         <ButtonGroup size="sm">
-          <Button
+          {/* <Button
             variant="outline"
             iconSpacing="1"
             leftIcon={<RiArrowRightDownLine fontSize="1.25em" />}
           >
             Import from CSV
-          </Button>
+          </Button> */}
           <Button
             as={Link}
             to={Paths.CreatePost + "?returnTo=calendar"}
