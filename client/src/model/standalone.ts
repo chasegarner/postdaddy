@@ -67,9 +67,7 @@ export const CreateStandalonePostSchema = Yup.object().shape({
     .when("type", {
       is: "text",
       then: (schema) =>
-        schema
-          .min(10, "Post content must be longer than 10 characters.")
-          .required("Content posts must specify post content."),
+        schema.min(10, "Post content must be longer than 10 characters."),
     }),
 });
 

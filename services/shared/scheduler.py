@@ -106,7 +106,7 @@ class PostScheduler:
         range: Optional[DateRange],
         all: bool,
     ):
-        status = f"{status.upper()}_" if status else ""
+        status = f"{status.lower()}_" if status else ""
         base_key = f"post_{status}{context}_"
         query_args_builder = QueryArgsBuilder(
             partition_key={"name": "app_team_id", "value": app_team_id},

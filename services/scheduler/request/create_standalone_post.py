@@ -98,10 +98,6 @@ class _InnerStandalonePostRequest(Schema):
             raise MValidationError(
                 "Post may contain text content or a link, but not both", "link"
             )
-        if not (data.get("content") or data.get("link")):
-            raise MValidationError(
-                "Post must contain text content or a link; neither specified", "content"
-            )
         return data
 
 

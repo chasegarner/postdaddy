@@ -5,7 +5,7 @@ import { ContentPreview, ContentType } from "../../components/ContentPreview";
 interface Props {
   title: string;
   link?: string | null;
-  excerpt?: string | null;
+  excerpt: string | null;
   showPreview: boolean;
   accountName?: string;
   subreddit?: string;
@@ -25,7 +25,7 @@ export const PostPreview = (props: Props) => {
               content: link,
               nsfw,
             })}
-          {excerpt &&
+          {excerpt !== null &&
             ContentPreview({
               initialContentType: ContentType.Text,
               content: excerpt,

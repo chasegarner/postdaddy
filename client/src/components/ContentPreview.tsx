@@ -68,19 +68,19 @@ export function ContentPreview(props: Props) {
         />
       );
     case ContentType.Text:
-      return (
-        <ContentPopover
-          trigger={
-            <Center
-              cursor={props.onClick !== undefined ? "pointer" : "auto"}
-              boxSize={10}
-              onClick={props.onClick}
-            >
-              <FiFileText size={30}></FiFileText>
-            </Center>
-          }
-          content={props.content}
-        />
+      const content = (
+        <Center
+          cursor={props.onClick !== undefined ? "pointer" : "auto"}
+          boxSize={10}
+          onClick={props.onClick}
+        >
+          <FiFileText size={30}></FiFileText>
+        </Center>
+      );
+      return props.content === "" ? (
+        content
+      ) : (
+        <ContentPopover trigger={content} content={props.content} />
       );
   }
 }

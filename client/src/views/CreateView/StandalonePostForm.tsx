@@ -153,6 +153,23 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
                 </FormControl>
                 <FormControl
                   isInvalid={
+                    formik.touched.subreddit === true &&
+                    formik.errors.subreddit !== undefined
+                  }
+                >
+                  <FormLabel htmlFor="subreddit">Subreddit</FormLabel>
+                  <InputGroup>
+                    <InputLeftAddon>r/</InputLeftAddon>
+                    <Input
+                      id="subreddit"
+                      isRequired={true}
+                      {...formik.getFieldProps("subreddit")}
+                    />
+                  </InputGroup>
+                  <FormErrorMessage>{formik.errors.subreddit}</FormErrorMessage>
+                </FormControl>
+                <FormControl
+                  isInvalid={
                     formik.touched.title === true &&
                     formik.errors.title !== undefined
                   }
@@ -226,23 +243,6 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
                     </FormHelperText>
                   </FormControl>
                 </Flex>
-                <FormControl
-                  isInvalid={
-                    formik.touched.subreddit === true &&
-                    formik.errors.subreddit !== undefined
-                  }
-                >
-                  <FormLabel htmlFor="subreddit">Subreddit</FormLabel>
-                  <InputGroup>
-                    <InputLeftAddon>r/</InputLeftAddon>
-                    <Input
-                      id="subreddit"
-                      isRequired={true}
-                      {...formik.getFieldProps("subreddit")}
-                    />
-                  </InputGroup>
-                  <FormErrorMessage>{formik.errors.subreddit}</FormErrorMessage>
-                </FormControl>
                 <Stack
                   direction={{ base: "column", md: "row" }}
                   spacing={{ base: "4", md: "8" }}
