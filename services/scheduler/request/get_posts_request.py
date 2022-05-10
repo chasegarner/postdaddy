@@ -40,7 +40,6 @@ class NewGetPostsRequest:
     range: Optional[DateRange] = None
 
     def __post_init__(self):
-        self.accounts = [account.lower() for account in self.accounts]
         self.subreddits = [subreddit.lower() for subreddit in self.subreddits]
 
 

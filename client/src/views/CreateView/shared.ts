@@ -52,7 +52,7 @@ export async function submitForm(
     );
     return true;
   } else {
-    dispatchError(JSON.stringify(response.body), toast);
+    dispatchError(response.body["error"], toast);
     return false;
   }
 }
@@ -65,7 +65,7 @@ function dispatchError(
   generateNotification(
     {
       title: "Oops",
-      description: errorReason,
+      description: JSON.stringify(errorReason),
       type: NotificationType.Error,
       hasClose: true,
     },

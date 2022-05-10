@@ -41,7 +41,7 @@ type Period = "am" | "pm";
 export function TimeSelect(props: TimeSelectProps) {
   const [selectedPeriod, setSelectedPeriod] = React.useState<
     Period | undefined
-  >(undefined);
+  >(props.hour !== undefined ? (props.hour > 11 ? "pm" : "am") : undefined);
   return (
     <Stack direction={"row"}>
       {props.twentyFourHour && (

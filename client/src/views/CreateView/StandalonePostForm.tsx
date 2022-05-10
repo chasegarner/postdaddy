@@ -58,6 +58,7 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
 ) {
   const userInfo = useUserInfo();
   const navigate = useNavigate();
+  const [submitting, setSubmitting] = React.useState(false);
 
   return (
     <Flex direction="column" align="stretch" px={10} py={2}>
@@ -374,12 +375,14 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
                   <Button
                     isDisabled={!formik.isValid}
                     colorScheme={"blue"}
-                    isLoading={formik.isSubmitting}
+                    isLoading={submitting}
                     onClick={async (_event) => {
+                      setSubmitting(true);
                       const success = await props.onSubmit(formik.values);
                       if (success) {
                         navigate(props.onSubmitLocation, { replace: true });
                       }
+                      setSubmitting(false);
                     }}
                   >
                     {`${props.actionName} Post`}
@@ -388,12 +391,14 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
                     <Button
                       isDisabled={!formik.isValid}
                       colorScheme={"gray"}
-                      isLoading={formik.isSubmitting}
+                      isLoading={submitting}
                       onClick={async (_event) => {
+                        setSubmitting(true);
                         const success = await props.onSubmit(formik.values);
                         if (success) {
                           formik.resetForm();
                         }
+                        setSubmitting(false);
                       }}
                     >
                       {`${props.actionName} + Create New`}
@@ -402,7 +407,7 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
                   {props.showCancelButton && (
                     <Button
                       colorScheme={"gray"}
-                      isDisabled={formik.isSubmitting}
+                      isDisabled={submitting}
                       onClick={() =>
                         navigate(props.onSubmitLocation, { replace: true })
                       }
