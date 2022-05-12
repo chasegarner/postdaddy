@@ -8,6 +8,7 @@ import {
   Progress,
   Stack,
   Text,
+  useColorModeValue,
   useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
@@ -44,7 +45,7 @@ export const Sidebar = (props: SidebarProps) => {
   return (
     <Flex
       flex="1"
-      bg="bg-accent"
+      bg={useColorModeValue("bg-accent", "blue.900")}
       color="on-accent"
       overflowY="auto"
       maxW={{ base: "full", sm: "xs" }}

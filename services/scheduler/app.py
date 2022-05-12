@@ -46,7 +46,12 @@ from shared.settings import SettingsAccessor
 from shared.subscription import SubscriptionManager
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.usage import UsageManager
-from shared.user import get_authorized_user, update_user_attributes, User
+from shared.user import (
+    get_authorized_user,
+    update_user_attributes,
+    update_user_password,
+    User,
+)
 from shared.util import require
 
 
@@ -442,6 +447,23 @@ def resend_confirmation_email(
     return respond(HTTPStatus.OK)
 
 
+def update_password(context: RequestContext, entity: Entity, authorized_user: User):
+    old_password = context.body.get("old_password")
+    new_password = context.body.get("new_password")
+    if not isinstance(old_password, str) or not isinstance(new_password, str):
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing old and/or new password")
+    if len(new_password) < 8 or len(old_password) < 8:
+        raise ErrorResponse(
+            HTTPStatus.BAD_REQUEST, "Password is less than minimum length"
+        )
+    update_user_password(
+        authorized_user.auth_token,
+        context.body["old_password"],
+        context.body["new_password"],
+    )
+    return respond(HTTPStatus.OK)
+
+
 # TODO: Update this table to break down routes into nested path mapping rather
 # than a flat model. This will enable support for path parameters.
 ROUTES: RoutingTable = {
@@ -468,6 +490,7 @@ ROUTES: RoutingTable = {
     },
     "/reddit/account": {"DELETE": delete_reddit_account_connection},
     "/user": {"PUT": update_account_information},
+    "/user/password/update": {"POST": update_password},
     "/user/email/update": {"PUT": update_email_address},
     "/user/email/confirm": {"POST": confirm_email_address},
     "/user/email/resend-verify": {"POST": resend_confirmation_email},

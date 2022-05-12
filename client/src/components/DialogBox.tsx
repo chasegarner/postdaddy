@@ -28,20 +28,26 @@ interface Props {
   modalProps?: Partial<ModalProps>;
   shouldRemoveClose?: boolean;
   closeButtonProps?: Partial<CloseButtonProps>;
+  awaiting?: boolean;
+  trapFocus?: boolean;
 }
 
 export function DialogBox(props: Props) {
+  const okButtonText = props.okButtonTitle ?? "OK";
   return (
     <Modal
       isOpen={props.isOpen}
       onClose={props.onClose}
       size={"xl"}
+      closeOnEsc={props.awaiting !== true}
+      closeOnOverlayClick={props.awaiting !== true}
+      trapFocus={props.trapFocus ?? true}
       {...props.modalProps}
     >
       <ModalOverlay />
       <ModalContent>
         <ModalHeader>{props.title}</ModalHeader>
-        {!props.shouldRemoveClose && (
+        {!props.shouldRemoveClose && props.awaiting !== true && (
           <ModalCloseButton {...props.closeButtonProps} />
         )}
         <ModalBody>{props.children}</ModalBody>
@@ -49,14 +55,17 @@ export function DialogBox(props: Props) {
           <Button
             colorScheme="blue"
             mr={3}
+            isLoading={props.awaiting}
+            loadingText={okButtonText}
             onClick={props.okButtonAction ?? props.onClose}
             {...props.okButtonProps}
           >
-            {props.okButtonTitle ?? "OK"}
+            {okButtonText}
           </Button>
           {!props.shouldRemoveCancel && (
             <Button
               variant="ghost"
+              isDisabled={props.awaiting}
               onClick={props.cancelButtonAction ?? props.onClose}
               {...props.cancelButtonProps}
             >

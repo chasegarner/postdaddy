@@ -13,6 +13,7 @@ import {
   StackDivider,
   StackProps,
   Text,
+  useDisclosure,
   useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
@@ -26,6 +27,7 @@ import {
 } from "../../context/NotificationContext";
 import { WarningTwoIcon } from "@chakra-ui/icons";
 import { FiSend } from "react-icons/fi";
+import { ChangePasswordDialog } from "./ChangePasswordDialog";
 
 export const PersonalDetails = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
@@ -55,6 +57,8 @@ const EditUserForm = () => {
   const toast = useToast();
 
   const emailVerified = userInfo.state.userInfo.emailVerified !== false;
+
+  const changePasswordDialogState = useDisclosure();
 
   return (
     <Card>
@@ -104,19 +108,19 @@ const EditUserForm = () => {
             </GridItem>
           </Grid>
         </FormControl>
-        {/* <FormControl id="new-password">
-            <Stack
-              direction={{ base: "column", md: "row" }}
-              spacing={{ base: "1.5", md: "8" }}
-              justify="space-between"
+        <FormControl id="new-password">
+          <Stack alignItems={"center"} justify="space-between" direction="row">
+            <Text fontSize={"sm"} color="emphasized" fontWeight="medium">
+              Password
+            </Text>
+            <Button
+              onClick={() => changePasswordDialogState.onOpen()}
+              size="sm"
             >
-              <FormLabel variant="inline">Update Password</FormLabel>
-              <Stack width={"100%"}>
-                <Input type="new-password" maxW={{ md: "3xl" }} />
-                <Input type="new-password-confirm" maxW={{ md: "3xl" }} />
-              </Stack>
-            </Stack>
-          </FormControl> */}
+              Update Password
+            </Button>
+          </Stack>
+        </FormControl>
         <Stack direction="row-reverse" spacing={"2"}>
           <Button
             size={"sm"}
@@ -148,6 +152,10 @@ const EditUserForm = () => {
           )}
         </Stack>
       </Stack>
+      <ChangePasswordDialog
+        onClose={changePasswordDialogState.onClose}
+        isOpen={changePasswordDialogState.isOpen}
+      />
     </Card>
   );
 };
