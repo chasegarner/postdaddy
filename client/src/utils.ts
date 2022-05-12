@@ -113,7 +113,11 @@ export async function runRequest(
   } catch (e: any) {
     if ("response" in e && "status" in e) {
       const error = e as request.ResponseError;
-      if (error.status === 403) {
+      if (
+        error.status === 403 &&
+        error.response &&
+        error.response.body["message"] === "Forbidden"
+      ) {
         await refreshTokens();
         return await request;
       }

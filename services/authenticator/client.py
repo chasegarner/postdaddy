@@ -25,7 +25,7 @@ class HighLevelCognitoClient:
             self._client_secret, self._client_id, credentials.username
         )
         try:
-            self._client.sign_up(
+            user_info = self._client.sign_up(
                 ClientId=self._client_id,
                 Username=credentials.username,
                 Password=credentials.password,
@@ -43,6 +43,7 @@ class HighLevelCognitoClient:
         self._client.admin_confirm_sign_up(
             UserPoolId=self._pool_id, Username=credentials.username
         )
+        return user_info["UserSub"]
 
     def login(self, credentials: Credentials):
         try:

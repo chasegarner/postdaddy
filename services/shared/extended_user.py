@@ -371,7 +371,7 @@ def run_principal_router(
         )
     except PermissionsError as e:
         response = respond_with_error(
-            HTTPStatus.FORBIDDEN, "Permissions error", exception=e, debug=debug
+            HTTPStatus.FORBIDDEN, e.reason, exception=e, debug=debug
         )
     except ErrorResponse as e:
         response = respond_with_error(

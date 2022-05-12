@@ -5,6 +5,7 @@ import {
 } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { Table } from "aws-cdk-lib/aws-dynamodb";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
   Architecture,
@@ -27,6 +28,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   userPoolStack: UserPoolStack;
   stage: string;
   domainName: string;
+  emailVerificationTable: Table;
 }
 
 export class AuthenticationServiceStack extends Stack {
@@ -53,6 +55,7 @@ export class AuthenticationServiceStack extends Stack {
         CLIENT_SECRET: props.userPoolStack.clientSecret,
         USER_POOL_ID: props.userPoolStack.userPool.userPoolId,
         DOMAIN_NAME: props.domainName,
+        EMAIL_VERIFICATION_TABLE_NAME: props.emailVerificationTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -75,9 +78,16 @@ export class AuthenticationServiceStack extends Stack {
             resources: [props.userPoolStack.userPool.userPoolArn],
             effect: Effect.ALLOW,
           }),
+          new PolicyStatement({
+            actions: ["ses:SendEmail"],
+            resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
         ],
       })
     );
+
+    props.emailVerificationTable.grant(lambda, "dynamodb:PutItem");
 
     const lambdaIntegration = new HttpLambdaIntegration(
       "RPAuthLambdaIntegration",

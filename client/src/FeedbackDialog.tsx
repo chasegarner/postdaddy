@@ -47,8 +47,8 @@ function FeedbackDialog(props: Props) {
                 toast
               );
             },
-            () => {
-              alert("failed");
+            (errorString) => {
+              alert(errorString);
               setIsLoading(false);
             }
           );
@@ -148,19 +148,15 @@ async function callPost(
   success: () => void,
   failure: (error: Error | string) => void
 ) {
-  try {
-    await runPostRequest(`https://api.${SERVICE_URL}/v1/support${path}`, body);
+  const response = await runPostRequest(
+    `https://api.${SERVICE_URL}/v1/support${path}`,
+    body
+  );
+
+  if (response.statusCode === 200) {
     success();
-  } catch (error) {
-    let narrowedError: string | Error;
-    if (error instanceof Error) {
-      narrowedError = error;
-    } else if (typeof error === "string") {
-      narrowedError = error;
-    } else {
-      narrowedError = "An error occurred";
-    }
-    failure(narrowedError);
+  } else {
+    failure(JSON.stringify(response.body));
   }
 }
 

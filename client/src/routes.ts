@@ -1,6 +1,6 @@
 export enum Paths {
   CreatePost = "/posts/create",
-  EditPost = "/edit-post/:postId",
+  EditPost = "/posts/edit/:postId",
   ScheduledPosts = "/posts/scheduled",
   CompletedPosts = "/posts/completed",
   Calendar = "/posts/calendar",
@@ -8,4 +8,5 @@ export enum Paths {
   UserPreferences = "/settings/user",
   RedditAccounts = "/settings/accounts/reddit",
   Subscriptions = "/settings/subscriptions",
+  ConfirmEmail = "/email/confirm",
 }

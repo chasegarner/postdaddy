@@ -180,8 +180,8 @@ async function addRedditAccount(toast: ReturnType<typeof useToast>) {
   } else {
     generateNotification(
       {
-        title: "Error",
-        description: response.body,
+        title: "Could not connect Reddit account.",
+        description: response.body["error"],
         type: NotificationType.Error,
         hasClose: true,
       },

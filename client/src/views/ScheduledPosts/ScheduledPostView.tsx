@@ -79,7 +79,7 @@ export function ScheduledPostView() {
           {
             header: "Subreddit",
             transformer: (row) => {
-              return row.contents.subreddit;
+              return `r/${row.contents.subreddit}`;
             },
           },
           {

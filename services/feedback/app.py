@@ -1,12 +1,14 @@
+import functools
 import html
 from http import HTTPStatus
 import logging
 import textwrap
-from typing import Any
+from typing import Any, Callable
 
 import requests
 
-from shared.routing import RequestContext, respond, run_router
+from shared.error import PermissionsError
+from shared.routing import RequestContext, respond, respond_with_error, run_router
 from shared.secret import get_secret
 from shared.types import LambdaApiGatewayEvent
 from shared.user import get_authorized_user, User
@@ -29,13 +31,30 @@ logger = logging.getLogger(__name__)
 # TODO: Add a metric per API for user for usage, throtting, and alarming purposes !!
 # TODO: Also include user pay plan information in feedback bot
 def handler(event: LambdaApiGatewayEvent, _context: Any):
-    return run_router(event, _build_authorized_user, ROUTES, DEBUG)
+    try:
+        return run_router(event, _build_authorized_user, ROUTES, DEBUG)
+    except PermissionsError as e:
+        # TODO: This doesn't work
+        return respond_with_error(
+            HTTPStatus.FORBIDDEN, e.reason, exception=e, debug=DEBUG
+        )
 
 
 def _build_authorized_user(context: RequestContext):
     return get_authorized_user(APP_ID, context.cookies)
 
 
+def require_verified_email(function_to_wrap: Callable[[Any, User], dict[str, Any]]):
+    @functools.wraps(function_to_wrap)
+    def wrapper(context: Any, authorized_user: User):
+        if not authorized_user.email_verified:
+            raise PermissionsError("You must verify your email address to do that.")
+        return function_to_wrap(context, authorized_user)
+
+    return wrapper
+
+
+@require_verified_email
 def send_feedback(context: RequestContext, authorized_user: User):
     try:
         message = context.body["message"]
@@ -52,6 +71,7 @@ def send_feedback(context: RequestContext, authorized_user: User):
     return respond(HTTPStatus.OK)
 
 
+@require_verified_email
 def send_bug_report(context: RequestContext, authorized_user: User):
     try:
         message = context.body["message"]

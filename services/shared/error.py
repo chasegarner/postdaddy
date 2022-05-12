@@ -33,7 +33,9 @@ class LimitError(Exception):
 
 
 class PermissionsError(Exception):
-    pass
+    def __init__(self, reason: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason
 
 
 class CursorError(Exception):

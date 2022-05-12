@@ -10,12 +10,7 @@ import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
-import {
-  AttributeType,
-  BillingMode,
-  StreamViewType,
-  Table,
-} from "aws-cdk-lib/aws-dynamodb";
+import { Table } from "aws-cdk-lib/aws-dynamodb";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
   Architecture,
@@ -48,13 +43,12 @@ interface PostSchedulerServiceStackProps extends StackProps {
   redditSecretName: string;
   cursorEncSecretName: string;
   userPoolId: string;
+  pendingAuthorizationsTable: Table;
+  postTable: Table;
+  redditAccountsTable: Table;
 }
 
 export class PostSchedulerServiceStack extends Stack {
-  table: Table;
-  dateIndexName: string;
-  redditAccountsTable: Table;
-
   constructor(
     scope: Construct,
     id: string,
@@ -64,52 +58,6 @@ export class PostSchedulerServiceStack extends Stack {
 
     const appId = "schedule-for-reddit";
     const telegramSecretName = "TelegramFeedbackKey";
-
-    // TODO: Before going into production, some backup and replication options should be specified.
-    this.table = new Table(this, "RedditPostTable", {
-      partitionKey: { name: "app_team_id", type: AttributeType.STRING },
-      sortKey: { name: "sort_key", type: AttributeType.STRING },
-      billingMode: BillingMode.PAY_PER_REQUEST,
-      removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod
-      stream: StreamViewType.NEW_AND_OLD_IMAGES,
-    });
-
-    this.dateIndexName = "FireDateLookupIndex";
-
-    this.table.addGlobalSecondaryIndex({
-      indexName: this.dateIndexName,
-      partitionKey: { name: "fire_date", type: AttributeType.STRING },
-      sortKey: { name: "composite_key", type: AttributeType.STRING },
-    });
-
-    this.table.addLocalSecondaryIndex({
-      indexName: "GroupLookupIndex",
-      sortKey: { name: "composite_key", type: AttributeType.STRING },
-    });
-
-    this.table.addLocalSecondaryIndex({
-      indexName: "CalendarLookupIndex",
-      sortKey: { name: "calendar_key", type: AttributeType.STRING },
-    });
-
-    this.redditAccountsTable = new Table(
-      this,
-      "RegisteredRedditAccountsTable",
-      {
-        tableName: "RegisteredRedditAccounts",
-        partitionKey: {
-          name: "app_team_id",
-          type: AttributeType.STRING,
-        },
-        sortKey: {
-          name: "sort_key",
-          type: AttributeType.STRING,
-        },
-        billingMode: BillingMode.PAY_PER_REQUEST,
-        removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod,
-        stream: StreamViewType.NEW_AND_OLD_IMAGES,
-      }
-    );
 
     const cursorEncSecret = Secret.fromSecretNameV2(
       this,
@@ -130,15 +78,17 @@ export class PostSchedulerServiceStack extends Stack {
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
-        POST_TABLE_NAME: this.table.tableName,
+        POST_TABLE_NAME: props.postTable.tableName,
         APP_ID: appId,
         DOMAIN_NAME: props.domainName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         USAGE_TABLE_NAME: props.usageTable.tableName,
         REDDIT_SECRET_NAME: props.redditSecretName,
-        REDDIT_ACCOUNTS_TABLE_NAME: this.redditAccountsTable.tableName,
+        REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
         CURSOR_ENC_KEY_NAME: props.cursorEncSecretName,
         USER_POOL_ID: props.userPoolId,
+        PENDING_AUTHORIZATIONS_TABLE_NAME:
+          props.pendingAuthorizationsTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -240,13 +190,6 @@ export class PostSchedulerServiceStack extends Stack {
       authorizer: new HttpNoneAuthorizer(),
     });
 
-    api.addRoutes({
-      path: "/user/interactive/confirm-email-update",
-      methods: [HttpMethod.GET],
-      integration: lambdaIntegration,
-      authorizer: new HttpNoneAuthorizer(),
-    });
-
     const apiDomainRecordTarget: IAliasRecordTarget = {
       bind: (one, two) => {
         return {
@@ -264,7 +207,7 @@ export class PostSchedulerServiceStack extends Stack {
     });
 
     // "grant" is preferred over "grantReadWrite" to exclude the "Scan" permission.
-    this.table.grant(
+    props.postTable.grant(
       lambda,
       "dynamodb:BatchGetItem",
       "dynamodb:GetRecords",
@@ -369,18 +312,7 @@ export class PostSchedulerServiceStack extends Stack {
     );
     applicationSecret.grantRead(lambda);
 
-    const redditAuthStateTable = new Table(this, "RedditAuthStateTable", {
-      tableName: "RedditAuthStateTable",
-      partitionKey: {
-        name: "auth_id",
-        type: AttributeType.STRING,
-      },
-      timeToLiveAttribute: "ttl",
-      // billingMode: BillingMode.PAY_PER_REQUEST,
-      removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod
-    });
-
-    redditAuthStateTable.grant(
+    props.pendingAuthorizationsTable.grant(
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
@@ -388,7 +320,7 @@ export class PostSchedulerServiceStack extends Stack {
       "dynamodb:DeleteItem"
     );
 
-    this.redditAccountsTable.grant(
+    props.redditAccountsTable.grant(
       lambda,
       "dynamodb:BatchGetItem",
       "dynamodb:GetRecords",

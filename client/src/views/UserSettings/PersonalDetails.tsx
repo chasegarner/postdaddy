@@ -4,23 +4,28 @@ import {
   Flex,
   FormControl,
   FormLabel,
+  Grid,
+  GridItem,
   Input,
   Radio,
   RadioGroup,
   Stack,
   StackDivider,
   StackProps,
+  Text,
   useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
-import { runPutRequest } from "../../utils";
+import { runPostRequest, runPutRequest } from "../../utils";
 import { Card } from "../../components/Card";
 import { HeadingGroup } from "./HeadingGroup";
 import {
   generateNotification,
   NotificationType,
 } from "../../context/NotificationContext";
+import { WarningTwoIcon } from "@chakra-ui/icons";
+import { FiSend } from "react-icons/fi";
 
 export const PersonalDetails = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
@@ -29,9 +34,7 @@ export const PersonalDetails = (props: StackProps) => (
       description="Change your profile, request your data, and more"
       size={"xs"}
     />
-    <Card>
-      <EditUserForm></EditUserForm>
-    </Card>
+    <EditUserForm />
   </Stack>
 );
 
@@ -51,40 +54,57 @@ const EditUserForm = () => {
 
   const toast = useToast();
 
+  const emailVerified = userInfo.state.userInfo.emailVerified !== false;
+
   return (
-    <Container>
-      <Stack spacing="5">
-        <Stack spacing="5" divider={<StackDivider />}>
-          <FormControl id="name">
-            <Stack
-              direction={{ base: "column", md: "row" }}
-              spacing={{ base: "1.5", md: "8" }}
-              justify="space-between"
-            >
-              <FormLabel variant="inline">Name</FormLabel>
+    <Card>
+      <Stack spacing="5" divider={<StackDivider />}>
+        <FormControl id="name">
+          <Grid templateColumns={"1fr 4fr"} gap={"5"} alignItems={"center"}>
+            <GridItem>
+              <Text fontSize={"sm"} color="emphasized" fontWeight="medium">
+                Name
+              </Text>{" "}
+            </GridItem>
+            <GridItem>
               <Input
                 onChange={(event) => updateName(event.target.value)}
                 maxW={{ md: "3xl" }}
                 defaultValue={userInfo.state.userInfo.name ?? ""}
-              />
-            </Stack>
-          </FormControl>
-          <FormControl id="email">
-            <Stack
-              direction={{ base: "column", md: "row" }}
-              spacing={{ base: "1.5", md: "8" }}
-              justify="space-between"
-            >
-              <FormLabel variant="inline">Email</FormLabel>
+              />{" "}
+            </GridItem>
+          </Grid>
+        </FormControl>
+        <FormControl id="email">
+          <Grid templateColumns={"1fr 4fr"} gap={"5"} alignItems={"center"}>
+            <GridItem>
+              <Stack spacing="0.5" fontSize="sm">
+                <Stack
+                  alignItems={"center"}
+                  direction="row"
+                  spacing="1"
+                  fontSize="sm"
+                >
+                  {!emailVerified && <WarningTwoIcon color={"yellow.400"} />}
+                  <Text color="emphasized" fontWeight="medium">
+                    Email
+                  </Text>
+                </Stack>
+                {!emailVerified && (
+                  <Text whiteSpace={"nowrap"}>Not verified!</Text>
+                )}
+              </Stack>
+            </GridItem>
+            <GridItem>
               <Input
                 type="email"
-                maxW={{ md: "3xl" }}
                 defaultValue={userInfo.state.userInfo.email ?? ""}
                 onChange={(event) => updateEmail(event.target.value)}
               />
-            </Stack>
-          </FormControl>
-          <FormControl id="new-password">
+            </GridItem>
+          </Grid>
+        </FormControl>
+        {/* <FormControl id="new-password">
             <Stack
               direction={{ base: "column", md: "row" }}
               spacing={{ base: "1.5", md: "8" }}
@@ -96,29 +116,72 @@ const EditUserForm = () => {
                 <Input type="new-password-confirm" maxW={{ md: "3xl" }} />
               </Stack>
             </Stack>
-          </FormControl>
-          <Flex direction="row-reverse">
+          </FormControl> */}
+        <Stack direction="row-reverse" spacing={"2"}>
+          <Button
+            size={"sm"}
+            onClick={async () => {
+              if (name.trim() !== userInfo.state.userInfo.name) {
+                await updateNameField(name, userInfo.dispatch, toast);
+              }
+              if (email.trim() !== userInfo.state.userInfo.email) {
+                await updateEmailAddress(email, userInfo.dispatch, toast);
+              }
+            }}
+            variant="primary"
+          >
+            Save
+          </Button>
+          {!emailVerified && (
             <Button
-              onClick={() => updateUser(email, userInfo.dispatch, toast)}
-              variant="primary"
+              leftIcon={<FiSend />}
+              size="sm"
+              colorScheme={"green"}
+              onClick={async () =>
+                await runPostRequest(
+                  `https://api.${SERVICE_URL}/v1/user/email/resend-verify`
+                )
+              }
             >
-              Save
+              Resend verification email
             </Button>
-          </Flex>
+          )}
         </Stack>
       </Stack>
-    </Container>
+    </Card>
   );
 };
 
-async function updateUser(
-  // name: string,
+async function updateNameField(
+  name: string,
+  userDispatch: ReturnType<typeof useUserInfo>["dispatch"],
+  toast: ReturnType<typeof useToast>
+) {
+  const response = await runPutRequest(`https://api.${SERVICE_URL}/v1/user`, {
+    name,
+  });
+  if (response.statusCode === 200) {
+    // TODO: This notification shouldn't autoclose.
+    generateNotification(
+      {
+        title: "Name Updated",
+        description: "Name was updates successfully.",
+        type: NotificationType.Success,
+        hasClose: true,
+      },
+      toast
+    );
+  }
+  reloadUserInfo(userDispatch);
+}
+
+async function updateEmailAddress(
   new_email: string,
   userDispatch: ReturnType<typeof useUserInfo>["dispatch"],
   toast: ReturnType<typeof useToast>
 ) {
   const response = await runPutRequest(
-    `https://api.${SERVICE_URL}/v1/user/update-email`,
+    `https://api.${SERVICE_URL}/v1/user/email/update`,
     {
       new_email,
     }

@@ -14,6 +14,7 @@ from .client import (
     UsernameAlreadyExistsError,
 )
 from .model import SECONDS_IN_A_MONTH, Cookie, Credentials, ErrorCodes, Tokens
+from shared.email import EmailUpdater
 from shared.error import ValidationError
 from shared.types import LambdaApiGatewayEvent
 from shared.util import require
@@ -25,8 +26,7 @@ CLIENT_ID = require("CLIENT_ID")
 CLIENT_SECRET = require("CLIENT_SECRET")
 LOGGED_IN_COOKIE_NAME = "logged-in"
 USER_POOL_ID = require("USER_POOL_ID")
-
-WHITELIST = frozenset(["chase@garner.red"])
+EMAIL_VERIFICATION_TABLE_NAME = require("EMAIL_VERIFICATION_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -153,17 +153,19 @@ def sign_up(
             HTTPStatus.BAD_REQUEST, ErrorCodes.BAD_OR_MISSING_CREDENTIALS
         )
 
-    if credentials.username.lower() not in WHITELIST:
-        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, ErrorCodes.USER_NOT_PERMITTED)
-
     try:
-        client.sign_up(credentials)
+        user_id = client.sign_up(credentials)
     except UsernameAlreadyExistsError:
         raise ErrorResponse(HTTPStatus.CONFLICT, ErrorCodes.USERNAME_TAKEN)
     except SimplePasswordError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.PASSWORD_TOO_SIMPLE)
     except BadInputError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.OTHER_BAD_INPUT)
+
+    email_client = EmailUpdater(
+        EMAIL_VERIFICATION_TABLE_NAME, USER_POOL_ID, DOMAIN_NAME
+    )
+    email_client.send_confirm_email_message(user_id, credentials.username)
 
     return _attempt_login(client, credentials)
 

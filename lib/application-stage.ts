@@ -9,7 +9,7 @@ import { PostLoaderServiceStack } from "./post-loader-service-stack";
 import { PostSchedulerServiceStack } from "./post-scheduler-service-stack";
 import { PostSubmissionServiceStack } from "./post-submission-service-stack";
 import { StageConfig } from "./stage-config";
-import { UsageTableStack } from "./usage-table-stack";
+import { TableStack } from "./table-stack";
 import { UsageTrackerServiceStack } from "./usage-tracker-service-stack";
 import { UserPoolStack } from "./user-stack";
 import { WebClientAppStack } from "./web-client-app-stack";
@@ -31,8 +31,6 @@ export class ApplicationStage extends Stage {
 
     this.stage = props.stageName;
 
-    // const account = config["account"];
-    // const region = config["region"];
     const domainName = props.stageConfig.domainName;
     this.domainName = domainName;
     const alarmTopicArn = props.stageConfig.alarmTopicArn;
@@ -57,11 +55,17 @@ export class ApplicationStage extends Stage {
       env: props.env,
     });
 
+    const tableStack = new TableStack(this, "Tables", {
+      stage: props.stageName,
+      env: props.env,
+    });
+
     new AuthenticationServiceStack(this, "AuthenticationService", {
       stage: props.stageName,
       domainName,
       certificateStack,
       userPoolStack,
+      emailVerificationTable: tableStack.pendingAuthorizationsTable,
     });
 
     new HomepageAppStack(this, "HomepageApp", {
@@ -102,61 +106,52 @@ export class ApplicationStage extends Stage {
       }
     );
 
-    const usageTableStack = new UsageTableStack(this, "UsageTable", {
+    new PostSchedulerServiceStack(this, "PostSchedulerService", {
+      domainName,
+      userPoolArn: userPoolStack.userPool.userPoolArn,
+      certificate: certificateStack.localCertificate,
       stage: props.stageName,
+      authorizerServiceStack,
+      alarmTopicArn,
+      hostedZone: certificateStack.hostedZone,
+      subscriptionsTable: paymentServiceStack.subscriptionsTable,
+      usageTable: tableStack.usageTable,
+      redditSecretName,
+      cursorEncSecretName,
+      userPoolId: userPoolStack.userPool.userPoolId,
+      pendingAuthorizationsTable: tableStack.pendingAuthorizationsTable,
+      postTable: tableStack.postTable,
+      redditAccountsTable: tableStack.redditAccountsTable,
     });
 
-    const postSchedulerServiceStack = new PostSchedulerServiceStack(
-      this,
-      "PostSchedulerService",
-      {
-        domainName,
-        userPoolArn: userPoolStack.userPool.userPoolArn,
-        certificate: certificateStack.localCertificate,
-        stage: props.stageName,
-        authorizerServiceStack,
-        alarmTopicArn,
-        hostedZone: certificateStack.hostedZone,
-        subscriptionsTable: paymentServiceStack.subscriptionsTable,
-        usageTable: usageTableStack.usageTable,
-        redditSecretName,
-        cursorEncSecretName,
-        userPoolId: userPoolStack.userPool.userPoolId,
-      }
-    );
-
-    const usageTrackerServiceStack = new UsageTrackerServiceStack(
-      this,
-      "UsageTrackerService",
-      {
-        stage: props.stageName,
-        subscriptionsTable: paymentServiceStack.subscriptionsTable,
-        redditAccountsTable: postSchedulerServiceStack.redditAccountsTable,
-        usageTable: usageTableStack.usageTable,
-        redditPostsTable: postSchedulerServiceStack.table,
-      }
-    );
+    new UsageTrackerServiceStack(this, "UsageTrackerService", {
+      stage: props.stageName,
+      subscriptionsTable: paymentServiceStack.subscriptionsTable,
+      redditAccountsTable: tableStack.redditAccountsTable,
+      usageTable: tableStack.usageTable,
+      redditPostsTable: tableStack.postTable,
+    });
 
     const postSubmissionServiceStack = new PostSubmissionServiceStack(
       this,
       "PostSubmissionService",
       {
         stage: props.stageName,
-        redditAccountsTable: postSchedulerServiceStack.redditAccountsTable,
+        redditAccountsTable: tableStack.redditAccountsTable,
         redditSecretName,
         domainName,
-        postTable: postSchedulerServiceStack.table,
+        postTable: tableStack.postTable,
       }
     );
 
     new PostLoaderServiceStack(this, "PostLoaderService", {
       stage: props.stageName,
-      postTable: postSchedulerServiceStack.table,
-      dateIndexName: postSchedulerServiceStack.dateIndexName,
+      postTable: tableStack.postTable,
+      dateIndexName: tableStack.dateIndexName,
       postQueue: postSubmissionServiceStack.queue,
       alarmTopicArn,
       subscriptionTable: paymentServiceStack.subscriptionsTable,
-      usageTable: usageTableStack.usageTable,
+      usageTable: tableStack.usageTable,
     });
   }
 }

@@ -1,10 +1,10 @@
+import functools
 from hashlib import md5
 from http import HTTPStatus
 import logging
-from typing import Optional, Union, cast
+from typing import Any, Callable, Optional, Union, cast
 import uuid
 
-from .email import EmailUpdater
 from .request.create_standalone_post import (
     CreatePostRequest,
     create_standalone_post_from_request,
@@ -17,7 +17,8 @@ from .request.get_posts_request import (
     validate_get_posts_request,
 )
 from shared.dynamo import LogicError
-from shared.error import ErrorResponse
+from shared.email import EmailUpdater
+from shared.error import ErrorResponse, PermissionsError
 from shared.extended_user import (
     ConnectedUser,
     Entity,
@@ -60,7 +61,7 @@ USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 CURSOR_ENC_KEY_NAME = require("CURSOR_ENC_KEY_NAME")
 CURSOR_ENC_KEY = get_secret(CURSOR_ENC_KEY_NAME)["key"]
 USER_POOL_ID = require("USER_POOL_ID")
-REDDIT_AUTH_STATE_TABLE_NAME = "RedditAuthStateTable"
+PENDING_AUTHORIZATIONS_TABLE_NAME = require("PENDING_AUTHORIZATIONS_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +107,9 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             APP_ID,
             context_id,
             connections_accessor=RedditConnectionsAccessor(
-                REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME, REDDIT_AUTH_STATE_TABLE_NAME
+                REDDIT_ACCOUNTS_TABLE_NAME,
+                DOMAIN_NAME,
+                PENDING_AUTHORIZATIONS_TABLE_NAME,
             ),
             settings_accessor=SettingsAccessor(REDDIT_ACCOUNTS_TABLE_NAME),
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
@@ -122,13 +125,27 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             APP_ID,
             None,
             connections_accessor=RedditConnectionsAccessor(
-                REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME, REDDIT_AUTH_STATE_TABLE_NAME
+                REDDIT_ACCOUNTS_TABLE_NAME,
+                DOMAIN_NAME,
+                PENDING_AUTHORIZATIONS_TABLE_NAME,
             ),
             settings_accessor=SettingsAccessor(REDDIT_ACCOUNTS_TABLE_NAME),
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
             post_scheduler=PostScheduler(POST_TABLE_NAME, CURSOR_ENC_KEY),
             usage_manager=UsageManager(USAGE_TABLE_NAME),
         )
+
+
+def require_verified_email(
+    function_to_wrap: Callable[[Any, Entity, User], dict[str, Any]]
+):
+    @functools.wraps(function_to_wrap)
+    def wrapper(context: Any, entity: Entity, authorized_user: User):
+        if not authorized_user.email_verified:
+            raise PermissionsError("You must verify your email address to do that.")
+        return function_to_wrap(context, entity, authorized_user)
+
+    return wrapper
 
 
 def get_posts(context: RequestContext, entity: Entity, authorized_user: User):
@@ -189,6 +206,7 @@ def _get_all_posts(entity: Entity, context: RequestContext):
     return respond(200, payload)
 
 
+@require_verified_email
 def schedule_new_post(
     request: CreatePostRequest, entity: Entity, authorized_user: User
 ):
@@ -205,6 +223,7 @@ def schedule_new_post(
     return respond(HTTPStatus.OK)
 
 
+@require_verified_email
 def edit_scheduled_post(context: RequestContext, entity: Entity, authorized_user: User):
     try:
         full_post_id = decode_post_id(context.query_params["id"])
@@ -229,6 +248,7 @@ def edit_scheduled_post(context: RequestContext, entity: Entity, authorized_user
     return respond(HTTPStatus.OK)
 
 
+@require_verified_email
 def delete_scheduled_post(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
@@ -292,6 +312,7 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
     )
 
 
+@require_verified_email
 def stage_reddit_connection(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
@@ -307,7 +328,7 @@ def connect_reddit_account(
 ):
     reddit_secret = cast(RedditSecret, get_secret(REDDIT_SECRET_NAME))
     entity.connect_reddit_account(authorized_user.app_team_id, reddit_secret, response)
-    return redirect_found(f"https://app.{DOMAIN_NAME}/settings")
+    return redirect_found(f"https://app.{DOMAIN_NAME}/settings/accounts/reddit")
 
 
 def _validate_reddit_response(context: RequestContext):
@@ -323,7 +344,7 @@ def _build_user_from_reddit_response(context: RequestContext):
     response = cast(AuthorizationResponse, context.query_params)
 
     user_info = TemporaryAuthorizationAdapter(
-        REDDIT_AUTH_STATE_TABLE_NAME
+        PENDING_AUTHORIZATIONS_TABLE_NAME
     ).get_user_for_record(response)
     if not user_info:
         raise ErrorResponse(
@@ -347,8 +368,6 @@ def update_account_information(
     attributes = {}
     if name := context.body.get("name"):
         attributes["name"] = name
-    if email := context.body.get("email"):
-        attributes["email"] = email
     update_user_attributes(authorized_user.auth_token, attributes)
     return respond(HTTPStatus.OK)
 
@@ -385,9 +404,11 @@ def update_account_debug(
 def update_email_address(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-    updater = EmailUpdater(REDDIT_AUTH_STATE_TABLE_NAME, USER_POOL_ID, DOMAIN_NAME)
-    updater.write_temporary_change_record(
-        authorized_user.unprefixed_id, context.body["new_email"]
+    updater = EmailUpdater(PENDING_AUTHORIZATIONS_TABLE_NAME, USER_POOL_ID, DOMAIN_NAME)
+    updater.update_email_address(
+        authorized_user.unprefixed_id,
+        context.body["new_email"],
+        previous_email_verified=authorized_user.email_verified,
     )
     return respond(HTTPStatus.OK)
 
@@ -395,25 +416,30 @@ def update_email_address(
 def confirm_email_address(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-    updater = EmailUpdater(REDDIT_AUTH_STATE_TABLE_NAME, USER_POOL_ID, DOMAIN_NAME)
+    if "auth_id" not in context.body:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad email confirmation")
+    updater = EmailUpdater(PENDING_AUTHORIZATIONS_TABLE_NAME, USER_POOL_ID, DOMAIN_NAME)
     try:
-        auth_id = context.query_params["request"]
+        auth_id = context.body["auth_id"]
     except KeyError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
-    updater.confirm_change_record(auth_id)
-    return redirect_found(f"https://app.{DOMAIN_NAME}/settings/personal")
+    result = updater.confirm_change_record(
+        authorized_user.unprefixed_id, auth_id, authorized_user.email_verified
+    )
+    if not result:
+        raise ErrorResponse(HTTPStatus.NOT_FOUND, "Invalid email update")
+    return respond(HTTPStatus.OK)
 
 
-def _validate_confirm_email(context: RequestContext):
-    # TODO: Build a validator for the response so it can be safely casted
-    # to AuthorizationResponse
-    if "request" not in context.query_params:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad email confirmation")
-    return context
-
-
-def _build_user_from_confirm_email(context: RequestContext):
-    return User.empty(), ConnectedUser.empty()
+def resend_confirmation_email(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+    updater = EmailUpdater(PENDING_AUTHORIZATIONS_TABLE_NAME, USER_POOL_ID, DOMAIN_NAME)
+    if not authorized_user.email_verified:
+        updater.resend_confirm_email_message(
+            authorized_user.unprefixed_id, authorized_user.email
+        )
+    return respond(HTTPStatus.OK)
 
 
 # TODO: Update this table to break down routes into nested path mapping rather
@@ -442,14 +468,9 @@ ROUTES: RoutingTable = {
     },
     "/reddit/account": {"DELETE": delete_reddit_account_connection},
     "/user": {"PUT": update_account_information},
-    "/user/update-email": {"PUT": update_email_address},
-    "/user/interactive/confirm-email-update": {
-        "GET": RouteOptions(
-            confirm_email_address,
-            _validate_confirm_email,
-            _build_user_from_confirm_email,
-        )
-    },
+    "/user/email/update": {"PUT": update_email_address},
+    "/user/email/confirm": {"POST": confirm_email_address},
+    "/user/email/resend-verify": {"POST": resend_confirmation_email},
     "/settings": {"PUT": update_account_settings},
     "/debug": {"PUT": update_account_debug},
 }

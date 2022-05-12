@@ -27,30 +27,20 @@ export class UserPoolStack extends Stack {
     const domainPrefix = props.domainName.split(".")[0]!;
 
     this.userPool = new UserPool(this, "OfToolsUserPool", {
-      autoVerify: { email: true },
+      signInCaseSensitive: false,
       selfSignUpEnabled: true,
+      autoVerify: {},
       signInAliases: {
         email: true,
       },
       passwordPolicy: {
-        minLength: 14,
+        minLength: 8,
         requireDigits: false,
         requireLowercase: false,
         requireSymbols: false,
         requireUppercase: false,
       },
       accountRecovery: AccountRecovery.EMAIL_ONLY,
-      // email: UserPoolEmail.withSES({
-      //   fromEmail: `no-reply@${props.domainName}`,
-      //   fromName: "OF Tools (beta)",
-      //   replyTo: `support@${props.domainName}`
-      // }),
-      userVerification: {
-        emailBody:
-          "Thanks for signing up! Verify your account via {##Verify Email##}",
-        emailStyle: VerificationEmailStyle.LINK,
-        emailSubject: "Verify your OF Tools account",
-      },
       removalPolicy: RemovalPolicy.DESTROY, // TODO: Change this for production
     });
     this.userPool.addDomain("CDomain", {
