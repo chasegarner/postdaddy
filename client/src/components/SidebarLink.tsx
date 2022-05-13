@@ -30,7 +30,7 @@ export const SidebarLink = (props: SidebarLinkProps) => {
   } = props;
   const activeStyle = { color: "white", bg: mode("blue.700", "gray.600") };
   const currentLocation = useLocation();
-  const active = currentLocation.pathname === location;
+  const active = location && currentLocation.pathname.startsWith(location);
   const innerContent = (
     <HStack width={"100%"} spacing={"3"} alignItems="center">
       <HStack spacing={"3"}>
@@ -39,7 +39,7 @@ export const SidebarLink = (props: SidebarLinkProps) => {
       </HStack>
       {badge && (
         <Tag variant={"solid"} size="sm" colorScheme={"red"}>
-          1
+          {badge}
         </Tag>
       )}
     </HStack>
