@@ -1,4 +1,5 @@
 const path = require("path");
+const webpack = require("webpack");
 const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const CopyPlugin = require("copy-webpack-plugin");
@@ -60,6 +61,14 @@ module.exports = (env) => {
           { from: "public/config.json", to: "config.json" },
         ],
       }),
+      new webpack.EnvironmentPlugin({
+        GIT_VERSION: git("describe --always"),
+      }),
     ],
   };
 };
+
+const child_process = require("child_process");
+function git(command) {
+  return child_process.execSync(`git ${command}`, { encoding: "utf8" }).trim();
+}
