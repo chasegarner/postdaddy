@@ -84,17 +84,11 @@ class PostHandler(Handler):
         )
 
     def handle_modify(self, record: DynamoRecordInfo):
-        # SCHEDULED -> SCHEDULED
-        # SCHEDULED -> DELETED
-        # SCHEDULED -> FAILED (expired sub)
-        # SCHEDULED -> PENDING
-        # PENDING -> FAILED (API failure)
-        # PENDING -> POSTED
         updated_item = _get_new_image(record)
         previous_item = _get_old_image(record)
 
         if (
-            previous_item["status"] == LifecycleStatus.SCHEDULED
+            previous_item["status"] != LifecycleStatus.COMPLETED
             and updated_item["status"] == LifecycleStatus.SCHEDULED
         ):
             self._usage_manager.update_scheduled_post(

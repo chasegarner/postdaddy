@@ -184,6 +184,8 @@ def _get_single_post(entity: Entity, post_id: str):
             "scheduled_date": post["scheduled_date"],
             "account": post["account"],
             "id": user_facing_id,
+            "lifecycle": post["lifecycle"],
+            "failure_reason": post["failure_reason"],
         },
     )
 
@@ -312,6 +314,7 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
                 "plan_type": entity.subscription.type,
                 "monthly_post_stats": entity.get_current_month_post_stats(),
                 "reddit_account_connection_limit": entity.subscription.reddit_account_connection_limit,
+                "post_failure_count": entity.get_failed_post_count("PERSONAL"),
             },
         },
     )

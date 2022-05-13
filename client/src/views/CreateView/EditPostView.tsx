@@ -11,6 +11,7 @@ import {
 import React from "react";
 import { FiAlertTriangle, FiArrowLeft } from "react-icons/fi";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { CreateStandalonePostSchema } from "../../model/standalone";
 import { Paths } from "../../routes";
@@ -26,6 +27,8 @@ export function EditPostView() {
   );
 
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const userInfo = useUserInfo();
 
   const returnToParam = searchParams.get("returnTo");
   const returnTo = returnToParam
@@ -85,6 +88,35 @@ export function EditPostView() {
     );
   }
 
+  if (existingPost.lifecycle === "completed") {
+    return (
+      <Center height={{ base: "50vh", lg: "90vh" }}>
+        <Stack
+          padding={10}
+          border={"1px"}
+          borderColor={"gray.300"}
+          borderRadius={"md"}
+          alignItems={"center"}
+        >
+          <Icon color={"gray.600"} boxSize={"16"} as={FiAlertTriangle}></Icon>
+          <Heading size={"md"}>Oops.</Heading>
+          <Text pb={2}>This post has already been posted.</Text>
+          <Button
+            as={Link}
+            to={Paths.ScheduledPosts}
+            colorScheme={"gray"}
+            iconSpacing="1"
+            size={"xs"}
+            variant={"outline"}
+            leftIcon={<FiArrowLeft fontSize="1.25em" />}
+          >
+            {"Return to Posts"}
+          </Button>
+        </Stack>
+      </Center>
+    );
+  }
+
   const { day, hours, minutes } = splitDate(existingPost.scheduled_date);
 
   return (
@@ -112,9 +144,13 @@ export function EditPostView() {
         minute: minutes,
         content: existingPost.contents.content ?? "",
       }}
-      onSubmit={async (state) =>
-        await submitForm(state, params["postId"], toast)
-      }
+      onSubmit={async (state) => {
+        const success = await submitForm(state, params["postId"], toast);
+        if (success) {
+          reloadUserInfo(userInfo.dispatch);
+        }
+        return success;
+      }}
       onSubmitLocation={returnTo}
     />
   );

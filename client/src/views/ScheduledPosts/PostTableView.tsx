@@ -35,7 +35,8 @@ export const PostTableView = (props: Props) => {
           <HStack spacing="3" justify="space-between">
             {!isMobile && props.rows && (
               <Text color="muted" fontSize="sm">
-                Showing {props.rows?.length} results
+                Showing {props.rows?.length}{" "}
+                {props.rows.length === 1 ? "result" : "results"}
               </Text>
             )}
             <ButtonGroup

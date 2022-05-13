@@ -181,6 +181,22 @@ class PostScheduler:
                 )
         return rv
 
+    def get_failure_count(self, app_team_id: str, context: str):
+        results = self.get_posts(
+            app_team_id,
+            context,
+            LifecycleStatus.ATTENTION,
+            [],
+            [],
+            11,
+            "ascending",
+            None,
+            False,
+        )["posts"]
+        if len(results) == 11:
+            return "10+"
+        return str(len(results))
+
     def delete_post(self, app_team_id: str, post_id: str):
         self._engine.delete_conditionally(
             {"name": "app_team_id", "value": app_team_id},
@@ -209,5 +225,5 @@ class PostScheduler:
             sort_key,
             LifecycleStatus.ATTENTION,
             PostStatus.FAILED,
-            {"reason": reason},
+            {"failure_reason": reason},
         )

@@ -38,11 +38,13 @@ export function CalendarView() {
       {(rows, sortOrder, promptDeleteRow, updateDateRange, changeSortOrder) => (
         <CalendarMainView
           posts={rows}
-          onEditClick={(row) =>
-            navigate(`/edit-post/${row["id"]}?returnTo=calendar`, {
-              replace: false,
-            })
-          }
+          onEditClick={(row) => {
+            if (row.lifecycle !== "completed") {
+              navigate(`/posts/edit/${row["id"]}?returnTo=calendar`, {
+                replace: false,
+              });
+            }
+          }}
           onDeleteClick={(row) => {
             promptDeleteRow(row);
           }}

@@ -123,7 +123,7 @@ export function ScheduledPostView() {
             transformer: (postData) => {
               return generateEndButtons(
                 (row) =>
-                  navigate(`/edit-post/${row["id"]}`, { replace: false }),
+                  navigate(`/posts/edit/${row["id"]}`, { replace: false }),
                 promptDeleteRow,
                 postData
               );

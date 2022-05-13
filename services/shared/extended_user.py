@@ -133,6 +133,7 @@ class Entity(metaclass=abc.ABCMeta):
             posted_date=None,
             service="reddit",
             url=None,
+            failure_reason=None,
         )
 
     def edit_standalone_post(
@@ -173,6 +174,9 @@ class Entity(metaclass=abc.ABCMeta):
 
     def get_all_posts_subsequent(self, cursor: str):
         return self._post_scheduler.get_posts_subsequent_page(self._id, cursor)
+
+    def get_failed_post_count(self, context: str):
+        return self._post_scheduler.get_failure_count(self._id, context)
 
     def can_schedule_post(self, scheduled_date: str):
         if (post_limit := self.subscription.get_post_limit()) is None:

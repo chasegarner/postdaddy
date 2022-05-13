@@ -47,8 +47,14 @@ export function CompletedPostView() {
             },
           },
           {
-            header: "Posting Context",
+            header: "Account",
             accessor: "account",
+          },
+          {
+            header: "Subreddit",
+            transformer: (row) => {
+              return `r/${row.contents.subreddit}`;
+            },
           },
           {
             header: (

@@ -58,6 +58,7 @@ class DynamoStandalonePost(TypedDict):
     type: str
     service: Literal["reddit"]
     url: Optional[str]
+    failure_reason: Optional[str]
 
 
 @dataclass
@@ -97,6 +98,7 @@ class PostableItemMixin:
     lifecycle_status: LifecycleStatus
     status: str
     service: Literal["reddit"]
+    failure_reason: Optional[str]
 
 
 @dataclass
@@ -157,6 +159,7 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
             "type": self.TYPE,
             "service": self.service,
             "url": self.url,
+            "failure_reason": self.failure_reason,
             "contents": {
                 "spoilers": self.contents.spoilers,
                 "original_content": self.contents.original_content,

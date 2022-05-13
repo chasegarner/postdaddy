@@ -30,12 +30,14 @@ import { AccountSwitcher } from "./AccountSwitcher";
 import { Paths } from "../routes";
 import { SidebarGroup } from "./SidebarGroup";
 import { UsageBox } from "../components/UsageBox";
+import { useUserInfo } from "../context/UserInfoContext";
 
 interface SidebarProps {
   clickAction?: () => void;
 }
 
 export const Sidebar = (props: SidebarProps) => {
+  const userInfo = useUserInfo();
   const feedbackState = useDisclosure();
   const bugReportModalState = useDisclosure();
   const hoverProps = { color: "blue.700", bg: "white" };
@@ -68,6 +70,19 @@ export const Sidebar = (props: SidebarProps) => {
           >
             Create a Post
           </Button>
+          {userInfo.state.currentPlan.postFailureCount !== undefined &&
+            userInfo.state.currentPlan.postFailureCount !== "0" && (
+              <Stack>
+                <SidebarLink
+                  onClick={() => props.clickAction?.()}
+                  location={Paths.FailedPosts}
+                  icon={BsFillExclamationTriangleFill}
+                  badge={userInfo.state.currentPlan.postFailureCount}
+                >
+                  Needs Attention
+                </SidebarLink>
+              </Stack>
+            )}
           <SidebarGroup label="Views">
             <SidebarLink
               onClick={() => props.clickAction?.()}
@@ -90,15 +105,6 @@ export const Sidebar = (props: SidebarProps) => {
             >
               Post Calendar
             </SidebarLink>
-            {false && (
-              <SidebarLink
-                onClick={() => props.clickAction?.()}
-                location="/issues"
-                icon={BsFillExclamationTriangleFill}
-              >
-                Needs Attention
-              </SidebarLink>
-            )}
           </SidebarGroup>
           <SidebarGroup label="Support">
             <SidebarLink

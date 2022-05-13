@@ -87,7 +87,7 @@ def _post_to_reddit(
     except (pc_exceptions.PrawcoreException, exceptions.PRAWException) as e:
         # TODO: Handle differerently if it's determined to be a non-retryable error vs a retryable one
         # TODO: Extract error description from exceptions
-        scheduler.mark_post_as_failed(body["app_team_id"], body["sort_key"], "FAILURE")
+        scheduler.mark_post_as_failed(body["app_team_id"], body["sort_key"], str(e))
         raise RuntimeError("Failed to post to reddit", e)
 
     submission = cast(praw_models.Submission, submission)

@@ -142,6 +142,7 @@ export function DayView(props: Props) {
                     if (row.url) {
                       return (
                         <IconButton
+                          variant={"ghost"}
                           aria-label="view on Reddit"
                           icon={<FiExternalLink />}
                           onClick={() =>

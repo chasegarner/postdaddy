@@ -52,6 +52,7 @@ interface LoadUserInfoAction {
   planType: PlanType;
   profilePicture: string;
   redditAccountConnectionLimit: number;
+  postFailureCount: string;
   monthlyPostStats: {
     limit: number;
     scheduled: number;
@@ -76,6 +77,7 @@ export interface UserState {
     limits?: SubscriptionLimits;
     planType?: PlanType;
     redditAccounts?: RedditAccount[];
+    postFailureCount?: string;
   };
 }
 
@@ -107,6 +109,7 @@ function userInfoReducer(
         currentPlan: {
           planType: action.planType,
           redditAccounts: action.redditAccounts,
+          postFailureCount: action.postFailureCount,
           limits: {
             redditAccountConnectionLimit: action.redditAccountConnectionLimit,
             monthlyPostStats: action.monthlyPostStats,
@@ -166,6 +169,7 @@ export async function reloadUserInfo(dispatch: Dispatch, team?: string) {
     redditAccountConnectionLimit:
       data["current_plan_info"]["reddit_account_connection_limit"],
     monthlyPostStats: data["current_plan_info"]["monthly_post_stats"],
+    postFailureCount: data["current_plan_info"]["post_failure_count"],
     settings: data["settings"],
   };
   dispatch(loadAction);

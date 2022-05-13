@@ -1,14 +1,18 @@
 import React from "react";
 import { Box, Divider, Flex, Stack, useToast } from "@chakra-ui/react";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import { ViewMode } from "../../context/UserInfoContext";
+import {
+  reloadUserInfo,
+  useUserInfo,
+  ViewMode,
+} from "../../context/UserInfoContext";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import {
   generateNotification,
   NotificationType,
 } from "../../context/NotificationContext";
 import { runDeleteRequest } from "../../utils";
-import { PostRow, PostStatus } from "../../model/posts";
+import { LifecycleStatus, PostRow, PostStatus } from "../../model/posts";
 import { FilterToolbar } from "./FilterToolbar";
 import { DateRange } from "../../utilities/date";
 import { useLocation } from "react-router-dom";
@@ -34,7 +38,7 @@ export interface PaginationInfo {
 interface Props {
   title: string;
   description: string;
-  status: PostStatus | undefined;
+  status: LifecycleStatus | undefined;
   viewMode: ViewMode;
   headerContent?: React.ReactNode;
   children?: (
@@ -54,6 +58,7 @@ export function BaseView(props: Props) {
   >(undefined);
   const [awaitingDeletion, setAwaitingDeletion] = React.useState(false);
   const toast = useToast();
+  const userInfo = useUserInfo();
 
   const [loadTrigger, setLoadTrigger] =
     React.useState<LoadingState>("uninitialized");
@@ -199,6 +204,7 @@ export function BaseView(props: Props) {
                       },
                       toast
                     );
+                    reloadUserInfo(userInfo.dispatch);
                   },
                   (error) => {
                     setIsOpen(false);
@@ -227,20 +233,15 @@ async function callDelete(
   success: () => void,
   failure: (error: Error | string) => void
 ) {
-  // TODO: The exception-based error handling pattern was removed, but this was never updated.
-  try {
-    await runDeleteRequest(`https://api.${SERVICE_URL}/v1/reddit${path}`, body);
+  const response = await runDeleteRequest(
+    `https://api.${SERVICE_URL}/v1/reddit${path}`,
+    body
+  );
+
+  if (response.status === 200) {
     success();
-  } catch (error) {
-    let narrowedError: string | Error;
-    if (error instanceof Error) {
-      narrowedError = error;
-    } else if (typeof error === "string") {
-      narrowedError = error;
-    } else {
-      narrowedError = "An error occurred";
-    }
-    failure(narrowedError);
+  } else {
+    failure(response.body["error"]);
   }
 }
 

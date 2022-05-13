@@ -12,6 +12,7 @@ import { CalendarView } from "./views/ScheduledPosts/CalendarView";
 import { CompletedPostView } from "./views/ScheduledPosts/CompletedPostView";
 import { ConfirmEmailView } from "./views/ConfirmEmailView";
 import { LoadingView } from "./views/LoadingView";
+import { FailedPostsView } from "./views/ScheduledPosts/FailedPostsView";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -38,6 +39,7 @@ export const App = () => {
         <Route path={Paths.EditPost} element={<EditPostView />} />
         <Route path={Paths.ScheduledPosts} element={<ScheduledPostView />} />
         <Route path={Paths.CompletedPosts} element={<CompletedPostView />} />
+        <Route path={Paths.FailedPosts} element={<FailedPostsView />} />
         <Route path={Paths.Calendar} element={<CalendarView />} />
         <Route
           path={Paths.Settings}
