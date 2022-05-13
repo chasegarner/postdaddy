@@ -24,6 +24,7 @@ import {
   NotificationType,
 } from "../../context/NotificationContext";
 import {
+  hasPersonalSubscription,
   hasUserMaxxedRedditConnections,
   RedditAccount,
   reloadUserInfo,
@@ -99,7 +100,11 @@ const AccountsTable = () => {
                 >
                   <Tooltip
                     hasArrow={true}
-                    label="Upgrade your plan to add more accounts."
+                    label={
+                      hasPersonalSubscription(userData.state)
+                        ? "Upgrade to a business account to link more accounts."
+                        : "Upgrade your plan to link more accounts."
+                    }
                     fontSize="sm"
                     isDisabled={!accountsMaxed}
                     shouldWrapChildren

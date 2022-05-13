@@ -199,4 +199,11 @@ export function hasBestSubscription(state: UserState) {
   );
 }
 
+export function hasPersonalSubscription(state: UserState) {
+  return (
+    state.currentPlan.planType === "basic" ||
+    state.currentPlan.planType === "premium"
+  );
+}
+
 export { UserInfoProvider, useUserInfo };

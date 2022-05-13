@@ -8,11 +8,19 @@ import shortuuid  # type: ignore
 from dataclasses import dataclass
 
 
-class PostStatus(str, Enum):
+class LifecycleStatus(str, Enum):
     SCHEDULED = "scheduled"
     COMPLETED = "completed"
-    FAILED = "failed"
+    ATTENTION = "attention"
+
+
+class PostStatus(str, Enum):
+    SCHEDULED = "scheduled"
+    RESCHEDULED = "rescheduled"
     PENDING = "pending"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELED = "canceled"
 
 
 class _DynamoPostContent(TypedDict):
@@ -38,6 +46,7 @@ class DynamoStandalonePost(TypedDict):
     date_updated: str
     created_by: str
     status: str
+    lifecycle: str
     contents: _DynamoPostContent
     team_id: str
     last_updated_by: str
@@ -85,6 +94,7 @@ class PostableItemMixin:
     scheduled_date: str
     posted_date: Optional[str]
     url: Optional[str]
+    lifecycle_status: LifecycleStatus
     status: str
     service: Literal["reddit"]
 
@@ -117,7 +127,7 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
     @property
     def composite_key(self):
         context_id = self.context_id if self.context_id else "PERSONAL"
-        return f"{self.SECONDARY_TYPE}_{self.status}_{context_id}_{self.scheduled_date}_{self.id}"
+        return f"{self.SECONDARY_TYPE}_{self.lifecycle_status}_{context_id}_{self.scheduled_date}_{self.id}"
 
     @property
     def calendar_key(self):
@@ -134,6 +144,7 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
             "fire_date": self.scheduled_date,
             "date_updated": self.date_updated,
             "created_by": self.created_by,
+            "lifecycle": self.lifecycle_status,
             "status": self.status,
             "team_id": self.team_id,
             "context_id": self.context_id if self.context_id else "PERSONAL",
@@ -196,7 +207,7 @@ class ContentPost(PostableItemMixin, BaseMetadata):
     @property
     def composite_key(self):
         context_id = self.context_id if self.context_id else "PERSONAL"
-        return f"{self.SECONDARY_TYPE}_{self.status}_{context_id}_{self.scheduled_date}_{self.id}"
+        return f"{self.SECONDARY_TYPE}_{self.lifecycle_status}_{context_id}_{self.scheduled_date}_{self.id}"
 
     @property
     def calendar_key(self):

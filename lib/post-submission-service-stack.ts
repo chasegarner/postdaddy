@@ -32,7 +32,7 @@ export class PostSubmissionServiceStack extends Stack {
     this.queue = new Queue(this, "ScheduledPostQueue", {
       deadLetterQueue: {
         queue: scheduledPostDql,
-        maxReceiveCount: 3,
+        maxReceiveCount: 1,
       },
     });
 

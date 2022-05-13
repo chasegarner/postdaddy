@@ -15,7 +15,12 @@ from typing import (
 )
 
 from shared.error import LimitError, PermissionsError, ValidationError
-from shared.model import PostStatus, StandalonePost, StandalonePostContent, generate_id
+from shared.model import (
+    LifecycleStatus,
+    StandalonePost,
+    StandalonePostContent,
+    generate_id,
+)
 from shared.reddit.authorization import (
     AuthorizationResponse,
     RedditConnectionsAccessor,
@@ -119,7 +124,8 @@ class Entity(metaclass=abc.ABCMeta):
             account=reddit_account,
             contents=content,
             scheduled_date=scheduled_date,
-            status=PostStatus.SCHEDULED,
+            lifecycle_status=LifecycleStatus.SCHEDULED,
+            status="scheduled",
             date_created=current_date,
             created_by=user_id,
             date_updated=current_date,

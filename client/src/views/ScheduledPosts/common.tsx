@@ -8,7 +8,7 @@ export function generateEndButtons(
   onDeleteClick: (row: PostRow) => void,
   data: PostRow
 ) {
-  if (data.status !== "scheduled") {
+  if (data.lifecycle !== "scheduled") {
     return null;
   }
   return (

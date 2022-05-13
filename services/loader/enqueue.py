@@ -75,6 +75,7 @@ class PostEnqueuer:
         return results.get("LastEvaluatedKey")
 
     def _enqueue_post(self, item: DynamoStandalonePost):
+        # TODO: This should probably use scheduler
         self._dynamo_adapter.update(
             {"name": "app_team_id", "value": item["app_team_id"]},
             {

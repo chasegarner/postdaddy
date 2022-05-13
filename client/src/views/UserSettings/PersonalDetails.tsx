@@ -141,11 +141,23 @@ const EditUserForm = () => {
               leftIcon={<FiSend />}
               size="sm"
               colorScheme={"green"}
-              onClick={async () =>
-                await runPostRequest(
+              onClick={async () => {
+                const response = await runPostRequest(
                   `https://api.${SERVICE_URL}/v1/user/email/resend-verify`
-                )
-              }
+                );
+                if (response.status === 200) {
+                  generateNotification(
+                    {
+                      title: "Confirmation email resent",
+                      description:
+                        "Check your email for the confirmation link.",
+                      type: NotificationType.Informational,
+                      hasClose: true,
+                    },
+                    toast
+                  );
+                }
+              }}
             >
               Resend verification email
             </Button>

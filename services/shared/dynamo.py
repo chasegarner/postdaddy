@@ -247,6 +247,15 @@ class DynamoAdapter:
             sort_key_eq = (
                 f" and #{sort_key['name']} = :{sort_key['name']}" if sort_key else ""
             )
+            if sort_key:
+                components.attribute_names[f"#{sort_key['name']}"] = sort_key["name"]
+                components.attribute_values[f":{sort_key['name']}"] = sort_key["value"]
+            components.attribute_names[f"#{partition_key['name']}"] = partition_key[
+                "name"
+            ]
+            components.attribute_values[f":{partition_key['name']}"] = partition_key[
+                "value"
+            ]
             kwargs = {
                 "ConditionExpression": f"#{partition_key['name']} = :{partition_key['name']}{sort_key_eq}"
             }

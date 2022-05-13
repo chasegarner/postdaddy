@@ -4,7 +4,12 @@ from typing import Any, Literal, Optional, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.error import CursorError, DisallowedOperationError, ValidationError
-from shared.model import DynamoStandalonePost, PostStatus, StandalonePost
+from shared.model import (
+    DynamoStandalonePost,
+    LifecycleStatus,
+    PostStatus,
+    StandalonePost,
+)
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
 from shared.types import DateRange
 
@@ -43,7 +48,7 @@ class PostScheduler:
         # Ensure existing post isn't already completed.
         # TODO: this should be moved to "update" as a condition expression, but that's
         # complicated atm.
-        if existing_post["status"] == PostStatus.COMPLETED:
+        if existing_post["status"] == LifecycleStatus.COMPLETED:
             raise DisallowedOperationError("Cannot modify a completed post")
 
         updated_content = cast(dict[str, Any], post.as_dict())
@@ -76,7 +81,8 @@ class PostScheduler:
         self,
         app_team_id: str,
         sort_key: str,
-        status: str,
+        lifecycle_status: LifecycleStatus,
+        post_status: PostStatus,
         additional_values: dict[str, Any],
     ):
         row = self.get_post(app_team_id, sort_key)
@@ -86,9 +92,12 @@ class PostScheduler:
                 "Internal logic error. Post to mark as succeeded was not found."
             )
 
+        updated_key = row["composite_key"].replace(row["lifecycle"], lifecycle_status)
+
         values_to_update = {
-            "status": status,
-            "composite_key": row["composite_key"].replace(row["status"], status),
+            "lifecycle": lifecycle_status,
+            "status": post_status,
+            "composite_key": updated_key,
             **additional_values,
         }
 
@@ -177,8 +186,8 @@ class PostScheduler:
             {"name": "app_team_id", "value": app_team_id},
             {"name": "sort_key", "value": post_id},
             {
-                "property_name": "status",
-                "value": PostStatus.COMPLETED,
+                "property_name": "lifecycle",
+                "value": LifecycleStatus.COMPLETED,
                 "operation": "<>",
             },
         )
@@ -189,11 +198,16 @@ class PostScheduler:
         return self._update_post_status(
             app_team_id,
             sort_key,
+            LifecycleStatus.COMPLETED,
             PostStatus.COMPLETED,
             {"posted_date": posted_date, "url": url},
         )
 
     def mark_post_as_failed(self, app_team_id: str, sort_key: str, reason: str):
         return self._update_post_status(
-            app_team_id, sort_key, PostStatus.FAILED, {"reason": reason}
+            app_team_id,
+            sort_key,
+            LifecycleStatus.ATTENTION,
+            PostStatus.FAILED,
+            {"reason": reason},
         )

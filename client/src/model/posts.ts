@@ -23,10 +23,18 @@ interface PostContent extends ContentBase {
   spoilers: boolean;
 }
 
-export type PostStatus = "scheduled" | "pending" | "completed" | "failed";
+type LifecycleStatus = "scheduled" | "completed" | "attention";
+export type PostStatus =
+  | "scheduled"
+  | "rescheduled"
+  | "pending"
+  | "completed"
+  | "failed"
+  | "canceled";
 
 export interface PostRow extends Metadata {
   contents: PostContent;
+  lifecycle: LifecycleStatus;
   status: PostStatus;
   scheduled_date: string;
   posted_date: string | null;

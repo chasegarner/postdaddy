@@ -91,6 +91,7 @@ export function CompletedPostView() {
             transformer: (row) => {
               return (
                 <IconButton
+                  variant={"ghost"}
                   aria-label="view on Reddit"
                   icon={<FiExternalLink />}
                   onClick={() => row.url && window.open(row.url, "_blank")}

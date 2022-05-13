@@ -99,7 +99,10 @@ def _post_to_reddit(
     #     submission.mod.set_original_content()
 
     scheduler.mark_post_as_succeeded(
-        body["app_team_id"], body["sort_key"], post_date, submission.url
+        body["app_team_id"],
+        body["sort_key"],
+        post_date,
+        f"https://reddit.com{submission.permalink}",
     )
 
 
