@@ -14,7 +14,7 @@ import { PersonalDetails } from "./PersonalDetails";
 import { DangerZoneSettings } from "./DangerZoneSettings";
 import { RedditAccountSettings } from "./RedditAccountSettings";
 import { AccountPreferences } from "./AccountPreferences";
-import { DebugOptions } from "./DebugOptions";
+import { SubscriptionSettings } from "./SubscriptionSettings";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
 
@@ -76,7 +76,7 @@ const UserSettings = () => {
             <RedditAccountSettings />
           </TabPanel>
           <TabPanel>
-            <DebugOptions />
+            <SubscriptionSettings />
           </TabPanel>
         </TabPanels>
       </Tabs>

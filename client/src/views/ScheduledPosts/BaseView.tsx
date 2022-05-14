@@ -41,6 +41,7 @@ interface Props {
   status: LifecycleStatus | undefined;
   viewMode: ViewMode;
   headerContent?: React.ReactNode;
+  initialSortOrder: SortOrder;
   children?: (
     rows: PostRow[] | undefined,
     sortOrder: SortOrder,
@@ -78,7 +79,9 @@ export function BaseView(props: Props) {
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
     undefined
   );
-  const [sortOrder, setSortOrder] = React.useState<SortOrder>("ascending");
+  const [sortOrder, setSortOrder] = React.useState<SortOrder>(
+    props.initialSortOrder
+  );
 
   const currentLocation = useLocation();
   const past = currentLocation.pathname === Paths.CompletedPosts;

@@ -21,6 +21,7 @@ export function CompletedPostView() {
       description="See completed posts and their statistics."
       status="completed"
       viewMode="list"
+      initialSortOrder="descending"
     >
       {(
         rows,

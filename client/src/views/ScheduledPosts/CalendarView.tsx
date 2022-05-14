@@ -14,6 +14,7 @@ export function CalendarView() {
       description="See your scheduled posts."
       status={undefined}
       viewMode="calendar"
+      initialSortOrder="ascending"
       headerContent={
         <ButtonGroup size="sm">
           {/* <Button

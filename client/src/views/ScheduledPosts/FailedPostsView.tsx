@@ -22,9 +22,10 @@ export function FailedPostsView() {
   return (
     <BaseView
       title="Failed Posts"
-      description="See completed posts and their statistics."
+      description="Content that has failed to post and requires action."
       status="attention"
       viewMode="list"
+      initialSortOrder="descending"
     >
       {(
         rows,

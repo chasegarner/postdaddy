@@ -27,6 +27,7 @@ export function ScheduledPostView() {
       description="See your scheduled posts."
       status="scheduled"
       viewMode="list"
+      initialSortOrder="ascending"
       headerContent={
         <ButtonGroup size="sm">
           {/* <Button
