@@ -2,15 +2,8 @@ import { HStack, IconButton, Select, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { FiRefreshCw } from "react-icons/fi";
 import { RedditAccountSelect } from "../../components/RedditSelect";
-import { Loadable } from "../../loadable";
-import { PostData, PostRow } from "../../model/posts";
-import {
-  DateRange,
-  getMonthDateRange,
-  getTodayDateRange,
-  getWeekDateRange,
-  getWithinOffsetDateRange,
-} from "../../utilities/date";
+import { PostRow } from "../../model/posts";
+import { DateRange, getWithinOffsetDateRange } from "../../utilities/date";
 
 interface Props {
   rows?: PostRow[];
@@ -26,9 +19,12 @@ interface Props {
 }
 
 export function FilterToolbar(props: Props) {
-  const availableSubreddits = Array.from(
-    new Set(props.rows?.map((value) => value.contents.subreddit))
-  ).sort();
+  const [allSeenSubreddits] = React.useState<Set<string>>(new Set());
+  props.rows?.forEach((value) =>
+    allSeenSubreddits.add(value.contents.subreddit)
+  );
+
+  const availableSubreddits = Array.from(allSeenSubreddits).sort();
 
   return (
     <HStack justifyContent={"space-between"} alignItems={"flex-end"}>
@@ -61,7 +57,11 @@ export function FilterToolbar(props: Props) {
           placeholder="All subreddits"
           backgroundColor="bg-surface"
           value={props.selectedSubreddit}
-          onChange={(e) => props.onSubredditChange(e.target.value)}
+          onChange={(e) =>
+            props.onSubredditChange(
+              e.target.value === "" ? undefined : e.target.value
+            )
+          }
         >
           {availableSubreddits.map((subreddit) => (
             <option

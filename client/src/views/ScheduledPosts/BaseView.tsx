@@ -12,10 +12,14 @@ import {
   NotificationType,
 } from "../../context/NotificationContext";
 import { runDeleteRequest } from "../../utils";
-import { LifecycleStatus, PostRow, PostStatus } from "../../model/posts";
+import { LifecycleStatus, PostRow } from "../../model/posts";
 import { FilterToolbar } from "./FilterToolbar";
 import { DateRange } from "../../utilities/date";
-import { useLocation } from "react-router-dom";
+import {
+  createSearchParams,
+  useLocation,
+  useSearchParams,
+} from "react-router-dom";
 import { Paths } from "../../routes";
 import { PageGetter } from "../../utilities/page";
 import { SortOrder } from "./PostTableView";
@@ -53,6 +57,14 @@ interface Props {
 }
 
 export function BaseView(props: Props) {
+  const location = useLocation();
+
+  React.useEffect(() => {
+    setLoadTrigger("uninitialized");
+  }, [location]);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const [isOpen, setIsOpen] = React.useState(false);
   const [queuedForDeletion, setQueuedForDeletion] = React.useState<
     PostRow | undefined
@@ -70,18 +82,24 @@ export function BaseView(props: Props) {
     })
   );
 
-  const [selectedAccount, updateSelectedAccount] = React.useState<
-    string | undefined
-  >(undefined);
-  const [selectedSubreddit, updateSelectedSubreddit] = React.useState<
-    string | undefined
-  >(undefined);
+  const selectedAccount = searchParams.get("account") ?? undefined;
+  const updateSelectedAccount = (account: string | undefined) => {
+    setSearchParams(appendSearchParams({ account: account }, searchParams));
+  };
+
+  const selectedSubreddit = searchParams.get("subreddit") ?? undefined;
+  const updateSelectedSubreddit = (subreddit: string | undefined) => {
+    setSearchParams(appendSearchParams({ subreddit: subreddit }, searchParams));
+  };
+
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
     undefined
   );
-  const [sortOrder, setSortOrder] = React.useState<SortOrder>(
-    props.initialSortOrder
-  );
+
+  const sortOrder = searchParams.get("order") ?? props.initialSortOrder;
+  const setSortOrder = (order: SortOrder | undefined) => {
+    setSearchParams(appendSearchParams({ order: order }, searchParams));
+  };
 
   const currentLocation = useLocation();
   const past = currentLocation.pathname === Paths.CompletedPosts;
@@ -92,7 +110,7 @@ export function BaseView(props: Props) {
   React.useEffect(() => {
     if (loadTrigger === "uninitialized") {
       const qArgs = buildQueryArgs(
-        sortOrder,
+        sortOrder as SortOrder,
         props.status,
         selectedAccount,
         selectedSubreddit,
@@ -168,7 +186,7 @@ export function BaseView(props: Props) {
             {props.children &&
               props.children(
                 rows,
-                sortOrder,
+                sortOrder as SortOrder,
                 promptDeleteRow,
                 updateDateRange,
                 changeSortOrder,
@@ -282,4 +300,19 @@ function buildQueryArgs(
   }
 
   return queryArgs;
+}
+
+function appendSearchParams(obj: any, searchParams: URLSearchParams) {
+  const sp = createSearchParams(searchParams);
+  Object.entries(obj).forEach(([key, value]) => {
+    if (Array.isArray(value)) {
+      sp.delete(key);
+      value.forEach((v) => sp.append(key, v));
+    } else if (value === undefined) {
+      sp.delete(key);
+    } else {
+      sp.set(key, value as any);
+    }
+  });
+  return sp;
 }
