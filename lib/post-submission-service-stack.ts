@@ -1,4 +1,6 @@
 import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
 import {
   Architecture,
@@ -7,6 +9,7 @@ import {
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
+import { Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
@@ -17,6 +20,7 @@ interface PostSubmissionServiceStackProps extends StackProps {
   redditSecretName: string;
   domainName: string;
   postTable: Table;
+  alarmTopicArn: string;
 }
 
 export class PostSubmissionServiceStack extends Stack {
@@ -82,5 +86,36 @@ export class PostSubmissionServiceStack extends Stack {
       props.redditSecretName
     );
     applicationSecret.grantRead(lambda);
+
+    const alarmSnsTopic = Topic.fromTopicArn(
+      this,
+      "AlarmSnsTopicSubmissionLambda",
+      props.alarmTopicArn
+    );
+    const alarmAction = new SnsAction(alarmSnsTopic);
+
+    // TODO: Add a high latency alarm
+
+    new Alarm(this, "SubmissionErrorAlarm", {
+      metric: lambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The Lambda-based Post Submitter failed unexpectedly.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "SubmissionThrottleAlarm", {
+      metric: lambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The Lamba-based Post Submitter is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
   }
 }

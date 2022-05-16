@@ -9,9 +9,9 @@ export interface Team {
 }
 
 interface SubscriptionLimits {
-  redditAccountConnectionLimit: number;
+  redditAccountConnectionLimit: number | null;
   monthlyPostStats: {
-    limit: number;
+    limit: number | null;
     scheduled: number;
   };
 }
@@ -187,6 +187,7 @@ export function hasUserMaxxedRedditConnections(state: UserState) {
       ? false
       : numberOfConnectedRedditAccounts !== undefined &&
         redditAccountConnectionLimit !== undefined &&
+        redditAccountConnectionLimit !== null &&
         numberOfConnectedRedditAccounts >= redditAccountConnectionLimit;
 
   return {
@@ -207,6 +208,20 @@ export function hasPersonalSubscription(state: UserState) {
   return (
     state.currentPlan.planType === "basic" ||
     state.currentPlan.planType === "premium"
+  );
+}
+
+export function hasUnlimitedPosts(state: UserState) {
+  return (
+    state.currentPlan.limits !== undefined &&
+    state.currentPlan.limits.monthlyPostStats.limit === undefined
+  );
+}
+
+export function hasUnlimitedLinkedAccounts(state: UserState) {
+  return (
+    state.currentPlan.limits !== undefined &&
+    state.currentPlan.limits.redditAccountConnectionLimit === undefined
   );
 }
 

@@ -82,7 +82,8 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
       )}
       {userInfo.state.currentPlan.limits !== undefined &&
         userInfo.state.currentPlan.limits!.monthlyPostStats.scheduled >=
-          userInfo.state.currentPlan.limits!.monthlyPostStats.limit && (
+          (userInfo.state.currentPlan.limits!.monthlyPostStats.limit ??
+            Number.MAX_SAFE_INTEGER) && (
           <Banner
             title="Scheduled post limit reached"
             description="Upgrade your subscription to post more per month!"

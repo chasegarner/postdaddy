@@ -20,13 +20,15 @@ from shared.types import LambdaApiGatewayEvent
 from shared.util import require
 
 
-DEBUG = os.environ.get("STAGE", "prod") != "prod"
+STAGE = os.environ.get("STAGE", "prod")
+DEBUG = STAGE != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
 CLIENT_ID = require("CLIENT_ID")
 CLIENT_SECRET = require("CLIENT_SECRET")
 LOGGED_IN_COOKIE_NAME = "logged-in"
 USER_POOL_ID = require("USER_POOL_ID")
 EMAIL_VERIFICATION_TABLE_NAME = require("EMAIL_VERIFICATION_TABLE_NAME")
+SIGNUP_TOPIC_ARN = require("SIGNUP_TOPIC_ARN")
 
 logger = logging.getLogger(__name__)
 
@@ -167,6 +169,8 @@ def sign_up(
     )
     email_client.send_confirm_email_message(user_id, credentials.username)
 
+    _send_signup_alert(credentials.username)
+
     return _attempt_login(client, credentials)
 
 
@@ -279,6 +283,20 @@ def parse_cookies(cookies: list[str]):
         name, value = cookie.split("=")
         cookies_dict[name] = value
     return cookies_dict
+
+
+def _send_signup_alert(email: str):
+    import boto3
+    from mypy_boto3_sns import SNSClient
+
+    try:
+        sns: SNSClient = boto3.client("sns")  # type: ignore
+        sns.publish(
+            TopicArn=SIGNUP_TOPIC_ARN,
+            Message=f"New Agent sign-up in {STAGE} stage. User: {email}",
+        )
+    except:
+        logger.exception("Failed to send a signup alert")
 
 
 ROUTES = {

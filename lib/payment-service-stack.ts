@@ -37,11 +37,10 @@ interface PaymentServiceStackProps extends StackProps {
   domainName: string;
   certificate: Certificate;
   hostedZone: IHostedZone;
+  subscriptionsTable: Table;
 }
 
 export class PaymentServiceStack extends Stack {
-  subscriptionsTable: Table;
-
   constructor(scope: Construct, id: string, props: PaymentServiceStackProps) {
     super(scope, id, props);
 
@@ -179,24 +178,7 @@ export class PaymentServiceStack extends Stack {
       "dynamodb:DeleteItem"
     );
 
-    const subscriptionTableName = "SubscriptionTable";
-
-    this.subscriptionsTable = new Table(this, "SubscriptionTable", {
-      tableName: subscriptionTableName,
-      partitionKey: {
-        name: "id",
-        type: AttributeType.STRING,
-      },
-      sortKey: {
-        name: "composite_key",
-        type: AttributeType.STRING,
-      },
-      billingMode: BillingMode.PAY_PER_REQUEST,
-      removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod,
-      stream: StreamViewType.NEW_AND_OLD_IMAGES,
-    });
-
-    this.subscriptionsTable.grant(
+    props.subscriptionsTable.grant(
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
@@ -221,13 +203,13 @@ export class PaymentServiceStack extends Stack {
         environment: {
           STAGE: props.stage,
           POST_QUEUE_URL: stripeEventQueue.queueUrl,
-          SUBSCRIPTION_TABLE_NAME: subscriptionTableName, // TODO: Add to scheduler
+          SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName, // TODO: Add to scheduler
         },
         timeout: Duration.seconds(20),
       }
     );
 
-    this.subscriptionsTable.grant(
+    props.subscriptionsTable.grant(
       subscriptionLambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",

@@ -87,12 +87,9 @@ export const SignUpForm = (props: StackProps) => {
           </FormControl>
         </Stack>
         <HStack justify="space-between">
-          <Checkbox isDisabled={signUpLoading} defaultIsChecked>
+          {/* <Checkbox isDisabled={signUpLoading} defaultIsChecked>
             {"Remember me"}
-          </Checkbox>
-          {/* <Button variant="link" colorScheme="blue" size="sm">
-            {"Forgot password"}
-          </Button> */}
+          </Checkbox> */}
         </HStack>
         <Stack spacing="4">
           <Button

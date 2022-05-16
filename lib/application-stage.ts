@@ -66,6 +66,7 @@ export class ApplicationStage extends Stage {
       certificateStack,
       userPoolStack,
       emailVerificationTable: tableStack.pendingAuthorizationsTable,
+      alarmTopicArn,
     });
 
     new HomepageAppStack(this, "HomepageApp", {
@@ -95,16 +96,13 @@ export class ApplicationStage extends Stage {
       }
     );
 
-    const paymentServiceStack = new PaymentServiceStack(
-      this,
-      "PaymentService",
-      {
-        stage: props.stageName,
-        domainName,
-        certificate: certificateStack.localCertificate,
-        hostedZone: certificateStack.hostedZone,
-      }
-    );
+    new PaymentServiceStack(this, "PaymentService", {
+      stage: props.stageName,
+      domainName,
+      certificate: certificateStack.localCertificate,
+      hostedZone: certificateStack.hostedZone,
+      subscriptionsTable: tableStack.subscriptionsTable,
+    });
 
     new PostSchedulerServiceStack(this, "PostSchedulerService", {
       domainName,
@@ -114,7 +112,7 @@ export class ApplicationStage extends Stage {
       authorizerServiceStack,
       alarmTopicArn,
       hostedZone: certificateStack.hostedZone,
-      subscriptionsTable: paymentServiceStack.subscriptionsTable,
+      subscriptionsTable: tableStack.subscriptionsTable,
       usageTable: tableStack.usageTable,
       redditSecretName,
       cursorEncSecretName,
@@ -126,10 +124,11 @@ export class ApplicationStage extends Stage {
 
     new UsageTrackerServiceStack(this, "UsageTrackerService", {
       stage: props.stageName,
-      subscriptionsTable: paymentServiceStack.subscriptionsTable,
+      subscriptionsTable: tableStack.subscriptionsTable,
       redditAccountsTable: tableStack.redditAccountsTable,
       usageTable: tableStack.usageTable,
       redditPostsTable: tableStack.postTable,
+      alarmTopicArn,
     });
 
     const postSubmissionServiceStack = new PostSubmissionServiceStack(
@@ -141,6 +140,7 @@ export class ApplicationStage extends Stage {
         redditSecretName,
         domainName,
         postTable: tableStack.postTable,
+        alarmTopicArn,
       }
     );
 
@@ -150,7 +150,7 @@ export class ApplicationStage extends Stage {
       dateIndexName: tableStack.dateIndexName,
       postQueue: postSubmissionServiceStack.queue,
       alarmTopicArn,
-      subscriptionTable: paymentServiceStack.subscriptionsTable,
+      subscriptionTable: tableStack.subscriptionsTable,
       usageTable: tableStack.usageTable,
     });
   }

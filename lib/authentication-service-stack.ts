@@ -5,6 +5,8 @@ import {
 } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
@@ -18,6 +20,7 @@ import {
   IAliasRecordTarget,
   RecordTarget,
 } from "aws-cdk-lib/aws-route53";
+import { Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
 import * as path from "path";
 import { CertificateStack } from "./certificate-stack";
@@ -29,6 +32,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   stage: string;
   domainName: string;
   emailVerificationTable: Table;
+  alarmTopicArn: string;
 }
 
 export class AuthenticationServiceStack extends Stack {
@@ -38,6 +42,10 @@ export class AuthenticationServiceStack extends Stack {
     props: AuthenticationServiceStackProps
   ) {
     super(scope, id, props);
+
+    const signupAlertSnsTopic = new Topic(this, "SignupAlertTopic", {
+      displayName: "UserSignupAlertTopic",
+    });
 
     const lambda = new DockerImageFunction(this, "AuthenticationLambda", {
       code: DockerImageCode.fromImageAsset(
@@ -56,6 +64,7 @@ export class AuthenticationServiceStack extends Stack {
         USER_POOL_ID: props.userPoolStack.userPool.userPoolId,
         DOMAIN_NAME: props.domainName,
         EMAIL_VERIFICATION_TABLE_NAME: props.emailVerificationTable.tableName,
+        SIGNUP_TOPIC_ARN: signupAlertSnsTopic.topicArn,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -142,5 +151,38 @@ export class AuthenticationServiceStack extends Stack {
       recordName: `auth.${props.domainName}`,
       zone: props.certificateStack.hostedZone,
     });
+
+    signupAlertSnsTopic.grantPublish(lambda);
+
+    const alarmSnsTopic = Topic.fromTopicArn(
+      this,
+      "AlarmSnsTopicAuthenticationLambda",
+      props.alarmTopicArn
+    );
+    const alarmAction = new SnsAction(alarmSnsTopic);
+
+    // TODO: Add a high latency alarm
+
+    new Alarm(this, "AuthenticationErrorAlarm", {
+      metric: lambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The Lambda-based Authenticator failed unexpectedly.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "AuthenticationThrottleAlarm", {
+      metric: lambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The Lamba-based Authenticator is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
   }
 }

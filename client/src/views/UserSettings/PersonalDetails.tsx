@@ -28,6 +28,7 @@ import {
 import { WarningTwoIcon } from "@chakra-ui/icons";
 import { FiSend } from "react-icons/fi";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
+import { EditableField } from "../../components/EditableField";
 
 export const PersonalDetails = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
@@ -100,6 +101,17 @@ const EditUserForm = () => {
               </Stack>
             </GridItem>
             <GridItem>
+              {/* <EditableField
+                type={"email"}
+                value={userInfo.state.userInfo.email ?? ""}
+                onSubmit={async (updatedEmail) =>
+                  await updateEmailAddress(
+                    updatedEmail,
+                    userInfo.dispatch,
+                    toast
+                  )
+                }
+              /> */}
               <Input
                 type="email"
                 defaultValue={userInfo.state.userInfo.email ?? ""}
@@ -117,7 +129,7 @@ const EditUserForm = () => {
               onClick={() => changePasswordDialogState.onOpen()}
               size="sm"
             >
-              Update Password
+              Update
             </Button>
           </Stack>
         </FormControl>

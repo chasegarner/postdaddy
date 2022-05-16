@@ -1,4 +1,6 @@
 import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
 import {
   Architecture,
@@ -10,6 +12,7 @@ import {
   DynamoEventSource,
   SqsDlq,
 } from "aws-cdk-lib/aws-lambda-event-sources";
+import { Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
@@ -20,6 +23,7 @@ interface UsageTrackerServiceStackProps extends StackProps {
   subscriptionsTable: Table;
   redditAccountsTable: Table;
   redditPostsTable: Table;
+  alarmTopicArn: string;
 }
 
 export class UsageTrackerServiceStack extends Stack {
@@ -101,5 +105,37 @@ export class UsageTrackerServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:Query"
     );
+
+    const alarmSnsTopic = Topic.fromTopicArn(
+      this,
+      "AlarmSnsTopicSubmissionLambda",
+      props.alarmTopicArn
+    );
+    const alarmAction = new SnsAction(alarmSnsTopic);
+
+    // TODO: Add a high latency alarm
+
+    new Alarm(this, "UsageTrackerErrorAlarm", {
+      metric: usageTrackerLambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription:
+        "The Lambda-based Usage Tracker Submitter failed unexpectedly.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "UsageTrackerThrottleAlarm", {
+      metric: usageTrackerLambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The Lamba-based Usage Tracker is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
   }
 }

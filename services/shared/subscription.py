@@ -64,6 +64,7 @@ class Subscription:
         return self._personal
 
     def is_active(self):
+        return True  # This is temporary for limit testing.
         if self._type not in [
             PersonalSubscriptionTypes.NONE,
             TeamSubscriptionTypes.NONE,

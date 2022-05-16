@@ -1,10 +1,5 @@
 import {
-  Center,
-  Grid,
-  GridItem,
-  Heading,
   HStack,
-  Progress,
   Select,
   Spinner,
   Stack,
@@ -16,6 +11,7 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { Card } from "../../components/Card";
+import { LimitsCard } from "../../components/UsageCard";
 import {
   generateNotification,
   NotificationType,
@@ -60,7 +56,7 @@ export const SubscriptionSettings = (props: StackProps) => (
     <HeadingGroup
       title="Limits"
       size="xs"
-      description="Manage your individual subscription to Agent."
+      description="Check your usage for the current month."
     />
     <LimitsCard />
   </Stack>
@@ -206,65 +202,5 @@ function generateUpdateNotification(
       type: result ? NotificationType.Informational : NotificationType.Error,
     },
     toast
-  );
-}
-
-function LimitsCard() {
-  const userInfo = useUserInfo();
-  // const userHasUnlimitedPosts;
-  // const userHasUnlimitedLinkedAccounts;
-
-  return (
-    <Card>
-      <Center mb={"6"}>
-        <Heading size={"xs"}>(Month)</Heading>
-      </Center>
-      <Grid templateColumns={"1fr 4fr"} gap={"5"} alignItems={"center"}>
-        <GridItem>
-          <Stack align={"center"} direction="row" spacing="2" fontSize="sm">
-            <Text fontSize={"sm"} color="emphasized" fontWeight="medium">
-              Posts
-            </Text>
-            <Text color="muted">
-              {userInfo.state.currentPlan.limits?.monthlyPostStats.scheduled}/
-              {userInfo.state.currentPlan.limits?.monthlyPostStats.limit}
-            </Text>
-          </Stack>
-        </GridItem>
-        <GridItem>
-          <Progress />
-        </GridItem>
-        <GridItem>
-          <Stack align={"center"} direction="row" spacing="2" fontSize="sm">
-            <Text
-              whiteSpace={"nowrap"}
-              fontSize={"sm"}
-              color="emphasized"
-              fontWeight="medium"
-            >
-              Linked Accounts
-            </Text>
-            <Text color="muted">
-              {userInfo.state.currentPlan.redditAccounts?.length}/
-              {userInfo.state.currentPlan.limits?.redditAccountConnectionLimit}
-            </Text>
-          </Stack>
-        </GridItem>
-        <GridItem>
-          {userInfo.state.currentPlan.limits?.redditAccountConnectionLimit ? (
-            <Progress
-              value={
-                ((userInfo.state.currentPlan.redditAccounts?.length ?? 1) /
-                  (userInfo.state.currentPlan.limits
-                    ?.redditAccountConnectionLimit ?? 1)) *
-                100
-              }
-            />
-          ) : (
-            "Unlimited 😎"
-          )}
-        </GridItem>
-      </Grid>
-    </Card>
   );
 }

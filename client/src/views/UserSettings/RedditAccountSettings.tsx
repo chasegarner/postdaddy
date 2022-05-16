@@ -40,10 +40,12 @@ export const RedditAccountSettings = (props: StackProps) => {
     <Stack as="section" spacing="6" {...props}>
       <HeadingGroup
         title="Reddit Accounts"
-        description="Connect accounts to schedule posts"
+        description={
+          "Connect accounts to schedule content. Go to Reddit.com and sign into the account that you want to link, then return to this page to link the account."
+        }
         size={"xs"}
       />
-      <AccountsTable></AccountsTable>
+      <AccountsTable />
     </Stack>
   );
 };

@@ -9,6 +9,7 @@ import {
   DrawerOverlay,
   Flex,
   HStack,
+  Text,
   useBreakpointValue,
   useColorModeValue,
   useDisclosure,
@@ -39,7 +40,7 @@ export const Navbar = () => {
         <Flex justify="space-between">
           <HStack spacing="6">
             <Link to="/">
-              <Logo bg={"on-accent"} color={"bg-accent"} />
+              <Text fontSize={"2xl"}>Agent</Text>
             </Link>
             {isDesktop && (
               <ButtonGroup variant="ghost" spacing="1">

@@ -220,6 +220,37 @@ export class PostSchedulerServiceStack extends Stack {
       "dynamodb:DeleteItem"
     );
 
+    const alarmSnsTopic = Topic.fromTopicArn(
+      this,
+      "AlarmSnsTopicMainApiLambdas",
+      props.alarmTopicArn
+    );
+    const alarmAction = new SnsAction(alarmSnsTopic);
+
+    // TODO: Add a high latency alarm
+
+    new Alarm(this, "MainApiErrorAlarm", {
+      metric: lambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The Lambda-based Feedback Bot failed unexpectedly.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "MainApiThrottleAlarm", {
+      metric: lambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The Lamba-based Feedback Bot is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
     const feedbackLambda = new DockerImageFunction(this, "FeedbackLambda", {
       memorySize: 1024,
       code: DockerImageCode.fromImageAsset(
@@ -273,13 +304,6 @@ export class PostSchedulerServiceStack extends Stack {
       integration: feedbackLambdaIntegration,
       methods: [HttpMethod.POST],
     });
-
-    const alarmSnsTopic = Topic.fromTopicArn(
-      this,
-      "AlarmSnsTopicFeedbackLambda",
-      props.alarmTopicArn
-    );
-    const alarmAction = new SnsAction(alarmSnsTopic);
 
     // TODO: Add a high latency alarm
 

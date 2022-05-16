@@ -15,6 +15,7 @@ export class TableStack extends Stack {
   postTable: Table;
   dateIndexName: string;
   redditAccountsTable: Table;
+  subscriptionsTable: Table;
   pendingAuthorizationsTable: Table;
   usageTable: Table;
   constructor(scope: Construct, id: string, props: TableStackProps) {
@@ -98,6 +99,21 @@ export class TableStack extends Stack {
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
         props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+    });
+
+    this.subscriptionsTable = new Table(this, "SubscriptionTable", {
+      tableName: "SubscriptionTable",
+      partitionKey: {
+        name: "id",
+        type: AttributeType.STRING,
+      },
+      sortKey: {
+        name: "composite_key",
+        type: AttributeType.STRING,
+      },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod,
+      stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
   }
 }

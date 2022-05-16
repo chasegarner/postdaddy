@@ -38,7 +38,7 @@ export const SignupScreen = () => (
           >
             <Flex align="center" h="24">
               <Link to="/">
-                <Logo />
+                <Text fontSize={"2xl"}>Agent</Text>
               </Link>
             </Flex>
             <Flex flex="1" align="center">
@@ -58,34 +58,19 @@ export const SignupScreen = () => (
                     max={useBreakpointValue({ base: 2, lg: 5 })}
                     borderColor="on-accent"
                   >
-                    <Avatar
-                      name="Ryan Florence"
-                      src="https://bit.ly/ryan-florence"
-                    />
-                    <Avatar
-                      name="Segun Adebayo"
-                      src="https://bit.ly/sage-adebayo"
-                    />
-                    <Avatar
-                      name="Kent Dodds"
-                      src="https://bit.ly/kent-c-dodds"
-                    />
-                    <Avatar
-                      name="Prosper Otemuyiwa"
-                      src="https://bit.ly/prosper-baba"
-                    />
-                    <Avatar
-                      name="Christian Nwamba"
-                      src="https://bit.ly/code-beast"
-                    />
+                    <Avatar />
+                    <Avatar />
+                    <Avatar />
+                    <Avatar />
+                    <Avatar />
                   </AvatarGroup>
-                  <Text fontWeight="medium">Join 10.000+ users</Text>
+                  <Text fontWeight="medium">Join #### users</Text>
                 </HStack>
               </Stack>
             </Flex>
             <Flex align="center" h="24">
               <Text color="on-accent-subtle" fontSize="sm">
-                © 2022 Scheduled LLC. All rights reserved.
+                © 2022 Rigatoni LLC. All rights reserved.
               </Text>
             </Flex>
           </Flex>
