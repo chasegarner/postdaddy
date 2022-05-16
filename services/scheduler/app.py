@@ -416,6 +416,7 @@ def update_email_address(
     updater.update_email_address(
         authorized_user.unprefixed_id,
         context.body["new_email"],
+        authorized_user.email,
         previous_email_verified=authorized_user.email_verified,
     )
     return respond(HTTPStatus.OK)
