@@ -29,6 +29,7 @@ import { WarningTwoIcon } from "@chakra-ui/icons";
 import { FiSend } from "react-icons/fi";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { EditableField } from "../../components/EditableField";
+import { resendVerificationEmail } from "../../api/verify";
 
 export const PersonalDetails = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
@@ -141,7 +142,12 @@ const EditUserForm = () => {
                 await updateNameField(name, userInfo.dispatch, toast);
               }
               if (email.trim() !== userInfo.state.userInfo.email) {
-                await updateEmailAddress(email, userInfo.dispatch, toast);
+                await updateEmailAddress(
+                  email,
+                  userInfo.state.userInfo.emailVerified ?? false,
+                  userInfo.dispatch,
+                  toast
+                );
               }
             }}
             variant="primary"
@@ -153,23 +159,7 @@ const EditUserForm = () => {
               leftIcon={<FiSend />}
               size="sm"
               colorScheme={"green"}
-              onClick={async () => {
-                const response = await runPostRequest(
-                  `https://api.${SERVICE_URL}/v1/user/email/resend-verify`
-                );
-                if (response.status === 200) {
-                  generateNotification(
-                    {
-                      title: "Confirmation email resent",
-                      description:
-                        "Check your email for the confirmation link.",
-                      type: NotificationType.Informational,
-                      hasClose: true,
-                    },
-                    toast
-                  );
-                }
-              }}
+              onClick={() => resendVerificationEmail(toast)}
             >
               Resend verification email
             </Button>
@@ -209,6 +199,7 @@ async function updateNameField(
 
 async function updateEmailAddress(
   new_email: string,
+  previouslyVerified: boolean,
   userDispatch: ReturnType<typeof useUserInfo>["dispatch"],
   toast: ReturnType<typeof useToast>
 ) {
@@ -223,7 +214,9 @@ async function updateEmailAddress(
     generateNotification(
       {
         title: "Email update initiated",
-        description: `Click on the link sent to "${new_email}" within the next 24 hours to confirm the email address change.`,
+        description: previouslyVerified
+          ? `Click on the link sent to "${new_email}" within the next 24 hours to confirm the email address change.`
+          : `Click on the link sent to "${new_email}" to verify your email address.`,
         type: NotificationType.Informational,
         hasClose: true,
       },

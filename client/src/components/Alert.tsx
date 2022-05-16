@@ -2,7 +2,7 @@ import { ButtonProps } from "@chakra-ui/react";
 import React from "react";
 import DialogBox from "./DialogBox";
 
-interface Props {
+export interface AlertProps {
   title: string;
   message: string;
   isVisible: boolean;
@@ -10,7 +10,7 @@ interface Props {
   colorScheme?: ButtonProps["colorScheme"];
 }
 
-export function Alert(props: Props) {
+export function Alert(props: AlertProps) {
   const colorScheme = props.colorScheme ?? "blue";
   return (
     <DialogBox

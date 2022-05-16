@@ -41,7 +41,7 @@ interface StandalonePostFormProps<T extends typeof CreateStandalonePostSchema> {
   schema: T;
   initialValues: Yup.InferType<T>;
   title: string;
-  description: string;
+  description?: string;
   actionName: string;
   showSecondaryButton: boolean;
   showCancelButton: boolean;
@@ -62,24 +62,16 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
 
   return (
     <Flex direction="column" align="stretch" px={10} py={2}>
-      {userInfo.state.userInfo.emailVerified === false && (
-        <Banner
-          title="Confirm your email address"
-          description="You must confirm your email address to schedule a post."
-          allowClose={false}
-          buttonTitle={"Resend Confirmation Email"}
-          buttonOnClick={() => alert("TODO: need this endpoint")}
-        />
-      )}
-      {userInfo.state.currentPlan.redditAccounts?.length === 0 && (
-        <Banner
-          title="No Reddit accounts connected"
-          description="At least 1 Reddit account connection is required to schedule a post."
-          allowClose={false}
-          buttonTitle={"Connect an account"}
-          buttonOnClick={() => navigate(Paths.RedditAccounts)}
-        />
-      )}
+      {userInfo.state.currentPlan.redditAccounts?.length === 0 &&
+        userInfo.state.userInfo.emailVerified && (
+          <Banner
+            title="No Reddit accounts connected"
+            description="At least 1 Reddit account connection is required to schedule a post."
+            allowClose={false}
+            buttonTitle={"Connect an account"}
+            buttonOnClick={() => navigate(Paths.RedditAccounts)}
+          />
+        )}
       {userInfo.state.currentPlan.limits !== undefined &&
         userInfo.state.currentPlan.limits!.monthlyPostStats.scheduled >=
           (userInfo.state.currentPlan.limits!.monthlyPostStats.limit ??

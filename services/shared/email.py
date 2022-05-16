@@ -9,12 +9,13 @@ from mypy_boto3_ses import SESClient
 
 from shared.dynamo import DynamoAdapter
 from shared.error import ConflictError
-from shared.util import get_iso_time_string
+from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 
 logger = logging.getLogger(__name__)
 
 SECONDS_IN_A_DAY = 86_400
+THREE_MINUTES_IN_SECONDS = 60 * 3
 
 
 class EmailConfirmRecord(TypedDict):
@@ -63,13 +64,18 @@ class EmailUpdater:
         )
 
     def resend_confirm_email_message(self, user_id: str, email: str):
-        rate_limited = False  # TODO
-        if not rate_limited:
-            self.send_confirm_email_message(user_id, email)
+        current_record = self._get_email_verification_record(user_id)
+        if not current_record:
+            return
+        time_last_sent = get_datetime_from_iso_string(current_record["time_last_sent"])
+        if (now() - time_last_sent).total_seconds() < THREE_MINUTES_IN_SECONDS:
+            return
+        self.send_confirm_email_message(user_id, email)
 
     def update_email_address(
         self, user_id: str, updated_email: str, previous_email_verified: bool
     ):
+        # TODO: Prevent if new email is the same as old...
         if not self._verify_email_available(updated_email):
             raise ConflictError("Cannot update to specified email address")
         if previous_email_verified:

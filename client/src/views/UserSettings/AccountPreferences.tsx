@@ -10,6 +10,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
+import { updateSettings } from "../../api/settings";
 import { Card } from "../../components/Card";
 import {
   generateNotification,
@@ -162,21 +163,6 @@ const PreferencesCard = () => {
     </Card>
   );
 };
-
-async function updateSettings(
-  settings: Record<string, any>,
-  userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
-) {
-  const response = await runPutRequest(
-    `https://api.${SERVICE_URL}/v1/settings`,
-    settings
-  );
-  if (response.statusCode === 200) {
-    await reloadUserInfo(userDispatch);
-    return true;
-  }
-  return false;
-}
 
 function generateUpdateNotification(
   setting: Setting<Settings>,

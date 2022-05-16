@@ -122,7 +122,6 @@ export function EditPostView() {
   return (
     <StandalonePostForm
       title="Edit Post"
-      description="Modifying post X by user X."
       actionName="Update"
       showPostType={false}
       showSecondaryButton={false}

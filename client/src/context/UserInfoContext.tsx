@@ -30,9 +30,15 @@ export interface RedditAccount {
 
 export type ViewMode = "list" | "calendar";
 
+export interface Switches {
+  has_seen_alpha_banner: boolean;
+}
+
 export interface Settings {
   use_24_hour_time: boolean;
 }
+
+export type AllSettings = Switches & Settings;
 
 type PlanType = "none" | "basic" | "premium" | "unlimited";
 
@@ -46,7 +52,7 @@ interface LoadUserInfoAction {
   emailVerified: boolean;
   username: string;
   name: string | null;
-  settings: Settings;
+  settings: AllSettings;
   redditAccounts: RedditAccount[];
   teams: Team[];
   planType: PlanType;
@@ -70,7 +76,7 @@ export interface UserState {
     name?: string;
     profilePicture?: string;
     teams?: Team[];
-    settings?: Settings;
+    settings?: AllSettings;
   };
   activeTeam: string | undefined;
   currentPlan: {

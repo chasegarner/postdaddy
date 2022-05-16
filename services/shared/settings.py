@@ -1,3 +1,4 @@
+import contextlib
 import functools
 from typing import Any, Iterable, Literal, Optional, TypedDict, cast, get_args
 
@@ -11,6 +12,7 @@ VIEW_TYPES = get_args(ViewType)
 class UserSettings(TypedDict):
     use_24_hour_time: bool
     default_view: ViewType
+    has_seen_alpha_banner: bool
 
 
 def _is_bool(x: Any):
@@ -21,10 +23,15 @@ def _in(collection: Iterable[Any], x: Any):
     return x in collection
 
 
-DEFAULT_SETTINGS: UserSettings = {"use_24_hour_time": False, "default_view": "list"}
+DEFAULT_SETTINGS: UserSettings = {
+    "use_24_hour_time": False,
+    "default_view": "list",
+    "has_seen_alpha_banner": False,
+}
 VALIDATORS = {
     "use_24_hour_time": _is_bool,
     "default_view": functools.partial(_in, VIEW_TYPES),
+    "has_seen_alpha_banner": _is_bool,
 }
 
 
@@ -35,6 +42,12 @@ class SettingsAccessor:
     def get_settings(self, app_team_id: str):
         settings_data = self._adapter.read(**_make_keys(app_team_id))
 
+        with contextlib.suppress(KeyError):
+            del settings_data["app_team_id"]
+
+        with contextlib.suppress(KeyError):
+            del settings_data["sort_key"]
+
         settings_data = cast(Optional[UserSettings], settings_data)
 
         return {
@@ -43,14 +56,17 @@ class SettingsAccessor:
         }
 
     def set_settings(self, app_team_id: str, settings: dict[str, Any]):
+        values_to_update = {
+            setting_name: setting_value
+            for setting_name, setting_value in settings.items()
+            if setting_name in DEFAULT_SETTINGS
+            and VALIDATORS[setting_name](setting_value)
+        }
+        if not values_to_update:
+            return
         self._adapter.update(
             **_make_keys(app_team_id),
-            values_to_update={
-                setting_name: setting_value
-                for setting_name, setting_value in settings.items()
-                if setting_name in DEFAULT_SETTINGS
-                and VALIDATORS[setting_name](setting_value)
-            },
+            values_to_update=values_to_update,
         )
 
 
