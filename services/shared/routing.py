@@ -1,6 +1,7 @@
 from decimal import Decimal
 from http import HTTPStatus
 import json
+import logging
 import traceback
 from typing import Any, Callable, NamedTuple, Optional, Union
 
@@ -24,6 +25,8 @@ RequestContext = NamedTuple(
 
 
 Routes = dict[str, dict[str, Callable[[RequestContext, User], dict[str, Any]]]]
+
+logger = logging.getLogger(__name__)
 
 
 def run_router(
@@ -52,12 +55,14 @@ def run_router(
             e.status_code, e.message, exception=e, debug=debug
         )
     except Exception as e:
-        response = respond_with_error(
-            HTTPStatus.INTERNAL_SERVER_ERROR,
-            "Unhandled exception",
-            exception=e,
-            debug=debug,
-        )
+        # response = respond_with_error(
+        #     HTTPStatus.INTERNAL_SERVER_ERROR,
+        #     "Unhandled exception",
+        #     exception=e,
+        #     debug=debug,
+        # )
+        logger.exception("Unhandled exception")
+        raise
 
     return response
 

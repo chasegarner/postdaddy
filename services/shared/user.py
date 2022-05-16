@@ -102,10 +102,12 @@ def update_user_password(auth_token: str, previous_password: str, new_password: 
             HTTPStatus.TOO_MANY_REQUESTS,
             "Too many password change requests in too short a period of time",
         )
-    except Exception as e:
-        raise ErrorResponse(
-            HTTPStatus.BAD_REQUEST, f"Another error with the password: {e}"
-        )
+    except Exception:
+        logger.exception("An unhandled error occurred while updating a user's password")
+        raise
+        # raise ErrorResponse(
+        #     HTTPStatus.BAD_REQUEST, f"Another error with the password: {e}"
+        # )
 
 
 def _to_long_form_dict(normal_dict: dict[str, str]):

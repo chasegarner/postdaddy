@@ -42,11 +42,12 @@ class SettingsAccessor:
     def get_settings(self, app_team_id: str):
         settings_data = self._adapter.read(**_make_keys(app_team_id))
 
-        with contextlib.suppress(KeyError):
-            del settings_data["app_team_id"]
+        if settings_data:
+            with contextlib.suppress(KeyError):
+                del settings_data["app_team_id"]
 
-        with contextlib.suppress(KeyError):
-            del settings_data["sort_key"]
+            with contextlib.suppress(KeyError):
+                del settings_data["sort_key"]
 
         settings_data = cast(Optional[UserSettings], settings_data)
 

@@ -67,9 +67,11 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
     except ErrorResponse as e:
         response = respond_with_error(e.status_code, e.error_code)
     except Exception as e:
-        response = respond_with_error(
-            HTTPStatus.INTERNAL_SERVER_ERROR, "Unhandled exception", exception=e
-        )
+        # response = respond_with_error(
+        #     HTTPStatus.INTERNAL_SERVER_ERROR, "Unhandled exception", exception=e
+        # )
+        logger.exception("Unhandled exception")
+        raise
 
     return response
 

@@ -75,6 +75,8 @@ class UsageManager:
 
     # TODO: Could use posted_date rather than scheduled_date here but with caveats
     def record_post(self, app_team_id: str, scheduled_date: str):
+        # TODO: I don't remember the point of tracking this statistic if I'm not going
+        # to decrement the scheduled post count when I update this one.
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
         self._data_handle.increment(
             {"name": "app_team_id", "value": app_team_id},

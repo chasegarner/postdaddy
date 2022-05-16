@@ -1,6 +1,7 @@
 import abc
 import functools
 from http import HTTPStatus
+import logging
 from typing import (
     Any,
     Callable,
@@ -48,6 +49,9 @@ from shared.types import DateRange, LambdaApiGatewayEvent
 from shared.usage import UsageManager
 from shared.user import User
 from shared.util import get_datetime_from_iso_string, get_iso_time_string
+
+
+logger = logging.getLogger(__name__)
 
 
 class Entity(metaclass=abc.ABCMeta):
@@ -390,11 +394,13 @@ def run_principal_router(
     except ValidationError as e:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, e.messages)
     except Exception as e:
-        response = respond_with_error(
-            HTTPStatus.INTERNAL_SERVER_ERROR,
-            "Unhandled exception",
-            exception=e,
-            debug=debug,
-        )
+        # response = respond_with_error(
+        #     HTTPStatus.INTERNAL_SERVER_ERROR,
+        #     "Unhandled exception",
+        #     exception=e,
+        #     debug=debug,
+        # )
+        logger.exception("Unhandled exception")
+        raise
 
     return response
