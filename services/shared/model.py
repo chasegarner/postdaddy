@@ -23,19 +23,36 @@ class PostStatus(str, Enum):
     CANCELED = "canceled"
 
 
-class _DynamoPostContent(TypedDict):
+class ContentStatus(str, Enum):
+    ACTIVE = "active"
+    ARCHIVED = "archived"
+
+
+class _DefaultablePerSubredditPostOptions(TypedDict):
     spoilers: bool
     original_content: bool
     nsfw: bool
-    link: Optional[str]
-    flair: Optional[str]
-    title: str
-    content: Optional[str]
-    subreddit: str
     send_replies_to_inbox: bool
 
 
-class DynamoStandalonePost(TypedDict):
+class _PerSubredditPostOptions(TypedDict):
+    subreddit: str
+    flair: Optional[str]
+
+
+class _PostContent(TypedDict):
+    link: Optional[str]
+    title: str
+    content: Optional[str]
+
+
+class _DynamoPostContent(
+    _PerSubredditPostOptions, _PostContent, _DefaultablePerSubredditPostOptions
+):
+    pass
+
+
+class _DynamoPostBase(TypedDict):
     app_team_id: str
     context_id: str
     sort_key: str
@@ -47,7 +64,6 @@ class DynamoStandalonePost(TypedDict):
     created_by: str
     status: str
     lifecycle: str
-    contents: _DynamoPostContent
     team_id: str
     last_updated_by: str
     date_created: str
@@ -59,6 +75,38 @@ class DynamoStandalonePost(TypedDict):
     service: Literal["reddit"]
     url: Optional[str]
     failure_reason: Optional[str]
+
+
+class DynamoStandalonePost(_DynamoPostBase):
+    contents: _DynamoPostContent
+
+
+class DynamoContentPost(_DynamoPostBase):
+    content_sort_key: str
+    secondary_type: str
+    subreddit_options: _PerSubredditPostOptions
+    title: Optional[str]
+    post_options: Optional[_DefaultablePerSubredditPostOptions]
+
+
+class DynamoContentEntry(TypedDict):
+    app_team_id: str
+    context_id: str
+    sort_key: str
+    composite_key: str
+    calendar_key: str
+    date_updated: str
+    created_by: str
+    status: ContentStatus
+    contents: _PostContent
+    default_post_options: _DefaultablePerSubredditPostOptions
+    team_id: str
+    last_updated_by: str
+    date_created: str
+    app_id: str
+    default_account: Optional[str]
+    id: str
+    type: str
 
 
 @dataclass
@@ -102,16 +150,29 @@ class PostableItemMixin:
 
 
 @dataclass
-class StandalonePostContent:
+class BaseContent:
     title: str
     content: Optional[str]
     link: Optional[str]
-    subreddit: str
-    flair: Optional[str]
+
+
+@dataclass
+class DefaultablePostOptions:
     send_replies_to_inbox: bool
     nsfw: bool
     spoilers: bool
     original_content: bool
+
+
+@dataclass
+class SubredditOptions:
+    subreddit: str
+    flair: Optional[str]
+
+
+@dataclass
+class StandalonePostContent(BaseContent, DefaultablePostOptions, SubredditOptions):
+    pass
 
 
 @dataclass
@@ -179,20 +240,59 @@ class Content(BaseMetadata):
 
     TYPE = "content"
 
-    status: str = "active"  # active or archived
+    name: str
+    content: BaseContent
+    default_post_options: DefaultablePostOptions
+    default_account: Optional[str]
+    status: ContentStatus = ContentStatus.ACTIVE
 
     @property
     def sort_key(self):
+        # TODO: Should context_id appear here for all object types?
         return f"{self.TYPE}_{self.id}"
 
     @property
     def composite_key(self):
         # TODO: Determine what content should be sorted by (alphabetical probably)
-        return f"{self.TYPE}_{self.status}_{self.id}"
+        context_id = self.context_id if self.context_id else "PERSONAL"
+        return f"{self.TYPE}_{self.status}_{context_id}_{self.name}_{self.id}"
 
     @property
     def calendar_key(self) -> str:
-        raise NotImplementedError
+        # This key sorts by creation date
+        context_id = self.context_id if self.context_id else "PERSONAL"
+        return f"{self.TYPE}_{self.status}_{context_id}_{self.date_created}_{self.id}"
+
+    def as_dict(self) -> DynamoContentEntry:
+        rv: DynamoContentEntry = {
+            "app_team_id": self.app_team_id,
+            "context_id": self.context_id if self.context_id else "PERSONAL",
+            "sort_key": self.sort_key,
+            "composite_key": self.composite_key,
+            "calendar_key": self.calendar_key,
+            "date_updated": self.date_updated,
+            "created_by": self.created_by,
+            "status": self.status,
+            "contents": {
+                "link": self.content.link,
+                "title": self.content.title,
+                "content": self.content.content,
+            },
+            "default_post_options": {
+                "spoilers": self.default_post_options.spoilers,
+                "original_content": self.default_post_options.original_content,
+                "nsfw": self.default_post_options.nsfw,
+                "send_replies_to_inbox": self.default_post_options.send_replies_to_inbox,
+            },
+            "team_id": self.team_id,
+            "last_updated_by": self.last_updated_by,
+            "date_created": self.date_created,
+            "app_id": self.app_id,
+            "default_account": self.default_account,
+            "id": self.id,
+            "type": self.TYPE,
+        }
+        return rv
 
 
 @dataclass
@@ -201,11 +301,14 @@ class ContentPost(PostableItemMixin, BaseMetadata):
     TYPE = "content"
     SECONDARY_TYPE = "post"
 
-    content: Optional[Content] = None
+    content_sort_key: str
+    subreddit_options: SubredditOptions
+    title: Optional[str]  # title override
+    post_options: Optional[DefaultablePostOptions]
 
     @property
     def sort_key(self):
-        return f"{self.TYPE}_self.content.id_{self.id}"
+        return f"{self.TYPE}_{self.id}"
 
     @property
     def composite_key(self):
@@ -216,6 +319,50 @@ class ContentPost(PostableItemMixin, BaseMetadata):
     def calendar_key(self):
         context_id = self.context_id if self.context_id else "PERSONAL"
         return f"{self.SECONDARY_TYPE}_{context_id}_{self.scheduled_date}_{self.id}"
+
+    def as_dict(self) -> DynamoContentPost:
+        if self.post_options:
+            opt: Optional[_DefaultablePerSubredditPostOptions] = {
+                "nsfw": self.post_options.nsfw,
+                "original_content": self.post_options.original_content,
+                "spoilers": self.post_options.spoilers,
+                "send_replies_to_inbox": self.post_options.send_replies_to_inbox,
+            }
+        else:
+            opt = None
+        rv: DynamoContentPost = {
+            "app_team_id": self.app_team_id,
+            "sort_key": self.sort_key,
+            "composite_key": self.composite_key,
+            "calendar_key": self.calendar_key,
+            "scheduled_date": self.scheduled_date,
+            "fire_date": self.scheduled_date,
+            "date_updated": self.date_updated,
+            "created_by": self.created_by,
+            "lifecycle": self.lifecycle_status,
+            "status": self.status,
+            "team_id": self.team_id,
+            "context_id": self.context_id if self.context_id else "PERSONAL",
+            "last_updated_by": self.last_updated_by,
+            "date_created": self.date_created,
+            "posted_date": self.posted_date,
+            "app_id": self.app_id,
+            "account": self.account,
+            "id": self.id,
+            "type": self.TYPE,
+            "secondary_type": self.SECONDARY_TYPE,
+            "service": self.service,
+            "url": self.url,
+            "failure_reason": self.failure_reason,
+            "content_sort_key": self.content_sort_key,
+            "title": self.title,
+            "post_options": opt,
+            "subreddit_options": {
+                "subreddit": self.subreddit_options.subreddit,
+                "flair": self.subreddit_options.flair,
+            },
+        }
+        return rv
 
 
 class SqsStandalonePostPayload(TypedDict):

@@ -26,6 +26,7 @@ function FeedbackDialog(props: Props) {
   const initialFocusRef = useRef(null);
   const toast = useToast();
   return (
+    // TODO: Add version of app to feedback
     <>
       <DialogBox
         okButtonAction={() => {
