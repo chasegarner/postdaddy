@@ -22,7 +22,7 @@ import {
   BsPencilSquare,
   BsQuestionCircleFill,
 } from "react-icons/bs";
-import { FiSettings } from "react-icons/fi";
+import { FiLogOut, FiSettings } from "react-icons/fi";
 import { Link, useLocation } from "react-router-dom";
 import FeedbackDialog, { BugReportingDialog } from "../FeedbackDialog";
 import { SidebarLink } from "../components/SidebarLink";
@@ -31,6 +31,7 @@ import { Paths } from "../routes";
 import { SidebarGroup } from "./SidebarGroup";
 import { UsageBox } from "../components/UsageBox";
 import { useUserInfo } from "../context/UserInfoContext";
+import { logout } from "../api/logout";
 
 interface SidebarProps {
   clickAction?: () => void;
@@ -141,6 +142,9 @@ export const Sidebar = (props: SidebarProps) => {
               icon={FiSettings}
             >
               Settings
+            </SidebarLink>
+            <SidebarLink onClick={() => logout()} icon={FiLogOut}>
+              Logout
             </SidebarLink>
           </Stack>
           <AccountSwitcher></AccountSwitcher>

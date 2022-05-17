@@ -1,7 +1,10 @@
 import { SelectProps } from "@chakra-ui/react";
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { useUserInfo } from "../context/UserInfoContext";
+import {
+  hasUserMaxxedRedditConnections,
+  useUserInfo,
+} from "../context/UserInfoContext";
 import { Paths } from "../routes";
 import { LoadingSelect } from "./LoadingSelect";
 
@@ -15,11 +18,7 @@ interface Props {
 export function RedditAccountSelect(props: Props) {
   const userInfo = useUserInfo();
   const navigate = useNavigate();
-  const connectionLimit =
-    userInfo.state.currentPlan.limits?.redditAccountConnectionLimit ?? 0;
-  const numberOfExistingConnections =
-    userInfo.state.currentPlan.redditAccounts?.length ?? 0;
-  const canHaveMoreAccounts = connectionLimit < numberOfExistingConnections;
+  const { accountsMaxed } = hasUserMaxxedRedditConnections(userInfo.state);
   return (
     <LoadingSelect
       {...props}
@@ -29,7 +28,7 @@ export function RedditAccountSelect(props: Props) {
         <option key={account.username}>{account.username}</option>
       )}
       additionalValues={
-        props.showAddNewAccount && canHaveMoreAccounts
+        props.showAddNewAccount && !accountsMaxed
           ? [
               {
                 value: "Add a new Reddit account...",

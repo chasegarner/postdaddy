@@ -31,13 +31,7 @@ logger = logging.getLogger(__name__)
 # TODO: Add a metric per API for user for usage, throtting, and alarming purposes !!
 # TODO: Also include user pay plan information in feedback bot
 def handler(event: LambdaApiGatewayEvent, _context: Any):
-    try:
-        return run_router(event, _build_authorized_user, ROUTES, DEBUG)
-    except PermissionsError as e:
-        # TODO: This doesn't work
-        return respond_with_error(
-            HTTPStatus.FORBIDDEN, e.reason, exception=e, debug=DEBUG
-        )
+    return run_router(event, _build_authorized_user, ROUTES, DEBUG)
 
 
 def _build_authorized_user(context: RequestContext):

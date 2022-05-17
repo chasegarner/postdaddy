@@ -66,10 +66,12 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
         userInfo.state.userInfo.emailVerified && (
           <Banner
             title="No Reddit accounts connected"
+            status="warning"
             description="At least 1 Reddit account connection is required to schedule a post."
             allowClose={false}
             buttonTitle={"Connect an account"}
             buttonOnClick={() => navigate(Paths.RedditAccounts)}
+            hstackProps={{ mb: "4" }}
           />
         )}
       {userInfo.state.currentPlan.limits !== undefined &&
@@ -78,10 +80,12 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
             Number.MAX_SAFE_INTEGER) && (
           <Banner
             title="Scheduled post limit reached"
+            status="warning"
             description="Upgrade your subscription to post more per month!"
             allowClose={false}
             buttonTitle={"Upgrade subscription"}
             buttonOnClick={() => navigate(Paths.Subscriptions)}
+            hstackProps={{ mb: "4" }}
           />
         )}
       <Formik

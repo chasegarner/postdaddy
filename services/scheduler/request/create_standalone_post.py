@@ -89,6 +89,8 @@ class _InnerStandalonePostRequest(Schema):
             data["subreddit"] = _clean_subreddit_name(data["subreddit"])
         with contextlib.suppress(KeyError):
             data["account"] = _clean_account_name(data["account"])
+        with contextlib.suppress(KeyError):
+            data["link"] = _ensure_scheme(data["link"])
         return data
 
     @validates_schema
@@ -150,6 +152,12 @@ def _clean_account_name(name: str):
         return name.replace("u/", "")
     except AttributeError:
         return name
+
+
+def _ensure_scheme(url: str):
+    if not url.startswith(("http://", "https://")):
+        return f"https://{url}"
+    return url
 
 
 # @beartype

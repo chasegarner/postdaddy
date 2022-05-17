@@ -33,6 +33,7 @@ export const Layout = () => {
             {userInfo.state.userInfo.emailVerified === false && (
               <Banner
                 title="Confirm your email address"
+                status="warning"
                 description="You must confirm your email address to schedule a post."
                 allowClose={false}
                 buttonTitle={"Resend Confirmation Email"}

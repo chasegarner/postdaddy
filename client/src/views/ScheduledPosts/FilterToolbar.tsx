@@ -40,7 +40,7 @@ export function FilterToolbar(props: Props) {
             props.resetTable();
           }}
           value={props.selectedAccount}
-          showAddNewAccount={false}
+          showAddNewAccount={true}
           selectProps={{
             rounded: "base",
             size: "md",

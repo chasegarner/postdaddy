@@ -45,10 +45,10 @@ export const AccountSwitcher = () => {
             ? "Manage subscription"
             : "Upgrade account"}
         </MenuItem>
-        <MenuDivider />
+        {/* <MenuDivider />
         <MenuItem onClick={() => logout()} rounded="md">
           Logout
-        </MenuItem>
+        </MenuItem> */}
       </MenuList>
     </Menu>
   );
@@ -90,17 +90,4 @@ function generateTeams(email?: string, teams?: Team[]) {
       <MenuDivider />
     </>
   );
-}
-
-async function logout() {
-  try {
-    await runPostRequest(`https://auth.${SERVICE_URL}/v1/logout`);
-    clearLoginCookies();
-  } catch (e) {
-    alert(e);
-  }
-  window.location.href =
-    location.hostname === "localhost"
-      ? "http://localhost:8080"
-      : `https://${SERVICE_URL}`;
 }

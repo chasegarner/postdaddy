@@ -1,14 +1,17 @@
 import {
+  Alert,
+  AlertDescription,
+  AlertIcon,
+  AlertProps,
+  AlertTitle,
   Box,
   Button,
   CloseButton,
-  Container,
-  Flex,
+  HStack,
   Icon,
-  Square,
   Stack,
-  Text,
-  useBreakpointValue,
+  StackProps,
+  useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { FiInfo } from "react-icons/fi";
@@ -18,83 +21,32 @@ interface Props {
   description: string;
   allowClose: boolean;
   buttonTitle?: string;
+  status: AlertProps["status"];
   buttonOnClick?: () => void;
+  hstackProps?: StackProps;
 }
 
-export const Banner = (props: Props) => {
-  const [isVisible, setVisible] = React.useState(true);
-  const isMobile = useBreakpointValue({ base: true, md: false });
+export function Banner(props: Props) {
   return (
-    (isVisible && (
-      <Box width={"100%"} pb={{ base: "3", md: "6" }}>
-        <Box
-          bg="bg-accent"
-          color="on-accent"
-          px={{ base: "4", md: "3" }}
-          py={{ base: "4", md: "2.5" }}
-          position="relative"
-          borderRadius="xl"
-        >
-          <CloseButton
-            display={{ sm: "none" }}
-            position="absolute"
-            right="2"
-            top="2"
-          />
-          <Stack
-            direction={{ base: "column", sm: "row" }}
-            justify="space-between"
-            spacing={{ base: "3", md: "2" }}
-            pb="0.5"
-          >
-            <Stack
-              spacing="4"
-              direction={{ base: "column", md: "row" }}
-              align={{ base: "start", md: "center" }}
-            >
-              {!isMobile && (
-                <Square size="12" bg="bg-accent-subtle" borderRadius="md">
-                  <Icon as={FiInfo} boxSize="6" />
-                </Square>
-              )}
-              <Stack
-                direction={{ base: "column" }}
-                spacing={{ base: "0" }}
-                pe={{ base: "4" }}
-              >
-                <Text fontWeight="medium">{props.title}</Text>
-                <Text fontSize={"sm"} color="on-accent-muted">
-                  {props.description}
-                </Text>
-              </Stack>
-            </Stack>
-            <Stack
-              direction={{ base: "column", sm: "row" }}
-              spacing={{ base: "3", sm: "2" }}
-              align={{ base: "stretch", sm: "center" }}
-            >
-              {props.buttonTitle && props.buttonOnClick && (
-                <Button
-                  size="sm"
-                  color={"bg-surface"}
-                  variant="ghost"
-                  isFullWidth
-                  onClick={() => props.buttonOnClick?.()}
-                >
-                  {props.buttonTitle}
-                </Button>
-              )}
-              {props.allowClose && (
-                <CloseButton
-                  onClick={() => setVisible(false)}
-                  display={{ base: "none", sm: "inline-flex" }}
-                />
-              )}
-            </Stack>
-          </Stack>
-        </Box>
-      </Box>
-    )) ||
-    null
+    <Alert
+      as={HStack}
+      status={props.status}
+      borderRadius="xl"
+      justifyContent={"space-between"}
+      alignContent="center"
+      py={4}
+      {...props.hstackProps}
+    >
+      <HStack spacing={4}>
+        <Icon w={10} h={10} as={FiInfo} />
+        <Stack spacing={"0.5"}>
+          <AlertTitle>{props.title}</AlertTitle>
+          <AlertDescription>{props.description}</AlertDescription>
+        </Stack>
+      </HStack>
+      <Button onClick={props.buttonOnClick} variant="ghost">
+        {props.buttonTitle}
+      </Button>
+    </Alert>
   );
-};
+}

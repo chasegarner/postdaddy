@@ -5,7 +5,7 @@ import logging
 import traceback
 from typing import Any, Callable, NamedTuple, Optional, Union
 
-from .error import ErrorResponse
+from .error import ErrorResponse, PermissionsError
 from .types import LambdaApiGatewayEvent
 from .user import User
 
@@ -49,6 +49,10 @@ def run_router(
         response = handler_function(
             context,
             authorized_user(context),
+        )
+    except PermissionsError as e:
+        return respond_with_error(
+            HTTPStatus.FORBIDDEN, e.reason, exception=e, debug=debug
         )
     except ErrorResponse as e:
         response = respond_with_error(

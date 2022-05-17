@@ -6,6 +6,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React, { useRef, useState } from "react";
+import { Response } from "superagent";
 import DialogBox from "./components/DialogBox";
 import {
   generateNotification,
@@ -48,8 +49,16 @@ function FeedbackDialog(props: Props) {
                 toast
               );
             },
-            (errorString) => {
-              alert(errorString);
+            (response) => {
+              generateNotification(
+                {
+                  title: "Could not send feedback.",
+                  description: response.body["error"],
+                  type: NotificationType.Error,
+                  hasClose: true,
+                },
+                toast
+              );
               setIsLoading(false);
             }
           );
@@ -108,8 +117,16 @@ export function BugReportingDialog(props: Props) {
                 toast
               );
             },
-            () => {
-              alert("failed");
+            (response) => {
+              generateNotification(
+                {
+                  title: "Could not send bug report.",
+                  description: response.body["error"],
+                  type: NotificationType.Error,
+                  hasClose: true,
+                },
+                toast
+              );
               setIsLoading(false);
             }
           );
@@ -147,7 +164,7 @@ async function callPost(
   path: string,
   body: object,
   success: () => void,
-  failure: (error: Error | string) => void
+  failure: (response: Response) => void
 ) {
   const response = await runPostRequest(
     `https://api.${SERVICE_URL}/v1/support${path}`,
@@ -157,7 +174,7 @@ async function callPost(
   if (response.statusCode === 200) {
     success();
   } else {
-    failure(JSON.stringify(response.body));
+    failure(response);
   }
 }
 

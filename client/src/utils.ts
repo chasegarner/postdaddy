@@ -79,6 +79,7 @@ export async function refreshTokens(
       `https://auth.${SERVICE_URL}/v1/refresh-token`
     );
   } catch (e) {
+    // Get error and check for 403 or 401? Cause being offline triggers this too.
     // alert(e);
     //clearLoginCookies();
     if (window.location.hostname === "localhost") {
