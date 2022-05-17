@@ -1,14 +1,8 @@
 import {
   Button,
-  Container,
-  Flex,
   FormControl,
-  FormLabel,
   Grid,
   GridItem,
-  Input,
-  Radio,
-  RadioGroup,
   Stack,
   StackDivider,
   StackProps,
@@ -18,7 +12,7 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
-import { runPostRequest, runPutRequest } from "../../utils";
+import { runPutRequest } from "../../utils";
 import { Card } from "../../components/Card";
 import { HeadingGroup } from "./HeadingGroup";
 import {
@@ -26,10 +20,8 @@ import {
   NotificationType,
 } from "../../context/NotificationContext";
 import { WarningTwoIcon } from "@chakra-ui/icons";
-import { FiSend } from "react-icons/fi";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { EditableField } from "../../components/EditableField";
-import { resendVerificationEmail } from "../../api/verify";
 
 export const PersonalDetails = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
@@ -50,17 +42,74 @@ const EditUserForm = () => {
   const [email, updateEmail] = React.useState<string>(
     userInfo.state.userInfo.email ?? ""
   );
-  const [useTwentyFourHourTime, setUseTwentyFourHourTime] =
-    React.useState<boolean>(
-      // userInfo.state.userInfo.useTwentyFourHourTime ?? ""
-      false
-    );
 
   const toast = useToast();
 
   const emailVerified = userInfo.state.userInfo.emailVerified !== false;
 
   const changePasswordDialogState = useDisclosure();
+
+  React.useEffect(() => {
+    updateName(userInfo.state.userInfo.name ?? "");
+    updateEmail(userInfo.state.userInfo.email ?? "");
+  }, [userInfo]);
+
+  async function updateNameField(name: string) {
+    const response = await runPutRequest(`https://api.${SERVICE_URL}/v1/user`, {
+      name,
+    });
+    if (response.statusCode === 200) {
+      // TODO: This notification shouldn't autoclose.
+      generateNotification(
+        {
+          title: "Name Updated",
+          description: "Name was updates successfully.",
+          type: NotificationType.Success,
+          hasClose: true,
+        },
+        toast
+      );
+    }
+    reloadUserInfo(userInfo.dispatch);
+  }
+
+  async function updateEmailAddress(
+    new_email: string,
+    previouslyVerified: boolean
+  ) {
+    const response = await runPutRequest(
+      `https://api.${SERVICE_URL}/v1/user/email/update`,
+      {
+        new_email,
+      }
+    );
+    if (response.statusCode === 200) {
+      // TODO: This notification shouldn't autoclose.
+      generateNotification(
+        {
+          title: "Email update initiated",
+          description: previouslyVerified
+            ? `Click on the link sent to "${new_email}" within the next 24 hours to confirm the email address change.`
+            : `Click on the link sent to "${new_email}" to verify your email address.`,
+          type: NotificationType.Informational,
+          hasClose: true,
+        },
+        toast
+      );
+      reloadUserInfo(userInfo.dispatch);
+    } else {
+      generateNotification(
+        {
+          title: "Email update failed",
+          description: "Failed to request an update to your email address.",
+          type: NotificationType.Error,
+          hasClose: true,
+        },
+        toast
+      );
+      updateEmail(userInfo.state.userInfo.email ?? "");
+    }
+  }
 
   return (
     <Card>
@@ -73,11 +122,16 @@ const EditUserForm = () => {
               </Text>{" "}
             </GridItem>
             <GridItem>
-              <Input
-                onChange={(event) => updateName(event.target.value)}
-                maxW={{ md: "3xl" }}
-                defaultValue={userInfo.state.userInfo.name ?? ""}
-              />{" "}
+              {userInfo.state.userInfo.email !== undefined && (
+                <EditableField
+                  type="text"
+                  value={name ?? userInfo.state.userInfo.name}
+                  onChange={(e) => updateName(e)}
+                  onSubmit={async (updatedName) =>
+                    await updateNameField(updatedName)
+                  }
+                />
+              )}
             </GridItem>
           </Grid>
         </FormControl>
@@ -102,22 +156,19 @@ const EditUserForm = () => {
               </Stack>
             </GridItem>
             <GridItem>
-              {/* <EditableField
-                type={"email"}
-                value={userInfo.state.userInfo.email ?? ""}
-                onSubmit={async (updatedEmail) =>
-                  await updateEmailAddress(
-                    updatedEmail,
-                    userInfo.dispatch,
-                    toast
-                  )
-                }
-              /> */}
-              <Input
-                type="email"
-                defaultValue={userInfo.state.userInfo.email ?? ""}
-                onChange={(event) => updateEmail(event.target.value)}
-              />
+              {userInfo.state.userInfo.email !== undefined && (
+                <EditableField
+                  type={"email"}
+                  value={email ?? userInfo.state.userInfo.email}
+                  onChange={(e) => updateEmail(e)}
+                  onSubmit={async (updatedEmail) =>
+                    await updateEmailAddress(
+                      updatedEmail,
+                      userInfo.state.userInfo.emailVerified ?? false
+                    )
+                  }
+                />
+              )}
             </GridItem>
           </Grid>
         </FormControl>
@@ -134,37 +185,6 @@ const EditUserForm = () => {
             </Button>
           </Stack>
         </FormControl>
-        <Stack direction="row-reverse" spacing={"2"}>
-          <Button
-            size={"sm"}
-            onClick={async () => {
-              if (name.trim() !== userInfo.state.userInfo.name) {
-                await updateNameField(name, userInfo.dispatch, toast);
-              }
-              if (email.trim() !== userInfo.state.userInfo.email) {
-                await updateEmailAddress(
-                  email,
-                  userInfo.state.userInfo.emailVerified ?? false,
-                  userInfo.dispatch,
-                  toast
-                );
-              }
-            }}
-            variant="primary"
-          >
-            Save
-          </Button>
-          {!emailVerified && (
-            <Button
-              leftIcon={<FiSend />}
-              size="sm"
-              colorScheme={"green"}
-              onClick={() => resendVerificationEmail(toast)}
-            >
-              Resend verification email
-            </Button>
-          )}
-        </Stack>
       </Stack>
       <ChangePasswordDialog
         onClose={changePasswordDialogState.onClose}
@@ -173,55 +193,3 @@ const EditUserForm = () => {
     </Card>
   );
 };
-
-async function updateNameField(
-  name: string,
-  userDispatch: ReturnType<typeof useUserInfo>["dispatch"],
-  toast: ReturnType<typeof useToast>
-) {
-  const response = await runPutRequest(`https://api.${SERVICE_URL}/v1/user`, {
-    name,
-  });
-  if (response.statusCode === 200) {
-    // TODO: This notification shouldn't autoclose.
-    generateNotification(
-      {
-        title: "Name Updated",
-        description: "Name was updates successfully.",
-        type: NotificationType.Success,
-        hasClose: true,
-      },
-      toast
-    );
-  }
-  reloadUserInfo(userDispatch);
-}
-
-async function updateEmailAddress(
-  new_email: string,
-  previouslyVerified: boolean,
-  userDispatch: ReturnType<typeof useUserInfo>["dispatch"],
-  toast: ReturnType<typeof useToast>
-) {
-  const response = await runPutRequest(
-    `https://api.${SERVICE_URL}/v1/user/email/update`,
-    {
-      new_email,
-    }
-  );
-  if (response.statusCode === 200) {
-    // TODO: This notification shouldn't autoclose.
-    generateNotification(
-      {
-        title: "Email update initiated",
-        description: previouslyVerified
-          ? `Click on the link sent to "${new_email}" within the next 24 hours to confirm the email address change.`
-          : `Click on the link sent to "${new_email}" to verify your email address.`,
-        type: NotificationType.Informational,
-        hasClose: true,
-      },
-      toast
-    );
-  }
-  reloadUserInfo(userDispatch);
-}

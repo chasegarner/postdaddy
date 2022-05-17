@@ -15,7 +15,7 @@ from .client import (
 )
 from .model import SECONDS_IN_A_MONTH, Cookie, Credentials, ErrorCodes, Tokens
 from shared.email import EmailUpdater
-from shared.error import ValidationError
+from shared.error import PreconditionError, ValidationError
 from shared.types import LambdaApiGatewayEvent
 from shared.util import require
 
@@ -63,6 +63,11 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
             body=body,
             cookies=cookies,
             client=client,
+        )
+    except PreconditionError:
+        # TODO: Metric/alert here
+        response = respond_with_error(
+            HTTPStatus.INTERNAL_SERVER_ERROR, "Precondition failed"
         )
     except ErrorResponse as e:
         response = respond_with_error(e.status_code, e.error_code)
@@ -169,7 +174,12 @@ def sign_up(
     email_client = EmailUpdater(
         EMAIL_VERIFICATION_TABLE_NAME, USER_POOL_ID, DOMAIN_NAME
     )
-    email_client.send_confirm_email_message(user_id, credentials.username)
+
+    try:
+        email_client.send_confirm_email_message(user_id, credentials.username)
+    except PreconditionError:
+        client.delete_user(user_id)
+        raise
 
     _send_signup_alert(credentials.username)
 

@@ -86,6 +86,9 @@ class HighLevelCognitoClient:
             ClientSecret=self._client_secret,
         )
 
+    def delete_user(self, user_id: str):
+        self._client.admin_delete_user(UserPoolId=self._pool_id, Username=user_id)
+
 
 def _get_tokens_from_response(
     response: AdminInitiateAuthResponseTypeDef,

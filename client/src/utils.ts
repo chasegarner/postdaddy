@@ -119,10 +119,19 @@ export async function runRequest(
         error.response.body["message"] === "Forbidden"
       ) {
         await refreshTokens();
+        // throw new TokenExpiredError("Tokens expired, refreshing");
         return await request;
       }
       return error.response!;
     }
     throw e;
+  }
+}
+
+class TokenExpiredError extends Error {
+  constructor(message: string) {
+    super(message);
+    console.log("We've hit a token expired error");
+    this.name = "TokenExpiredError";
   }
 }

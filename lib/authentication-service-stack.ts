@@ -83,6 +83,7 @@ export class AuthenticationServiceStack extends Stack {
               "cognito-idp:GetUser",
               "cognito-idp:RevokeToken",
               "cognito-idp:SignUp",
+              "cognito-idp:AdminDeleteUser",
             ],
             resources: [props.userPoolStack.userPool.userPoolArn],
             effect: Effect.ALLOW,

@@ -15,7 +15,13 @@ from typing import (
     cast,
 )
 
-from shared.error import LimitError, PermissionsError, ValidationError
+from shared.error import (
+    InvalidInputError,
+    LimitError,
+    PermissionsError,
+    PreconditionError,
+    ValidationError,
+)
 from shared.model import (
     LifecycleStatus,
     StandalonePost,
@@ -387,6 +393,13 @@ def run_principal_router(
         response = respond_with_error(
             HTTPStatus.FORBIDDEN, e.reason, exception=e, debug=debug
         )
+    except PreconditionError as e:
+        # TODO: Alert/metric on this error
+        response = respond_with_error(
+            HTTPStatus.INTERNAL_SERVER_ERROR, e.reason, debug=debug
+        )
+    except InvalidInputError as e:
+        response = respond_with_error(HTTPStatus.BAD_REQUEST, e.reason, debug=debug)
     except ErrorResponse as e:
         response = respond_with_error(
             e.status_code, e.message, exception=e, debug=debug

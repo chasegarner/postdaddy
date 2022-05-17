@@ -107,13 +107,13 @@ export const Sidebar = (props: SidebarProps) => {
             </SidebarLink>
           </SidebarGroup>
           <SidebarGroup label="Support">
-            <SidebarLink
+            {/* <SidebarLink
               onClick={() => props.clickAction?.()}
               location="/support"
               icon={BsQuestionCircleFill}
             >
               Help &amp; Support
-            </SidebarLink>
+            </SidebarLink> */}
             <SidebarLink
               onClick={() => feedbackState.onOpen()}
               icon={BsChatDotsFill}

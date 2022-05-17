@@ -48,3 +48,15 @@ class DisallowedOperationError(Exception):
 
 class ConflictError(Exception):
     pass
+
+
+class PreconditionError(Exception):
+    def __init__(self, reason: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason
+
+
+class InvalidInputError(Exception):
+    def __init__(self, reason: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason

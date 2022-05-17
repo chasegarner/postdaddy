@@ -16,11 +16,11 @@ import React from "react";
 interface Props {
   type: InputProps["type"];
   value: string;
+  onChange: (updatedValue: string) => void;
   onSubmit: (updatedValue: string) => Promise<void>;
 }
 
 export function EditableField(props: Props) {
-  const [fieldValue, setFieldValue] = React.useState(props.value);
   const [loading, setLoading] = React.useState(false);
 
   function EditableControls() {
@@ -58,9 +58,9 @@ export function EditableField(props: Props) {
 
   return (
     <Editable
-      defaultValue={props.value}
-      value={fieldValue}
+      value={props.value}
       isPreviewFocusable={false}
+      onChange={props.onChange}
       onSubmit={async (updatedValue) => {
         setLoading(true);
         await props.onSubmit(updatedValue);
@@ -70,11 +70,7 @@ export function EditableField(props: Props) {
     >
       <HStack justify={"space-between"} align="center">
         <EditablePreview />
-        <Input
-          type={props.type}
-          onChange={(e) => setFieldValue(e.target.value)}
-          as={EditableInput}
-        />
+        <Input type={props.type} as={EditableInput} />
         <EditableControls />
       </HStack>
     </Editable>

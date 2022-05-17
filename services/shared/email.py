@@ -8,7 +8,7 @@ from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
 from mypy_boto3_ses import SESClient
 
 from shared.dynamo import DynamoAdapter
-from shared.error import ConflictError
+from shared.error import ConflictError, InvalidInputError, PreconditionError
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 
@@ -46,22 +46,30 @@ class EmailUpdater:
         }
         self._table_adapter.write(record)
         client: SESClient = boto3.client("ses")  # type: ignore
-        client.send_email(
-            Source=f"no-reply@{self._domain_name}",
-            Destination={"ToAddresses": [email_address]},
-            Message={
-                "Subject": {
-                    "Data": "Verify Email Address - Agent for Reddit",
-                    "Charset": "utf-8",
-                },
-                "Body": {
-                    "Text": {
-                        "Data": f"Hello Agent user!\n\nClick this link to verify your email address: https://app.{self._domain_name}/email/confirm?code={record['confirmation_id']}",
+        try:
+            client.send_email(
+                Source=f"no-reply@{self._domain_name}",
+                Destination={"ToAddresses": [email_address]},
+                Message={
+                    "Subject": {
+                        "Data": "Verify Email Address - Agent for Reddit",
                         "Charset": "utf-8",
-                    }
+                    },
+                    "Body": {
+                        "Text": {
+                            "Data": f"Hello Agent user!\n\nClick this link to verify your email address: https://app.{self._domain_name}/email/confirm?code={record['confirmation_id']}",
+                            "Charset": "utf-8",
+                        }
+                    },
                 },
-            },
-        )
+            )
+        except client.exceptions.MessageRejected:
+            raise PreconditionError(
+                "Email address is not verified; this should not happen unless the email sandbox is enabled"
+            )
+        except client.exceptions.ClientError:
+            # TODO: Is there another error code on ClientError?
+            raise InvalidInputError("Invalid email address")
 
     def resend_confirm_email_message(self, user_id: str, email: str):
         current_record = self._get_email_verification_record(user_id)
@@ -100,22 +108,30 @@ class EmailUpdater:
         }
         self._table_adapter.write(record)
         client: SESClient = boto3.client("ses")  # type: ignore
-        client.send_email(
-            Source=f"no-reply@{self._domain_name}",
-            Destination={"ToAddresses": [new_email]},
-            Message={
-                "Subject": {
-                    "Data": "Confirm Email Change - Agent for Reddit",
-                    "Charset": "utf-8",
-                },
-                "Body": {
-                    "Text": {
-                        "Data": f"Hello Agent user!\n\nClick this link to confirm your recent email address change: https://app.{self._domain_name}/email/confirm?code={record['confirmation_id']}",
+        try:
+            client.send_email(
+                Source=f"no-reply@{self._domain_name}",
+                Destination={"ToAddresses": [new_email]},
+                Message={
+                    "Subject": {
+                        "Data": "Confirm Email Change - Agent for Reddit",
                         "Charset": "utf-8",
-                    }
+                    },
+                    "Body": {
+                        "Text": {
+                            "Data": f"Hello Agent user!\n\nClick this link to confirm your recent email address change: https://app.{self._domain_name}/email/confirm?code={record['confirmation_id']}",
+                            "Charset": "utf-8",
+                        }
+                    },
                 },
-            },
-        )
+            )
+        except client.exceptions.MessageRejected:
+            raise PreconditionError(
+                "Email address is not verified; this should not happen unless the email sandbox is enabled"
+            )
+        except client.exceptions.ClientError:
+            # TODO: Is there another error code on ClientError?
+            raise InvalidInputError("Invalid email address")
 
     def confirm_change_record(
         self, user_id: str, confirmation_id: str, previouly_verified: bool
