@@ -16,6 +16,7 @@ export function FailedPostsView() {
   const userInfo = useUserInfo();
   const use12Hour =
     userInfo.state.userInfo.settings?.use_24_hour_time === false;
+  const timezone = userInfo.state.userInfo.settings?.timezone;
 
   const navigate = useNavigate();
 
@@ -69,6 +70,7 @@ export function FailedPostsView() {
                       hour: "numeric",
                       minute: "numeric",
                       hour12: use12Hour,
+                      timeZone: timezone ?? undefined,
                     })}
                   </Text>
                 </Stack>

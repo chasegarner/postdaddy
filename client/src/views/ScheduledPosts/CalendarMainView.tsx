@@ -1,7 +1,7 @@
 import React from "react";
-import { format, subHours, startOfMonth } from "date-fns";
+import { startOfMonth } from "date-fns";
 import enUS from "date-fns/locale/en-US";
-import { Center, Flex, HStack, Stack, useDisclosure } from "@chakra-ui/react";
+import { Flex, Stack, useDisclosure } from "@chakra-ui/react";
 import { CalendarToolbar } from "./CalendarToolbar";
 import { PostRow } from "../../model/posts";
 import { DayView } from "./DayView";
@@ -14,13 +14,12 @@ import {
   MonthlyBody,
   MonthlyDay,
   MonthlyCalendar,
-  MonthlyNav,
-  DefaultMonthlyEventItem,
 } from "@zach.codes/react-calendar";
 
 import "@zach.codes/react-calendar/dist/calendar-tailwind-no-reset.css";
 import { ContentPreview, ContentType } from "../../components/ContentPreview";
-import { useNavigate } from "react-router-dom";
+import { useUserInfo } from "../../context/UserInfoContext";
+import { DateTime } from "luxon";
 
 const locales = {
   "en-US": enUS,
@@ -48,19 +47,28 @@ export function CalendarMainView(props: Props) {
     undefined
   );
 
+  const userInfo = useUserInfo();
+  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
+
+  // TODO: Timezone transform
   const transformedPosts: Event[] =
     props.posts === undefined
       ? []
       : props.posts.map((post) => {
-          const date = new Date(post.scheduled_date);
+          console.log(timezone);
+          const date = DateTime.fromISO(post.scheduled_date)
+            .setZone(timezone)
+            .setZone("local", { keepLocalTime: true })
+            .toJSDate();
+          console.log(date);
           return {
-            date: new Date(post.scheduled_date),
+            date: date,
             row: post,
           };
         });
 
   React.useEffect(() => {
-    props.updateDateRange(getMonthDateRange(currentMonth));
+    props.updateDateRange(getMonthDateRange(currentMonth, timezone));
   }, [currentMonth]);
 
   return (

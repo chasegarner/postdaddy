@@ -389,7 +389,7 @@ def update_account_settings(
     for name, value in new_settings.items():  # type: ignore
         if not isinstance(name, str):
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
-        if not isinstance(value, (int, str, bool)):
+        if not isinstance(value, (int, str, bool)) and value is not None:
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
     new_settings = cast(dict[str, Union[str, int, bool]], new_settings)
     entity.update_base_settings(new_settings, authorized_user.app_team_id)

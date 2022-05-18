@@ -2,6 +2,8 @@ import contextlib
 import functools
 from typing import Any, Iterable, Literal, Optional, TypedDict, cast, get_args
 
+from pytz import all_timezones_set
+
 from shared.dynamo import DynamoAdapter, DynamoKey
 
 
@@ -13,6 +15,7 @@ class UserSettings(TypedDict):
     use_24_hour_time: bool
     default_view: ViewType
     has_seen_alpha_banner: bool
+    timezone: Optional[str]
 
 
 def _is_bool(x: Any):
@@ -23,15 +26,21 @@ def _in(collection: Iterable[Any], x: Any):
     return x in collection
 
 
+def _is_timezone(x: Any):
+    return x is None or x in all_timezones_set
+
+
 DEFAULT_SETTINGS: UserSettings = {
     "use_24_hour_time": False,
     "default_view": "list",
     "has_seen_alpha_banner": False,
+    "timezone": None,
 }
 VALIDATORS = {
     "use_24_hour_time": _is_bool,
     "default_view": functools.partial(_in, VIEW_TYPES),
     "has_seen_alpha_banner": _is_bool,
+    "timezone": _is_timezone,
 }
 
 

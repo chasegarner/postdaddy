@@ -14,6 +14,7 @@ export function CompletedPostView() {
   const userInfo = useUserInfo();
   const use12Hour =
     userInfo.state.userInfo.settings?.use_24_hour_time === false;
+  const timezone = userInfo.state.userInfo.settings?.timezone;
 
   return (
     <BaseView
@@ -90,6 +91,7 @@ export function CompletedPostView() {
                 hour: "numeric",
                 minute: "numeric",
                 hour12: use12Hour,
+                timeZone: timezone ?? undefined,
               });
             },
           },

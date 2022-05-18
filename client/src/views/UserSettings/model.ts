@@ -18,8 +18,8 @@ interface SwitchSetting<Model> extends BaseSetting<Model> {
 
 interface SelectSetting<Model> extends BaseSetting<Model> {
   type: "select";
-  defaultValue: string;
-  options: { label: string; value: string }[];
+  defaultValue: string | undefined;
+  options: { label: string; value: string | undefined }[];
   stateAccessor?: (
     state: UserState,
     internalName: string

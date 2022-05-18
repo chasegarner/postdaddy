@@ -25,7 +25,34 @@ import { runPutRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 import { getLoadStateReducer, Setting, State } from "./model";
 
+function generateTimezones() {
+  // @ts-ignore
+  const svo: any = Intl.supportedValuesOf;
+  return svo("timeZone").map((zone: string) => {
+    return {
+      label: zone,
+      value: zone,
+    };
+  });
+}
+
 const settings: Setting<Settings>[] = [
+  {
+    displayName: "Timezone",
+    description: "The timezone that Agent uses.",
+    type: "select",
+    defaultValue: undefined,
+    internalName: "timezone",
+    options: [
+      {
+        label: `Auto-Detect (${
+          Intl.DateTimeFormat().resolvedOptions().timeZone
+        })`,
+        value: undefined,
+      },
+      ...generateTimezones(),
+    ],
+  },
   {
     displayName: "Use 24 hour time",
     description:
@@ -49,6 +76,10 @@ export const AccountPreferences = (props: StackProps) => (
 
 const defaultState: State<Settings, string | boolean> = {
   use_24_hour_time: {
+    loading: false,
+    updatedValue: undefined,
+  },
+  timezone: {
     loading: false,
     updatedValue: undefined,
   },
@@ -127,8 +158,17 @@ const PreferencesCard = () => {
                       setting: setting.internalName,
                       newValue: event.target.value,
                     });
+                    console.log(
+                      `This: ${
+                        setting.options[event.target.selectedIndex]?.value
+                      }`
+                    );
                     const result = await updateSettings(
-                      { [setting.internalName]: event.target.value },
+                      {
+                        [setting.internalName]:
+                          setting.options[event.target.selectedIndex]?.value ??
+                          null,
+                      },
                       userInfo.dispatch
                     );
                     generateUpdateNotification(setting, result, toast);
@@ -145,7 +185,7 @@ const PreferencesCard = () => {
                     ) ??
                     (userInfo.state.userInfo.settings[
                       setting.internalName
-                    ] as unknown as string) ??
+                    ] as string) ??
                     setting.defaultValue
                   }
                 >

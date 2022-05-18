@@ -55,9 +55,11 @@ export function getWeekDateRange(): DateRange {
   return getDateRange(DateTime.now(), "week");
 }
 
-export function getMonthDateRange(date?: Date): DateRange {
+export function getMonthDateRange(date?: Date, timezone?: string): DateRange {
   return getDateRange(
-    date ? DateTime.fromJSDate(date) : DateTime.now(),
+    date
+      ? DateTime.fromJSDate(date).setZone(timezone)
+      : DateTime.now().setZone(timezone),
     "month"
   );
 }

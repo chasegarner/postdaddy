@@ -290,7 +290,8 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
                     ></TimeSelect>
                     <FormHelperText>
                       Using timezone{" "}
-                      {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                      {userInfo.state.userInfo.settings?.timezone ??
+                        Intl.DateTimeFormat().resolvedOptions().timeZone}
                     </FormHelperText>
                     <FormErrorMessage>
                       {formik.errors.hour ?? formik.errors.minute}

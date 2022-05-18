@@ -221,9 +221,10 @@ function buildColumns(
       transformer: (account) => {
         const date = DateTime.fromISO(account.date_created);
         const durationAgo = date.toRelativeCalendar();
+        // TODO: Set zone
         return durationAgo !== null
           ? durationAgo
-          : date.toLocaleString(DateTime.DATE_FULL);
+          : date.setZone().toLocaleString(DateTime.DATE_FULL);
       },
     },
     {
