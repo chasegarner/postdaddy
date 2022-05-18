@@ -7,6 +7,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
+import { DateTime } from "luxon";
 import React from "react";
 import { useUserInfo } from "../context/UserInfoContext";
 import { getMonthFormat } from "../utilities/date";
@@ -27,7 +28,7 @@ export function LimitsCard() {
   return (
     <Card>
       <Center mb={"8"}>
-        <Heading size={"xs"}>{getMonthFormat(new Date())}</Heading>
+        <Heading size={"xs"}>{getMonthFormat(DateTime.utc())}</Heading>
       </Center>
       <Grid templateColumns={"1fr 4fr"} gap={"5"} alignItems={"center"}>
         <GridItem>

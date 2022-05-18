@@ -1,19 +1,24 @@
 import { useToast } from "@chakra-ui/react";
 import React from "react";
 import { useSearchParams } from "react-router-dom";
-import { CreateStandalonePostSchema } from "../../model/standalone";
+import { useUserInfo } from "../../context/UserInfoContext";
+import { createStandalonePostSchema } from "../../model/standalone";
 import { Paths } from "../../routes";
-import { fromMonthDay } from "../../utilities/date";
+import { fromMonthDay, nowWithTimezoneOffset } from "../../utilities/date";
 import { getPathFromSearch, submitForm } from "./shared";
 import StandalonePostForm from "./StandalonePostForm";
 
 export function CreatePostView() {
+  console.log("Rendering CreatePostView");
+  const userInfo = useUserInfo();
+  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialDateParam = searchParams.get("initialDate");
+  const defaultDate = nowWithTimezoneOffset(timezone).toJSDate();
   const initialDate = initialDateParam
-    ? fromMonthDay(initialDateParam) ?? new Date()
-    : new Date();
+    ? fromMonthDay(initialDateParam) ?? defaultDate
+    : defaultDate;
   initialDate.setHours(0, 0, 0, 0);
 
   const returnToParam = searchParams.get("returnTo");
@@ -30,7 +35,7 @@ export function CreatePostView() {
       showPostType={true}
       showSecondaryButton={true}
       showCancelButton={false}
-      schema={CreateStandalonePostSchema}
+      schema={createStandalonePostSchema(timezone)}
       initialValues={{
         type: "link",
         title: "",
@@ -47,7 +52,9 @@ export function CreatePostView() {
         minute: undefined,
         content: "",
       }}
-      onSubmit={async (state) => await submitForm(state, undefined, toast)}
+      onSubmit={async (state) =>
+        await submitForm(state, undefined, timezone, toast)
+      }
       onSubmitLocation={returnTo}
     />
   );

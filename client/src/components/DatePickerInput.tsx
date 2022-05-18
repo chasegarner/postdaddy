@@ -1,6 +1,6 @@
 import React, { ChangeEventHandler, useRef, useState } from "react";
 
-import { format, isValid, parse } from "date-fns";
+import { format, isValid, parse } from "date-fns"; // TODO: Remove date-fns in favor of luxon
 import FocusTrap from "focus-trap-react";
 import { DayPicker } from "react-day-picker";
 import { usePopper } from "react-popper";
@@ -10,6 +10,8 @@ import { FiCalendar } from "react-icons/fi";
 interface Props {
   id: string;
   value: Date | undefined;
+  fromDate: Date;
+  toDate: Date;
   onDateChange: (date: Date | undefined) => void;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
 }
@@ -68,11 +70,6 @@ export default function DatePickerInput(props: Props) {
     closePopper();
   };
 
-  const today = new Date();
-  const fiveYearsFromNow = new Date(
-    new Date().setFullYear(today.getFullYear() + 5)
-  );
-
   return (
     <Box>
       <Stack direction={"row"} ref={popperRef}>
@@ -124,8 +121,8 @@ export default function DatePickerInput(props: Props) {
               defaultMonth={props.value}
               selected={props.value}
               onSelect={handleDaySelect}
-              fromDate={today}
-              toDate={fiveYearsFromNow}
+              fromDate={props.fromDate}
+              toDate={props.toDate}
               captionLayout="dropdown"
             />
           </div>

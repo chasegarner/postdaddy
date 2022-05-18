@@ -8,12 +8,13 @@ import {
   Text,
   useToast,
 } from "@chakra-ui/react";
+import { DateTime } from "luxon";
 import React from "react";
 import { FiAlertTriangle, FiArrowLeft } from "react-icons/fi";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
-import { CreateStandalonePostSchema } from "../../model/standalone";
+import { createStandalonePostSchema } from "../../model/standalone";
 import { Paths } from "../../routes";
 import { runGetRequest } from "../../utils";
 import { getPathFromSearch, submitForm } from "./shared";
@@ -29,6 +30,7 @@ export function EditPostView() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const userInfo = useUserInfo();
+  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
 
   const returnToParam = searchParams.get("returnTo");
   const returnTo = returnToParam
@@ -117,7 +119,10 @@ export function EditPostView() {
     );
   }
 
-  const { day, hours, minutes } = splitDate(existingPost.scheduled_date);
+  const { day, hours, minutes } = splitDate(
+    existingPost.scheduled_date,
+    timezone
+  );
 
   return (
     <StandalonePostForm
@@ -126,7 +131,7 @@ export function EditPostView() {
       showPostType={false}
       showSecondaryButton={false}
       showCancelButton={true}
-      schema={CreateStandalonePostSchema}
+      schema={createStandalonePostSchema(timezone)}
       initialValues={{
         type: existingPost.contents.link !== null ? "link" : "text",
         title: existingPost.contents.title,
@@ -144,7 +149,12 @@ export function EditPostView() {
         content: existingPost.contents.content ?? "",
       }}
       onSubmit={async (state) => {
-        const success = await submitForm(state, params["postId"], toast);
+        const success = await submitForm(
+          state,
+          params["postId"],
+          timezone,
+          toast
+        );
         if (success) {
           reloadUserInfo(userInfo.dispatch);
         }
@@ -155,13 +165,19 @@ export function EditPostView() {
   );
 }
 
-function splitDate(isoDate: string) {
-  const date = new Date(isoDate);
-  const hours = date.getHours();
-  const minutes = date.getMinutes();
-  date.setHours(0, 0, 0, 0);
+function splitDate(isoDate: string, timezone: string | undefined) {
+  let date = DateTime.fromISO(isoDate).setZone(timezone);
+  const hours = date.hour;
+  const minutes = date.minute;
+  date = date.set({
+    hour: 0,
+    minute: 0,
+    second: 0,
+    millisecond: 0,
+  });
+  date = date.setZone(undefined, { keepLocalTime: true });
   return {
-    day: date,
+    day: date.toJSDate(),
     hours: hours,
     minutes: minutes,
   };

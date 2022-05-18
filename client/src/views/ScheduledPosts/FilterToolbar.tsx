@@ -1,4 +1,5 @@
 import { HStack, IconButton, Select, Stack, Text } from "@chakra-ui/react";
+import { DateTime } from "luxon";
 import React from "react";
 import { FiRefreshCw } from "react-icons/fi";
 import { RedditAccountSelect } from "../../components/RedditSelect";
@@ -83,18 +84,20 @@ export function FilterToolbar(props: Props) {
               const newValue = event.target.value;
               let range: DateRange | undefined = undefined;
               if (newValue === "next24h") {
-                range = getWithinOffsetDateRange(new Date(), 1);
+                range = getWithinOffsetDateRange(DateTime.utc(), 1);
               } else if (newValue === "next7d") {
-                range = getWithinOffsetDateRange(new Date(), 7);
+                range = getWithinOffsetDateRange(DateTime.utc(), 7);
               } else if (newValue === "next30d") {
-                range = getWithinOffsetDateRange(new Date(), 30);
+                range = getWithinOffsetDateRange(DateTime.utc(), 30);
               } else if (newValue === "last24h") {
-                range = getWithinOffsetDateRange(new Date(), -1);
+                range = getWithinOffsetDateRange(DateTime.utc(), -1);
               } else if (newValue === "last7d") {
-                range = getWithinOffsetDateRange(new Date(), -7);
+                range = getWithinOffsetDateRange(DateTime.utc(), -7);
               } else if (newValue === "last30d") {
-                range = getWithinOffsetDateRange(new Date(), -30);
+                range = getWithinOffsetDateRange(DateTime.utc(), -30);
               }
+              console.log(`Range Start: ${range?.start}`);
+              console.log(`Range End: ${range?.end}`);
               props.onDateRangeChange(range);
             }}
           >

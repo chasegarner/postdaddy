@@ -1,6 +1,4 @@
 import React from "react";
-import { startOfMonth } from "date-fns";
-import enUS from "date-fns/locale/en-US";
 import { Flex, Stack, useDisclosure } from "@chakra-ui/react";
 import { CalendarToolbar } from "./CalendarToolbar";
 import { PostRow } from "../../model/posts";
@@ -21,10 +19,6 @@ import { ContentPreview, ContentType } from "../../components/ContentPreview";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { DateTime } from "luxon";
 
-const locales = {
-  "en-US": enUS,
-};
-
 interface Event {
   date: Date;
   row: PostRow;
@@ -38,17 +32,17 @@ interface Props {
 }
 
 export function CalendarMainView(props: Props) {
-  let [currentMonth, setCurrentMonth] = React.useState<Date>(
-    startOfMonth(new Date())
+  const userInfo = useUserInfo();
+  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
+
+  let [currentMonth, setCurrentMonth] = React.useState<DateTime>(
+    DateTime.now().startOf("month").setZone(timezone)
   );
 
   const dayViewDisclosure = useDisclosure();
-  const [selectedDate, setSelectedDate] = React.useState<Date | undefined>(
+  const [selectedDate, setSelectedDate] = React.useState<DateTime | undefined>(
     undefined
   );
-
-  const userInfo = useUserInfo();
-  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
 
   // TODO: Timezone transform
   const transformedPosts: Event[] =
@@ -75,8 +69,10 @@ export function CalendarMainView(props: Props) {
     <>
       <Stack mt={6}>
         <MonthlyCalendar
-          currentMonth={currentMonth}
-          onCurrentMonthChange={(date) => setCurrentMonth(date)}
+          currentMonth={currentMonth.toJSDate()}
+          onCurrentMonthChange={(date) =>
+            setCurrentMonth(DateTime.fromJSDate(date))
+          }
         >
           <CalendarToolbar />
           <MonthlyBody events={transformedPosts}>
@@ -88,7 +84,11 @@ export function CalendarMainView(props: Props) {
                   onClick={() => {
                     dayViewDisclosure.onOpen();
                     if (data.length > 0) {
-                      setSelectedDate(data[0]?.date);
+                      setSelectedDate(
+                        DateTime.fromJSDate(
+                          data[0]?.date ?? new Date()
+                        ).setZone(timezone)
+                      );
                     }
                   }}
                 >
@@ -119,20 +119,21 @@ export function CalendarMainView(props: Props) {
         onClose={dayViewDisclosure.onClose}
         posts={props.posts?.filter(
           (row) =>
-            new Date(row.scheduled_date).getDate() === selectedDate?.getDate()
+            DateTime.fromISO(row.scheduled_date).setZone(timezone).day ===
+            selectedDate?.day
         )}
         date={selectedDate}
         onNextClick={(lastDate) => {
           const newDate = offsetDateByDays(lastDate, 1);
-          if (newDate.getMonth() !== lastDate.getMonth()) {
-            setCurrentMonth(startOfMonth(newDate));
+          if (newDate.month !== lastDate.month) {
+            setCurrentMonth(newDate.startOf("month"));
           }
           setSelectedDate(newDate);
         }}
         onPreviousClick={(lastDate) => {
           const newDate = offsetDateByDays(lastDate, -1);
-          if (newDate.getMonth() !== lastDate.getMonth()) {
-            setCurrentMonth(startOfMonth(newDate));
+          if (newDate.month !== lastDate.month) {
+            setCurrentMonth(newDate.startOf("month"));
           }
           setSelectedDate(newDate);
         }}

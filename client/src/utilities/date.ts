@@ -1,48 +1,32 @@
-import { DateTime, DateTimeUnit } from "luxon"; // TODO: Use date-fns instead
+import { DateTime, DateTimeUnit } from "luxon";
 
 export interface DateRange {
   start: string;
   end: string;
 }
 
-export function getToday() {
-  return _getToday().toJSDate();
+export function getToday(timezone: string | undefined) {
+  return nowWithTimezoneOffset(timezone).startOf("day");
 }
 
-function _getToday() {
-  return DateTime.now().startOf("day");
+export function offsetDateByDays(date: DateTime, offsetInDays: number) {
+  return date.plus({ day: offsetInDays });
 }
 
-export function offsetDateByDays(date: Date, offsetInDays: number) {
-  return _offsetDateByDays(date, offsetInDays).toJSDate();
+export function getCurrentHour(timezone: string | undefined) {
+  return nowWithTimezoneOffset(timezone).toJSDate().getHours();
 }
 
-function _offsetDateByDays(date: Date, offsetInDays: number) {
-  return DateTime.fromJSDate(date).plus({ day: offsetInDays });
+export function getCurrentMinute(timezone: string | undefined) {
+  return nowWithTimezoneOffset(timezone).toJSDate().getMinutes();
 }
 
-export function offsetDateByMonths(date: Date, offsetInMonths: number) {
-  return _offsetDateByMonths(date, offsetInMonths).toJSDate();
-}
-
-function _offsetDateByMonths(date: Date, offsetInMonths: number) {
-  return DateTime.fromJSDate(date).plus({ month: offsetInMonths });
-}
-
-export function getCurrentHour() {
-  return DateTime.now().toJSDate().getHours();
-}
-
-export function getCurrentMinute() {
-  return DateTime.now().toJSDate().getMinutes();
-}
-
-export function isToday(date: Date) {
-  const today = getToday();
+export function isToday(date: Date, timezone: string | undefined) {
+  const today = getToday(timezone);
   return (
-    date.getFullYear() === today.getFullYear() &&
-    date.getMonth() === today.getMonth() &&
-    date.getDate() === today.getDate()
+    date.getFullYear() === today.year &&
+    date.getMonth() + 1 === today.month &&
+    date.getDate() === today.day
   );
 }
 
@@ -55,11 +39,12 @@ export function getWeekDateRange(): DateRange {
   return getDateRange(DateTime.now(), "week");
 }
 
-export function getMonthDateRange(date?: Date, timezone?: string): DateRange {
+export function getMonthDateRange(
+  date?: DateTime,
+  timezone?: string
+): DateRange {
   return getDateRange(
-    date
-      ? DateTime.fromJSDate(date).setZone(timezone)
-      : DateTime.now().setZone(timezone),
+    date ? date.setZone(timezone) : DateTime.now().setZone(timezone),
     "month"
   );
 }
@@ -74,31 +59,32 @@ function getDateRange(date: DateTime, unit: DateTimeUnit) {
 }
 
 export function getWithinOffsetDateRange(
-  date: Date,
+  date: DateTime,
   offsetInDays: number
 ): DateRange {
   if (offsetInDays > 0) {
     return {
-      start: date.toISOString(),
-      end: _offsetDateByDays(date, offsetInDays).toISO(),
+      start: date.toISO(),
+      end: offsetDateByDays(date, offsetInDays).toISO(),
     };
   } else {
     return {
-      end: date.toISOString(),
-      start: _offsetDateByDays(date, offsetInDays).toISO(),
+      end: date.toISO(),
+      start: offsetDateByDays(date, offsetInDays).toISO(),
     };
   }
 }
 
-export function isInDailyPast(date: Date) {
-  const otherDate = DateTime.fromJSDate(date);
-  const today = _getToday();
+export function isInDailyPast(
+  otherDate: DateTime,
+  timezone: string | undefined
+) {
+  const today = getToday(timezone);
   return today > otherDate.startOf("day");
 }
 
-export function getMonthFormat(date: Date) {
-  const dt = DateTime.fromJSDate(date);
-  return dt.toFormat("LLLL yyyy");
+export function getMonthFormat(date: DateTime) {
+  return date.toFormat("LLLL yyyy");
 }
 
 export function fromMonthDay(monthDay: string) {
@@ -107,4 +93,10 @@ export function fromMonthDay(monthDay: string) {
     return undefined;
   }
   return date;
+}
+
+export function nowWithTimezoneOffset(timezone: string | undefined) {
+  return DateTime.now()
+    .setZone(timezone)
+    .setZone("local", { keepLocalTime: true });
 }

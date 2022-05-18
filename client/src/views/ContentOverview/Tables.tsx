@@ -9,6 +9,7 @@ import {
   useBreakpointValue,
   useColorModeValue,
 } from "@chakra-ui/react";
+import { DateTime } from "luxon";
 import React from "react";
 import { BsPlusLg } from "react-icons/bs";
 import { FiExternalLink, FiTrash2 } from "react-icons/fi";
@@ -18,7 +19,7 @@ interface ScheduleInfo {
   title: string;
   subreddit: string;
   account: string;
-  date: Date;
+  date: DateTime;
   scheduledBy: string;
 }
 
@@ -35,7 +36,7 @@ const testRows: ScheduleInfo[] = [
     title: "Boobies 4 U",
     subreddit: "r/smalltitties",
     account: "u/liltitgirl",
-    date: new Date(),
+    date: DateTime.utc(),
     scheduledBy: "Chase",
   },
 ];
@@ -45,7 +46,7 @@ const completedTestRows: CompletedInfo[] = [
     title: "Boobies 4 U",
     subreddit: "r/smalltitties",
     account: "u/liltitgirl",
-    postedContext: new Date(),
+    postedContext: DateTime.utc(),
     scheduledBy: "Chase",
   },
 ];
@@ -108,7 +109,7 @@ const columns: Column<ScheduleInfo>[] = [
   {
     header: "Date",
     transformer: (account) => {
-      return account.date.toISOString();
+      return account.date.toISO();
     },
   },
   {

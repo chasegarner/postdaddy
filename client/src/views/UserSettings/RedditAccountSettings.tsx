@@ -57,6 +57,7 @@ const AccountsTable = () => {
   const [isDeleting, setIsDeleting] = React.useState(false);
 
   const userData = useUserInfo();
+  const timezone = userData.state.userInfo.settings?.timezone ?? undefined;
 
   const {
     numberOfConnectedRedditAccounts,
@@ -88,7 +89,7 @@ const AccountsTable = () => {
                 columns={buildColumns((accountName) => {
                   setIsDeleteDialogOpen(true);
                   setSelectedAccount(accountName);
-                })}
+                }, timezone)}
                 loadingRowCount={3}
               ></RPTable>
             </Box>
@@ -199,7 +200,8 @@ async function addRedditAccount(toast: ReturnType<typeof useToast>) {
 }
 
 function buildColumns(
-  onClickDelete: (account: string) => void
+  onClickDelete: (account: string) => void,
+  timezone: string | undefined
 ): Column<RedditAccount>[] {
   return [
     {
@@ -224,7 +226,10 @@ function buildColumns(
         // TODO: Set zone
         return durationAgo !== null
           ? durationAgo
-          : date.setZone().toLocaleString(DateTime.DATE_FULL);
+          : date
+              .setLocale(navigator.language)
+              .setZone(timezone)
+              .toLocaleString(DateTime.DATE_FULL);
       },
     },
     {

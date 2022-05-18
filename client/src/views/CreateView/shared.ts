@@ -1,4 +1,5 @@
 import { useToast } from "@chakra-ui/react";
+import { DateTime } from "luxon";
 import { Response } from "superagent";
 import {
   generateNotification,
@@ -11,10 +12,11 @@ import { runPostRequest, runPutRequest } from "../../utils";
 export async function submitForm(
   state: CreateStandalonePostState,
   id: string | undefined,
+  timezone: string | undefined,
   toast: ReturnType<typeof useToast>
 ) {
   let response: Response;
-  const payload = buildPayload(state);
+  const payload = buildPayload(state, timezone);
   try {
     if (id !== undefined) {
       response = await runPutRequest(
@@ -73,7 +75,10 @@ function dispatchError(
   );
 }
 
-function buildPayload(state: CreateStandalonePostState) {
+function buildPayload(
+  state: CreateStandalonePostState,
+  timezone: string | undefined
+) {
   const payload: any = {
     title: state.title,
   };
@@ -97,15 +102,32 @@ function buildPayload(state: CreateStandalonePostState) {
 
   return {
     account: state.account,
-    scheduled_date: makeDateFromData(state.day, state.hour, state.minute),
+    scheduled_date: makeDateFromData(
+      state.day,
+      state.hour,
+      state.minute,
+      timezone
+    ),
     content: payload,
   };
 }
 
-function makeDateFromData(day: Date, hour: number, minute: number) {
-  day.setHours(hour, minute, 0, 0);
-  const dateString = day.toISOString();
-  return dateString.replace(/\.\d{3}/, "");
+function makeDateFromData(
+  day: Date,
+  hour: number,
+  minute: number,
+  timezone: string | undefined
+) {
+  let date = DateTime.fromJSDate(day).setZone(timezone, {
+    keepLocalTime: true,
+  });
+  date = date.set({
+    hour,
+    minute,
+    second: 0,
+    millisecond: 0,
+  });
+  return date.toISO();
 }
 
 export function getPathFromSearch(pathId: string) {

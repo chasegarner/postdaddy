@@ -13,12 +13,13 @@ import { PostPreview } from "./PostPreview";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { FiArrowDown, FiArrowUp, FiEdit, FiTrash2 } from "react-icons/fi";
 import { generateEndButtons } from "./common";
+import { DateTime } from "luxon";
 
 export function ScheduledPostView() {
   const userInfo = useUserInfo();
   const use12Hour =
     userInfo.state.userInfo.settings?.use_24_hour_time === false;
-  const timezone = userInfo.state.userInfo.settings?.timezone;
+  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
 
   const navigate = useNavigate();
 
@@ -109,16 +110,18 @@ export function ScheduledPostView() {
             transformer: (row: PostRow) => {
               const date = row.scheduled_date;
               const userLang = navigator.language;
-              return new Date(date).toLocaleDateString(userLang, {
-                weekday: "long",
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-                hour: "numeric",
-                minute: "numeric",
-                hour12: use12Hour,
-                timeZone: timezone ?? undefined,
-              });
+              return DateTime.fromISO(date)
+                .setLocale(userLang)
+                .setZone(timezone)
+                .toLocaleString({
+                  weekday: "long",
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "numeric",
+                  hour12: use12Hour,
+                });
             },
           },
           {

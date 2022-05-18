@@ -15,6 +15,7 @@ import {
   IconButton,
   Text,
 } from "@chakra-ui/react";
+import { DateTime } from "luxon";
 import React from "react";
 import {
   FiChevronLeft,
@@ -23,7 +24,7 @@ import {
   FiX,
 } from "react-icons/fi";
 import { RiAddFill } from "react-icons/ri";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { Paths } from "../../routes";
@@ -35,10 +36,10 @@ import { PostTable } from "./PostTable";
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  date?: Date;
+  date?: DateTime;
   posts?: PostRow[];
-  onNextClick?: (lastDate: Date) => void;
-  onPreviousClick?: (lastDate: Date) => void;
+  onNextClick?: (lastDate: DateTime) => void;
+  onPreviousClick?: (lastDate: DateTime) => void;
   onDeleteClick: (post: PostRow) => void;
   onEditClick: (post: PostRow) => void;
 }
@@ -48,6 +49,7 @@ export function DayView(props: Props) {
   const userInfo = useUserInfo();
   const use12Hour =
     userInfo.state.userInfo.settings?.use_24_hour_time === false;
+  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
   return (
     <Drawer
       isOpen={props.isOpen}
@@ -61,7 +63,7 @@ export function DayView(props: Props) {
         <DrawerHeader>
           <HStack justify={"space-between"} mb={4}>
             <Heading size={"xs"}>
-              {props.date?.toLocaleDateString(userLang, {
+              {props.date?.setLocale(userLang).toLocaleString({
                 weekday: "long",
                 year: "numeric",
                 month: "long",
@@ -74,7 +76,7 @@ export function DayView(props: Props) {
                 aria-label="Previous day"
                 icon={<FiChevronLeft />}
                 onClick={() =>
-                  props.onPreviousClick?.(props.date ?? new Date())
+                  props.onPreviousClick?.(props.date ?? new DateTime())
                 }
                 variant="ghost"
               />
@@ -82,7 +84,9 @@ export function DayView(props: Props) {
                 aria-label="Next day"
                 icon={<FiChevronRight />}
                 variant="ghost"
-                onClick={() => props.onNextClick?.(props.date ?? new Date())}
+                onClick={() =>
+                  props.onNextClick?.(props.date ?? new DateTime())
+                }
               />
               <IconButton
                 aria-label="Close"
@@ -122,11 +126,14 @@ export function DayView(props: Props) {
                   transformer: (row: PostRow) => {
                     const date = row.scheduled_date;
                     const userLang = navigator.language;
-                    return new Date(date).toLocaleTimeString(userLang, {
-                      hour: "numeric",
-                      minute: "numeric",
-                      hour12: use12Hour,
-                    });
+                    return DateTime.fromISO(date)
+                      .setZone(timezone)
+                      .setLocale(userLang)
+                      .toLocaleString({
+                        hour: "numeric",
+                        minute: "numeric",
+                        hour12: use12Hour,
+                      });
                   },
                 },
                 {
@@ -165,7 +172,7 @@ export function DayView(props: Props) {
             ></PostTable>
           </Box>
           <Button
-            isDisabled={props.date && isInDailyPast(props.date)}
+            isDisabled={props.date && isInDailyPast(props.date, timezone)}
             marginRight={10}
             size={"sm"}
             colorScheme={"blue"}
@@ -173,7 +180,7 @@ export function DayView(props: Props) {
             as={Link}
             to={
               Paths.CreatePost +
-              `?returnTo=calendar&initialDate=${props.date?.getMonth()}-${props.date?.getDate()}`
+              `?returnTo=calendar&initialDate=${props.date?.month}-${props.date?.day}`
             }
           >
             Schedule new post

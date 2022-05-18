@@ -1,4 +1,4 @@
-import { DateTime } from "luxon"; // TODO: Use date-fns instead
+import { DateTime } from "luxon";
 
 import { fromMonthDay } from "../../src/utilities/date";
 

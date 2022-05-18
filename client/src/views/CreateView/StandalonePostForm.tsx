@@ -30,14 +30,18 @@ import { FiFileText, FiImage, FiLink } from "react-icons/fi";
 import { ImgurDropzone } from "../../components/ImgurDropzone";
 import { TimeSelect } from "../../components/TimeSelect";
 import { useUserInfo } from "../../context/UserInfoContext";
-import { CreateStandalonePostSchema } from "../../model/standalone";
+import {
+  CreateStandalonePostSchema,
+  createStandalonePostSchema,
+} from "../../model/standalone";
 import * as Yup from "yup";
 import { Paths } from "../../routes";
 import { Banner } from "../../components/Banner";
+import { nowWithTimezoneOffset } from "../../utilities/date";
 
 type PostType = "text" | "link" | "image";
 
-interface StandalonePostFormProps<T extends typeof CreateStandalonePostSchema> {
+interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   schema: T;
   initialValues: Yup.InferType<T>;
   title: string;
@@ -53,12 +57,17 @@ interface StandalonePostFormProps<T extends typeof CreateStandalonePostSchema> {
 // TODO: Shallow comparison on difference between initialValues and current values
 // to disable submit button.
 
-function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
+function StandalonePostForm<T extends CreateStandalonePostSchema>(
   props: StandalonePostFormProps<T>
 ) {
   const userInfo = useUserInfo();
   const navigate = useNavigate();
   const [submitting, setSubmitting] = React.useState(false);
+
+  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
+
+  const fromDate = nowWithTimezoneOffset(timezone);
+  const toDate = fromDate.plus({ year: 5 });
 
   return (
     <Flex direction="column" align="stretch" px={10} py={2}>
@@ -90,7 +99,7 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
         )}
       <Formik
         initialValues={props.initialValues}
-        validationSchema={CreateStandalonePostSchema}
+        validationSchema={props.schema}
         onSubmit={async (values) => console.log(values)}
         validateOnMount={true}
       >
@@ -260,6 +269,8 @@ function StandalonePostForm<T extends typeof CreateStandalonePostSchema>(
                         formik.setFieldTouched("day", true, false);
                       }}
                       value={formik.values.day}
+                      fromDate={fromDate.toJSDate()}
+                      toDate={toDate.toJSDate()}
                     />
                     {/* <IconButton aria-label="Magic scheduler" icon={<FaMagic/>}></IconButton>
                     </Stack> */}

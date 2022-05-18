@@ -9,12 +9,13 @@ import { PostRow } from "../../model/posts";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { PostPreview } from "./PostPreview";
 import { Column } from "../../components/RPTable";
+import { DateTime } from "luxon";
 
 export function CompletedPostView() {
   const userInfo = useUserInfo();
   const use12Hour =
     userInfo.state.userInfo.settings?.use_24_hour_time === false;
-  const timezone = userInfo.state.userInfo.settings?.timezone;
+  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
 
   return (
     <BaseView
@@ -83,16 +84,21 @@ export function CompletedPostView() {
             transformer: (row: PostRow) => {
               const date = row.posted_date;
               const userLang = navigator.language;
-              return new Date(date ?? new Date()).toLocaleDateString(userLang, {
-                weekday: "long",
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-                hour: "numeric",
-                minute: "numeric",
-                hour12: use12Hour,
-                timeZone: timezone ?? undefined,
-              });
+              if (date === null) {
+                return "";
+              }
+              return DateTime.fromISO(date)
+                .setLocale(userLang)
+                .setZone(timezone)
+                .toLocaleString({
+                  weekday: "long",
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "numeric",
+                  hour12: use12Hour,
+                });
             },
           },
           {
