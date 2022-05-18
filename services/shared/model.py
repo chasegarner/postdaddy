@@ -253,7 +253,7 @@ class Content(BaseMetadata):
 
     @property
     def composite_key(self):
-        # TODO: Determine what content should be sorted by (alphabetical probably)
+        # This key sorts alphabetically
         context_id = self.context_id if self.context_id else "PERSONAL"
         return f"{self.TYPE}_{self.status}_{context_id}_{self.name}_{self.id}"
 

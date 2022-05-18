@@ -58,6 +58,8 @@ def send_feedback(context: RequestContext, authorized_user: User):
         f"""
     <b>From:</b> {authorized_user.name} ({authorized_user.email})
 
+    <b>Application Version:</b> {html.escape(context.body.get("version", "(not available)"))}
+
     <b>Message:</b> {html.escape(message)}
     """
     ).strip()
@@ -71,13 +73,16 @@ def send_bug_report(context: RequestContext, authorized_user: User):
         message = context.body["message"]
     except KeyError:
         return respond(HTTPStatus.BAD_REQUEST)
+
     contents = textwrap.dedent(
         f"""
     <b>From:</b> {authorized_user.name} ({authorized_user.email})
 
-    <b>Message:</b> {html.escape(message)}
-
     <b>User-Agent:</b> {html.escape(context.body.get("user_agent", "(not available)"))}
+
+    <b>Application Version:</b> {html.escape(context.body.get("version", "(not available)"))}
+
+    <b>Message:</b> {html.escape(message)}
     """
     ).strip()
     send_message(contents, BUG_CHANNEL_ID)

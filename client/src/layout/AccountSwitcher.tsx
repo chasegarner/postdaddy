@@ -45,6 +45,10 @@ export const AccountSwitcher = () => {
             ? "Manage subscription"
             : "Upgrade account"}
         </MenuItem>
+        <MenuDivider />
+        <MenuItem isDisabled={true}>{`Build Version: ${
+          process.env["GIT_VERSION"] as string
+        }`}</MenuItem>
         {/* <MenuDivider />
         <MenuItem onClick={() => logout()} rounded="md">
           Logout

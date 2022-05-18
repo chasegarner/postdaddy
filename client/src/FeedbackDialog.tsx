@@ -27,14 +27,13 @@ function FeedbackDialog(props: Props) {
   const initialFocusRef = useRef(null);
   const toast = useToast();
   return (
-    // TODO: Add version of app to feedback
     <>
       <DialogBox
         okButtonAction={() => {
           setIsLoading(true);
           callPost(
             "/feedback",
-            { message: message },
+            { message: message, version: process.env["GIT_VERSION"] as string },
             () => {
               props.onClose();
               setMessage("");
@@ -101,8 +100,12 @@ export function BugReportingDialog(props: Props) {
         okButtonAction={() => {
           setIsLoading(true);
           callPost(
-            "/feedback",
-            { message: message, user_agent: navigator.userAgent },
+            "/bug",
+            {
+              message: message,
+              user_agent: navigator.userAgent,
+              version: process.env["GIT_VERSION"] as string,
+            },
             () => {
               props.onClose();
               setMessage("");

@@ -131,9 +131,6 @@ export const Sidebar = (props: SidebarProps) => {
         </Stack>
         {false && <UsageBox />}
         <Stack spacing={{ base: "5", sm: "6" }}>
-          <Text>{`Build Version: ${
-            process.env["GIT_VERSION"] as string
-          }`}</Text>
           <Divider borderColor={"gray.300"}></Divider>
           <Stack spacing="1">
             <SidebarLink

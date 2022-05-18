@@ -59,7 +59,6 @@ const EditUserForm = () => {
       name,
     });
     if (response.statusCode === 200) {
-      // TODO: This notification shouldn't autoclose.
       generateNotification(
         {
           title: "Name Updated",
@@ -84,17 +83,17 @@ const EditUserForm = () => {
       }
     );
     if (response.statusCode === 200) {
-      // TODO: This notification shouldn't autoclose.
       generateNotification(
         {
           title: "Email update initiated",
           description: previouslyVerified
-            ? `Click on the link sent to "${new_email}" within the next 24 hours to confirm the email address change.`
+            ? `Click on the link sent to "${new_email}" within the next 24 hours to apply the email address change.`
             : `Click on the link sent to "${new_email}" to verify your email address.`,
           type: NotificationType.Informational,
           hasClose: true,
         },
-        toast
+        toast,
+        false
       );
       reloadUserInfo(userInfo.dispatch);
     } else {
