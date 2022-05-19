@@ -114,8 +114,7 @@ export const createStandalonePostSchema = (timezone: string | undefined) =>
       .trim()
       .when("type", {
         is: "text",
-        then: (schema) =>
-          schema.min(10, "Post content must be longer than 10 characters."),
+        then: (schema) => schema,
       }),
   });
 

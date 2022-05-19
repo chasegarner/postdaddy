@@ -20,6 +20,7 @@ from shared.error import (
     LimitError,
     PermissionsError,
     PreconditionError,
+    ResourceNotFoundError,
     ValidationError,
 )
 from shared.model import (
@@ -268,6 +269,12 @@ class Entity(metaclass=abc.ABCMeta):
             override_id if override_id else self._id, settings
         )
 
+    def get_reddit_refresh_token(self, reddit_account_name: str):
+        return self._reddit_accessor.get_refresh_token(self._id, reddit_account_name)
+
+    def get_nonspecific_reddit_refresh_token(self):
+        return self._reddit_accessor.get_non_specific_refresh_token(self._id)
+
 
 class ConnectedUser(Entity):
     @functools.cached_property
@@ -400,6 +407,8 @@ def run_principal_router(
         )
     except InvalidInputError as e:
         response = respond_with_error(HTTPStatus.BAD_REQUEST, e.reason, debug=debug)
+    except ResourceNotFoundError as e:
+        response = respond_with_error(HTTPStatus.NOT_FOUND, e.reason, debug=debug)
     except ErrorResponse as e:
         response = respond_with_error(
             e.status_code, e.message, exception=e, debug=debug

@@ -321,6 +321,12 @@ class RedditConnectionsAccessor:
 
         return current_record["refresh_token"]
 
+    def get_non_specific_refresh_token(self, app_team_id: str):
+        accounts = self._get_connection_records(app_team_id)
+        if not accounts:
+            return
+        return accounts[0]["refresh_token"]
+
     def delete_connection(
         self, app_team_id: str, account_name: str, reddit_secret: RedditSecret
     ):
@@ -331,12 +337,7 @@ class RedditConnectionsAccessor:
         _revoke_token(record["refresh_token"], reddit_secret)
 
     def get_accounts(self, app_team_id: str) -> list[RedditAccountInfo]:
-        results = self._adapter.query(
-            QueryArgsBuilder(
-                partition_key={"name": "app_team_id", "value": app_team_id}
-            ).begins_with("sort_key", "account_")
-        )
-        account_rows = cast(list[AccountConnectionRecord], results.get("Items", []))
+        account_rows = self._get_connection_records(app_team_id)
         return [
             {
                 "username": row["account_name"],
@@ -365,6 +366,14 @@ class RedditConnectionsAccessor:
             self._adapter.read(**_make_keys(app_team_id, account_name)),
         )
 
+    def _get_connection_records(self, app_team_id: str):
+        results = self._adapter.query(
+            QueryArgsBuilder(
+                partition_key={"name": "app_team_id", "value": app_team_id}
+            ).begins_with("sort_key", "account_")
+        )
+        return cast(list[AccountConnectionRecord], results.get("Items", []))
+
     def _update_connection(
         self, app_team_id: str, account_name: str, payload: AccessTokenPayload
     ):
@@ -375,13 +384,6 @@ class RedditConnectionsAccessor:
                 "scope": payload["scope"],
             },
             **_make_keys(app_team_id, account_name),
-        )
-
-    def _get_all_connections(self, app_team_id: str):
-        return self._adapter.query_all(
-            QueryArgsBuilder(
-                partition_key={"name": "app_team_id", "value": app_team_id}
-            ).begins_with("sort_key", "account_")
         )
 
 

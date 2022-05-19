@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import os
-from typing import Optional, Union
+from typing import Any, Optional, Union
 
 from dateutil.relativedelta import relativedelta
 
@@ -65,3 +65,7 @@ def require(environment_variable_name: str):
         raise RuntimeError(
             f'Required environment variable "{environment_variable_name}" is not defined'
         )
+
+
+def is_none_or_empty_string(value: Any):
+    return value is None or value == ""

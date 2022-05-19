@@ -34,6 +34,7 @@ from shared.reddit.authorization import (
     RedditSecret,
     TemporaryAuthorizationAdapter,
 )
+from shared.reddit.validator import ContentValidator
 from shared.routing import (
     redirect_found,
     RequestContext,
@@ -52,7 +53,7 @@ from shared.user import (
     update_user_password,
     User,
 )
-from shared.util import require
+from shared.util import is_none_or_empty_string, require
 
 
 APP_ID = require("APP_ID")
@@ -61,6 +62,7 @@ DOMAIN_NAME = require("DOMAIN_NAME")
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
 REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
+REDDIT_SECRET = cast(RedditSecret, get_secret(REDDIT_SECRET_NAME))
 SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 CURSOR_ENC_KEY_NAME = require("CURSOR_ENC_KEY_NAME")
@@ -324,9 +326,8 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
 def stage_reddit_connection(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-    reddit_secret = cast(RedditSecret, get_secret(REDDIT_SECRET_NAME))
     redirect_url = entity.initiate_connect_reddit_account(
-        authorized_user.app_team_id, reddit_secret
+        authorized_user.app_team_id, REDDIT_SECRET
     )
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
 
@@ -334,8 +335,7 @@ def stage_reddit_connection(
 def connect_reddit_account(
     response: AuthorizationResponse, entity: Entity, authorized_user: User
 ):
-    reddit_secret = cast(RedditSecret, get_secret(REDDIT_SECRET_NAME))
-    entity.connect_reddit_account(authorized_user.app_team_id, reddit_secret, response)
+    entity.connect_reddit_account(authorized_user.app_team_id, REDDIT_SECRET, response)
     return redirect_found(f"https://app.{DOMAIN_NAME}/settings/accounts/reddit")
 
 
@@ -365,8 +365,7 @@ def _build_user_from_reddit_response(context: RequestContext):
 def delete_reddit_account_connection(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-    reddit_secret = cast(RedditSecret, get_secret(REDDIT_SECRET_NAME))
-    entity.delete_reddit_account_connection(context.body["account"], reddit_secret)
+    entity.delete_reddit_account_connection(context.body["account"], REDDIT_SECRET)
     return respond(HTTPStatus.OK)
 
 
@@ -468,6 +467,28 @@ def update_password(context: RequestContext, entity: Entity, authorized_user: Us
     return respond(HTTPStatus.OK)
 
 
+def get_subreddit_rules(context: RequestContext, entity: Entity, authorized_user: User):
+    if is_none_or_empty_string(reddit_account_name := context.query_params["account"]):
+        reddit_account_name = None
+    if is_none_or_empty_string(subreddit_name := context.query_params["subreddit"]):
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing subreddit name")
+
+    if reddit_account_name:
+        token = entity.get_reddit_refresh_token(reddit_account_name)
+    else:
+        token = entity.get_nonspecific_reddit_refresh_token()
+        if not token:
+            raise ErrorResponse(
+                HTTPStatus.FORBIDDEN,
+                "You must connect at least one Reddit account to do this",
+            )
+    rules = ContentValidator(REDDIT_SECRET, token).provide_rules(
+        subreddit_name, reddit_account_name
+    )
+
+    return respond(HTTPStatus.OK, rules)
+
+
 # TODO: Update this table to break down routes into nested path mapping rather
 # than a flat model. This will enable support for path parameters.
 ROUTES: RoutingTable = {
@@ -483,6 +504,9 @@ ROUTES: RoutingTable = {
     "/context": {"GET": get_context},
     "/reddit/connect-account": {
         "POST": stage_reddit_connection,
+    },
+    "/reddit/subreddit/rules": {
+        "GET": get_subreddit_rules,
     },
     # "/reddit/interactive/create-account": {"POST": sign_up_via_reddit},
     "/reddit/interactive/accept-connection": {

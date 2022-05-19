@@ -1,6 +1,8 @@
 import {
+  Center,
   Container,
   Flex,
+  Spinner,
   Stack,
   useBreakpointValue,
   useToast,
@@ -40,7 +42,12 @@ export const Layout = () => {
                 buttonOnClick={() => resendVerificationEmail(toast)}
               />
             )}
-            <Outlet />
+            {userInfo.state.userInfo.settings === undefined && (
+              <Center height={{ base: "50vh", lg: "90vh" }}>
+                <Spinner size={"xl"} />
+              </Center>
+            )}
+            {userInfo.state.userInfo.settings !== undefined && <Outlet />}
           </Stack>
         </Container>
       </Flex>

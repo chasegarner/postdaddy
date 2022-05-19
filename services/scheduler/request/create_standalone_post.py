@@ -141,7 +141,9 @@ def _strip_strings(data: dict[str, Any]):
 def _clean_subreddit_name(name: str):
     try:
         name = name.replace("/r/", "")
-        return name.replace("r/", "")
+        return name.replace(
+            "r/", ""
+        ).lower()  # TODO: This doesn't preserve proper capitalization.
     except AttributeError:
         return name
 

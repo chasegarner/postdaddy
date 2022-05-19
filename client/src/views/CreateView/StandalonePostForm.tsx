@@ -30,14 +30,16 @@ import { FiFileText, FiImage, FiLink } from "react-icons/fi";
 import { ImgurDropzone } from "../../components/ImgurDropzone";
 import { TimeSelect } from "../../components/TimeSelect";
 import { useUserInfo } from "../../context/UserInfoContext";
-import {
-  CreateStandalonePostSchema,
-  createStandalonePostSchema,
-} from "../../model/standalone";
+import { CreateStandalonePostSchema } from "../../model/standalone";
 import * as Yup from "yup";
 import { Paths } from "../../routes";
 import { Banner } from "../../components/Banner";
 import { nowWithTimezoneOffset } from "../../utilities/date";
+import { runGetRequest } from "../../utils";
+import {
+  RedditPostValidationRules,
+  SubredditAccessError,
+} from "../../model/validation";
 
 type PostType = "text" | "link" | "image";
 
@@ -63,11 +65,45 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
   const userInfo = useUserInfo();
   const navigate = useNavigate();
   const [submitting, setSubmitting] = React.useState(false);
+  const [validationRules, setValidationRules] = React.useState<
+    RedditPostValidationRules | undefined
+  >(undefined);
+  const [subredditError, setSubredditError] = React.useState<
+    SubredditAccessError | undefined
+  >(undefined);
 
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
 
   const fromDate = nowWithTimezoneOffset(timezone);
   const toDate = fromDate.plus({ year: 5 });
+
+  async function onContextChange(account: string, subreddit: string) {
+    if (subreddit.trim() === "") {
+      setValidationRules(undefined);
+      return;
+    }
+    const response = await runGetRequest(
+      `https://api.${SERVICE_URL}/v1/reddit/subreddit/rules`,
+      {
+        account,
+        subreddit,
+      }
+    );
+
+    if (response.status === 200) {
+      if (response.body["reason"]) {
+        setValidationRules(undefined);
+        setSubredditError(response.body);
+      } else {
+        setValidationRules(response.body);
+        setSubredditError(undefined);
+      }
+    } else {
+      setValidationRules(undefined);
+      setSubredditError(undefined);
+      // TODO: Signal failure to the user somehow
+    }
+  }
 
   return (
     <Flex direction="column" align="stretch" px={10} py={2}>
@@ -124,13 +160,33 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                     formik.setFieldValue("type", updatedValue, true)
                   }
                 >
-                  <RadioButton leftIcon={<FiFileText />} value="text">
+                  <RadioButton
+                    isDisabled={
+                      validationRules?.subreddit.text_enabled === false ?? false
+                    }
+                    leftIcon={<FiFileText />}
+                    value="text"
+                  >
                     Text
                   </RadioButton>
-                  <RadioButton leftIcon={<FiLink />} value="link">
+                  <RadioButton
+                    isDisabled={
+                      validationRules?.subreddit.links_enabled === false ??
+                      false
+                    }
+                    leftIcon={<FiLink />}
+                    value="link"
+                  >
                     Link
                   </RadioButton>
-                  <RadioButton leftIcon={<FiImage />} value="image">
+                  <RadioButton
+                    isDisabled={
+                      validationRules?.subreddit.images_enabled === false ??
+                      false
+                    }
+                    leftIcon={<FiImage />}
+                    value="image"
+                  >
                     Image
                   </RadioButton>
                 </RadioButtonGroup>
@@ -142,9 +198,10 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                 <FormControl>
                   <FormLabel htmlFor="account">Reddit Account</FormLabel>
                   <RedditAccountSelect
-                    onChangeCallback={(account) =>
-                      formik.setFieldValue("account", account, true)
-                    }
+                    onChangeCallback={(account) => {
+                      formik.setFieldValue("account", account, true);
+                      onContextChange(account, formik.values.subreddit);
+                    }}
                     value={formik.values.account}
                     showAddNewAccount={true}
                     selectProps={{
@@ -161,7 +218,8 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                 <FormControl
                   isInvalid={
                     formik.touched.subreddit === true &&
-                    formik.errors.subreddit !== undefined
+                    (formik.errors.subreddit !== undefined ||
+                      subredditError !== undefined)
                   }
                 >
                   <FormLabel htmlFor="subreddit">Subreddit</FormLabel>
@@ -171,9 +229,22 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                       id="subreddit"
                       isRequired={true}
                       {...formik.getFieldProps("subreddit")}
+                      onBlur={(event) => {
+                        onContextChange(
+                          formik.values.account,
+                          event.target.value
+                        );
+                        formik.getFieldProps("subreddit").onBlur(event);
+                      }}
+                      onChange={(event) => {
+                        setSubredditError(undefined);
+                        formik.getFieldProps("subreddit").onChange(event);
+                      }}
                     />
                   </InputGroup>
-                  <FormErrorMessage>{formik.errors.subreddit}</FormErrorMessage>
+                  <FormErrorMessage>
+                    {formik.errors.subreddit || subredditError?.reason}
+                  </FormErrorMessage>
                 </FormControl>
                 <FormControl
                   isInvalid={
