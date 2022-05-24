@@ -6,17 +6,23 @@ import {
   NotificationType,
 } from "../../context/NotificationContext";
 import { CreateStandalonePostState } from "../../model/standalone";
+import { RedditPostValidationRules } from "../../model/validation";
 import { Paths } from "../../routes";
 import { runPostRequest, runPutRequest } from "../../utils";
 
+// TODO: Some things in here are verified by the rules and others are not. Should probably be one way or the other.
+// I've put them in here so I don't have to nuke the contents of the content box in the form if it's a title only
+// subreddit.
+
 export async function submitForm(
   state: CreateStandalonePostState,
+  validationRules: RedditPostValidationRules,
   id: string | undefined,
   timezone: string | undefined,
   toast: ReturnType<typeof useToast>
 ) {
   let response: Response;
-  const payload = buildPayload(state, timezone);
+  const payload = buildPayload(state, validationRules, timezone);
   try {
     if (id !== undefined) {
       response = await runPutRequest(
@@ -77,6 +83,7 @@ function dispatchError(
 
 function buildPayload(
   state: CreateStandalonePostState,
+  validationRules: RedditPostValidationRules,
   timezone: string | undefined
 ) {
   const payload: any = {
@@ -90,14 +97,29 @@ function buildPayload(
     case "image":
       payload["link"] = state.imageLink;
     case "text":
-      payload["content"] = state.content;
+      if (validationRules.subreddit.text_body_mode !== "title_only") {
+        payload["content"] = state.content;
+      }
       break;
   }
 
   payload["subreddit"] = state.subreddit;
   payload["nsfw"] = state.nsfw;
-  payload["spoilers"] = state.spoilers;
-  payload["original_content"] = state.originalContent;
+
+  if (validationRules.subreddit.spoilers_enabled) {
+    payload["spoilers"] = state.spoilers;
+  } else {
+    payload["spoilers"] = false;
+  }
+
+  if (validationRules.subreddit.original_content_required) {
+    payload["original_content"] = true;
+  } else if (validationRules.subreddit.original_content_enabled) {
+    payload["original_content"] = state.originalContent;
+  } else {
+    payload["original_content"] = false;
+  }
+
   payload["send_replies_to_inbox"] = state.repliesToInbox;
 
   return {

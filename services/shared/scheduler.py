@@ -1,3 +1,4 @@
+from datetime import timedelta
 import itertools
 import logging
 from typing import Any, Literal, Optional, TypedDict, cast
@@ -12,6 +13,7 @@ from shared.model import (
 )
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
 from shared.types import DateRange
+from shared.util import get_iso_time_string, now
 
 
 logger = logging.getLogger(__name__)
@@ -227,3 +229,27 @@ class PostScheduler:
             PostStatus.FAILED,
             {"failure_reason": reason},
         )
+
+    def reschedule_post(
+        self, app_team_id: str, sort_key: str, retry_interval_in_seconds: int
+    ):
+        # TODO: Save retry information, increment retry count
+        return self._update_post_status(
+            app_team_id,
+            sort_key,
+            LifecycleStatus.SCHEDULED,
+            PostStatus.RESCHEDULED,
+            {
+                "fire_date": _compute_new_fire_date_from_interval(
+                    retry_interval_in_seconds
+                )
+            },
+        )
+
+
+def _compute_new_fire_date_from_interval(retry_interval_in_seconds: int):
+    rn = now()
+    time = rn + timedelta(minutes=5, seconds=retry_interval_in_seconds)
+    time = time - timedelta(minutes=time.minute % 5)
+    time = time.replace(second=0, microsecond=0)
+    return get_iso_time_string(time)

@@ -37,6 +37,7 @@ export interface Switches {
 export interface Settings {
   use_24_hour_time: boolean;
   timezone: string | null;
+  link_to_old_reddit: boolean;
 }
 
 export type AllSettings = Switches & Settings;

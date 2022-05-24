@@ -12,6 +12,8 @@ import {
   InputGroup,
   InputLeftAddon,
   InputRightAddon,
+  InputRightElement,
+  Spinner,
   Stack,
   Textarea,
 } from "@chakra-ui/react";
@@ -30,7 +32,10 @@ import { FiFileText, FiImage, FiLink } from "react-icons/fi";
 import { ImgurDropzone } from "../../components/ImgurDropzone";
 import { TimeSelect } from "../../components/TimeSelect";
 import { useUserInfo } from "../../context/UserInfoContext";
-import { CreateStandalonePostSchema } from "../../model/standalone";
+import {
+  createStandalonePostSchema,
+  CreateStandalonePostSchema,
+} from "../../model/standalone";
 import * as Yup from "yup";
 import { Paths } from "../../routes";
 import { Banner } from "../../components/Banner";
@@ -44,7 +49,6 @@ import {
 type PostType = "text" | "link" | "image";
 
 interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
-  schema: T;
   initialValues: Yup.InferType<T>;
   title: string;
   description?: string;
@@ -52,7 +56,10 @@ interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   showSecondaryButton: boolean;
   showCancelButton: boolean;
   showPostType: boolean;
-  onSubmit: (state: Yup.InferType<T>) => Promise<boolean>;
+  onSubmit: (
+    state: Yup.InferType<T>,
+    rules: RedditPostValidationRules
+  ) => Promise<boolean>;
   onSubmitLocation: Paths;
 }
 
@@ -71,17 +78,26 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
   const [subredditError, setSubredditError] = React.useState<
     SubredditAccessError | undefined
   >(undefined);
+  const [subredditLoading, setSubredditLoading] = React.useState(false);
+
+  const [lastSubreddit, setLastSubreddit] = React.useState("");
 
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
 
   const fromDate = nowWithTimezoneOffset(timezone);
   const toDate = fromDate.plus({ year: 5 });
 
-  async function onContextChange(account: string, subreddit: string) {
-    if (subreddit.trim() === "") {
+  async function onContextChange(
+    account: string,
+    subreddit: string,
+    formik: any
+  ) {
+    if (subreddit.trim() === "" || subreddit.trim().length < 3) {
       setValidationRules(undefined);
       return;
     }
+
+    setSubredditLoading(true);
     const response = await runGetRequest(
       `https://api.${SERVICE_URL}/v1/reddit/subreddit/rules`,
       {
@@ -89,14 +105,18 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
         subreddit,
       }
     );
+    setLastSubreddit(subreddit);
+    setSubredditLoading(false);
 
     if (response.status === 200) {
       if (response.body["reason"]) {
         setValidationRules(undefined);
         setSubredditError(response.body);
       } else {
-        setValidationRules(response.body);
+        const newRules: RedditPostValidationRules = response.body;
+        setValidationRules(newRules);
         setSubredditError(undefined);
+        updateFormWithNewRules(newRules, formik);
       }
     } else {
       setValidationRules(undefined);
@@ -104,6 +124,8 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
       // TODO: Signal failure to the user somehow
     }
   }
+
+  const schema = createStandalonePostSchema(timezone, validationRules);
 
   return (
     <Flex direction="column" align="stretch" px={10} py={2}>
@@ -135,7 +157,7 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
         )}
       <Formik
         initialValues={props.initialValues}
-        validationSchema={props.schema}
+        validationSchema={schema}
         onSubmit={async (values) => console.log(values)}
         validateOnMount={true}
       >
@@ -156,9 +178,18 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                   defaultValue="link"
                   size={"md"}
                   {...formik.getFieldProps("type")}
-                  onChange={(updatedValue) =>
-                    formik.setFieldValue("type", updatedValue, true)
-                  }
+                  onChange={(updatedValue) => {
+                    if (
+                      (updatedValue === "text" &&
+                        (validationRules?.subreddit.text_enabled ?? true)) ||
+                      (updatedValue === "image" &&
+                        (validationRules?.subreddit.images_enabled ?? true)) ||
+                      (updatedValue === "link" &&
+                        (validationRules?.subreddit.links_enabled ?? true))
+                    ) {
+                      formik.setFieldValue("type", updatedValue, true);
+                    }
+                  }}
                 >
                   <RadioButton
                     isDisabled={
@@ -200,7 +231,7 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                   <RedditAccountSelect
                     onChangeCallback={(account) => {
                       formik.setFieldValue("account", account, true);
-                      onContextChange(account, formik.values.subreddit);
+                      onContextChange(account, formik.values.subreddit, formik);
                     }}
                     value={formik.values.account}
                     showAddNewAccount={true}
@@ -209,6 +240,7 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                       // id: "account",
                       placeholder: "Select Reddit account",
                       backgroundColor: "bg-surface",
+                      isDisabled: subredditLoading,
                       isInvalid:
                         formik.touched.account &&
                         formik.errors.account !== undefined,
@@ -221,6 +253,7 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                     (formik.errors.subreddit !== undefined ||
                       subredditError !== undefined)
                   }
+                  isDisabled={subredditLoading} // TODO: isReadOnly doesn't work for some reason
                 >
                   <FormLabel htmlFor="subreddit">Subreddit</FormLabel>
                   <InputGroup>
@@ -230,10 +263,13 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                       isRequired={true}
                       {...formik.getFieldProps("subreddit")}
                       onBlur={(event) => {
-                        onContextChange(
-                          formik.values.account,
-                          event.target.value
-                        );
+                        if (event.target.value.trim() !== lastSubreddit) {
+                          onContextChange(
+                            formik.values.account,
+                            event.target.value,
+                            formik
+                          );
+                        }
                         formik.getFieldProps("subreddit").onBlur(event);
                       }}
                       onChange={(event) => {
@@ -241,9 +277,15 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                         formik.getFieldProps("subreddit").onChange(event);
                       }}
                     />
+                    {subredditLoading && (
+                      <InputRightElement children={<Spinner />} />
+                    )}
                   </InputGroup>
                   <FormErrorMessage>
-                    {formik.errors.subreddit || subredditError?.reason}
+                    {formik.errors.subreddit ||
+                      (subredditError !== undefined
+                        ? subredditErrorToSupport[subredditError.reason]
+                        : undefined)}
                   </FormErrorMessage>
                 </FormControl>
                 <FormControl
@@ -276,6 +318,10 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                     <Textarea
                       id="content"
                       backgroundColor={"bg-surface"}
+                      isDisabled={
+                        validationRules?.subreddit.text_body_mode ===
+                        "title_only"
+                      }
                       {...formik.getFieldProps("content")}
                     ></Textarea>
                     <FormErrorMessage>{formik.errors.content}</FormErrorMessage>
@@ -408,6 +454,10 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                           <Checkbox
                             size={"md"}
                             isChecked={formik.values.spoilers}
+                            isDisabled={
+                              validationRules?.subreddit.spoilers_enabled ===
+                                false ?? false
+                            }
                             onChange={(event) =>
                               formik.setFieldValue(
                                 "spoilers",
@@ -425,6 +475,13 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                           <Checkbox
                             size={"md"}
                             isChecked={formik.values.originalContent}
+                            isDisabled={
+                              (validationRules?.subreddit
+                                .original_content_enabled === false ||
+                                validationRules?.subreddit
+                                  .original_content_required === true) ??
+                              false
+                            }
                             onChange={(event) =>
                               formik.setFieldValue(
                                 "originalContent",
@@ -458,7 +515,10 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                     isLoading={submitting}
                     onClick={async (_event) => {
                       setSubmitting(true);
-                      const success = await props.onSubmit(formik.values);
+                      const success = await props.onSubmit(
+                        formik.values,
+                        validationRules!
+                      );
                       if (success) {
                         navigate(props.onSubmitLocation, { replace: true });
                       }
@@ -474,7 +534,10 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                       isLoading={submitting}
                       onClick={async (_event) => {
                         setSubmitting(true);
-                        const success = await props.onSubmit(formik.values);
+                        const success = await props.onSubmit(
+                          formik.values,
+                          validationRules!
+                        );
                         if (success) {
                           formik.resetForm();
                         }
@@ -510,3 +573,38 @@ function showIf<T>(state: T, value: T) {
 }
 
 export default StandalonePostForm;
+
+function updateFormWithNewRules(
+  newRules: RedditPostValidationRules,
+  formik: any
+) {
+  if (!newRules.subreddit.original_content_enabled) {
+    formik.setFieldValue("originalContent", false);
+  }
+  if (newRules.subreddit.original_content_required) {
+    formik.setFieldValue("originalContent", true);
+  }
+  if (!newRules.subreddit.spoilers_enabled) {
+    formik.setFieldValue("spoilers", false);
+  }
+  if (!newRules.subreddit.images_enabled && formik.values.type === "image") {
+    formik.setFieldValue(
+      "type",
+      newRules.subreddit.links_enabled ? "link" : "text"
+    );
+  }
+  if (!newRules.subreddit.links_enabled && formik.values.type !== "text") {
+    formik.setFieldValue("type", "text");
+  }
+  if (!newRules.subreddit.text_enabled && formik.values.type === "text") {
+    formik.setFieldValue("type", "link");
+  }
+}
+
+const subredditErrorToSupport: Record<SubredditAccessError["reason"], string> =
+  {
+    banned: "This subreddit has been banned.",
+    private: "This subreddit is private or quarantined.",
+    noexist: "This subreddit does not exist.",
+    user: "Cannot post to another user's personal subreddit.",
+  };

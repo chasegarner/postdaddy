@@ -2,7 +2,6 @@ import { useToast } from "@chakra-ui/react";
 import React from "react";
 import { useSearchParams } from "react-router-dom";
 import { useUserInfo } from "../../context/UserInfoContext";
-import { createStandalonePostSchema } from "../../model/standalone";
 import { Paths } from "../../routes";
 import { fromMonthDay, nowWithTimezoneOffset } from "../../utilities/date";
 import { getPathFromSearch, submitForm } from "./shared";
@@ -35,7 +34,6 @@ export function CreatePostView() {
       showPostType={true}
       showSecondaryButton={true}
       showCancelButton={false}
-      schema={createStandalonePostSchema(timezone)}
       initialValues={{
         type: "link",
         title: "",
@@ -52,8 +50,8 @@ export function CreatePostView() {
         minute: undefined,
         content: "",
       }}
-      onSubmit={async (state) =>
-        await submitForm(state, undefined, timezone, toast)
+      onSubmit={async (state, validationRules) =>
+        await submitForm(state, validationRules, undefined, timezone, toast)
       }
       onSubmitLocation={returnTo}
     />

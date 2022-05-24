@@ -16,6 +16,8 @@ export function CompletedPostView() {
   const use12Hour =
     userInfo.state.userInfo.settings?.use_24_hour_time === false;
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
+  const useOldReddit =
+    userInfo.state.userInfo.settings?.link_to_old_reddit ?? false;
 
   return (
     <BaseView
@@ -109,7 +111,15 @@ export function CompletedPostView() {
                   variant={"ghost"}
                   aria-label="view on Reddit"
                   icon={<FiExternalLink />}
-                  onClick={() => row.url && window.open(row.url, "_blank")}
+                  onClick={() =>
+                    row.url &&
+                    window.open(
+                      (useOldReddit
+                        ? "https://old.reddit.com"
+                        : "https://reddit.com") + row.url,
+                      "_blank"
+                    )
+                  }
                 />
               );
             },

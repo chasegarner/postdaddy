@@ -16,6 +16,7 @@ class UserSettings(TypedDict):
     default_view: ViewType
     has_seen_alpha_banner: bool
     timezone: Optional[str]
+    link_to_old_reddit: bool
 
 
 def _is_bool(x: Any):
@@ -35,12 +36,14 @@ DEFAULT_SETTINGS: UserSettings = {
     "default_view": "list",
     "has_seen_alpha_banner": False,
     "timezone": None,
+    "link_to_old_reddit": False,
 }
 VALIDATORS = {
     "use_24_hour_time": _is_bool,
     "default_view": functools.partial(_in, VIEW_TYPES),
     "has_seen_alpha_banner": _is_bool,
     "timezone": _is_timezone,
+    "link_to_old_reddit": _is_bool,
 }
 
 

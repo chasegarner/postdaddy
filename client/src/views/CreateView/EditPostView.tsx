@@ -14,7 +14,6 @@ import { FiAlertTriangle, FiArrowLeft } from "react-icons/fi";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
-import { createStandalonePostSchema } from "../../model/standalone";
 import { Paths } from "../../routes";
 import { runGetRequest } from "../../utils";
 import { getPathFromSearch, submitForm } from "./shared";
@@ -131,7 +130,6 @@ export function EditPostView() {
       showPostType={false}
       showSecondaryButton={false}
       showCancelButton={true}
-      schema={createStandalonePostSchema(timezone)}
       initialValues={{
         type: existingPost.contents.link !== null ? "link" : "text",
         title: existingPost.contents.title,
@@ -148,9 +146,10 @@ export function EditPostView() {
         minute: minutes,
         content: existingPost.contents.content ?? "",
       }}
-      onSubmit={async (state) => {
+      onSubmit={async (state, validationRules) => {
         const success = await submitForm(
           state,
+          validationRules,
           params["postId"],
           timezone,
           toast

@@ -3,25 +3,32 @@ import html
 from http import HTTPStatus
 import logging
 import textwrap
-from typing import Any, Callable
+from typing import Any, Callable, TypedDict, cast
 
 import requests
 
 from shared.error import PermissionsError
-from shared.routing import RequestContext, respond, respond_with_error, run_router
+from shared.routing import RequestContext, respond, run_router
 from shared.secret import get_secret
 from shared.types import LambdaApiGatewayEvent
 from shared.user import get_authorized_user, User
 from shared.util import require
 
 
+class TelegramSecret(TypedDict):
+    key: str
+    bug_channel_id: str
+    feedback_channel_id: str
+
+
 APP_ID = require("APP_ID")
 BASE_PAYLOAD = {"parse_mode": "HTML"}
 TELEGRAM_SECRET_NAME = require("TELEGRAM_SECRET_NAME")
-BOT_TOKEN = get_secret(TELEGRAM_SECRET_NAME)["key"]
-BUG_CHANNEL_ID = "-1001666434999"
+TELEGRAM_SECRET = cast(TelegramSecret, get_secret(TELEGRAM_SECRET_NAME))
+BOT_TOKEN = TELEGRAM_SECRET["key"]
+BUG_CHANNEL_ID = TELEGRAM_SECRET["bug_channel_id"]
 DEBUG = require("STAGE") != "prod"
-FEEDBACK_CHANNEL_ID = "-1001554843354"
+FEEDBACK_CHANNEL_ID = TELEGRAM_SECRET["feedback_channel_id"]
 SEND_MESSAGE_URL = "https://api.telegram.org/bot{bot_token}/sendMessage"
 
 
@@ -31,32 +38,32 @@ logger = logging.getLogger(__name__)
 # TODO: Add a metric per API for user for usage, throtting, and alarming purposes !!
 # TODO: Also include user pay plan information in feedback bot
 def handler(event: LambdaApiGatewayEvent, _context: Any):
-    return run_router(event, _build_authorized_user, ROUTES, DEBUG)
+    return run_router(event, _build_user, ROUTES, DEBUG)
 
 
-def _build_authorized_user(context: RequestContext):
+def _build_user(context: RequestContext):
     return get_authorized_user(APP_ID, context.cookies)
 
 
 def require_verified_email(function_to_wrap: Callable[[Any, User], dict[str, Any]]):
     @functools.wraps(function_to_wrap)
-    def wrapper(context: Any, authorized_user: User):
-        if not authorized_user.email_verified:
+    def wrapper(context: Any, user: User):
+        if not user.email_verified:
             raise PermissionsError("You must verify your email address to do that.")
-        return function_to_wrap(context, authorized_user)
+        return function_to_wrap(context, user)
 
     return wrapper
 
 
 @require_verified_email
-def send_feedback(context: RequestContext, authorized_user: User):
+def send_feedback(context: RequestContext, user: User):
     try:
         message = context.body["message"]
     except KeyError:
         return respond(HTTPStatus.BAD_REQUEST)
     contents = textwrap.dedent(
         f"""
-    <b>From:</b> {authorized_user.name} ({authorized_user.email})
+    <b>From:</b> {_get_user_identity_string(user)}
 
     <b>Application Version:</b> {html.escape(context.body.get("version", "(not available)"))}
 
@@ -68,7 +75,7 @@ def send_feedback(context: RequestContext, authorized_user: User):
 
 
 @require_verified_email
-def send_bug_report(context: RequestContext, authorized_user: User):
+def send_bug_report(context: RequestContext, user: User):
     try:
         message = context.body["message"]
     except KeyError:
@@ -76,7 +83,7 @@ def send_bug_report(context: RequestContext, authorized_user: User):
 
     contents = textwrap.dedent(
         f"""
-    <b>From:</b> {authorized_user.name} ({authorized_user.email})
+    <b>From:</b> {_get_user_identity_string(user)}
 
     <b>User-Agent:</b> {html.escape(context.body.get("user_agent", "(not available)"))}
 
@@ -100,6 +107,12 @@ def send_message(content: str, chat_id: str):
         raise RuntimeError(
             "Failed to send a Telegram message. Check logs for more details."
         )
+
+
+def _get_user_identity_string(user: User):
+    if user.name:
+        return f"{user.name} ({user.email})"
+    return user.email
 
 
 ROUTES = {

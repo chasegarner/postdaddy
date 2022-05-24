@@ -117,5 +117,16 @@ export class PostSubmissionServiceStack extends Stack {
       alarmDescription: "The Lamba-based Post Submitter is getting throttled.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "PostFailureDLQAlarm", {
+      metric: scheduledPostDql.metricApproximateNumberOfMessagesVisible({
+        statistic: "sum",
+        period: Duration.minutes(5),
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "Post failed. Stuck in DLQ.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
   }
 }

@@ -61,6 +61,14 @@ const settings: Setting<Settings>[] = [
     defaultValue: false,
     internalName: "use_24_hour_time",
   },
+  {
+    displayName: "Link to old Reddit",
+    description:
+      "If selected, all links that link to Reddit within agent will point to old.reddit.com instead of the redesigned interface. This option has no effect on posts.",
+    type: "switch",
+    defaultValue: false,
+    internalName: "link_to_old_reddit",
+  },
 ];
 
 export const AccountPreferences = (props: StackProps) => (
@@ -80,6 +88,10 @@ const defaultState: State<Settings, string | boolean> = {
     updatedValue: undefined,
   },
   timezone: {
+    loading: false,
+    updatedValue: undefined,
+  },
+  link_to_old_reddit: {
     loading: false,
     updatedValue: undefined,
   },

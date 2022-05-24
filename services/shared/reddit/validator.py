@@ -260,6 +260,9 @@ class ContentValidator:
     def _check_access_permissions(
         self, subreddit: praw_models.Subreddit, username: Optional[str]
     ) -> Optional[SubredditAccessError]:
+        if len(subreddit.display_name) < 3:
+            raise InvalidInputError("Invalid subreddit name")
+
         try:
             subreddit.subreddit_type
         except pc_exceptions.Redirect:
@@ -277,7 +280,7 @@ class ContentValidator:
 
 
 def _get_text_body_mode(original: Literal["none", "notAllowed", "required"]):
-    if original == "none":
+    if original == "notAllowed":
         return "title_only"
     elif original == "required":
         return "required"

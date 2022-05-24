@@ -5,6 +5,113 @@ import {
   getToday,
   isToday,
 } from "../utilities/date";
+import { RedditPostValidationRules } from "./validation";
+
+Yup.addMethod(
+  Yup.StringSchema,
+  "containsAll",
+  function containsAll(requiredWords: string[]) {
+    return this.test(
+      "containsAll",
+      `Per subreddit rules, must contain all of the following words: ${requiredWords.join(
+        ", "
+      )}`,
+      (value, context) =>
+        requiredWords.every((word: string) =>
+          new RegExp("\\b" + word.toLowerCase() + "\\b").test(
+            (value as string).toLowerCase()
+          )
+        )
+    );
+  }
+);
+
+Yup.addMethod(
+  Yup.StringSchema,
+  "containsNone",
+  function containsNone(requiredWords: string[]) {
+    return this.test(
+      "containsNone",
+      `Per subreddit rules, must contain none of the following words: ${requiredWords.join(
+        ", "
+      )}`,
+      (value, context) =>
+        requiredWords.every(
+          (word: string) =>
+            !new RegExp("\\b" + word.toLowerCase() + "\\b").test(
+              (value as string).toLowerCase()
+            )
+        )
+    );
+  }
+);
+
+Yup.addMethod(
+  Yup.StringSchema,
+  "urlStartsWithOneOf",
+  function urlStartsWithOneOf(requiredPrefixes: string[]) {
+    if (requiredPrefixes.length == 0) {
+      return this;
+    }
+    return this.test(
+      "urlStartsWithOneOf",
+      `Per subreddit rules, submissions must be from one of the following URLs: ${requiredPrefixes.join(
+        ", "
+      )}`,
+      (value, context) =>
+        requiredPrefixes.some((prefix: string) =>
+          (value as string)
+            .toLowerCase()
+            .trim()
+            .replace("https://", "")
+            .replace("http://", "")
+            .startsWith(prefix.toLowerCase())
+        )
+    );
+  }
+);
+
+Yup.addMethod(
+  Yup.StringSchema,
+  "excludeUrls",
+  function excludeUrls(disallowedPrefixes: string[]) {
+    if (disallowedPrefixes.length == 0) {
+      return this;
+    }
+    return this.test(
+      "excludeUrls",
+      `Per subreddit rules, submissions cannot be from the following URLs: ${disallowedPrefixes.join(
+        ", "
+      )}`,
+      (value, context) =>
+        disallowedPrefixes.some(
+          (prefix: string) =>
+            !(value as string)
+              .toLowerCase()
+              .trim()
+              .replace("https://", "")
+              .replace("http://", "")
+              .startsWith(prefix.toLowerCase())
+        )
+    );
+  }
+);
+
+Yup.addMethod(
+  Yup.StringSchema,
+  "matchesAllRegexes",
+  function matchesAllRegexes(requiredRegexes: string[]) {
+    return this.test(
+      "matchesAllRegexes",
+      // TODO: All or one of the following regexes?
+      `Per subreddit rules, content must match all of the following regexes: ${requiredRegexes.join(
+        ", "
+      )}`,
+      (value, context) =>
+        requiredRegexes.every((regex: string) => (value as string).match(regex))
+    );
+  }
+);
 
 // https://gist.github.com/dperini/729294
 const urlRegex = new RegExp(
@@ -50,13 +157,30 @@ const urlRegex = new RegExp(
   "i"
 );
 
-export const createStandalonePostSchema = (timezone: string | undefined) =>
-  Yup.object().shape({
+export const createStandalonePostSchema = (
+  timezone: string | undefined,
+  rules: RedditPostValidationRules | undefined
+) => {
+  const titleMinLength = rules?.subreddit.title_min_length ?? 5;
+  const titleMaxLength = rules?.subreddit.title_max_length ?? 300;
+  const textMinLength = rules?.subreddit.text_body_min_length ?? 5;
+  const textMaxLength = rules?.subreddit.text_body_max_length ?? 40000;
+
+  return Yup.object().shape({
     type: Yup.string().oneOf(["text", "link", "image"]),
     title: Yup.string()
       .trim()
-      .min(5, "Post titles must be at least 5 characters long.")
-      .max(300, "Post titles cannot be longer than 300 characters.")
+      .min(
+        titleMinLength,
+        `Post titles must be at least ${titleMinLength} characters long.`
+      )
+      .max(
+        titleMaxLength,
+        `Post titles cannot be longer than ${titleMaxLength} characters.`
+      )
+      .containsAll(rules?.subreddit.title_required_words ?? [])
+      .containsNone(rules?.subreddit.title_blacklist ?? [])
+      .matchesAllRegexes(rules?.subreddit.title_regex_requirements ?? [])
       .required("Posts must have a title."),
     link: Yup.string()
       .trim()
@@ -65,7 +189,9 @@ export const createStandalonePostSchema = (timezone: string | undefined) =>
         then: (schema) =>
           schema
             .matches(urlRegex, "Links must be a valid URL")
-            .required("Link posts must specify a link."),
+            .required("Link posts must specify a link.")
+            .urlStartsWithOneOf(rules?.subreddit.link_whitelist ?? [])
+            .excludeUrls(rules?.subreddit.link_blacklist ?? []),
       }),
     imageLink: Yup.string().when("type", {
       is: "image",
@@ -114,9 +240,22 @@ export const createStandalonePostSchema = (timezone: string | undefined) =>
       .trim()
       .when("type", {
         is: "text",
-        then: (schema) => schema,
+        then: (schema) =>
+          schema
+            .min(
+              textMinLength,
+              `Content must be ${textMinLength} characters minimum.`
+            )
+            .max(
+              textMaxLength,
+              `Content can be a maximum of ${textMaxLength} characters.`
+            )
+            .containsAll(rules?.subreddit.text_body_required_words ?? [])
+            .containsNone(rules?.subreddit.text_body_blacklist ?? [])
+            .matchesAllRegexes(rules?.subreddit.text_regex_requirements ?? []),
       }),
   });
+};
 
 export type CreateStandalonePostSchema = ReturnType<
   typeof createStandalonePostSchema

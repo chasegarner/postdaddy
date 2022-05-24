@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import TypedDict, cast
+from typing import Any, TypedDict, cast
 
 # TODO: Use asyncpraw for better performance?
 import praw  # type: ignore
@@ -24,6 +24,32 @@ DOMAIN_NAME = require("DOMAIN_NAME")
 DEBUG = require("STAGE") != "prod"
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
+
+
+RETRYABLE_REDDIT_ERRORS = {"RATELIMIT", "SUBREDDIT_RATELIMIT"}
+
+NONRETRYABLE_REDDIT_ERRORS = {
+    "SUBREDDIT_NOEXIST",
+    "SUBREDDIT_NOTALLOWED",
+    "NO_SELFS",
+    "NO_LINKS",
+    "IN_TIMEOUT",
+    "BANNED_FROM_SUBREDDIT",
+    "MUTED_FROM_SUBREDDIT",
+    "DOMAIN_BANNED",
+    "ALREADY_SUB",
+    "BANNED_IP",
+    "NO_TEXT",
+    "VERIFIED_USER_REQUIRED",
+    "NO_URL",
+    "BAD_URL",
+    "SUBREDDIT_NO_ACCESS",
+    "BAD_SR_NAME",
+    "TOO_SHORT",
+    "TOO_LONG",
+}
+
+KNOWN_REDDIT_ERRORS = RETRYABLE_REDDIT_ERRORS.union(NONRETRYABLE_REDDIT_ERRORS)
 
 
 class _PrawSubmitOptionalArguments(TypedDict, total=False):
@@ -58,12 +84,20 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
                 body["app_team_id"], body["account"]
             )
             _post_to_reddit(application_secrets, body, refresh_token, scheduler)
+        except NonRetryableError as e:
+            logger.exception("Failed to make a post to Reddit")
+            if e.send_to_dlq:
+                failures.append(record["messageId"])
         except Exception:
-            # TODO: DLQ should have a wait period
-            logger.exception("Failed to make a post to Reddit, will send to DLQ")
+            logger.exception("Completely unhandled exception")
             failures.append(record["messageId"])
 
     return {"batchItemFailures": _generate_batch_item_failures(failures)}
+
+
+# Unknown errors
+# Retryable errors
+# Non-retryable errors
 
 
 def _post_to_reddit(
@@ -84,11 +118,40 @@ def _post_to_reddit(
 
     try:
         submission = subreddit.submit(**formatted_post)  # type: ignore
-    except (pc_exceptions.PrawcoreException, exceptions.PRAWException) as e:
+    except exceptions.RedditAPIException as e:
         # TODO: Handle differerently if it's determined to be a non-retryable error vs a retryable one
         # TODO: Extract error description from exceptions
-        scheduler.mark_post_as_failed(body["app_team_id"], body["sort_key"], str(e))
-        raise RuntimeError("Failed to post to reddit", e)
+        error_type = e.items[0].error_type
+        if error_type in RETRYABLE_REDDIT_ERRORS:
+            # TODO: This should respect retry/rate limiting settings.
+            scheduler.reschedule_post(
+                body["app_team_id"], body["sort_key"], retry_interval_in_seconds=900
+            )
+            return
+        else:
+            scheduler.mark_post_as_failed(body["app_team_id"], body["sort_key"], str(e))
+            if error_type in NONRETRYABLE_REDDIT_ERRORS:
+                raise NonRetryableError(str(e), send_to_dlq=False)
+            else:
+                # Unknown error type
+                raise NonRetryableError(str(e), send_to_dlq=True)
+    except (
+        exceptions.ClientException,
+        pc_exceptions.PrawcoreException,
+        TypeError,
+        ValueError,
+    ) as e:
+        # These are most likely application-level failures (ie: my problem)
+        scheduler.mark_post_as_failed(
+            body["app_team_id"], body["sort_key"], "Application error; code {}"
+        )
+        raise NonRetryableError(str(e), send_to_dlq=True)
+    except Exception as e:
+        logger.error("Caught a completely unexpected exception")
+        scheduler.mark_post_as_failed(
+            body["app_team_id"], body["sort_key"], "Application error; code {}"
+        )
+        raise NonRetryableError(str(e), send_to_dlq=True)
 
     submission = cast(praw_models.Submission, submission)
     post_date = get_iso_time_string()
@@ -102,7 +165,7 @@ def _post_to_reddit(
         body["app_team_id"],
         body["sort_key"],
         post_date,
-        f"https://reddit.com{submission.permalink}",
+        submission.permalink,
     )
 
 
@@ -127,6 +190,11 @@ def _format_post_for_praw(
         flair_id = _resolve_flair_id(flair_content, subreddit)
         if flair_id:
             post_content["flair_id"] = flair_id
+
+    # If the post doesn't have content or a link, assume it's a title-only selfpost.
+    if "selftext" not in post_content and "url" not in post_content:
+        post_content["selftext"] = ""
+
     return post_content
 
 
@@ -142,3 +210,10 @@ def _resolve_flair_id(flair_content: str, subreddit: praw_models.Subreddit):
     except Exception:
         # TODO: Add caveat output id
         return None
+
+
+class NonRetryableError(Exception):
+    def __init__(self, reason: str, send_to_dlq: bool, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason
+        self.send_to_dlq = send_to_dlq
