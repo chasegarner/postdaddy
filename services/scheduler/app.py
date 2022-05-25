@@ -34,7 +34,6 @@ from shared.reddit.authorization import (
     RedditSecret,
     TemporaryAuthorizationAdapter,
 )
-from shared.reddit.validator import ContentValidator
 from shared.routing import (
     redirect_found,
     RequestContext,
@@ -188,6 +187,7 @@ def _get_single_post(entity: Entity, post_id: str):
             "id": user_facing_id,
             "lifecycle": post["lifecycle"],
             "failure_reason": post["failure_reason"],
+            "deletion_options": post["deletion_options"],
         },
     )
 
@@ -226,7 +226,11 @@ def schedule_new_post(
 
     # TODO: Check if Reddit account is linked to team
     entity.schedule_standalone_post(
-        results.content, authorized_user.id, results.scheduled_date, results.account
+        results.content,
+        authorized_user.id,
+        results.scheduled_date,
+        results.account,
+        results.deletion_options,
     )
 
     return respond(HTTPStatus.OK)
@@ -251,6 +255,7 @@ def edit_scheduled_post(context: RequestContext, entity: Entity, authorized_user
         authorized_user.id,
         body.scheduled_date,
         body.account,
+        body.deletion_options,
         full_post_id.split("_")[-1],
     )
 
@@ -473,17 +478,8 @@ def get_subreddit_rules(context: RequestContext, entity: Entity, authorized_user
     if is_none_or_empty_string(subreddit_name := context.query_params["subreddit"]):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing subreddit name")
 
-    if reddit_account_name:
-        token = entity.get_reddit_refresh_token(reddit_account_name)
-    else:
-        token = entity.get_nonspecific_reddit_refresh_token()
-        if not token:
-            raise ErrorResponse(
-                HTTPStatus.FORBIDDEN,
-                "You must connect at least one Reddit account to do this",
-            )
-    rules = ContentValidator(REDDIT_SECRET, token).provide_rules(
-        subreddit_name, reddit_account_name
+    rules = entity.get_subreddit_rules(
+        subreddit_name, reddit_account_name, REDDIT_SECRET
     )
 
     return respond(HTTPStatus.OK, rules)

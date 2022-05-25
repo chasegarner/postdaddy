@@ -1,19 +1,20 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 import itertools
 import logging
 from typing import Any, Literal, Optional, TypedDict, cast
+import uuid
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.error import CursorError, DisallowedOperationError, ValidationError
 from shared.model import (
     DynamoStandalonePost,
+    DynamoPostDeletion,
     LifecycleStatus,
     PostStatus,
-    StandalonePost,
 )
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
 from shared.types import DateRange
-from shared.util import get_iso_time_string, now
+from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 
 logger = logging.getLogger(__name__)
@@ -37,13 +38,13 @@ class PostScheduler:
         self._engine = engine(table_name)
         self._enc_key = enc_key.encode("ascii") if enc_key else None
 
-    def schedule_post(self, post: StandalonePost):
-        self._engine.write(post.as_dict())
+    def schedule_post(self, post: DynamoStandalonePost):
+        self._engine.write(post)
 
-    def update_post_as_user(self, post: StandalonePost):
+    def update_post_as_user(self, post: DynamoStandalonePost):
         # Ensure existing post exists
         # TODO: This should probably happen higher in the stack
-        existing_post = self.get_post(post.app_team_id, post.sort_key)
+        existing_post = self.get_post(post["app_team_id"], post["sort_key"])
         if not existing_post:
             raise ValidationError("Post with update request does not exist")
 
@@ -53,13 +54,13 @@ class PostScheduler:
         if existing_post["status"] == LifecycleStatus.COMPLETED:
             raise DisallowedOperationError("Cannot modify a completed post")
 
-        updated_content = cast(dict[str, Any], post.as_dict())
+        updated_content = cast(dict[str, Any], post)
         del updated_content["date_created"]
         del updated_content["created_by"]
 
         # We can skip recomputing composite_key here since it's been recomputed in its base form
-        return self._update_post_internal(
-            post.app_team_id, post.sort_key, updated_content
+        self._update_post_internal(
+            post["app_team_id"], post["sort_key"], updated_content
         )
 
     def _update_post_internal(
@@ -87,6 +88,7 @@ class PostScheduler:
         post_status: PostStatus,
         additional_values: dict[str, Any],
     ):
+        # TODO: This burns a read with every update. Is there a better way?
         row = self.get_post(app_team_id, sort_key)
 
         if not row:
@@ -103,7 +105,7 @@ class PostScheduler:
             **additional_values,
         }
 
-        return self._update_post_internal(app_team_id, sort_key, values_to_update)
+        self._update_post_internal(app_team_id, sort_key, values_to_update)
 
     def get_posts(
         self,
@@ -230,6 +232,15 @@ class PostScheduler:
             {"failure_reason": reason},
         )
 
+    def mark_post_as_deleted(self, app_team_id: str, sort_key: str):
+        return self._update_post_status(
+            app_team_id,
+            sort_key,
+            LifecycleStatus.COMPLETED,
+            PostStatus.DELETED,
+            {"deletion_date": get_iso_time_string()},
+        )
+
     def reschedule_post(
         self, app_team_id: str, sort_key: str, retry_interval_in_seconds: int
     ):
@@ -246,6 +257,42 @@ class PostScheduler:
             },
         )
 
+    def schedule_post_deletion(
+        self,
+        app_team_id: str,
+        target_sort_key: str,
+        account: str,
+        url: str,
+        posted_date: str,
+        interval_in_hours: int,
+        karma_threshold: Optional[int],
+    ):
+        fire_date = get_iso_time_string(
+            _round_to_five_minute_interval(
+                get_datetime_from_iso_string(posted_date)
+                + timedelta(hours=interval_in_hours)
+            )
+        )
+
+        deletion: DynamoPostDeletion = {
+            "app_team_id": app_team_id,
+            "sort_key": f"deletion_{target_sort_key.split('_')[-1]}",
+            "target_sort_key": target_sort_key,
+            "url": url,
+            "karma_threshold": karma_threshold,
+            "account": account,
+            "fire_date": fire_date,
+            "composite_key": str(uuid.UUID()),
+        }
+        self._engine.write(deletion)
+
+    def cancel_post_deletion(self, app_team_id: str, post_id: str):
+        sort_key = f"deletion_{post_id}"
+        self._engine.delete(
+            {"name": "app_team_id", "value": app_team_id},
+            {"name": "sort_key", "value": sort_key},
+        )
+
 
 def _compute_new_fire_date_from_interval(retry_interval_in_seconds: int):
     rn = now()
@@ -253,3 +300,10 @@ def _compute_new_fire_date_from_interval(retry_interval_in_seconds: int):
     time = time - timedelta(minutes=time.minute % 5)
     time = time.replace(second=0, microsecond=0)
     return get_iso_time_string(time)
+
+
+def _round_to_five_minute_interval(dt: datetime):
+    time = dt + timedelta(minutes=5)
+    time = time - timedelta(minutes=time.minute % 5)
+    time = time.replace(second=0, microsecond=0)
+    return time

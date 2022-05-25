@@ -254,6 +254,26 @@ export const createStandalonePostSchema = (
             .containsNone(rules?.subreddit.text_body_blacklist ?? [])
             .matchesAllRegexes(rules?.subreddit.text_regex_requirements ?? []),
       }),
+    postDeletionEnabled: Yup.boolean().required(),
+    autodeletionIntervalInHours: Yup.number()
+      .min(1, "Autodeletion interval cannot be less than 1 hour.")
+      .when("postDeletionEnabled", {
+        is: true,
+        then: (schema) => schema.required(),
+      }),
+    postDeletionKarmaThresholdEnabled: Yup.boolean().when(
+      "postDeletionEnabled",
+      {
+        is: true,
+        then: (schema) => schema.required(),
+      }
+    ),
+    autodeletionKarmaThreshold: Yup.number()
+      .min(1, "Autodeletion karma threshold cannot be less than 1.")
+      .when("postDeletionKarmaThresholdEnabled", {
+        is: true,
+        then: (schema) => schema.required(),
+      }),
   });
 };
 

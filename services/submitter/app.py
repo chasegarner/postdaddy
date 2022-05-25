@@ -8,7 +8,11 @@ from praw import exceptions  # type: ignore
 from praw import models as praw_models  # type: ignore
 from prawcore import exceptions as pc_exceptions  # type: ignore
 
-from shared.model import SqsStandalonePostPayload
+from shared.model import (
+    SqsPostMessageTypes,
+    SqsPostDeletionPayload,
+    SqsStandalonePostPayload,
+)
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.scheduler import PostScheduler
 from shared.secret import get_secret
@@ -76,14 +80,22 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     scheduler = PostScheduler(POST_TABLE_NAME)
 
     for record in records:
-        body: SqsStandalonePostPayload = json.loads(record["body"])
+        body: SqsPostMessageTypes = json.loads(record["body"])
         # queue_attributes = record["attributes"]
         # message_attributes = record["messageAttributes"]
+
+        refresh_token = accessor.get_refresh_token(body["app_team_id"], body["account"])
+        client = praw.Reddit(
+            client_id=application_secrets["client_id"],
+            client_secret=application_secrets["client_secret"],
+            user_agent="web:scheduled-poster:v0.1.0 (by /u/chasegarner)",
+            refresh_token=refresh_token,
+        )
         try:
-            refresh_token = accessor.get_refresh_token(
-                body["app_team_id"], body["account"]
-            )
-            _post_to_reddit(application_secrets, body, refresh_token, scheduler)
+            if body["event_type"] == "post":
+                _post_to_reddit(client, body, scheduler)
+            elif body["event_type"] == "deletion":
+                _delete_if_necessary(client, body, scheduler)
         except NonRetryableError as e:
             logger.exception("Failed to make a post to Reddit")
             if e.send_to_dlq:
@@ -101,18 +113,10 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
 
 def _post_to_reddit(
-    auth_secrets: RedditSecret,
+    client: praw.Reddit,
     body: SqsStandalonePostPayload,
-    user_refresh_token: str,
     scheduler: PostScheduler,
 ):
-    # Should also probably update the Dynamo record here...
-    client = praw.Reddit(
-        client_id=auth_secrets["client_id"],
-        client_secret=auth_secrets["client_secret"],
-        user_agent="web:scheduled-poster:v0.1.0 (by /u/chasegarner)",
-        refresh_token=user_refresh_token,
-    )
     subreddit: praw_models.Subreddit = client.subreddit(body["contents"]["subreddit"])
     formatted_post = _format_post_for_praw(body, subreddit)
 
@@ -167,6 +171,32 @@ def _post_to_reddit(
         post_date,
         submission.permalink,
     )
+
+    if body["deletion_options"]:
+        scheduler.schedule_post_deletion(
+            body["app_team_id"],
+            body["sort_key"],
+            body["account"],
+            submission.id,
+            post_date,
+            body["deletion_options"]["interval_in_hours"],
+            body["deletion_options"]["karma_threshold"],
+        )
+
+
+def _delete_if_necessary(
+    client: praw.Reddit,
+    body: SqsPostDeletionPayload,
+    scheduler: PostScheduler,
+):
+    submission: praw_models.Submission = client.submission(id=body["url"])  # type: ignore
+
+    if body["karma_threshold"] is None or submission.score < body["karma_threshold"]:
+        logger.warn(f"Delete condition met for post id {body['url']}")
+        submission.delete()
+        scheduler.mark_post_as_deleted(body["app_team_id"], body["target_sort_key"])
+    else:
+        logger.warn(f"Delete condition not met for post id {body['url']}")
 
 
 def _generate_batch_item_failures(failed_ids: list[str]):

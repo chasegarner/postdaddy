@@ -49,6 +49,10 @@ export function CreatePostView() {
         hour: undefined as unknown as number,
         minute: undefined,
         content: "",
+        postDeletionEnabled: false,
+        postDeletionKarmaThresholdEnabled: false,
+        autodeletionIntervalInHours: 24,
+        autodeletionKarmaThreshold: 10,
       }}
       onSubmit={async (state, validationRules) =>
         await submitForm(state, validationRules, undefined, timezone, toast)

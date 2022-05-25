@@ -123,6 +123,18 @@ export function EditPostView() {
     timezone
   );
 
+  const selectedDeletionOptions = existingPost.deletion_options;
+  const postDeletionEnabled = selectedDeletionOptions !== null;
+  const postDeletionKarmaThresholdEnabled =
+    postDeletionEnabled && selectedDeletionOptions.karma_threshold !== null;
+  const autodeletionIntervalInHours =
+    selectedDeletionOptions?.interval_in_hours ?? 24;
+  const autodeletionKarmaThreshold =
+    postDeletionKarmaThresholdEnabled &&
+    selectedDeletionOptions.karma_threshold !== null
+      ? selectedDeletionOptions.karma_threshold
+      : 10;
+
   return (
     <StandalonePostForm
       title="Edit Post"
@@ -145,6 +157,10 @@ export function EditPostView() {
         hour: hours,
         minute: minutes,
         content: existingPost.contents.content ?? "",
+        postDeletionEnabled,
+        postDeletionKarmaThresholdEnabled,
+        autodeletionIntervalInHours,
+        autodeletionKarmaThreshold,
       }}
       onSubmit={async (state, validationRules) => {
         const success = await submitForm(

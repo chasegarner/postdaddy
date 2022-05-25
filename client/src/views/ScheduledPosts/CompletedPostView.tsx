@@ -3,7 +3,7 @@ import PostTableView from "./PostTableView";
 import { BaseView } from "./BaseView";
 import { PostTable } from "./PostTable";
 import { AlternativeTableContent } from "./AlternativeTableContent";
-import { HStack, IconButton } from "@chakra-ui/react";
+import { HStack, IconButton, Tooltip } from "@chakra-ui/react";
 import { FiArrowDown, FiArrowUp, FiExternalLink } from "react-icons/fi";
 import { PostRow } from "../../model/posts";
 import { useUserInfo } from "../../context/UserInfoContext";
@@ -107,20 +107,28 @@ export function CompletedPostView() {
             header: "",
             transformer: (row) => {
               return (
-                <IconButton
-                  variant={"ghost"}
-                  aria-label="view on Reddit"
-                  icon={<FiExternalLink />}
-                  onClick={() =>
-                    row.url &&
-                    window.open(
-                      (useOldReddit
-                        ? "https://old.reddit.com"
-                        : "https://reddit.com") + row.url,
-                      "_blank"
-                    )
-                  }
-                />
+                <Tooltip
+                  hasArrow
+                  label="Post was deleted by autodelete"
+                  isDisabled={row.status !== "deleted"}
+                  shouldWrapChildren
+                >
+                  <IconButton
+                    isDisabled={row.status === "deleted"}
+                    variant={"ghost"}
+                    aria-label="view on Reddit"
+                    icon={<FiExternalLink />}
+                    onClick={() =>
+                      row.url &&
+                      window.open(
+                        (useOldReddit
+                          ? "https://old.reddit.com"
+                          : "https://reddit.com") + row.url,
+                        "_blank"
+                      )
+                    }
+                  />
+                </Tooltip>
               );
             },
           },

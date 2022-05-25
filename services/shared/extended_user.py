@@ -1,3 +1,5 @@
+# TODO: Rename to identity?
+
 import abc
 import functools
 from http import HTTPStatus
@@ -24,6 +26,7 @@ from shared.error import (
     ValidationError,
 )
 from shared.model import (
+    DeletionOptions,
     LifecycleStatus,
     StandalonePost,
     StandalonePostContent,
@@ -34,6 +37,7 @@ from shared.reddit.authorization import (
     RedditConnectionsAccessor,
     RedditSecret,
 )
+from shared.reddit.validator import ContentValidator
 from shared.routing import (
     build_request_context,
     ErrorResponse,
@@ -100,12 +104,14 @@ class Entity(metaclass=abc.ABCMeta):
         user_id: str,
         scheduled_date: str,
         account_name: str,
+        deletion_options: Optional[DeletionOptions],
     ):
         if not self.can_access_reddit_account(account_name):
             raise PermissionsError("Reddit account not recognized.")
         full_post = self._create_standalone_post_from_request(
-            post, user_id, account_name, scheduled_date
-        )
+            post, user_id, account_name, scheduled_date, deletion_options
+        ).as_dict()
+        # validator.validate_post(full_post)
         if self.can_schedule_post(scheduled_date):
             self._post_scheduler.schedule_post(full_post)
         else:
@@ -123,6 +129,7 @@ class Entity(metaclass=abc.ABCMeta):
         user_id: str,
         reddit_account: str,
         scheduled_date: str,
+        deletion_options: Optional[DeletionOptions],
         id_: Optional[str] = None,
     ):
         # TODO: Validate user is a member of the specified team, if one exists
@@ -145,6 +152,8 @@ class Entity(metaclass=abc.ABCMeta):
             service="reddit",
             url=None,
             failure_reason=None,
+            deletion_date=None,
+            deletion_options=deletion_options,
         )
 
     def edit_standalone_post(
@@ -153,13 +162,15 @@ class Entity(metaclass=abc.ABCMeta):
         user_id: str,
         scheduled_date: str,
         account_name: str,
+        deletion_options: Optional[DeletionOptions],
         post_id: str,
     ):
         if not self.can_access_reddit_account(account_name):
             raise PermissionsError("Reddit account not recognized.")
         full_post = self._create_standalone_post_from_request(
-            post, user_id, account_name, scheduled_date, post_id
-        )
+            post, user_id, account_name, scheduled_date, deletion_options, post_id
+        ).as_dict()
+        # validator.validate_post(full_post)
         self._post_scheduler.update_post_as_user(full_post)
 
     def delete_scheduled_post(self, post_id: str):
@@ -269,11 +280,30 @@ class Entity(metaclass=abc.ABCMeta):
             override_id if override_id else self._id, settings
         )
 
-    def get_reddit_refresh_token(self, reddit_account_name: str):
+    def _get_reddit_refresh_token(self, reddit_account_name: str):
         return self._reddit_accessor.get_refresh_token(self._id, reddit_account_name)
 
-    def get_nonspecific_reddit_refresh_token(self):
+    def _get_nonspecific_reddit_refresh_token(self):
         return self._reddit_accessor.get_non_specific_refresh_token(self._id)
+
+    def get_subreddit_rules(
+        self,
+        subreddit_name: str,
+        reddit_account_name: Optional[str],
+        reddit_secret: RedditSecret,
+    ):
+        if reddit_account_name:
+            token = self._get_reddit_refresh_token(reddit_account_name)
+        else:
+            token = self._get_nonspecific_reddit_refresh_token()
+            if not token:
+                raise ErrorResponse(
+                    HTTPStatus.FORBIDDEN,
+                    "You must connect at least one Reddit account to do this",
+                )
+        return ContentValidator(reddit_secret, token).provide_rules(
+            subreddit_name, reddit_account_name
+        )
 
 
 class ConnectedUser(Entity):

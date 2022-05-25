@@ -1,6 +1,6 @@
 import abc
 from enum import Enum
-from typing import Literal, Optional, TypedDict
+from typing import Literal, Optional, TypedDict, Union
 import uuid
 
 import shortuuid  # type: ignore
@@ -21,6 +21,7 @@ class PostStatus(str, Enum):
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELED = "canceled"
+    DELETED = "deleted"
 
 
 class ContentStatus(str, Enum):
@@ -44,6 +45,11 @@ class _PostContent(TypedDict):
     link: Optional[str]
     title: str
     content: Optional[str]
+
+
+class _DeletionOptions(TypedDict):
+    interval_in_hours: int
+    karma_threshold: Optional[int]
 
 
 class _DynamoPostContent(
@@ -75,6 +81,8 @@ class _DynamoPostBase(TypedDict):
     service: Literal["reddit"]
     url: Optional[str]
     failure_reason: Optional[str]
+    deletion_date: Optional[str]
+    deletion_options: Optional[_DeletionOptions]
 
 
 class DynamoStandalonePost(_DynamoPostBase):
@@ -109,6 +117,17 @@ class DynamoContentEntry(TypedDict):
     type: str
 
 
+class DynamoPostDeletion(TypedDict):
+    app_team_id: str
+    sort_key: str
+    target_sort_key: str
+    url: str
+    karma_threshold: Optional[int]
+    account: str
+    fire_date: str
+    composite_key: str
+
+
 @dataclass
 class BaseMetadata(metaclass=abc.ABCMeta):
     id: str
@@ -138,6 +157,12 @@ class BaseMetadata(metaclass=abc.ABCMeta):
 
 
 @dataclass
+class DeletionOptions:
+    interval_in_hours: int
+    karma_threshold: Optional[int]
+
+
+@dataclass
 class PostableItemMixin:
     account: str
     scheduled_date: str
@@ -147,6 +172,8 @@ class PostableItemMixin:
     status: str
     service: Literal["reddit"]
     failure_reason: Optional[str]
+    deletion_date: Optional[str]
+    deletion_options: Optional[DeletionOptions]
 
 
 @dataclass
@@ -198,7 +225,7 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
         return f"{self.SECONDARY_TYPE}_{context_id}_{self.scheduled_date}_{self.id}"
 
     def as_dict(self) -> DynamoStandalonePost:
-        return {
+        dict_version: DynamoStandalonePost = {
             "app_team_id": self.app_team_id,
             "sort_key": self.sort_key,
             "composite_key": self.composite_key,
@@ -221,6 +248,8 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
             "service": self.service,
             "url": self.url,
             "failure_reason": self.failure_reason,
+            "deletion_options": None,
+            "deletion_date": self.deletion_date,
             "contents": {
                 "spoilers": self.contents.spoilers,
                 "original_content": self.contents.original_content,
@@ -233,6 +262,12 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
                 "send_replies_to_inbox": self.contents.send_replies_to_inbox,
             },
         }
+        if self.deletion_options is not None:
+            dict_version["deletion_options"] = {
+                "karma_threshold": self.deletion_options.karma_threshold,
+                "interval_in_hours": self.deletion_options.interval_in_hours,
+            }
+        return dict_version
 
 
 @dataclass
@@ -357,20 +392,41 @@ class ContentPost(PostableItemMixin, BaseMetadata):
             "content_sort_key": self.content_sort_key,
             "title": self.title,
             "post_options": opt,
+            "deletion_options": None,
+            "deletion_date": self.deletion_date,
             "subreddit_options": {
                 "subreddit": self.subreddit_options.subreddit,
                 "flair": self.subreddit_options.flair,
             },
         }
+        if self.deletion_options is not None:
+            rv["deletion_options"] = {
+                "karma_threshold": self.deletion_options.karma_threshold,
+                "interval_in_hours": self.deletion_options.interval_in_hours,
+            }
         return rv
 
 
 class SqsStandalonePostPayload(TypedDict):
+    event_type: Literal["post"]
     app_team_id: str
     sort_key: str
     id: str
     account: str
     contents: _DynamoPostContent
+    deletion_options: Optional[_DeletionOptions]
+
+
+class SqsPostDeletionPayload(TypedDict):
+    event_type: Literal["deletion"]
+    app_team_id: str
+    target_sort_key: str
+    account: str
+    url: str
+    karma_threshold: Optional[int]
+
+
+SqsPostMessageTypes = Union[SqsStandalonePostPayload, SqsPostDeletionPayload]
 
 
 def generate_id():

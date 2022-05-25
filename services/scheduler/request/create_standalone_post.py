@@ -1,7 +1,7 @@
 import contextlib
 from datetime import datetime, timedelta, timezone
 import re
-from typing import Any, NamedTuple, TypedDict, Union, cast
+from typing import Any, NamedTuple, Optional, TypedDict, Union, cast
 
 from marshmallow import (
     fields,
@@ -14,7 +14,7 @@ from marshmallow import (
 )
 
 from shared.error import ValidationError
-from shared.model import StandalonePostContent
+from shared.model import DeletionOptions, StandalonePostContent
 from shared.routing import RequestContext
 from shared.user import User
 from shared.util import get_iso_time_string, require
@@ -48,13 +48,25 @@ class _CreatePostRequestPayload(_InternalContentMixin):
     original_content: bool
 
 
-class CreatePostRequest(TypedDict):
+class _DeletionOptionsOptional(TypedDict, total=False):
+    karma_threshold: int
+
+
+class _DeletionOptions(_DeletionOptionsOptional):
+    interval_in_hours: int
+
+
+class _CreatePostRequestOptional(TypedDict, total=False):
+    deletion_options: _DeletionOptions
+
+
+class CreatePostRequest(_CreatePostRequestOptional):
     account: str
     scheduled_date: datetime
     content: _CreatePostRequestPayload
 
 
-class _InnerStandalonePostRequest(Schema):
+class _InnerStandalonePostRequestSchema(Schema):
     title = fields.Str(
         required=True, validate=validate.Length(min=1, max=_TITLE_SIZE_LIMIT)
     )
@@ -103,6 +115,22 @@ class _InnerStandalonePostRequest(Schema):
         return data
 
 
+class _DeletionOptionsSchema(Schema):
+    interval_in_hours = fields.Integer(
+        required=True,
+        validate=validate.Range(
+            min=1,
+            max=96,
+            error="Can delete a minimum of {min} hours after posting and a max of {max}",
+        ),
+    )
+    karma_threshold = fields.Integer(
+        validate=validate.Range(
+            min=1, error="{min} karma is the minimum allowed for auto-deletion"
+        ),
+    )
+
+
 class _CreateStandalonePostRequestSchema(Schema):
     account = fields.Str(
         required=True,
@@ -111,13 +139,14 @@ class _CreateStandalonePostRequestSchema(Schema):
         ),
     )
     scheduled_date = fields.DateTime(required=True)
-    content = fields.Nested(_InnerStandalonePostRequest, required=True)
+    content = fields.Nested(_InnerStandalonePostRequestSchema, required=True)
+    deletion_options = fields.Nested(_DeletionOptionsSchema, required=False)
 
     @validates("scheduled_date")
     def validate_scheduled_date(self, scheduled_date: datetime):
         # Validate that the time is not in the past or within 10 minutes
         now = datetime.utcnow()
-        now = now.replace(tzinfo=timezone.utc)
+        now = now.replace(tzinfo=timezone.utc, second=0, microsecond=0)
         if scheduled_date <= now + timedelta(minutes=10):
             raise MValidationError(
                 "Posts must be scheduled more than 10 minutes in advance"
@@ -176,7 +205,12 @@ def validate_standalone_post_request(context: RequestContext):
 
 StandalonePostResult = NamedTuple(
     "StandalonePostResult",
-    [("content", StandalonePostContent), ("scheduled_date", str), ("account", str)],
+    [
+        ("content", StandalonePostContent),
+        ("scheduled_date", str),
+        ("account", str),
+        ("deletion_options", Optional[DeletionOptions]),
+    ],
 )
 
 
@@ -195,8 +229,20 @@ def create_standalone_post_from_request(the_post: CreatePostRequest, user: User)
         flair=None,
     )
 
+    options = the_post.get("deletion_options")
+    deletion_options = (
+        None
+        if options is None
+        else DeletionOptions(
+            options["interval_in_hours"], options.get("karma_threshold")
+        )
+    )
+
     return StandalonePostResult(
-        content, get_iso_time_string(the_post["scheduled_date"]), the_post["account"]
+        content,
+        get_iso_time_string(the_post["scheduled_date"]),
+        the_post["account"],
+        deletion_options,
     )
 
 

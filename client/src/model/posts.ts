@@ -30,7 +30,8 @@ export type PostStatus =
   | "pending"
   | "completed"
   | "failed"
-  | "canceled";
+  | "canceled"
+  | "deleted";
 
 export interface PostRow extends Metadata {
   contents: PostContent;
@@ -41,6 +42,10 @@ export interface PostRow extends Metadata {
   url: string | null;
   account: string;
   failure_reason: string | null;
+  deletion_options: {
+    interval_in_hours: number;
+    karma_threshold: number | null;
+  } | null;
 }
 
 export interface PostData {

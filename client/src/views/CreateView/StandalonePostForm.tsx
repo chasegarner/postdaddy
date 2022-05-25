@@ -13,8 +13,15 @@ import {
   InputLeftAddon,
   InputRightAddon,
   InputRightElement,
+  NumberDecrementStepper,
+  NumberIncrementStepper,
+  NumberInput,
+  NumberInputField,
+  NumberInputStepper,
+  Select,
   Spinner,
   Stack,
+  Switch,
   Textarea,
 } from "@chakra-ui/react";
 import React from "react";
@@ -45,6 +52,7 @@ import {
   RedditPostValidationRules,
   SubredditAccessError,
 } from "../../model/validation";
+import { TagCheckbox } from "../../components/TagCheckbox";
 
 type PostType = "text" | "link" | "image";
 
@@ -86,6 +94,12 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
   const fromDate = nowWithTimezoneOffset(timezone);
   const toDate = fromDate.plus({ year: 5 });
+
+  // TODO: Bug, edit form doesn't work since validationrules isn't defined on statup
+  // React.useEffect(() => {
+  //   props.initialValues
+  //   onContextChange(props.initialValues.account, props.initialValues.subreddit)
+  // })
 
   async function onContextChange(
     account: string,
@@ -382,6 +396,7 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                     <DatePickerInput
                       id="day"
                       onDateChange={(day) => {
+                        alert(JSON.stringify(formik.values));
                         formik.setFieldValue("day", day, true);
                         formik.setFieldTouched("day", true, false);
                       }}
@@ -426,9 +441,12 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                     </FormErrorMessage>
                   </FormControl>
                 </Stack>
-                <Flex direction={"column"}>
+                <Stack
+                  direction={{ base: "column", md: "row" }}
+                  spacing={{ base: "4", md: "8" }}
+                >
                   <FormControl>
-                    <FormLabel>Post Options</FormLabel>
+                    <FormLabel>Post Tags</FormLabel>
                     <CheckboxGroup>
                       <Stack
                         borderWidth="1px"
@@ -491,23 +509,142 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                           >
                             OC
                           </Checkbox>
-                          <Checkbox
-                            size={"md"}
-                            isChecked={formik.values.repliesToInbox}
-                            onChange={(event) =>
-                              formik.setFieldValue(
-                                "repliesToInbox",
-                                event.target.checked
-                              )
-                            }
-                          >
-                            Send Replies to Inbox
-                          </Checkbox>
                         </Stack>
                       </Stack>
                     </CheckboxGroup>
                   </FormControl>
+                  <FormControl>
+                    <FormLabel>Flair</FormLabel>
+                    <Select
+                      placeholder="(not yet implemented)"
+                      backgroundColor="bg-surface"
+                      isDisabled={true}
+                    />
+                  </FormControl>
+                </Stack>
+                <Flex direction={"column"}>
+                  <FormLabel>More Options</FormLabel>
+                  <Stack
+                    borderWidth="1px"
+                    backgroundColor="bg-surface"
+                    padding={4}
+                    spacing={"5"}
+                    borderRadius="lg"
+                    direction={{ base: "row" }}
+                  >
+                    <FormControl display="flex" alignItems="center">
+                      <FormLabel htmlFor="send-replies-to-inbox" mb="0">
+                        Send Replies to Inbox
+                      </FormLabel>
+                      <Switch
+                        id="send-replies-to-inbox"
+                        size={"md"}
+                        isChecked={formik.values.repliesToInbox}
+                        {...formik.getFieldProps("repliesToInbox")}
+                      />
+                    </FormControl>
+                    <FormControl display="flex" alignItems="center">
+                      <FormLabel htmlFor="enable-post-deletion" mb="0">
+                        Enable Post Deletion
+                      </FormLabel>
+                      <Switch
+                        id="enable-post-deletion"
+                        size={"md"}
+                        isChecked={formik.values.postDeletionEnabled}
+                        {...formik.getFieldProps("postDeletionEnabled")}
+                      />
+                    </FormControl>
+                  </Stack>
                 </Flex>
+                {formik.values.postDeletionEnabled && (
+                  <Flex direction={"column"}>
+                    <FormLabel>Auto-Deletion Options</FormLabel>
+                    <Stack
+                      borderWidth="1px"
+                      backgroundColor="bg-surface"
+                      padding={4}
+                      spacing={"5"}
+                      borderRadius="lg"
+                      direction={{ base: "row" }}
+                    >
+                      Hours Until Deletion
+                      <FormControl display="flex" alignItems="center">
+                        <FormLabel
+                          whiteSpace={"nowrap"}
+                          htmlFor="autodeletion-interval-in-hours"
+                          mb="0"
+                        >
+                          Delete post in hours:
+                        </FormLabel>
+                        <NumberInput
+                          id="autodeletion-interval-in-hours"
+                          min={1}
+                          max={96}
+                          {...formik.getFieldProps(
+                            "autodeletionIntervalInHours"
+                          )}
+                          onChange={async (strVal, intVal) =>
+                            await formik.setFieldValue(
+                              "autodeletionIntervalInHours",
+                              intVal,
+                              false
+                            )
+                          }
+                        >
+                          <NumberInputField />
+                          <NumberInputStepper>
+                            <NumberIncrementStepper />
+                            <NumberDecrementStepper />
+                          </NumberInputStepper>
+                        </NumberInput>
+                      </FormControl>
+                      <FormControl display="flex" alignItems="center">
+                        <FormLabel
+                          whiteSpace={"nowrap"}
+                          htmlFor="autodeletion-karma-threshold"
+                          mb="0"
+                        >
+                          If score is below:
+                        </FormLabel>
+                        <NumberInput
+                          id="autodeletion-karma-threshold"
+                          isDisabled={
+                            formik.values.postDeletionKarmaThresholdEnabled !==
+                            true
+                          }
+                          min={1}
+                          {...formik.getFieldProps(
+                            "autodeletionKarmaThreshold"
+                          )}
+                          onChange={async (strVal, intVal) =>
+                            await formik.setFieldValue(
+                              "autodeletionKarmaThreshold",
+                              intVal,
+                              false
+                            )
+                          }
+                        >
+                          <NumberInputField />
+                          <NumberInputStepper>
+                            <NumberIncrementStepper />
+                            <NumberDecrementStepper />
+                          </NumberInputStepper>
+                        </NumberInput>
+                        <Switch
+                          ml={4}
+                          id="enable-score-threshold"
+                          size={"md"}
+                          isChecked={
+                            formik.values.postDeletionKarmaThresholdEnabled
+                          }
+                          {...formik.getFieldProps(
+                            "postDeletionKarmaThresholdEnabled"
+                          )}
+                        />
+                      </FormControl>
+                    </Stack>
+                  </Flex>
+                )}
                 <Stack pt={4} direction={{ base: "column", md: "row-reverse" }}>
                   <Button
                     isDisabled={!formik.isValid}

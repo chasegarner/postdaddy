@@ -1,3 +1,4 @@
+import decimal
 import json
 import logging
 from typing import Any, Optional, cast
@@ -6,7 +7,13 @@ import boto3
 from mypy_boto3_sqs import SQSClient
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.model import DynamoStandalonePost, PostStatus, SqsStandalonePostPayload
+from shared.model import (
+    DynamoPostDeletion,
+    DynamoStandalonePost,
+    PostStatus,
+    SqsPostDeletionPayload,
+    SqsStandalonePostPayload,
+)
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
 from shared.util import get_datetime_from_iso_string
@@ -50,29 +57,39 @@ class PostEnqueuer:
 
         results = self._dynamo_adapter.query(query_args_builder.exact())
 
-        for item in results.get("Items", []):
-            item = cast(
-                DynamoStandalonePost, item
-            )  # TODO: There should be types for the dynamo row data
+        items = results.get("Items", [])
 
-            entity_post_limit = self._subscription_manager.get_personal_subscription(
-                item["app_team_id"]
-            ).get_post_limit()
+        logger.warn(f"{len(items)} item(s) found")
 
-            if entity_post_limit is not None:
-                date = get_datetime_from_iso_string(item["scheduled_date"])
-                if (
-                    self._usage_manager.get_cumulative_monthly_completed_posts(
-                        item["app_team_id"], date
-                    )
-                    >= entity_post_limit
-                ):
-                    self._cancel_post(item)
-                    continue
-
-            self._enqueue_post(item)
+        for item in items:
+            item = cast(dict[str, Any], item)
+            if item["sort_key"].startswith("standalone_"):
+                self._enqueue_scheduled_post(cast(DynamoStandalonePost, item))
+            elif item["sort_key"].startswith("deletion_"):
+                logger.warn("Encountered a post deletion item")
+                self._enqueue_post_deletion(cast(DynamoPostDeletion, item))
+            else:
+                logger.error("Unrecognized event type")
 
         return results.get("LastEvaluatedKey")
+
+    def _enqueue_scheduled_post(self, item: DynamoStandalonePost):
+        entity_post_limit = self._subscription_manager.get_personal_subscription(
+            item["app_team_id"]
+        ).get_post_limit()
+
+        if entity_post_limit is not None:
+            date = get_datetime_from_iso_string(item["scheduled_date"])
+            if (
+                self._usage_manager.get_cumulative_monthly_completed_posts(
+                    item["app_team_id"], date
+                )
+                >= entity_post_limit
+            ):
+                self._cancel_post(item)
+                return
+
+        self._enqueue_post(item)
 
     def _enqueue_post(self, item: DynamoStandalonePost):
         # TODO: This should probably use scheduler
@@ -100,11 +117,32 @@ class PostEnqueuer:
         message = _encode_v0_message(post_item)
         self._sqs_adapter.send_message(
             QueueUrl=self._queue_url,
-            MessageBody=json.dumps(message),
+            MessageBody=json.dumps(message, default=default_type_error_handler),
             MessageAttributes={
                 "Version": {"StringValue": "0", "DataType": "String"},
                 "RequestedBy": {
                     "StringValue": post_item["app_team_id"],
+                    "DataType": "String",
+                },
+            },
+        )
+
+    def _enqueue_post_deletion(self, deletion_item: DynamoPostDeletion):
+        message: SqsPostDeletionPayload = {
+            "event_type": "deletion",
+            "app_team_id": deletion_item["app_team_id"],
+            "target_sort_key": deletion_item["target_sort_key"],
+            "url": deletion_item["url"],
+            "account": deletion_item["account"],
+            "karma_threshold": deletion_item["karma_threshold"],
+        }
+        self._sqs_adapter.send_message(
+            QueueUrl=self._queue_url,
+            MessageBody=json.dumps(message, default=default_type_error_handler),
+            MessageAttributes={
+                "Version": {"StringValue": "0", "DataType": "String"},
+                "RequestedBy": {
+                    "StringValue": deletion_item["app_team_id"],
                     "DataType": "String",
                 },
             },
@@ -115,9 +153,18 @@ def _encode_v0_message(
     dynamo_formatted_post: DynamoStandalonePost,
 ) -> SqsStandalonePostPayload:
     return {
+        "event_type": "post",
         "app_team_id": dynamo_formatted_post["app_team_id"],
         "id": dynamo_formatted_post["id"],
         "sort_key": dynamo_formatted_post["sort_key"],
         "account": dynamo_formatted_post["account"],
         "contents": dynamo_formatted_post["contents"],
+        "deletion_options": dynamo_formatted_post["deletion_options"],
     }
+
+
+# TODO: This is terrible
+def default_type_error_handler(obj: Any):
+    if isinstance(obj, decimal.Decimal):
+        return int(obj)
+    raise TypeError

@@ -71,7 +71,12 @@ export class PostSubmissionServiceStack extends Stack {
       "dynamodb:Query"
     );
 
-    props.postTable.grant(lambda, "dynamodb:GetItem", "dynamodb:UpdateItem");
+    props.postTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:PutItem"
+    );
 
     const sqsEventSource = new SqsEventSource(this.queue, {
       reportBatchItemFailures: true,

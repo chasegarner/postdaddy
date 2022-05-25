@@ -25,10 +25,10 @@ export const PostPreview = (props: Props) => {
               content: link,
               nsfw,
             })}
-          {excerpt !== null &&
+          {!link &&
             ContentPreview({
               initialContentType: ContentType.Text,
-              content: excerpt,
+              content: excerpt ?? "",
               nsfw,
             })}
         </Box>
@@ -52,7 +52,7 @@ export const PostPreview = (props: Props) => {
         >
           {subreddit && accountName
             ? `r/${subreddit} as ${accountName}`
-            : link ?? excerpt ?? ""}
+            : link ?? excerpt ?? "(title only)"}
         </Box>
       </Box>
     </Stack>

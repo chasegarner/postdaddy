@@ -7,6 +7,7 @@ from praw import models as praw_models  # type: ignore
 from prawcore import exceptions as pc_exceptions  # type: ignore
 
 from shared.error import InvalidInputError
+from shared.model import DynamoStandalonePost
 from shared.reddit.authorization import RedditSecret
 
 
@@ -212,6 +213,9 @@ class ContentValidator:
     #     # TODO: If user is moderator, restrictions may not apply
     #     subreddit_handle: praw_models.Subreddit = self._reddit_client.subreddit(subreddit)
     #     subreddit_handle.post_requirements()
+
+    def validate_post(self, post: DynamoStandalonePost):
+        pass
 
     def provide_rules(
         self, subreddit_name: str, username: Optional[str]

@@ -122,7 +122,7 @@ function buildPayload(
 
   payload["send_replies_to_inbox"] = state.repliesToInbox;
 
-  return {
+  const rv: any = {
     account: state.account,
     scheduled_date: makeDateFromData(
       state.day,
@@ -132,6 +132,17 @@ function buildPayload(
     ),
     content: payload,
   };
+
+  if (state.postDeletionEnabled) {
+    rv.deletion_options = {
+      interval_in_hours: state.autodeletionIntervalInHours,
+    };
+    if (state.postDeletionKarmaThresholdEnabled) {
+      rv.deletion_options.karma_threshold = state.autodeletionKarmaThreshold;
+    }
+  }
+
+  return rv;
 }
 
 function makeDateFromData(

@@ -9,7 +9,7 @@ from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 
-SCOPES = "submit identity flair read"
+SCOPES = "submit identity flair read edit"
 SECONDS_IN_AN_HOUR = 3600
 REDDIT_ACCESS_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/access_token"
 REDDIT_REVOKE_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/revoke_token"
