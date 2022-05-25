@@ -16,6 +16,10 @@ from .request.get_posts_request import (
     SubsequentGetPostsRequest,
     validate_get_posts_request,
 )
+from .request.import_csv import (
+    validate_accept_csv_import_results_request,
+    validate_get_csv_import_results_request,
+)
 from shared.dynamo import LogicError
 from shared.email import EmailUpdater
 from shared.error import ErrorResponse, PermissionsError
@@ -27,6 +31,7 @@ from shared.extended_user import (
     run_principal_router,
     Team,
 )
+from shared.importer import RedditPostImporter
 from shared.model import decode_post_id, encode_post_id
 from shared.reddit.authorization import (
     AuthorizationResponse,
@@ -68,6 +73,7 @@ CURSOR_ENC_KEY_NAME = require("CURSOR_ENC_KEY_NAME")
 CURSOR_ENC_KEY = get_secret(CURSOR_ENC_KEY_NAME)["key"]
 USER_POOL_ID = require("USER_POOL_ID")
 PENDING_AUTHORIZATIONS_TABLE_NAME = require("PENDING_AUTHORIZATIONS_TABLE_NAME")
+IMPORT_REDDIT_POST_TABLE_NAME = require("IMPORT_REDDIT_POST_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +127,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
             post_scheduler=PostScheduler(POST_TABLE_NAME, CURSOR_ENC_KEY),
             usage_manager=UsageManager(USAGE_TABLE_NAME),
+            importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
         )
     else:
         if entity_id != user.app_team_id:
@@ -139,6 +146,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
             post_scheduler=PostScheduler(POST_TABLE_NAME, CURSOR_ENC_KEY),
             usage_manager=UsageManager(USAGE_TABLE_NAME),
+            importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
         )
 
 
@@ -485,6 +493,41 @@ def get_subreddit_rules(context: RequestContext, entity: Entity, authorized_user
     return respond(HTTPStatus.OK, rules)
 
 
+def get_imported_posts(context: RequestContext, entity: Entity, authorized_user: User):
+    request = validate_get_csv_import_results_request(context)
+
+    if import_id := request.get("import_id"):
+        result = entity.get_imported_posts(import_id)
+    else:
+        result = entity.get_open_import_sessions()
+
+    return respond(HTTPStatus.OK, result)
+
+
+def import_posts_from_csv(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+
+    import_session_id = None
+
+    return respond(HTTPStatus.NOT_IMPLEMENTED, {"import_id": import_session_id})
+
+
+def accept_imported_posts(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+    request = validate_accept_csv_import_results_request(context)
+
+    errors = entity.accept_imported_posts(
+        request["import_id"], request["posts_to_accept"]
+    )
+
+    if errors:
+        return respond(HTTPStatus.OK, {"errors": errors})
+
+    return respond(HTTPStatus.OK)
+
+
 # TODO: Update this table to break down routes into nested path mapping rather
 # than a flat model. This will enable support for path parameters.
 ROUTES: RoutingTable = {
@@ -496,6 +539,8 @@ ROUTES: RoutingTable = {
         "PUT": edit_scheduled_post,
         "DELETE": delete_scheduled_post,
     },
+    "/reddit/posts/import": {"GET": get_imported_posts, "POST": import_posts_from_csv},
+    "/reddit/posts/import/accept": {"POST": accept_imported_posts},
     "/reddit/context/accounts": {"GET": get_available_reddit_accounts},
     "/context": {"GET": get_context},
     "/reddit/connect-account": {

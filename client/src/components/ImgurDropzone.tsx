@@ -25,6 +25,7 @@ export function ImgurDropzone(props: ImgurDropzoneProps) {
   );
   return (
     <Dropzone
+      description="JPG, PNG, GIF, or TIFF up to 20MB"
       loading={uploading}
       maxSizeInMegabytes={20}
       acceptedMimeTypes={["image/jpeg", "image/png", "image/gif", "image/tiff"]}

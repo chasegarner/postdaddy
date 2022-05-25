@@ -97,6 +97,12 @@ class DynamoContentPost(_DynamoPostBase):
     post_options: Optional[_DefaultablePerSubredditPostOptions]
 
 
+class DynamoStandalonePostPendingImport(DynamoStandalonePost):
+    ttl: int
+    session_key: str
+    # errors: list[str] # ??
+
+
 class DynamoContentEntry(TypedDict):
     app_team_id: str
     context_id: str

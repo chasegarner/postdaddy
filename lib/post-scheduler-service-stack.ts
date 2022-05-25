@@ -46,6 +46,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
   pendingAuthorizationsTable: Table;
   postTable: Table;
   redditAccountsTable: Table;
+  importRedditPostTable: Table;
 }
 
 export class PostSchedulerServiceStack extends Stack {
@@ -89,6 +90,7 @@ export class PostSchedulerServiceStack extends Stack {
         USER_POOL_ID: props.userPoolId,
         PENDING_AUTHORIZATIONS_TABLE_NAME:
           props.pendingAuthorizationsTable.tableName,
+        IMPORT_REDDIT_POST_TABLE_NAME: props.importRedditPostTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -370,5 +372,16 @@ export class PostSchedulerServiceStack extends Stack {
     }
 
     props.usageTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
+
+    props.importRedditPostTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:DeleteItem",
+      "dynamodb:BatchWriteItem",
+      "dynamodb:Query",
+      "dynamodb:BatchGetItem"
+    );
   }
 }

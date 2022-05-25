@@ -41,6 +41,10 @@ class PostScheduler:
     def schedule_post(self, post: DynamoStandalonePost):
         self._engine.write(post)
 
+    def schedule_posts(self, posts: list[DynamoStandalonePost]):
+        casted_posts = cast(list[dict[str, Any]], posts)
+        self._engine.batch_write(casted_posts)
+
     def update_post_as_user(self, post: DynamoStandalonePost):
         # Ensure existing post exists
         # TODO: This should probably happen higher in the stack

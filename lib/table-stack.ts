@@ -18,6 +18,7 @@ export class TableStack extends Stack {
   subscriptionsTable: Table;
   pendingAuthorizationsTable: Table;
   usageTable: Table;
+  importRedditPostTable: Table;
   constructor(scope: Construct, id: string, props: TableStackProps) {
     super(scope, id, props);
 
@@ -114,6 +115,15 @@ export class TableStack extends Stack {
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
+    });
+
+    this.importRedditPostTable = new Table(this, "ImportRedditPostTable", {
+      partitionKey: { name: "app_team_id", type: AttributeType.STRING },
+      sortKey: { name: "session_key", type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      timeToLiveAttribute: "ttl",
+      removalPolicy:
+        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
     });
   }
 }

@@ -16,6 +16,7 @@ from typing import (
     Union,
     cast,
 )
+from services.shared.model import DynamoStandalonePost
 
 from shared.error import (
     InvalidInputError,
@@ -25,6 +26,7 @@ from shared.error import (
     ResourceNotFoundError,
     ValidationError,
 )
+from shared.importer import RedditPostImporter
 from shared.model import (
     DeletionOptions,
     LifecycleStatus,
@@ -77,6 +79,7 @@ class Entity(metaclass=abc.ABCMeta):
         subscription_manager: SubscriptionManager,
         post_scheduler: PostScheduler,
         usage_manager: UsageManager,
+        importer: RedditPostImporter,
     ):
         self._id = entity_id
         self._app_id = app_id
@@ -86,6 +89,7 @@ class Entity(metaclass=abc.ABCMeta):
         self._subscription_manager = subscription_manager
         self._post_scheduler = post_scheduler
         self._usage_manager = usage_manager
+        self._importer = importer
 
     @functools.cached_property
     def subscription(self) -> Subscription:
@@ -305,6 +309,18 @@ class Entity(metaclass=abc.ABCMeta):
             subreddit_name, reddit_account_name
         )
 
+    def get_open_import_sessions(self) -> list[str]:
+        return self._importer.get_active_imports(self._id)
+
+    def get_imported_posts(self, import_session_id: str) -> list[DynamoStandalonePost]:
+        return self._importer.get_imported_posts(self._id, import_session_id)
+
+    def accept_imported_posts(
+        self, import_id: str, accepted_posts: list[str]
+    ) -> list[str]:
+        # Returned results are errors
+        return []
+
 
 class ConnectedUser(Entity):
     @functools.cached_property
@@ -334,6 +350,7 @@ class ConnectedUser(Entity):
             subscription_manager=cast(Any, None),
             post_scheduler=cast(Any, None),
             usage_manager=cast(Any, None),
+            importer=cast(Any, None),
         )
 
 

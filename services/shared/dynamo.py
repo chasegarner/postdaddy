@@ -100,12 +100,19 @@ class QueryArgsBuilder:
 
 class DynamoAdapter:
     def __init__(self, table_name: str):
-        dynamodb = boto3.resource("dynamodb")  # type: ignore
-        self.table = dynamodb.Table(table_name)
+        self.dynamodb = boto3.resource("dynamodb")  # type: ignore
+        self.table_name = table_name
+        self.table = self.dynamodb.Table(table_name)
 
     def read(self, partition_key: DynamoKey, sort_key: Optional[DynamoKey] = None):
         key = _build_keys(partition_key, sort_key)
         return self.table.get_item(Key=key).get("Item")
+
+    def batch_read(self, keys: list[Mapping[str, Any]]):
+        response = self.dynamodb.batch_get_item(
+            RequestItems={self.table_name: {"Keys": keys}}
+        )
+        return response["Responses"][self.table_name]
 
     def query(self, args: QueryOpArgs):
         kwargs = {}
@@ -181,6 +188,11 @@ class DynamoAdapter:
             Item=formatted_item, ConditionExpression=condition_expression
         )
 
+    def batch_write(self, items: list[dict[str, Any]]):
+        with self.table.batch_writer() as writer:
+            for item in items:
+                writer.put_item(item)
+
     def delete(self, partition_key: DynamoKey, sort_key: DynamoKey):
         primary_key = {
             partition_key["name"]: partition_key["value"],
@@ -229,6 +241,11 @@ class DynamoAdapter:
             ExpressionAttributeValues=values,
             ConditionExpression=condition_str,
         )
+
+    def batch_delete(self, items: list[dict[str, Any]]):
+        with self.table.batch_writer() as writer:
+            for item in items:
+                writer.delete_item(item)
 
     def update(
         self,

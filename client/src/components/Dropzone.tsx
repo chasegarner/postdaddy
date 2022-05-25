@@ -21,6 +21,7 @@ const BYTES_IN_A_MEGABYTE = 1000000;
 export interface DropzoneProps {
   maxSizeInMegabytes: number;
   acceptedMimeTypes: string[];
+  description: string;
   loading: boolean;
   onFileDrop: (file: File, clearDropzone: () => void) => void;
   onFileRejected: (file: File, code: string) => void;
@@ -121,7 +122,7 @@ export const Dropzone = (props: DropzoneProps) => {
             </Text>
           </HStack>
           <Text fontSize="xs" color="muted">
-            JPG, PNG, GIF, or TIFF up to 20MB
+            {props.description}
           </Text>
         </VStack>
       </VStack>

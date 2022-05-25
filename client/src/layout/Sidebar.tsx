@@ -15,6 +15,7 @@ import * as React from "react";
 import {
   BsChatDotsFill,
   BsClockFill,
+  BsCloudUploadFill,
   BsFillBugFill,
   BsFillCalendarWeekFill,
   BsFillExclamationTriangleFill,
@@ -105,6 +106,15 @@ export const Sidebar = (props: SidebarProps) => {
               icon={BsFillCalendarWeekFill}
             >
               Post Calendar
+            </SidebarLink>
+          </SidebarGroup>
+          <SidebarGroup label="Tools">
+            <SidebarLink
+              onClick={() => props.clickAction?.()}
+              location={Paths.ImportPosts}
+              icon={BsCloudUploadFill}
+            >
+              Bulk Scheduling
             </SidebarLink>
           </SidebarGroup>
           <SidebarGroup label="Support">
