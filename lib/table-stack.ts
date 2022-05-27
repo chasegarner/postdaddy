@@ -19,6 +19,7 @@ export class TableStack extends Stack {
   pendingAuthorizationsTable: Table;
   usageTable: Table;
   importRedditPostTable: Table;
+  passwordResetTable: Table;
   constructor(scope: Construct, id: string, props: TableStackProps) {
     super(scope, id, props);
 
@@ -120,6 +121,14 @@ export class TableStack extends Stack {
     this.importRedditPostTable = new Table(this, "ImportRedditPostTable", {
       partitionKey: { name: "app_team_id", type: AttributeType.STRING },
       sortKey: { name: "session_key", type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      timeToLiveAttribute: "ttl",
+      removalPolicy:
+        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+    });
+
+    this.passwordResetTable = new Table(this, "PasswordResetTable", {
+      partitionKey: { name: "confirmation_id", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       timeToLiveAttribute: "ttl",
       removalPolicy:

@@ -13,7 +13,7 @@ import {
   useBreakpointValue,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import request from "superagent";
 import { redirectToMainApp, storeCredentialsIfLocalhost } from "../utils";
 import { LogoIcon } from "./Logo";
@@ -33,6 +33,8 @@ export const SignInForm = (props: StackProps) => {
     );
     setSignUpLoading.on();
   };
+
+  const navigate = useNavigate();
 
   return (
     <Stack spacing="8" {...props}>
@@ -89,7 +91,12 @@ export const SignInForm = (props: StackProps) => {
           {/* <Checkbox isDisabled={signUpLoading} defaultIsChecked>
             {"Remember me"}
           </Checkbox> */}
-          <Button variant="link" isDisabled={true} colorScheme="blue" size="sm">
+          <Button
+            variant="link"
+            colorScheme="blue"
+            size="sm"
+            onClick={() => navigate("/reset-password")}
+          >
             {"Forgot password"}
           </Button>
         </HStack>

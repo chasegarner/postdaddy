@@ -69,3 +69,12 @@ def require(environment_variable_name: str):
 
 def is_none_or_empty_string(value: Any):
     return value is None or value == ""
+
+
+def was_at_least_x_minutes_ago(date: datetime, minutes: int):
+    return (now() - date).total_seconds() >= (60 * minutes)
+
+
+def was_at_least_x_minutes_ago_iso(iso_string: str, minutes: int):
+    date = get_datetime_from_iso_string(iso_string)
+    return was_at_least_x_minutes_ago(date, minutes)

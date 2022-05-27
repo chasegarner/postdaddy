@@ -7,7 +7,7 @@ import boto3
 from botocore import exceptions
 from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
 
-from .error import ErrorResponse
+from shared.error import ErrorResponse
 
 
 logger = logging.getLogger(__name__)

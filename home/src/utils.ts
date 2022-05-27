@@ -22,3 +22,18 @@ export function getLoggedIn() {
   const loggedInCookie = Cookies.get("logged-in");
   return loggedInCookie !== undefined && loggedInCookie !== "";
 }
+
+export async function runRequest(
+  request: request.SuperAgentRequest,
+  autoRetry: boolean = true
+) {
+  try {
+    return await request;
+  } catch (e: any) {
+    if ("response" in e && "status" in e) {
+      const error = e as request.ResponseError;
+      return error.response!;
+    }
+    throw e;
+  }
+}

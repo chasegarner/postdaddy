@@ -9,7 +9,7 @@ from mypy_boto3_ses import SESClient
 
 from shared.dynamo import DynamoAdapter
 from shared.error import ConflictError, InvalidInputError, PreconditionError
-from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
+from shared.util import get_iso_time_string, was_at_least_x_minutes_ago_iso
 
 
 logger = logging.getLogger(__name__)
@@ -75,10 +75,8 @@ class EmailUpdater:
         current_record = self._get_email_verification_record(user_id)
         if not current_record:
             return
-        time_last_sent = get_datetime_from_iso_string(current_record["time_last_sent"])
-        if (now() - time_last_sent).total_seconds() < THREE_MINUTES_IN_SECONDS:
-            return
-        self.send_confirm_email_message(user_id, email)
+        if was_at_least_x_minutes_ago_iso(current_record["time_last_sent"], 3):
+            self.send_confirm_email_message(user_id, email)
 
     def update_email_address(
         self,

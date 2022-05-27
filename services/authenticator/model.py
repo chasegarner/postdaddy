@@ -15,21 +15,20 @@ from shared.error import ValidationError
 SECONDS_IN_A_MONTH = 2_628_288
 
 
-class _SignUpSchema(Schema):
+class _EmailSchema(Schema):
     username = fields.Email(
         required=True,
         allow_none=False,
     )
+
+
+class _SignUpSchema(_EmailSchema):
     password = fields.String(
         required=True, allow_none=False, validate=validate.Length(min=14)
     )
 
 
-class _SignInSchema(Schema):
-    username = fields.Email(
-        required=True,
-        allow_none=False,
-    )
+class _SignInSchema(_EmailSchema):
     password = fields.String(required=True, allow_none=False)
 
 
@@ -53,6 +52,14 @@ class Credentials:
         except MValidationError as e:
             raise ValidationError(e.messages)  # type: ignore
         return cls(validated_data["username"], validated_data["password"])
+
+    @classmethod
+    def from_password_reset(cls, body: Mapping[str, Any]):
+        try:
+            validated_data = cast(dict[str, str], _EmailSchema().load(body))
+        except MValidationError as e:
+            raise ValidationError(e.messages)  # type: ignore
+        return cls(validated_data["username"], "")
 
 
 @dataclass

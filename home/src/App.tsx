@@ -4,6 +4,8 @@ import { Route, Routes } from "react-router-dom";
 import Home from "./Home/Home";
 import { Layout } from "./Layout";
 import { LoginLayout } from "./LoginLogic";
+import { ResetPasswordConfirmView } from "./LoginWithLeftBackground/ResetPasswordConfirmView";
+import { ResetPasswordView } from "./LoginWithLeftBackground/ResetPasswordView";
 import { SignInScreen } from "./LoginWithLeftBackground/SignInScreen";
 import { SignupScreen } from "./LoginWithLeftBackground/SignupScreen";
 
@@ -15,8 +17,13 @@ function App() {
         <Route path="*" element={<Box>Not Found</Box>} />
       </Route>
       <Route path="/" element={<LoginLayout />}>
-        <Route path="/sign-up" element={<SignupScreen></SignupScreen>}></Route>
-        <Route path="/login" element={<SignInScreen></SignInScreen>}></Route>
+        <Route path="/sign-up" element={<SignupScreen />} />
+        <Route path="/login" element={<SignInScreen />} />
+        <Route path="/reset-password" element={<ResetPasswordView />} />
+        <Route
+          path="/reset-password/confirm"
+          element={<ResetPasswordConfirmView />}
+        />
       </Route>
     </Routes>
   );

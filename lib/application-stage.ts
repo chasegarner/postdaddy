@@ -67,6 +67,7 @@ export class ApplicationStage extends Stage {
       userPoolStack,
       emailVerificationTable: tableStack.pendingAuthorizationsTable,
       alarmTopicArn,
+      passwordResetTable: tableStack.passwordResetTable,
     });
 
     new HomepageAppStack(this, "HomepageApp", {

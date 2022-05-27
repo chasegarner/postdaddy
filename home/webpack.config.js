@@ -18,7 +18,9 @@ module.exports = (env) => {
     devtool: "inline-source-map",
     devServer: {
       static: "./dist",
-      historyApiFallback: true,
+      historyApiFallback: {
+        index: "/",
+      },
     },
     module: {
       rules: [
@@ -56,6 +58,7 @@ module.exports = (env) => {
       filename: "[name].bundle.js",
       path: path.resolve(__dirname, "dist"),
       clean: true,
+      publicPath: "/",
     },
     plugins: [
       new VanillaExtractPlugin(),

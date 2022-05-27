@@ -14,8 +14,13 @@ from .client import (
     UsernameAlreadyExistsError,
 )
 from .model import SECONDS_IN_A_MONTH, Cookie, Credentials, ErrorCodes, Tokens
+from .password_reset import PasswordUpdater
+from .validations import (
+    validate_check_reset_validity_request,
+    validate_reset_password_request,
+)
 from shared.email import EmailUpdater
-from shared.error import PreconditionError, ValidationError
+from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
 from shared.types import LambdaApiGatewayEvent
 from shared.util import require
 
@@ -29,6 +34,8 @@ LOGGED_IN_COOKIE_NAME = "logged-in"
 USER_POOL_ID = require("USER_POOL_ID")
 EMAIL_VERIFICATION_TABLE_NAME = require("EMAIL_VERIFICATION_TABLE_NAME")
 SIGNUP_TOPIC_ARN = require("SIGNUP_TOPIC_ARN")
+PASSWORD_RESET_TABLE_NAME = require("PASSWORD_RESET_TABLE_NAME")
+
 
 logger = logging.getLogger(__name__)
 
@@ -282,6 +289,73 @@ def refresh_token(
     )
 
 
+def initiate_password_reset(
+    *,
+    query_params: dict[str, str],
+    body: dict[str, Any],
+    cookies: dict[str, str],
+    client: HighLevelCognitoClient,
+):
+    try:
+        credentials = Credentials.from_password_reset(body)
+    except ValidationError:
+        raise ErrorResponse(
+            HTTPStatus.BAD_REQUEST, ErrorCodes.BAD_OR_MISSING_CREDENTIALS
+        )
+    updater = _build_password_updater()
+    updater.initiate_password_reset(credentials.username)
+    return respond(HTTPStatus.OK)
+
+
+def check_if_reset_valid(
+    *,
+    query_params: dict[str, str],
+    body: dict[str, Any],
+    cookies: dict[str, str],
+    client: HighLevelCognitoClient,
+):
+    try:
+        request = validate_check_reset_validity_request(query_params)
+    except ValidationError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.OTHER_BAD_INPUT)
+    updater = _build_password_updater()
+    try:
+        updater.get_password_reset_record(request["code"])
+    except ResourceNotFoundError:
+        return respond(HTTPStatus.NOT_FOUND)
+    return respond(HTTPStatus.OK)
+
+
+def complete_password_reset(
+    *,
+    query_params: dict[str, str],
+    body: dict[str, Any],
+    cookies: dict[str, str],
+    client: HighLevelCognitoClient,
+):
+    try:
+        request = validate_reset_password_request(body)
+    except ValidationError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.OTHER_BAD_INPUT)
+    updater = _build_password_updater()
+    try:
+        updater.update_user_password_from_reset(
+            request["code"], request["new_password"]
+        )
+    except ResourceNotFoundError:
+        return respond(HTTPStatus.NOT_FOUND)
+    return respond(HTTPStatus.OK)
+
+
+def _build_password_updater():
+    return PasswordUpdater(
+        PASSWORD_RESET_TABLE_NAME,
+        EMAIL_VERIFICATION_TABLE_NAME,
+        USER_POOL_ID,
+        DOMAIN_NAME,
+    )
+
+
 def load_cookies(cookies_array: list[str], headers: dict[str, str]):
     if DEBUG:
         with contextlib.suppress(KeyError):
@@ -318,6 +392,9 @@ ROUTES = {
     "/logout": {"GET": logout, "POST": logout},
     "/sign-up": {"POST": sign_up},
     "/refresh-token": {"POST": refresh_token},
+    "/reset-password": {"POST": initiate_password_reset},
+    "/reset-password/confirm": {"POST": complete_password_reset},
+    "/reset-password/verify": {"GET": check_if_reset_valid},
 }
 
 

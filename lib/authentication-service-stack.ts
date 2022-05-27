@@ -33,6 +33,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   domainName: string;
   emailVerificationTable: Table;
   alarmTopicArn: string;
+  passwordResetTable: Table;
 }
 
 export class AuthenticationServiceStack extends Stack {
@@ -65,6 +66,7 @@ export class AuthenticationServiceStack extends Stack {
         DOMAIN_NAME: props.domainName,
         EMAIL_VERIFICATION_TABLE_NAME: props.emailVerificationTable.tableName,
         SIGNUP_TOPIC_ARN: signupAlertSnsTopic.topicArn,
+        PASSWORD_RESET_TABLE_NAME: props.passwordResetTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -84,6 +86,8 @@ export class AuthenticationServiceStack extends Stack {
               "cognito-idp:RevokeToken",
               "cognito-idp:SignUp",
               "cognito-idp:AdminDeleteUser",
+              "cognito-idp:AdminSetUserPassword",
+              "cognito-idp:AdminGetUser",
             ],
             resources: [props.userPoolStack.userPool.userPoolArn],
             effect: Effect.ALLOW,
@@ -97,7 +101,17 @@ export class AuthenticationServiceStack extends Stack {
       })
     );
 
-    props.emailVerificationTable.grant(lambda, "dynamodb:PutItem");
+    props.emailVerificationTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:PutItem"
+    );
+    props.passwordResetTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:DeleteItem"
+    );
 
     const lambdaIntegration = new HttpLambdaIntegration(
       "RPAuthLambdaIntegration",
