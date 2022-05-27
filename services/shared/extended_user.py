@@ -16,7 +16,6 @@ from typing import (
     Union,
     cast,
 )
-from services.shared.model import DynamoStandalonePost
 
 from shared.error import (
     InvalidInputError,
@@ -29,6 +28,7 @@ from shared.error import (
 from shared.importer import RedditPostImporter
 from shared.model import (
     DeletionOptions,
+    DynamoStandalonePost,
     LifecycleStatus,
     StandalonePost,
     StandalonePostContent,
@@ -312,6 +312,9 @@ class Entity(metaclass=abc.ABCMeta):
     def get_open_import_sessions(self) -> list[str]:
         return self._importer.get_active_imports(self._id)
 
+    def get_import_record(self, file_checksum: str):
+        return self._importer.get_upload_record(self._id, file_checksum)
+
     def get_imported_posts(self, import_session_id: str) -> list[DynamoStandalonePost]:
         return self._importer.get_imported_posts(self._id, import_session_id)
 
@@ -461,7 +464,9 @@ def run_principal_router(
             e.status_code, e.message, exception=e, debug=debug
         )
     except ValidationError as e:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, e.messages)
+        response = respond_with_error(
+            HTTPStatus.BAD_REQUEST, e.messages, exception=e, debug=debug
+        )
     except Exception as e:
         # response = respond_with_error(
         #     HTTPStatus.INTERNAL_SERVER_ERROR,

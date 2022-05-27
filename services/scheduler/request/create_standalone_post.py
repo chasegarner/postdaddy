@@ -66,7 +66,7 @@ class CreatePostRequest(_CreatePostRequestOptional):
     content: _CreatePostRequestPayload
 
 
-class _InnerStandalonePostRequestSchema(Schema):
+class InnerStandalonePostRequestSchema(Schema):
     title = fields.Str(
         required=True, validate=validate.Length(min=1, max=_TITLE_SIZE_LIMIT)
     )
@@ -139,7 +139,7 @@ class _CreateStandalonePostRequestSchema(Schema):
         ),
     )
     scheduled_date = fields.DateTime(required=True)
-    content = fields.Nested(_InnerStandalonePostRequestSchema, required=True)
+    content = fields.Nested(InnerStandalonePostRequestSchema, required=True)
     deletion_options = fields.Nested(_DeletionOptionsSchema, required=False)
 
     @validates("scheduled_date")

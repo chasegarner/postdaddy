@@ -1,10 +1,10 @@
 import React from "react";
 import { Dropzone, DropzoneProps } from "./Dropzone";
-import request from "superagent";
 import { ErrorCode } from "react-dropzone";
+import { runGetRequest, runPostRequest, runPutRequest } from "../utils";
 
 interface CsvDropzoneProps {
-  onUploadComplete: (link: string) => void;
+  onUploadComplete: () => void;
   onUploadFailure: () => void;
   onDeleteClick: () => void;
   dropzoneProps?: Omit<
@@ -18,6 +18,17 @@ interface CsvDropzoneProps {
   >;
 }
 
+enum FileUploadedStatus {
+  NeverUploaded,
+  Uploaded,
+  UploadedAndCompleted,
+}
+
+interface FileUploadInfo {
+  status: FileUploadedStatus;
+  checksum: string;
+}
+
 export function CsvDropzone(props: CsvDropzoneProps) {
   const [uploading, setUploading] = React.useState<boolean>(false);
   return (
@@ -28,21 +39,26 @@ export function CsvDropzone(props: CsvDropzoneProps) {
       acceptedMimeTypes={["text/csv"]}
       onFileDrop={async (file, clearData) => {
         setUploading(true);
-        const data = new FormData();
-        data.append("file", file);
-        let response;
-        try {
-          response = await request
-            .post(`https://api.${SERVICE_URL}/v1/reddit/posts/import`)
-            .send(data);
-        } catch (e) {
-          setUploading(false);
-          props.onUploadFailure();
-          clearData();
-          return;
+
+        const status = await checkIfPostsAlreadyUploaded(file);
+        let checksum = status.checksum;
+
+        console.log(checksum);
+
+        if (status.status === FileUploadedStatus.NeverUploaded) {
+          checksum = await uploadPosts(file);
         }
+
+        const posts: any[] = await getPendingPosts(checksum);
+
+        // ONFAIL:
+        //   setUploading(false);
+        //   props.onUploadFailure();
+        //   clearData();
+        //   return;
+
         setUploading(false);
-        props.onUploadComplete(response.body.data["link"]);
+        props.onUploadComplete();
       }}
       onClear={async () => {
         props.onDeleteClick();
@@ -63,4 +79,68 @@ export function CsvDropzone(props: CsvDropzoneProps) {
       {...props.dropzoneProps}
     ></Dropzone>
   );
+}
+
+async function checkIfPostsAlreadyUploaded(
+  file: File
+): Promise<FileUploadInfo> {
+  const checksum = await getFileChecksum(file);
+  const existenceResponse = await runPutRequest(
+    `https://api.${SERVICE_URL}/v1/reddit/posts/import`,
+    { checksum }
+  );
+
+  if (existenceResponse.status === 404) {
+    return {
+      status: FileUploadedStatus.NeverUploaded,
+      checksum,
+    };
+  } else if (existenceResponse.status === 200) {
+    if (existenceResponse.body["completed_date"]) {
+      return {
+        status: FileUploadedStatus.UploadedAndCompleted,
+        checksum,
+      };
+      // Warn user that file was previously uploaded and at least some posts were accepted
+      // If good, skip to load posts
+    } else {
+      // Skip to load posts
+      return {
+        status: FileUploadedStatus.Uploaded,
+        checksum,
+      };
+    }
+  } else {
+    throw Error("File upload check failed");
+  }
+}
+
+async function getFileChecksum(file: File) {
+  const fileData = await file.arrayBuffer();
+  const checksumBytes = await crypto.subtle.digest("SHA-256", fileData);
+  return convertBufferToHexString(checksumBytes);
+}
+
+function convertBufferToHexString(buffer: ArrayBuffer) {
+  return [...new Uint8Array(buffer)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function uploadPosts(file: File) {
+  const data = new FormData();
+  data.append("file", file);
+  const response = await runPostRequest(
+    `https://api.${SERVICE_URL}/v1/reddit/posts/import`,
+    data
+  );
+  return response.body["import_id"];
+}
+
+async function getPendingPosts(importId: string) {
+  const response = await runGetRequest(
+    `https://api.${SERVICE_URL}/v1/reddit/posts/import`,
+    { import_id: importId }
+  );
+  return response.body;
 }

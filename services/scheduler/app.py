@@ -18,6 +18,7 @@ from .request.get_posts_request import (
 )
 from .request.import_csv import (
     validate_accept_csv_import_results_request,
+    validate_check_if_import_exists,
     validate_get_csv_import_results_request,
 )
 from shared.dynamo import LogicError
@@ -504,13 +505,38 @@ def get_imported_posts(context: RequestContext, entity: Entity, authorized_user:
     return respond(HTTPStatus.OK, result)
 
 
+def check_if_import_exists(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+    request = validate_check_if_import_exists(context)
+
+    record = entity.get_import_record(request["checksum"])
+
+    if record:
+        return respond(
+            HTTPStatus.OK,
+            {
+                "upload_date": record["upload_date"],
+                "completed_date": record["completed_date"],
+            },
+        )
+
+    return respond(HTTPStatus.NOT_FOUND)
+
+
 def import_posts_from_csv(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-
+    context.body
     import_session_id = None
 
-    return respond(HTTPStatus.NOT_IMPLEMENTED, {"import_id": import_session_id})
+    import hashlib
+
+    sum = hashlib.sha256(context.body.encode("utf-8")).hexdigest()
+    return respond(
+        HTTPStatus.OK,
+        {"import_id": import_session_id, "body": context.body, "sum": sum},
+    )
 
 
 def accept_imported_posts(
@@ -539,7 +565,11 @@ ROUTES: RoutingTable = {
         "PUT": edit_scheduled_post,
         "DELETE": delete_scheduled_post,
     },
-    "/reddit/posts/import": {"GET": get_imported_posts, "POST": import_posts_from_csv},
+    "/reddit/posts/import": {
+        "GET": get_imported_posts,
+        "PUT": check_if_import_exists,
+        "POST": import_posts_from_csv,
+    },
     "/reddit/posts/import/accept": {"POST": accept_imported_posts},
     "/reddit/context/accounts": {"GET": get_available_reddit_accounts},
     "/context": {"GET": get_context},

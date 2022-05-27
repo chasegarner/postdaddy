@@ -22,7 +22,10 @@ function makePostRequest(url: string) {
   return makeBaseRequest(request.post(url));
 }
 
-export async function runPostRequest(url: string, body?: string | object) {
+export async function runPostRequest(
+  url: string,
+  body?: string | object | FormData
+) {
   return await runRequest(makePostRequest(url).send(body));
 }
 
@@ -32,7 +35,7 @@ function makePutRequest(url: string) {
 
 export async function runPutRequest(
   url: string,
-  body?: string | object,
+  body?: string | object | FormData,
   queryArgs?: Record<string, string>
 ) {
   return await runRequest(

@@ -42,13 +42,14 @@ class RedditPostImporter:
         return self._convert_posts_to_standard_format(posts)
 
     def is_unique_upload(self, app_team_id: str, file_checksum: str):
+        return self.get_upload_record(app_team_id, file_checksum) is not None
+
+    def get_upload_record(self, app_team_id: str, file_checksum: str):
         existing_record = self._handle.read(
             {"name": "app_team_id", "value": app_team_id},
             {"name": "session_key", "value": f"session_{file_checksum}"},
         )
-        existing_record = cast(Optional[_SessionRecord], existing_record)
-
-        return existing_record is not None
+        return cast(Optional[_SessionRecord], existing_record)
 
     def write_temporary_posts(
         self,

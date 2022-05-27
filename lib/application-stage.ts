@@ -120,6 +120,7 @@ export class ApplicationStage extends Stage {
       pendingAuthorizationsTable: tableStack.pendingAuthorizationsTable,
       postTable: tableStack.postTable,
       redditAccountsTable: tableStack.redditAccountsTable,
+      importRedditPostTable: tableStack.importRedditPostTable,
     });
 
     new UsageTrackerServiceStack(this, "UsageTrackerService", {

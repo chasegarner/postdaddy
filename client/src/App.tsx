@@ -13,7 +13,7 @@ import { CompletedPostView } from "./views/ScheduledPosts/CompletedPostView";
 import { ConfirmEmailView } from "./views/ConfirmEmailView";
 import { LoadingView } from "./views/LoadingView";
 import { FailedPostsView } from "./views/ScheduledPosts/FailedPostsView";
-import { BulkImportView } from "./views/BulkImport/BulkImportView";
+import { BulkImportHomeView } from "./views/BulkImport/BulkImportHomeView";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -42,7 +42,7 @@ export const App = () => {
         <Route path={Paths.CompletedPosts} element={<CompletedPostView />} />
         <Route path={Paths.FailedPosts} element={<FailedPostsView />} />
         <Route path={Paths.Calendar} element={<CalendarView />} />
-        <Route path={Paths.ImportPosts} element={<BulkImportView />} />
+        <Route path={Paths.ImportPosts} element={<BulkImportHomeView />} />
         <Route
           path={Paths.Settings}
           element={<Navigate to={Paths.UserPreferences} replace />}

@@ -114,7 +114,7 @@ export const Sidebar = (props: SidebarProps) => {
               location={Paths.ImportPosts}
               icon={BsCloudUploadFill}
             >
-              Bulk Scheduling
+              Bulk Scheduler
             </SidebarLink>
           </SidebarGroup>
           <SidebarGroup label="Support">

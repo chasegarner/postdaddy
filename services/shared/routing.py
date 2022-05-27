@@ -1,3 +1,4 @@
+import base64
 from decimal import Decimal
 from http import HTTPStatus
 import json
@@ -20,6 +21,7 @@ RequestContext = NamedTuple(
         ("cookies", dict[str, str]),
         ("headers", dict[str, str]),
         ("raw_body", str),
+        ("is_body_form_data", bool),
     ],
 )
 
@@ -75,12 +77,19 @@ def build_request_context(event: LambdaApiGatewayEvent, debug: bool):
     path = event["requestContext"]["http"]["path"]
     method = event["requestContext"]["http"]["method"]
     raw_body = event.get("body", "{}")
-    body = json.loads(raw_body)
+    if event["isBase64Encoded"]:
+        body = base64.b64decode(raw_body).decode("utf-8")
+        is_body_form_data = True
+    else:
+        body = json.loads(raw_body)
+        is_body_form_data = False
     query_params = event.get("queryStringParameters", {})
     headers = event["headers"]
     cookies = load_cookies(event.get("cookies", []), headers, debug)
 
-    return RequestContext(path, method, query_params, body, cookies, headers, raw_body)
+    return RequestContext(
+        path, method, query_params, body, cookies, headers, raw_body, is_body_form_data
+    )
 
 
 class DecimalEncoder(json.JSONEncoder):

@@ -5,7 +5,11 @@ import { CsvDropzone } from "../../components/CsvDropzone";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 
-export function BulkImportView() {
+interface Props {
+  children: React.ReactNode;
+}
+
+export function BulkImportView(props: Props) {
   const userInfo = useUserInfo();
 
   const toast = useToast();
@@ -18,7 +22,7 @@ export function BulkImportView() {
         mb={4}
       >
         <HeadingGroup
-          title="Bulk Scheduling"
+          title="Bulk Scheduler"
           description="Import posts in bulk with a spreadsheet."
         />
         <Button size={"sm"} leftIcon={<FiDownload />}>
@@ -28,11 +32,7 @@ export function BulkImportView() {
       <Divider mb={6} />
       <Box as="section" py="4">
         <Box maxW={{ base: "xl", md: "7xl" }} mx="auto">
-          <CsvDropzone
-            onUploadComplete={() => console.log("upload complete")}
-            onUploadFailure={() => console.log()}
-            onDeleteClick={() => console.log()}
-          />
+          {props.children}
         </Box>
       </Box>
     </Flex>
