@@ -35,6 +35,10 @@ USER_POOL_ID = require("USER_POOL_ID")
 EMAIL_VERIFICATION_TABLE_NAME = require("EMAIL_VERIFICATION_TABLE_NAME")
 SIGNUP_TOPIC_ARN = require("SIGNUP_TOPIC_ARN")
 PASSWORD_RESET_TABLE_NAME = require("PASSWORD_RESET_TABLE_NAME")
+EMPTY_COOKIES = {
+    **Tokens.empty().as_cookies(DOMAIN_NAME, True),
+    LOGGED_IN_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
+}
 
 
 logger = logging.getLogger(__name__)
@@ -241,13 +245,13 @@ def logout(
 ):
     if refresh_token := cookies.get("refresh"):
         client.revoke_token(refresh_token)
-    if cookies.get("auth") or cookies.get("refresh"):
-        all_cookies = {
-            **Tokens.empty().as_cookies(DOMAIN_NAME, True),
-            LOGGED_IN_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
-        }
+    if (
+        cookies.get("auth")
+        or cookies.get("refresh")
+        or cookies.get(LOGGED_IN_COOKIE_NAME)
+    ):
         return respond_with_cookies(
-            HTTPStatus.OK, cookies=all_cookies, expire_cookies=True
+            HTTPStatus.OK, cookies=EMPTY_COOKIES, expire_cookies=True
         )
     return respond(HTTPStatus.OK)
 
@@ -262,18 +266,16 @@ def refresh_token(
     try:
         current_tokens = Tokens.from_dict(cookies)
     except ValueError:
-        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, ErrorCodes.MISSING_TOKENS)
+        return respond_with_cookies(
+            HTTPStatus.UNAUTHORIZED, cookies=EMPTY_COOKIES, expire_cookies=True
+        )
 
     try:
         new_tokens = client.refresh_token(current_tokens)
     except Exception:
         logger.exception("TODO: You should handle this error in refresh_token")
-        all_cookies = {
-            **Tokens.empty().as_cookies(DOMAIN_NAME, True),
-            LOGGED_IN_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
-        }
         return respond_with_cookies(
-            HTTPStatus.UNAUTHORIZED, cookies=all_cookies, expire_cookies=True
+            HTTPStatus.UNAUTHORIZED, cookies=EMPTY_COOKIES, expire_cookies=True
         )
 
     all_cookies = {
