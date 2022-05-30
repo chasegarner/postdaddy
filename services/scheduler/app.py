@@ -3,7 +3,6 @@ from hashlib import md5
 from http import HTTPStatus
 import logging
 from typing import Any, Callable, Optional, Union, cast
-import uuid
 
 import pytz
 
@@ -26,6 +25,7 @@ from .request.import_csv import (
     InvalidCsvHeaderError,
     NotACsvFile,
 )
+from .request import teams_request
 from shared.dynamo import LogicError
 from shared.email import EmailUpdater
 from shared.error import ErrorResponse, PermissionsError
@@ -56,6 +56,7 @@ from shared.secret import get_secret
 from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
+from shared.teams import TeamManager
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.usage import UsageManager
 from shared.user import (
@@ -83,6 +84,7 @@ USER_POOL_ID = require("USER_POOL_ID")
 PENDING_AUTHORIZATIONS_TABLE_NAME = require("PENDING_AUTHORIZATIONS_TABLE_NAME")
 IMPORT_REDDIT_POST_TABLE_NAME = require("IMPORT_REDDIT_POST_TABLE_NAME")
 EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
+TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -101,6 +103,13 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
 def _build_user(context: RequestContext):
     user = _build_authorized_user(context)
     return user, _build_entity_from_header(context, user)
+
+
+def _enforce_user_entity(context: RequestContext):
+    user = _build_authorized_user(context)
+    entity = _build_entity(user.app_team_id, user, context.headers.get("x-context"))
+    entity = cast(ConnectedUser, entity)
+    return user, entity
 
 
 def _build_authorized_user(context: RequestContext):
@@ -140,6 +149,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
             reddit_secret=REDDIT_SECRET,
             event_queue_adapter=SqsAdapter(EVENT_QUEUE_URL),
+            team_manager=TeamManager(TEAM_TABLE_NAME),
         )
     else:
         if entity_id != user.app_team_id:
@@ -162,14 +172,15 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
             reddit_secret=REDDIT_SECRET,
             event_queue_adapter=SqsAdapter(EVENT_QUEUE_URL),
+            team_manager=TeamManager(TEAM_TABLE_NAME),
         )
 
 
 def require_verified_email(
-    function_to_wrap: Callable[[Any, Entity, User], dict[str, Any]]
+    function_to_wrap: Callable[[Any, Any, User], dict[str, Any]]
 ):
     @functools.wraps(function_to_wrap)
-    def wrapper(context: Any, entity: Entity, authorized_user: User):
+    def wrapper(context: Any, entity: Any, authorized_user: User):
         if not authorized_user.email_verified:
             raise PermissionsError("You must verify your email address to do that.")
         return function_to_wrap(context, entity, authorized_user)
@@ -328,11 +339,7 @@ def get_available_reddit_accounts(
 
 def get_context(context: RequestContext, entity: Entity, authorized_user: User):
     accounts = entity.get_connected_reddit_accounts()
-    teams = [
-        {"name": "Big Marketing Firm", "id": str(uuid.uuid4())},
-        {"name": "128 Technology", "id": str(uuid.uuid4())},
-    ]
-    # teams = []
+    teams = entity.get_all_teams(authorized_user.app_team_id)
     gravitar_hash = md5(authorized_user.email.lower().encode("utf-8")).hexdigest()
     return respond(
         HTTPStatus.OK,
@@ -623,8 +630,64 @@ def get_autoresponder_information(
 
 def update_autoresponder_settings(
     context: RequestContext, entity: Entity, authorized_user: User
+    ):
+    return respond(HTTPStatus.NOT_IMPLEMENTED)
+
+@require_verified_email
+def create_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
+    request = teams_request.validate_create_team_request(context)
+    team_info = user.create_team(request["name"], request["description"])
+    return respond(HTTPStatus.OK, team_info)
+
+
+def update_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
+    request = teams_request.validate_update_team_request(context)
+    team_info = user.update_team(
+        request["team_id"], request["name"], request["description"]
+    )
+    return respond(HTTPStatus.OK, team_info)
+
+
+def delete_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
+    return respond(HTTPStatus.NOT_IMPLEMENTED)
+
+
+@require_verified_email
+def invite_users_to_team(
+    context: RequestContext, user: ConnectedUser, user_attributes: User
 ):
     return respond(HTTPStatus.NOT_IMPLEMENTED)
+
+
+def update_team_users(
+    context: RequestContext, user: ConnectedUser, user_attributes: User
+):
+    return respond(HTTPStatus.NOT_IMPLEMENTED)
+
+
+def delete_users_from_team(
+    context: RequestContext, user: ConnectedUser, user_attributes: User
+):
+    # This should be able to handle users in the group or pending invites.
+    return respond(HTTPStatus.NOT_IMPLEMENTED)
+
+
+@require_verified_email
+def accept_team_invite(
+    context: RequestContext, user: ConnectedUser, user_attributes: User
+):
+    return respond(HTTPStatus.NOT_IMPLEMENTED)
+
+
+@require_verified_email
+def deny_team_invite(
+    context: RequestContext, user: ConnectedUser, user_attributes: User
+):
+    return respond(HTTPStatus.NOT_IMPLEMENTED)
+
+
+def _as_user(callable: Callable[[RequestContext, ConnectedUser, User], dict[str, Any]]):
+    return RouteOptions(callable, lambda x: x, _enforce_user_entity)  # type: ignore
 
 
 # TODO: Update this table to break down routes into nested path mapping rather
@@ -673,6 +736,18 @@ ROUTES: RoutingTable = {
     "/user/email/update": {"PUT": update_email_address},
     "/user/email/confirm": {"POST": confirm_email_address},
     "/user/email/resend-verify": {"POST": resend_confirmation_email},
+    "/team": {
+        "POST": _as_user(create_team),
+        "PUT": _as_user(update_team),
+        "DELETE": _as_user(delete_team),
+    },
+    "/team/users": {
+        "POST": _as_user(invite_users_to_team),
+        "PUT": _as_user(update_team_users),
+        "DELETE": _as_user(delete_users_from_team),
+    },
+    "/team/accept-invite": {"POST": _as_user(accept_team_invite)},
+    "/team/deny-invite": {"POST": _as_user(deny_team_invite)},
     "/settings": {"PUT": update_account_settings},
     "/debug": {"PUT": update_account_debug},
 }

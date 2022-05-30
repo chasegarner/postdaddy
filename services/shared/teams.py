@@ -1,15 +1,17 @@
 from dataclasses import dataclass
+import itertools
 from typing import Optional, TypedDict, Union, cast
 from uuid import uuid4
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.error import LimitError
+from shared.error import PermissionsError
 
 
 @dataclass
 class TeamMetadata:
     name: str
     description: str
+    # domain_name: str  # To restrict a team to a domain (this should be one level up)
 
 
 @dataclass
@@ -38,33 +40,51 @@ class TeamRow(TypedDict):
     team_context_id: str
     name: str
     description: str
-    user_id: str
+    sort_key: str
     owner: str
 
 
 class TeamMembershipRow(TypedDict):
+    # This type can represent a membership or an invite. In the case of an
+    # invite, pending is True and sort_key is an email address instead of the
+    # typical UUID.
     team_context_id: str
-    user_id: str
+    sort_key: str
     is_admin: bool
     pending: bool
+
+
+@dataclass
+class Invite:
+    requesting_team_id: str
+    requesting_team_name: str
+    invitee_email_address: str
+    requestor_name: Optional[str] = None
+    requestor_email: Optional[str] = None
+
+
+@dataclass
+class Membership:
+    team_name: str
+    team_id: str
 
 
 class ContextRow(TypedDict):
     team_context_id: str
     name: str
     description: str
-    user_id: str
+    sort_key: str
 
 
 class ContextMembershipRow(TypedDict):
     team_context_id: str
-    user_id: str
+    sort_key: str
     permissions: ContextPermissions
 
 
 class ContextRedditAccountAssociationRow(TypedDict):
     team_context_id: str
-    user_id: str
+    sort_key: str
 
 
 class TeamResponse(TypedDict):
@@ -81,9 +101,6 @@ class TeamManager:
         self._adapter = DynamoAdapter(team_table_name)
 
     def create_new_team(self, user_id: str, metadata: TeamMetadata):
-        # Should this logic be one level up?
-        if not self._can_create_team(user_id):
-            raise LimitError("User cannot create a new team", False)
         # TODO: Chance of a UUID collision, so change this to "write_strict"
         team_id = _generate_team_id()
         self._adapter.write(
@@ -100,20 +117,91 @@ class TeamManager:
         # TODO: This must trigger a content deletion cascade.
         raise NotImplementedError
 
-    def update_team_metadata(self):
-        pass
+    def get_team_metadata(self, team_id: str):
+        data = self._adapter.read(
+            {"name": "team_context_id", "value": team_id},
+            {"name": "sort_key", "value": "TEAM"},
+        )
+        data = cast(Optional[TeamRow], data)
+        if not data:
+            return None
+        return TeamMetadata(data["name"], data["description"])
+
+    def update_team_metadata(self, user_id: str, team_id: str, metadata: TeamMetadata):
+        if not self._is_user_team_admin(user_id, team_id):
+            raise PermissionsError("User doesn't have permission to edit this team")
+        self._adapter.update(
+            {"name": "team_context_id", "value": team_id},
+            {"name": "sort_key", "value": "TEAM"},
+            {"name": metadata.name, "description": metadata.description},
+        )
 
     def send_team_invite(self, email_address: str, team_id: str):
-        pass
+        self._adapter.write(
+            _build_team_membership_row(
+                user_id=email_address, team_id=team_id, is_admin=False, pending=True
+            )
+        )
 
     def get_pending_invites(self, email_address: str):
-        pass
+        # TODO: Only allow this to be called if email address has been verified.
+        invite_records = self._get_membership_records(email_address)
+        return list(self._populate_invites(invite_records))
+        # Return: team_id, team_name, owner's email
+        # Here, return the owner's user ID so it can be queried in Cognito
 
-    def delete_pending_invite(self, user_id: str, team_id: str):
-        # TODO: Need to cascade delete group memberships
-        pass
+    def get_team_memberships(self, user_id: str):
+        membership_records = self._get_membership_records(user_id)
+        return list(self._populate_memberships(membership_records))
+
+    def _get_membership_records(self, uid_or_email_address: str):
+        query = QueryArgsBuilder(
+            {"name": "sort_key", "value": uid_or_email_address}, index_name="ByUser"
+        ).exact()
+        invite_records = list(
+            itertools.chain.from_iterable(list(self._adapter.query_all(query)))
+        )
+        invite_records = cast(list[TeamMembershipRow], invite_records)
+        return invite_records
+
+    def _populate_invites(self, invite_records: list[TeamMembershipRow]):
+        for invite in invite_records:
+            metadata = self.get_team_metadata(invite["team_context_id"])
+            name = metadata.name if metadata else "(error)"
+            yield Invite(invite["team_context_id"], name, invite["sort_key"])
+
+    def _populate_memberships(self, membership_records: list[TeamMembershipRow]):
+        # I don't really like this approach since an extra read is required per membership to get the team name,
+        # but I'm rolling with it for now
+        for membership in membership_records:
+            metadata = self.get_team_metadata(membership["team_context_id"])
+            name = metadata.name if metadata else "(error)"
+            yield Membership(name, membership["team_context_id"])
+
+    def _is_user_team_admin(self, user_id: str, team_id: str):
+        user_membership = self._get_user_team_record(user_id, team_id)
+        return (
+            user_membership
+            and user_membership["pending"] is False
+            and user_membership["is_admin"]
+        )
+
+    def _get_user_team_record(self, user_id: str, team_id: str):
+        result = self._adapter.read(
+            {"name": "team_context_id", "value": team_id},
+            {"name": "sort_key", "value": user_id},
+        )
+        result = cast(Optional[TeamMembershipRow], result)
+        return result
+
+    def delete_pending_invite(self, email_address: str, team_id: str):
+        self._adapter.delete(
+            {"name": "team_context_id", "value": team_id},
+            {"name": "sort_key", "value": email_address},
+        )
 
     def confirm_pending_invite(self):
+        # self._adapter.update()
         pass
 
     def create_context(
@@ -143,7 +231,7 @@ class TeamManager:
 
     def delete_user_from_context(self, user_id: str, team_context_id: str):
         self._adapter.delete(
-            {"name": "user_id", "value": user_id},
+            {"name": "sort_key", "value": user_id},
             {"name": "team_context_id", "value": team_context_id},
         )
 
@@ -152,7 +240,7 @@ class TeamManager:
 
     def get_user_permissions_for_context(self, user_id: str, team_context_id: str):
         result = self._adapter.read(
-            {"name": "user_id", "value": user_id},
+            {"name": "sort_key", "value": user_id},
             {"name": "team_context_id", "value": team_context_id},
         )
         result = cast(Optional[ContextMembershipRow], result)
@@ -164,13 +252,13 @@ class TeamManager:
         self, user_id: str
     ) -> None:  # MembershipResponse:
         result = self._adapter.query(
-            QueryArgsBuilder({"name": "user_id", "value": user_id}).exact()
+            QueryArgsBuilder({"name": "sort_key", "value": user_id}).exact()
         )
         result = cast(list[Union[TeamRow, ContextMembershipRow]], result)
 
     def is_user_admin_of_team(self, user_id: str, team_id: str):
         result = self._adapter.read(
-            {"name": "user_id", "value": user_id},
+            {"name": "sort_key", "value": user_id},
             {"name": "team_context_id", "value": team_id},
         )
         result = cast(Optional[TeamRow], result)
@@ -192,14 +280,11 @@ class TeamManager:
         self, team_context_id: str, account_name: str
     ):
         result = self._adapter.read(
-            {"name": "user_id", "value": _build_reddit_account_key(account_name)},
+            {"name": "sort_key", "value": _build_reddit_account_key(account_name)},
             {"name": "team_context_id", "value": team_context_id},
         )
         result = cast(Optional[ContextRedditAccountAssociationRow], result)
         return result is not None
-
-    def _can_create_team(self, user_id: str):
-        return True
 
 
 def _generate_team_id():
@@ -217,7 +302,7 @@ def _build_team_row(
         "team_context_id": team_id,
         "name": team_metadata.name,
         "description": team_metadata.description,
-        "user_id": "TEAM",
+        "sort_key": "TEAM",
         "owner": owner,
     }
 
@@ -227,7 +312,7 @@ def _build_team_membership_row(
 ) -> TeamMembershipRow:
     return {
         "team_context_id": team_id,
-        "user_id": user_id,
+        "sort_key": user_id,
         "is_admin": is_admin,
         "pending": pending,
     }
@@ -240,7 +325,7 @@ def _build_context_row(
         "team_context_id": team_context_id,
         "name": context_metadata.name,
         "description": context_metadata.description,
-        "user_id": "CONTEXT",
+        "sort_key": "CONTEXT",
     }
 
 
@@ -249,7 +334,7 @@ def _build_context_membership(
 ) -> ContextMembershipRow:
     return {
         "team_context_id": team_context_id,
-        "user_id": user_id,
+        "sort_key": user_id,
         "permissions": {
             "is_admin": is_admin,
             "can_schedule_posts": True,
@@ -271,7 +356,7 @@ def _build_reddit_context_row(
 ) -> ContextRedditAccountAssociationRow:
     return {
         "team_context_id": team_context_id,
-        "user_id": f"account_{_build_reddit_account_key(reddit_account_name)}",
+        "sort_key": f"account_{_build_reddit_account_key(reddit_account_name)}",
     }
 
 

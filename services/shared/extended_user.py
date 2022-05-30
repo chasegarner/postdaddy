@@ -58,6 +58,7 @@ from shared.subscription import (
     SubscriptionManager,
     SubscriptionType,
 )
+from shared.teams import TeamManager, TeamMetadata
 from shared.types import DateRange, LambdaApiGatewayEvent
 from shared.usage import UsageManager
 from shared.user import User
@@ -87,6 +88,7 @@ class Entity(metaclass=abc.ABCMeta):
         importer: RedditPostImporter,
         reddit_secret: RedditSecret,
         event_queue_adapter: SqsAdapter,
+        team_manager: TeamManager,
     ):
         self._id = entity_id
         self._app_id = app_id
@@ -100,6 +102,7 @@ class Entity(metaclass=abc.ABCMeta):
         self._importer = importer
         self._reddit_secret = reddit_secret
         self._event_queue_adapter = event_queue_adapter
+        self._team_manager = team_manager
 
     @functools.cached_property
     def subscription(self) -> Subscription:
@@ -402,6 +405,15 @@ class Entity(metaclass=abc.ABCMeta):
         )
         self._event_queue_adapter.enqueue(payload)
 
+    def get_all_teams(self, override_id: Optional[str]):
+        memberships = self._team_manager.get_team_memberships(
+            override_id if override_id else self._id
+        )
+        return [
+            {"name": membership.team_name, "id": membership.team_id}
+            for membership in memberships
+        ]
+
 
 class ConnectedUser(Entity):
     @functools.cached_property
@@ -418,6 +430,20 @@ class ConnectedUser(Entity):
 
     def can_access_reddit_account(self, account_name: str):
         return self._reddit_accessor.get_account(self._id, account_name) is not None
+
+    def _can_create_team(self):
+        return True
+
+    def create_team(self, name: str, description: str):
+        # Should this logic (checking subscriptions) be one level up? (yes)
+        if not self._can_create_team():
+            raise LimitError("User cannot create a new team", False)
+        self._team_manager.create_new_team(self._id, TeamMetadata(name, description))
+
+    def update_team(self, team_id: str, name: str, description: str):
+        self._team_manager.update_team_metadata(
+            self._id, team_id, TeamMetadata(name, description)
+        )
 
 
 class Team(Entity):

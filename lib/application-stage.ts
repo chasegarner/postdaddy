@@ -147,6 +147,7 @@ export class ApplicationStage extends Stage {
       redditAccountsTable: tableStack.redditAccountsTable,
       importRedditPostTable: tableStack.importRedditPostTable,
       eventQueue: eventRunnerService.queue,
+      teamTable: tableStack.teamTable,
     });
 
     new UsageTrackerServiceStack(this, "UsageTrackerService", {

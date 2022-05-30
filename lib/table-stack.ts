@@ -22,6 +22,7 @@ export class TableStack extends Stack {
   passwordResetTable: Table;
   autoResponderTable: Table;
   scheduledEventsTable: Table;
+  teamTable: Table;
   constructor(scope: Construct, id: string, props: TableStackProps) {
     super(scope, id, props);
 
@@ -159,6 +160,27 @@ export class TableStack extends Stack {
       indexName: this.fireDateIndexName,
       partitionKey: { name: "next_fire_date", type: AttributeType.STRING },
       sortKey: { name: "sort_key", type: AttributeType.STRING },
+    });
+
+    this.teamTable = new Table(this, "TeamTable", {
+      partitionKey: {
+        name: "team_context_id",
+        type: AttributeType.STRING,
+      },
+      sortKey: {
+        name: "sort_key",
+        type: AttributeType.STRING,
+      },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy:
+        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+      // stream: StreamViewType.NEW_AND_OLD_IMAGES,
+    });
+
+    this.teamTable.addGlobalSecondaryIndex({
+      indexName: "ByUser",
+      partitionKey: { name: "sort_key", type: AttributeType.STRING },
+      sortKey: { name: "team_context_id", type: AttributeType.STRING },
     });
   }
 }
