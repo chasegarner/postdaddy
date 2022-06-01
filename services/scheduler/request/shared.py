@@ -1,0 +1,79 @@
+import re
+
+from marshmallow import fields, validate
+
+
+_TRUTHY = {True, "true", "TRUE", "True", 1, "1"}
+_FALSY = {False, "false", "FALSE", "False", 0, "0"}
+
+_SUBREDDIT_NAME_SIZE_MIN = 2
+_SUBREDDIT_NAME_SIZE_MAX = 21
+
+_TITLE_SIZE_LIMIT = 300
+_CONTENT_SIZE_LIMIT = 40_000
+
+# https://github.com/reddit-archive/reddit/blob/753b17407e9a9dca09558526805922de24133d53/r2/r2/lib/validator/validator.py#L1570
+_USERNAME_REGEX = re.compile(r"\A[\w-]{3,20}\Z")
+
+
+def generic_boolean_field(required: bool = True):
+    return fields.Boolean(required=required, truthy=_TRUTHY, falsy=_FALSY)
+
+
+def title_field():
+    return fields.String(
+        required=True, validate=validate.Length(min=1, max=_TITLE_SIZE_LIMIT)
+    )
+
+
+def content_field():
+    return fields.String(
+        validate=validate.Length(
+            max=_CONTENT_SIZE_LIMIT, error="Post content cannot exceed {max} characters"
+        ),
+    )
+
+
+def link_field():
+    return fields.Url(schemes=["http", "https"])
+
+
+def subreddit_field():
+    return fields.String(
+        required=True,
+        validate=validate.Length(
+            min=_SUBREDDIT_NAME_SIZE_MIN, max=_SUBREDDIT_NAME_SIZE_MAX
+        ),
+    )
+
+
+def reddit_account_field():
+    return fields.String(
+        required=True,
+        validate=validate.Regexp(
+            _USERNAME_REGEX, error="Reddit account name is invalid"
+        ),
+    )
+
+
+def deletion_inverval_in_hours_field(required: bool = True):
+    return fields.Integer(
+        required=required,
+        validate=validate.Range(
+            min=1,
+            max=96,
+            error="Can delete a minimum of {min} hours after posting and a max of {max}",
+        ),
+    )
+
+
+def deletion_karma_threshold_field():
+    return fields.Integer(
+        validate=validate.Range(
+            min=1, error="{min} karma is the minimum allowed for auto-deletion"
+        ),
+    )
+
+
+def post_comment_field():
+    return fields.String(validate=validate.Range(min=5, max=10_000), required=False)

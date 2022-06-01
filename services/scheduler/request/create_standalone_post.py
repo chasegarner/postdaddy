@@ -1,6 +1,5 @@
 import contextlib
 from datetime import datetime, timedelta, timezone
-import re
 from typing import Any, NamedTuple, Optional, TypedDict, Union, cast
 
 from marshmallow import (
@@ -8,11 +7,11 @@ from marshmallow import (
     pre_load,
     Schema,
     ValidationError as MValidationError,
-    validate,
     validates,
     validates_schema,
 )
 
+from . import shared as shared_fields
 from shared.error import ValidationError
 from shared.model import DeletionOptions, StandalonePostContent
 from shared.routing import RequestContext
@@ -21,17 +20,6 @@ from shared.util import get_iso_time_string, require
 
 
 APP_ID = require("APP_ID")
-
-# https://github.com/reddit-archive/reddit/blob/753b17407e9a9dca09558526805922de24133d53/r2/r2/lib/validator/validator.py#L1570
-_USERNAME_REGEX = re.compile(r"\A[\w-]{3,20}\Z")
-_TITLE_SIZE_LIMIT = 300
-_CONTENT_SIZE_LIMIT = 40_000
-
-_SUBREDDIT_NAME_SIZE_MIN = 2
-_SUBREDDIT_NAME_SIZE_MAX = 21
-
-_TRUTHY = {True, "true", "TRUE", "True", 1, "1"}
-_FALSY = {False, "false", "FALSE", "False", 0, "0"}
 
 
 class _InternalContentMixin(TypedDict, total=False):
@@ -67,25 +55,14 @@ class CreatePostRequest(_CreatePostRequestOptional):
 
 
 class InnerStandalonePostRequestSchema(Schema):
-    title = fields.Str(
-        required=True, validate=validate.Length(min=1, max=_TITLE_SIZE_LIMIT)
-    )
-    content = fields.Str(
-        validate=validate.Length(
-            max=_CONTENT_SIZE_LIMIT, error="Post content cannot exceed {max} characters"
-        ),
-    )
-    link = fields.Url(schemes=["http", "https"])
-    subreddit = fields.Str(
-        required=True,
-        validate=validate.Length(
-            min=_SUBREDDIT_NAME_SIZE_MIN, max=_SUBREDDIT_NAME_SIZE_MAX
-        ),
-    )
-    send_replies_to_inbox = fields.Boolean(required=True, truthy=_TRUTHY, falsy=_FALSY)
-    nsfw = fields.Boolean(required=True, truthy=_TRUTHY, falsy=_FALSY)
-    spoilers = fields.Boolean(required=True, truthy=_TRUTHY, falsy=_FALSY)
-    original_content = fields.Boolean(required=True, truthy=_TRUTHY, falsy=_FALSY)
+    title = shared_fields.title_field()
+    content = shared_fields.content_field()
+    link = shared_fields.link_field()
+    subreddit = shared_fields.subreddit_field
+    send_replies_to_inbox = shared_fields.generic_boolean_field()
+    nsfw = shared_fields.generic_boolean_field()
+    spoilers = shared_fields.generic_boolean_field()
+    original_content = shared_fields.generic_boolean_field()
 
     @pre_load
     def clean_data(
@@ -116,28 +93,12 @@ class InnerStandalonePostRequestSchema(Schema):
 
 
 class _DeletionOptionsSchema(Schema):
-    interval_in_hours = fields.Integer(
-        required=True,
-        validate=validate.Range(
-            min=1,
-            max=96,
-            error="Can delete a minimum of {min} hours after posting and a max of {max}",
-        ),
-    )
-    karma_threshold = fields.Integer(
-        validate=validate.Range(
-            min=1, error="{min} karma is the minimum allowed for auto-deletion"
-        ),
-    )
+    interval_in_hours = shared_fields.deletion_inverval_in_hours_field()
+    karma_threshold = shared_fields.deletion_karma_threshold_field()
 
 
 class _CreateStandalonePostRequestSchema(Schema):
-    account = fields.Str(
-        required=True,
-        validate=validate.Regexp(
-            _USERNAME_REGEX, error="Reddit account name is invalid"
-        ),
-    )
+    account = shared_fields.reddit_account_field()
     scheduled_date = fields.DateTime(required=True)
     content = fields.Nested(InnerStandalonePostRequestSchema, required=True)
     deletion_options = fields.Nested(_DeletionOptionsSchema, required=False)

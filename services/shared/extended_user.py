@@ -80,6 +80,7 @@ class Entity(metaclass=abc.ABCMeta):
         post_scheduler: PostScheduler,
         usage_manager: UsageManager,
         importer: RedditPostImporter,
+        reddit_secret: RedditSecret,
     ):
         self._id = entity_id
         self._app_id = app_id
@@ -90,6 +91,7 @@ class Entity(metaclass=abc.ABCMeta):
         self._post_scheduler = post_scheduler
         self._usage_manager = usage_manager
         self._importer = importer
+        self._reddit_secret = reddit_secret
 
     @functools.cached_property
     def subscription(self) -> Subscription:
@@ -110,12 +112,11 @@ class Entity(metaclass=abc.ABCMeta):
         account_name: str,
         deletion_options: Optional[DeletionOptions],
     ):
+        full_post = self._validate_new_post(
+            post, user_id, scheduled_date, account_name, deletion_options
+        )
         if not self.can_access_reddit_account(account_name):
             raise PermissionsError("Reddit account not recognized.")
-        full_post = self._create_standalone_post_from_request(
-            post, user_id, account_name, scheduled_date, deletion_options
-        ).as_dict()
-        # validator.validate_post(full_post)
         if self.can_schedule_post(scheduled_date):
             self._post_scheduler.schedule_post(full_post)
         else:
@@ -126,6 +127,21 @@ class Entity(metaclass=abc.ABCMeta):
                 else "Post limit exceeded. You must upgrade your account to increase your post limit.",
                 caused_by_expiry=subscription_expired,
             )
+
+    def _validate_new_post(
+        self,
+        post: StandalonePostContent,
+        user_id: str,
+        scheduled_date: str,
+        account_name: str,
+        deletion_options: Optional[DeletionOptions],
+    ):
+        full_post = self._create_standalone_post_from_request(
+            post, user_id, account_name, scheduled_date, deletion_options
+        ).as_dict()
+        token = self._get_reddit_refresh_token(full_post["account"])
+        ContentValidator(self._reddit_secret, token).validate_post(full_post)
+        return full_post
 
     def _create_standalone_post_from_request(
         self,
@@ -174,7 +190,8 @@ class Entity(metaclass=abc.ABCMeta):
         full_post = self._create_standalone_post_from_request(
             post, user_id, account_name, scheduled_date, deletion_options, post_id
         ).as_dict()
-        # validator.validate_post(full_post)
+        token = self._get_reddit_refresh_token(full_post["account"])
+        ContentValidator(self._reddit_secret, token).validate_post(full_post)
         self._post_scheduler.update_post_as_user(full_post)
 
     def delete_scheduled_post(self, post_id: str):
@@ -223,23 +240,20 @@ class Entity(metaclass=abc.ABCMeta):
     def can_access_reddit_account(self, account_name: str) -> bool:
         raise NotImplementedError
 
-    def initiate_connect_reddit_account(
-        self, user_id: str, reddit_secret: RedditSecret
-    ):
+    def initiate_connect_reddit_account(self, user_id: str):
         if not self.can_link_reddit_account():
             raise LimitError(
                 "Cannot link additional Reddit accounts. Upgrade your subscription to link more accounts.",
                 False,
             )
         url = self._reddit_accessor.initiate_account_connection(
-            self._id, user_id, reddit_secret
+            self._id, user_id, self._reddit_secret
         )
         return url
 
     def connect_reddit_account(
         self,
         user_id: str,
-        reddit_secret: RedditSecret,
         authorization_response: AuthorizationResponse,
     ):
         if not self.can_link_reddit_account():
@@ -250,18 +264,16 @@ class Entity(metaclass=abc.ABCMeta):
         return self._reddit_accessor.create_connection(
             self._id,
             user_id,
-            reddit_secret,
+            self._reddit_secret,
             authorization_response,
         )
 
     def get_connected_reddit_accounts(self):
         return self._reddit_accessor.get_accounts(self._id)
 
-    def delete_reddit_account_connection(
-        self, account_username: str, reddit_secret: RedditSecret
-    ):
+    def delete_reddit_account_connection(self, account_username: str):
         return self._reddit_accessor.delete_connection(
-            self._id, account_username, reddit_secret
+            self._id, account_username, self._reddit_secret
         )
 
     def get_current_month_post_stats(self):
@@ -294,7 +306,6 @@ class Entity(metaclass=abc.ABCMeta):
         self,
         subreddit_name: str,
         reddit_account_name: Optional[str],
-        reddit_secret: RedditSecret,
     ):
         if reddit_account_name:
             token = self._get_reddit_refresh_token(reddit_account_name)
@@ -305,9 +316,13 @@ class Entity(metaclass=abc.ABCMeta):
                     HTTPStatus.FORBIDDEN,
                     "You must connect at least one Reddit account to do this",
                 )
-        return ContentValidator(reddit_secret, token).provide_rules(
+        return ContentValidator(self._reddit_secret, token).provide_rules(
             subreddit_name, reddit_account_name
         )
+
+    def import_posts(self, import_id: str):
+        self._validate_new_post()
+        self._importer.write_temporary_posts(self._id)
 
     def get_open_import_sessions(self) -> list[str]:
         return self._importer.get_active_imports(self._id)
@@ -354,6 +369,7 @@ class ConnectedUser(Entity):
             post_scheduler=cast(Any, None),
             usage_manager=cast(Any, None),
             importer=cast(Any, None),
+            reddit_secret=cast(Any, None),
         )
 
 

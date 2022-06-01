@@ -13,6 +13,7 @@ from marshmallow import (
     validates_schema,
 )
 
+from . import shared as shared_fields
 from shared.error import ValidationError
 from shared.model import LifecycleStatus
 from shared.routing import RequestContext
@@ -27,9 +28,6 @@ STATUSES = get_args(Status)
 
 Order = Literal["ascending", "descending"]
 ORDERS = get_args(Order)
-
-_TRUTHY = {True, "true", "TRUE", "True", 1, "1"}
-_FALSY = {False, "false", "FALSE", "False", 0, "0"}
 
 
 @dataclass
@@ -67,7 +65,7 @@ class _GetPostsRequestSchema(Schema):
     day = fields.Integer(required=False, validate=validate.Range(min=1, max=31))
     start = fields.DateTime(required=False)
     end = fields.DateTime(required=False)
-    all = fields.Boolean(required=False, truthy=_TRUTHY, falsy=_FALSY)
+    all = shared_fields.generic_boolean_field(required=False)
 
     @pre_load
     def clean_data(

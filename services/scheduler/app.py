@@ -20,6 +20,7 @@ from .request.import_csv import (
     validate_accept_csv_import_results_request,
     validate_check_if_import_exists,
     validate_get_csv_import_results_request,
+    validate_import_csv_data,
 )
 from shared.dynamo import LogicError
 from shared.email import EmailUpdater
@@ -129,6 +130,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             post_scheduler=PostScheduler(POST_TABLE_NAME, CURSOR_ENC_KEY),
             usage_manager=UsageManager(USAGE_TABLE_NAME),
             importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
+            reddit_secret=REDDIT_SECRET,
         )
     else:
         if entity_id != user.app_team_id:
@@ -148,6 +150,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             post_scheduler=PostScheduler(POST_TABLE_NAME, CURSOR_ENC_KEY),
             usage_manager=UsageManager(USAGE_TABLE_NAME),
             importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
+            reddit_secret=REDDIT_SECRET,
         )
 
 
@@ -340,16 +343,14 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
 def stage_reddit_connection(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-    redirect_url = entity.initiate_connect_reddit_account(
-        authorized_user.app_team_id, REDDIT_SECRET
-    )
+    redirect_url = entity.initiate_connect_reddit_account(authorized_user.app_team_id)
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
 
 
 def connect_reddit_account(
     response: AuthorizationResponse, entity: Entity, authorized_user: User
 ):
-    entity.connect_reddit_account(authorized_user.app_team_id, REDDIT_SECRET, response)
+    entity.connect_reddit_account(authorized_user.app_team_id, response)
     return redirect_found(f"https://app.{DOMAIN_NAME}/settings/accounts/reddit")
 
 
@@ -379,7 +380,7 @@ def _build_user_from_reddit_response(context: RequestContext):
 def delete_reddit_account_connection(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-    entity.delete_reddit_account_connection(context.body["account"], REDDIT_SECRET)
+    entity.delete_reddit_account_connection(context.body["account"])
     return respond(HTTPStatus.OK)
 
 
@@ -487,9 +488,7 @@ def get_subreddit_rules(context: RequestContext, entity: Entity, authorized_user
     if is_none_or_empty_string(subreddit_name := context.query_params["subreddit"]):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing subreddit name")
 
-    rules = entity.get_subreddit_rules(
-        subreddit_name, reddit_account_name, REDDIT_SECRET
-    )
+    rules = entity.get_subreddit_rules(subreddit_name, reddit_account_name)
 
     return respond(HTTPStatus.OK, rules)
 
@@ -528,14 +527,16 @@ def import_posts_from_csv(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
     context.body
-    import_session_id = None
 
     import hashlib
 
     sum = hashlib.sha256(context.body.encode("utf-8")).hexdigest()
+
+    import_results = validate_import_csv_data(context.body)
+
     return respond(
         HTTPStatus.OK,
-        {"import_id": import_session_id, "body": context.body, "sum": sum},
+        {"import_id": sum, "body": context.body, "sum": sum},
     )
 
 
