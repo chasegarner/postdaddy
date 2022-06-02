@@ -8,7 +8,7 @@ from praw import models as praw_models  # type: ignore
 from prawcore import exceptions as pc_exceptions  # type: ignore
 
 from shared.error import InvalidInputError, ValidationError
-from shared.model import DynamoStandalonePost
+from shared.model import UserEditableFieldsDynamoStandalonePost
 from shared.reddit.authorization import RedditSecret
 
 
@@ -215,20 +215,24 @@ class ContentValidator:
     #     subreddit_handle: praw_models.Subreddit = self._reddit_client.subreddit(subreddit)
     #     subreddit_handle.post_requirements()
 
-    def validate_post(self, post: DynamoStandalonePost):
+    def validate_post(self, post: UserEditableFieldsDynamoStandalonePost):
+        errors = self.get_post_errors(post)
+        if errors:
+            raise ValidationError(errors)
+
+    def get_post_errors(self, post: UserEditableFieldsDynamoStandalonePost):
         rules = self.provide_rules(post["contents"]["subreddit"], post["account"])
         if isinstance(rules, SubredditAccessError):
             return
 
         subreddit_rules = rules["subreddit"]
 
-        errors = list(self._validate_post(post, subreddit_rules))
-
-        if errors:
-            raise ValidationError(errors)
+        return list(self._validate_post(post, subreddit_rules))
 
     def _validate_post(
-        self, post: DynamoStandalonePost, subreddit_rules: _SubredditSpecificRules
+        self,
+        post: UserEditableFieldsDynamoStandalonePost,
+        subreddit_rules: _SubredditSpecificRules,
     ):
         yield from _validate_title(post["contents"]["title"], subreddit_rules)
 
@@ -370,7 +374,9 @@ def _validate_link(link: str, rules: _SubredditSpecificRules):
         yield "Link is a blacklisted domain for subreddit"
 
 
-def _validate_metadata(post: DynamoStandalonePost, rules: _SubredditSpecificRules):
+def _validate_metadata(
+    post: UserEditableFieldsDynamoStandalonePost, rules: _SubredditSpecificRules
+):
     if not rules["original_content_enabled"] and post["contents"]["original_content"]:
         yield "Cannot use the original content flag in this subreddit"
     if rules["original_content_required"] and not post["contents"]["original_content"]:

@@ -1,6 +1,6 @@
 import abc
 from enum import Enum
-from typing import Literal, Optional, TypedDict, Union
+from typing import Any, Literal, Optional, TypedDict, Union
 import uuid
 
 import shortuuid  # type: ignore
@@ -58,13 +58,18 @@ class _DynamoPostContent(
     pass
 
 
+class _DynamoPostParameters(TypedDict):
+    deletion_options: Optional[_DeletionOptions]
+    scheduled_date: str
+    account: str
+
+
 class _DynamoPostBase(TypedDict):
     app_team_id: str
     context_id: str
     sort_key: str
     composite_key: str
     calendar_key: str
-    scheduled_date: str
     fire_date: str
     date_updated: str
     created_by: str
@@ -75,21 +80,23 @@ class _DynamoPostBase(TypedDict):
     date_created: str
     posted_date: Optional[str]
     app_id: str
-    account: str
     id: str
     type: str
     service: Literal["reddit"]
     url: Optional[str]
     failure_reason: Optional[str]
     deletion_date: Optional[str]
-    deletion_options: Optional[_DeletionOptions]
 
 
-class DynamoStandalonePost(_DynamoPostBase):
+class UserEditableFieldsDynamoStandalonePost(_DynamoPostParameters):
     contents: _DynamoPostContent
 
 
-class DynamoContentPost(_DynamoPostBase):
+class DynamoStandalonePost(_DynamoPostBase, UserEditableFieldsDynamoStandalonePost):
+    pass
+
+
+class DynamoContentPost(_DynamoPostBase, _DynamoPostParameters):
     content_sort_key: str
     secondary_type: str
     subreddit_options: _PerSubredditPostOptions
@@ -97,10 +104,9 @@ class DynamoContentPost(_DynamoPostBase):
     post_options: Optional[_DefaultablePerSubredditPostOptions]
 
 
-class DynamoStandalonePostPendingImport(DynamoStandalonePost):
-    ttl: int
-    session_key: str
-    # errors: list[str] # ??
+class DynamoStandalonePostPartialImport(UserEditableFieldsDynamoStandalonePost):
+    errors: Optional[Any]
+    csv_index: int
 
 
 class DynamoContentEntry(TypedDict):
@@ -163,15 +169,27 @@ class BaseMetadata(metaclass=abc.ABCMeta):
 
 
 @dataclass
+class CsvImportMetadata:
+    row_number: int
+    modified_in_agent: bool
+    import_id: str
+
+
+@dataclass
 class DeletionOptions:
     interval_in_hours: int
     karma_threshold: Optional[int]
 
 
 @dataclass
-class PostableItemMixin:
+class PostableItemParameters:
     account: str
     scheduled_date: str
+    deletion_options: Optional[DeletionOptions]
+
+
+@dataclass
+class PostableItemMetadata:
     posted_date: Optional[str]
     url: Optional[str]
     lifecycle_status: LifecycleStatus
@@ -179,7 +197,11 @@ class PostableItemMixin:
     service: Literal["reddit"]
     failure_reason: Optional[str]
     deletion_date: Optional[str]
-    deletion_options: Optional[DeletionOptions]
+
+
+@dataclass
+class PostableItemMixin(PostableItemParameters, PostableItemMetadata):
+    pass
 
 
 @dataclass
@@ -205,7 +227,18 @@ class SubredditOptions:
 
 @dataclass
 class StandalonePostContent(BaseContent, DefaultablePostOptions, SubredditOptions):
-    pass
+    def as_dict(self) -> _DynamoPostContent:
+        return {
+            "spoilers": self.spoilers,
+            "original_content": self.original_content,
+            "nsfw": self.nsfw,
+            "link": self.link,
+            "flair": self.flair,
+            "title": self.title,
+            "content": self.content,
+            "subreddit": self.subreddit,
+            "send_replies_to_inbox": self.send_replies_to_inbox,
+        }
 
 
 @dataclass
@@ -256,17 +289,7 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
             "failure_reason": self.failure_reason,
             "deletion_options": None,
             "deletion_date": self.deletion_date,
-            "contents": {
-                "spoilers": self.contents.spoilers,
-                "original_content": self.contents.original_content,
-                "nsfw": self.contents.nsfw,
-                "link": self.contents.link,
-                "flair": self.contents.flair,
-                "title": self.contents.title,
-                "content": self.contents.content,
-                "subreddit": self.contents.subreddit,
-                "send_replies_to_inbox": self.contents.send_replies_to_inbox,
-            },
+            "contents": self.contents.as_dict(),
         }
         if self.deletion_options is not None:
             dict_version["deletion_options"] = {
@@ -274,6 +297,29 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
                 "interval_in_hours": self.deletion_options.interval_in_hours,
             }
         return dict_version
+
+
+@dataclass
+class StandalonePostStub:
+    content: StandalonePostContent
+    post_parameters: PostableItemParameters
+    csv_index: Optional[int] = None
+    errors: Optional[Any] = None
+
+    def as_import_dict(self) -> DynamoStandalonePostPartialImport:
+        return {
+            "errors": self.errors,
+            "csv_index": self.csv_index or -1,
+            "deletion_options": {
+                "interval_in_hours": self.post_parameters.deletion_options.interval_in_hours,
+                "karma_threshold": self.post_parameters.deletion_options.karma_threshold,
+            }
+            if self.post_parameters.deletion_options
+            else None,
+            "scheduled_date": self.post_parameters.scheduled_date,
+            "account": self.post_parameters.account,
+            "contents": self.content.as_dict(),
+        }
 
 
 @dataclass

@@ -120,6 +120,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             entity_id,
             APP_ID,
             context_id,
+            user,
             connections_accessor=RedditConnectionsAccessor(
                 REDDIT_ACCOUNTS_TABLE_NAME,
                 DOMAIN_NAME,
@@ -140,6 +141,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             entity_id,
             APP_ID,
             None,
+            user,
             connections_accessor=RedditConnectionsAccessor(
                 REDDIT_ACCOUNTS_TABLE_NAME,
                 DOMAIN_NAME,
@@ -232,18 +234,12 @@ def schedule_new_post(
     request: CreatePostRequest, entity: Entity, authorized_user: User
 ):
     try:
-        results = create_standalone_post_from_request(request, authorized_user)
+        post_stub = create_standalone_post_from_request(request, authorized_user)
     except LoadError as e:
         return respond_with_error(HTTPStatus.BAD_REQUEST, e.errors, debug=DEBUG)
 
     # TODO: Check if Reddit account is linked to team
-    entity.schedule_standalone_post(
-        results.content,
-        authorized_user.id,
-        results.scheduled_date,
-        results.account,
-        results.deletion_options,
-    )
+    entity.schedule_standalone_post(post_stub)
 
     return respond(HTTPStatus.OK)
 
@@ -258,16 +254,12 @@ def edit_scheduled_post(context: RequestContext, entity: Entity, authorized_user
     request = validate_standalone_post_request(context)
 
     try:
-        body = create_standalone_post_from_request(request, authorized_user)
+        post_stub = create_standalone_post_from_request(request, authorized_user)
     except LoadError as e:
         return respond_with_error(HTTPStatus.BAD_REQUEST, e.errors, debug=DEBUG)
 
     entity.edit_standalone_post(
-        body.content,
-        authorized_user.id,
-        body.scheduled_date,
-        body.account,
-        body.deletion_options,
+        post_stub,
         full_post_id.split("_")[-1],
     )
 
@@ -327,7 +319,7 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
             "name": authorized_user.name,
             "profile_picture": f"https://www.gravatar.com/avatar/{gravitar_hash}?d=404&s=200",
             "teams": teams,
-            "settings": entity.get_base_settings(authorized_user.app_team_id),
+            "settings": entity.get_base_settings(),
             "current_plan_info": {
                 "reddit_accounts": accounts,
                 "plan_type": entity.subscription.type,
@@ -406,7 +398,7 @@ def update_account_settings(
         if not isinstance(value, (int, str, bool)) and value is not None:
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
     new_settings = cast(dict[str, Union[str, int, bool]], new_settings)
-    entity.update_base_settings(new_settings, authorized_user.app_team_id)
+    entity.update_base_settings(new_settings)
     return respond(HTTPStatus.OK)
 
 
@@ -526,13 +518,15 @@ def check_if_import_exists(
 def import_posts_from_csv(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-    context.body
+    logger.warn(context.body)
 
     import hashlib
 
     sum = hashlib.sha256(context.body.encode("utf-8")).hexdigest()
 
     import_results = validate_import_csv_data(context.body)
+
+    entity.import_posts(sum, import_results)
 
     return respond(
         HTTPStatus.OK,

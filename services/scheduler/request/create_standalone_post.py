@@ -1,6 +1,6 @@
 import contextlib
 from datetime import datetime, timedelta, timezone
-from typing import Any, NamedTuple, Optional, TypedDict, Union, cast
+from typing import Any, TypedDict, Union, cast
 
 from marshmallow import (
     fields,
@@ -13,7 +13,12 @@ from marshmallow import (
 
 from . import shared as shared_fields
 from shared.error import ValidationError
-from shared.model import DeletionOptions, StandalonePostContent
+from shared.model import (
+    DeletionOptions,
+    PostableItemParameters,
+    StandalonePostContent,
+    StandalonePostStub,
+)
 from shared.routing import RequestContext
 from shared.user import User
 from shared.util import get_iso_time_string, require
@@ -164,17 +169,6 @@ def validate_standalone_post_request(context: RequestContext):
     return validated_body
 
 
-StandalonePostResult = NamedTuple(
-    "StandalonePostResult",
-    [
-        ("content", StandalonePostContent),
-        ("scheduled_date", str),
-        ("account", str),
-        ("deletion_options", Optional[DeletionOptions]),
-    ],
-)
-
-
 def create_standalone_post_from_request(the_post: CreatePostRequest, user: User):
     post_content = the_post["content"]
 
@@ -199,12 +193,13 @@ def create_standalone_post_from_request(the_post: CreatePostRequest, user: User)
         )
     )
 
-    return StandalonePostResult(
-        content,
-        get_iso_time_string(the_post["scheduled_date"]),
+    parameters = PostableItemParameters(
         the_post["account"],
+        get_iso_time_string(the_post["scheduled_date"]),
         deletion_options,
     )
+
+    return StandalonePostStub(content, parameters)
 
 
 class LoadError(ValueError):

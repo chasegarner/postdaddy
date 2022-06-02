@@ -1,4 +1,6 @@
 import csv
+from datetime import datetime
+import logging
 from typing import Any, Optional, TypedDict, Union, cast
 
 from marshmallow import (
@@ -10,7 +12,17 @@ from marshmallow import (
 
 from . import shared as shared_fields
 from shared.error import ValidationError
+from shared.model import (
+    DeletionOptions,
+    PostableItemParameters,
+    StandalonePostContent,
+    StandalonePostStub,
+)
 from shared.routing import RequestContext
+from shared.util import get_iso_time_string
+
+
+logger = logging.getLogger(__name__)
 
 
 class GetCsvImportResultsRequest(TypedDict, total=False):
@@ -36,15 +48,11 @@ class CsvEntry(TypedDict):
     send_replies: bool
     nsfw: bool
     spoiler: bool
+    oc: bool
     delete_after: int
     deletion_threshold: int
-    post_at: str
+    post_at: datetime
     flair: str
-
-
-class EntryError(TypedDict):
-    messages: Any
-    entry: CsvEntry
 
 
 class _GetCsvImportResultsSchema(Schema):
@@ -69,11 +77,12 @@ class _CsvEntrySchema(Schema):
     account = shared_fields.reddit_account_field()
     comment = shared_fields.post_comment_field()
     send_replies = shared_fields.generic_boolean_field()
-    nsfw = shared_fields.generic_boolean_field()
-    spoiler = shared_fields.generic_boolean_field()
+    nsfw = shared_fields.generic_boolean_field(required=False)
+    spoiler = shared_fields.generic_boolean_field(required=False)
+    oc = shared_fields.generic_boolean_field(required=False)
     delete_after = shared_fields.deletion_inverval_in_hours_field(required=False)
     deletion_threshold = shared_fields.deletion_karma_threshold_field()
-    post_at = fields.String()  # TODO
+    post_at = fields.DateTime()  # TODO??
     flair = fields.String()  # TODO
 
     @pre_load
@@ -122,28 +131,61 @@ def validate_check_if_import_exists(context: RequestContext):
         raise ValidationError(e.messages)  # type: ignore
 
 
-def validate_import_csv_data(csv_data: str) -> list[Union[CsvEntry, EntryError]]:
-    reader = csv.DictReader(csv_data)
+def validate_import_csv_data(csv_data: str):
+    reader = csv.DictReader(csv_data.splitlines())
     return list(_validate_import_csv_data(reader))
 
 
-def _validate_import_csv_data(reader: csv.DictReader[str]):
+def _validate_import_csv_data(reader: Any):  # csv.DictReader[str]):
     schema = _CsvEntrySchema()
     # TODO: Maybe add the row number here?
-    for row in reader:
-        yield _validate_csv_row(row, schema)
+    for index, row in enumerate(reader):
+        logger.warn(f"Looking at row: {row}")
+        yield _validate_csv_row(index + 1, row, schema)
 
 
 def _validate_csv_row(
-    row: dict[str, str], schema: _CsvEntrySchema
-) -> Union[CsvEntry, EntryError]:
+    index: int, row: dict[str, str], schema: _CsvEntrySchema
+) -> StandalonePostStub:
     try:
-        return cast(
+        casted_row = cast(
             CsvEntry,
             schema.load(row),
         )
     except MValidationError as e:
-        return {"messages": e.messages, "entry": cast(CsvEntry, row)}  # type: ignore
+        messages = cast(Any, e.messages)  # type: ignore
+        valid_data = cast(Any, e.valid_data)
+        # Apply the validated data, keeping raw fields only of bad data
+        raw_row = cast(CsvEntry, {**row, **valid_data})
+        return _build_stub(raw_row, index, messages)
+    else:
+        return _build_stub(casted_row, index)
+
+
+def _build_stub(
+    row: CsvEntry, index: int, errors: Optional[Any] = None
+) -> StandalonePostStub:
+    content = StandalonePostContent(
+        title=row["title"],
+        content=row["content"],
+        link=row["link"],
+        subreddit=row["subreddit"],
+        send_replies_to_inbox=row["send_replies"],
+        spoilers=row["spoiler"],
+        nsfw=row["nsfw"],
+        original_content=row["oc"],
+        flair=None,  # TODO
+    )
+
+    deletion_options = DeletionOptions(
+        row["delete_after"], row["deletion_threshold"] if row["delete_after"] else None
+    )
+
+    parameters = PostableItemParameters(
+        row["account"], get_iso_time_string(row["post_at"]), deletion_options
+    )
+
+    return StandalonePostStub(content, parameters, index, errors)
 
 
 def _convert_friendly_interval_to_hours(interval_str: str):

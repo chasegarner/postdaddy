@@ -79,6 +79,7 @@ def build_request_context(event: LambdaApiGatewayEvent, debug: bool):
     raw_body = event.get("body", "{}")
     if event["isBase64Encoded"]:
         body = base64.b64decode(raw_body).decode("utf-8")
+        body = _get_main_file_content(body)
         is_body_form_data = True
     else:
         body = json.loads(raw_body)
@@ -90,6 +91,22 @@ def build_request_context(event: LambdaApiGatewayEvent, debug: bool):
     return RequestContext(
         path, method, query_params, body, cookies, headers, raw_body, is_body_form_data
     )
+
+
+def _get_main_file_content(body: str):
+    content = body.split("\n")
+    first_line = None
+    last_line = None
+    for line_number, line in enumerate(content):
+        if line.strip() == "" and first_line is None:
+            first_line = line_number + 1
+        if first_line is not None and line.startswith("----"):
+            last_line = line_number - 1
+
+    if first_line is None or last_line is None:
+        raise ValueError("Did not expect this type of post body input")
+
+    return "\n".join(content[first_line:last_line])
 
 
 class DecimalEncoder(json.JSONEncoder):

@@ -27,11 +27,10 @@ from shared.error import (
 )
 from shared.importer import RedditPostImporter
 from shared.model import (
-    DeletionOptions,
     DynamoStandalonePost,
     LifecycleStatus,
     StandalonePost,
-    StandalonePostContent,
+    StandalonePostStub,
     generate_id,
 )
 from shared.reddit.authorization import (
@@ -73,6 +72,7 @@ class Entity(metaclass=abc.ABCMeta):
         entity_id: str,
         app_id: str,
         context_id: Optional[str],
+        user: User,
         *,
         connections_accessor: RedditConnectionsAccessor,
         settings_accessor: SettingsAccessor,
@@ -85,6 +85,7 @@ class Entity(metaclass=abc.ABCMeta):
         self._id = entity_id
         self._app_id = app_id
         self._context_id = context_id
+        self._user = user
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
         self._subscription_manager = subscription_manager
@@ -104,20 +105,11 @@ class Entity(metaclass=abc.ABCMeta):
         # This method will not work in prod due to IAM permission failures.
         raise NotImplementedError
 
-    def schedule_standalone_post(
-        self,
-        post: StandalonePostContent,
-        user_id: str,
-        scheduled_date: str,
-        account_name: str,
-        deletion_options: Optional[DeletionOptions],
-    ):
-        full_post = self._validate_new_post(
-            post, user_id, scheduled_date, account_name, deletion_options
-        )
-        if not self.can_access_reddit_account(account_name):
+    def schedule_standalone_post(self, post_stub: StandalonePostStub):
+        full_post = self._build_and_validate_new_post(post_stub)
+        if not self.can_access_reddit_account(post_stub.post_parameters.account):
             raise PermissionsError("Reddit account not recognized.")
-        if self.can_schedule_post(scheduled_date):
+        if self.can_schedule_post(post_stub.post_parameters.scheduled_date):
             self._post_scheduler.schedule_post(full_post)
         else:
             subscription_expired = not self.subscription.is_free_subscription()
@@ -128,28 +120,15 @@ class Entity(metaclass=abc.ABCMeta):
                 caused_by_expiry=subscription_expired,
             )
 
-    def _validate_new_post(
-        self,
-        post: StandalonePostContent,
-        user_id: str,
-        scheduled_date: str,
-        account_name: str,
-        deletion_options: Optional[DeletionOptions],
-    ):
-        full_post = self._create_standalone_post_from_request(
-            post, user_id, account_name, scheduled_date, deletion_options
-        ).as_dict()
+    def _build_and_validate_new_post(self, post_stub: StandalonePostStub):
+        full_post = self._create_standalone_post_from_request(post_stub).as_dict()
         token = self._get_reddit_refresh_token(full_post["account"])
         ContentValidator(self._reddit_secret, token).validate_post(full_post)
         return full_post
 
     def _create_standalone_post_from_request(
         self,
-        content: StandalonePostContent,
-        user_id: str,
-        reddit_account: str,
-        scheduled_date: str,
-        deletion_options: Optional[DeletionOptions],
+        post_stub: StandalonePostStub,
         id_: Optional[str] = None,
     ):
         # TODO: Validate user is a member of the specified team, if one exists
@@ -159,36 +138,32 @@ class Entity(metaclass=abc.ABCMeta):
             app_id=self._app_id,
             team_id=self._id.split("_")[-1],
             context_id=self._context_id,
-            account=reddit_account,
-            contents=content,
-            scheduled_date=scheduled_date,
+            account=post_stub.post_parameters.account,
+            contents=post_stub.content,
+            scheduled_date=post_stub.post_parameters.scheduled_date,
             lifecycle_status=LifecycleStatus.SCHEDULED,
             status="scheduled",
             date_created=current_date,
-            created_by=user_id,
+            created_by=self._user.app_team_id,
             date_updated=current_date,
-            last_updated_by=user_id,
+            last_updated_by=self._user.app_team_id,
             posted_date=None,
             service="reddit",
             url=None,
             failure_reason=None,
             deletion_date=None,
-            deletion_options=deletion_options,
+            deletion_options=post_stub.post_parameters.deletion_options,
         )
 
     def edit_standalone_post(
         self,
-        post: StandalonePostContent,
-        user_id: str,
-        scheduled_date: str,
-        account_name: str,
-        deletion_options: Optional[DeletionOptions],
+        post_stub: StandalonePostStub,
         post_id: str,
     ):
-        if not self.can_access_reddit_account(account_name):
+        if not self.can_access_reddit_account(post_stub.post_parameters.account):
             raise PermissionsError("Reddit account not recognized.")
         full_post = self._create_standalone_post_from_request(
-            post, user_id, account_name, scheduled_date, deletion_options, post_id
+            post_stub, post_id
         ).as_dict()
         token = self._get_reddit_refresh_token(full_post["account"])
         ContentValidator(self._reddit_secret, token).validate_post(full_post)
@@ -284,17 +259,11 @@ class Entity(metaclass=abc.ABCMeta):
             ),
         }
 
-    def get_base_settings(self, override_id: Optional[str]):
-        return self._settings_accessor.get_settings(
-            override_id if override_id else self._id
-        )
+    def get_base_settings(self):
+        return self._settings_accessor.get_settings(self._user.app_team_id)
 
-    def update_base_settings(
-        self, settings: dict[str, Any], override_id: Optional[str]
-    ):
-        return self._settings_accessor.set_settings(
-            override_id if override_id else self._id, settings
-        )
+    def update_base_settings(self, settings: dict[str, Any]):
+        return self._settings_accessor.set_settings(self._user.app_team_id, settings)
 
     def _get_reddit_refresh_token(self, reddit_account_name: str):
         return self._reddit_accessor.get_refresh_token(self._id, reddit_account_name)
@@ -320,9 +289,27 @@ class Entity(metaclass=abc.ABCMeta):
             subreddit_name, reddit_account_name
         )
 
-    def import_posts(self, import_id: str):
-        self._validate_new_post()
-        self._importer.write_temporary_posts(self._id)
+    def import_posts(self, import_id: str, entries: list[StandalonePostStub]):
+        self._importer.write_temporary_posts(
+            self._id,
+            import_id,
+            [post for post in self._validate_imported_posts(entries)],
+        )
+
+    def _validate_imported_posts(self, entries: list[StandalonePostStub]):
+        for row in entries:
+            new_row = row.as_import_dict()
+            token = self._get_reddit_refresh_token(new_row["account"])
+            # Creating a new validator every time is so fucking inefficient
+            errors = ContentValidator(self._reddit_secret, token).get_post_errors(
+                new_row
+            )
+            if errors:
+                try:
+                    new_row["errors"] = {**new_row["errors"], "live": errors}
+                except KeyError:
+                    new_row["errors"] = {"live": errors}
+            yield new_row
 
     def get_open_import_sessions(self) -> list[str]:
         return self._importer.get_active_imports(self._id)
@@ -355,22 +342,6 @@ class ConnectedUser(Entity):
 
     def can_access_reddit_account(self, account_name: str):
         return self._reddit_accessor.get_account(self._id, account_name) is not None
-
-    @classmethod
-    def empty(cls):
-        # TODO: This is hole in the design for sure...
-        return cls(
-            "",
-            "",
-            "",
-            connections_accessor=cast(Any, None),
-            settings_accessor=cast(Any, None),
-            subscription_manager=cast(Any, None),
-            post_scheduler=cast(Any, None),
-            usage_manager=cast(Any, None),
-            importer=cast(Any, None),
-            reddit_secret=cast(Any, None),
-        )
 
 
 class Team(Entity):

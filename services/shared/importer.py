@@ -3,7 +3,7 @@ import itertools
 from typing import Any, Optional, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.model import DynamoStandalonePost, DynamoStandalonePostPendingImport
+from shared.model import DynamoStandalonePost, DynamoStandalonePostPartialImport
 from shared.scheduler import PostScheduler
 from shared.util import get_datetime_from_iso_string, get_iso_time_string
 
@@ -14,6 +14,11 @@ class _SessionRecord(TypedDict):
     upload_date: str
     completed_date: Optional[str]
     ttl: Optional[int]
+
+
+class DynamoStandalonePostPendingImport(DynamoStandalonePostPartialImport):
+    ttl: int
+    session_key: str
 
 
 class RedditPostImporter:
@@ -55,9 +60,9 @@ class RedditPostImporter:
         self,
         app_team_id: str,
         import_session_id: str,
-        posts: list[DynamoStandalonePost],
+        posts: list[DynamoStandalonePostPartialImport],
     ):
-        # Have the posts been validated through the normal pipeline yet?
+        # This entry point assumes that posts have been validated syntactically and semantically in the pipeline.
         upload_date = get_iso_time_string()
         ttl_date = int(
             (get_datetime_from_iso_string(upload_date) + timedelta(hours=6)).timestamp()
@@ -84,12 +89,15 @@ class RedditPostImporter:
         self._handle.write(record)
 
     def _convert_posts_to_pending_posts(
-        self, import_session_id: str, posts: list[DynamoStandalonePost], ttl_date: int
+        self,
+        import_session_id: str,
+        posts: list[DynamoStandalonePostPartialImport],
+        ttl_date: int,
     ) -> list[DynamoStandalonePostPendingImport]:
         for post in posts:
             post = cast(DynamoStandalonePostPendingImport, post)
             post["ttl"] = ttl_date
-            post["session_key"] = f"post_{import_session_id}_{post['id']}"
+            post["session_key"] = f"post_{import_session_id}_{post['csv_index']}"
         new_posts = cast(list[DynamoStandalonePostPendingImport], posts)
         return new_posts
 
