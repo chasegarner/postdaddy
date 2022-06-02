@@ -222,27 +222,36 @@ class ContentValidator:
 
     def get_post_errors(self, post: UserEditableFieldsDynamoStandalonePost):
         rules = self.provide_rules(post["contents"]["subreddit"], post["account"])
-        if isinstance(rules, SubredditAccessError):
+        if "reason" in rules:
+            # TODO
             return
 
         subreddit_rules = rules["subreddit"]
 
-        return list(self._validate_post(post, subreddit_rules))
+        return self._validate_post(post, subreddit_rules)
 
     def _validate_post(
         self,
         post: UserEditableFieldsDynamoStandalonePost,
         subreddit_rules: _SubredditSpecificRules,
     ):
-        yield from _validate_title(post["contents"]["title"], subreddit_rules)
+        errors: dict[str, list[str]] = {}
+        title_errors = list(_validate_title(post["contents"]["title"], subreddit_rules))
+
+        if title_errors:
+            errors["title"] = title_errors
 
         if text_content := post["contents"]["content"]:
-            yield from _validate_text(text_content, subreddit_rules)
+            text_errors = list(_validate_text(text_content, subreddit_rules))
+            if text_errors:
+                errors["content"] = text_errors
 
         if link := post["contents"]["link"]:
-            yield from _validate_link(link, subreddit_rules)
+            link_errors = list(_validate_link(link, subreddit_rules))
+            if link_errors:
+                errors["link"] = link_errors
 
-        yield from _validate_metadata(post, subreddit_rules)
+        return {**_validate_metadata(post, subreddit_rules), **errors}
 
     def provide_rules(
         self, subreddit_name: str, username: Optional[str]
@@ -377,14 +386,16 @@ def _validate_link(link: str, rules: _SubredditSpecificRules):
 def _validate_metadata(
     post: UserEditableFieldsDynamoStandalonePost, rules: _SubredditSpecificRules
 ):
+    errors: dict[str, list[str]] = {}
     if not rules["original_content_enabled"] and post["contents"]["original_content"]:
-        yield "Cannot use the original content flag in this subreddit"
+        errors["oc"] = ["Cannot use the original content flag in this subreddit"]
     if rules["original_content_required"] and not post["contents"]["original_content"]:
-        yield "Must use the original content flag in this subreddit"
+        errors["oc"] = ["Must use the original content flag in this subreddit"]
     if not rules["flair_enabled"] and post["contents"]["flair"]:
-        yield "Self-applied flair is not allowed in this subreddit"
+        errors["flair"] = ["Self-applied flair is not allowed in this subreddit"]
     if not rules["spoilers_enabled"] and post["contents"]["spoilers"]:
-        yield "Spoilers flag is not allowed in this subreddit"
+        errors["spoiler"] = ["Spoilers flag is not allowed in this subreddit"]
+    return errors
 
 
 def _matches_all_regexes(test_string: str, regex_patterns: list[str]):

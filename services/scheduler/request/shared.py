@@ -1,10 +1,12 @@
+import contextlib
 import re
+from typing import Any
 
 from marshmallow import fields, validate
 
 
 _TRUTHY = {True, "true", "TRUE", "True", 1, "1"}
-_FALSY = {False, "false", "FALSE", "False", 0, "0"}
+_FALSY = {False, "false", "FALSE", "False", 0, "0", ""}
 
 _SUBREDDIT_NAME_SIZE_MIN = 2
 _SUBREDDIT_NAME_SIZE_MAX = 21
@@ -67,8 +69,9 @@ def deletion_inverval_in_hours_field(required: bool = True):
     )
 
 
-def deletion_karma_threshold_field():
+def deletion_karma_threshold_field(required: bool = True):
     return fields.Integer(
+        required=required,
         validate=validate.Range(
             min=1, error="{min} karma is the minimum allowed for auto-deletion"
         ),
@@ -76,4 +79,44 @@ def deletion_karma_threshold_field():
 
 
 def post_comment_field():
-    return fields.String(validate=validate.Range(min=5, max=10_000), required=False)
+    return fields.String(validate=validate.Length(min=5, max=10_000), required=False)
+
+
+def clean_data(data: dict[str, Any]):
+    with contextlib.suppress(KeyError):
+        data["subreddit"] = _clean_subreddit_name(data["subreddit"])
+    with contextlib.suppress(KeyError):
+        data["account"] = _clean_account_name(data["account"])
+    with contextlib.suppress(KeyError):
+        data["link"] = _ensure_scheme(data["link"])
+    return data
+
+
+def strip_strings_in_place(data: dict[str, Any]):
+    for key in data.keys():
+        if isinstance(value := data[key], str):
+            data[key] = value.strip()
+
+
+def _clean_subreddit_name(name: str):
+    try:
+        name = name.replace("/r/", "")
+        return name.replace(
+            "r/", ""
+        ).lower()  # TODO: This doesn't preserve proper capitalization.
+    except AttributeError:
+        return name
+
+
+def _clean_account_name(name: str):
+    try:
+        name = name.replace("/u/", "")
+        return name.replace("u/", "")
+    except AttributeError:
+        return name
+
+
+def _ensure_scheme(url: str):
+    if not url.startswith(("http://", "https://")):
+        return f"https://{url}"
+    return url

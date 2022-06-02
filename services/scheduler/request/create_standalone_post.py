@@ -78,13 +78,8 @@ class InnerStandalonePostRequestSchema(Schema):
     ):
         if not isinstance(data, dict):
             raise MValidationError("Improper format")
-        _strip_strings(data)
-        with contextlib.suppress(KeyError):
-            data["subreddit"] = _clean_subreddit_name(data["subreddit"])
-        with contextlib.suppress(KeyError):
-            data["account"] = _clean_account_name(data["account"])
-        with contextlib.suppress(KeyError):
-            data["link"] = _ensure_scheme(data["link"])
+        shared_fields.strip_strings_in_place(data)
+        data = shared_fields.clean_data(data)
         return data
 
     @validates_schema
@@ -125,36 +120,6 @@ class _CreateStandalonePostRequestSchema(Schema):
         # Validate the time is on a 5 minute boundary
         if scheduled_date.minute % 5 != 0:
             raise MValidationError("Scheduled date must be on a 5 minute boundary")
-
-
-def _strip_strings(data: dict[str, Any]):
-    for key in data.keys():
-        if isinstance(value := data[key], str):
-            data[key] = value.strip()
-
-
-def _clean_subreddit_name(name: str):
-    try:
-        name = name.replace("/r/", "")
-        return name.replace(
-            "r/", ""
-        ).lower()  # TODO: This doesn't preserve proper capitalization.
-    except AttributeError:
-        return name
-
-
-def _clean_account_name(name: str):
-    try:
-        name = name.replace("/u/", "")
-        return name.replace("u/", "")
-    except AttributeError:
-        return name
-
-
-def _ensure_scheme(url: str):
-    if not url.startswith(("http://", "https://")):
-        return f"https://{url}"
-    return url
 
 
 # @beartype

@@ -38,15 +38,20 @@ export function CsvDropzone(props: CsvDropzoneProps) {
       maxSizeInMegabytes={2}
       acceptedMimeTypes={["text/csv"]}
       onFileDrop={async (file, clearData) => {
+        const contents = (await file.text()).trim();
+
+        const local_checksum = await getFileChecksum(contents);
+        console.log(local_checksum);
+
         setUploading(true);
 
-        const status = await checkIfPostsAlreadyUploaded(file);
+        const status = await checkIfPostsAlreadyUploaded(local_checksum);
         let checksum = status.checksum;
 
         console.log(checksum);
 
         if (status.status === FileUploadedStatus.NeverUploaded) {
-          checksum = await uploadPosts(file);
+          checksum = await uploadPosts(contents);
         }
 
         const posts: any[] = await getPendingPosts(checksum);
@@ -59,6 +64,8 @@ export function CsvDropzone(props: CsvDropzoneProps) {
 
         setUploading(false);
         props.onUploadComplete();
+
+        // clearData();
       }}
       onClear={async () => {
         props.onDeleteClick();
@@ -82,9 +89,8 @@ export function CsvDropzone(props: CsvDropzoneProps) {
 }
 
 async function checkIfPostsAlreadyUploaded(
-  file: File
+  checksum: string
 ): Promise<FileUploadInfo> {
-  const checksum = await getFileChecksum(file);
   const existenceResponse = await runPutRequest(
     `https://api.${SERVICE_URL}/v1/reddit/posts/import`,
     { checksum }
@@ -115,9 +121,10 @@ async function checkIfPostsAlreadyUploaded(
   }
 }
 
-async function getFileChecksum(file: File) {
-  const fileData = await file.arrayBuffer();
-  const checksumBytes = await crypto.subtle.digest("SHA-256", fileData);
+async function getFileChecksum(fileData: string) {
+  // const fileData = await file.arrayBuffer();
+  const data = new TextEncoder().encode(fileData);
+  const checksumBytes = await crypto.subtle.digest("SHA-256", data);
   return convertBufferToHexString(checksumBytes);
 }
 
@@ -127,7 +134,7 @@ function convertBufferToHexString(buffer: ArrayBuffer) {
     .join("");
 }
 
-async function uploadPosts(file: File) {
+async function uploadPosts(file: string) {
   const data = new FormData();
   data.append("file", file);
   const response = await runPostRequest(

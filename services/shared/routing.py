@@ -35,17 +35,17 @@ def run_router(
     event: LambdaApiGatewayEvent,
     authorized_user: Callable[[RequestContext], User],
     routes: Routes,
-    debug: bool,
+    is_dev_stage: bool,
 ):
     if is_cors_request(event):
         return success()
 
-    context = build_request_context(event, debug)
+    context = build_request_context(event, is_dev_stage)
 
     try:
         handler_function = routes[context.path][context.method]
     except KeyError:
-        return respond(HTTPStatus.NOT_FOUND, body=event if debug else None)
+        return respond(HTTPStatus.NOT_FOUND, body=event if is_dev_stage else None)
 
     try:
         response = handler_function(
@@ -54,26 +54,28 @@ def run_router(
         )
     except PermissionsError as e:
         return respond_with_error(
-            HTTPStatus.FORBIDDEN, e.reason, exception=e, debug=debug
+            HTTPStatus.FORBIDDEN, e.reason, exception=e, show_exception=is_dev_stage
         )
     except ErrorResponse as e:
         response = respond_with_error(
-            e.status_code, e.message, exception=e, debug=debug
+            e.status_code, e.message, exception=e, show_exception=is_dev_stage
         )
     except Exception as e:
-        # response = respond_with_error(
-        #     HTTPStatus.INTERNAL_SERVER_ERROR,
-        #     "Unhandled exception",
-        #     exception=e,
-        #     debug=debug,
-        # )
         logger.exception("Unhandled exception")
-        raise
+        if is_dev_stage:
+            response = respond_with_error(
+                HTTPStatus.INTERNAL_SERVER_ERROR,
+                "Unhandled exception",
+                exception=e,
+                show_exception=is_dev_stage,
+            )
+        else:
+            raise
 
     return response
 
 
-def build_request_context(event: LambdaApiGatewayEvent, debug: bool):
+def build_request_context(event: LambdaApiGatewayEvent, is_dev_stage: bool):
     path = event["requestContext"]["http"]["path"]
     method = event["requestContext"]["http"]["method"]
     raw_body = event.get("body", "{}")
@@ -86,7 +88,7 @@ def build_request_context(event: LambdaApiGatewayEvent, debug: bool):
         is_body_form_data = False
     query_params = event.get("queryStringParameters", {})
     headers = event["headers"]
-    cookies = load_cookies(event.get("cookies", []), headers, debug)
+    cookies = load_cookies(event.get("cookies", []), headers, is_dev_stage)
 
     return RequestContext(
         path, method, query_params, body, cookies, headers, raw_body, is_body_form_data
@@ -101,12 +103,14 @@ def _get_main_file_content(body: str):
         if line.strip() == "" and first_line is None:
             first_line = line_number + 1
         if first_line is not None and line.startswith("----"):
-            last_line = line_number - 1
+            last_line = line_number
 
     if first_line is None or last_line is None:
         raise ValueError("Did not expect this type of post body input")
 
-    return "\n".join(content[first_line:last_line])
+    body_content = content[first_line:last_line]
+
+    return "\n".join(body_content).strip()
 
 
 class DecimalEncoder(json.JSONEncoder):
@@ -145,12 +149,12 @@ def respond_with_error(
     error_message: Union[str, list[str], dict[str, Any]],
     *,
     exception: Optional[Exception] = None,
-    debug: bool
+    show_exception: bool
 ):
     response_body: dict[str, Union[str, list[str], dict[str, Any]]] = {
         "error": error_message
     }
-    if debug and exception:
+    if show_exception and exception:
         response_body["exception"] = _format_exception(exception)
     return respond(status_code, body=response_body)
 
@@ -163,8 +167,8 @@ def _format_exception(exception: Exception):
     ]
 
 
-def load_cookies(cookies_array: list[str], headers: dict[str, str], debug: bool):
-    if debug:
+def load_cookies(cookies_array: list[str], headers: dict[str, str], is_dev_stage: bool):
+    if is_dev_stage:
         try:
             return {"auth": headers["x-auth"], "refresh": headers["x-refresh"]}
         except KeyError:

@@ -27,7 +27,8 @@ TELEGRAM_SECRET_NAME = require("TELEGRAM_SECRET_NAME")
 TELEGRAM_SECRET = cast(TelegramSecret, get_secret(TELEGRAM_SECRET_NAME))
 BOT_TOKEN = TELEGRAM_SECRET["key"]
 BUG_CHANNEL_ID = TELEGRAM_SECRET["bug_channel_id"]
-DEBUG = require("STAGE") != "prod"
+STAGE = require("STAGE")
+IN_DEV_STAGE = STAGE == "dev"
 FEEDBACK_CHANNEL_ID = TELEGRAM_SECRET["feedback_channel_id"]
 SEND_MESSAGE_URL = "https://api.telegram.org/bot{bot_token}/sendMessage"
 
@@ -38,7 +39,7 @@ logger = logging.getLogger(__name__)
 # TODO: Add a metric per API for user for usage, throtting, and alarming purposes !!
 # TODO: Also include user pay plan information in feedback bot
 def handler(event: LambdaApiGatewayEvent, _context: Any):
-    return run_router(event, _build_user, ROUTES, DEBUG)
+    return run_router(event, _build_user, ROUTES, IN_DEV_STAGE)
 
 
 def _build_user(context: RequestContext):

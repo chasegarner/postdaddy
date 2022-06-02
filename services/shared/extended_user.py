@@ -299,16 +299,33 @@ class Entity(metaclass=abc.ABCMeta):
     def _validate_imported_posts(self, entries: list[StandalonePostStub]):
         for row in entries:
             new_row = row.as_import_dict()
-            token = self._get_reddit_refresh_token(new_row["account"])
-            # Creating a new validator every time is so fucking inefficient
-            errors = ContentValidator(self._reddit_secret, token).get_post_errors(
-                new_row
-            )
-            if errors:
+            if row.errors is not None:
+                # If we already have errors in a post, don't bother attempting to perform semantic validation
+                yield new_row
+                continue
+            try:
+                token = self._get_reddit_refresh_token(new_row["account"])
+            except ResourceNotFoundError:
+                # TODO: This will replace any other error on the account field. This entire approach is janky as fuck and needs cleanup.
                 try:
-                    new_row["errors"] = {**new_row["errors"], "live": errors}
+                    new_row["errors"] = {
+                        **new_row["errors"],
+                        "account": "Reddit account not connected to Agent",
+                    }
                 except KeyError:
-                    new_row["errors"] = {"live": errors}
+                    new_row["errors"] = {
+                        "account": "Reddit account not connected to Agent"
+                    }
+            else:
+                # TODO: Creating a new validator every time is so fucking inefficient
+                errors = ContentValidator(self._reddit_secret, token).get_post_errors(
+                    new_row
+                )
+                if errors:
+                    try:
+                        new_row["errors"] = {**new_row["errors"], **errors}
+                    except KeyError:
+                        new_row["errors"] = errors
             yield new_row
 
     def get_open_import_sessions(self) -> list[str]:
@@ -395,17 +412,17 @@ def run_principal_router(
     event: LambdaApiGatewayEvent,
     default_user_resolver: UserResolver,
     routes: RoutingTable,
-    debug: bool,
+    is_dev_stage: bool,
 ):
     if is_cors_request(event):
         return success()
 
-    context = build_request_context(event, debug)
+    context = build_request_context(event, is_dev_stage)
 
     try:
         route_info: TypedEntry = routes[context.path][context.method]
     except KeyError:
-        return respond(HTTPStatus.NOT_FOUND, body=event if debug else None)
+        return respond(HTTPStatus.NOT_FOUND, body=event if is_dev_stage else None)
 
     try:
         if isinstance(route_info, Callable):
@@ -420,7 +437,9 @@ def run_principal_router(
                 raise ErrorResponse(HTTPStatus.BAD_REQUEST, e.messages)
             the_user, entity = route_info.user_resolver(context)
     except ErrorResponse as e:
-        return respond_with_error(e.status_code, e.message, exception=e, debug=debug)
+        return respond_with_error(
+            e.status_code, e.message, exception=e, show_exception=is_dev_stage
+        )
 
     try:
         response = handler_function(
@@ -435,33 +454,39 @@ def run_principal_router(
         )
     except PermissionsError as e:
         response = respond_with_error(
-            HTTPStatus.FORBIDDEN, e.reason, exception=e, debug=debug
+            HTTPStatus.FORBIDDEN, e.reason, exception=e, show_exception=is_dev_stage
         )
     except PreconditionError as e:
         # TODO: Alert/metric on this error
         response = respond_with_error(
-            HTTPStatus.INTERNAL_SERVER_ERROR, e.reason, debug=debug
+            HTTPStatus.INTERNAL_SERVER_ERROR, e.reason, show_exception=is_dev_stage
         )
     except InvalidInputError as e:
-        response = respond_with_error(HTTPStatus.BAD_REQUEST, e.reason, debug=debug)
+        response = respond_with_error(
+            HTTPStatus.BAD_REQUEST, e.reason, show_exception=is_dev_stage
+        )
     except ResourceNotFoundError as e:
-        response = respond_with_error(HTTPStatus.NOT_FOUND, e.reason, debug=debug)
+        response = respond_with_error(
+            HTTPStatus.NOT_FOUND, e.reason, show_exception=is_dev_stage
+        )
     except ErrorResponse as e:
         response = respond_with_error(
-            e.status_code, e.message, exception=e, debug=debug
+            e.status_code, e.message, exception=e, show_exception=is_dev_stage
         )
     except ValidationError as e:
         response = respond_with_error(
-            HTTPStatus.BAD_REQUEST, e.messages, exception=e, debug=debug
+            HTTPStatus.BAD_REQUEST, e.messages, exception=e, show_exception=is_dev_stage
         )
     except Exception as e:
-        # response = respond_with_error(
-        #     HTTPStatus.INTERNAL_SERVER_ERROR,
-        #     "Unhandled exception",
-        #     exception=e,
-        #     debug=debug,
-        # )
         logger.exception("Unhandled exception")
-        raise
+        if is_dev_stage:
+            response = respond_with_error(
+                HTTPStatus.INTERNAL_SERVER_ERROR,
+                "Unhandled exception",
+                exception=e,
+                show_exception=is_dev_stage,
+            )
+        else:
+            raise
 
     return response

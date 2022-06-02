@@ -104,8 +104,14 @@ class DynamoContentPost(_DynamoPostBase, _DynamoPostParameters):
     post_options: Optional[_DefaultablePerSubredditPostOptions]
 
 
-class DynamoStandalonePostPartialImport(UserEditableFieldsDynamoStandalonePost):
-    errors: Optional[Any]
+class _DynamoStandalonePostPartialImportOptionalFields(TypedDict, total=False):
+    errors: Any
+
+
+class DynamoStandalonePostPartialImport(
+    UserEditableFieldsDynamoStandalonePost,
+    _DynamoStandalonePostPartialImportOptionalFields,
+):
     csv_index: int
 
 
@@ -307,8 +313,7 @@ class StandalonePostStub:
     errors: Optional[Any] = None
 
     def as_import_dict(self) -> DynamoStandalonePostPartialImport:
-        return {
-            "errors": self.errors,
+        rv: DynamoStandalonePostPartialImport = {
             "csv_index": self.csv_index or -1,
             "deletion_options": {
                 "interval_in_hours": self.post_parameters.deletion_options.interval_in_hours,
@@ -320,6 +325,9 @@ class StandalonePostStub:
             "account": self.post_parameters.account,
             "contents": self.content.as_dict(),
         }
+        if self.errors:
+            rv["errors"] = self.errors
+        return rv
 
 
 @dataclass

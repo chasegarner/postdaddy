@@ -24,7 +24,8 @@ from shared.util import require
 
 
 APP_ID = require("APP_ID")
-DEBUG = require("STAGE") != "prod"
+STAGE = require("STAGE")
+DEBUG = STAGE != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
 TEMP_PAYMENT_TABLE_NAME = require("TEMP_PAYMENT_TABLE_NAME")
 SECONDS_IN_AN_HOUR = 3600
@@ -36,7 +37,7 @@ stripe.api_key = get_secret("Stripe")["secret_key"]
 
 
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
-    return run_router(event, _build_authorized_user, ROUTES, DEBUG)
+    return run_router(event, _build_authorized_user, ROUTES, STAGE == "dev")
 
 
 def _build_authorized_user(context: RequestContext):
@@ -52,11 +53,11 @@ def stage_new_subscription(context: RequestContext, authorized_user: User):
         price_id = context.query_params["id"]
     except KeyError:
         return respond_with_error(
-            HTTPStatus.BAD_REQUEST, "No price info given", debug=DEBUG
+            HTTPStatus.BAD_REQUEST, "No price info given", show_exception=DEBUG
         )
     session = _create_stripe_session(price_id, authorized_user)
     if not session:
-        return respond_with_error(404, "Unknown", debug=DEBUG)
+        return respond_with_error(404, "Unknown", show_exception=DEBUG)
     return redirect_other(session.url)
 
 
@@ -108,7 +109,7 @@ def process_event(context: RequestContext, authorized_user: User):
     # try:
     event = _validate_webhook_data(context)
     # except RuntimeError:
-    #     return respond_with_error(400, "Bad payload", debug=DEBUG)
+    #     return respond_with_error(400, "Bad payload", show_exception=DEBUG)
     _enqueue_item(event)
     return respond(200)
 

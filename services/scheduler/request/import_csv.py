@@ -1,17 +1,18 @@
 import csv
 from datetime import datetime
 import logging
-from typing import Any, Optional, TypedDict, Union, cast
+from typing import Any, Mapping, Optional, TypedDict, Union, cast
 
 from marshmallow import (
     fields,
+    EXCLUDE,
     pre_load,
     Schema,
     ValidationError as MValidationError,
 )
 
 from . import shared as shared_fields
-from shared.error import ValidationError
+from shared.error import InvalidInputError, ValidationError
 from shared.model import (
     DeletionOptions,
     PostableItemParameters,
@@ -38,10 +39,16 @@ class CheckForImportRequest(TypedDict):
     checksum: str
 
 
-class CsvEntry(TypedDict):
+class _OptionalCsvEntryFields(TypedDict, total=False):
+    content: str
+    link: str
+    delete_after: int
+    deletion_threshold: int
+    flair: str
+
+
+class CsvEntry(_OptionalCsvEntryFields):
     title: str
-    content: Optional[str]
-    link: Optional[str]
     subreddit: str
     account: str
     comment: Optional[str]
@@ -49,10 +56,7 @@ class CsvEntry(TypedDict):
     nsfw: bool
     spoiler: bool
     oc: bool
-    delete_after: int
-    deletion_threshold: int
-    post_at: datetime
-    flair: str
+    post_at: datetime  # TODO: Honor user's timezone setting
 
 
 class _GetCsvImportResultsSchema(Schema):
@@ -69,6 +73,26 @@ class _CheckForImportSchema(Schema):
     checksum = fields.String(required=True)
 
 
+KNOWN_KEYS = frozenset(
+    [
+        "title",
+        "content",
+        "link",
+        "subreddit",
+        "account",
+        "comment",
+        "send_replies",
+        "nsfw",
+        "spoiler",
+        "oc",
+        "delete_after",
+        "deletion_threshold",
+        "post_at",
+        "flair",
+    ]
+)
+
+
 class _CsvEntrySchema(Schema):
     title = shared_fields.title_field()
     content = shared_fields.content_field()
@@ -81,9 +105,9 @@ class _CsvEntrySchema(Schema):
     spoiler = shared_fields.generic_boolean_field(required=False)
     oc = shared_fields.generic_boolean_field(required=False)
     delete_after = shared_fields.deletion_inverval_in_hours_field(required=False)
-    deletion_threshold = shared_fields.deletion_karma_threshold_field()
-    post_at = fields.DateTime()  # TODO??
-    flair = fields.String()  # TODO
+    deletion_threshold = shared_fields.deletion_karma_threshold_field(required=False)
+    post_at = fields.DateTime(required=True)  # TODO??
+    flair = fields.String(required=False)  # TODO
 
     @pre_load
     def clean_data(
@@ -94,10 +118,26 @@ class _CsvEntrySchema(Schema):
     ):
         if not isinstance(data, dict):
             raise MValidationError("Improper format")
+        shared_fields.strip_strings_in_place(data)
+
+        _delete_fields_if_empty_string(
+            data,
+            [
+                "content",
+                "link",
+                "comment",
+                "delete_after",
+                "deletion_threshold",
+                "flair",
+            ],
+        )
+
+        data = shared_fields.clean_data(data)
         if data.get("delete_after"):
             data["delete_after"] = _convert_friendly_interval_to_hours(
                 str(data["delete_after"])
             )
+
         return data
 
 
@@ -132,16 +172,31 @@ def validate_check_if_import_exists(context: RequestContext):
 
 
 def validate_import_csv_data(csv_data: str):
+    csv_data = _normalize_headers(csv_data)
     reader = csv.DictReader(csv_data.splitlines())
     return list(_validate_import_csv_data(reader))
 
 
+def _normalize_headers(csv_data: str):
+    headers, sep, body = csv_data.partition("\n")
+    headers = headers.split(",")
+    return f"{','.join([header.lower() for header in headers])}{sep}{body}"
+
+
 def _validate_import_csv_data(reader: Any):  # csv.DictReader[str]):
-    schema = _CsvEntrySchema()
+    schema = _CsvEntrySchema(unknown=EXCLUDE)
+    # TODO: Need to check for bad fields here
     # TODO: Maybe add the row number here?
     for index, row in enumerate(reader):
+        if index == 0:
+            _validate_csv_fields(row)
         logger.warn(f"Looking at row: {row}")
         yield _validate_csv_row(index + 1, row, schema)
+
+
+def _validate_csv_fields(entry: Mapping[str, Any]):
+    if set(entry.keys()).difference(KNOWN_KEYS):
+        raise InvalidInputError("CSV file contains invalid fields")
 
 
 def _validate_csv_row(
@@ -167,8 +222,8 @@ def _build_stub(
 ) -> StandalonePostStub:
     content = StandalonePostContent(
         title=row["title"],
-        content=row["content"],
-        link=row["link"],
+        content=row.get("content"),
+        link=row.get("link"),
         subreddit=row["subreddit"],
         send_replies_to_inbox=row["send_replies"],
         spoilers=row["spoiler"],
@@ -177,9 +232,10 @@ def _build_stub(
         flair=None,  # TODO
     )
 
-    deletion_options = DeletionOptions(
-        row["delete_after"], row["deletion_threshold"] if row["delete_after"] else None
-    )
+    if interval := row.get("delete_after"):
+        deletion_options = DeletionOptions(interval, row.get("deletion_threshold"))
+    else:
+        deletion_options = None
 
     parameters = PostableItemParameters(
         row["account"], get_iso_time_string(row["post_at"]), deletion_options
@@ -202,3 +258,9 @@ def _convert_friendly_interval_to_hours(interval_str: str):
         return 24 * number
 
     raise ValueError
+
+
+def _delete_fields_if_empty_string(data: dict[str, Any], fields: list[str]):
+    for field in fields:
+        if data.get(field) == "":
+            del data[field]

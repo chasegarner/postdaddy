@@ -26,7 +26,7 @@ from shared.util import require
 
 
 STAGE = os.environ.get("STAGE", "prod")
-DEBUG = STAGE != "prod"
+IN_DEV_STAGE = STAGE == "dev"
 DOMAIN_NAME = require("DOMAIN_NAME")
 CLIENT_ID = require("CLIENT_ID")
 CLIENT_SECRET = require("CLIENT_SECRET")
@@ -62,7 +62,7 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
     try:
         handler_function = ROUTES[path][http_method]
     except KeyError:
-        return respond(HTTPStatus.NOT_FOUND, body=event if DEBUG else None)
+        return respond(HTTPStatus.NOT_FOUND, body=event if IN_DEV_STAGE else None)
 
     try:
         client = HighLevelCognitoClient(
@@ -83,11 +83,13 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
     except ErrorResponse as e:
         response = respond_with_error(e.status_code, e.error_code)
     except Exception as e:
-        # response = respond_with_error(
-        #     HTTPStatus.INTERNAL_SERVER_ERROR, "Unhandled exception", exception=e
-        # )
         logger.exception("Unhandled exception")
-        raise
+        if IN_DEV_STAGE:
+            response = respond_with_error(
+                HTTPStatus.INTERNAL_SERVER_ERROR, "Unhandled exception", exception=e
+            )
+        else:
+            raise
 
     return response
 
@@ -121,7 +123,7 @@ def respond_with_cookies(
     cookies: dict[str, Cookie],
     expire_cookies: bool = False,
 ):
-    if DEBUG:
+    if IN_DEV_STAGE:
         return respond(
             status_code,
             {
@@ -146,7 +148,7 @@ def respond_with_error(
     exception: Optional[Exception] = None,
 ):
     response_body: dict[str, Union[str, list[str]]] = {"error": error_message}
-    if DEBUG and exception:
+    if IN_DEV_STAGE and exception:
         response_body["exception"] = _format_exception(exception)
     return respond(status_code, body=response_body)
 
@@ -359,7 +361,7 @@ def _build_password_updater():
 
 
 def load_cookies(cookies_array: list[str], headers: dict[str, str]):
-    if DEBUG:
+    if IN_DEV_STAGE:
         with contextlib.suppress(KeyError):
             return {"auth": headers["x-auth"], "refresh": headers["x-refresh"]}
     return parse_cookies(cookies_array)

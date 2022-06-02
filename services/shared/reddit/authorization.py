@@ -6,6 +6,7 @@ from typing import Literal, Optional, TypedDict, Union, cast
 import uuid
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.error import ResourceNotFoundError
 from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 
@@ -161,7 +162,7 @@ def _make_registration_record(
         raise RuntimeError("Did not retrieve refresh token from Reddit")
     return {
         "app_team_id": app_team_id,
-        "sort_key": f"account_{account_name}",
+        "sort_key": f"account_{account_name.lower()}",
         "account_name": account_name,
         "access_token": response_data["access_token"],
         "access_token_expiry": int(time()) + (3600 - 60),
@@ -278,15 +279,16 @@ class RedditConnectionsAccessor:
                     f"An unexpected error was returned from Reddit during the OAuth flow: {authorization_response['error']} (reference state {authorization_response['state']} in Dynamo table)"
                 )
 
-        username = account_info["name"]
+        display_username = account_info["name"]
+        standardized_username = display_username.lower()
 
         # This will revoke the existing access token, if one exists
+        self.delete_connection(app_team_id, standardized_username, reddit_secret)
 
-        self.delete_connection(app_team_id, username, reddit_secret)
         record = _make_registration_record(
             app_team_id,
             user_id,
-            username,
+            display_username,
             account_info,
             access_token_payload,
         )
@@ -298,7 +300,7 @@ class RedditConnectionsAccessor:
         current_record = self._get_connection_record(app_team_id, account_name)
 
         if not current_record:
-            raise RuntimeError(
+            raise ResourceNotFoundError(
                 "Connection not found for user/team and account combination"
             )
 
@@ -315,7 +317,7 @@ class RedditConnectionsAccessor:
         current_record = self._get_connection_record(app_team_id, account_name)
 
         if not current_record:
-            raise RuntimeError(
+            raise ResourceNotFoundError(
                 "Connection not found for user/team and account combination"
             )
 

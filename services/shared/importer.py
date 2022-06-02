@@ -17,6 +17,7 @@ class _SessionRecord(TypedDict):
 
 
 class DynamoStandalonePostPendingImport(DynamoStandalonePostPartialImport):
+    app_team_id: str
     ttl: int
     session_key: str
 
@@ -72,7 +73,7 @@ class RedditPostImporter:
             app_team_id, import_session_id, upload_date, ttl_date
         )
         temp_posts = self._convert_posts_to_pending_posts(
-            import_session_id, posts, ttl_date
+            app_team_id, import_session_id, posts, ttl_date
         )
         self._write_temporary_posts(temp_posts)
 
@@ -90,12 +91,14 @@ class RedditPostImporter:
 
     def _convert_posts_to_pending_posts(
         self,
+        app_team_id: str,
         import_session_id: str,
         posts: list[DynamoStandalonePostPartialImport],
         ttl_date: int,
     ) -> list[DynamoStandalonePostPendingImport]:
         for post in posts:
             post = cast(DynamoStandalonePostPendingImport, post)
+            post["app_team_id"] = app_team_id
             post["ttl"] = ttl_date
             post["session_key"] = f"post_{import_session_id}_{post['csv_index']}"
         new_posts = cast(list[DynamoStandalonePostPendingImport], posts)

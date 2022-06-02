@@ -63,7 +63,8 @@ from shared.util import is_none_or_empty_string, require
 
 
 APP_ID = require("APP_ID")
-DEBUG = require("STAGE") != "prod"
+STAGE = require("STAGE")
+IN_DEV_STAGE = STAGE == "dev"
 DOMAIN_NAME = require("DOMAIN_NAME")
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
@@ -87,7 +88,7 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
         event,
         _build_user,
         ROUTES,
-        DEBUG,
+        IN_DEV_STAGE,
     )
 
 
@@ -187,7 +188,9 @@ def _get_single_post(entity: Entity, post_id: str):
 
     if post is None:
         return respond_with_error(
-            HTTPStatus.NOT_FOUND, "Specified post doesn't exist", debug=DEBUG
+            HTTPStatus.NOT_FOUND,
+            "Specified post doesn't exist",
+            show_exception=IN_DEV_STAGE,
         )
 
     user_facing_id = encode_post_id(post)
@@ -236,7 +239,9 @@ def schedule_new_post(
     try:
         post_stub = create_standalone_post_from_request(request, authorized_user)
     except LoadError as e:
-        return respond_with_error(HTTPStatus.BAD_REQUEST, e.errors, debug=DEBUG)
+        return respond_with_error(
+            HTTPStatus.BAD_REQUEST, e.errors, show_exception=IN_DEV_STAGE
+        )
 
     # TODO: Check if Reddit account is linked to team
     entity.schedule_standalone_post(post_stub)
@@ -256,7 +261,9 @@ def edit_scheduled_post(context: RequestContext, entity: Entity, authorized_user
     try:
         post_stub = create_standalone_post_from_request(request, authorized_user)
     except LoadError as e:
-        return respond_with_error(HTTPStatus.BAD_REQUEST, e.errors, debug=DEBUG)
+        return respond_with_error(
+            HTTPStatus.BAD_REQUEST, e.errors, show_exception=IN_DEV_STAGE
+        )
 
     entity.edit_standalone_post(
         post_stub,
@@ -274,7 +281,9 @@ def delete_scheduled_post(
         content_uuid = context.body["id"]
     except KeyError:
         return respond_with_error(
-            HTTPStatus.BAD_REQUEST, "Request missing id field", debug=DEBUG
+            HTTPStatus.BAD_REQUEST,
+            "Request missing id field",
+            show_exception=IN_DEV_STAGE,
         )
 
     try:
@@ -289,7 +298,7 @@ def delete_scheduled_post(
             HTTPStatus.INTERNAL_SERVER_ERROR,
             "Internal error when attempting to delete post",
             exception=e,
-            debug=DEBUG,
+            show_exception=IN_DEV_STAGE,
         )
 
     return respond(HTTPStatus.OK)
@@ -405,7 +414,7 @@ def update_account_settings(
 def update_account_debug(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
-    if not DEBUG:
+    if STAGE != "prod":
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "")
     request = validate_debug_request(context)
     if request.personal_subscription is not None:
