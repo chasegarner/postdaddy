@@ -56,7 +56,7 @@ class _DeletionOptions(TypedDict):
 class _DynamoPostContent(
     _PerSubredditPostOptions, _PostContent, _DefaultablePerSubredditPostOptions
 ):
-    pass
+    comment: Optional[str]
 
 
 class _DynamoPostParameters(TypedDict):
@@ -235,7 +235,14 @@ class SubredditOptions:
 
 
 @dataclass
-class StandalonePostContent(BaseContent, DefaultablePostOptions, SubredditOptions):
+class CommentOptions:
+    comment: Optional[str]
+
+
+@dataclass
+class StandalonePostContent(
+    BaseContent, DefaultablePostOptions, SubredditOptions, CommentOptions
+):
     def as_dict(self) -> _DynamoPostContent:
         return {
             "spoilers": self.spoilers,
@@ -247,6 +254,7 @@ class StandalonePostContent(BaseContent, DefaultablePostOptions, SubredditOption
             "content": self.content,
             "subreddit": self.subreddit,
             "send_replies_to_inbox": self.send_replies_to_inbox,
+            "comment": self.comment,
         }
 
 

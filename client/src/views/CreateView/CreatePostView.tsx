@@ -53,6 +53,8 @@ export function CreatePostView() {
         postDeletionKarmaThresholdEnabled: false,
         autodeletionIntervalInHours: 24,
         autodeletionKarmaThreshold: 10,
+        addComment: false,
+        comment: "",
       }}
       onSubmit={async (state, validationRules) =>
         await submitForm(state, validationRules, undefined, timezone, toast)

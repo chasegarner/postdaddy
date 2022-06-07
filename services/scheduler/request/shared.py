@@ -128,8 +128,8 @@ def _ensure_scheme(url: str):
 def validate_scheduled_date(scheduled_date: datetime):
     # Validate that the time is not in the past or within 10 minutes
     # TODO: For CSV import, honor the user's timezone setting
-    scheduled_date = scheduled_date.replace(tzinfo=timezone.utc)
-    if is_in_future_with_minute_offset(scheduled_date, 10):
+    # scheduled_date = scheduled_date.replace(tzinfo=timezone.utc)
+    if not is_in_future_with_minute_offset(scheduled_date, 10):
         raise MValidationError(
             "Posts must be scheduled more than 10 minutes in advance"
         )

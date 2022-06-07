@@ -122,6 +122,10 @@ function buildPayload(
 
   payload["send_replies_to_inbox"] = state.repliesToInbox;
 
+  if (state.addComment) {
+    payload["comment"] = state.comment;
+  }
+
   const rv: any = {
     account: state.account,
     scheduled_date: makeDateFromData(

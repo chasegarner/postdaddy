@@ -47,13 +47,13 @@ class _OptionalCsvEntryFields(TypedDict, total=False):
     delete_after: int
     deletion_threshold: int
     flair: str
+    comment: str
 
 
 class CsvEntry(_OptionalCsvEntryFields):
     title: str
     subreddit: str
     account: str
-    comment: Optional[str]
     send_replies: bool
     nsfw: bool
     spoiler: bool
@@ -255,6 +255,7 @@ def _build_stub(
         spoilers=row["spoiler"],
         nsfw=row["nsfw"],
         original_content=row["oc"],
+        comment=row.get("comment"),
         flair=None,  # TODO
     )
 

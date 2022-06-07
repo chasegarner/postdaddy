@@ -356,16 +356,13 @@ class RedditConnectionsAccessor:
         ]
 
     def get_account(self, app_team_id: str, account_name: str):
-        result = self._adapter.read(
-            {"name": "app_team_id", "value": app_team_id},
-            {"name": "sort_key", "value": f"account_{account_name}"},
-        )
+        result = self._adapter.read(**_make_keys(app_team_id, account_name))
         return cast(Optional[AccountConnectionRecord], result)
 
     def _get_connection_record(self, app_team_id: str, account_name: str):
         return cast(
             Optional[AccountConnectionRecord],
-            self._adapter.read(**_make_keys(app_team_id, account_name)),
+            self._adapter.read(**_make_keys(app_team_id, account_name.lower())),
         )
 
     def _get_connection_records(self, app_team_id: str):
@@ -385,13 +382,16 @@ class RedditConnectionsAccessor:
                 "access_token_expiry": int(time()) + payload["expires_in"] - 60,
                 "scope": payload["scope"],
             },
-            **_make_keys(app_team_id, account_name),
+            **_make_keys(app_team_id, account_name.lower()),
         )
 
 
 def _make_keys(app_team_id: str, account_name: str):
     partition_key: DynamoKey = {"name": "app_team_id", "value": app_team_id}
-    sort_key: DynamoKey = {"name": "sort_key", "value": f"account_{account_name}"}
+    sort_key: DynamoKey = {
+        "name": "sort_key",
+        "value": f"account_{account_name.lower()}",
+    }
 
     return {"partition_key": partition_key, "sort_key": sort_key}
 

@@ -21,6 +21,7 @@ interface PostContent extends ContentBase {
   original_content: boolean;
   send_replies_to_inbox: boolean;
   spoilers: boolean;
+  comment: string | null;
 }
 
 export type LifecycleStatus = "scheduled" | "completed" | "attention";

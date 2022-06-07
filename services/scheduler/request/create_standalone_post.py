@@ -29,6 +29,7 @@ APP_ID = require("APP_ID")
 class _InternalContentMixin(TypedDict, total=False):
     content: str
     link: str
+    comment: str
 
 
 class _CreatePostRequestPayload(_InternalContentMixin):
@@ -62,11 +63,12 @@ class InnerStandalonePostRequestSchema(Schema):
     title = shared_fields.title_field()
     content = shared_fields.content_field()
     link = shared_fields.link_field()
-    subreddit = shared_fields.subreddit_field
+    subreddit = shared_fields.subreddit_field()
     send_replies_to_inbox = shared_fields.generic_boolean_field()
     nsfw = shared_fields.generic_boolean_field()
     spoilers = shared_fields.generic_boolean_field()
     original_content = shared_fields.generic_boolean_field()
+    comment = shared_fields.post_comment_field()
 
     @pre_load
     def clean_data(
@@ -132,6 +134,7 @@ def create_standalone_post_from_request(the_post: CreatePostRequest, user: User)
         nsfw=post_content["nsfw"],
         original_content=post_content["original_content"],
         flair=None,
+        comment=post_content.get("comment"),
     )
 
     options = the_post.get("deletion_options")

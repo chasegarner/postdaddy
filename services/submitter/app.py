@@ -165,6 +165,12 @@ def _post_to_reddit(
     # if body["contents"]["original_content"]:
     #     submission.mod.set_original_content()
 
+    if comment := body["contents"]["comment"]:
+        try:
+            submission.reply(comment)
+        except Exception as e:
+            logger.exception("Posting a comment failed")
+
     scheduler.mark_post_as_succeeded(
         body["app_team_id"],
         body["sort_key"],

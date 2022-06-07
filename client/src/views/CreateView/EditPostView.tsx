@@ -161,6 +161,8 @@ export function EditPostView() {
         postDeletionKarmaThresholdEnabled,
         autodeletionIntervalInHours,
         autodeletionKarmaThreshold,
+        addComment: existingPost.contents.comment !== null,
+        comment: existingPost.contents.comment ?? "",
       }}
       onSubmit={async (state, validationRules) => {
         const success = await submitForm(

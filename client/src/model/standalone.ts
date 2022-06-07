@@ -165,6 +165,8 @@ export const createStandalonePostSchema = (
   const titleMaxLength = rules?.subreddit.title_max_length ?? 300;
   const textMinLength = rules?.subreddit.text_body_min_length ?? 5;
   const textMaxLength = rules?.subreddit.text_body_max_length ?? 40000;
+  const commentMinLength = 5;
+  const commentMaxLength = 10000;
 
   return Yup.object().shape({
     type: Yup.string().oneOf(["text", "link", "image"]),
@@ -253,6 +255,25 @@ export const createStandalonePostSchema = (
             .containsAll(rules?.subreddit.text_body_required_words ?? [])
             .containsNone(rules?.subreddit.text_body_blacklist ?? [])
             .matchesAllRegexes(rules?.subreddit.text_regex_requirements ?? []),
+      }),
+    addComment: Yup.boolean().required(),
+    comment: Yup.string()
+      .trim()
+      .when("addComment", {
+        is: true,
+        then: (schema) =>
+          schema
+            .min(
+              commentMinLength,
+              `Comment must be ${commentMinLength} characters minimum.`
+            )
+            .max(
+              commentMaxLength,
+              `Comment can be a maximum of ${commentMaxLength} characters.`
+            )
+            .required(
+              "A comment is required when the option to comment is selected."
+            ),
       }),
     postDeletionEnabled: Yup.boolean().required(),
     autodeletionIntervalInHours: Yup.number()
