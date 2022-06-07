@@ -51,7 +51,7 @@ class SettingsAccessor:
     def __init__(self, settings_table_name: str):
         self._adapter = DynamoAdapter(settings_table_name)
 
-    def get_settings(self, app_team_id: str):
+    def get_settings(self, app_team_id: str) -> UserSettings:
         settings_data = self._adapter.read(**_make_keys(app_team_id))
 
         if settings_data:
@@ -66,7 +66,7 @@ class SettingsAccessor:
         return {
             **DEFAULT_SETTINGS,
             **(settings_data if settings_data is not None else {}),
-        }
+        }  # type: ignore
 
     def set_settings(self, app_team_id: str, settings: dict[str, Any]):
         values_to_update = {

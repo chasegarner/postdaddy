@@ -24,9 +24,14 @@ function makePostRequest(url: string) {
 
 export async function runPostRequest(
   url: string,
-  body?: string | object | FormData
+  body?: string | object | FormData,
+  queryArgs?: Record<string, string>
 ) {
-  return await runRequest(makePostRequest(url).send(body));
+  return await runRequest(
+    makePostRequest(url)
+      .query(queryArgs ?? {})
+      .send(body)
+  );
 }
 
 function makePutRequest(url: string) {

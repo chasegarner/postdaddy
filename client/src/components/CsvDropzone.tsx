@@ -42,7 +42,8 @@ export function CsvDropzone(props: CsvDropzoneProps) {
     data.append("file", file);
     const response = await runPostRequest(
       `https://api.${SERVICE_URL}/v1/reddit/posts/import`,
-      data
+      data,
+      { localzone: Intl.DateTimeFormat().resolvedOptions().timeZone }
     );
 
     return response;

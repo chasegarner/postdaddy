@@ -5,6 +5,8 @@ import logging
 from typing import Any, Callable, Optional, Union, cast
 import uuid
 
+import pytz
+
 from .request.create_standalone_post import (
     CreatePostRequest,
     create_standalone_post_from_request,
@@ -531,12 +533,27 @@ def import_posts_from_csv(
     # TODO: Rate-limit this call, especially because it can be abused.
     logger.warn(context.body)
 
+    settings = entity.get_base_settings()
+    timezone = settings["timezone"]
+
+    if timezone is None:
+        try:
+            timezone = context.query_params["localzone"]
+        except KeyError:
+            raise ErrorResponse(
+                HTTPStatus.BAD_REQUEST, "Timezone not found in the request"
+            )
+        try:
+            pytz.timezone(timezone)
+        except pytz.UnknownTimeZoneError:
+            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid local zone")
+
     import hashlib
 
     sum = hashlib.sha256(context.body.encode("utf-8")).hexdigest()
 
     try:
-        import_results = validate_import_csv_data(context.body)
+        import_results = validate_import_csv_data(context.body, timezone)
     except InvalidCsvHeaderError as e:
         return respond_with_error(
             400,

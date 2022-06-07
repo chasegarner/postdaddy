@@ -11,6 +11,7 @@ from marshmallow import (
     ValidationError as MValidationError,
     validates_schema,
 )
+import pytz
 
 from . import shared as shared_fields
 from shared.error import ValidationError
@@ -186,10 +187,10 @@ def validate_check_if_import_exists(context: RequestContext):
         raise ValidationError(e.messages)  # type: ignore
 
 
-def validate_import_csv_data(csv_data: str):
+def validate_import_csv_data(csv_data: str, timezone: str):
     csv_data = _normalize_headers(csv_data)
     reader = csv.DictReader(csv_data.splitlines())
-    return list(_validate_import_csv_data(reader))
+    return list(_validate_import_csv_data(reader, timezone))
 
 
 def _normalize_headers(csv_data: str):
@@ -198,7 +199,7 @@ def _normalize_headers(csv_data: str):
     return f"{','.join([header.lower() for header in headers])}{sep}{body}"
 
 
-def _validate_import_csv_data(reader: Any):  # csv.DictReader[str]):
+def _validate_import_csv_data(reader: Any, timezone: str):  # csv.DictReader[str]):
     schema = _CsvEntrySchema(unknown=EXCLUDE)
     # TODO: Need to check for bad fields here
     # TODO: Maybe add the row number here?
@@ -206,7 +207,7 @@ def _validate_import_csv_data(reader: Any):  # csv.DictReader[str]):
         if index == 0:
             _validate_csv_fields(row)
         logger.warn(f"Looking at row: {row}")
-        yield _validate_csv_row(index + 1, row, schema)
+        yield _validate_csv_row(index + 1, row, schema, timezone)
 
 
 def _validate_csv_fields(entry: Mapping[str, Any]):
@@ -225,7 +226,7 @@ def _validate_csv_fields(entry: Mapping[str, Any]):
 
 
 def _validate_csv_row(
-    index: int, row: dict[str, str], schema: _CsvEntrySchema
+    index: int, row: dict[str, str], schema: _CsvEntrySchema, timezone: str
 ) -> StandalonePostStub:
     try:
         casted_row = cast(
@@ -237,13 +238,13 @@ def _validate_csv_row(
         valid_data = cast(Any, e.valid_data)
         # Apply the validated data, keeping raw fields only of bad data
         raw_row = cast(CsvEntry, {**row, **valid_data})
-        return _build_stub(raw_row, index, messages)
+        return _build_stub(raw_row, index, timezone, messages)
     else:
-        return _build_stub(casted_row, index)
+        return _build_stub(casted_row, index, timezone)
 
 
 def _build_stub(
-    row: CsvEntry, index: int, errors: Optional[Any] = None
+    row: CsvEntry, index: int, timezone: str, errors: Optional[Any] = None
 ) -> StandalonePostStub:
     content = StandalonePostContent(
         title=row["title"],
@@ -264,7 +265,7 @@ def _build_stub(
 
     parameters = PostableItemParameters(
         row["account"],
-        get_iso_time_string(row["post_at"])
+        get_iso_time_string(_offset_date_for_timezone(row["post_at"], timezone))
         if isinstance(row["post_at"], datetime)
         else "",
         deletion_options,
@@ -293,6 +294,15 @@ def _delete_fields_if_empty_string(data: dict[str, Any], fields: list[str]):
     for field in fields:
         if data.get(field) == "":
             del data[field]
+
+
+def _offset_date_for_timezone(date: datetime, timezone: str):
+    user_zone = pytz.timezone(timezone)
+    try:
+        localmoment = user_zone.localize(date, is_dst=None)
+        return localmoment.astimezone(pytz.utc)
+    except pytz.exceptions.NonExistentTimeError:
+        raise
 
 
 class InvalidCsvHeaderError(Exception):
