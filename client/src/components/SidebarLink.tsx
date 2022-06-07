@@ -1,9 +1,7 @@
 import {
   As,
-  Badge,
   Button,
   ButtonProps,
-  Flex,
   HStack,
   Icon,
   Tag,
@@ -44,7 +42,7 @@ export const SidebarLink = (props: SidebarLinkProps) => {
       )}
     </HStack>
   );
-  if (location) {
+  if (location && !buttonProps.isDisabled) {
     const activeProps = active ? activeStyle : {};
     return (
       <Button
