@@ -78,3 +78,12 @@ def was_at_least_x_minutes_ago(date: datetime, minutes: int):
 def was_at_least_x_minutes_ago_iso(iso_string: str, minutes: int):
     date = get_datetime_from_iso_string(iso_string)
     return was_at_least_x_minutes_ago(date, minutes)
+
+
+def is_in_future_with_minute_offset(date: datetime, offset: int = 0):
+    current_date = now().replace(tzinfo=timezone.utc, second=0, microsecond=0)
+    return date <= current_date + timedelta(minutes=offset)
+
+
+def is_in_future_with_minute_offset_iso(date: str, offset: int = 0):
+    return is_in_future_with_minute_offset(get_datetime_from_iso_string(date), offset)

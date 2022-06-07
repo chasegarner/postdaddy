@@ -1,11 +1,12 @@
 import abc
+from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Literal, Optional, TypedDict, Union
 import uuid
 
 import shortuuid  # type: ignore
 
-from dataclasses import dataclass
+from .error import PreconditionError
 
 
 class LifecycleStatus(str, Enum):
@@ -93,7 +94,7 @@ class UserEditableFieldsDynamoStandalonePost(_DynamoPostParameters):
 
 
 class DynamoStandalonePost(_DynamoPostBase, UserEditableFieldsDynamoStandalonePost):
-    pass
+    from_csv: bool
 
 
 class DynamoContentPost(_DynamoPostBase, _DynamoPostParameters):
@@ -151,11 +152,13 @@ class BaseMetadata(metaclass=abc.ABCMeta):
     id: str
     app_id: str
     team_id: str
-    context_id: Optional[str]
+    context_id: str
     date_created: str
+    # TODO?: Maybe split up into "authored_by" and "submitted_by" for CSV import feature
     created_by: str
     date_updated: str
     last_updated_by: str
+    from_csv: bool
 
     @property
     def app_team_id(self):
@@ -261,12 +264,12 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
 
     @property
     def composite_key(self):
-        context_id = self.context_id if self.context_id else "PERSONAL"
+        context_id = self.context_id
         return f"{self.SECONDARY_TYPE}_{self.lifecycle_status}_{context_id}_{self.scheduled_date}_{self.id}"
 
     @property
     def calendar_key(self):
-        context_id = self.context_id if self.context_id else "PERSONAL"
+        context_id = self.context_id
         return f"{self.SECONDARY_TYPE}_{context_id}_{self.scheduled_date}_{self.id}"
 
     def as_dict(self) -> DynamoStandalonePost:
@@ -282,7 +285,7 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
             "lifecycle": self.lifecycle_status,
             "status": self.status,
             "team_id": self.team_id,
-            "context_id": self.context_id if self.context_id else "PERSONAL",
+            "context_id": self.context_id,
             "last_updated_by": self.last_updated_by,
             "date_created": self.date_created,
             "posted_date": self.posted_date,
@@ -296,6 +299,7 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
             "deletion_options": None,
             "deletion_date": self.deletion_date,
             "contents": self.contents.as_dict(),
+            "from_csv": self.from_csv,
         }
         if self.deletion_options is not None:
             dict_version["deletion_options"] = {
@@ -329,6 +333,24 @@ class StandalonePostStub:
             rv["errors"] = self.errors
         return rv
 
+    @classmethod
+    def from_import_dict(cls, dynamo_dict: DynamoStandalonePostPartialImport):
+        if dynamo_dict.get("errors") is not None:
+            raise PreconditionError(
+                "We shouldn't get here since partial imports with errors shouldn't be converted to completed posts."
+            )
+
+        content = StandalonePostContent(**dynamo_dict["contents"])
+        if dynamo_dict["deletion_options"] is None:
+            deletion_options = None
+        else:
+            deletion_options = DeletionOptions(**dynamo_dict["deletion_options"])
+        params = PostableItemParameters(
+            dynamo_dict["account"], dynamo_dict["scheduled_date"], deletion_options
+        )
+
+        return cls(content, params, dynamo_dict["csv_index"])
+
 
 @dataclass
 class Content(BaseMetadata):
@@ -349,19 +371,19 @@ class Content(BaseMetadata):
     @property
     def composite_key(self):
         # This key sorts alphabetically
-        context_id = self.context_id if self.context_id else "PERSONAL"
+        context_id = self.context_id
         return f"{self.TYPE}_{self.status}_{context_id}_{self.name}_{self.id}"
 
     @property
     def calendar_key(self) -> str:
         # This key sorts by creation date
-        context_id = self.context_id if self.context_id else "PERSONAL"
+        context_id = self.context_id
         return f"{self.TYPE}_{self.status}_{context_id}_{self.date_created}_{self.id}"
 
     def as_dict(self) -> DynamoContentEntry:
         rv: DynamoContentEntry = {
             "app_team_id": self.app_team_id,
-            "context_id": self.context_id if self.context_id else "PERSONAL",
+            "context_id": self.context_id,
             "sort_key": self.sort_key,
             "composite_key": self.composite_key,
             "calendar_key": self.calendar_key,
@@ -407,12 +429,12 @@ class ContentPost(PostableItemMixin, BaseMetadata):
 
     @property
     def composite_key(self):
-        context_id = self.context_id if self.context_id else "PERSONAL"
+        context_id = self.context_id
         return f"{self.SECONDARY_TYPE}_{self.lifecycle_status}_{context_id}_{self.scheduled_date}_{self.id}"
 
     @property
     def calendar_key(self):
-        context_id = self.context_id if self.context_id else "PERSONAL"
+        context_id = self.context_id
         return f"{self.SECONDARY_TYPE}_{context_id}_{self.scheduled_date}_{self.id}"
 
     def as_dict(self) -> DynamoContentPost:
@@ -437,7 +459,7 @@ class ContentPost(PostableItemMixin, BaseMetadata):
             "lifecycle": self.lifecycle_status,
             "status": self.status,
             "team_id": self.team_id,
-            "context_id": self.context_id if self.context_id else "PERSONAL",
+            "context_id": self.context_id,
             "last_updated_by": self.last_updated_by,
             "date_created": self.date_created,
             "posted_date": self.posted_date,

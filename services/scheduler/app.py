@@ -21,6 +21,8 @@ from .request.import_csv import (
     validate_check_if_import_exists,
     validate_get_csv_import_results_request,
     validate_import_csv_data,
+    InvalidCsvHeaderError,
+    NotACsvFile,
 )
 from shared.dynamo import LogicError
 from shared.email import EmailUpdater
@@ -217,7 +219,6 @@ def _get_all_posts(entity: Entity, context: RequestContext):
     else:
         payload = entity.get_all_posts(
             status=get_posts_request.status,
-            context="PERSONAL",
             accounts=get_posts_request.accounts,
             subreddits=get_posts_request.subreddits,
             limit=25,
@@ -334,7 +335,7 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
                 "plan_type": entity.subscription.type,
                 "monthly_post_stats": entity.get_current_month_post_stats(),
                 "reddit_account_connection_limit": entity.subscription.reddit_account_connection_limit,
-                "post_failure_count": entity.get_failed_post_count("PERSONAL"),
+                "post_failure_count": entity.get_failed_post_count(),
             },
         },
     )
@@ -527,13 +528,29 @@ def check_if_import_exists(
 def import_posts_from_csv(
     context: RequestContext, entity: Entity, authorized_user: User
 ):
+    # TODO: Rate-limit this call, especially because it can be abused.
     logger.warn(context.body)
 
     import hashlib
 
     sum = hashlib.sha256(context.body.encode("utf-8")).hexdigest()
 
-    import_results = validate_import_csv_data(context.body)
+    try:
+        import_results = validate_import_csv_data(context.body)
+    except InvalidCsvHeaderError as e:
+        return respond_with_error(
+            400,
+            {"type": "csv", "missing": e.missing_keys, "unknown": e.unknown_keys},
+            show_exception=IN_DEV_STAGE,
+        )
+    except NotACsvFile as e:
+        return respond_with_error(
+            400,
+            {
+                "type": "badcsv",
+            },
+            show_exception=IN_DEV_STAGE,
+        )
 
     entity.import_posts(sum, import_results)
 

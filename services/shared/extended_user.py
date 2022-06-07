@@ -27,7 +27,6 @@ from shared.error import (
 )
 from shared.importer import RedditPostImporter
 from shared.model import (
-    DynamoStandalonePost,
     LifecycleStatus,
     StandalonePost,
     StandalonePostStub,
@@ -60,7 +59,11 @@ from shared.subscription import (
 from shared.types import DateRange, LambdaApiGatewayEvent
 from shared.usage import UsageManager
 from shared.user import User
-from shared.util import get_datetime_from_iso_string, get_iso_time_string
+from shared.util import (
+    get_datetime_from_iso_string,
+    get_iso_time_string,
+    is_in_future_with_minute_offset_iso,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -84,7 +87,7 @@ class Entity(metaclass=abc.ABCMeta):
     ):
         self._id = entity_id
         self._app_id = app_id
-        self._context_id = context_id
+        self._context_id = context_id if context_id is not None else "PERSONAL"
         self._user = user
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -133,6 +136,7 @@ class Entity(metaclass=abc.ABCMeta):
     ):
         # TODO: Validate user is a member of the specified team, if one exists
         current_date = get_iso_time_string()
+        post_stub.csv_index
         return StandalonePost(
             id=generate_id() if id_ is None else id_,
             app_id=self._app_id,
@@ -153,6 +157,7 @@ class Entity(metaclass=abc.ABCMeta):
             failure_reason=None,
             deletion_date=None,
             deletion_options=post_stub.post_parameters.deletion_options,
+            from_csv=post_stub.csv_index is not None,
         )
 
     def edit_standalone_post(
@@ -178,7 +183,6 @@ class Entity(metaclass=abc.ABCMeta):
     def get_all_posts(
         self,
         status: Optional[str],
-        context: str,
         accounts: list[str],
         subreddits: list[str],
         limit: int,
@@ -187,14 +191,22 @@ class Entity(metaclass=abc.ABCMeta):
         all: bool,
     ):
         return self._post_scheduler.get_posts(
-            self._id, context, status, accounts, subreddits, limit, order, range, all
+            self._id,
+            self._context_id,
+            status,
+            accounts,
+            subreddits,
+            limit,
+            order,
+            range,
+            all,
         )
 
     def get_all_posts_subsequent(self, cursor: str):
         return self._post_scheduler.get_posts_subsequent_page(self._id, cursor)
 
-    def get_failed_post_count(self, context: str):
-        return self._post_scheduler.get_failure_count(self._id, context)
+    def get_failed_post_count(self):
+        return self._post_scheduler.get_failure_count(self._id, self._context_id)
 
     def can_schedule_post(self, scheduled_date: str):
         if (post_limit := self.subscription.get_post_limit()) is None:
@@ -292,6 +304,7 @@ class Entity(metaclass=abc.ABCMeta):
     def import_posts(self, import_id: str, entries: list[StandalonePostStub]):
         self._importer.write_temporary_posts(
             self._id,
+            self._context_id,
             import_id,
             [post for post in self._validate_imported_posts(entries)],
         )
@@ -329,19 +342,55 @@ class Entity(metaclass=abc.ABCMeta):
             yield new_row
 
     def get_open_import_sessions(self) -> list[str]:
-        return self._importer.get_active_imports(self._id)
+        return self._importer.get_active_imports(self._id, self._context_id)
 
     def get_import_record(self, file_checksum: str):
-        return self._importer.get_upload_record(self._id, file_checksum)
+        return self._importer.get_upload_record(
+            self._id, self._context_id, file_checksum
+        )
 
-    def get_imported_posts(self, import_session_id: str) -> list[DynamoStandalonePost]:
-        return self._importer.get_imported_posts(self._id, import_session_id)
+    def get_imported_posts(self, import_session_id: str):
+        return self._importer.get_imported_posts(
+            self._id, self._context_id, import_session_id
+        )
 
-    def accept_imported_posts(
-        self, import_id: str, accepted_posts: list[str]
-    ) -> list[str]:
-        # Returned results are errors
-        return []
+    def accept_imported_posts(self, import_id: str, accepted_posts: list[str]):
+        errors: dict[str, list[str]] = {}
+        posts_to_add = set(accepted_posts)
+        all_posts = self._importer.get_imported_posts(
+            self._id, self._context_id, import_id
+        )
+        for post in all_posts:
+            if post["csv_index"] not in posts_to_add:
+                continue
+            if post.get("errors"):
+                errors[post["csv_index"]] = [
+                    "Cannot import a post that contains errors."
+                ]
+                continue
+            if not is_in_future_with_minute_offset_iso(post["scheduled_date"], 10):
+                errors[post["csv_index"]] = [
+                    "Posts must be scheduled in the future, no more than 10 minutes in advance."
+                ]
+                continue
+            if not self.can_access_reddit_account(post["account"]):
+                errors[post["csv_index"]] = [
+                    f"Agent account has no access to Reddit account \"{post['account']}\"."
+                ]
+                continue
+            if not self.can_schedule_post(post["scheduled_date"]):
+                errors[post["csv_index"]] = [
+                    "Could not schedule post. Exceeds the post limit of your subscription."
+                ]
+                continue
+            full_post = self._create_standalone_post_from_request(
+                StandalonePostStub.from_import_dict(post)
+            ).as_dict()
+            self._post_scheduler.schedule_post(full_post)
+
+        self._importer.complete_accepted_posts(self._id, self._context_id, import_id)
+
+        return errors
 
 
 class ConnectedUser(Entity):

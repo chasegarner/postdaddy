@@ -2,10 +2,13 @@ import React from "react";
 import { Dropzone, DropzoneProps } from "./Dropzone";
 import { ErrorCode } from "react-dropzone";
 import { runGetRequest, runPostRequest, runPutRequest } from "../utils";
+import { PostStub } from "../model/posts";
+import { useToast } from "@chakra-ui/react";
+import { ServerError } from "../model/error";
 
 interface CsvDropzoneProps {
-  onUploadComplete: () => void;
-  onUploadFailure: () => void;
+  onUploadComplete: (postData: PostStub[]) => void;
+  onUploadFailure: (error: ServerError, filename: string) => void;
   onDeleteClick: () => void;
   dropzoneProps?: Omit<
     DropzoneProps,
@@ -31,6 +34,20 @@ interface FileUploadInfo {
 
 export function CsvDropzone(props: CsvDropzoneProps) {
   const [uploading, setUploading] = React.useState<boolean>(false);
+
+  const toast = useToast();
+
+  async function uploadPosts(file: string) {
+    const data = new FormData();
+    data.append("file", file);
+    const response = await runPostRequest(
+      `https://api.${SERVICE_URL}/v1/reddit/posts/import`,
+      data
+    );
+
+    return response;
+  }
+
   return (
     <Dropzone
       description="CSV file up to 2MB"
@@ -51,7 +68,16 @@ export function CsvDropzone(props: CsvDropzoneProps) {
         console.log(checksum);
 
         if (status.status === FileUploadedStatus.NeverUploaded) {
-          checksum = await uploadPosts(contents);
+          const response = await uploadPosts(contents);
+
+          if (response.status !== 200) {
+            setUploading(false);
+            props.onUploadFailure(response.body["error"], file.name);
+            clearData();
+            return;
+          }
+
+          checksum = response.body["import_id"];
         }
 
         const posts: any[] = await getPendingPosts(checksum);
@@ -63,7 +89,7 @@ export function CsvDropzone(props: CsvDropzoneProps) {
         //   return;
 
         setUploading(false);
-        props.onUploadComplete();
+        props.onUploadComplete(posts);
 
         // clearData();
       }}
@@ -132,16 +158,6 @@ function convertBufferToHexString(buffer: ArrayBuffer) {
   return [...new Uint8Array(buffer)]
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-}
-
-async function uploadPosts(file: string) {
-  const data = new FormData();
-  data.append("file", file);
-  const response = await runPostRequest(
-    `https://api.${SERVICE_URL}/v1/reddit/posts/import`,
-    data
-  );
-  return response.body["import_id"];
 }
 
 async function getPendingPosts(importId: string) {

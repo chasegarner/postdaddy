@@ -67,3 +67,40 @@ export interface ReusableContent extends ContentBase, Metadata {
   default_send_replies_to_inbox: boolean;
   default_spoilers: boolean;
 }
+
+// TODO: Add comment support
+export interface PostStub {
+  account: string;
+  scheduled_date: string;
+  csv_index: number;
+  contents: {
+    title: string;
+    content: string | null;
+    link: string | null;
+    subreddit: string;
+    flair: string | null;
+    spoilers: boolean;
+    original_content: boolean;
+    nsfw: boolean;
+    send_replies_to_inbox: boolean;
+  };
+  deletion_options: {
+    interval_in_hours: number;
+    karma_threshold: number | null;
+  } | null;
+  errors?: {
+    title?: string[];
+    content?: string[];
+    link?: string[];
+    subreddit?: string[];
+    account?: string[];
+    flair?: string[];
+    spoiler?: string[];
+    oc?: string[];
+    nsfw?: string[];
+    send_replies?: string[];
+    delete_after?: string[];
+    deletion_threshold?: string[];
+    post_at?: string[];
+  };
+}

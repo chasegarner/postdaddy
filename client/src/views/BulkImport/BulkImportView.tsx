@@ -1,18 +1,19 @@
 import { Box, Button, Divider, Flex, Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import { FiDownload } from "react-icons/fi";
-import { CsvDropzone } from "../../components/CsvDropzone";
 import { useUserInfo } from "../../context/UserInfoContext";
+import { PostStub } from "../../model/posts";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
+import { BulkImportConfirmView } from "./BulkImportConfirmView";
+import { BulkImportHomeView } from "./BulkImportHomeView";
 
-interface Props {
-  children: React.ReactNode;
-}
-
-export function BulkImportView(props: Props) {
+export function BulkImportView() {
+  const [postData, setPostData] = React.useState<PostStub[] | undefined>(
+    undefined
+  );
   const userInfo = useUserInfo();
-
   const toast = useToast();
+
   return (
     <Flex direction="column" align="stretch" px={10} py={2}>
       <Stack
@@ -32,7 +33,14 @@ export function BulkImportView(props: Props) {
       <Divider mb={6} />
       <Box as="section" py="4">
         <Box maxW={{ base: "xl", md: "7xl" }} mx="auto">
-          {props.children}
+          {postData === undefined && (
+            <BulkImportHomeView
+              onImportLoaded={(postData) => setPostData(postData)}
+            />
+          )}
+          {postData !== undefined && (
+            <BulkImportConfirmView postData={postData} />
+          )}
         </Box>
       </Box>
     </Flex>

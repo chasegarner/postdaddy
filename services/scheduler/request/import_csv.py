@@ -9,10 +9,11 @@ from marshmallow import (
     pre_load,
     Schema,
     ValidationError as MValidationError,
+    validates_schema,
 )
 
 from . import shared as shared_fields
-from shared.error import InvalidInputError, ValidationError
+from shared.error import ValidationError
 from shared.model import (
     DeletionOptions,
     PostableItemParameters,
@@ -56,7 +57,7 @@ class CsvEntry(_OptionalCsvEntryFields):
     nsfw: bool
     spoiler: bool
     oc: bool
-    post_at: datetime  # TODO: Honor user's timezone setting
+    post_at: Optional[datetime]  # TODO: Honor user's timezone setting
 
 
 class _GetCsvImportResultsSchema(Schema):
@@ -140,6 +141,20 @@ class _CsvEntrySchema(Schema):
 
         return data
 
+    @validates_schema
+    def validate_local_semantics(self, data: dict[str, Any], **kwargs: Any):
+        # Validate content or link but not both
+        if data.get("content") and data.get("link"):
+            raise MValidationError(
+                "Post may contain text content or a link, but not both", "link"
+            )
+        post_at = data.get("post_at")
+        if not isinstance(post_at, datetime):
+            data["post_at"] = None
+        else:
+            shared_fields.validate_scheduled_date(post_at)
+        return data
+
 
 def validate_get_csv_import_results_request(context: RequestContext):
     try:
@@ -195,8 +210,18 @@ def _validate_import_csv_data(reader: Any):  # csv.DictReader[str]):
 
 
 def _validate_csv_fields(entry: Mapping[str, Any]):
-    if set(entry.keys()).difference(KNOWN_KEYS):
-        raise InvalidInputError("CSV file contains invalid fields")
+    input_file_keys = set(entry.keys())
+    unknown_keys = input_file_keys.difference(KNOWN_KEYS)
+    unknown_keys.discard(None)  # type: ignore
+    missing_keys = KNOWN_KEYS.difference(input_file_keys)
+
+    if missing_keys == KNOWN_KEYS:
+        raise NotACsvFile
+
+    if missing_keys or unknown_keys:
+        raise InvalidCsvHeaderError(
+            missing_keys, unknown_keys, missing_keys == KNOWN_KEYS
+        )
 
 
 def _validate_csv_row(
@@ -238,7 +263,11 @@ def _build_stub(
         deletion_options = None
 
     parameters = PostableItemParameters(
-        row["account"], get_iso_time_string(row["post_at"]), deletion_options
+        row["account"],
+        get_iso_time_string(row["post_at"])
+        if isinstance(row["post_at"], datetime)
+        else "",
+        deletion_options,
     )
 
     return StandalonePostStub(content, parameters, index, errors)
@@ -264,3 +293,20 @@ def _delete_fields_if_empty_string(data: dict[str, Any], fields: list[str]):
     for field in fields:
         if data.get(field) == "":
             del data[field]
+
+
+class InvalidCsvHeaderError(Exception):
+    def __init__(
+        self,
+        missing_keys: Union[set[str], frozenset[str]],
+        unknown_keys: Union[set[str], frozenset[str]],
+        *args: Any,
+        **kwargs: Any,
+    ):
+        super().__init__(*args, **kwargs)
+        self.missing_keys = sorted(list(missing_keys))
+        self.unknown_keys = sorted(list(unknown_keys))
+
+
+class NotACsvFile(Exception):
+    pass

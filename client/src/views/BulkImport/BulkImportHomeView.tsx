@@ -1,15 +1,90 @@
+import { useToast } from "@chakra-ui/react";
 import React from "react";
 import { CsvDropzone } from "../../components/CsvDropzone";
-import { BulkImportView } from "./BulkImportView";
+import {
+  generateNotification,
+  NotificationType,
+} from "../../context/NotificationContext";
+import { ServerError } from "../../model/error";
+import { PostStub } from "../../model/posts";
 
-export function BulkImportHomeView() {
+interface Props {
+  onImportLoaded: (postData: PostStub[]) => void;
+}
+
+export function BulkImportHomeView(props: Props) {
+  const toast = useToast();
   return (
-    <BulkImportView>
-      <CsvDropzone
-        onUploadComplete={() => console.log("upload complete")}
-        onUploadFailure={() => console.log()}
-        onDeleteClick={() => console.log()}
-      />
-    </BulkImportView>
+    <CsvDropzone
+      onUploadComplete={(postData) => props.onImportLoaded(postData)}
+      onUploadFailure={(error: ServerError, filename: string) => {
+        let title: string;
+        let description: string;
+        if (error.type === "csv") {
+          title = "Incorrect fields in CSV file";
+          if (error.unknown.length > 0 && error.missing.length > 0) {
+            description = `The uploaded CSV file "${filename}" is missing required columns (${makeGrammaticalList(
+              error.missing
+            )}) and contains invalid ones (${makeGrammaticalList(
+              error.unknown
+            )}).`;
+          } else if (error.unknown.length > 0) {
+            description = `The uploaded CSV file "${filename}" contains invalid columns (${makeGrammaticalList(
+              error.unknown
+            )}).`;
+          } else {
+            description = `The uploaded CSV file "${filename}" is missing required columns (${makeGrammaticalList(
+              error.missing
+            )}).`;
+          }
+        } else if (error.type === "badcsv") {
+          (title = "Invalid CSV file"),
+            (description = `Uploaded file "${filename}" is not a valid CSV file.`);
+        } else {
+          title = "Unknown error";
+          description = "An unknown error occurred";
+        }
+        generateNotification(
+          {
+            title,
+            description,
+            type: NotificationType.Error,
+            hasClose: true,
+          },
+          toast,
+          false
+        );
+      }}
+      onDeleteClick={() => console.log()}
+    />
   );
+}
+
+function makeGrammaticalList(
+  items: string[],
+  conjunction: string = "and",
+  quoteItems: boolean = true
+) {
+  if (items.length === 0) {
+    return "";
+  }
+  if (items.length === 1) {
+    return quoteItems ? `"${items[0]}"` : items[0];
+  }
+
+  let result = "";
+
+  for (const index in items) {
+    if (Number.parseInt(index) == items.length - 1) {
+      result += `${conjunction} ${quoteItems ? `"` : ""}${items[index]}${
+        quoteItems ? `"` : ""
+      }`;
+    } else {
+      result += `${quoteItems ? `"` : ""}${items[index]}${
+        quoteItems ? `"` : ""
+      }, `;
+    }
+  }
+
+  return result;
 }

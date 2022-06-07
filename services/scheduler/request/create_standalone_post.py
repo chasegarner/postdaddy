@@ -1,5 +1,4 @@
-import contextlib
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from typing import Any, TypedDict, Union, cast
 
 from marshmallow import (
@@ -105,21 +104,7 @@ class _CreateStandalonePostRequestSchema(Schema):
 
     @validates("scheduled_date")
     def validate_scheduled_date(self, scheduled_date: datetime):
-        # Validate that the time is not in the past or within 10 minutes
-        now = datetime.utcnow()
-        now = now.replace(tzinfo=timezone.utc, second=0, microsecond=0)
-        if scheduled_date <= now + timedelta(minutes=10):
-            raise MValidationError(
-                "Posts must be scheduled more than 10 minutes in advance"
-            )
-
-        # Validate that seconds are unused
-        if scheduled_date.second != 0:
-            raise MValidationError("Posts cannot be scheduled with seconds granularity")
-
-        # Validate the time is on a 5 minute boundary
-        if scheduled_date.minute % 5 != 0:
-            raise MValidationError("Scheduled date must be on a 5 minute boundary")
+        shared_fields.validate_scheduled_date(scheduled_date)
 
 
 # @beartype
