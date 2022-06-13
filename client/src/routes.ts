@@ -12,4 +12,5 @@ export enum Paths {
   RedditAccounts = "/settings/accounts/reddit",
   Subscriptions = "/settings/subscriptions",
   ConfirmEmail = "/email/confirm",
+  AutoResponder = "/autoresponder",
 }

@@ -14,6 +14,8 @@ import {
 import * as React from "react";
 import {
   BsChatDotsFill,
+  BsChatRightTextFill,
+  BsChatTextFill,
   BsClockFill,
   BsCloudUploadFill,
   BsFillBugFill,
@@ -116,6 +118,13 @@ export const Sidebar = (props: SidebarProps) => {
               isDisabled={true}
             >
               Bulk Scheduler
+            </SidebarLink>
+            <SidebarLink
+              onClick={() => props.clickAction?.()}
+              location={Paths.AutoResponder}
+              icon={BsChatRightTextFill}
+            >
+              Auto-Responder
             </SidebarLink>
           </SidebarGroup>
           <SidebarGroup label="Support">

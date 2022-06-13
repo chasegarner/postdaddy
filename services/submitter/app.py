@@ -8,11 +8,13 @@ from praw import exceptions  # type: ignore
 from praw import models as praw_models  # type: ignore
 from prawcore import exceptions as pc_exceptions  # type: ignore
 
+from shared.event_model import generate_batch_item_failures
 from shared.model import (
     SqsPostMessageTypes,
     SqsPostDeletionPayload,
     SqsStandalonePostPayload,
 )
+from shared.reddit.accessor import get_praw_via_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.scheduler import PostScheduler
 from shared.secret import get_secret
@@ -72,7 +74,7 @@ class PrawSubmitArguments(_PrawSubmitOptionalArguments):
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     records = event["Records"]
 
-    application_secrets = cast(RedditSecret, get_secret(REDDIT_SECRET_NAME))
+    reddit_secret = cast(RedditSecret, get_secret(REDDIT_SECRET_NAME))
 
     failures: list[str] = []
 
@@ -84,12 +86,8 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         # queue_attributes = record["attributes"]
         # message_attributes = record["messageAttributes"]
 
-        refresh_token = accessor.get_refresh_token(body["app_team_id"], body["account"])
-        client = praw.Reddit(
-            client_id=application_secrets["client_id"],
-            client_secret=application_secrets["client_secret"],
-            user_agent="web:scheduled-poster:v0.1.0 (by /u/chasegarner)",
-            refresh_token=refresh_token,
+        client = get_praw_via_accessor(
+            reddit_secret, accessor, body["app_team_id"], body["account"]
         )
         try:
             if body["event_type"] == "post":
@@ -104,7 +102,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
             logger.exception("Completely unhandled exception")
             failures.append(record["messageId"])
 
-    return {"batchItemFailures": _generate_batch_item_failures(failures)}
+    return generate_batch_item_failures(failures)
 
 
 # Unknown errors
@@ -203,10 +201,6 @@ def _delete_if_necessary(
         scheduler.mark_post_as_deleted(body["app_team_id"], body["target_sort_key"])
     else:
         logger.warn(f"Delete condition not met for post id {body['url']}")
-
-
-def _generate_batch_item_failures(failed_ids: list[str]):
-    return [{"itemIdentifier": id_} for id_ in failed_ids]
 
 
 def _format_post_for_praw(

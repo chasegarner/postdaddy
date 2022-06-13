@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
+import itertools
 import logging
-from typing import Any, Mapping, NamedTuple, Optional, TypedDict
+from typing import Any, Generator, Mapping, NamedTuple, Optional, TypeVar, TypedDict
 
 from botocore.exceptions import ClientError
 import boto3
@@ -109,6 +110,13 @@ class DynamoAdapter:
         return self.table.get_item(Key=key).get("Item")
 
     def batch_read(self, keys: list[Mapping[str, Any]]):
+        return itertools.chain(self._batch_read(keys))
+
+    def _batch_read(self, keys: list[Mapping[str, Any]]):
+        for chunk in _chunk(keys, 100):
+            yield self._batch_read_chunk(chunk)
+
+    def _batch_read_chunk(self, keys: list[Mapping[str, Any]]):
         response = self.dynamodb.batch_get_item(
             RequestItems={self.table_name: {"Keys": keys}}
         )
@@ -396,3 +404,11 @@ def build_condition_expression(condition: DynamoCondition):
     expression_string = f"#{property_name} {condition['operation']} :{property_name}"
     expression_values = {f":{property_name}": condition["value"]}
     return expression_names, expression_values, expression_string
+
+
+T = TypeVar("T")
+
+
+def _chunk(list_to_chunk: list[T], chunk_size: int) -> Generator[list[T], None, None]:
+    for i in range(0, len(list_to_chunk), chunk_size):
+        yield list_to_chunk[i : i + chunk_size]

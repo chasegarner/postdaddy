@@ -1,4 +1,3 @@
-import decimal
 import json
 import logging
 from typing import Any, Optional, cast
@@ -16,7 +15,7 @@ from shared.model import (
 )
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
-from shared.util import get_datetime_from_iso_string
+from shared.util import default_type_error_handler, get_datetime_from_iso_string
 
 
 logger = logging.getLogger(__name__)
@@ -161,10 +160,3 @@ def _encode_v0_message(
         "contents": dynamo_formatted_post["contents"],
         "deletion_options": dynamo_formatted_post["deletion_options"],
     }
-
-
-# TODO: This is terrible
-def default_type_error_handler(obj: Any):
-    if isinstance(obj, decimal.Decimal):
-        return int(obj)
-    raise TypeError

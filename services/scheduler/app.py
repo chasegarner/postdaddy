@@ -592,6 +592,29 @@ def accept_imported_posts(
     return respond(HTTPStatus.OK)
 
 
+def get_autoresponder_information(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+    return respond(
+        HTTPStatus.OK,
+        [
+            {
+                "account": "FredrickBear",
+                "avatar": "https://i.redd.it/snoovatar/avatars/19e553f0-bef4-47a3-80b3-9c2d00c78ff8.png",
+                "status_dm": True,
+                "status_reply": False,
+                "messages_sent": 32,
+            }
+        ],
+    )
+
+
+def update_autoresponder_settings(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+    return respond(HTTPStatus.NOT_IMPLEMENTED)
+
+
 # TODO: Update this table to break down routes into nested path mapping rather
 # than a flat model. This will enable support for path parameters.
 ROUTES: RoutingTable = {
@@ -626,6 +649,10 @@ ROUTES: RoutingTable = {
         )
     },
     "/reddit/account": {"DELETE": delete_reddit_account_connection},
+    "/reddit/autoresponder": {
+        "GET": get_autoresponder_information,
+        "PUT": update_autoresponder_settings,
+    },
     "/user": {"PUT": update_account_information},
     "/user/password/update": {"POST": update_password},
     "/user/email/update": {"PUT": update_email_address},

@@ -6,7 +6,7 @@ import {
   HttpNoneAuthorizer,
 } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
-import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
+import { Duration, Stack, StackProps } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
@@ -26,6 +26,7 @@ import {
 } from "aws-cdk-lib/aws-route53";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
 import { Topic } from "aws-cdk-lib/aws-sns";
+import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
@@ -47,6 +48,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
   postTable: Table;
   redditAccountsTable: Table;
   importRedditPostTable: Table;
+  eventQueue: Queue;
 }
 
 export class PostSchedulerServiceStack extends Stack {
@@ -91,6 +93,7 @@ export class PostSchedulerServiceStack extends Stack {
         PENDING_AUTHORIZATIONS_TABLE_NAME:
           props.pendingAuthorizationsTable.tableName,
         IMPORT_REDDIT_POST_TABLE_NAME: props.importRedditPostTable.tableName,
+        EVENT_QUEUE_URL: props.eventQueue.queueUrl,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -221,6 +224,8 @@ export class PostSchedulerServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem"
     );
+
+    props.eventQueue.grantSendMessages(lambda);
 
     const alarmSnsTopic = Topic.fromTopicArn(
       this,

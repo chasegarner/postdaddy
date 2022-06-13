@@ -3,6 +3,8 @@ import { Construct } from "constructs";
 import { AuthenticationServiceStack } from "./authentication-service-stack";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
 import { CertificateStack } from "./certificate-stack";
+import { EventLoaderServiceStack } from "./event-loader-service-stack";
+import { EventRunnerServiceStack } from "./event-runner-service-stack";
 import { HomepageAppStack } from "./homepage-app-stack";
 import { PaymentServiceStack } from "./payment-service-stack";
 import { PostLoaderServiceStack } from "./post-loader-service-stack";
@@ -105,6 +107,27 @@ export class ApplicationStage extends Stage {
       subscriptionsTable: tableStack.subscriptionsTable,
     });
 
+    const eventRunnerService = new EventRunnerServiceStack(
+      this,
+      "EventRunnerService",
+      {
+        stage: props.stageName,
+        redditAccountsTable: tableStack.redditAccountsTable,
+        redditSecretName,
+        autoResponderTable: tableStack.autoResponderTable,
+        domainName,
+        alarmTopicArn,
+      }
+    );
+
+    new EventLoaderServiceStack(this, "EventLoaderService", {
+      stage: props.stageName,
+      eventTable: tableStack.scheduledEventsTable,
+      eventTableFireIndexName: tableStack.fireDateIndexName,
+      eventQueue: eventRunnerService.queue,
+      alarmTopicArn,
+    });
+
     new PostSchedulerServiceStack(this, "PostSchedulerService", {
       domainName,
       userPoolArn: userPoolStack.userPool.userPoolArn,
@@ -122,6 +145,7 @@ export class ApplicationStage extends Stage {
       postTable: tableStack.postTable,
       redditAccountsTable: tableStack.redditAccountsTable,
       importRedditPostTable: tableStack.importRedditPostTable,
+      eventQueue: eventRunnerService.queue,
     });
 
     new UsageTrackerServiceStack(this, "UsageTrackerService", {
@@ -149,7 +173,7 @@ export class ApplicationStage extends Stage {
     new PostLoaderServiceStack(this, "PostLoaderService", {
       stage: props.stageName,
       postTable: tableStack.postTable,
-      dateIndexName: tableStack.dateIndexName,
+      fireDateIndexName: tableStack.fireDateIndexName,
       postQueue: postSubmissionServiceStack.queue,
       alarmTopicArn,
       subscriptionTable: tableStack.subscriptionsTable,

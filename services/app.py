@@ -50,3 +50,15 @@ def usage_handler(event, context):
     from usage_tracker.app import handler
 
     return handler(event, context)
+
+
+def event_loader_handler(event, context):
+    from events.loader import handler
+
+    return handler(event, context)
+
+
+def event_runner_handler(event, context):
+    from events.runner import handler
+
+    return handler(event, context)

@@ -9,6 +9,7 @@ from prawcore import exceptions as pc_exceptions  # type: ignore
 
 from shared.error import InvalidInputError, ValidationError
 from shared.model import UserEditableFieldsDynamoStandalonePost
+from shared.reddit.accessor import get_praw
 from shared.reddit.authorization import RedditSecret
 
 
@@ -203,12 +204,7 @@ class PostRequirements(TypedDict):
 
 class ContentValidator:
     def __init__(self, reddit_secret: RedditSecret, user_refresh_token: str):
-        self._reddit_client = praw.Reddit(
-            client_id=reddit_secret["client_id"],
-            client_secret=reddit_secret["client_secret"],
-            user_agent="web:agent-for-reddit:v0.1.0 (by /u/chasegarner)",
-            refresh_token=user_refresh_token,
-        )
+        self._reddit_client = get_praw(reddit_secret, user_refresh_token)
 
     # def validate_content(self, post_contents, subreddit: str):
     #     # TODO: If user is moderator, restrictions may not apply

@@ -17,7 +17,7 @@ import * as path from "path";
 interface PostLoaderServiceStackProps extends StackProps {
   stage: string;
   postTable: Table;
-  dateIndexName: string;
+  fireDateIndexName: string;
   postQueue: Queue;
   alarmTopicArn: string;
   subscriptionTable: Table;
@@ -46,7 +46,7 @@ export class PostLoaderServiceStack extends Stack {
       environment: {
         STAGE: props.stage,
         POST_TABLE_NAME: props.postTable.tableName,
-        DATE_INDEX_NAME: props.dateIndexName,
+        DATE_INDEX_NAME: props.fireDateIndexName,
         POST_QUEUE_URL: props.postQueue.queueUrl,
         USAGE_TABLE_NAME: props.usageTable.tableName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,

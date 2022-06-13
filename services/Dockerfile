@@ -15,6 +15,7 @@ COPY authenticator ./authenticator
 COPY payment ./payment
 COPY subscription_listener ./subscription_listener
 COPY usage_tracker ./usage_tracker
+COPY events ./events
 COPY setup.py .
 
 # Install the function's dependencies using file requirements.txt

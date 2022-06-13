@@ -13,13 +13,15 @@ interface TableStackProps extends StackProps {
 
 export class TableStack extends Stack {
   postTable: Table;
-  dateIndexName: string;
+  fireDateIndexName: string;
   redditAccountsTable: Table;
   subscriptionsTable: Table;
   pendingAuthorizationsTable: Table;
   usageTable: Table;
   importRedditPostTable: Table;
   passwordResetTable: Table;
+  autoResponderTable: Table;
+  scheduledEventsTable: Table;
   constructor(scope: Construct, id: string, props: TableStackProps) {
     super(scope, id, props);
 
@@ -33,10 +35,10 @@ export class TableStack extends Stack {
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
-    this.dateIndexName = "FireDateLookupIndex";
+    this.fireDateIndexName = "FireDateLookupIndex";
 
     this.postTable.addGlobalSecondaryIndex({
-      indexName: this.dateIndexName,
+      indexName: this.fireDateIndexName,
       partitionKey: { name: "fire_date", type: AttributeType.STRING },
       sortKey: { name: "composite_key", type: AttributeType.STRING },
     });
@@ -133,6 +135,30 @@ export class TableStack extends Stack {
       timeToLiveAttribute: "ttl",
       removalPolicy:
         props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+    });
+
+    this.autoResponderTable = new Table(this, "AutoResponderTable", {
+      partitionKey: { name: "app_team_id", type: AttributeType.STRING },
+      sortKey: { name: "sort_key", type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy:
+        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+      stream: StreamViewType.NEW_AND_OLD_IMAGES,
+    });
+
+    this.scheduledEventsTable = new Table(this, "ScheduledEventsTable", {
+      partitionKey: { name: "app_team_id", type: AttributeType.STRING },
+      sortKey: { name: "sort_key", type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy:
+        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+      stream: StreamViewType.NEW_AND_OLD_IMAGES,
+    });
+
+    this.scheduledEventsTable.addGlobalSecondaryIndex({
+      indexName: this.fireDateIndexName,
+      partitionKey: { name: "next_fire_date", type: AttributeType.STRING },
+      sortKey: { name: "sort_key", type: AttributeType.STRING },
     });
   }
 }

@@ -1,4 +1,3 @@
-from datetime import datetime, timedelta
 import itertools
 import logging
 from typing import Any, Literal, Optional, TypedDict, cast
@@ -14,7 +13,12 @@ from shared.model import (
 )
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
 from shared.types import DateRange
-from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
+from shared.util import (
+    compute_rounded_date_with_offset,
+    compute_rounded_date_with_offset_iso,
+    get_iso_time_string,
+    now,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -255,8 +259,8 @@ class PostScheduler:
             LifecycleStatus.SCHEDULED,
             PostStatus.RESCHEDULED,
             {
-                "fire_date": _compute_new_fire_date_from_interval(
-                    retry_interval_in_seconds
+                "fire_date": compute_rounded_date_with_offset(
+                    now(), retry_interval_in_seconds
                 )
             },
         )
@@ -271,11 +275,8 @@ class PostScheduler:
         interval_in_hours: int,
         karma_threshold: Optional[int],
     ):
-        fire_date = get_iso_time_string(
-            _round_to_five_minute_interval(
-                get_datetime_from_iso_string(posted_date)
-                + timedelta(hours=interval_in_hours)
-            )
+        fire_date = compute_rounded_date_with_offset_iso(
+            posted_date, offset_in_seconds=(interval_in_hours * 60 * 60)
         )
 
         deletion: DynamoPostDeletion = {
@@ -296,18 +297,3 @@ class PostScheduler:
             {"name": "app_team_id", "value": app_team_id},
             {"name": "sort_key", "value": sort_key},
         )
-
-
-def _compute_new_fire_date_from_interval(retry_interval_in_seconds: int):
-    rn = now()
-    time = rn + timedelta(minutes=5, seconds=retry_interval_in_seconds)
-    time = time - timedelta(minutes=time.minute % 5)
-    time = time.replace(second=0, microsecond=0)
-    return get_iso_time_string(time)
-
-
-def _round_to_five_minute_interval(dt: datetime):
-    time = dt + timedelta(minutes=5)
-    time = time - timedelta(minutes=time.minute % 5)
-    time = time.replace(second=0, microsecond=0)
-    return time

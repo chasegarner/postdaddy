@@ -1,4 +1,5 @@
-from typing import Any, Literal, TypedDict
+from functools import wraps
+from typing import Any, Callable, Literal, TypedDict
 
 
 class _DateRangeBase(TypedDict, total=False):
@@ -117,3 +118,19 @@ class LambdaContext:
     @property
     def log_stream_name(self) -> str:
         ...
+
+
+def verify_running_in_eventbridge(
+    handler_to_wrap: Callable[[LambdaEventBridgeEvent, LambdaContext], None]
+):
+    @wraps(handler_to_wrap)
+    def wrapper(event: LambdaEventBridgeEvent, context: LambdaContext):
+        if not _is_scheduled_event(event):
+            raise RuntimeError("EventsLoader called outside of an EventBridge context")
+        return handler_to_wrap(event, context)
+
+    return wrapper
+
+
+def _is_scheduled_event(event: LambdaEventBridgeEvent):
+    return event.get("detail-type") == "Scheduled Event"

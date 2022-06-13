@@ -1,0 +1,83 @@
+import json
+import logging
+from typing import Any, Optional
+
+import boto3
+from mypy_boto3_sqs import SQSClient
+
+from shared.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.types import (
+    LambdaContext,
+    LambdaEventBridgeEvent,
+    verify_running_in_eventbridge,
+)
+from shared.util import default_type_error_handler, require
+
+
+DEBUG = require("STAGE") != "prod"
+EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
+FIRE_DATE_INDEX_NAME = require("FIRE_DATE_INDEX_NAME")
+EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
+
+logging.getLogger().setLevel(logging.INFO)
+logger = logging.getLogger(__name__)
+
+
+# TODO: Metric the total time of this operation
+@verify_running_in_eventbridge
+def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
+    event_iso_date = event["time"]
+    logger.info("Running event loader event for %s", event_iso_date)
+
+    EventEnqueuer(
+        EVENT_TABLE_NAME, FIRE_DATE_INDEX_NAME, EVENT_QUEUE_URL
+    ).enqueue_for_timestamp(event_iso_date)
+
+
+class EventEnqueuer:
+    def __init__(
+        self,
+        table_name: str,
+        date_index_name: str,
+        queue_url: str,
+    ):
+        self._dynamo_adapter = DynamoAdapter(table_name)
+        self._date_index_name = date_index_name
+        self._sqs_adapter: SQSClient = boto3.client("sqs")  # type: ignore
+        self._queue_url = queue_url
+
+    def enqueue_for_timestamp(self, iso_timestamp: str):
+        # TODO: Metric the number of pages per run event
+        last_key = self._enqueue_page(iso_timestamp)
+        while last_key is not None:
+            last_key = self._enqueue_page(iso_timestamp, last_key)
+
+    def _enqueue_page(
+        self, iso_timestamp: str, last_key: Optional[dict[str, Any]] = None
+    ):
+        query_args_builder = QueryArgsBuilder(
+            partition_key={"name": "next_fire_date", "value": iso_timestamp},
+            index_name=self._date_index_name,
+            last_key=last_key,
+        )
+
+        results = self._dynamo_adapter.query(query_args_builder.exact())
+        items = results.get("Items", [])
+
+        for item in items:
+            self._enqueue_item(item)
+
+        return results.get("LastEvaluatedKey")
+
+    def _enqueue_item(self, post_item: Any):
+        self._sqs_adapter.send_message(
+            QueueUrl=self._queue_url,
+            MessageBody=json.dumps(post_item, default=default_type_error_handler),
+            MessageAttributes={
+                "Version": {"StringValue": "0", "DataType": "String"},
+                "Principal": {
+                    "StringValue": post_item["app_team_id"],
+                    "DataType": "String",
+                },
+            },
+        )

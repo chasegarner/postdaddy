@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import decimal
 import os
 from typing import Any, Optional, Union
 
@@ -87,3 +88,33 @@ def is_in_future_with_minute_offset(date: datetime, offset: int = 0):
 
 def is_in_future_with_minute_offset_iso(date: str, offset: int = 0):
     return is_in_future_with_minute_offset(get_datetime_from_iso_string(date), offset)
+
+
+def round_to_next_x_minute_interval(dt: datetime, interval_in_minutes: int = 5):
+    time = dt + timedelta(minutes=interval_in_minutes)
+    time = time - timedelta(minutes=time.minute % interval_in_minutes)
+    time = time.replace(second=0, microsecond=0)
+    return time
+
+
+def compute_rounded_date_with_offset(
+    date: datetime, offset_in_seconds: int, interval_in_minutes: int = 5
+):
+    time = round_to_next_x_minute_interval(date, interval_in_minutes)
+    time += timedelta(seconds=offset_in_seconds)
+    return get_iso_time_string(time)
+
+
+def compute_rounded_date_with_offset_iso(
+    date: str, offset_in_seconds: int, interval_in_minutes: int = 5
+):
+    return compute_rounded_date_with_offset(
+        get_datetime_from_iso_string(date), offset_in_seconds, interval_in_minutes
+    )
+
+
+# TODO: This is terrible
+def default_type_error_handler(obj: Any):
+    if isinstance(obj, decimal.Decimal):
+        return int(obj)
+    raise TypeError

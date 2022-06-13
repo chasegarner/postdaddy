@@ -2,7 +2,11 @@ import logging
 
 from .enqueue import PostEnqueuer
 from shared.subscription import SubscriptionManager
-from shared.types import LambdaContext, LambdaEventBridgeEvent
+from shared.types import (
+    LambdaContext,
+    LambdaEventBridgeEvent,
+    verify_running_in_eventbridge,
+)
 from shared.usage import UsageManager
 from shared.util import require
 
@@ -19,12 +23,8 @@ logger = logging.getLogger(__name__)
 
 
 # TODO: Metric the total time of this operation
+@verify_running_in_eventbridge
 def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
-    if not _is_scheduled_event(event):
-        raise RuntimeError(
-            "Post SQS loader function called outside of an EventBridge context"
-        )
-
     event_iso_date = event["time"]
 
     usage_manager = UsageManager(USAGE_TABLE_NAME)
@@ -38,7 +38,3 @@ def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
         usage_manager,
         subscription_manager,
     ).enqueue_for_timestamp(event_iso_date)
-
-
-def _is_scheduled_event(event: LambdaEventBridgeEvent):
-    return event.get("detail-type") == "Scheduled Event"
