@@ -176,14 +176,16 @@ class PostScheduler:
         return self._make_get_post_query(query, False)
 
     def _make_get_post_query(self, query: QueryOpArgs, all: bool):
-        if self._enc_key is None:
-            raise ValueError("Internal error. Cursor encryption key was not defined.")
         if all:
             all_posts = list(
                 itertools.chain.from_iterable(list(self._engine.query_all(query)))
             )
             rv = {"posts": cast(list[DynamoStandalonePost], all_posts)}
         else:
+            if self._enc_key is None:
+                raise ValueError(
+                    "Internal error. Cursor encryption key was not defined."
+                )
             results = self._engine.query(query)
             rv: AllPosts = {"posts": cast(list[DynamoStandalonePost], results["Items"])}
             query["last_key"] = results.get("LastEvaluatedKey")
@@ -218,6 +220,17 @@ class PostScheduler:
                 "value": LifecycleStatus.COMPLETED,
                 "operation": "<>",
             },
+        )
+
+    def delete_all_scheduled_posts(self, app_team_id: str, context: str):
+        posts = self.get_posts(
+            app_team_id, context, "scheduled", [], [], 50, "ascending", None, True
+        )
+        self._engine.batch_delete(
+            [
+                {"app_team_id": post["app_team_id"], "sort_key": post["sort_key"]}
+                for post in posts["posts"]
+            ]
         )
 
     def mark_post_as_succeeded(

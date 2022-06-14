@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Callable, Literal, TypedDict, Union, cast
+from typing import Any, Callable, Union, cast
 
 # TODO: Use asyncpraw for better performance?
 import praw  # type: ignore
@@ -8,7 +8,7 @@ from praw import exceptions  # type: ignore
 from praw import models as praw_models  # type: ignore
 from prawcore import exceptions as pc_exceptions  # type: ignore
 
-from shared import autoresponder
+from shared import autoresponder, deletion
 from shared.error import PreconditionError
 from shared.event_model import EventType, generate_batch_item_failures, RunnerContext
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
@@ -22,16 +22,12 @@ REDDIT_SECRET = cast(RedditSecret, get_secret(REDDIT_SECRET_NAME))
 AUTORESPONDER_TABLE_NAME = require("AUTORESPONDER_TABLE_NAME")
 DOMAIN_NAME = require("DOMAIN_NAME")
 REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
+POST_TABLE_NAME = require("POST_TABLE_NAME")
 
 
 logger = logging.getLogger(__name__)
 
-
-class SampleEventType(TypedDict):
-    event_type: Literal[EventType.DELETE_SCHEDULED_POSTS]
-
-
-EventConstructType = Union[autoresponder.EVENT_TYPES, SampleEventType]
+EventConstructType = Union[autoresponder.EVENT_TYPES, deletion.DeleteEventType]
 
 
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
@@ -40,11 +36,14 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     failures: list[str] = []
 
     accessor = RedditConnectionsAccessor(REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME, "")
-    context = RunnerContext(AUTORESPONDER_TABLE_NAME, REDDIT_SECRET, accessor)
+    context = RunnerContext(
+        AUTORESPONDER_TABLE_NAME, REDDIT_SECRET, accessor, POST_TABLE_NAME
+    )
 
-    handlers: dict[EventType, Callable[[RunnerContext, EventConstructType], None]] = {
-        **autoresponder.register_event_types()
-    }  # type: ignore
+    handlers: dict[EventType, Callable[[RunnerContext, Any], None]] = {
+        **autoresponder.register_event_types(),
+        **deletion.register_event_types(),
+    }
 
     for record in records:
         body: EventConstructType = json.loads(record["body"])

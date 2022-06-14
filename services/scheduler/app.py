@@ -54,6 +54,7 @@ from shared.routing import (
 from shared.scheduler import PostScheduler
 from shared.secret import get_secret
 from shared.settings import SettingsAccessor
+from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.usage import UsageManager
@@ -81,6 +82,7 @@ CURSOR_ENC_KEY = get_secret(CURSOR_ENC_KEY_NAME)["key"]
 USER_POOL_ID = require("USER_POOL_ID")
 PENDING_AUTHORIZATIONS_TABLE_NAME = require("PENDING_AUTHORIZATIONS_TABLE_NAME")
 IMPORT_REDDIT_POST_TABLE_NAME = require("IMPORT_REDDIT_POST_TABLE_NAME")
+EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 
 logger = logging.getLogger(__name__)
 
@@ -137,6 +139,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             usage_manager=UsageManager(USAGE_TABLE_NAME),
             importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
             reddit_secret=REDDIT_SECRET,
+            event_queue_adapter=SqsAdapter(EVENT_QUEUE_URL),
         )
     else:
         if entity_id != user.app_team_id:
@@ -158,6 +161,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             usage_manager=UsageManager(USAGE_TABLE_NAME),
             importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
             reddit_secret=REDDIT_SECRET,
+            event_queue_adapter=SqsAdapter(EVENT_QUEUE_URL),
         )
 
 
@@ -305,6 +309,14 @@ def delete_scheduled_post(
         )
 
     return respond(HTTPStatus.OK)
+
+
+@require_verified_email
+def delete_all_scheduled_posts(
+    context: RequestContext, entity: Entity, authorized_user: User
+):
+    entity.request_delete_all_scheduled_posts()
+    return respond(HTTPStatus.ACCEPTED)
 
 
 def get_available_reddit_accounts(
@@ -625,6 +637,9 @@ ROUTES: RoutingTable = {
         ),
         "PUT": edit_scheduled_post,
         "DELETE": delete_scheduled_post,
+    },
+    "/reddit/posts/all": {
+        "DELETE": delete_all_scheduled_posts,
     },
     "/reddit/posts/import": {
         "GET": get_imported_posts,

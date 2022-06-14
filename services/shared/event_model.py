@@ -14,11 +14,12 @@ class EventType(str, Enum):
 
 class EventBase(TypedDict):
     retryable: bool
+    app_team_id: str
+    context: str
 
 
 class ScheduledEventBase(EventBase):
     # event_type: EventType
-    app_team_id: str
     sort_key: str
     next_fire_date: str
     disabled: bool
@@ -29,6 +30,7 @@ class RunnerContext:
     autoresponder_table_name: str
     reddit_secret: RedditSecret
     reddit_account_accessor: RedditConnectionsAccessor
+    post_table_name: str
 
 
 def generate_batch_item_failures(failed_ids: list[str]):

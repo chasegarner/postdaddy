@@ -17,6 +17,7 @@ from typing import (
     cast,
 )
 
+from shared.deletion import make_delete_scheduled_posts_event
 from shared.error import (
     InvalidInputError,
     LimitError,
@@ -49,6 +50,7 @@ from shared.routing import (
 )
 from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
+from shared.sqs import SqsAdapter
 from shared.subscription import (
     PersonalSubscriptionTypes,
     Subscription,
@@ -84,6 +86,7 @@ class Entity(metaclass=abc.ABCMeta):
         usage_manager: UsageManager,
         importer: RedditPostImporter,
         reddit_secret: RedditSecret,
+        event_queue_adapter: SqsAdapter,
     ):
         self._id = entity_id
         self._app_id = app_id
@@ -96,6 +99,7 @@ class Entity(metaclass=abc.ABCMeta):
         self._usage_manager = usage_manager
         self._importer = importer
         self._reddit_secret = reddit_secret
+        self._event_queue_adapter = event_queue_adapter
 
     @functools.cached_property
     def subscription(self) -> Subscription:
@@ -391,6 +395,12 @@ class Entity(metaclass=abc.ABCMeta):
         self._importer.complete_accepted_posts(self._id, self._context_id, import_id)
 
         return errors
+
+    def request_delete_all_scheduled_posts(self):
+        payload = make_delete_scheduled_posts_event(
+            self._id, self._context_id, self._user.app_team_id
+        )
+        self._event_queue_adapter.enqueue(payload)
 
 
 class ConnectedUser(Entity):

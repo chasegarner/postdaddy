@@ -19,6 +19,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   redditAccountsTable: Table;
   redditSecretName: string;
   autoResponderTable: Table;
+  postTable: Table;
   alarmTopicArn: string;
   domainName: string;
 }
@@ -57,6 +58,7 @@ export class EventRunnerServiceStack extends Stack {
         REDDIT_SECRET_NAME: props.redditSecretName,
         AUTORESPONDER_TABLE_NAME: props.autoResponderTable.tableName,
         REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
+        POST_TABLE_NAME: props.postTable.tableName,
         DOMAIN_NAME: props.domainName,
       },
       timeout: Duration.minutes(15),
@@ -69,6 +71,14 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:ConditionCheckItem",
       "dynamodb:GetItem",
       "dynamodb:Query"
+    );
+
+    props.postTable.grant(
+      lambda,
+      "dynamodb:Query",
+      "dynamodb:BatchPutItem",
+      "dynamodb:DeleteItem",
+      "dynamodb:GetItem"
     );
 
     props.autoResponderTable.grant(

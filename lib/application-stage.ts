@@ -117,6 +117,7 @@ export class ApplicationStage extends Stage {
         autoResponderTable: tableStack.autoResponderTable,
         domainName,
         alarmTopicArn,
+        postTable: tableStack.postTable,
       }
     );
 

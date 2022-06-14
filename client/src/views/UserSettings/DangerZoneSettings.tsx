@@ -9,6 +9,7 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { Card } from "../../components/Card";
+import { runDeleteRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 
 interface Option {
@@ -17,6 +18,7 @@ interface Option {
   actionLabel: string;
   buttonColorScheme?: ButtonProps["colorScheme"];
   onClick?: () => void;
+  implemented: boolean;
 }
 
 export function buildOptions(): Option[] {
@@ -27,7 +29,11 @@ export function buildOptions(): Option[] {
         "Deletes all currently scheduled posts from the queue. Does not delete content or records of completed posts.",
       actionLabel: "Delete posts",
       buttonColorScheme: "blue",
-      onClick: () => alert("Clicked"),
+      onClick: async () => {
+        const response = await deleteScheduledPosts();
+        alert(response.statusCode);
+      },
+      implemented: true,
     },
     {
       name: "Delete Agent account",
@@ -36,6 +42,7 @@ export function buildOptions(): Option[] {
       actionLabel: "Delete account",
       buttonColorScheme: "red",
       onClick: () => alert("Clicked"),
+      implemented: false,
     },
   ];
 }
@@ -63,26 +70,45 @@ export const DangerZoneSettings = (props: StackProps) => (
               </Text>
               <Text color="muted">{option.description}</Text>
             </Stack>
-            <Tooltip
-              hasArrow={true}
-              label="Not implemented."
-              fontSize="sm"
-              shouldWrapChildren
-              mt="1"
-            >
+            {!option.implemented && (
+              <Tooltip
+                hasArrow={true}
+                label="Not implemented."
+                fontSize="sm"
+                shouldWrapChildren
+                mt="1"
+              >
+                <Button
+                  minWidth={40}
+                  colorScheme={option.buttonColorScheme ?? "blue"}
+                  size={"sm"}
+                  onClick={option.onClick}
+                  isDisabled={true}
+                >
+                  {option.actionLabel}
+                </Button>
+              </Tooltip>
+            )}
+            {option.implemented && (
               <Button
                 minWidth={40}
                 colorScheme={option.buttonColorScheme ?? "blue"}
                 size={"sm"}
                 onClick={option.onClick}
-                isDisabled={true}
               >
                 {option.actionLabel}
               </Button>
-            </Tooltip>
+            )}
           </Stack>
         ))}
       </Stack>
     </Card>
   </Stack>
 );
+
+async function deleteScheduledPosts() {
+  return await runDeleteRequest(
+    `https://api.${SERVICE_URL}/v1/reddit/posts/all`,
+    {}
+  );
+}
