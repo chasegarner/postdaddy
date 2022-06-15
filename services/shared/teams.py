@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import PermissionsError
+from shared.user import UserPool
 
 
 @dataclass
@@ -18,6 +19,13 @@ class TeamMetadata:
 class ContextMetadata:
     name: str
     description: str
+
+
+class TeamPermissions(TypedDict):
+    can_create_contexts: bool
+    can_edit_contexts: bool
+    can_delete_contexts: bool
+    can_edit_autoresponder: bool
 
 
 class ContextPermissions(TypedDict):
@@ -97,8 +105,9 @@ class MembershipResponse(TypedDict):
 
 
 class TeamManager:
-    def __init__(self, team_table_name: str):
+    def __init__(self, team_table_name: str, user_pool: UserPool):
         self._adapter = DynamoAdapter(team_table_name)
+        self._user_pool = user_pool
 
     def create_new_team(self, user_id: str, metadata: TeamMetadata):
         # TODO: Chance of a UUID collision, so change this to "write_strict"
@@ -137,11 +146,18 @@ class TeamManager:
         )
 
     def send_team_invite(self, email_address: str, team_id: str):
+        # If the email address is already registered, link it to Cognito so that it can follow a potential email address change
         self._adapter.write(
             _build_team_membership_row(
                 user_id=email_address, team_id=team_id, is_admin=False, pending=True
             )
         )
+        # Send an email notifying the user that they've been invited to join a team
+        # The email should be delayed a few minutes to ensure that the adder didn't make a mistake or a typo.
+
+    def _get_user_uuid_if_applicable(self, email_address: str):
+        # TODO: "u" and check raise if user does not exist
+        return self._user_pool.get_user_info_via_username(email_address)["sub"]
 
     def get_pending_invites(self, email_address: str):
         # TODO: Only allow this to be called if email address has been verified.
@@ -236,6 +252,9 @@ class TeamManager:
         )
 
     def update_user_permissions_for_context(self):
+        pass
+
+    def get_user_permissions_for_team(self, user_id: str, team_id: str):
         pass
 
     def get_user_permissions_for_context(self, user_id: str, team_context_id: str):
@@ -356,7 +375,7 @@ def _build_reddit_context_row(
 ) -> ContextRedditAccountAssociationRow:
     return {
         "team_context_id": team_context_id,
-        "sort_key": f"account_{_build_reddit_account_key(reddit_account_name)}",
+        "sort_key": _build_reddit_account_key(reddit_account_name),
     }
 
 

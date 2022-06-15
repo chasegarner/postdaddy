@@ -4,11 +4,11 @@ from typing import Optional, TypedDict, cast
 import uuid
 
 import boto3
-from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
 from mypy_boto3_ses import SESClient
 
 from shared.dynamo import DynamoAdapter
 from shared.error import ConflictError, InvalidInputError, PreconditionError
+from shared.user import UserPool
 from shared.util import get_iso_time_string, was_at_least_x_minutes_ago_iso
 
 
@@ -32,11 +32,10 @@ class EmailChangeRecord(TypedDict):
 
 
 class EmailUpdater:
-    def __init__(self, table_name: str, user_pool_id: str, domain_name: str):
-        self._user_pool_id = user_pool_id
+    def __init__(self, table_name: str, user_pool: UserPool, domain_name: str):
+        self._user_pool = user_pool
         self._domain_name = domain_name
         self._table_adapter = DynamoAdapter(table_name)
-        self._user_adapter: CognitoIdentityProviderClient = boto3.client("cognito-idp")  # type: ignore
 
     def send_confirm_email_message(self, user_id: str, email_address: str):
         record: EmailConfirmRecord = {
@@ -87,7 +86,7 @@ class EmailUpdater:
     ):
         if updated_email == last_email:
             return
-        if not self._verify_email_available(updated_email):
+        if not self._user_pool.is_email_available(updated_email):
             raise ConflictError("Cannot update to specified email address")
         if previous_email_verified:
             return self._write_temporary_change_record(user_id, updated_email)
@@ -138,7 +137,7 @@ class EmailUpdater:
             record = self._get_temporary_change_record(user_id)
             if not record or record["confirmation_id"] != confirmation_id:
                 return False
-            if not self._verify_email_available(record["new_email"]):
+            if not self._user_pool.is_email_available(record["new_email"]):
                 raise ConflictError("Cannot update to specified email address")
             self._update_registered_email_address(
                 record["auth_id"], record["new_email"], verified=True
@@ -166,33 +165,19 @@ class EmailUpdater:
             {"name": "auth_id", "value": user_id}
         )
 
-    def _verify_email_available(self, email_address: str):
-        response = self._user_adapter.list_users(
-            UserPoolId=self._user_pool_id, Limit=1, Filter=f'email = "{email_address}"'
-        )
-        return len(response["Users"]) == 0
-
     def _update_registered_email_address(
         self, user_id: str, updated_email: str, *, verified: bool
     ):
         logger.warn(
             f'Updated email for user "{user_id}" to "{updated_email}"; verified?: {verified}'
         )
-        self._user_adapter.admin_update_user_attributes(
-            UserPoolId=self._user_pool_id,
-            Username=user_id,
-            UserAttributes=[
-                {"Name": "email", "Value": updated_email},
-                {"Name": "email_verified", "Value": str(verified).lower()},
-            ],
+        self._user_pool.update_user_attributes_via_username(
+            user_id, {"email": updated_email, "email_verified": str(verified).lower()}
         )
 
     def _verify_email_address(self, user_id: str):
         logger.warn(f'Updated email verified status for user "{user_id}"')
-        self._user_adapter.admin_update_user_attributes(
-            UserPoolId=self._user_pool_id,
-            Username=user_id,
-            UserAttributes=[
-                {"Name": "email_verified", "Value": "true"},
-            ],
+        self._user_pool.update_user_attributes_via_username(
+            user_id,
+            {"email_verified": "true"},
         )

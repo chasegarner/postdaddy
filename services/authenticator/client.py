@@ -14,8 +14,7 @@ from .model import Credentials, Tokens
 
 class HighLevelCognitoClient:
     def __init__(self, pool_id: str, client_id: str, client_secret: str):
-        self._client: CognitoIdentityProviderClient
-        self._client = boto3.client("cognito-idp")  # type: ignore
+        self._client: CognitoIdentityProviderClient = boto3.client("cognito-idp")  # type: ignore
         self._pool_id = pool_id
         self._client_id = client_id
         self._client_secret = client_secret

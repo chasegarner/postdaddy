@@ -61,8 +61,6 @@ from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.usage import UsageManager
 from shared.user import (
     get_authorized_user,
-    update_user_attributes,
-    update_user_password,
     User,
 )
 from shared.util import is_none_or_empty_string, require
@@ -113,7 +111,7 @@ def _enforce_user_entity(context: RequestContext):
 
 
 def _build_authorized_user(context: RequestContext):
-    return get_authorized_user(APP_ID, context.cookies)
+    return get_authorized_user(APP_ID, context.cookies, USER_POOL_ID)
 
 
 def _build_entity_from_header(context: RequestContext, user: User):
@@ -149,7 +147,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
             reddit_secret=REDDIT_SECRET,
             event_queue_adapter=SqsAdapter(EVENT_QUEUE_URL),
-            team_manager=TeamManager(TEAM_TABLE_NAME),
+            team_manager=TeamManager(TEAM_TABLE_NAME, user.user_pool),
         )
     else:
         if entity_id != user.app_team_id:
@@ -172,7 +170,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
             reddit_secret=REDDIT_SECRET,
             event_queue_adapter=SqsAdapter(EVENT_QUEUE_URL),
-            team_manager=TeamManager(TEAM_TABLE_NAME),
+            team_manager=TeamManager(TEAM_TABLE_NAME, user.user_pool),
         )
 
 
@@ -180,15 +178,15 @@ def require_verified_email(
     function_to_wrap: Callable[[Any, Any, User], dict[str, Any]]
 ):
     @functools.wraps(function_to_wrap)
-    def wrapper(context: Any, entity: Any, authorized_user: User):
-        if not authorized_user.email_verified:
+    def wrapper(context: Any, entity: Any, user: User):
+        if not user.email_verified:
             raise PermissionsError("You must verify your email address to do that.")
-        return function_to_wrap(context, entity, authorized_user)
+        return function_to_wrap(context, entity, user)
 
     return wrapper
 
 
-def get_posts(context: RequestContext, entity: Entity, authorized_user: User):
+def get_posts(context: RequestContext, entity: Entity, user: User):
     try:
         post_id = context.query_params["id"]
     except KeyError:
@@ -251,11 +249,9 @@ def _get_all_posts(entity: Entity, context: RequestContext):
 
 
 @require_verified_email
-def schedule_new_post(
-    request: CreatePostRequest, entity: Entity, authorized_user: User
-):
+def schedule_new_post(request: CreatePostRequest, entity: Entity, user: User):
     try:
-        post_stub = create_standalone_post_from_request(request, authorized_user)
+        post_stub = create_standalone_post_from_request(request, user)
     except LoadError as e:
         return respond_with_error(
             HTTPStatus.BAD_REQUEST, e.errors, show_exception=IN_DEV_STAGE
@@ -268,7 +264,7 @@ def schedule_new_post(
 
 
 @require_verified_email
-def edit_scheduled_post(context: RequestContext, entity: Entity, authorized_user: User):
+def edit_scheduled_post(context: RequestContext, entity: Entity, user: User):
     try:
         full_post_id = decode_post_id(context.query_params["id"])
     except Exception:
@@ -277,7 +273,7 @@ def edit_scheduled_post(context: RequestContext, entity: Entity, authorized_user
     request = validate_standalone_post_request(context)
 
     try:
-        post_stub = create_standalone_post_from_request(request, authorized_user)
+        post_stub = create_standalone_post_from_request(request, user)
     except LoadError as e:
         return respond_with_error(
             HTTPStatus.BAD_REQUEST, e.errors, show_exception=IN_DEV_STAGE
@@ -292,9 +288,7 @@ def edit_scheduled_post(context: RequestContext, entity: Entity, authorized_user
 
 
 @require_verified_email
-def delete_scheduled_post(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
+def delete_scheduled_post(context: RequestContext, entity: Entity, user: User):
     try:
         content_uuid = context.body["id"]
     except KeyError:
@@ -323,31 +317,27 @@ def delete_scheduled_post(
 
 
 @require_verified_email
-def delete_all_scheduled_posts(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
+def delete_all_scheduled_posts(context: RequestContext, entity: Entity, user: User):
     entity.request_delete_all_scheduled_posts()
     return respond(HTTPStatus.ACCEPTED)
 
 
-def get_available_reddit_accounts(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
+def get_available_reddit_accounts(context: RequestContext, entity: Entity, user: User):
     accounts = entity.get_connected_reddit_accounts()
     return respond(HTTPStatus.OK, body=accounts)
 
 
-def get_context(context: RequestContext, entity: Entity, authorized_user: User):
+def get_context(context: RequestContext, entity: Entity, user: User):
     accounts = entity.get_connected_reddit_accounts()
-    teams = entity.get_all_teams(authorized_user.app_team_id)
-    gravitar_hash = md5(authorized_user.email.lower().encode("utf-8")).hexdigest()
+    teams = entity.get_all_teams(user.app_team_id)
+    gravitar_hash = md5(user.email.lower().encode("utf-8")).hexdigest()
     return respond(
         HTTPStatus.OK,
         body={
-            "email": authorized_user.email,
-            "email_verified": authorized_user.email_verified,
-            "username": authorized_user.id,
-            "name": authorized_user.name,
+            "email": user.email,
+            "email_verified": user.email_verified,
+            "username": user.id,
+            "name": user.name,
             "profile_picture": f"https://www.gravatar.com/avatar/{gravitar_hash}?d=404&s=200",
             "teams": teams,
             "settings": entity.get_base_settings(),
@@ -363,17 +353,13 @@ def get_context(context: RequestContext, entity: Entity, authorized_user: User):
 
 
 @require_verified_email
-def stage_reddit_connection(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
-    redirect_url = entity.initiate_connect_reddit_account(authorized_user.app_team_id)
+def stage_reddit_connection(context: RequestContext, entity: Entity, user: User):
+    redirect_url = entity.initiate_connect_reddit_account(user.app_team_id)
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
 
 
-def connect_reddit_account(
-    response: AuthorizationResponse, entity: Entity, authorized_user: User
-):
-    entity.connect_reddit_account(authorized_user.app_team_id, response)
+def connect_reddit_account(response: AuthorizationResponse, entity: Entity, user: User):
+    entity.connect_reddit_account(user.app_team_id, response)
     return redirect_found(f"https://app.{DOMAIN_NAME}/settings/accounts/reddit")
 
 
@@ -401,25 +387,21 @@ def _build_user_from_reddit_response(context: RequestContext):
 
 
 def delete_reddit_account_connection(
-    context: RequestContext, entity: Entity, authorized_user: User
+    context: RequestContext, entity: Entity, user: User
 ):
     entity.delete_reddit_account_connection(context.body["account"])
     return respond(HTTPStatus.OK)
 
 
-def update_account_information(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
-    attributes = {}
+def update_account_information(context: RequestContext, entity: Entity, user: User):
+    attributes: dict[str, str] = {}
     if name := context.body.get("name"):
         attributes["name"] = name
-    update_user_attributes(authorized_user.auth_token, attributes)
+    user.update_attributes(attributes)
     return respond(HTTPStatus.OK)
 
 
-def update_account_settings(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
+def update_account_settings(context: RequestContext, entity: Entity, user: User):
     new_settings = context.body
     if not isinstance(new_settings, dict):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
@@ -433,9 +415,7 @@ def update_account_settings(
     return respond(HTTPStatus.OK)
 
 
-def update_account_debug(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
+def update_account_debug(context: RequestContext, entity: Entity, user: User):
     if STAGE != "prod":
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "")
     request = validate_debug_request(context)
@@ -446,49 +426,47 @@ def update_account_debug(
     return respond(HTTPStatus.OK)
 
 
-def update_email_address(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
-    updater = EmailUpdater(PENDING_AUTHORIZATIONS_TABLE_NAME, USER_POOL_ID, DOMAIN_NAME)
+def update_email_address(context: RequestContext, entity: Entity, user: User):
+    updater = EmailUpdater(
+        PENDING_AUTHORIZATIONS_TABLE_NAME, user.user_pool, DOMAIN_NAME
+    )
     updater.update_email_address(
-        authorized_user.unprefixed_id,
+        user.unprefixed_id,
         context.body["new_email"],
-        authorized_user.email,
-        previous_email_verified=authorized_user.email_verified,
+        user.email,
+        previous_email_verified=user.email_verified,
     )
     return respond(HTTPStatus.OK)
 
 
-def confirm_email_address(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
+def confirm_email_address(context: RequestContext, entity: Entity, user: User):
     if "auth_id" not in context.body:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad email confirmation")
-    updater = EmailUpdater(PENDING_AUTHORIZATIONS_TABLE_NAME, USER_POOL_ID, DOMAIN_NAME)
+    updater = EmailUpdater(
+        PENDING_AUTHORIZATIONS_TABLE_NAME, user.user_pool, DOMAIN_NAME
+    )
     try:
         auth_id = context.body["auth_id"]
     except KeyError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
     result = updater.confirm_change_record(
-        authorized_user.unprefixed_id, auth_id, authorized_user.email_verified
+        user.unprefixed_id, auth_id, user.email_verified
     )
     if not result:
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "Invalid email update")
     return respond(HTTPStatus.OK)
 
 
-def resend_confirmation_email(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
-    updater = EmailUpdater(PENDING_AUTHORIZATIONS_TABLE_NAME, USER_POOL_ID, DOMAIN_NAME)
-    if not authorized_user.email_verified:
-        updater.resend_confirm_email_message(
-            authorized_user.unprefixed_id, authorized_user.email
-        )
+def resend_confirmation_email(context: RequestContext, entity: Entity, user: User):
+    updater = EmailUpdater(
+        PENDING_AUTHORIZATIONS_TABLE_NAME, user.user_pool, DOMAIN_NAME
+    )
+    if not user.email_verified:
+        updater.resend_confirm_email_message(user.unprefixed_id, user.email)
     return respond(HTTPStatus.OK)
 
 
-def update_password(context: RequestContext, entity: Entity, authorized_user: User):
+def update_password(context: RequestContext, entity: Entity, user: User):
     old_password = context.body.get("old_password")
     new_password = context.body.get("new_password")
     if not isinstance(old_password, str) or not isinstance(new_password, str):
@@ -497,15 +475,14 @@ def update_password(context: RequestContext, entity: Entity, authorized_user: Us
         raise ErrorResponse(
             HTTPStatus.BAD_REQUEST, "Password is less than minimum length"
         )
-    update_user_password(
-        authorized_user.auth_token,
+    user.update_password(
         context.body["old_password"],
         context.body["new_password"],
     )
     return respond(HTTPStatus.OK)
 
 
-def get_subreddit_rules(context: RequestContext, entity: Entity, authorized_user: User):
+def get_subreddit_rules(context: RequestContext, entity: Entity, user: User):
     if is_none_or_empty_string(reddit_account_name := context.query_params["account"]):
         reddit_account_name = None
     if is_none_or_empty_string(subreddit_name := context.query_params["subreddit"]):
@@ -516,7 +493,7 @@ def get_subreddit_rules(context: RequestContext, entity: Entity, authorized_user
     return respond(HTTPStatus.OK, rules)
 
 
-def get_imported_posts(context: RequestContext, entity: Entity, authorized_user: User):
+def get_imported_posts(context: RequestContext, entity: Entity, user: User):
     request = validate_get_csv_import_results_request(context)
 
     if import_id := request.get("import_id"):
@@ -527,9 +504,7 @@ def get_imported_posts(context: RequestContext, entity: Entity, authorized_user:
     return respond(HTTPStatus.OK, result)
 
 
-def check_if_import_exists(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
+def check_if_import_exists(context: RequestContext, entity: Entity, user: User):
     request = validate_check_if_import_exists(context)
 
     record = entity.get_import_record(request["checksum"])
@@ -546,9 +521,7 @@ def check_if_import_exists(
     return respond(HTTPStatus.NOT_FOUND)
 
 
-def import_posts_from_csv(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
+def import_posts_from_csv(context: RequestContext, entity: Entity, user: User):
     # TODO: Rate-limit this call, especially because it can be abused.
     logger.warn(context.body)
 
@@ -596,9 +569,7 @@ def import_posts_from_csv(
     )
 
 
-def accept_imported_posts(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
+def accept_imported_posts(context: RequestContext, entity: Entity, user: User):
     request = validate_accept_csv_import_results_request(context)
 
     errors = entity.accept_imported_posts(
@@ -611,9 +582,7 @@ def accept_imported_posts(
     return respond(HTTPStatus.OK)
 
 
-def get_autoresponder_information(
-    context: RequestContext, entity: Entity, authorized_user: User
-):
+def get_autoresponder_information(context: RequestContext, entity: Entity, user: User):
     return respond(
         HTTPStatus.OK,
         [
@@ -628,10 +597,9 @@ def get_autoresponder_information(
     )
 
 
-def update_autoresponder_settings(
-    context: RequestContext, entity: Entity, authorized_user: User
-    ):
+def update_autoresponder_settings(context: RequestContext, entity: Entity, user: User):
     return respond(HTTPStatus.NOT_IMPLEMENTED)
+
 
 @require_verified_email
 def create_team(context: RequestContext, user: ConnectedUser, user_attributes: User):

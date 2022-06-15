@@ -4,11 +4,11 @@ from typing import Optional, TypedDict, cast
 import uuid
 
 import boto3
-from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
 from mypy_boto3_ses import SESClient
 
 from shared.dynamo import DynamoAdapter
 from shared.error import InvalidInputError, PreconditionError, ResourceNotFoundError
+from shared.user import UserPool
 from shared.util import get_iso_time_string, now, was_at_least_x_minutes_ago_iso
 
 
@@ -31,32 +31,22 @@ class PasswordUpdater:
         self,
         reset_table_name: str,
         metadata_table_name: str,
-        user_pool_id: str,
+        user_pool: UserPool,
         domain_name: str,
     ):
-        self._user_pool_id = user_pool_id
+        self._user_pool = user_pool
         self._domain_name = domain_name
         self._reset_table_adapter = DynamoAdapter(reset_table_name)
         self._metadata_table_adapter = DynamoAdapter(metadata_table_name)
-        self._user_client: CognitoIdentityProviderClient = boto3.client("cognito-idp")  # type: ignore
 
     def initiate_password_reset(self, email_address: str):
-        if not self._does_user_exist(email_address):
+        if not self._user_pool.does_user_exist(email_address):
             return
         if not self._can_send_reset(email_address):
             return
         self._write_reset_metadata(email_address)
         confirmation_id = self._write_password_reset_record(email_address)
         self._send_reset_email(email_address, confirmation_id)
-
-    def _does_user_exist(self, email_address: str):
-        try:
-            self._user_client.admin_get_user(
-                UserPoolId=self._user_pool_id, Username=email_address
-            )
-        except self._user_client.exceptions.UserNotFoundException:
-            return False
-        return True
 
     def _can_send_reset(self, email_address: str):
         metadata = self._metadata_table_adapter.read(
@@ -103,11 +93,8 @@ class PasswordUpdater:
 
     def update_user_password_from_reset(self, confirmation_id: str, new_password: str):
         reset_record = self.get_password_reset_record(confirmation_id)
-        self._user_client.admin_set_user_password(
-            UserPoolId=self._user_pool_id,
-            Username=reset_record["email_address"],
-            Password=new_password,
-            Permanent=True,
+        self._user_pool.change_user_password(
+            reset_record["email_address"], new_password
         )
         self._remove_password_reset_record(confirmation_id)
 
