@@ -10,6 +10,7 @@ class EventType(str, Enum):
     AUTORESPONDER = "autoresponder"
     DELETE_SCHEDULED_POSTS = "delete-scheduled-posts"
     DELETE_ACCOUNT = "delete-account"
+    CONFIRM_EMAIL = "confirm-email"
 
 
 class EventBase(TypedDict):
@@ -31,6 +32,8 @@ class RunnerContext:
     reddit_secret: RedditSecret
     reddit_account_accessor: RedditConnectionsAccessor
     post_table_name: str
+    team_table_name: str
+    user_pool_id: str
 
 
 def generate_batch_item_failures(failed_ids: list[str]):

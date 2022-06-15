@@ -4,6 +4,8 @@ from typing import Optional, TypedDict, Union, cast
 from uuid import uuid4
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.email import EmailVerifiedEvent
+from shared.event_model import EventType, RunnerContext
 from shared.error import PermissionsError
 from shared.user import UserPool
 
@@ -117,7 +119,10 @@ class TeamManager:
         )
         self._adapter.write(
             _build_team_membership_row(
-                user_id=user_id, team_id=team_id, is_admin=True, pending=False
+                user_id_or_email_address=user_id,
+                team_id=team_id,
+                is_admin=True,
+                pending=False,
             )
         )
         self.create_context(user_id, team_id, ContextMetadata("Default Context", ""))
@@ -147,17 +152,44 @@ class TeamManager:
 
     def send_team_invite(self, email_address: str, team_id: str):
         # If the email address is already registered, link it to Cognito so that it can follow a potential email address change
+        user_id = self._get_user_uuid_if_applicable(email_address)
         self._adapter.write(
             _build_team_membership_row(
-                user_id=email_address, team_id=team_id, is_admin=False, pending=True
+                user_id_or_email_address=user_id if user_id else email_address,
+                team_id=team_id,
+                is_admin=False,
+                pending=True,
             )
         )
         # Send an email notifying the user that they've been invited to join a team
         # The email should be delayed a few minutes to ensure that the adder didn't make a mistake or a typo.
+        # On email confirmation, an event should be posted that allows invites to be linked to an account via user uuid
+        # self._event_manager.send_event()
+
+    def link_invites_to_account(self, email_address: str):
+        # TODO: Update this to use the transaction API cause it won't leave things in a potentially bad state.
+        invites = self.get_pending_invites(email_address)
+        user_id = self._user_pool.get_user_info_via_username(email_address)["sub"]
+        for invite in invites:
+            self._adapter.delete(
+                {"name": "team_context_id", "value": invite.requesting_team_id},
+                {"name": "sort_key", "value": invite.invitee_email_address},
+            )
+        self._adapter.batch_write(
+            [
+                {"team_context_id": invite.requesting_team_id, "sort_key": user_id}
+                for invite in invites
+            ]
+        )
 
     def _get_user_uuid_if_applicable(self, email_address: str):
         # TODO: "u" and check raise if user does not exist
-        return self._user_pool.get_user_info_via_username(email_address)["sub"]
+        try:
+            return (
+                "u" + self._user_pool.get_user_info_via_username(email_address)["sub"]
+            )
+        except Exception:
+            return None
 
     def get_pending_invites(self, email_address: str):
         # TODO: Only allow this to be called if email address has been verified.
@@ -210,15 +242,22 @@ class TeamManager:
         result = cast(Optional[TeamMembershipRow], result)
         return result
 
-    def delete_pending_invite(self, email_address: str, team_id: str):
+    def delete_pending_invite(self, user_id: str, team_id: str):
         self._adapter.delete(
             {"name": "team_context_id", "value": team_id},
-            {"name": "sort_key", "value": email_address},
+            {"name": "sort_key", "value": user_id},
         )
 
-    def confirm_pending_invite(self):
-        # self._adapter.update()
-        pass
+    def delete_team_membership(self, user_id: str, team_id: str):
+        # Just an alias due to the implementation
+        return self.delete_pending_invite(user_id, team_id)
+
+    def confirm_pending_invite(self, user_id: str, team_context_id: str):
+        self._adapter.update(
+            {"name": "team_context_id", "value": team_context_id},
+            {"name": "sort_key", "value": user_id},
+            {"pending": False},
+        )
 
     def create_context(
         self, owner: str, team_id: str, context_metadata: ContextMetadata
@@ -327,11 +366,15 @@ def _build_team_row(
 
 
 def _build_team_membership_row(
-    *, user_id: str, team_id: str, is_admin: bool = False, pending: bool = False
+    *,
+    user_id_or_email_address: str,
+    team_id: str,
+    is_admin: bool = False,
+    pending: bool = False,
 ) -> TeamMembershipRow:
     return {
         "team_context_id": team_id,
-        "sort_key": user_id,
+        "sort_key": user_id_or_email_address,
         "is_admin": is_admin,
         "pending": pending,
     }
@@ -381,3 +424,14 @@ def _build_reddit_context_row(
 
 def _build_reddit_account_key(account_name: str):
     return f"account_{account_name}"
+
+
+def register_event_types():
+    return {EventType.CONFIRM_EMAIL: _convert_email_invites_to_uuid_invites}
+
+
+def _convert_email_invites_to_uuid_invites(
+    context: RunnerContext, confirm_email_record: EmailVerifiedEvent
+):
+    manager = TeamManager(context.team_table_name, UserPool(context.user_pool_id))
+    manager.link_invites_to_account(confirm_email_record["email_address"])

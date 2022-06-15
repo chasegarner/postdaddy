@@ -118,6 +118,9 @@ export class ApplicationStage extends Stage {
         domainName,
         alarmTopicArn,
         postTable: tableStack.postTable,
+        teamTable: tableStack.teamTable,
+        userPoolArn: userPoolStack.userPool.userPoolArn,
+        userPoolId: userPoolStack.userPool.userPoolId,
       }
     );
 

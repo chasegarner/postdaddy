@@ -2,6 +2,7 @@ import { Duration, Stack, StackProps } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
+import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
   Architecture,
   DockerImageCode,
@@ -22,6 +23,9 @@ interface EventRunnerServiceStackProps extends StackProps {
   postTable: Table;
   alarmTopicArn: string;
   domainName: string;
+  userPoolArn: string;
+  userPoolId: string;
+  teamTable: Table;
 }
 
 export class EventRunnerServiceStack extends Stack {
@@ -60,6 +64,8 @@ export class EventRunnerServiceStack extends Stack {
         REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
         POST_TABLE_NAME: props.postTable.tableName,
         DOMAIN_NAME: props.domainName,
+        USER_POOL_ID: props.userPoolId,
+        TEAM_TABLE_NAME: props.teamTable.tableName,
       },
       timeout: Duration.minutes(15),
     });
@@ -90,6 +96,34 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:Query",
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem"
+    );
+
+    // TODO: Probably too many permissions
+    props.teamTable.grant(
+      lambda,
+      "dynamodb:BatchGetItem",
+      "dynamodb:BatchPutItem",
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:Query",
+      "dynamodb:UpdateItem"
+    );
+
+    lambda.role?.attachInlinePolicy(
+      new Policy(this, "RunnerServicePolicy", {
+        statements: [
+          new PolicyStatement({
+            actions: ["cognito-idp:GetUser", "cognito-idp:ListUsers"],
+            resources: [props.userPoolArn],
+            effect: Effect.ALLOW,
+          }),
+          new PolicyStatement({
+            actions: ["ses:SendEmail"],
+            resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
+        ],
+      })
     );
 
     const sqsEventSource = new SqsEventSource(this.queue, {
