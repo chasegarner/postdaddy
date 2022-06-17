@@ -15,10 +15,11 @@ class SqsAdapter:
         self._sqs: SQSClient = boto3.client("sqs")  # type: ignore
         self._queue_url = queue_url
 
-    def enqueue(self, payload: Any):
+    def enqueue(self, payload: Any, delay_in_minutes: int = 0):
         self._sqs.send_message(
             QueueUrl=self._queue_url,
             MessageBody=json.dumps(payload, default=default_type_error_handler),
+            DelaySeconds=(delay_in_minutes * 60)
             # MessageAttributes={
             #     "Version": {"StringValue": "0", "DataType": "String"},
             #     "Principal": {

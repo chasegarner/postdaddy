@@ -95,11 +95,11 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
             elif body["event_type"] == "deletion":
                 _delete_if_necessary(client, body, scheduler)
         except NonRetryableError as e:
-            logger.exception("Failed to make a post to Reddit")
+            logger.exception("Failed to handle a post event")
             if e.send_to_dlq:
                 failures.append(record["messageId"])
         except Exception:
-            logger.exception("Completely unhandled exception")
+            logger.exception("Completely unhandled exception during a post event")
             failures.append(record["messageId"])
 
     return generate_batch_item_failures(failures)
@@ -120,6 +120,14 @@ def _post_to_reddit(
 
     try:
         submission = subreddit.submit(**formatted_post)  # type: ignore
+    except pc_exceptions.ServerError:
+        logger.error(
+            f"Got a 500 back from Reddit, rescheduling to run in 5 minutes; id: {body['id']}"
+        )
+        scheduler.reschedule_post(
+            body["app_team_id"], body["sort_key"], retry_interval_in_seconds=300
+        )
+        return
     except exceptions.RedditAPIException as e:
         # TODO: Handle differerently if it's determined to be a non-retryable error vs a retryable one
         # TODO: Extract error description from exceptions
@@ -144,14 +152,19 @@ def _post_to_reddit(
         ValueError,
     ) as e:
         # These are most likely application-level failures (ie: my problem)
+        logger.error(f"An application level error occurred; {body['id']}")
         scheduler.mark_post_as_failed(
-            body["app_team_id"], body["sort_key"], "Application error; code {}"
+            body["app_team_id"],
+            body["sort_key"],
+            f"Application error; code {body['id']}",
         )
         raise NonRetryableError(str(e), send_to_dlq=True)
     except Exception as e:
-        logger.error("Caught a completely unexpected exception")
+        logger.error(f"Caught a completely unexpected exception; body {body['id']}")
         scheduler.mark_post_as_failed(
-            body["app_team_id"], body["sort_key"], "Application error; code {}"
+            body["app_team_id"],
+            body["sort_key"],
+            f"Application error; code {body['id']}",
         )
         raise NonRetryableError(str(e), send_to_dlq=True)
 

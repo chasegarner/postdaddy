@@ -5,9 +5,13 @@ from uuid import uuid4
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.email import EmailVerifiedEvent
-from shared.event_model import EventType, RunnerContext
-from shared.error import PermissionsError
+from shared.event_model import EventBase, EventType, RunnerContext
+from shared.error import PermissionsError, PreconditionError, ResourceNotFoundError
+from shared.sqs import SqsAdapter
 from shared.user import UserPool
+
+
+TEAM_CONTROL_ROW_KEY = "TEAM"
 
 
 @dataclass
@@ -56,12 +60,13 @@ class TeamRow(TypedDict):
 
 class TeamMembershipRow(TypedDict):
     # This type can represent a membership or an invite. In the case of an
-    # invite, pending is True and sort_key is an email address instead of the
+    # invite, pending is True and sort_key can be an email address instead of the
     # typical UUID.
     team_context_id: str
     sort_key: str
     is_admin: bool
     pending: bool
+    invited_by: str
 
 
 @dataclass
@@ -106,8 +111,16 @@ class MembershipResponse(TypedDict):
     teams: dict[str, TeamResponse]
 
 
+class InviteEvent(EventBase):
+    app_user_id_or_email: str
+    team_id: str
+    inviter_email: str
+
+
 class TeamManager:
-    def __init__(self, team_table_name: str, user_pool: UserPool):
+    def __init__(
+        self, team_table_name: str, user_pool: UserPool, event_queue: SqsAdapter
+    ):
         self._adapter = DynamoAdapter(team_table_name)
         self._user_pool = user_pool
 
@@ -123,6 +136,7 @@ class TeamManager:
                 team_id=team_id,
                 is_admin=True,
                 pending=False,
+                invited_by=user_id,
             )
         )
         self.create_context(user_id, team_id, ContextMetadata("Default Context", ""))
@@ -134,7 +148,7 @@ class TeamManager:
     def get_team_metadata(self, team_id: str):
         data = self._adapter.read(
             {"name": "team_context_id", "value": team_id},
-            {"name": "sort_key", "value": "TEAM"},
+            {"name": "sort_key", "value": TEAM_CONTROL_ROW_KEY},
         )
         data = cast(Optional[TeamRow], data)
         if not data:
@@ -146,11 +160,11 @@ class TeamManager:
             raise PermissionsError("User doesn't have permission to edit this team")
         self._adapter.update(
             {"name": "team_context_id", "value": team_id},
-            {"name": "sort_key", "value": "TEAM"},
+            {"name": "sort_key", "value": TEAM_CONTROL_ROW_KEY},
             {"name": metadata.name, "description": metadata.description},
         )
 
-    def send_team_invite(self, email_address: str, team_id: str):
+    def send_team_invite(self, email_address: str, team_id: str, sender_user_id: str):
         # If the email address is already registered, link it to Cognito so that it can follow a potential email address change
         user_id = self._get_user_uuid_if_applicable(email_address)
         self._adapter.write(
@@ -159,6 +173,7 @@ class TeamManager:
                 team_id=team_id,
                 is_admin=False,
                 pending=True,
+                invited_by=sender_user_id,
             )
         )
         # Send an email notifying the user that they've been invited to join a team
@@ -201,6 +216,20 @@ class TeamManager:
     def get_team_memberships(self, user_id: str):
         membership_records = self._get_membership_records(user_id)
         return list(self._populate_memberships(membership_records))
+
+    def get_invite(self, user_id_or_email_address: str, team_id: str) -> Invite:
+        # TODO: This is far from finished
+        intermediate = self._get_user_team_record(user_id_or_email_address, team_id)
+        if not intermediate:
+            raise ResourceNotFoundError("Invite does not exist")
+        if not intermediate["pending"]:
+            raise PreconditionError("Invite is already a membership")
+        metadata = self.get_team_metadata(team_id)
+        if not metadata:
+            raise PreconditionError("Invite found, but no team exists")
+        return Invite(
+            intermediate["invited_by"], metadata.name, user_id_or_email_address
+        )
 
     def _get_membership_records(self, uid_or_email_address: str):
         query = QueryArgsBuilder(
@@ -252,9 +281,9 @@ class TeamManager:
         # Just an alias due to the implementation
         return self.delete_pending_invite(user_id, team_id)
 
-    def confirm_pending_invite(self, user_id: str, team_context_id: str):
+    def confirm_pending_invite(self, user_id: str, team_id: str):
         self._adapter.update(
-            {"name": "team_context_id", "value": team_context_id},
+            {"name": "team_context_id", "value": team_id},
             {"name": "sort_key", "value": user_id},
             {"pending": False},
         )
@@ -360,7 +389,7 @@ def _build_team_row(
         "team_context_id": team_id,
         "name": team_metadata.name,
         "description": team_metadata.description,
-        "sort_key": "TEAM",
+        "sort_key": TEAM_CONTROL_ROW_KEY,
         "owner": owner,
     }
 
@@ -369,6 +398,7 @@ def _build_team_membership_row(
     *,
     user_id_or_email_address: str,
     team_id: str,
+    invited_by: str,
     is_admin: bool = False,
     pending: bool = False,
 ) -> TeamMembershipRow:
@@ -377,6 +407,7 @@ def _build_team_membership_row(
         "sort_key": user_id_or_email_address,
         "is_admin": is_admin,
         "pending": pending,
+        "invited_by": invited_by,
     }
 
 
@@ -427,11 +458,35 @@ def _build_reddit_account_key(account_name: str):
 
 
 def register_event_types():
-    return {EventType.CONFIRM_EMAIL: _convert_email_invites_to_uuid_invites}
+    return {
+        EventType.CONFIRM_EMAIL: _convert_email_invites_to_uuid_invites,
+        EventType.SEND_INVITE: _send_email_to_invitee,
+    }
 
 
 def _convert_email_invites_to_uuid_invites(
     context: RunnerContext, confirm_email_record: EmailVerifiedEvent
 ):
-    manager = TeamManager(context.team_table_name, UserPool(context.user_pool_id))
+    manager = TeamManager(
+        context.team_table_name, UserPool(context.user_pool_id), context.event_queue
+    )
     manager.link_invites_to_account(confirm_email_record["email_address"])
+
+
+def _send_email_to_invitee(context: RunnerContext, invite_event: InviteEvent):
+    manager = TeamManager(
+        context.team_table_name, UserPool(context.user_pool_id), context.event_queue
+    )
+    invite = manager.get_invite(
+        invite_event["app_user_id_or_email"], invite_event["team_id"]
+    )
+    if not invite:
+        return
+    # Ensure that the invite still exists
+    # Resolve the name of the team and/or user that sent the invitation
+    # Send email. Different template based on whether they're an existing user or never used Agent
+    context.email_sender.send_email(
+        invite.invitee_email_address,
+        f"Invite to join team {invite.requesting_team_name}",
+        f'You\'ve been invited by {invite.requestor_name} to join team "{invite.requesting_team_name}" in Agent for Reddit! You can accept or deny this request on your team memberships page: ...',
+    )

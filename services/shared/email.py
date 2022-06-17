@@ -36,11 +36,50 @@ class EmailVerifiedEvent(EventBase):
     email_address: str
 
 
+class EmailSender:
+    def __init__(self, domain_name: str):
+        self._client: SESClient = boto3.client("ses")  # type: ignore
+        self._domain_name = domain_name
+
+    def send_email(self, to: str, subject: str, body: str):
+        try:
+            self._client.send_email(
+                Source=f"no-reply@{self._domain_name}",
+                Destination={"ToAddresses": [to]},
+                Message={
+                    "Subject": {
+                        "Data": f"{subject} - Agent for Reddit",
+                        "Charset": "utf-8",
+                    },
+                    "Body": {
+                        "Text": {
+                            "Data": f"Hello Agent user!\n\n{body}\n\n-The Agent for Reddit team",
+                            "Charset": "utf-8",
+                        }
+                    },
+                },
+            )
+        except self._client.exceptions.MessageRejected:
+            raise PreconditionError(
+                "Email address is not verified; this should not happen unless the email sandbox is enabled"
+            )
+        except self._client.exceptions.ClientError:
+            # TODO: Is there another error code on ClientError?
+            raise InvalidInputError("Invalid email address")
+
+
 class EmailUpdater:
-    def __init__(self, table_name: str, user_pool: UserPool, domain_name: str):
+    def __init__(
+        self,
+        table_name: str,
+        user_pool: UserPool,
+        domain_name: str,
+        sender: EmailSender,
+    ):
         self._user_pool = user_pool
         self._domain_name = domain_name
         self._table_adapter = DynamoAdapter(table_name)
+        self._sender = sender
 
     def send_confirm_email_message(self, user_id: str, email_address: str):
         record: EmailConfirmRecord = {
@@ -49,31 +88,11 @@ class EmailUpdater:
             "time_last_sent": get_iso_time_string(),
         }
         self._table_adapter.write(record)
-        client: SESClient = boto3.client("ses")  # type: ignore
-        try:
-            client.send_email(
-                Source=f"no-reply@{self._domain_name}",
-                Destination={"ToAddresses": [email_address]},
-                Message={
-                    "Subject": {
-                        "Data": "Verify Email Address - Agent for Reddit",
-                        "Charset": "utf-8",
-                    },
-                    "Body": {
-                        "Text": {
-                            "Data": f"Hello Agent user!\n\nClick this link to verify your email address: https://app.{self._domain_name}/email/confirm?code={record['confirmation_id']}",
-                            "Charset": "utf-8",
-                        }
-                    },
-                },
-            )
-        except client.exceptions.MessageRejected:
-            raise PreconditionError(
-                "Email address is not verified; this should not happen unless the email sandbox is enabled"
-            )
-        except client.exceptions.ClientError:
-            # TODO: Is there another error code on ClientError?
-            raise InvalidInputError("Invalid email address")
+        self._sender.send_email(
+            email_address,
+            "Verify Email Address",
+            f"Click this link to verify your email address: https://app.{self._domain_name}/email/confirm?code={record['confirmation_id']}",
+        )
 
     def resend_confirm_email_message(self, user_id: str, email: str):
         current_record = self._get_email_verification_record(user_id)
@@ -109,31 +128,11 @@ class EmailUpdater:
             "new_email": new_email,
         }
         self._table_adapter.write(record)
-        client: SESClient = boto3.client("ses")  # type: ignore
-        try:
-            client.send_email(
-                Source=f"no-reply@{self._domain_name}",
-                Destination={"ToAddresses": [new_email]},
-                Message={
-                    "Subject": {
-                        "Data": "Confirm Email Change - Agent for Reddit",
-                        "Charset": "utf-8",
-                    },
-                    "Body": {
-                        "Text": {
-                            "Data": f"Hello Agent user!\n\nClick this link to confirm your recent email address change: https://app.{self._domain_name}/email/confirm?code={record['confirmation_id']}",
-                            "Charset": "utf-8",
-                        }
-                    },
-                },
-            )
-        except client.exceptions.MessageRejected:
-            raise PreconditionError(
-                "Email address is not verified; this should not happen unless the email sandbox is enabled"
-            )
-        except client.exceptions.ClientError:
-            # TODO: Is there another error code on ClientError?
-            raise InvalidInputError("Invalid email address")
+        self._sender.send_email(
+            new_email,
+            "Confirm Email Change",
+            f"Click this link to confirm your recent email address change: https://app.{self._domain_name}/email/confirm?code={record['confirmation_id']}",
+        )
 
     def confirm_change_record(
         self, user_id: str, confirmation_id: str, previouly_verified: bool

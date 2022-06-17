@@ -66,6 +66,7 @@ export class EventRunnerServiceStack extends Stack {
         DOMAIN_NAME: props.domainName,
         USER_POOL_ID: props.userPoolId,
         TEAM_TABLE_NAME: props.teamTable.tableName,
+        EVENT_QUEUE_URL: this.queue.queueUrl,
       },
       timeout: Duration.minutes(15),
     });
@@ -132,6 +133,7 @@ export class EventRunnerServiceStack extends Stack {
     lambda.addEventSource(sqsEventSource);
 
     this.queue.grantConsumeMessages(lambda);
+    this.queue.grantSendMessages(lambda);
 
     const applicationSecret = Secret.fromSecretNameV2(
       this,

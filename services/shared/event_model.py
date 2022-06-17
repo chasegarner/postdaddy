@@ -2,7 +2,9 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import TypedDict
 
+from shared.email import EmailSender
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
+from shared.sqs import SqsAdapter
 
 
 class EventType(str, Enum):
@@ -11,6 +13,7 @@ class EventType(str, Enum):
     DELETE_SCHEDULED_POSTS = "delete-scheduled-posts"
     DELETE_ACCOUNT = "delete-account"
     CONFIRM_EMAIL = "confirm-email"
+    SEND_INVITE = "send-invite"
 
 
 class EventBase(TypedDict):
@@ -34,6 +37,8 @@ class RunnerContext:
     post_table_name: str
     team_table_name: str
     user_pool_id: str
+    email_sender: EmailSender
+    event_queue: SqsAdapter
 
 
 def generate_batch_item_failures(failed_ids: list[str]):

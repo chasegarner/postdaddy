@@ -6,9 +6,10 @@ from typing import Any, Callable, Union, cast
 import praw  # type: ignore
 from praw import exceptions  # type: ignore
 from praw import models as praw_models  # type: ignore
-from prawcore import exceptions as pc_exceptions  # type: ignore
+from services.shared.sqs import SqsAdapter  # type: ignore
 
 from shared import autoresponder, deletion
+from shared.email import EmailSender
 from shared.error import PreconditionError
 from shared.event_model import EventType, generate_batch_item_failures, RunnerContext
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
@@ -25,6 +26,7 @@ REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 USER_POOL_ID = require("USER_POOL_ID")
 TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
+EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 
 
 logger = logging.getLogger(__name__)
@@ -45,6 +47,8 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         POST_TABLE_NAME,
         POST_TABLE_NAME,
         USER_POOL_ID,
+        EmailSender(DOMAIN_NAME),
+        SqsAdapter(EVENT_QUEUE_URL),
     )
 
     all_event_handlers = _merge_event_handlers(

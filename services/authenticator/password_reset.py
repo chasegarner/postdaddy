@@ -3,11 +3,9 @@ import logging
 from typing import Optional, TypedDict, cast
 import uuid
 
-import boto3
-from mypy_boto3_ses import SESClient
-
 from shared.dynamo import DynamoAdapter
-from shared.error import InvalidInputError, PreconditionError, ResourceNotFoundError
+from shared.email import EmailSender
+from shared.error import ResourceNotFoundError
 from shared.user import UserPool
 from shared.util import get_iso_time_string, now, was_at_least_x_minutes_ago_iso
 
@@ -33,11 +31,13 @@ class PasswordUpdater:
         metadata_table_name: str,
         user_pool: UserPool,
         domain_name: str,
+        email_sender: EmailSender,
     ):
         self._user_pool = user_pool
         self._domain_name = domain_name
         self._reset_table_adapter = DynamoAdapter(reset_table_name)
         self._metadata_table_adapter = DynamoAdapter(metadata_table_name)
+        self._email_sender = email_sender
 
     def initiate_password_reset(self, email_address: str):
         if not self._user_pool.does_user_exist(email_address):
@@ -65,31 +65,11 @@ class PasswordUpdater:
         self._metadata_table_adapter.write(metadata)
 
     def _send_reset_email(self, email_address: str, confirmation_id: str):
-        client: SESClient = boto3.client("ses")  # type: ignore
-        try:
-            client.send_email(
-                Source=f"no-reply@{self._domain_name}",
-                Destination={"ToAddresses": [email_address]},
-                Message={
-                    "Subject": {
-                        "Data": "Password Reset - Agent for Reddit",
-                        "Charset": "utf-8",
-                    },
-                    "Body": {
-                        "Text": {
-                            "Data": f"Hello Agent user!\n\nClick this link to reset your password: https://{self._domain_name}/reset-password/confirm?code={confirmation_id}",
-                            "Charset": "utf-8",
-                        }
-                    },
-                },
-            )
-        except client.exceptions.MessageRejected:
-            raise PreconditionError(
-                "Email address is not verified; this should not happen unless the email sandbox is enabled"
-            )
-        except client.exceptions.ClientError:
-            # TODO: Is there another error code on ClientError?
-            raise InvalidInputError("Invalid email address")
+        self._email_sender.send_email(
+            email_address,
+            "Password Reset",
+            f"Click this link to reset your password: https://{self._domain_name}/reset-password/confirm?code={confirmation_id}",
+        )
 
     def update_user_password_from_reset(self, confirmation_id: str, new_password: str):
         reset_record = self.get_password_reset_record(confirmation_id)

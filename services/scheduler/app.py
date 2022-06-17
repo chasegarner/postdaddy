@@ -27,7 +27,7 @@ from .request.import_csv import (
 )
 from .request import teams_request
 from shared.dynamo import LogicError
-from shared.email import EmailUpdater
+from shared.email import EmailSender, EmailUpdater
 from shared.error import ErrorResponse, PermissionsError
 from shared.extended_user import (
     ConnectedUser,
@@ -125,6 +125,8 @@ def _build_entity_from_header(context: RequestContext, user: User):
 def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
     team = entity_id.startswith("t")
 
+    event_queue = SqsAdapter(EVENT_QUEUE_URL)
+
     if team:
         # TODO: Check that user has access to the associated team
         # TODO: Check that a context is set, and that the user is associated with it
@@ -146,8 +148,8 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             usage_manager=UsageManager(USAGE_TABLE_NAME),
             importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
             reddit_secret=REDDIT_SECRET,
-            event_queue_adapter=SqsAdapter(EVENT_QUEUE_URL),
-            team_manager=TeamManager(TEAM_TABLE_NAME, user.user_pool),
+            event_queue_adapter=event_queue,
+            team_manager=TeamManager(TEAM_TABLE_NAME, user.user_pool, event_queue),
         )
     else:
         if entity_id != user.app_team_id:
@@ -169,8 +171,8 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             usage_manager=UsageManager(USAGE_TABLE_NAME),
             importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
             reddit_secret=REDDIT_SECRET,
-            event_queue_adapter=SqsAdapter(EVENT_QUEUE_URL),
-            team_manager=TeamManager(TEAM_TABLE_NAME, user.user_pool),
+            event_queue_adapter=event_queue,
+            team_manager=TeamManager(TEAM_TABLE_NAME, user.user_pool, event_queue),
         )
 
 
@@ -428,7 +430,10 @@ def update_account_debug(context: RequestContext, entity: Entity, user: User):
 
 def update_email_address(context: RequestContext, entity: Entity, user: User):
     updater = EmailUpdater(
-        PENDING_AUTHORIZATIONS_TABLE_NAME, user.user_pool, DOMAIN_NAME
+        PENDING_AUTHORIZATIONS_TABLE_NAME,
+        user.user_pool,
+        DOMAIN_NAME,
+        EmailSender(DOMAIN_NAME),
     )
     updater.update_email_address(
         user.unprefixed_id,
@@ -443,7 +448,10 @@ def confirm_email_address(context: RequestContext, entity: Entity, user: User):
     if "auth_id" not in context.body:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad email confirmation")
     updater = EmailUpdater(
-        PENDING_AUTHORIZATIONS_TABLE_NAME, user.user_pool, DOMAIN_NAME
+        PENDING_AUTHORIZATIONS_TABLE_NAME,
+        user.user_pool,
+        DOMAIN_NAME,
+        EmailSender(DOMAIN_NAME),
     )
     try:
         auth_id = context.body["auth_id"]
@@ -459,7 +467,10 @@ def confirm_email_address(context: RequestContext, entity: Entity, user: User):
 
 def resend_confirmation_email(context: RequestContext, entity: Entity, user: User):
     updater = EmailUpdater(
-        PENDING_AUTHORIZATIONS_TABLE_NAME, user.user_pool, DOMAIN_NAME
+        PENDING_AUTHORIZATIONS_TABLE_NAME,
+        user.user_pool,
+        DOMAIN_NAME,
+        EmailSender(DOMAIN_NAME),
     )
     if not user.email_verified:
         updater.resend_confirm_email_message(user.unprefixed_id, user.email)
