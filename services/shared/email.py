@@ -8,7 +8,7 @@ from mypy_boto3_ses import SESClient
 
 from shared.dynamo import DynamoAdapter
 from shared.error import ConflictError, InvalidInputError, PreconditionError
-from shared.event_model import EventBase
+from shared.events.model import EventBase
 from shared.user import UserPool
 from shared.util import get_iso_time_string, was_at_least_x_minutes_ago_iso
 

@@ -525,6 +525,17 @@ def run_principal_router(
         return respond_with_error(
             e.status_code, e.message, exception=e, show_exception=is_dev_stage
         )
+    except Exception as e:
+        logger.exception("Unhandled exception")
+        if is_dev_stage:
+            return respond_with_error(
+                HTTPStatus.INTERNAL_SERVER_ERROR,
+                "Unhandled exception",
+                exception=e,
+                show_exception=is_dev_stage,
+            )
+        else:
+            raise
 
     try:
         response = handler_function(

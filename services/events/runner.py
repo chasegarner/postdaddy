@@ -6,14 +6,15 @@ from typing import Any, Callable, Union, cast
 import praw  # type: ignore
 from praw import exceptions  # type: ignore
 from praw import models as praw_models  # type: ignore
-from services.shared.sqs import SqsAdapter  # type: ignore
 
 from shared import autoresponder, deletion
 from shared.email import EmailSender
 from shared.error import PreconditionError
-from shared.event_model import EventType, generate_batch_item_failures, RunnerContext
+from shared.events.context import RunnerContext
+from shared.events.model import EventType, generate_batch_item_failures
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.secret import get_secret
+from shared.sqs import SqsAdapter
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import require
 

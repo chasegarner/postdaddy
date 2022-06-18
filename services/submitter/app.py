@@ -8,7 +8,7 @@ from praw import exceptions  # type: ignore
 from praw import models as praw_models  # type: ignore
 from prawcore import exceptions as pc_exceptions  # type: ignore
 
-from shared.event_model import generate_batch_item_failures
+from shared.events.model import generate_batch_item_failures
 from shared.model import (
     SqsPostMessageTypes,
     SqsPostDeletionPayload,

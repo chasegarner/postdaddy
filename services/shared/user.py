@@ -122,7 +122,7 @@ class User:
 
     @property
     def read_only(self):
-        return self.user_pool is None
+        return self._user_pool is None
 
     @property
     def user_pool(self):

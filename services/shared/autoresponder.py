@@ -7,7 +7,8 @@ from typing import Iterator, Literal, Optional, TypedDict, Union, cast
 from praw import models as praw_models  # type: ignore
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.event_model import EventBase, ScheduledEventBase, EventType, RunnerContext
+from shared.events.context import RunnerContext
+from shared.events.model import EventBase, ScheduledEventBase, EventType
 from shared.reddit.accessor import get_praw_via_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.util import compute_rounded_date_with_offset, now

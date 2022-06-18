@@ -5,7 +5,8 @@ from uuid import uuid4
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.email import EmailVerifiedEvent
-from shared.event_model import EventBase, EventType, RunnerContext
+from shared.events.context import RunnerContext
+from shared.events.model import EventBase, EventType
 from shared.error import PermissionsError, PreconditionError, ResourceNotFoundError
 from shared.sqs import SqsAdapter
 from shared.user import UserPool

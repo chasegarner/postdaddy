@@ -1,7 +1,8 @@
 import logging
 from typing import Literal, Union
 
-from shared.event_model import EventBase, EventType, RunnerContext
+from shared.events.context import RunnerContext
+from shared.events.model import EventBase, EventType
 from shared.scheduler import PostScheduler
 
 
