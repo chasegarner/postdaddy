@@ -6,8 +6,10 @@ from typing import Any, Optional, Union
 from dateutil.relativedelta import relativedelta
 
 
-def now():
-    return datetime.utcnow().replace(tzinfo=timezone.utc)
+def now(zone_aware: bool = True):
+    if zone_aware:
+        return datetime.utcnow().replace(tzinfo=timezone.utc)
+    return datetime.utcnow()
 
 
 def get_iso_time_string(date: Optional[datetime] = None):
@@ -82,7 +84,8 @@ def was_at_least_x_minutes_ago_iso(iso_string: str, minutes: int):
 
 
 def is_in_future_with_minute_offset(date: datetime, offset: int = 0):
-    current_date = now().replace(second=0, microsecond=0)
+    zone_aware = date.tzinfo is not None
+    current_date = now(zone_aware).replace(second=0, microsecond=0)
     return date > current_date + timedelta(minutes=offset)
 
 
