@@ -23,11 +23,16 @@ export const App = () => {
   const { dispatch } = useUserInfo();
 
   React.useEffect(() => {
-    refreshTokens((result) => {
+    refreshTokensOnInitialPageLoad();
+  }, []);
+
+  async function refreshTokensOnInitialPageLoad() {
+    const tokensRefreshed = await refreshTokens();
+    if (tokensRefreshed) {
       reloadUserInfo(dispatch);
       setLoggedIn(true);
-    });
-  }, []);
+    }
+  }
 
   if (loggedIn === undefined || loggedIn == false) {
     return <LoadingView />;

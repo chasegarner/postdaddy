@@ -1,25 +1,29 @@
 import Cookies from "js-cookie";
 import request from "superagent";
 
-function makeGetRequest(url: string) {
-  return makeBaseRequest(request.get(url));
+function makeGetRequest(url: string, queryArgs?: Record<string, string>) {
+  const req = makeBaseRequest(request.get(url));
+  if (queryArgs) {
+    req.query(queryArgs);
+  }
+  return req;
 }
 
 export async function runGetRequest(
   url: string,
   queryArgs?: Record<string, string>
 ) {
-  const request = makeGetRequest(url);
-
-  if (queryArgs) {
-    request.query(queryArgs);
-  }
-
-  return await runRequest(request);
+  return await runRequest(() => makeGetRequest(url, queryArgs));
 }
 
-function makePostRequest(url: string) {
-  return makeBaseRequest(request.post(url));
+function makePostRequest(
+  url: string,
+  body?: string | object | FormData,
+  queryArgs?: Record<string, string>
+) {
+  return makeBaseRequest(request.post(url))
+    .query(queryArgs ?? {})
+    .send(body);
 }
 
 export async function runPostRequest(
@@ -27,15 +31,20 @@ export async function runPostRequest(
   body?: string | object | FormData,
   queryArgs?: Record<string, string>
 ) {
-  return await runRequest(
-    makePostRequest(url)
+  return await runRequest(() => makePostRequest(url, body, queryArgs));
+}
+
+function makePutRequest(
+  url: string,
+  body?: string | object | FormData,
+  queryArgs?: Record<string, string>
+) {
+  return makeBaseRequest(
+    request
+      .put(url)
       .query(queryArgs ?? {})
       .send(body)
   );
-}
-
-function makePutRequest(url: string) {
-  return makeBaseRequest(request.put(url));
 }
 
 export async function runPutRequest(
@@ -43,19 +52,15 @@ export async function runPutRequest(
   body?: string | object | FormData,
   queryArgs?: Record<string, string>
 ) {
-  return await runRequest(
-    makePutRequest(url)
-      .query(queryArgs ?? {})
-      .send(body)
-  );
+  return await runRequest(() => makePutRequest(url, body, queryArgs));
 }
 
-function makeDeleteRequest(url: string) {
-  return makeBaseRequest(request.delete(url));
+function makeDeleteRequest(url: string, body: string | object) {
+  return makeBaseRequest(request.delete(url).send(body));
 }
 
 export async function runDeleteRequest(url: string, body: string | object) {
-  return await runRequest(makeDeleteRequest(url).send(body));
+  return await runRequest(() => makeDeleteRequest(url, body));
 }
 
 function makeBaseRequest(request: request.SuperAgentRequest) {
@@ -78,9 +83,7 @@ export function clearLoginCookies() {
   Cookies.remove("logged-in");
 }
 
-export async function refreshTokens(
-  onSuccess?: (result: request.Response) => void
-) {
+export async function refreshTokens() {
   let result;
   try {
     result = await makePostRequest(
@@ -96,9 +99,10 @@ export async function refreshTokens(
   if (result) {
     if (result.statusCode == 200) {
       storeCredentialsIfLocalhost(result);
-      onSuccess?.(result);
+      return true;
     }
   }
+  return false;
 }
 
 function storeCredentialsIfLocalhost(result: request.Response) {
@@ -111,11 +115,11 @@ function storeCredentialsIfLocalhost(result: request.Response) {
 }
 
 export async function runRequest(
-  request: request.SuperAgentRequest,
+  requestMaker: () => request.SuperAgentRequest,
   autoRetry: boolean = true
 ) {
   try {
-    return await request;
+    return await requestMaker();
   } catch (e: any) {
     if ("response" in e && "status" in e) {
       const error = e as request.ResponseError;
@@ -124,20 +128,21 @@ export async function runRequest(
         error.response &&
         error.response.body["message"] === "Forbidden"
       ) {
-        await refreshTokens();
-        // throw new TokenExpiredError("Tokens expired, refreshing");
-        return await request;
+        const tokensRefreshed = await refreshTokens();
+        if (tokensRefreshed) {
+          try {
+            return await requestMaker();
+          } catch (e: any) {
+            if ("response" in e && "status" in e) {
+              const error = e as request.ResponseError;
+              return error.response!;
+            }
+            throw e;
+          }
+        }
       }
       return error.response!;
     }
     throw e;
-  }
-}
-
-class TokenExpiredError extends Error {
-  constructor(message: string) {
-    super(message);
-    console.log("We've hit a token expired error");
-    this.name = "TokenExpiredError";
   }
 }
