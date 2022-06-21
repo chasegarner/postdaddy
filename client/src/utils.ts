@@ -19,9 +19,10 @@ export async function runGetRequest(
 function makePostRequest(
   url: string,
   body?: string | object | FormData,
-  queryArgs?: Record<string, string>
+  queryArgs?: Record<string, string>,
+  includeSpoofHeaders: boolean = true
 ) {
-  return makeBaseRequest(request.post(url))
+  return makeBaseRequest(request.post(url), includeSpoofHeaders)
     .query(queryArgs ?? {})
     .send(body);
 }
@@ -63,11 +64,19 @@ export async function runDeleteRequest(url: string, body: string | object) {
   return await runRequest(() => makeDeleteRequest(url, body));
 }
 
-function makeBaseRequest(request: request.SuperAgentRequest) {
+function makeBaseRequest(
+  request: request.SuperAgentRequest,
+  includeSpoofHeaders: boolean = true
+) {
   request
     .set("Authorization", "ok") // Key this per user. May make lookups faster.
     .withCredentials()
     .retry(0);
+
+  const spoofedEmail = localStorage.getItem("spoofedEmail");
+  if (spoofedEmail !== null && includeSpoofHeaders) {
+    request.set("x-spoof", spoofedEmail);
+  }
 
   if (location.hostname === "localhost") {
     request.set("x-auth", Cookies.get("auth") ?? "");
@@ -87,7 +96,10 @@ export async function refreshTokens() {
   let result;
   try {
     result = await makePostRequest(
-      `https://auth.${SERVICE_URL}/v1/refresh-token`
+      `https://auth.${SERVICE_URL}/v1/refresh-token`,
+      undefined,
+      undefined,
+      false
     );
   } catch (e) {
     if (window.location.hostname === "localhost") {

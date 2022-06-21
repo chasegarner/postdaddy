@@ -249,7 +249,7 @@ class TeamManager:
             return (
                 "u" + self._user_pool.get_user_info_via_username(email_address)["sub"]
             )
-        except Exception:
+        except ResourceNotFoundError:
             return None
 
     def get_pending_invites(self, user_id: str):

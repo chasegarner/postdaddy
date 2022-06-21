@@ -115,6 +115,7 @@ export class PostSchedulerServiceStack extends Stack {
               "cognito-idp:ListUsers",
               "cognito-idp:UpdateUserAttributes",
               "cognito-idp:AdminUpdateUserAttributes",
+              "cognito-idp:AdminGetUser",
             ],
             resources: [props.userPoolArn],
             effect: Effect.ALLOW,
@@ -153,6 +154,7 @@ export class PostSchedulerServiceStack extends Stack {
           "x-id",
           "x-as",
           "x-context",
+          "x-spoof",
         ],
         allowMethods: [
           CorsHttpMethod.GET,
@@ -398,7 +400,7 @@ export class PostSchedulerServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem",
       "dynamodb:Query",
-      "dynamodb:BatchWriteItem",
+      "dynamodb:BatchWriteItem"
     );
   }
 }

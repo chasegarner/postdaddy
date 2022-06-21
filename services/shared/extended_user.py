@@ -510,7 +510,23 @@ def run_principal_router(
     if is_cors_request(event):
         return success()
 
-    context = build_request_context(event, is_dev_stage)
+    try:
+        context = build_request_context(event, is_dev_stage)
+    except ErrorResponse as e:
+        return respond_with_error(
+            e.status_code, e.message, exception=e, show_exception=is_dev_stage
+        )
+    except Exception as e:
+        logger.exception("Unhandled exception while building request context")
+        if is_dev_stage:
+            return respond_with_error(
+                HTTPStatus.INTERNAL_SERVER_ERROR,
+                "Unhandled exception",
+                exception=e,
+                show_exception=is_dev_stage,
+            )
+        else:
+            raise
 
     try:
         route_info: TypedEntry = routes[context.path][context.method]

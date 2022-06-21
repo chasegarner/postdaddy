@@ -1,6 +1,7 @@
 import { RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import {
   AccountRecovery,
+  BooleanAttribute,
   OAuthScope,
   UserPool,
   UserPoolClientIdentityProvider,
@@ -41,6 +42,9 @@ export class UserPoolStack extends Stack {
         requireUppercase: false,
       },
       accountRecovery: AccountRecovery.EMAIL_ONLY,
+      customAttributes: {
+        spoofer: new BooleanAttribute({ mutable: true }),
+      },
       removalPolicy: RemovalPolicy.DESTROY, // TODO: Change this for production
     });
     this.userPool.addDomain("CDomain", {

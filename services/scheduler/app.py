@@ -28,7 +28,7 @@ from .request.import_csv import (
 from .request import teams_request
 from shared.dynamo import LogicError
 from shared.email import EmailSender, EmailUpdater
-from shared.error import ErrorResponse, PermissionsError
+from shared.error import ErrorResponse, PermissionsError, PreconditionError, ResourceNotFoundError
 from shared.extended_user import (
     ConnectedUser,
     Entity,
@@ -61,7 +61,9 @@ from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.usage import UsageManager
 from shared.user import (
     get_authorized_user,
+    get_spoofed_user,
     User,
+    UserPool,
 )
 from shared.util import is_none_or_empty_string, require
 
@@ -111,7 +113,17 @@ def _enforce_user_entity(context: RequestContext):
 
 
 def _build_authorized_user(context: RequestContext):
-    return get_authorized_user(APP_ID, context.cookies, USER_POOL_ID)
+    user = get_authorized_user(APP_ID, context.cookies, USER_POOL_ID)
+    if user.can_spoof() and context.headers.get("x-spoof"):
+        if not user.user_pool:
+            raise PreconditionError(
+                "Should never hit this point with a user initialized via proxy"
+            )
+        try:
+            return get_spoofed_user(APP_ID, user.user_pool, context.headers["x-spoof"])
+        except ResourceNotFoundError:
+            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User not found.")
+    return user
 
 
 def _build_entity_from_header(context: RequestContext, user: User):
@@ -126,7 +138,11 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
     team = entity_id.startswith("t")
 
     event_queue = SqsAdapter(EVENT_QUEUE_URL)
-    team_manager = TeamManager(TEAM_TABLE_NAME, user.user_pool, event_queue)
+    team_manager = TeamManager(
+        TEAM_TABLE_NAME,
+        user.user_pool if user.user_pool else UserPool(USER_POOL_ID),
+        event_queue,
+    )
 
     if team:
         # TODO: Need to decide whether to add app id to team id or remove app_id from user_id
@@ -337,24 +353,29 @@ def get_context(context: RequestContext, entity: Entity, user: User):
     accounts = entity.get_connected_reddit_accounts()
     teams = entity.get_all_teams(user.app_team_id)
     gravitar_hash = md5(user.email.lower().encode("utf-8")).hexdigest()
+    body = {
+        "email": user.email,
+        "email_verified": user.email_verified,
+        "username": user.id,
+        "name": user.name,
+        "profile_picture": f"https://www.gravatar.com/avatar/{gravitar_hash}?d=404&s=200",
+        "teams": teams,
+        "settings": entity.get_base_settings(),
+        "current_plan_info": {
+            "reddit_accounts": accounts,
+            "plan_type": entity.subscription.type,
+            "monthly_post_stats": entity.get_current_month_post_stats(),
+            "reddit_account_connection_limit": entity.subscription.reddit_account_connection_limit,
+            "post_failure_count": entity.get_failed_post_count(),
+        },
+    }
+    if user.can_spoof():
+        body["spoofer"] = True
+    if user.spoofed:
+        body["spoofed"] = True
     return respond(
         HTTPStatus.OK,
-        body={
-            "email": user.email,
-            "email_verified": user.email_verified,
-            "username": user.id,
-            "name": user.name,
-            "profile_picture": f"https://www.gravatar.com/avatar/{gravitar_hash}?d=404&s=200",
-            "teams": teams,
-            "settings": entity.get_base_settings(),
-            "current_plan_info": {
-                "reddit_accounts": accounts,
-                "plan_type": entity.subscription.type,
-                "monthly_post_stats": entity.get_current_month_post_stats(),
-                "reddit_account_connection_limit": entity.subscription.reddit_account_connection_limit,
-                "post_failure_count": entity.get_failed_post_count(),
-            },
-        },
+        body=body,
     )
 
 
@@ -433,6 +454,11 @@ def update_account_debug(context: RequestContext, entity: Entity, user: User):
 
 
 def update_email_address(context: RequestContext, entity: Entity, user: User):
+    if not user.user_pool:
+        raise PreconditionError(
+            "Should never hit this point with a user initialized via proxy"
+        )
+
     updater = EmailUpdater(
         PENDING_AUTHORIZATIONS_TABLE_NAME,
         user.user_pool,
@@ -449,6 +475,11 @@ def update_email_address(context: RequestContext, entity: Entity, user: User):
 
 
 def confirm_email_address(context: RequestContext, entity: Entity, user: User):
+    if not user.user_pool:
+        raise PreconditionError(
+            "Should never hit this point with a user initialized via proxy"
+        )
+
     if "auth_id" not in context.body:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad email confirmation")
     updater = EmailUpdater(
@@ -470,6 +501,11 @@ def confirm_email_address(context: RequestContext, entity: Entity, user: User):
 
 
 def resend_confirmation_email(context: RequestContext, entity: Entity, user: User):
+    if not user.user_pool:
+        raise PreconditionError(
+            "Should never hit this point with a user initialized via proxy"
+        )
+
     updater = EmailUpdater(
         PENDING_AUTHORIZATIONS_TABLE_NAME,
         user.user_pool,

@@ -1,4 +1,5 @@
 import * as React from "react";
+import request from "superagent";
 import { runGetRequest } from "../utils";
 
 // TODO: There should be some error handling in here.
@@ -58,6 +59,8 @@ interface LoadUserInfoAction {
   emailVerified: boolean;
   username: string;
   name: string | null;
+  spoofer?: boolean;
+  spoofed?: boolean;
   settings: AllSettings;
   redditAccounts: RedditAccount[];
   teams: Team[];
@@ -83,6 +86,8 @@ export interface UserState {
     profilePicture?: string;
     teams?: Team[];
     settings?: AllSettings;
+    spoofer?: boolean;
+    spoofed?: boolean;
   };
   activeTeam: string | undefined;
   currentPlan: {
@@ -117,6 +122,8 @@ function userInfoReducer(
           teams: action.teams,
           profilePicture: action.profilePicture,
           settings: action.settings,
+          spoofer: action.spoofer,
+          spoofed: action.spoofed,
         },
         currentPlan: {
           planType: action.planType,
@@ -159,7 +166,10 @@ function useUserInfo() {
   return context;
 }
 
-export async function reloadUserInfo(dispatch: Dispatch, team?: string) {
+export async function reloadUserInfo(
+  dispatch: Dispatch,
+  team?: string
+): Promise<[boolean, request.Response]> {
   const request = runGetRequest(
     `https://api.${SERVICE_URL}/v1/context`,
     team ? { team } : {}
@@ -167,11 +177,17 @@ export async function reloadUserInfo(dispatch: Dispatch, team?: string) {
 
   // Unauthorized if user isn't in team
   const response = await request;
+
+  if (response.status !== 200) {
+    return [false, response];
+  }
+
   const data = response.body;
   const loadAction: LoadUserInfoAction = {
     type: "load",
     email: data["email"],
     emailVerified: data["email_verified"],
+    spoofer: data["spoofer"],
     username: data["username"],
     name: data["name"],
     redditAccounts: data["current_plan_info"]["reddit_accounts"],
@@ -185,6 +201,8 @@ export async function reloadUserInfo(dispatch: Dispatch, team?: string) {
     settings: data["settings"],
   };
   dispatch(loadAction);
+
+  return [true, response];
 }
 
 export function hasUserMaxxedRedditConnections(state: UserState) {

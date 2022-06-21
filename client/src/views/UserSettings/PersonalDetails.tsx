@@ -62,8 +62,18 @@ const EditUserForm = () => {
       generateNotification(
         {
           title: "Name Updated",
-          description: "Name was updates successfully.",
+          description: "Name was updated successfully.",
           type: NotificationType.Success,
+          hasClose: true,
+        },
+        toast
+      );
+    } else {
+      generateNotification(
+        {
+          title: "Name not updated.",
+          description: response.body["error"],
+          type: NotificationType.Error,
           hasClose: true,
         },
         toast

@@ -4,6 +4,7 @@ export async function logout() {
   try {
     await runPostRequest(`https://auth.${SERVICE_URL}/v1/logout`);
     clearLoginCookies();
+    localStorage.clear();
   } catch (e) {
     alert(e);
   }
