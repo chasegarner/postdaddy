@@ -32,7 +32,7 @@ export const Layout = () => {
       >
         {isDesktop ? <Sidebar /> : <Navbar />}
         <Stack overflowY={"scroll"} flex="1">
-          {localStorage.getItem("spoofedEmail") && <SpooferBanner />}
+          {userInfo.state.userInfo.spoofed && <SpooferBanner />}
           <Container py="8">
             <Stack>
               {userInfo.state.userInfo.emailVerified === false && (

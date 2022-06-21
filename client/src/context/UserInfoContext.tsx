@@ -188,6 +188,7 @@ export async function reloadUserInfo(
     email: data["email"],
     emailVerified: data["email_verified"],
     spoofer: data["spoofer"],
+    spoofed: data["spoofed"],
     username: data["username"],
     name: data["name"],
     redditAccounts: data["current_plan_info"]["reddit_accounts"],

@@ -70,6 +70,6 @@ module.exports = (env) => {
 
 const child_process = require("child_process");
 function git(command) {
-  return "a3";
+  return "a4";
   return child_process.execSync(`git ${command}`, { encoding: "utf8" }).trim();
 }
