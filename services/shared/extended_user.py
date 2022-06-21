@@ -410,7 +410,12 @@ class Entity(metaclass=abc.ABCMeta):
             override_id if override_id else self._id
         )
         return [
-            {"name": membership.team_name, "id": membership.team_id}
+            {
+                "name": membership.team_name,
+                "id": membership.team_id,
+                "description": membership.team_description,
+                "role": membership.user_role,
+            }
             for membership in memberships
         ]
 

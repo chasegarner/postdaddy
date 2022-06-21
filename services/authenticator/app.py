@@ -19,9 +19,10 @@ from .validations import (
     validate_check_reset_validity_request,
     validate_reset_password_request,
 )
-from shared.email import EmailUpdater
+from shared.email import EmailSender, EmailUpdater
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
 from shared.types import LambdaApiGatewayEvent
+from shared.user import UserPool
 from shared.util import require
 
 
@@ -185,7 +186,10 @@ def sign_up(
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.OTHER_BAD_INPUT)
 
     email_client = EmailUpdater(
-        EMAIL_VERIFICATION_TABLE_NAME, USER_POOL_ID, DOMAIN_NAME
+        EMAIL_VERIFICATION_TABLE_NAME,
+        UserPool(USER_POOL_ID),
+        DOMAIN_NAME,
+        EmailSender(DOMAIN_NAME),
     )
 
     try:
@@ -355,8 +359,9 @@ def _build_password_updater():
     return PasswordUpdater(
         PASSWORD_RESET_TABLE_NAME,
         EMAIL_VERIFICATION_TABLE_NAME,
-        USER_POOL_ID,
+        UserPool(USER_POOL_ID),
         DOMAIN_NAME,
+        EmailSender(DOMAIN_NAME),
     )
 
 

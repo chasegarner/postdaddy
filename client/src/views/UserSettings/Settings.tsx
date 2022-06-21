@@ -17,11 +17,13 @@ import { AccountPreferences } from "./AccountPreferences";
 import { SubscriptionSettings } from "./SubscriptionSettings";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
+import { TeamSettings } from "./TeamSettings";
 
 const TabToPath: Partial<Record<Paths, number>> = {
   [Paths.UserPreferences]: 0,
   [Paths.RedditAccounts]: 1,
-  [Paths.Subscriptions]: 2,
+  [Paths.Teams]: 2,
+  [Paths.Subscriptions]: 3,
 };
 
 const UserSettings = () => {
@@ -35,6 +37,8 @@ const UserSettings = () => {
     } else if (index === 1) {
       navigate(Paths.RedditAccounts);
     } else if (index === 2) {
+      navigate(Paths.Teams);
+    } else if (index == 3) {
       navigate(Paths.Subscriptions);
     }
   }
@@ -61,7 +65,8 @@ const UserSettings = () => {
         <TabList>
           <Tab>Account Settings</Tab>
           <Tab>Connected Accounts</Tab>
-          <Tab>Subscription</Tab>
+          <Tab>Teams</Tab>
+          <Tab>Subscriptions</Tab>
         </TabList>
         <Divider mt={5} mb={6} />
         <TabPanels>
@@ -74,6 +79,9 @@ const UserSettings = () => {
           </TabPanel>
           <TabPanel>
             <RedditAccountSettings />
+          </TabPanel>
+          <TabPanel>
+            <TeamSettings />
           </TabPanel>
           <TabPanel>
             <SubscriptionSettings />

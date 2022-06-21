@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from enum import Enum
 import itertools
 from typing import Optional, TypedDict, Union, cast
 from uuid import uuid4
@@ -12,7 +13,15 @@ from shared.sqs import SqsAdapter
 from shared.user import UserPool
 
 
+CONTEXT_CONTROL_ROW_KEY = "CONTEXT"
+MEMBERSHIP_CONTROL_ROW_KEY = "MEMBERSHIP"
 TEAM_CONTROL_ROW_KEY = "TEAM"
+
+
+class UserTeamRole(str, Enum):
+    OWNER = "owner"
+    ADMINISTRATOR = "administrator"
+    MEMBER = "member"
 
 
 @dataclass
@@ -56,7 +65,7 @@ class TeamRow(TypedDict):
     name: str
     description: str
     sort_key: str
-    owner: str
+    creator: str
 
 
 class TeamMembershipRow(TypedDict):
@@ -65,7 +74,7 @@ class TeamMembershipRow(TypedDict):
     # typical UUID.
     team_context_id: str
     sort_key: str
-    is_admin: bool
+    role: UserTeamRole
     pending: bool
     invited_by: str
 
@@ -80,9 +89,11 @@ class Invite:
 
 
 @dataclass
-class Membership:
+class TeamMembership:
     team_name: str
+    team_description: str
     team_id: str
+    user_role: str
 
 
 class ContextRow(TypedDict):
@@ -129,13 +140,13 @@ class TeamManager:
         # TODO: Chance of a UUID collision, so change this to "write_strict"
         team_id = _generate_team_id()
         self._adapter.write(
-            _build_team_row(owner=user_id, team_id=team_id, team_metadata=metadata)
+            _build_team_row(creator=user_id, team_id=team_id, team_metadata=metadata)
         )
         self._adapter.write(
             _build_team_membership_row(
                 user_id_or_email_address=user_id,
                 team_id=team_id,
-                is_admin=True,
+                role=UserTeamRole.OWNER,
                 pending=False,
                 invited_by=user_id,
             )
@@ -172,7 +183,7 @@ class TeamManager:
             _build_team_membership_row(
                 user_id_or_email_address=user_id if user_id else email_address,
                 team_id=team_id,
-                is_admin=False,
+                role=UserTeamRole.MEMBER,
                 pending=True,
                 invited_by=sender_user_id,
             )
@@ -207,9 +218,9 @@ class TeamManager:
         except Exception:
             return None
 
-    def get_pending_invites(self, email_address: str):
+    def get_pending_invites(self, user_id: str):
         # TODO: Only allow this to be called if email address has been verified.
-        invite_records = self._get_membership_records(email_address)
+        invite_records = self._get_membership_records(user_id)
         return list(self._populate_invites(invite_records))
         # Return: team_id, team_name, owner's email
         # Here, return the owner's user ID so it can be queried in Cognito
@@ -235,7 +246,8 @@ class TeamManager:
     def _get_membership_records(self, uid_or_email_address: str):
         query = QueryArgsBuilder(
             {"name": "sort_key", "value": uid_or_email_address}, index_name="ByUser"
-        ).exact()
+        ).begins_with("team_context_id", f"{MEMBERSHIP_CONTROL_ROW_KEY}_")
+
         invite_records = list(
             itertools.chain.from_iterable(list(self._adapter.query_all(query)))
         )
@@ -244,29 +256,43 @@ class TeamManager:
 
     def _populate_invites(self, invite_records: list[TeamMembershipRow]):
         for invite in invite_records:
-            metadata = self.get_team_metadata(invite["team_context_id"])
+            if not invite["pending"]:
+                continue
+            team_id = invite["team_context_id"].split("_")[-1]
+            metadata = self.get_team_metadata(team_id)
             name = metadata.name if metadata else "(error)"
-            yield Invite(invite["team_context_id"], name, invite["sort_key"])
+            requestor = self._user_pool.get_user_info_via_username(invite["invited_by"])
+            yield Invite(
+                team_id, name, invite["sort_key"], requestor["name"], requestor["email"]
+            )
 
     def _populate_memberships(self, membership_records: list[TeamMembershipRow]):
         # I don't really like this approach since an extra read is required per membership to get the team name,
         # but I'm rolling with it for now
         for membership in membership_records:
-            metadata = self.get_team_metadata(membership["team_context_id"])
+            if membership["pending"]:
+                continue
+            team_id = membership["team_context_id"].split("_")[-1]
+            metadata = self.get_team_metadata(team_id)
             name = metadata.name if metadata else "(error)"
-            yield Membership(name, membership["team_context_id"])
+            description = metadata.description if metadata else "error"
+            yield TeamMembership(name, description, team_id, membership["role"])
 
     def _is_user_team_admin(self, user_id: str, team_id: str):
         user_membership = self._get_user_team_record(user_id, team_id)
         return (
             user_membership
             and user_membership["pending"] is False
-            and user_membership["is_admin"]
+            and user_membership["role"]
+            in [UserTeamRole.ADMINISTRATOR, UserTeamRole.OWNER]
         )
 
     def _get_user_team_record(self, user_id: str, team_id: str):
         result = self._adapter.read(
-            {"name": "team_context_id", "value": team_id},
+            {
+                "name": "team_context_id",
+                "value": f"{MEMBERSHIP_CONTROL_ROW_KEY}_{team_id}",
+            },
             {"name": "sort_key", "value": user_id},
         )
         result = cast(Optional[TeamMembershipRow], result)
@@ -288,6 +314,10 @@ class TeamManager:
             {"name": "sort_key", "value": user_id},
             {"pending": False},
         )
+
+    def is_user_in_team(self, user_id: str, team_id: str):
+        result = self._get_user_team_record(user_id, team_id)
+        return result is not None
 
     def create_context(
         self, owner: str, team_id: str, context_metadata: ContextMetadata
@@ -384,14 +414,14 @@ def _generate_context_id():
 
 
 def _build_team_row(
-    *, owner: str, team_id: str, team_metadata: TeamMetadata
+    *, creator: str, team_id: str, team_metadata: TeamMetadata
 ) -> TeamRow:
     return {
         "team_context_id": team_id,
         "name": team_metadata.name,
         "description": team_metadata.description,
         "sort_key": TEAM_CONTROL_ROW_KEY,
-        "owner": owner,
+        "creator": creator,
     }
 
 
@@ -400,13 +430,13 @@ def _build_team_membership_row(
     user_id_or_email_address: str,
     team_id: str,
     invited_by: str,
-    is_admin: bool = False,
+    role: UserTeamRole,
     pending: bool = False,
 ) -> TeamMembershipRow:
     return {
-        "team_context_id": team_id,
+        "team_context_id": f"{MEMBERSHIP_CONTROL_ROW_KEY}_{team_id}",
         "sort_key": user_id_or_email_address,
-        "is_admin": is_admin,
+        "role": role,
         "pending": pending,
         "invited_by": invited_by,
     }
@@ -419,7 +449,7 @@ def _build_context_row(
         "team_context_id": team_context_id,
         "name": context_metadata.name,
         "description": context_metadata.description,
-        "sort_key": "CONTEXT",
+        "sort_key": CONTEXT_CONTROL_ROW_KEY,
     }
 
 

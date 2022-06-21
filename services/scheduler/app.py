@@ -126,9 +126,13 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
     team = entity_id.startswith("t")
 
     event_queue = SqsAdapter(EVENT_QUEUE_URL)
+    team_manager = TeamManager(TEAM_TABLE_NAME, user.user_pool, event_queue)
 
     if team:
-        # TODO: Check that user has access to the associated team
+        # TODO: Need to decide whether to add app id to team id or remove app_id from user_id
+        if not team_manager.is_user_in_team(user.app_team_id, entity_id):
+            # TODO: Make sure that entity_id is a UUID
+            raise ErrorResponse(HTTPStatus.FORBIDDEN, "Access denied")
         # TODO: Check that a context is set, and that the user is associated with it
         if context_id is None:
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "")
@@ -149,7 +153,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
             reddit_secret=REDDIT_SECRET,
             event_queue_adapter=event_queue,
-            team_manager=TeamManager(TEAM_TABLE_NAME, user.user_pool, event_queue),
+            team_manager=team_manager,
         )
     else:
         if entity_id != user.app_team_id:
@@ -172,7 +176,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
             reddit_secret=REDDIT_SECRET,
             event_queue_adapter=event_queue,
-            team_manager=TeamManager(TEAM_TABLE_NAME, user.user_pool, event_queue),
+            team_manager=team_manager,
         )
 
 
@@ -665,6 +669,13 @@ def deny_team_invite(
     return respond(HTTPStatus.NOT_IMPLEMENTED)
 
 
+@require_verified_email
+def get_team_invites_for_user(
+    context: RequestContext, user: ConnectedUser, user_attributes: User
+):
+    return respond(HTTPStatus.NOT_IMPLEMENTED)
+
+
 def _as_user(callable: Callable[[RequestContext, ConnectedUser, User], dict[str, Any]]):
     return RouteOptions(callable, lambda x: x, _enforce_user_entity)  # type: ignore
 
@@ -725,8 +736,18 @@ ROUTES: RoutingTable = {
         "PUT": _as_user(update_team_users),
         "DELETE": _as_user(delete_users_from_team),
     },
-    "/team/accept-invite": {"POST": _as_user(accept_team_invite)},
-    "/team/deny-invite": {"POST": _as_user(deny_team_invite)},
+    "/teams/invite": {
+        "GET": _as_user(get_team_invites_for_user),
+        # "PUT": _as_user(accept_or_deny_request),
+        # "POST": _as_user(send_invite_to_user),
+        # "DELETE": _as_user(revoke_invite)
+    },
+    # "/team/accept-invite": {"POST": _as_user(accept_team_invite)},
+    # "/team/deny-invite": {"POST": _as_user(deny_team_invite)},
+    "/team/memberships": {
+        # "GET": _as_user(get_team_memberships_for_user),
+        # "DELETE": _as_user(remove_self_from_team)
+    },
     "/settings": {"PUT": update_account_settings},
     "/debug": {"PUT": update_account_debug},
 }

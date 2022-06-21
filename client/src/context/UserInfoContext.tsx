@@ -3,8 +3,12 @@ import { runGetRequest } from "../utils";
 
 // TODO: There should be some error handling in here.
 
+type TeamRole = "owner" | "administrator" | "member";
+
 export interface Team {
   name: string;
+  description: string;
+  role: TeamRole;
   id: string;
 }
 
