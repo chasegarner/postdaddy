@@ -255,6 +255,20 @@ class DynamoAdapter:
             for item in items:
                 writer.delete_item(item)
 
+    def query_batch_delete(self, args: QueryOpArgs, sort_key_name: str):
+        items_to_delete = self.query_all(args)
+        all_items = itertools.chain.from_iterable(list(items_to_delete))
+        partition_key_name = args["partition_key"]["name"]
+        self.batch_delete(
+            [
+                {
+                    partition_key_name: item[partition_key_name],
+                    sort_key_name: item[sort_key_name],
+                }
+                for item in all_items
+            ]
+        )
+
     def update(
         self,
         partition_key: DynamoKey,

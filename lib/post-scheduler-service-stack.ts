@@ -397,7 +397,8 @@ export class PostSchedulerServiceStack extends Stack {
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem",
-      "dynamodb:Query"
+      "dynamodb:Query",
+      "dynamodb:BatchWriteItem",
     );
   }
 }

@@ -63,9 +63,12 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         try:
             handlers = all_event_handlers[body["event_type"]]
         except KeyError:
-            raise PreconditionError(
-                "Handler cannot be found for the payload type. This may be due to an internal error in the dynamic dispatch."
+            logger.error(
+                'Handler(s) cannot be found for payload type "%s". This may be due to an oversight or an internal error in the dynamic dispatch.',
+                body["event_type"],
             )
+            failures.append(record["messageId"])
+            continue
 
         for handler in handlers:
             try:

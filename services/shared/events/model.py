@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import TypedDict
+from typing import Optional, TypedDict
 
 
 class EventType(str, Enum):
@@ -9,16 +9,17 @@ class EventType(str, Enum):
     DELETE_ACCOUNT = "delete-account"
     CONFIRM_EMAIL = "confirm-email"
     SEND_INVITE = "send-invite"
+    DELETE_TEAM = "delete-team"
 
 
 class EventBase(TypedDict):
     retryable: bool
     app_team_id: str
-    context: str
+    context: Optional[str]
+    event_type: EventType
 
 
 class ScheduledEventBase(EventBase):
-    # event_type: EventType
     sort_key: str
     next_fire_date: str
     disabled: bool

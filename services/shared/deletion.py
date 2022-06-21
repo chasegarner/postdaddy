@@ -1,5 +1,5 @@
 import logging
-from typing import Literal, Union
+from typing import Union
 
 from shared.events.context import RunnerContext
 from shared.events.model import EventBase, EventType
@@ -10,12 +10,11 @@ logger = logging.getLogger(__name__)
 
 
 class DeleteAllScheduledPostsEvent(EventBase):
-    event_type: Literal[EventType.DELETE_SCHEDULED_POSTS]
     initiated_by: str
 
 
 class DeleteAccountEvent(EventBase):
-    event_type: Literal[EventType.DELETE_ACCOUNT]
+    pass
 
 
 DeleteEventType = Union[DeleteAllScheduledPostsEvent, DeleteAccountEvent]

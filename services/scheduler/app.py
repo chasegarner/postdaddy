@@ -632,7 +632,9 @@ def update_team(context: RequestContext, user: ConnectedUser, user_attributes: U
 
 
 def delete_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
-    return respond(HTTPStatus.NOT_IMPLEMENTED)
+    request = teams_request.validate_delete_team_request(context)
+    user.delete_team(request["team_id"])
+    return respond(HTTPStatus.OK)
 
 
 @require_verified_email

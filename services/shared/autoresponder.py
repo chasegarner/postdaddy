@@ -26,7 +26,6 @@ PostReplyMode = Literal["all", "nsfw", "include"]  # "all" can have exclusions
 
 
 class EnrollmentEvent(EventBase):
-    event_type: Literal[EventType.REGISTER_AUTORESPONDER]
     app_team_id: str
     account: str
 
@@ -52,7 +51,6 @@ class _BaseRecord(TypedDict):
 
 
 class AccountControlRecord(ScheduledEventBase):
-    event_type: Literal[EventType.AUTORESPONDER]
     last_processed_timestamp: int
     fully_enrolled: bool
 

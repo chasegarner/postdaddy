@@ -450,6 +450,9 @@ class ConnectedUser(Entity):
             self._id, team_id, TeamMetadata(name, description)
         )
 
+    def delete_team(self, team_id: str):
+        self._team_manager.delete_team(self._id, team_id)
+
 
 class Team(Entity):
     @functools.cached_property

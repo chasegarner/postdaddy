@@ -11,6 +11,10 @@ import {
   HStack,
   IconButton,
   Input,
+  Menu,
+  MenuButton,
+  MenuItem,
+  MenuList,
   Skeleton,
   Stack,
   StackProps,
@@ -35,13 +39,15 @@ import {
   Team,
   useUserInfo,
 } from "../../context/UserInfoContext";
-import { runPostRequest } from "../../utils";
+import { runDeleteRequest, runPostRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import * as Yup from "yup";
 import { useFormik } from "formik";
 import DialogBox from "../../components/DialogBox";
+import request from "superagent";
+import { ChevronDownIcon } from "@chakra-ui/icons";
 
 export const TeamSettings = (props: StackProps) => {
   return (
@@ -60,13 +66,16 @@ const TeamsTable = () => {
   const disclosure = useDisclosure();
   const isMobile = useBreakpointValue({ base: true, md: false });
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
-  const [selectedAccount, setSelectedAccount] = React.useState("");
+  const [selectedTeam, setSelectedTeam] = React.useState<Team | undefined>(
+    undefined
+  );
   const [isDeleting, setIsDeleting] = React.useState(false);
 
   const userData = useUserInfo();
   const timezone = userData.state.userInfo.settings?.timezone ?? undefined;
 
   const toast = useToast();
+  const userInfo = useUserInfo();
 
   return (
     <>
@@ -84,7 +93,7 @@ const TeamsTable = () => {
                 rows={userData.state.userInfo.teams}
                 columns={buildColumns((accountName) => {
                   setIsDeleteDialogOpen(true);
-                  setSelectedAccount(accountName);
+                  setSelectedTeam(accountName);
                 }, timezone)}
                 loadingRowCount={3}
               ></RPTable>
@@ -113,24 +122,57 @@ const TeamsTable = () => {
       </Box>
       {/* TODO: On a connection deletion, the user can have 3 options. Leave all scheduled posts as is, reassign posts to a different account, or delete all associated with the account. */}
       <ConfirmDialog
-        title="Delete Reddit account connection?"
+        title="Delete team?"
         description={
           <>
             <Text
               mb={2}
-            >{`The connection to Reddit account "${selectedAccount}" will be deleted. All content currently scheduled for this account will fail to post unless they are assigned a new account before the scheduled post date.`}</Text>
-            <Text mb={2}>This account may be reconnected later.</Text>
+            >{`The team "${selectedTeam?.name}" and all of its scheduled posts, content, statistics, and history will all be deleted.`}</Text>
+            <Text mb={2}>
+              Your subscription for this team will NOT be canceled. You can
+              cancel the subscription in Subscription Settings after you delete
+              the team.
+            </Text>
+            <Text mb={2}>You cannot undo this. Continue?</Text>
           </>
         }
-        actionName={`Delete "${selectedAccount}"`}
+        actionName={`Delete "${selectedTeam?.name}"`}
         isOpen={isDeleteDialogOpen}
-        okAction={() => {
+        okAction={async () => {
           setIsDeleting(true);
-          setSelectedAccount("");
+          const [success, response] = await deleteTeam(
+            { team_id: selectedTeam?.id },
+            toast
+          );
+          setIsDeleting(false);
+          if (success) {
+            generateNotification(
+              {
+                title: "Team deleted successfully!",
+                description: `Deleted team.`,
+                type: NotificationType.Success,
+                hasClose: true,
+              },
+              toast
+            );
+            setSelectedTeam(undefined);
+            setIsDeleteDialogOpen(false);
+            reloadUserInfo(userInfo.dispatch);
+          } else {
+            generateNotification(
+              {
+                title: "Could not delete team.",
+                description: response.body["error"],
+                type: NotificationType.Error,
+                hasClose: true,
+              },
+              toast
+            );
+          }
         }}
         cancelAction={() => {
           setIsDeleteDialogOpen(false);
-          setSelectedAccount("");
+          setSelectedTeam(undefined);
         }}
         awaiting={isDeleting}
       ></ConfirmDialog>
@@ -143,29 +185,40 @@ const TeamsTable = () => {
   );
 };
 
-async function addTeam(body: any, toast: ReturnType<typeof useToast>) {
+async function addTeam(
+  body: any,
+  toast: ReturnType<typeof useToast>
+): Promise<[boolean, request.Response]> {
   const response = await runPostRequest(
     `https://api.${SERVICE_URL}/v1/team`,
     body
   );
   if (response.status === 200) {
-    window.location = response.body["redirect_uri"];
+    return [true, response];
   } else {
-    generateNotification(
-      {
-        title: "Could not create a new team",
-        description: response.body["error"],
-        type: NotificationType.Error,
-        hasClose: true,
-      },
-      toast
-    );
     // alert("Request failed:");
+    return [false, response];
+  }
+}
+
+async function deleteTeam(
+  body: any,
+  toast: ReturnType<typeof useToast>
+): Promise<[boolean, request.Response]> {
+  const response = await runDeleteRequest(
+    `https://api.${SERVICE_URL}/v1/team`,
+    body
+  );
+  if (response.status === 200) {
+    return [true, response];
+  } else {
+    // alert("Request failed:");
+    return [false, response];
   }
 }
 
 function buildColumns(
-  onClickDelete: (account: string) => void,
+  onClickDelete: (team: Team) => void,
   timezone: string | undefined
 ): Column<Team>[] {
   return [
@@ -189,7 +242,20 @@ function buildColumns(
     {
       header: "",
       transformer: (account) => {
-        return <HStack spacing="1"></HStack>;
+        return (
+          <HStack spacing="1">
+            <Menu>
+              <MenuButton as={Button} rightIcon={<ChevronDownIcon />}>
+                Actions
+              </MenuButton>
+              <MenuList>
+                <MenuItem onClick={() => onClickDelete(account)}>
+                  Delete Team
+                </MenuItem>
+              </MenuList>
+            </Menu>
+          </HStack>
+        );
       },
     },
   ];
@@ -212,17 +278,45 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
   const [isLoading, setIsLoading] = React.useState(false);
   const initialFocusRef = React.useRef(null);
   const toast = useToast();
+  const userInfo = useUserInfo();
   return (
     <>
       <DialogBox
         okButtonAction={async () => {
           setIsLoading(true);
-          await addTeam(formik.values, toast);
+          const [succeeded, response] = await addTeam(formik.values, toast);
           setIsLoading(false);
+          if (succeeded) {
+            generateNotification(
+              {
+                title: "Team created successfully!",
+                description: `Created team "${formik.values.name}".`,
+                type: NotificationType.Success,
+                hasClose: true,
+              },
+              toast
+            );
+            reloadUserInfo(userInfo.dispatch);
+            formik.resetForm();
+            props.onClose();
+          } else {
+            generateNotification(
+              {
+                title: "Could not create a new team",
+                description: response.body["error"],
+                type: NotificationType.Error,
+                hasClose: true,
+              },
+              toast
+            );
+          }
         }}
         title="Create a New Team"
         isOpen={props.isOpen}
-        onClose={props.onClose}
+        onClose={() => {
+          props.onClose();
+          formik.resetForm();
+        }}
         modalProps={{
           initialFocusRef: initialFocusRef,
           closeOnEsc: !isLoading,

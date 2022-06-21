@@ -129,12 +129,17 @@ class InviteEvent(EventBase):
     inviter_email: str
 
 
+class DeleteTeamEvent(EventBase):
+    initiator: str
+
+
 class TeamManager:
     def __init__(
         self, team_table_name: str, user_pool: UserPool, event_queue: SqsAdapter
     ):
         self._adapter = DynamoAdapter(team_table_name)
         self._user_pool = user_pool
+        self._event_queue = event_queue
 
     def create_new_team(self, user_id: str, metadata: TeamMetadata):
         # TODO: Chance of a UUID collision, so change this to "write_strict"
@@ -151,11 +156,40 @@ class TeamManager:
                 invited_by=user_id,
             )
         )
-        self.create_context(user_id, team_id, ContextMetadata("Default Context", ""))
+        # self.create_context(user_id, team_id, ContextMetadata("Default Context", ""))
 
-    def delete_team(self) -> None:
-        # TODO: This must trigger a content deletion cascade.
-        raise NotImplementedError
+    def delete_team(self, initiator: str, team_id: str) -> None:
+        if not self._is_user_team_owner(initiator, team_id):
+            raise PermissionsError("User doesn't have permission to edit this team")
+        self._delete_team_metadata_row(team_id)
+        self._delete_all_team_membership_rows(team_id)
+        # TODO: For each context, run "delete_context"
+        # TODO: The "DELETE_TEAM" event must trigger a content deletion cascade in other tables.
+        delete_event: DeleteTeamEvent = {
+            "app_team_id": team_id,
+            "context": None,
+            "retryable": False,
+            "initiator": initiator,
+            "event_type": EventType.DELETE_TEAM,
+        }
+        self._event_queue.enqueue(delete_event)
+
+    def _delete_team_metadata_row(self, team_id: str):
+        self._adapter.delete(
+            {"name": "team_context_id", "value": team_id},
+            {"name": "sort_key", "value": TEAM_CONTROL_ROW_KEY},
+        )
+
+    def _delete_all_team_membership_rows(self, team_id: str):
+        self._adapter.query_batch_delete(
+            QueryArgsBuilder(
+                {
+                    "name": "team_context_id",
+                    "value": _make_membership_row_partition_key(team_id),
+                }
+            ).exact(),
+            "sort_key",
+        )
 
     def get_team_metadata(self, team_id: str):
         data = self._adapter.read(
@@ -287,11 +321,19 @@ class TeamManager:
             in [UserTeamRole.ADMINISTRATOR, UserTeamRole.OWNER]
         )
 
+    def _is_user_team_owner(self, user_id: str, team_id: str):
+        user_membership = self._get_user_team_record(user_id, team_id)
+        return (
+            user_membership
+            and user_membership["pending"] is False
+            and user_membership["role"] == UserTeamRole.OWNER
+        )
+
     def _get_user_team_record(self, user_id: str, team_id: str):
         result = self._adapter.read(
             {
                 "name": "team_context_id",
-                "value": f"{MEMBERSHIP_CONTROL_ROW_KEY}_{team_id}",
+                "value": _make_membership_row_partition_key(team_id),
             },
             {"name": "sort_key", "value": user_id},
         )
@@ -434,7 +476,7 @@ def _build_team_membership_row(
     pending: bool = False,
 ) -> TeamMembershipRow:
     return {
-        "team_context_id": f"{MEMBERSHIP_CONTROL_ROW_KEY}_{team_id}",
+        "team_context_id": _make_membership_row_partition_key(team_id),
         "sort_key": user_id_or_email_address,
         "role": role,
         "pending": pending,
@@ -521,3 +563,7 @@ def _send_email_to_invitee(context: RunnerContext, invite_event: InviteEvent):
         f"Invite to join team {invite.requesting_team_name}",
         f'You\'ve been invited by {invite.requestor_name} to join team "{invite.requesting_team_name}" in Agent for Reddit! You can accept or deny this request on your team memberships page: ...',
     )
+
+
+def _make_membership_row_partition_key(team_id: str):
+    return f"{MEMBERSHIP_CONTROL_ROW_KEY}_{team_id}"
