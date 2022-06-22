@@ -10,17 +10,23 @@ import React from "react";
 import { HiCheckCircle } from "react-icons/hi";
 import { PricingCard } from "./PricingCard";
 
-const FeatureItem: React.FC = ({ children }) => (
-  <HStack>
-    <Box
-      flexShrink={0}
-      as={HiCheckCircle}
-      fontSize="xl"
-      color={mode("blue.500", "blue.300")}
-    />
-    <Text>{children}</Text>
-  </HStack>
-);
+interface Props {
+  children: React.ReactNode;
+}
+
+function FeatureItem(props: Props) {
+  return (
+    <HStack>
+      <Box
+        flexShrink={0}
+        as={HiCheckCircle}
+        fontSize="xl"
+        color={mode("blue.500", "blue.300")}
+      />
+      <Text>{props.children}</Text>
+    </HStack>
+  );
+}
 
 export function Pricing() {
   return (

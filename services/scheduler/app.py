@@ -28,7 +28,12 @@ from .request.import_csv import (
 from .request import teams_request
 from shared.dynamo import LogicError
 from shared.email import EmailSender, EmailUpdater
-from shared.error import ErrorResponse, PermissionsError, PreconditionError, ResourceNotFoundError
+from shared.error import (
+    ErrorResponse,
+    PermissionsError,
+    PreconditionError,
+    ResourceNotFoundError,
+)
 from shared.extended_user import (
     ConnectedUser,
     Entity,
