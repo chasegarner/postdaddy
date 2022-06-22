@@ -57,8 +57,6 @@ export class PipelineStack extends Stack {
         },
         // This is a temporary workaround because AZLX 2.0 ARM doesn't use Node.js 16 by default.
         // It can be removed someday.
-      },
-      selfMutationCodeBuildDefaults: {
         partialBuildSpec: BuildSpec.fromObject({
           phases: {
             install: {
