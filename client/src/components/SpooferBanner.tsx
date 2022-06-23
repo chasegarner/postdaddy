@@ -21,7 +21,7 @@ export const SpooferBanner = () => {
 
   async function resetSpoof() {
     localStorage.removeItem("spoofedEmail");
-    await reloadUserInfo(userInfo.dispatch);
+    await reloadUserInfo(userInfo.dispatch, true);
   }
 
   const nameOfUser = userInfo.state.userInfo.name;

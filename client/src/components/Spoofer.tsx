@@ -40,7 +40,9 @@ export function Spoofer(props: Props) {
 
   async function setSpoof(spoofedEmail: string) {
     localStorage.setItem("spoofedEmail", spoofedEmail);
-    return await reloadUserInfo(userInfo.dispatch);
+    return await reloadUserInfo(userInfo.dispatch, true, () =>
+      localStorage.removeItem("spoofedEmail")
+    );
   }
 
   function exitDialog() {
@@ -60,7 +62,6 @@ export function Spoofer(props: Props) {
         if (success) {
           exitDialog();
         } else {
-          localStorage.removeItem("spoofedEmail");
           generateNotification(
             {
               title: "Could not spoof user.",

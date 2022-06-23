@@ -16,6 +16,7 @@ import { Spoofer } from "../components/Spoofer";
 import {
   hasBestSubscription,
   hasUserMaxxedRedditConnections,
+  reloadUserInfo,
   Team,
   useUserInfo,
 } from "../context/UserInfoContext";
@@ -28,6 +29,71 @@ export const AccountSwitcher = () => {
   const userInfo = useUserInfo();
   const { accountsMaxed } = hasUserMaxxedRedditConnections(userInfo.state);
   const showSpoofer = userInfo.state.userInfo.spoofer;
+
+  async function setTeam(teamId: string | undefined) {
+    if (teamId === undefined) {
+      localStorage.removeItem("team");
+    } else {
+      localStorage.setItem("team", teamId);
+    }
+    return await reloadUserInfo(userInfo.dispatch, true, () =>
+      localStorage.removeItem("team")
+    );
+  }
+
+  const currentTeam = localStorage.getItem("team");
+  const currentTeamName =
+    currentTeam === null
+      ? "personal"
+      : userInfo.state.userInfo.teams?.find((team) => team.id === currentTeam)
+          ?.name;
+
+  function generateTeams(
+    switchTeam: (teamId: string | undefined) => void,
+    email?: string,
+    teams?: Team[]
+  ) {
+    if (teams === undefined || teams.length === 0) {
+      return null;
+    }
+
+    const menuItems = teams.map((team) => (
+      <MenuItemOption
+        key={team.id}
+        value={team.id}
+        fontWeight="semibold"
+        rounded="md"
+        onClick={() => switchTeam(team.id)}
+        isChecked={currentTeam === team.id}
+      >
+        {team.name}
+      </MenuItemOption>
+    ));
+
+    menuItems.unshift(
+      <MenuItemOption
+        key={"first"}
+        value="personal"
+        fontWeight="semibold"
+        rounded="md"
+        onClick={() => switchTeam(undefined)}
+        isChecked={currentTeam === null}
+      >
+        Personal Account
+      </MenuItemOption>
+    );
+
+    return (
+      <>
+        <Text fontWeight="medium" mb="2">
+          {email}
+        </Text>
+        <MenuOptionGroup value={currentTeamName}>{menuItems}</MenuOptionGroup>
+        <MenuDivider />
+      </>
+    );
+  }
+
   return (
     <>
       <Menu placement="top">
@@ -38,14 +104,15 @@ export const AccountSwitcher = () => {
           color={useColorModeValue("gray.600", "gray.200")}
           px="3"
         >
-          {/* {generateTeams(
-          userInfo.state.userInfo.email,
-          userInfo.state.userInfo.teams
-        )} */}
+          {generateTeams(
+            setTeam,
+            userInfo.state.userInfo.email,
+            userInfo.state.userInfo.teams
+          )}
           <MenuItem as={Link} to={Paths.RedditAccounts} rounded="md">
             {accountsMaxed ? "Manage Reddit accounts" : "Add a Reddit account"}
           </MenuItem>
-          {/* <MenuItem rounded="md">Create a team</MenuItem> */}
+          <MenuItem rounded="md">Create a team</MenuItem>
           <MenuItem as={Link} to={Paths.Subscriptions}>
             {hasBestSubscription(userInfo.state)
               ? "Manage subscription"
@@ -75,41 +142,3 @@ export const AccountSwitcher = () => {
     </>
   );
 };
-
-function generateTeams(email?: string, teams?: Team[]) {
-  if (teams === undefined || teams.length === 0) {
-    return null;
-  }
-
-  const menuItems = teams.map((team) => (
-    <MenuItemOption
-      key={team.id}
-      value={team.id}
-      fontWeight="semibold"
-      rounded="md"
-    >
-      {team.name}
-    </MenuItemOption>
-  ));
-
-  menuItems.unshift(
-    <MenuItemOption
-      key={"first"}
-      value="personal"
-      fontWeight="semibold"
-      rounded="md"
-    >
-      Personal Account
-    </MenuItemOption>
-  );
-
-  return (
-    <>
-      <Text fontWeight="medium" mb="2">
-        {email}
-      </Text>
-      <MenuOptionGroup defaultValue="personal">{menuItems}</MenuOptionGroup>
-      <MenuDivider />
-    </>
-  );
-}

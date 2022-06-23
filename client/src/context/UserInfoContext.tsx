@@ -74,7 +74,15 @@ interface LoadUserInfoAction {
   };
 }
 
-type Action = LoadUserInfoAction;
+interface ReloadPageAction {
+  type: "reload";
+}
+
+interface UndoReloadPageAction {
+  type: "undo-reload";
+}
+
+type Action = LoadUserInfoAction | ReloadPageAction | UndoReloadPageAction;
 type Dispatch = (action: Action) => void;
 
 export interface UserState {
@@ -96,6 +104,7 @@ export interface UserState {
     redditAccounts?: RedditAccount[];
     postFailureCount?: string;
   };
+  ready: boolean;
 }
 
 interface UserInfoProvider {
@@ -106,10 +115,7 @@ const UserInfoContext = React.createContext<
   { state: UserState; dispatch: Dispatch } | undefined
 >(undefined);
 
-function userInfoReducer(
-  state: UserState,
-  action: LoadUserInfoAction
-): UserState {
+function userInfoReducer(state: UserState, action: Action): UserState {
   switch (action.type) {
     case "load": {
       return {
@@ -134,10 +140,20 @@ function userInfoReducer(
             monthlyPostStats: action.monthlyPostStats,
           },
         },
+        ready: true,
       };
     }
-    default: {
-      throw new Error(`Unhandled action type: ${action.type}`);
+    case "reload": {
+      return {
+        ...state,
+        ready: false,
+      };
+    }
+    case "undo-reload": {
+      return {
+        ...state,
+        ready: true,
+      };
     }
   }
 }
@@ -147,6 +163,7 @@ function UserInfoProvider({ children }: UserInfoProvider) {
     activeTeam: undefined,
     userInfo: {},
     currentPlan: {},
+    ready: false,
   });
   // NOTE: you *might* need to memoize this value
   // Learn more in http://kcd.im/optimize-context
@@ -168,17 +185,27 @@ function useUserInfo() {
 
 export async function reloadUserInfo(
   dispatch: Dispatch,
-  team?: string
+  reloadPage: boolean = false,
+  onFail?: () => void
 ): Promise<[boolean, request.Response]> {
-  const request = runGetRequest(
-    `https://api.${SERVICE_URL}/v1/context`,
-    team ? { team } : {}
-  );
+  if (reloadPage) {
+    dispatch({
+      type: "reload",
+    });
+  }
+
+  const request = runGetRequest(`https://api.${SERVICE_URL}/v1/context`);
 
   // Unauthorized if user isn't in team
   const response = await request;
 
   if (response.status !== 200) {
+    if (reloadPage) {
+      onFail?.();
+      dispatch({
+        type: "undo-reload",
+      });
+    }
     return [false, response];
   }
 

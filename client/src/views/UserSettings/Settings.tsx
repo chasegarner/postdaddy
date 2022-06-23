@@ -65,7 +65,7 @@ const UserSettings = () => {
         <TabList>
           <Tab>Account Settings</Tab>
           <Tab>Connected Accounts</Tab>
-          <Tab isDisabled={true}>Teams</Tab>
+          <Tab>Teams</Tab>
           <Tab>Subscriptions</Tab>
         </TabList>
         <Divider mt={5} mb={6} />

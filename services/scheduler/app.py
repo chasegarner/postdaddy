@@ -127,7 +127,7 @@ def _build_authorized_user(context: RequestContext):
         try:
             return get_spoofed_user(APP_ID, user.user_pool, context.headers["x-spoof"])
         except ResourceNotFoundError:
-            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User not found.")
+            raise ErrorResponse(HTTPStatus.NOT_FOUND, "User not found.")
     return user
 
 
@@ -156,7 +156,7 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             raise ErrorResponse(HTTPStatus.FORBIDDEN, "Access denied")
         # TODO: Check that a context is set, and that the user is associated with it
         if context_id is None:
-            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "")
+            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing context in request")
         return Team(
             entity_id,
             APP_ID,

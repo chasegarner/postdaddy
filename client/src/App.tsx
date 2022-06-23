@@ -29,8 +29,14 @@ export const App = () => {
   async function refreshTokensOnInitialPageLoad() {
     const tokensRefreshed = await refreshTokens();
     if (tokensRefreshed) {
-      reloadUserInfo(dispatch);
       setLoggedIn(true);
+      const [success, response] = await reloadUserInfo(dispatch);
+      if (!success) {
+        localStorage.removeItem("spoofedEmail");
+        localStorage.removeItem("team");
+        localStorage.removeItem("context");
+        const [success, reponse] = await reloadUserInfo(dispatch);
+      }
     }
   }
 

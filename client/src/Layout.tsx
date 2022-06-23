@@ -45,12 +45,12 @@ export const Layout = () => {
                   buttonOnClick={() => resendVerificationEmail(toast)}
                 />
               )}
-              {userInfo.state.userInfo.settings === undefined && (
+              {userInfo.state.ready === false && (
                 <Center height={{ base: "50vh", lg: "90vh" }}>
                   <Spinner size={"xl"} />
                 </Center>
               )}
-              {userInfo.state.userInfo.settings !== undefined && <Outlet />}
+              {userInfo.state.ready !== false && <Outlet />}
             </Stack>
           </Container>
         </Stack>

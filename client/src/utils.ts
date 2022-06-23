@@ -78,6 +78,11 @@ function makeBaseRequest(
     request.set("x-spoof", spoofedEmail);
   }
 
+  const team = localStorage.getItem("team");
+  if (team !== null && includeSpoofHeaders) {
+    request.set("x-as", team);
+  }
+
   if (location.hostname === "localhost") {
     request.set("x-auth", Cookies.get("auth") ?? "");
     request.set("x-refresh", Cookies.get("refresh") ?? "");

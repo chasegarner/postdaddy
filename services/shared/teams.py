@@ -37,11 +37,14 @@ class ContextMetadata:
     description: str
 
 
+# This would replace UserTeamRole
 class TeamPermissions(TypedDict):
     can_create_contexts: bool
     can_edit_contexts: bool
     can_delete_contexts: bool
     can_edit_autoresponder: bool
+    can_add_reddit_accounts: bool
+    can_delete_reddit_accounts: bool
 
 
 class ContextPermissions(TypedDict):
