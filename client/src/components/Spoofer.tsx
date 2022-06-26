@@ -39,6 +39,8 @@ export function Spoofer(props: Props) {
   const [isLoading, setIsLoading] = React.useState(false);
 
   async function setSpoof(spoofedEmail: string) {
+    localStorage.removeItem("team");
+    localStorage.removeItem("context");
     localStorage.setItem("spoofedEmail", spoofedEmail);
     return await reloadUserInfo(userInfo.dispatch, true, () =>
       localStorage.removeItem("spoofedEmail")

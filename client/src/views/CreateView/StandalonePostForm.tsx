@@ -176,7 +176,7 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
             description="Upgrade your subscription to post more per month!"
             allowClose={false}
             buttonTitle={"Upgrade subscription"}
-            buttonOnClick={() => navigate(Paths.Subscriptions)}
+            buttonOnClick={() => navigate(Paths.Subscription)}
             hstackProps={{ mb: "4" }}
           />
         )}

@@ -10,8 +10,9 @@ export enum Paths {
   Settings = "/settings",
   UserPreferences = "/settings/user",
   RedditAccounts = "/settings/accounts/reddit",
-  Subscriptions = "/settings/subscriptions",
+  Subscription = "/settings/subscription",
   Teams = "/settings/teams",
+  ManageTeam = "/settings/teams/:teamId",
   ConfirmEmail = "/email/confirm",
   AutoResponder = "/autoresponder",
 }

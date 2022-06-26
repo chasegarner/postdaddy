@@ -13,9 +13,8 @@ from shared.sqs import SqsAdapter
 from shared.user import UserPool
 
 
-CONTEXT_CONTROL_ROW_KEY = "CONTEXT"
+METADATA_ROW_KEY = "METADATA"
 MEMBERSHIP_CONTROL_ROW_KEY = "MEMBERSHIP"
-TEAM_CONTROL_ROW_KEY = "TEAM"
 
 
 class UserTeamRole(str, Enum):
@@ -92,11 +91,19 @@ class Invite:
 
 
 @dataclass
+class ContextMembership:
+    context_name: str
+    context_id: str
+    permissions: ContextPermissions
+
+
+@dataclass
 class TeamMembership:
     team_name: str
     team_description: str
     team_id: str
     user_role: str
+    contexts: list[ContextMembership]
 
 
 class ContextRow(TypedDict):
@@ -136,6 +143,11 @@ class DeleteTeamEvent(EventBase):
     initiator: str
 
 
+class _MembershipsAndInvites(TypedDict):
+    invites: list[Invite]
+    teams: list[TeamMembership]
+
+
 class TeamManager:
     def __init__(
         self, team_table_name: str, user_pool: UserPool, event_queue: SqsAdapter
@@ -159,7 +171,7 @@ class TeamManager:
                 invited_by=user_id,
             )
         )
-        # self.create_context(user_id, team_id, ContextMetadata("Default Context", ""))
+        self.create_context(user_id, team_id, ContextMetadata("Default Context", ""))
 
     def delete_team(self, initiator: str, team_id: str) -> None:
         if not self._is_user_team_owner(initiator, team_id):
@@ -180,7 +192,7 @@ class TeamManager:
     def _delete_team_metadata_row(self, team_id: str):
         self._adapter.delete(
             {"name": "team_context_id", "value": team_id},
-            {"name": "sort_key", "value": TEAM_CONTROL_ROW_KEY},
+            {"name": "sort_key", "value": METADATA_ROW_KEY},
         )
 
     def _delete_all_team_membership_rows(self, team_id: str):
@@ -197,7 +209,7 @@ class TeamManager:
     def get_team_metadata(self, team_id: str):
         data = self._adapter.read(
             {"name": "team_context_id", "value": team_id},
-            {"name": "sort_key", "value": TEAM_CONTROL_ROW_KEY},
+            {"name": "sort_key", "value": METADATA_ROW_KEY},
         )
         data = cast(Optional[TeamRow], data)
         if not data:
@@ -209,7 +221,7 @@ class TeamManager:
             raise PermissionsError("User doesn't have permission to edit this team")
         self._adapter.update(
             {"name": "team_context_id", "value": team_id},
-            {"name": "sort_key", "value": TEAM_CONTROL_ROW_KEY},
+            {"name": "sort_key", "value": METADATA_ROW_KEY},
             {"name": metadata.name, "description": metadata.description},
         )
 
@@ -232,7 +244,7 @@ class TeamManager:
 
     def link_invites_to_account(self, email_address: str):
         # TODO: Update this to use the transaction API cause it won't leave things in a potentially bad state.
-        invites = self.get_pending_invites(email_address)
+        invites = self.get_memberships_and_invites_for_user(email_address)["invites"]
         user_id = self._user_pool.get_user_info_via_username(email_address)["sub"]
         for invite in invites:
             self._adapter.delete(
@@ -255,16 +267,42 @@ class TeamManager:
         except ResourceNotFoundError:
             return None
 
-    def get_pending_invites(self, user_id: str):
-        # TODO: Only allow this to be called if email address has been verified.
-        invite_records = self._get_membership_records(user_id)
-        return list(self._populate_invites(invite_records))
-        # Return: team_id, team_name, owner's email
-        # Here, return the owner's user ID so it can be queried in Cognito
+    def get_memberships_and_invites_for_user(
+        self, user_id_or_email_address: str
+    ) -> _MembershipsAndInvites:
+        invites: list[Invite] = []
+        teams: dict[str, TeamMembership] = {}
+        memberships = self._get_membership_records(user_id_or_email_address)
+        for membership in memberships:
+            invite = membership.get("pending")
+            if invite is None:
+                membership = cast(ContextMembershipRow, membership)
+                _constant, team_id, _context_id = membership["team_context_id"].split(
+                    "_"
+                )
+                teams[team_id].contexts.append(
+                    self._populate_context_membership(membership)
+                )
+            elif invite is True:
+                membership = cast(TeamMembershipRow, membership)
+                invites.append(self._populate_invite(membership))
+            else:
+                membership = cast(TeamMembershipRow, membership)
+                _constant, team_id = membership["team_context_id"].split("_")
+                teams[team_id] = self._populate_team_membership(membership)
 
-    def get_team_memberships(self, user_id: str):
-        membership_records = self._get_membership_records(user_id)
-        return list(self._populate_memberships(membership_records))
+        return {"invites": invites, "teams": [team for team in teams.values()]}
+
+    # def get_pending_invites(self, user_id: str):
+    #     # TODO: Only allow this to be called if email address has been verified.
+    #     invite_records = self._get_membership_records(user_id)
+    #     return list(self._populate_invites(invite_records))
+    #     # Return: team_id, team_name, owner's email
+    #     # Here, return the owner's user ID so it can be queried in Cognito
+
+    # def get_team_memberships(self, user_id: str):
+    #     membership_records = self._get_membership_records(user_id)
+    #     return list(self._populate_memberships(membership_records))
 
     def get_invite(self, user_id_or_email_address: str, team_id: str) -> Invite:
         # TODO: This is far from finished
@@ -288,32 +326,39 @@ class TeamManager:
         invite_records = list(
             itertools.chain.from_iterable(list(self._adapter.query_all(query)))
         )
-        invite_records = cast(list[TeamMembershipRow], invite_records)
+        invite_records = cast(
+            list[Union[TeamMembershipRow, ContextMembershipRow]], invite_records
+        )
         return invite_records
 
-    def _populate_invites(self, invite_records: list[TeamMembershipRow]):
-        for invite in invite_records:
-            if not invite["pending"]:
-                continue
-            team_id = invite["team_context_id"].split("_")[-1]
-            metadata = self.get_team_metadata(team_id)
-            name = metadata.name if metadata else "(error)"
-            requestor = self._user_pool.get_user_info_via_username(invite["invited_by"])
-            yield Invite(
-                team_id, name, invite["sort_key"], requestor["name"], requestor["email"]
-            )
+    def _populate_invite(self, invite: TeamMembershipRow):
+        # for invite in invite_records:
+        #     if not invite["pending"]:
+        #         continue
+        team_id = invite["team_context_id"].split("_")[-1]
+        metadata = self.get_team_metadata(team_id)
+        name = metadata.name if metadata else "(error)"
+        requestor = self._user_pool.get_user_info_via_username(invite["invited_by"])
+        return Invite(
+            team_id, name, invite["sort_key"], requestor["name"], requestor["email"]
+        )
 
-    def _populate_memberships(self, membership_records: list[TeamMembershipRow]):
-        # I don't really like this approach since an extra read is required per membership to get the team name,
-        # but I'm rolling with it for now
-        for membership in membership_records:
-            if membership["pending"]:
-                continue
-            team_id = membership["team_context_id"].split("_")[-1]
-            metadata = self.get_team_metadata(team_id)
-            name = metadata.name if metadata else "(error)"
-            description = metadata.description if metadata else "error"
-            yield TeamMembership(name, description, team_id, membership["role"])
+    def _populate_team_membership(self, team_membership: TeamMembershipRow):
+        # if team_membership["pending"]:
+        #     continue
+        team_id = team_membership["team_context_id"].split("_")[-1]
+        metadata = self.get_team_metadata(team_id)
+        name = metadata.name if metadata else "(error)"
+        description = metadata.description if metadata else "error"
+        return TeamMembership(name, description, team_id, team_membership["role"], [])
+
+    def _populate_context_membership(self, context_membership: ContextMembershipRow):
+        _constant, team_context_id = context_membership["team_context_id"].split("_", 1)
+        metadata = self.get_context_metadata(team_context_id)
+        name = metadata.name if metadata else "(error)"
+        return ContextMembership(
+            name, team_context_id.split("_")[-1], context_membership["permissions"]
+        )
 
     def _is_user_team_admin(self, user_id: str, team_id: str):
         user_membership = self._get_user_team_record(user_id, team_id)
@@ -376,6 +421,16 @@ class TeamManager:
             )
         )
 
+    def get_context_metadata(self, team_context_id: str):
+        data = self._adapter.read(
+            {"name": "team_context_id", "value": team_context_id},
+            {"name": "sort_key", "value": METADATA_ROW_KEY},
+        )
+        data = cast(Optional[ContextRow], data)
+        if not data:
+            return None
+        return ContextMetadata(data["name"], data["description"])
+
     def delete_context(self, team_context_id: str):
         # Ensure that this isn't the last remaining context
         # TODO: What happens to all of the content associated with a context when it's deleted?
@@ -410,14 +465,6 @@ class TeamManager:
         if not result:
             raise RuntimeError("Why did we get here???")
         return result["permissions"]
-
-    def get_teams_and_contexts_for_user(
-        self, user_id: str
-    ) -> None:  # MembershipResponse:
-        result = self._adapter.query(
-            QueryArgsBuilder({"name": "sort_key", "value": user_id}).exact()
-        )
-        result = cast(list[Union[TeamRow, ContextMembershipRow]], result)
 
     def is_user_admin_of_team(self, user_id: str, team_id: str):
         result = self._adapter.read(
@@ -465,7 +512,7 @@ def _build_team_row(
         "team_context_id": team_id,
         "name": team_metadata.name,
         "description": team_metadata.description,
-        "sort_key": TEAM_CONTROL_ROW_KEY,
+        "sort_key": METADATA_ROW_KEY,
         "creator": creator,
     }
 
@@ -494,7 +541,7 @@ def _build_context_row(
         "team_context_id": team_context_id,
         "name": context_metadata.name,
         "description": context_metadata.description,
-        "sort_key": CONTEXT_CONTROL_ROW_KEY,
+        "sort_key": METADATA_ROW_KEY,
     }
 
 
@@ -502,7 +549,7 @@ def _build_context_membership(
     *, user_id: str, team_context_id: str, is_admin: bool = False
 ) -> ContextMembershipRow:
     return {
-        "team_context_id": team_context_id,
+        "team_context_id": _make_membership_row_partition_key(team_context_id),
         "sort_key": user_id,
         "permissions": {
             "is_admin": is_admin,

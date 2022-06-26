@@ -9,11 +9,19 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { HiSelector } from "react-icons/hi";
-import { useUserInfo } from "../context/UserInfoContext";
+import { Team, useUserInfo } from "../context/UserInfoContext";
 
-export const AccountSwitcherButton = (props: FlexProps) => {
+interface Props extends FlexProps {
+  hasTeams: boolean;
+  selectedTeam?: Team;
+}
+
+export const AccountSwitcherButton = (props: Props) => {
   const userInfo = useUserInfo();
   const buttonProps = useMenuButton(props);
+  const hasEnteredName = userInfo.state.userInfo.name !== undefined;
+  const nameOfUser =
+    userInfo.state.userInfo.name ?? userInfo.state.userInfo.email;
   return (
     <Flex
       as="button"
@@ -41,10 +49,18 @@ export const AccountSwitcherButton = (props: FlexProps) => {
         ></Avatar>
         <Box textAlign="start">
           <Box isTruncated fontWeight="semibold">
-            {userInfo.state.userInfo.name ?? userInfo.state.userInfo.email}
+            {!props.selectedTeam &&
+              (userInfo.state.userInfo.name ?? userInfo.state.userInfo.email)}
+            {props.selectedTeam && props.selectedTeam.name}
           </Box>
           <Box fontSize="xs" color="gray.400">
-            {userInfo.state.currentPlan.planType}
+            {!props.selectedTeam &&
+              (props.hasTeams
+                ? "Personal Account"
+                : hasEnteredName
+                ? userInfo.state.userInfo.email
+                : null)}
+            {props.selectedTeam && `Logged in as ${nameOfUser}`}
           </Box>
         </Box>
       </HStack>

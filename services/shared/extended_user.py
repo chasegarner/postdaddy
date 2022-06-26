@@ -14,7 +14,6 @@ from typing import (
     TypeVar,
     TypedDict,
     Union,
-    cast,
 )
 
 from shared.deletion import make_delete_scheduled_posts_event
@@ -52,8 +51,6 @@ from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
 from shared.subscription import (
-    PersonalSubscriptionTypes,
-    Subscription,
     SubscriptionDuration,
     SubscriptionManager,
     SubscriptionType,
@@ -105,15 +102,14 @@ class Entity(metaclass=abc.ABCMeta):
         self._team_manager = team_manager
 
     @functools.cached_property
-    def subscription(self) -> Subscription:
-        raise NotImplementedError
+    def subscription(self):
+        return self._subscription_manager.get_subscription(self._id)
 
-    @abc.abstractmethod
     def update_subscription_DEBUG(
         self, type: SubscriptionType, duration: SubscriptionDuration
-    ) -> None:
-        # This method will not work in prod due to IAM permission failures.
-        raise NotImplementedError
+    ):
+        # TODO: This method should not work in prod due to IAM permission failures on the subscription table.
+        return self._subscription_manager.write_subscription(self._id, type, duration)
 
     def schedule_standalone_post(self, post_stub: StandalonePostStub):
         full_post = self._build_and_validate_new_post(post_stub)
@@ -406,33 +402,25 @@ class Entity(metaclass=abc.ABCMeta):
         self._event_queue_adapter.enqueue(payload)
 
     def get_all_teams(self, override_id: Optional[str]):
-        memberships = self._team_manager.get_team_memberships(
+        memberships = self._team_manager.get_memberships_and_invites_for_user(
             override_id if override_id else self._id
-        )
+        )["teams"]
         return [
             {
                 "name": membership.team_name,
                 "id": membership.team_id,
                 "description": membership.team_description,
                 "role": membership.user_role,
+                "contexts": [
+                    {"name": context.context_name, "id": context.context_id}
+                    for context in membership.contexts
+                ],
             }
             for membership in memberships
         ]
 
 
 class ConnectedUser(Entity):
-    @functools.cached_property
-    def subscription(self):
-        return self._subscription_manager.get_personal_subscription(self._id)
-
-    def update_subscription_DEBUG(
-        self, type: SubscriptionType, duration: SubscriptionDuration
-    ):
-        type = cast(PersonalSubscriptionTypes, type)
-        return self._subscription_manager.write_personal_subscription(
-            self._id, type, duration
-        )
-
     def can_access_reddit_account(self, account_name: str):
         return self._reddit_accessor.get_account(self._id, account_name) is not None
 
@@ -455,18 +443,9 @@ class ConnectedUser(Entity):
 
 
 class Team(Entity):
-    @functools.cached_property
-    def subscription(self):
-        return self._subscription_manager.get_team_subscription("", self._id)
-
-    def update_subscription_DEBUG(
-        self, type: SubscriptionType, duration: SubscriptionDuration
-    ) -> None:
-        raise NotImplementedError
-
     def can_access_reddit_account(self, account_name: str):
-        # Check that user has access to context and that reddit account is within the context
-        return False
+        # TODO: Check that user has access to context and that reddit account is within the context
+        return True
 
 
 # The use of this TypeVar provides little value as Python type checkers

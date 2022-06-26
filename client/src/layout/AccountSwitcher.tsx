@@ -30,26 +30,30 @@ export const AccountSwitcher = () => {
   const { accountsMaxed } = hasUserMaxxedRedditConnections(userInfo.state);
   const showSpoofer = userInfo.state.userInfo.spoofer;
 
-  async function setTeam(teamId: string | undefined) {
+  async function setTeam(teamId: string | undefined, contextId?: string) {
     if (teamId === undefined) {
       localStorage.removeItem("team");
+      localStorage.removeItem("context");
     } else {
       localStorage.setItem("team", teamId);
+      localStorage.setItem("context", contextId!);
     }
     return await reloadUserInfo(userInfo.dispatch, true, () =>
       localStorage.removeItem("team")
     );
   }
 
-  const currentTeam = localStorage.getItem("team");
-  const currentTeamName =
-    currentTeam === null
-      ? "personal"
-      : userInfo.state.userInfo.teams?.find((team) => team.id === currentTeam)
-          ?.name;
+  const currentTeamId = localStorage.getItem("team");
+  const currentTeam =
+    currentTeamId === null
+      ? undefined
+      : userInfo.state.userInfo.teams?.find(
+          (team) => team.id === currentTeamId
+        );
+  const currentTeamName = currentTeamId === null ? "personal" : currentTeam?.id;
 
   function generateTeams(
-    switchTeam: (teamId: string | undefined) => void,
+    switchTeam: (teamId: string | undefined, contextId?: string) => void,
     email?: string,
     teams?: Team[]
   ) {
@@ -63,8 +67,7 @@ export const AccountSwitcher = () => {
         value={team.id}
         fontWeight="semibold"
         rounded="md"
-        onClick={() => switchTeam(team.id)}
-        isChecked={currentTeam === team.id}
+        onClick={() => switchTeam(team.id, team.contexts[0]?.id)}
       >
         {team.name}
       </MenuItemOption>
@@ -77,7 +80,6 @@ export const AccountSwitcher = () => {
         fontWeight="semibold"
         rounded="md"
         onClick={() => switchTeam(undefined)}
-        isChecked={currentTeam === null}
       >
         Personal Account
       </MenuItemOption>
@@ -97,7 +99,13 @@ export const AccountSwitcher = () => {
   return (
     <>
       <Menu placement="top">
-        <AccountSwitcherButton />
+        <AccountSwitcherButton
+          selectedTeam={currentTeam}
+          hasTeams={
+            userInfo.state.userInfo.teams !== undefined &&
+            userInfo.state.userInfo.teams.length > 0
+          }
+        />
         <MenuList
           shadow="lg"
           py="4"
@@ -113,7 +121,7 @@ export const AccountSwitcher = () => {
             {accountsMaxed ? "Manage Reddit accounts" : "Add a Reddit account"}
           </MenuItem>
           <MenuItem rounded="md">Create a team</MenuItem>
-          <MenuItem as={Link} to={Paths.Subscriptions}>
+          <MenuItem as={Link} to={Paths.Subscription}>
             {hasBestSubscription(userInfo.state)
               ? "Manage subscription"
               : "Upgrade account"}

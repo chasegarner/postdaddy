@@ -30,9 +30,12 @@ function makePostRequest(
 export async function runPostRequest(
   url: string,
   body?: string | object | FormData,
-  queryArgs?: Record<string, string>
+  queryArgs?: Record<string, string>,
+  includeSpoofHeaders: boolean = true
 ) {
-  return await runRequest(() => makePostRequest(url, body, queryArgs));
+  return await runRequest(() =>
+    makePostRequest(url, body, queryArgs, includeSpoofHeaders)
+  );
 }
 
 function makePutRequest(
@@ -81,6 +84,11 @@ function makeBaseRequest(
   const team = localStorage.getItem("team");
   if (team !== null && includeSpoofHeaders) {
     request.set("x-as", team);
+  }
+
+  const context = localStorage.getItem("context");
+  if (context !== null && includeSpoofHeaders) {
+    request.set("x-context", context);
   }
 
   if (location.hostname === "localhost") {

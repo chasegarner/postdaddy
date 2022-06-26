@@ -133,7 +133,7 @@ def _build_authorized_user(context: RequestContext):
 
 def _build_entity_from_header(context: RequestContext, user: User):
     try:
-        assumed_entity = context.headers["x-as"]
+        assumed_entity = f"{APP_ID}_{context.headers['x-as']}"
     except KeyError:
         assumed_entity = user.app_team_id
     return _build_entity(assumed_entity, user, context.headers.get("x-context"))
@@ -415,7 +415,7 @@ def _build_user_from_reddit_response(context: RequestContext):
             HTTPStatus.NOT_FOUND, "Connection request expired or not found"
         )
     user = User.from_id(user_info["user_id"].split("_")[-1], APP_ID)
-    return user, _build_entity(user_info["app_team_id"], user, None)
+    return user, _build_entity(user_info["app_team_id"], user, "dummy")
 
 
 def delete_reddit_account_connection(
@@ -448,12 +448,12 @@ def update_account_settings(context: RequestContext, entity: Entity, user: User)
 
 
 def update_account_debug(context: RequestContext, entity: Entity, user: User):
-    if STAGE != "prod":
+    if STAGE == "prod":
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "")
-    request = validate_debug_request(context)
-    if request.personal_subscription is not None:
+    request = validate_debug_request(context, isinstance(entity, Team))
+    if request.subscription is not None:
         entity.update_subscription_DEBUG(
-            request.personal_subscription, request.subscription_duration
+            request.subscription, request.subscription_duration
         )
     return respond(HTTPStatus.OK)
 

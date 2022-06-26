@@ -6,11 +6,17 @@ import { runGetRequest } from "../utils";
 
 type TeamRole = "owner" | "administrator" | "member";
 
+interface Context {
+  name: string;
+  id: string;
+}
+
 export interface Team {
   name: string;
   description: string;
   role: TeamRole;
   id: string;
+  contexts: Context[];
 }
 
 interface SubscriptionLimits {
@@ -47,10 +53,17 @@ export interface Settings {
 
 export type AllSettings = Switches & Settings;
 
-type PlanType = "none" | "basic" | "premium" | "unlimited";
+type PlanType =
+  | "none"
+  | "basic"
+  | "premium"
+  | "unlimited"
+  | "team-none"
+  | "business"
+  | "enterprise";
 
 export interface DebugSettings {
-  personal_subscription: PlanType;
+  subscription: PlanType;
 }
 
 interface LoadUserInfoAction {

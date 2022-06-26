@@ -29,7 +29,7 @@ const settings: Setting<DebugSettings>[] = [
   {
     displayName: "Subscription Select",
     description:
-      "(Testing) Changes the subscription level for your personal account.",
+      "(Visible for testing) Changes the subscription level for your personal account.",
     type: "select",
     defaultValue: "list",
     options: [
@@ -38,7 +38,26 @@ const settings: Setting<DebugSettings>[] = [
       { label: "The Chad Karma Grabber (premium)", value: "premium" },
       { label: "God Mode (unlimited)", value: "unlimited" },
     ],
-    internalName: "personal_subscription",
+    internalName: "subscription",
+    stateAccessor: (state, internalName) => {
+      return state.currentPlan.planType;
+    },
+  },
+];
+
+const teamSettings: Setting<DebugSettings>[] = [
+  {
+    displayName: "Subscription Select",
+    description:
+      "(Visible for testing) Changes the subscription level for your team.",
+    type: "select",
+    defaultValue: "list",
+    options: [
+      { label: "No Subscription", value: "team-none" },
+      { label: "Small Business", value: "business" },
+      { label: "Enterprise", value: "enterprise" },
+    ],
+    internalName: "subscription",
     stateAccessor: (state, internalName) => {
       return state.currentPlan.planType;
     },
@@ -48,9 +67,9 @@ const settings: Setting<DebugSettings>[] = [
 export const SubscriptionSettings = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
     <HeadingGroup
-      title="Personal Subscription"
+      title="Subscription"
       size="xs"
-      description="Manage your individual subscription to Agent."
+      description="Manage your subscription to Agent."
     />
     <DebugSubscriptionCard />
     <HeadingGroup
@@ -63,7 +82,7 @@ export const SubscriptionSettings = (props: StackProps) => (
 );
 
 const defaultState: State<DebugSettings, string | boolean> = {
-  personal_subscription: {
+  subscription: {
     loading: false,
     updatedValue: undefined,
   },
@@ -80,93 +99,95 @@ const DebugSubscriptionCard = () => {
   return (
     <Card>
       <Stack spacing="5" divider={<StackDivider />}>
-        {settings.map((setting, id) => (
-          <Stack
-            key={id}
-            justify="space-between"
-            alignItems={"center"}
-            direction="row"
-            spacing="4"
-          >
-            <Stack spacing="0.5" fontSize="sm">
-              <Text color="emphasized" fontWeight="medium">
-                {setting.displayName}
-              </Text>
-              <Text color="muted">{setting.description}</Text>
+        {(localStorage.getItem("team") !== null ? teamSettings : settings).map(
+          (setting, id) => (
+            <Stack
+              key={id}
+              justify="space-between"
+              alignItems={"center"}
+              direction="row"
+              spacing="4"
+            >
+              <Stack spacing="0.5" fontSize="sm">
+                <Text color="emphasized" fontWeight="medium">
+                  {setting.displayName}
+                </Text>
+                <Text color="muted">{setting.description}</Text>
+              </Stack>
+              {userInfo.state.userInfo.settings && setting.type === "switch" && (
+                <HStack spacing={5}>
+                  {state[setting.internalName].loading && <Spinner />}
+                  <Switch
+                    isDisabled={state[setting.internalName].loading}
+                    onChange={async (event) => {
+                      dispatch({
+                        type: "submit",
+                        setting: setting.internalName,
+                        newValue: event.target.checked,
+                      });
+                      const result = await updateSettings(
+                        {
+                          [setting.internalName]: event.target.checked,
+                        },
+                        userInfo.dispatch
+                      );
+                      generateUpdateNotification(setting, result, toast);
+                      dispatch({
+                        type: "completed",
+                        setting: setting.internalName,
+                      });
+                    }}
+                    defaultChecked={
+                      (setting.stateAccessor?.(
+                        userInfo.state,
+                        setting.internalName
+                      ) as boolean) ?? setting.defaultValue
+                    }
+                    size={"lg"}
+                  />
+                </HStack>
+              )}
+              {userInfo.state.userInfo.settings && setting.type === "select" && (
+                <HStack width={"40%"} spacing={5}>
+                  {state[setting.internalName].loading && <Spinner />}
+                  <Select
+                    isDisabled={state[setting.internalName].loading}
+                    onChange={async (event) => {
+                      dispatch({
+                        type: "submit",
+                        setting: setting.internalName,
+                        newValue: event.target.value,
+                      });
+                      const result = await updateSettings(
+                        { [setting.internalName]: event.target.value },
+                        userInfo.dispatch
+                      );
+                      generateUpdateNotification(setting, result, toast);
+                      dispatch({
+                        type: "completed",
+                        setting: setting.internalName,
+                      });
+                    }}
+                    value={
+                      (state[setting.internalName].updatedValue as string) ??
+                      setting.stateAccessor?.(
+                        userInfo.state,
+                        setting.internalName
+                      ) ??
+                      setting.defaultValue
+                    }
+                  >
+                    {setting.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
+                </HStack>
+              )}
             </Stack>
-            {userInfo.state.userInfo.settings && setting.type === "switch" && (
-              <HStack spacing={5}>
-                {state[setting.internalName].loading && <Spinner />}
-                <Switch
-                  isDisabled={state[setting.internalName].loading}
-                  onChange={async (event) => {
-                    dispatch({
-                      type: "submit",
-                      setting: setting.internalName,
-                      newValue: event.target.checked,
-                    });
-                    const result = await updateSettings(
-                      {
-                        [setting.internalName]: event.target.checked,
-                      },
-                      userInfo.dispatch
-                    );
-                    generateUpdateNotification(setting, result, toast);
-                    dispatch({
-                      type: "completed",
-                      setting: setting.internalName,
-                    });
-                  }}
-                  defaultChecked={
-                    (setting.stateAccessor?.(
-                      userInfo.state,
-                      setting.internalName
-                    ) as boolean) ?? setting.defaultValue
-                  }
-                  size={"lg"}
-                />
-              </HStack>
-            )}
-            {userInfo.state.userInfo.settings && setting.type === "select" && (
-              <HStack width={"40%"} spacing={5}>
-                {state[setting.internalName].loading && <Spinner />}
-                <Select
-                  isDisabled={state[setting.internalName].loading}
-                  onChange={async (event) => {
-                    dispatch({
-                      type: "submit",
-                      setting: setting.internalName,
-                      newValue: event.target.value,
-                    });
-                    const result = await updateSettings(
-                      { [setting.internalName]: event.target.value },
-                      userInfo.dispatch
-                    );
-                    generateUpdateNotification(setting, result, toast);
-                    dispatch({
-                      type: "completed",
-                      setting: setting.internalName,
-                    });
-                  }}
-                  value={
-                    (state[setting.internalName].updatedValue as string) ??
-                    setting.stateAccessor?.(
-                      userInfo.state,
-                      setting.internalName
-                    ) ??
-                    setting.defaultValue
-                  }
-                >
-                  {setting.options.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </Select>
-              </HStack>
-            )}
-          </Stack>
-        ))}
+          )
+        )}
       </Stack>
     </Card>
   );

@@ -73,7 +73,7 @@ class PostEnqueuer:
         return results.get("LastEvaluatedKey")
 
     def _enqueue_scheduled_post(self, item: DynamoStandalonePost):
-        entity_post_limit = self._subscription_manager.get_personal_subscription(
+        entity_post_limit = self._subscription_manager.get_subscription(
             item["app_team_id"]
         ).get_post_limit()
 

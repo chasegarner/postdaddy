@@ -1,42 +1,42 @@
 from datetime import datetime, timezone
 from dateutil.relativedelta import relativedelta
 from enum import Enum
-from typing import Optional, TypedDict, Union, cast
+from typing import Literal, Optional, TypedDict, Union, cast
 
 from shared.dynamo import DynamoAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 
-_PERSONAL_IDENTIFIER = "PERSONAL"
+_METADATA_KEY = "METADATA"
 _FREE_PERSONAL_POST_COUNT = 5
 
 
-class SubscriptionRow(TypedDict):
-    id: str
-    composite_key: str
-    type: str
-    expiry_date: str
-
-
-class SubscriptionDuration(Enum):
+class SubscriptionDuration(str, Enum):
     MONTHLY = "monthly"
     YEARLY = "yearly"
 
 
-class PersonalSubscriptionTypes(Enum):
+class PersonalSubscriptionTypes(str, Enum):
     NONE = "none"
     BASIC = "basic"
     PREMIUM = "premium"
     UNLIMITED = "unlimited"
 
 
-class TeamSubscriptionTypes(Enum):
-    NONE = "none"
+class TeamSubscriptionTypes(str, Enum):
+    NONE = "team-none"
     SMALL_BUSINESS = "business"
     ENTERPRISE = "enterprise"
 
 
 SubscriptionType = Union[PersonalSubscriptionTypes, TeamSubscriptionTypes]
+
+
+class SubscriptionRow(TypedDict):
+    id: str
+    composite_key: Literal["METADATA"]
+    expiry_date: str
+    type: SubscriptionType
 
 
 class Subscription:
@@ -50,7 +50,7 @@ class Subscription:
 
     @property
     def type(self):
-        return self._type.value
+        return self._type
 
     @property
     def reddit_account_connection_limit(self):
@@ -95,34 +95,34 @@ class SubscriptionManager:
     def __init__(self, subscription_table_name: str):
         self._data_handle = DynamoAdapter(subscription_table_name)
 
-    def write_personal_subscription(
+    def write_subscription(
         self,
         owner: str,
-        type: PersonalSubscriptionTypes,
+        type: SubscriptionType,
         duration: SubscriptionDuration,
     ):
-        if type is PersonalSubscriptionTypes.NONE:
-            return self._delete_personal_subscription(owner)
-        return self._write_personal_subscription(owner, type, duration)
+        if type in {PersonalSubscriptionTypes.NONE, TeamSubscriptionTypes.NONE}:
+            return self._delete_subscription(owner)
+        return self._write_subscription(owner, type, duration)
 
-    def _write_personal_subscription(
+    def _write_subscription(
         self,
         owner: str,
-        type: PersonalSubscriptionTypes,
+        type: SubscriptionType,
         duration: SubscriptionDuration,
     ):
         subscription_row: SubscriptionRow = {
             "id": owner,
-            "composite_key": _PERSONAL_IDENTIFIER,
+            "composite_key": _METADATA_KEY,
             "expiry_date": _compute_expiry_date_string(duration),
-            "type": type.name,
+            "type": type,
         }
         self._data_handle.write(subscription_row)
 
-    def _delete_personal_subscription(self, owner: str):
+    def _delete_subscription(self, owner: str):
         self._data_handle.delete(
             {"name": "id", "value": owner},
-            {"name": "composite_key", "value": _PERSONAL_IDENTIFIER},
+            {"name": "composite_key", "value": _METADATA_KEY},
         )
 
     # def update_personal_subscription(
@@ -141,27 +141,32 @@ class SubscriptionManager:
     #         {"expiry_date": _compute_expiry_date_string(duration), "type": type.name},
     #     )
 
-    def get_personal_subscription(self, owner: str):
+    def get_subscription(self, owner: str):
+        is_team = owner.startswith("t")
         subscription_row = self._get_subscription_row(owner)
         if not subscription_row:
-            return Subscription(owner, PersonalSubscriptionTypes.NONE, "", True)
+            return Subscription(
+                owner,
+                TeamSubscriptionTypes.NONE
+                if is_team
+                else PersonalSubscriptionTypes.NONE,
+                "",
+                not is_team,
+            )
 
         return Subscription(
             owner,
-            PersonalSubscriptionTypes[subscription_row["type"]],
+            subscription_row["type"],
             subscription_row["expiry_date"],
-            True,
+            not is_team,
         )
 
     def _get_subscription_row(self, owner: str):
         subscription_row = self._data_handle.read(
             {"name": "id", "value": owner},
-            {"name": "composite_key", "value": _PERSONAL_IDENTIFIER},
+            {"name": "composite_key", "value": _METADATA_KEY},
         )
         return cast(Optional[SubscriptionRow], subscription_row)
-
-    def get_team_subscription(self, owner: str, app_team_id: str):
-        return Subscription(owner, TeamSubscriptionTypes.NONE, "", False)
 
 
 def _compute_expiry_date_string(duration: SubscriptionDuration):
@@ -172,14 +177,6 @@ def _compute_expiry_date_string(duration: SubscriptionDuration):
     else:
         raise RuntimeError("Unrecognized subscription time period")
     return get_iso_time_string(expiry_datetime)
-
-
-def create_personal_subscription():
-    pass
-
-
-def create_team():
-    pass
 
 
 class SubscriptionProperties(TypedDict):
@@ -213,6 +210,12 @@ _SUBSCRIPTION_PROPERTIES: dict[SubscriptionType, SubscriptionProperties] = {
         "reddit_account_connection_limit": None,
         "content_manager_access": True,
         "team_member_count": None,
+    },
+    TeamSubscriptionTypes.NONE: {
+        "monthly_post_limit": 0,
+        "reddit_account_connection_limit": 15,
+        "content_manager_access": True,
+        "team_member_count": 5,
     },
     TeamSubscriptionTypes.SMALL_BUSINESS: {
         "monthly_post_limit": None,

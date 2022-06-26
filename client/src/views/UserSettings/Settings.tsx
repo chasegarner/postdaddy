@@ -23,7 +23,7 @@ const TabToPath: Partial<Record<Paths, number>> = {
   [Paths.UserPreferences]: 0,
   [Paths.RedditAccounts]: 1,
   [Paths.Teams]: 2,
-  [Paths.Subscriptions]: 3,
+  [Paths.Subscription]: 3,
 };
 
 const UserSettings = () => {
@@ -39,7 +39,7 @@ const UserSettings = () => {
     } else if (index === 2) {
       navigate(Paths.Teams);
     } else if (index == 3) {
-      navigate(Paths.Subscriptions);
+      navigate(Paths.Subscription);
     }
   }
 
@@ -65,8 +65,8 @@ const UserSettings = () => {
         <TabList>
           <Tab>Account Settings</Tab>
           <Tab>Connected Accounts</Tab>
-          <Tab>Teams</Tab>
-          <Tab>Subscriptions</Tab>
+          <Tab>Teams &amp; Invites</Tab>
+          <Tab>Subscription</Tab>
         </TabList>
         <Divider mt={5} mb={6} />
         <TabPanels>

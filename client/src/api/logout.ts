@@ -2,7 +2,12 @@ import { clearLoginCookies, runPostRequest } from "../utils";
 
 export async function logout() {
   try {
-    await runPostRequest(`https://auth.${SERVICE_URL}/v1/logout`);
+    await runPostRequest(
+      `https://auth.${SERVICE_URL}/v1/logout`,
+      undefined,
+      undefined,
+      false
+    );
     clearLoginCookies();
     localStorage.clear();
   } catch (e) {
