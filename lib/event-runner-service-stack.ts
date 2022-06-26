@@ -67,6 +67,7 @@ export class EventRunnerServiceStack extends Stack {
         USER_POOL_ID: props.userPoolId,
         TEAM_TABLE_NAME: props.teamTable.tableName,
         EVENT_QUEUE_URL: this.queue.queueUrl,
+        APP_ID: "schedule-for-reddit",
       },
       timeout: Duration.minutes(15),
     });

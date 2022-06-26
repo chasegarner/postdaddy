@@ -150,15 +150,20 @@ class _MembershipsAndInvites(TypedDict):
 
 class TeamManager:
     def __init__(
-        self, team_table_name: str, user_pool: UserPool, event_queue: SqsAdapter
+        self,
+        team_table_name: str,
+        app_id: str,
+        user_pool: UserPool,
+        event_queue: SqsAdapter,
     ):
         self._adapter = DynamoAdapter(team_table_name)
+        self._app_id = app_id
         self._user_pool = user_pool
         self._event_queue = event_queue
 
     def create_new_team(self, user_id: str, metadata: TeamMetadata):
         # TODO: Chance of a UUID collision, so change this to "write_strict"
-        team_id = _generate_team_id()
+        team_id = _generate_team_id(self._app_id)
         self._adapter.write(
             _build_team_row(creator=user_id, team_id=team_id, team_metadata=metadata)
         )
@@ -277,9 +282,9 @@ class TeamManager:
             invite = membership.get("pending")
             if invite is None:
                 membership = cast(ContextMembershipRow, membership)
-                _constant, team_id, _context_id = membership["team_context_id"].split(
-                    "_"
-                )
+                _constant, _app_id, team_id, _context_id = membership[
+                    "team_context_id"
+                ].split("_")
                 teams[team_id].contexts.append(
                     self._populate_context_membership(membership)
                 )
@@ -288,7 +293,7 @@ class TeamManager:
                 invites.append(self._populate_invite(membership))
             else:
                 membership = cast(TeamMembershipRow, membership)
-                _constant, team_id = membership["team_context_id"].split("_")
+                _constant, _app_id, team_id = membership["team_context_id"].split("_")
                 teams[team_id] = self._populate_team_membership(membership)
 
         return {"invites": invites, "teams": [team for team in teams.values()]}
@@ -335,8 +340,9 @@ class TeamManager:
         # for invite in invite_records:
         #     if not invite["pending"]:
         #         continue
-        team_id = invite["team_context_id"].split("_")[-1]
-        metadata = self.get_team_metadata(team_id)
+        app_team_id = invite["team_context_id"].split("_", maxsplit=1)[-1]
+        team_id = app_team_id.split("_")[-1]
+        metadata = self.get_team_metadata(app_team_id)
         name = metadata.name if metadata else "(error)"
         requestor = self._user_pool.get_user_info_via_username(invite["invited_by"])
         return Invite(
@@ -346,8 +352,9 @@ class TeamManager:
     def _populate_team_membership(self, team_membership: TeamMembershipRow):
         # if team_membership["pending"]:
         #     continue
-        team_id = team_membership["team_context_id"].split("_")[-1]
-        metadata = self.get_team_metadata(team_id)
+        app_team_id = team_membership["team_context_id"].split("_", maxsplit=1)[-1]
+        team_id = app_team_id.split("_")[-1]
+        metadata = self.get_team_metadata(app_team_id)
         name = metadata.name if metadata else "(error)"
         description = metadata.description if metadata else "error"
         return TeamMembership(name, description, team_id, team_membership["role"], [])
@@ -497,8 +504,8 @@ class TeamManager:
         return result is not None
 
 
-def _generate_team_id():
-    return f"t{str(uuid4())}"
+def _generate_team_id(app_id: str):
+    return f"{app_id}_t{str(uuid4())}"
 
 
 def _generate_context_id():
@@ -591,14 +598,20 @@ def _convert_email_invites_to_uuid_invites(
     context: RunnerContext, confirm_email_record: EmailVerifiedEvent
 ):
     manager = TeamManager(
-        context.team_table_name, UserPool(context.user_pool_id), context.event_queue
+        context.team_table_name,
+        context.app_id,
+        UserPool(context.user_pool_id),
+        context.event_queue,
     )
     manager.link_invites_to_account(confirm_email_record["email_address"])
 
 
 def _send_email_to_invitee(context: RunnerContext, invite_event: InviteEvent):
     manager = TeamManager(
-        context.team_table_name, UserPool(context.user_pool_id), context.event_queue
+        context.team_table_name,
+        context.app_id,
+        UserPool(context.user_pool_id),
+        context.event_queue,
     )
     invite = manager.get_invite(
         invite_event["app_user_id_or_email"], invite_event["team_id"]

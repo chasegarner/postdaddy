@@ -140,11 +140,12 @@ def _build_entity_from_header(context: RequestContext, user: User):
 
 
 def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
-    team = entity_id.startswith("t")
+    team = entity_id.startswith(f"{APP_ID}_t")
 
     event_queue = SqsAdapter(EVENT_QUEUE_URL)
     team_manager = TeamManager(
         TEAM_TABLE_NAME,
+        APP_ID,
         user.user_pool if user.user_pool else UserPool(USER_POOL_ID),
         event_queue,
     )
