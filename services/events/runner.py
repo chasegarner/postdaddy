@@ -9,7 +9,6 @@ from praw import models as praw_models  # type: ignore
 
 from shared import autoresponder, deletion
 from shared.email import EmailSender
-from shared.error import PreconditionError
 from shared.events.context import RunnerContext
 from shared.events.model import EventType, generate_batch_item_failures
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
@@ -28,7 +27,6 @@ POST_TABLE_NAME = require("POST_TABLE_NAME")
 USER_POOL_ID = require("USER_POOL_ID")
 TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
 EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
-APP_ID = require("APP_ID")
 
 
 logger = logging.getLogger(__name__)
@@ -51,7 +49,6 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         USER_POOL_ID,
         EmailSender(DOMAIN_NAME),
         SqsAdapter(EVENT_QUEUE_URL),
-        APP_ID,
     )
 
     all_event_handlers = _merge_event_handlers(

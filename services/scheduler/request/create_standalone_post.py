@@ -20,10 +20,7 @@ from shared.model import (
 )
 from shared.routing import RequestContext
 from shared.user import User
-from shared.util import get_iso_time_string, require
-
-
-APP_ID = require("APP_ID")
+from shared.util import get_iso_time_string
 
 
 class _InternalContentMixin(TypedDict, total=False):

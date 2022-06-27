@@ -121,7 +121,6 @@ class User:
 
     id: str
     _auth_token: Optional[str]
-    app_id: str
     email: str
     email_verified: bool
     name: Optional[str] = None
@@ -138,10 +137,6 @@ class User:
         return self._user_pool
 
     @property
-    def app_team_id(self):
-        return f"{self.app_id}_{self.id}"
-
-    @property
     def unprefixed_id(self):
         return self.id[1:]
 
@@ -149,8 +144,8 @@ class User:
         return self._spoofer
 
     @classmethod
-    def from_id(cls, id: str, app_id: str):
-        return cls(id, "", app_id, "", False)
+    def from_id(cls, id: str):
+        return cls(id, "", "", False)
 
     def update_attributes(self, attributes: dict[str, str]):
         if not self._auth_token:
@@ -174,22 +169,21 @@ class User:
         return cast(UserPool, self._user_pool)  # Hacky but is what it is
 
 
-def get_authorized_user(app_id: str, cookies: dict[str, str], user_pool_id: str):
+def get_authorized_user(cookies: dict[str, str], user_pool_id: str):
     if not (auth_token := cookies.get("auth")):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
 
     pool = UserPool(user_pool_id)
     user_info = pool.get_user_info(auth_token)
-    return _build_user(app_id, cookies, pool, user_info, False)
+    return _build_user(cookies, pool, user_info, False)
 
 
-def get_spoofed_user(app_id: str, pool: UserPool, spoofed_email_address: str):
+def get_spoofed_user(pool: UserPool, spoofed_email_address: str):
     user_info = pool.get_user_info_via_username(spoofed_email_address)
-    return _build_user(app_id, {}, pool, user_info, True)
+    return _build_user({}, pool, user_info, True)
 
 
 def _build_user(
-    app_id: str,
     cookies: dict[str, str],
     pool: UserPool,
     flattened_attributes: dict[str, str],
@@ -199,7 +193,6 @@ def _build_user(
         authorized_user = User(
             "u" + flattened_attributes["sub"],
             cookies.get("auth"),
-            app_id,
             flattened_attributes["email"],
             flattened_attributes.get("email_verified") == "true",
             flattened_attributes.get("name"),

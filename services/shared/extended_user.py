@@ -73,7 +73,6 @@ class Entity(metaclass=abc.ABCMeta):
     def __init__(
         self,
         entity_id: str,
-        app_id: str,
         context_id: Optional[str],
         user: User,
         *,
@@ -88,7 +87,6 @@ class Entity(metaclass=abc.ABCMeta):
         team_manager: TeamManager,
     ):
         self._id = entity_id
-        self._app_id = app_id
         self._context_id = context_id if context_id is not None else "PERSONAL"
         self._user = user
         self._reddit_accessor = connections_accessor
@@ -142,8 +140,7 @@ class Entity(metaclass=abc.ABCMeta):
         post_stub.csv_index
         return StandalonePost(
             id=generate_id() if id_ is None else id_,
-            app_id=self._app_id,
-            team_id=self._id.split("_")[-1],
+            principal_id=self._id,
             context_id=self._context_id,
             account=post_stub.post_parameters.account,
             contents=post_stub.content,
@@ -151,9 +148,9 @@ class Entity(metaclass=abc.ABCMeta):
             lifecycle_status=LifecycleStatus.SCHEDULED,
             status="scheduled",
             date_created=current_date,
-            created_by=self._user.app_team_id,
+            created_by=self._user.id,
             date_updated=current_date,
-            last_updated_by=self._user.app_team_id,
+            last_updated_by=self._user.id,
             posted_date=None,
             service="reddit",
             url=None,
@@ -275,10 +272,10 @@ class Entity(metaclass=abc.ABCMeta):
         }
 
     def get_base_settings(self):
-        return self._settings_accessor.get_settings(self._user.app_team_id)
+        return self._settings_accessor.get_settings(self._user.id)
 
     def update_base_settings(self, settings: dict[str, Any]):
-        return self._settings_accessor.set_settings(self._user.app_team_id, settings)
+        return self._settings_accessor.set_settings(self._user.id, settings)
 
     def _get_reddit_refresh_token(self, reddit_account_name: str):
         return self._reddit_accessor.get_refresh_token(self._id, reddit_account_name)
@@ -397,7 +394,7 @@ class Entity(metaclass=abc.ABCMeta):
 
     def request_delete_all_scheduled_posts(self):
         payload = make_delete_scheduled_posts_event(
-            self._id, self._context_id, self._user.app_team_id
+            self._id, self._context_id, self._user.id
         )
         self._event_queue_adapter.enqueue(payload)
 
@@ -454,20 +451,20 @@ class ConnectedUser(Entity):
     def delete_team(self, team_id: str):
         self._team_manager.delete_team(self._id, team_id)
 
-    def invite_users_to_team(self, email_addresses: list[str], app_team_id: str):
-        self._team_manager.invite_users_to_team(email_addresses, app_team_id, self._id)
+    def invite_users_to_team(self, email_addresses: list[str], team_id: str):
+        self._team_manager.invite_users_to_team(email_addresses, team_id, self._id)
 
-    def revoke_invites(self, invitee_ids: list[str], app_team_id: str):
-        self._team_manager.revoke_invite(invitee_ids, app_team_id, self._id)
+    def revoke_invites(self, invitee_ids: list[str], team_id: str):
+        self._team_manager.revoke_invite(invitee_ids, team_id, self._id)
 
-    def accept_team_invite(self, app_team_id: str):
-        self._team_manager.accept_invite(self._id, app_team_id)
+    def accept_team_invite(self, team_id: str):
+        self._team_manager.accept_invite(self._id, team_id)
 
-    def deny_team_invite(self, app_team_id: str):
-        self._team_manager.deny_invite(self._id, app_team_id)
+    def deny_team_invite(self, team_id: str):
+        self._team_manager.deny_invite(self._id, team_id)
 
-    def leave_team(self, app_team_id: str):
-        self._team_manager.leave_team(self._id, app_team_id)
+    def leave_team(self, team_id: str):
+        self._team_manager.leave_team(self._id, team_id)
 
 
 class Team(Entity):

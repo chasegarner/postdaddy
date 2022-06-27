@@ -44,7 +44,6 @@ export class PaymentServiceStack extends Stack {
   constructor(scope: Construct, id: string, props: PaymentServiceStackProps) {
     super(scope, id, props);
 
-    const appId = "schedule-for-reddit";
     const paymentIdTableName = "StripeTemporaryPaymentIdTable";
 
     const stripeEventDlq = new Queue(this, "StripeEventDLQ");
@@ -68,7 +67,6 @@ export class PaymentServiceStack extends Stack {
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
-        APP_ID: appId,
         DOMAIN_NAME: props.domainName,
         TEMP_PAYMENT_TABLE_NAME: paymentIdTableName,
         STRIPE_EVENT_QUEUE_URL: stripeEventQueue.queueUrl,

@@ -14,7 +14,7 @@ class EventType(str, Enum):
 
 class EventBase(TypedDict):
     retryable: bool
-    app_team_id: str
+    principal_id: str
     context: Optional[str]
     event_type: EventType
 

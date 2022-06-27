@@ -21,10 +21,10 @@ DeleteEventType = Union[DeleteAllScheduledPostsEvent, DeleteAccountEvent]
 
 
 def make_delete_scheduled_posts_event(
-    app_team_id: str, context: str, user_id: str
+    principal_id: str, context: str, user_id: str
 ) -> DeleteAllScheduledPostsEvent:
     return {
-        "app_team_id": app_team_id,
+        "principal_id": principal_id,
         "retryable": False,
         "context": context,
         "event_type": EventType.DELETE_SCHEDULED_POSTS,
@@ -39,7 +39,7 @@ def run_delete_scheduled_posts_event(
     logger.warn(event)
     if False:
         PostScheduler(context.post_table_name).delete_all_scheduled_posts(
-            event["app_team_id"], event["context"]
+            event["principal_id"], event["context"]
         )
 
 

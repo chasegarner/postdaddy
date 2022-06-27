@@ -51,12 +51,12 @@ class SettingsAccessor:
     def __init__(self, settings_table_name: str):
         self._adapter = DynamoAdapter(settings_table_name)
 
-    def get_settings(self, app_team_id: str) -> UserSettings:
-        settings_data = self._adapter.read(**_make_keys(app_team_id))
+    def get_settings(self, principal_id: str) -> UserSettings:
+        settings_data = self._adapter.read(**_make_keys(principal_id))
 
         if settings_data:
             with contextlib.suppress(KeyError):
-                del settings_data["app_team_id"]
+                del settings_data["principal_id"]
 
             with contextlib.suppress(KeyError):
                 del settings_data["sort_key"]
@@ -68,7 +68,7 @@ class SettingsAccessor:
             **(settings_data if settings_data is not None else {}),
         }  # type: ignore
 
-    def set_settings(self, app_team_id: str, settings: dict[str, Any]):
+    def set_settings(self, principal_id: str, settings: dict[str, Any]):
         values_to_update = {
             setting_name: setting_value
             for setting_name, setting_value in settings.items()
@@ -78,13 +78,13 @@ class SettingsAccessor:
         if not values_to_update:
             return
         self._adapter.update(
-            **_make_keys(app_team_id),
+            **_make_keys(principal_id),
             values_to_update=values_to_update,
         )
 
 
-def _make_keys(app_team_id: str) -> dict[str, DynamoKey]:
+def _make_keys(principal_id: str) -> dict[str, DynamoKey]:
     return {
-        "partition_key": {"name": "app_team_id", "value": app_team_id},
+        "partition_key": {"name": "principal_id", "value": principal_id},
         "sort_key": {"name": "sort_key", "value": "settings"},
     }

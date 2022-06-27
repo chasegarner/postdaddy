@@ -73,7 +73,6 @@ from shared.user import (
 from shared.util import is_none_or_empty_string, require
 
 
-APP_ID = require("APP_ID")
 STAGE = require("STAGE")
 IN_DEV_STAGE = STAGE == "dev"
 DOMAIN_NAME = require("DOMAIN_NAME")
@@ -112,20 +111,20 @@ def _build_user(context: RequestContext):
 
 def _enforce_user_entity(context: RequestContext):
     user = _build_authorized_user(context)
-    entity = _build_entity(user.app_team_id, user, context.headers.get("x-context"))
+    entity = _build_entity(user.id, user, context.headers.get("x-context"))
     entity = cast(ConnectedUser, entity)
     return user, entity
 
 
 def _build_authorized_user(context: RequestContext):
-    user = get_authorized_user(APP_ID, context.cookies, USER_POOL_ID)
+    user = get_authorized_user(context.cookies, USER_POOL_ID)
     if user.can_spoof() and context.headers.get("x-spoof"):
         if not user.user_pool:
             raise PreconditionError(
                 "Should never hit this point with a user initialized via proxy"
             )
         try:
-            return get_spoofed_user(APP_ID, user.user_pool, context.headers["x-spoof"])
+            return get_spoofed_user(user.user_pool, context.headers["x-spoof"])
         except ResourceNotFoundError:
             raise ErrorResponse(HTTPStatus.NOT_FOUND, "User not found.")
     return user
@@ -133,26 +132,24 @@ def _build_authorized_user(context: RequestContext):
 
 def _build_entity_from_header(context: RequestContext, user: User):
     try:
-        assumed_entity = f"{APP_ID}_{context.headers['x-as']}"
+        assumed_entity = context.headers["x-as"]
     except KeyError:
-        assumed_entity = user.app_team_id
+        assumed_entity = user.id
     return _build_entity(assumed_entity, user, context.headers.get("x-context"))
 
 
 def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
-    team = entity_id.startswith(f"{APP_ID}_t")
+    team = entity_id.startswith("t")
 
     event_queue = SqsAdapter(EVENT_QUEUE_URL)
     team_manager = TeamManager(
         TEAM_TABLE_NAME,
-        APP_ID,
         user.user_pool if user.user_pool else UserPool(USER_POOL_ID),
         event_queue,
     )
 
     if team:
-        # TODO: Need to decide whether to add app id to team id or remove app_id from user_id
-        if not team_manager.is_user_in_team(user.app_team_id, entity_id):
+        if not team_manager.is_user_in_team(user.id, entity_id):
             # TODO: Make sure that entity_id is a UUID
             raise ErrorResponse(HTTPStatus.FORBIDDEN, "Access denied")
         # TODO: Check that a context is set, and that the user is associated with it
@@ -160,7 +157,6 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing context in request")
         return Team(
             entity_id,
-            APP_ID,
             context_id,
             user,
             connections_accessor=RedditConnectionsAccessor(
@@ -178,12 +174,11 @@ def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
             team_manager=team_manager,
         )
     else:
-        if entity_id != user.app_team_id:
+        if entity_id != user.id:
             # TODO: For spoofing, enable my account to assume any user
             raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
         return ConnectedUser(
             entity_id,
-            APP_ID,
             None,
             user,
             connections_accessor=RedditConnectionsAccessor(
@@ -357,7 +352,7 @@ def get_available_reddit_accounts(context: RequestContext, entity: Entity, user:
 
 def get_context(context: RequestContext, entity: Entity, user: User):
     accounts = entity.get_connected_reddit_accounts()
-    associations = entity.get_memberships_and_invites(user.app_team_id)
+    associations = entity.get_memberships_and_invites(user.id)
     gravitar_hash = md5(user.email.lower().encode("utf-8")).hexdigest()
     body = {
         "email": user.email,
@@ -388,12 +383,12 @@ def get_context(context: RequestContext, entity: Entity, user: User):
 
 @require_verified_email
 def stage_reddit_connection(context: RequestContext, entity: Entity, user: User):
-    redirect_url = entity.initiate_connect_reddit_account(user.app_team_id)
+    redirect_url = entity.initiate_connect_reddit_account(user.id)
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
 
 
 def connect_reddit_account(response: AuthorizationResponse, entity: Entity, user: User):
-    entity.connect_reddit_account(user.app_team_id, response)
+    entity.connect_reddit_account(user.id, response)
     return redirect_found(f"https://app.{DOMAIN_NAME}/settings/accounts/reddit")
 
 
@@ -416,8 +411,8 @@ def _build_user_from_reddit_response(context: RequestContext):
         raise ErrorResponse(
             HTTPStatus.NOT_FOUND, "Connection request expired or not found"
         )
-    user = User.from_id(user_info["user_id"].split("_")[-1], APP_ID)
-    return user, _build_entity(user_info["app_team_id"], user, "dummy")
+    user = User.from_id(user_info["user_id"])
+    return user, _build_entity(user_info["principal_id"], user, "dummy")
 
 
 def delete_reddit_account_connection(
@@ -669,14 +664,14 @@ def create_team(context: RequestContext, user: ConnectedUser, user_attributes: U
 def update_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
     request = teams_request.validate_update_team_request(context)
     team_info = user.update_team(
-        f'{APP_ID}_{request["team_id"]}', request["name"], request["description"]
+        request["team_id"], request["name"], request["description"]
     )
     return respond(HTTPStatus.OK, team_info)
 
 
 def delete_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
     request = teams_request.validate_delete_team_request(context)
-    user.delete_team(f'{APP_ID}_{request["team_id"]}')
+    user.delete_team(request["team_id"])
     return respond(HTTPStatus.OK)
 
 
@@ -685,7 +680,7 @@ def invite_users_to_team(
     context: RequestContext, user: ConnectedUser, user_attributes: User
 ):
     request = teams_request.validate_invite_users_request(context)
-    user.invite_users_to_team(request["emails"], f'{APP_ID}_{request["team_id"]}')
+    user.invite_users_to_team(request["emails"], request["team_id"])
     return respond(HTTPStatus.OK)
 
 
@@ -707,12 +702,12 @@ def accept_or_deny_invite(
     context: RequestContext, user: ConnectedUser, user_attributes: User
 ):
     request = teams_request.validate_accept_deny_invite_request(context)
-    app_team_id = f'{APP_ID}_{request["team_id"]}'
+    team_id = request["team_id"]
 
     if request["choice"] == teams_request.Choice.ACCEPT:
-        user.accept_team_invite(app_team_id)
+        user.accept_team_invite(team_id)
     else:
-        user.deny_team_invite(app_team_id)
+        user.deny_team_invite(team_id)
 
     return respond(HTTPStatus.OK)
 

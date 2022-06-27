@@ -26,7 +26,7 @@ PostReplyMode = Literal["all", "nsfw", "include"]  # "all" can have exclusions
 
 
 class EnrollmentEvent(EventBase):
-    app_team_id: str
+    principal_id: str
     account: str
 
 
@@ -46,7 +46,7 @@ MessageRecord = Union[DmRecord, ReplyRecord]
 
 
 class _BaseRecord(TypedDict):
-    app_team_id: str
+    principal_id: str
     sort_key: str
 
 
@@ -123,12 +123,12 @@ class AutoResponder:
             self._update_control_record(control_record)
             return
 
-        app_team_id = control_record["app_team_id"]
+        principal_id = control_record["principal_id"]
         account = control_record["sort_key"]
 
         new_messages = list(
             self._get_all_new_messages(
-                app_team_id, account, control_record["last_processed_timestamp"]
+                principal_id, account, control_record["last_processed_timestamp"]
             )
         )
 
@@ -136,7 +136,7 @@ class AutoResponder:
             return
 
         messages_to_reply_to = self._filter_eligible_messages(account, new_messages)
-        autoresponders = self._get_autoresponders_for_user(app_team_id)
+        autoresponders = self._get_autoresponders_for_user(principal_id)
 
         for message in messages_to_reply_to:
             # self._send_message(message, autoresponders)
@@ -149,9 +149,12 @@ class AutoResponder:
         # bump last seen timestamp
         # bump next run timestamp
 
-    def _get_all_new_messages(self, app_team_id: str, account: str, last_runtime: int):
+    def _get_all_new_messages(self, principal_id: str, account: str, last_runtime: int):
         inbox = get_praw_via_accessor(
-            self._reddit_secret, self._reddit_connections_accessor, app_team_id, account
+            self._reddit_secret,
+            self._reddit_connections_accessor,
+            principal_id,
+            account,
         ).inbox
         all_messages: Iterator[Union[praw_models.Message, praw_models.Comment]] = inbox.all()  # type: ignore
         for message in all_messages:
@@ -179,7 +182,7 @@ class AutoResponder:
 
     def _get_users_with_previous_interaction(self, account: str, users: list[str]):
         previous_interactions = self._table_adapter.batch_read(
-            [{"app_team_id": account, "sort_key": user} for user in users]
+            [{"principal_id": account, "sort_key": user} for user in users]
         )
         previous_interactions = cast(list[AutoRespondRecord], previous_interactions)
         return set([record["sort_key"] for record in previous_interactions])
@@ -187,7 +190,7 @@ class AutoResponder:
     def _record_interactions(self, account: str, accounts_messaged: list[str]):
         self._table_adapter.batch_write(
             [
-                {"app_team_id": account, "sort_key": account_messaged}
+                {"principal_id": account, "sort_key": account_messaged}
                 for account_messaged in accounts_messaged
             ]
         )
@@ -208,31 +211,31 @@ class AutoResponder:
         pass
 
     def _enroll_user(self, type: AutoResponderType):
-        # control_record: AutoResponderRecord = self._build_dm_control_record(app_team_id, )
+        # control_record: AutoResponderRecord = self._build_dm_control_record(principal_id, )
         pass
 
-    # def update_configuration(self, app_team_id: str, autoresponder_config: AutoResponderConfig):
+    # def update_configuration(self, principal_id: str, autoresponder_config: AutoResponderConfig):
     #     pass
 
-    def _enroll_user_in_dm_autoreplies(self, app_team_id: str, message_template: str):
+    def _enroll_user_in_dm_autoreplies(self, principal_id: str, message_template: str):
         record: DmAutoReply = {
             "type": "dm",
-            "app_team_id": app_team_id,
+            "principal_id": principal_id,
             "sort_key": f"{AUTO_RESPONDER_KEY_PREFIX}dm",
             "message_template": message_template,
             "enabled": True,
         }
         self._table_adapter.write_strict(
-            {"name": "app_team_id", "value": record["app_team_id"]},
+            {"name": "principal_id", "value": record["principal_id"]},
             {"name": "sort_key", "value": record["sort_key"]},
             record,
         )
         # enqueue_enrollment_message
 
-    # def _build_reply_control_record(self, app_team_id: str, message_template: str, subject_template: str, mode: PostReplyMode, select_list: Optional[list[str]]):
+    # def _build_reply_control_record(self, principal_id: str, message_template: str, subject_template: str, mode: PostReplyMode, select_list: Optional[list[str]]):
     #     record: PostReplyAutoReply = {
     #         "type": "reply",
-    #         "app_team_id": app_team_id,
+    #         "principal_id": principal_id,
     #         "sort_key": f"{AUTO_RESPONDER_KEY_PREFIX}reply",
     #         "message_template": message_template,
     #         "enabled": True,
@@ -240,14 +243,14 @@ class AutoResponder:
     #         "mode": mode,
     #         "select_list": select_list
     #     }
-    #     self._table_adapter.write_strict({"name": "app_team_id", "value": record["app_team_id"]}, {"name": "sort_key", "value": record["sort_key"]}, record)
+    #     self._table_adapter.write_strict({"name": "principal_id", "value": record["principal_id"]}, {"name": "sort_key", "value": record["sort_key"]}, record)
     #     # enqueue_enrollment_message
 
     def _get_autoresponders_for_user(
-        self, app_team_id: str
+        self, principal_id: str
     ) -> list[AutoResponderRecord]:
         query = QueryArgsBuilder(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             limit=MAXIMUM_TOTAL_AUTO_RESPONDERS,
         )
         records = self._table_adapter.query(
@@ -261,7 +264,7 @@ class AutoResponder:
         last_seen_timestamp: Optional[int] = None,
     ):
         self._table_adapter.update(
-            {"name": "app_team_id", "value": control_record["app_team_id"]},
+            {"name": "principal_id", "value": control_record["principal_id"]},
             {"name": "sort_key", "value": control_record["sort_key"]},
             {"next_fire_date": _get_next_fire_date()},
         )

@@ -21,7 +21,6 @@ class TelegramSecret(TypedDict):
     feedback_channel_id: str
 
 
-APP_ID = require("APP_ID")
 BASE_PAYLOAD = {"parse_mode": "HTML"}
 TELEGRAM_SECRET_NAME = require("TELEGRAM_SECRET_NAME")
 TELEGRAM_SECRET = cast(TelegramSecret, get_secret(TELEGRAM_SECRET_NAME))
@@ -44,7 +43,7 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
 
 
 def _build_user(context: RequestContext):
-    return get_authorized_user(APP_ID, context.cookies, USER_POOL_ID)
+    return get_authorized_user(context.cookies, USER_POOL_ID)
 
 
 def require_verified_email(function_to_wrap: Callable[[Any, User], dict[str, Any]]):

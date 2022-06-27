@@ -52,7 +52,7 @@ class PostScheduler:
     def update_post_as_user(self, post: DynamoStandalonePost):
         # Ensure existing post exists
         # TODO: This should probably happen higher in the stack
-        existing_post = self.get_post(post["app_team_id"], post["sort_key"])
+        existing_post = self.get_post(post["principal_id"], post["sort_key"])
         if not existing_post:
             raise ValidationError("Post with update request does not exist")
 
@@ -68,36 +68,36 @@ class PostScheduler:
 
         # We can skip recomputing composite_key here since it's been recomputed in its base form
         self._update_post_internal(
-            post["app_team_id"], post["sort_key"], updated_content
+            post["principal_id"], post["sort_key"], updated_content
         )
 
     def _update_post_internal(
-        self, app_team_id: str, sort_key: str, values_to_update: dict[str, Any]
+        self, principal_id: str, sort_key: str, values_to_update: dict[str, Any]
     ):
         self._engine.update(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": "sort_key", "value": sort_key},
             values_to_update,
             strict_update=True,
         )
 
-    def get_post(self, app_team_id: str, sort_key: str):
+    def get_post(self, principal_id: str, sort_key: str):
         post = self._engine.read(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": "sort_key", "value": sort_key},
         )
         return cast(Optional[DynamoStandalonePost], post)
 
     def _update_post_status(
         self,
-        app_team_id: str,
+        principal_id: str,
         sort_key: str,
         lifecycle_status: LifecycleStatus,
         post_status: PostStatus,
         additional_values: dict[str, Any],
     ):
         # TODO: This burns a read with every update. Is there a better way?
-        row = self.get_post(app_team_id, sort_key)
+        row = self.get_post(principal_id, sort_key)
 
         if not row:
             raise RuntimeError(
@@ -113,11 +113,11 @@ class PostScheduler:
             **additional_values,
         }
 
-        self._update_post_internal(app_team_id, sort_key, values_to_update)
+        self._update_post_internal(principal_id, sort_key, values_to_update)
 
     def get_posts(
         self,
-        app_team_id: str,
+        principal_id: str,
         context: str,
         status: Optional[str],
         accounts: list[str],
@@ -130,7 +130,7 @@ class PostScheduler:
         status = f"{status.lower()}_" if status else ""
         base_key = f"post_{status}{context}_"
         query_args_builder = QueryArgsBuilder(
-            partition_key={"name": "app_team_id", "value": app_team_id},
+            partition_key={"name": "principal_id", "value": principal_id},
             limit=limit,
             index_name="GroupLookupIndex" if status else "CalendarLookupIndex",
             ascending=order == "ascending",
@@ -160,7 +160,7 @@ class PostScheduler:
 
         return self._make_get_post_query(query_args, all)
 
-    def get_posts_subsequent_page(self, app_team_id: str, cursor: str):
+    def get_posts_subsequent_page(self, principal_id: str, cursor: str):
         if self._enc_key is None:
             raise ValueError("Internal error. Cursor encryption key was not defined.")
         try:
@@ -168,9 +168,9 @@ class PostScheduler:
         except:
             raise CursorError("Invalid cursor")
 
-        # Reset app_team_id here to prevent a security flaw where a user could steal another's
+        # Reset principal_id here to prevent a security flaw where a user could steal another's
         # cursor to access their records.
-        key: DynamoKey = {"name": "app_team_id", "value": app_team_id}
+        key: DynamoKey = {"name": "principal_id", "value": principal_id}
         query["partition_key"] = key
 
         return self._make_get_post_query(query, False)
@@ -195,9 +195,9 @@ class PostScheduler:
                 )
         return rv
 
-    def get_failure_count(self, app_team_id: str, context: str):
+    def get_failure_count(self, principal_id: str, context: str):
         results = self.get_posts(
-            app_team_id,
+            principal_id,
             context,
             LifecycleStatus.ATTENTION,
             [],
@@ -211,9 +211,9 @@ class PostScheduler:
             return "10+"
         return str(len(results))
 
-    def delete_post(self, app_team_id: str, post_id: str):
+    def delete_post(self, principal_id: str, post_id: str):
         self._engine.delete_conditionally(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": "sort_key", "value": post_id},
             {
                 "property_name": "lifecycle",
@@ -222,40 +222,40 @@ class PostScheduler:
             },
         )
 
-    def delete_all_scheduled_posts(self, app_team_id: str, context: str):
+    def delete_all_scheduled_posts(self, principal_id: str, context: str):
         posts = self.get_posts(
-            app_team_id, context, "scheduled", [], [], 50, "ascending", None, True
+            principal_id, context, "scheduled", [], [], 50, "ascending", None, True
         )
         self._engine.batch_delete(
             [
-                {"app_team_id": post["app_team_id"], "sort_key": post["sort_key"]}
+                {"principal_id": post["principal_id"], "sort_key": post["sort_key"]}
                 for post in posts["posts"]
             ]
         )
 
     def mark_post_as_succeeded(
-        self, app_team_id: str, sort_key: str, posted_date: str, url: str
+        self, principal_id: str, sort_key: str, posted_date: str, url: str
     ):
         return self._update_post_status(
-            app_team_id,
+            principal_id,
             sort_key,
             LifecycleStatus.COMPLETED,
             PostStatus.COMPLETED,
             {"posted_date": posted_date, "url": url},
         )
 
-    def mark_post_as_failed(self, app_team_id: str, sort_key: str, reason: str):
+    def mark_post_as_failed(self, principal_id: str, sort_key: str, reason: str):
         return self._update_post_status(
-            app_team_id,
+            principal_id,
             sort_key,
             LifecycleStatus.ATTENTION,
             PostStatus.FAILED,
             {"failure_reason": reason},
         )
 
-    def mark_post_as_autodeleted(self, app_team_id: str, sort_key: str):
+    def mark_post_as_autodeleted(self, principal_id: str, sort_key: str):
         return self._update_post_status(
-            app_team_id,
+            principal_id,
             sort_key,
             LifecycleStatus.COMPLETED,
             PostStatus.DELETED_BY_AUTODELETE,
@@ -263,11 +263,11 @@ class PostScheduler:
         )
 
     def reschedule_post(
-        self, app_team_id: str, sort_key: str, retry_interval_in_seconds: int
+        self, principal_id: str, sort_key: str, retry_interval_in_seconds: int
     ):
         # TODO: Save retry information, increment retry count
         return self._update_post_status(
-            app_team_id,
+            principal_id,
             sort_key,
             LifecycleStatus.SCHEDULED,
             PostStatus.RESCHEDULED,
@@ -280,7 +280,7 @@ class PostScheduler:
 
     def schedule_post_deletion(
         self,
-        app_team_id: str,
+        principal_id: str,
         target_sort_key: str,
         account: str,
         url: str,
@@ -293,7 +293,7 @@ class PostScheduler:
         )
 
         deletion: DynamoPostDeletion = {
-            "app_team_id": app_team_id,
+            "principal_id": principal_id,
             "sort_key": f"deletion_{target_sort_key.split('_')[-1]}",
             "target_sort_key": target_sort_key,
             "url": url,
@@ -305,9 +305,9 @@ class PostScheduler:
         }
         self._engine.write(deletion)
 
-    def cancel_post_deletion(self, app_team_id: str, post_id: str):
+    def cancel_post_deletion(self, principal_id: str, post_id: str):
         sort_key = f"deletion_{post_id}"
         self._engine.delete(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": "sort_key", "value": sort_key},
         )

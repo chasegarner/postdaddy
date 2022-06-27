@@ -83,7 +83,7 @@ class PostHandler(Handler):
             return
 
         self._usage_manager.add_scheduled_post(
-            new_item["app_team_id"], new_item["scheduled_date"]
+            new_item["principal_id"], new_item["scheduled_date"]
         )
 
     def handle_modify(self, record: DynamoRecordInfo):
@@ -98,7 +98,7 @@ class PostHandler(Handler):
             and updated_item["status"] == LifecycleStatus.SCHEDULED
         ):
             self._usage_manager.update_scheduled_post(
-                updated_item["app_team_id"],
+                updated_item["principal_id"],
                 previous_item["scheduled_date"],
                 updated_item["scheduled_date"],
             )
@@ -107,7 +107,7 @@ class PostHandler(Handler):
             and updated_item["status"] == LifecycleStatus.COMPLETED
         ):
             self._usage_manager.record_post(
-                updated_item["app_team_id"], updated_item["scheduled_date"]
+                updated_item["principal_id"], updated_item["scheduled_date"]
             )
 
     def handle_remove(self, record: DynamoRecordInfo):
@@ -117,7 +117,7 @@ class PostHandler(Handler):
             return
 
         self._usage_manager.delete_scheduled_post(
-            removed_item["app_team_id"], removed_item["scheduled_date"]
+            removed_item["principal_id"], removed_item["scheduled_date"]
         )
 
     def _cast(self, item: dict[str, Any]):
@@ -128,7 +128,7 @@ class RedditAccountHandler(Handler):
     def handle_insert(self, record: DynamoRecordInfo):
         new_item = self._cast(_get_new_image(record))
         if new_item["sort_key"].startswith("account_"):
-            self._usage_manager.add_reddit_account(new_item["app_team_id"])
+            self._usage_manager.add_reddit_account(new_item["principal_id"])
 
     def handle_modify(self, record: DynamoRecordInfo):
         return  # No action on modify
@@ -136,7 +136,7 @@ class RedditAccountHandler(Handler):
     def handle_remove(self, record: DynamoRecordInfo):
         old_item = self._cast(_get_old_image(record))
         if old_item["sort_key"].startswith("account_"):
-            self._usage_manager.delete_reddit_account(old_item["app_team_id"])
+            self._usage_manager.delete_reddit_account(old_item["principal_id"])
 
     def _cast(self, record: dict[str, Any]):
         return cast(AccountConnectionRecord, record)

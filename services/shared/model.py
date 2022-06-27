@@ -68,7 +68,7 @@ class _DynamoPostParameters(TypedDict):
 
 
 class _DynamoPostBase(TypedDict):
-    app_team_id: str
+    principal_id: str
     context_id: str
     sort_key: str
     composite_key: str
@@ -78,11 +78,9 @@ class _DynamoPostBase(TypedDict):
     created_by: str
     status: str
     lifecycle: str
-    team_id: str
     last_updated_by: str
     date_created: str
     posted_date: Optional[str]
-    app_id: str
     id: str
     type: Literal["standalone", "content"]
     service: Literal["reddit"]
@@ -119,7 +117,7 @@ class DynamoStandalonePostPartialImport(
 
 
 class DynamoContentEntry(TypedDict):
-    app_team_id: str
+    principal_id: str
     context_id: str
     sort_key: str
     composite_key: str
@@ -129,17 +127,15 @@ class DynamoContentEntry(TypedDict):
     status: ContentStatus
     contents: _PostContent
     default_post_options: _DefaultablePerSubredditPostOptions
-    team_id: str
     last_updated_by: str
     date_created: str
-    app_id: str
     default_account: Optional[str]
     id: str
     type: str
 
 
 class DynamoPostDeletion(TypedDict):
-    app_team_id: str
+    principal_id: str
     sort_key: str
     target_sort_key: str
     url: str
@@ -153,8 +149,7 @@ class DynamoPostDeletion(TypedDict):
 @dataclass
 class BaseMetadata(metaclass=abc.ABCMeta):
     id: str
-    app_id: str
-    team_id: str
+    principal_id: str
     context_id: str
     date_created: str
     # TODO?: Maybe split up into "authored_by" and "submitted_by" for CSV import feature
@@ -162,10 +157,6 @@ class BaseMetadata(metaclass=abc.ABCMeta):
     date_updated: str
     last_updated_by: str
     from_csv: bool
-
-    @property
-    def app_team_id(self):
-        return f"{self.app_id}_{self.team_id}"
 
     @abc.abstractproperty
     def sort_key(self) -> str:
@@ -285,7 +276,7 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
 
     def as_dict(self) -> DynamoStandalonePost:
         dict_version: DynamoStandalonePost = {
-            "app_team_id": self.app_team_id,
+            "principal_id": self.principal_id,
             "sort_key": self.sort_key,
             "composite_key": self.composite_key,
             "calendar_key": self.calendar_key,
@@ -295,12 +286,10 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
             "created_by": self.created_by,
             "lifecycle": self.lifecycle_status,
             "status": self.status,
-            "team_id": self.team_id,
             "context_id": self.context_id,
             "last_updated_by": self.last_updated_by,
             "date_created": self.date_created,
             "posted_date": self.posted_date,
-            "app_id": self.app_id,
             "account": self.account,
             "id": self.id,
             "type": self.TYPE,
@@ -393,7 +382,7 @@ class Content(BaseMetadata):
 
     def as_dict(self) -> DynamoContentEntry:
         rv: DynamoContentEntry = {
-            "app_team_id": self.app_team_id,
+            "principal_id": self.principal_id,
             "context_id": self.context_id,
             "sort_key": self.sort_key,
             "composite_key": self.composite_key,
@@ -412,10 +401,8 @@ class Content(BaseMetadata):
                 "nsfw": self.default_post_options.nsfw,
                 "send_replies_to_inbox": self.default_post_options.send_replies_to_inbox,
             },
-            "team_id": self.team_id,
             "last_updated_by": self.last_updated_by,
             "date_created": self.date_created,
-            "app_id": self.app_id,
             "default_account": self.default_account,
             "id": self.id,
             "type": self.TYPE,
@@ -459,7 +446,7 @@ class ContentPost(PostableItemMixin, BaseMetadata):
         else:
             opt = None
         rv: DynamoContentPost = {
-            "app_team_id": self.app_team_id,
+            "principal_id": self.principal_id,
             "sort_key": self.sort_key,
             "composite_key": self.composite_key,
             "calendar_key": self.calendar_key,
@@ -469,12 +456,10 @@ class ContentPost(PostableItemMixin, BaseMetadata):
             "created_by": self.created_by,
             "lifecycle": self.lifecycle_status,
             "status": self.status,
-            "team_id": self.team_id,
             "context_id": self.context_id,
             "last_updated_by": self.last_updated_by,
             "date_created": self.date_created,
             "posted_date": self.posted_date,
-            "app_id": self.app_id,
             "account": self.account,
             "id": self.id,
             "type": self.TYPE,
@@ -502,7 +487,7 @@ class ContentPost(PostableItemMixin, BaseMetadata):
 
 class SqsStandalonePostPayload(TypedDict):
     event_type: Literal["post"]
-    app_team_id: str
+    principal_id: str
     sort_key: str
     id: str
     account: str
@@ -512,7 +497,7 @@ class SqsStandalonePostPayload(TypedDict):
 
 class SqsPostDeletionPayload(TypedDict):
     event_type: Literal["deletion"]
-    app_team_id: str
+    principal_id: str
     target_sort_key: str
     account: str
     url: str

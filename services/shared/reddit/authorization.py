@@ -42,7 +42,7 @@ AuthorizationResponse = Union[AuthorizationSuccessResponse, AuthorizationErrorRe
 
 
 class AuthRecordUser(TypedDict):
-    app_team_id: str
+    principal_id: str
     user_id: str
 
 
@@ -65,11 +65,11 @@ class TemporaryAuthorizationAdapter:
     def __init__(self, table_name: str):
         self._adapter = DynamoAdapter(table_name)
 
-    def write_record(self, app_team_id: str, user_id: str):
+    def write_record(self, principal_id: str, user_id: str):
         auth_id = _generate_temporary_auth_id()
         record: _TempAuthRecord = {
             "auth_id": auth_id,
-            "app_team_id": app_team_id,
+            "principal_id": principal_id,
             "user_id": user_id,
             "ttl": int(time()) + SECONDS_IN_AN_HOUR,
         }
@@ -89,7 +89,7 @@ class TemporaryAuthorizationAdapter:
         if not record:
             return
 
-        return {"app_team_id": record["app_team_id"], "user_id": record["user_id"]}
+        return {"principal_id": record["principal_id"], "user_id": record["user_id"]}
 
 
 class AccessTokenPayload(TypedDict):
@@ -101,7 +101,7 @@ class AccessTokenPayload(TypedDict):
 
 
 class AccountConnectionRecord(TypedDict):
-    app_team_id: str
+    principal_id: str
     sort_key: str
     account_name: str
     access_token: str
@@ -147,12 +147,12 @@ def _get_reddit_account_info(auth_token: str) -> RedditIdentityResponse:
         return response.json()
 
 
-# TODO: Separate Reddit keys from account info rows (eg: app_team_id keys_<name>
-# vs app_team_id account_<name>)
+# TODO: Separate Reddit keys from account info rows (eg: principal_id keys_<name>
+# vs principal_id account_<name>)
 
 
 def _make_registration_record(
-    app_team_id: str,
+    principal_id: str,
     user_id: str,
     account_name: str,
     account_info: RedditIdentityResponse,
@@ -161,7 +161,7 @@ def _make_registration_record(
     if not response_data["refresh_token"]:
         raise RuntimeError("Did not retrieve refresh token from Reddit")
     return {
-        "app_team_id": app_team_id,
+        "principal_id": principal_id,
         "sort_key": f"account_{account_name.lower()}",
         "account_name": account_name,
         "access_token": response_data["access_token"],
@@ -246,16 +246,16 @@ class RedditConnectionsAccessor:
         self._authorization_table_name = temp_authorization_table_name
 
     def initiate_account_connection(
-        self, app_team_id: str, user_id: str, reddit_secret: RedditSecret
+        self, principal_id: str, user_id: str, reddit_secret: RedditSecret
     ):
         authorization_id = TemporaryAuthorizationAdapter(
             self._authorization_table_name
-        ).write_record(app_team_id, user_id)
+        ).write_record(principal_id, user_id)
         return f"https://www.reddit.com/api/v1/authorize?client_id={reddit_secret['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._domain_name)}&duration=permanent&scope={SCOPES}"
 
     def create_connection(
         self,
-        app_team_id: str,
+        principal_id: str,
         user_id: str,
         reddit_secret: RedditSecret,
         authorization_response: AuthorizationResponse,
@@ -283,10 +283,10 @@ class RedditConnectionsAccessor:
         standardized_username = display_username.lower()
 
         # This will revoke the existing access token, if one exists
-        self.delete_connection(app_team_id, standardized_username, reddit_secret)
+        self.delete_connection(principal_id, standardized_username, reddit_secret)
 
         record = _make_registration_record(
-            app_team_id,
+            principal_id,
             user_id,
             display_username,
             account_info,
@@ -295,9 +295,9 @@ class RedditConnectionsAccessor:
         self._adapter.write(record)
 
     def get_access_token(
-        self, app_team_id: str, account_name: str, reddit_secret: RedditSecret
+        self, principal_id: str, account_name: str, reddit_secret: RedditSecret
     ):
-        current_record = self._get_connection_record(app_team_id, account_name)
+        current_record = self._get_connection_record(principal_id, account_name)
 
         if not current_record:
             raise ResourceNotFoundError(
@@ -309,12 +309,12 @@ class RedditConnectionsAccessor:
 
         payload = _update_access_token(current_record["refresh_token"], reddit_secret)
 
-        self._update_connection(app_team_id, account_name, payload)
+        self._update_connection(principal_id, account_name, payload)
 
         return payload["access_token"]
 
-    def get_refresh_token(self, app_team_id: str, account_name: str):
-        current_record = self._get_connection_record(app_team_id, account_name)
+    def get_refresh_token(self, principal_id: str, account_name: str):
+        current_record = self._get_connection_record(principal_id, account_name)
 
         if not current_record:
             raise ResourceNotFoundError(
@@ -323,23 +323,23 @@ class RedditConnectionsAccessor:
 
         return current_record["refresh_token"]
 
-    def get_non_specific_refresh_token(self, app_team_id: str):
-        accounts = self._get_connection_records(app_team_id)
+    def get_non_specific_refresh_token(self, principal_id: str):
+        accounts = self._get_connection_records(principal_id)
         if not accounts:
             return
         return accounts[0]["refresh_token"]
 
     def delete_connection(
-        self, app_team_id: str, account_name: str, reddit_secret: RedditSecret
+        self, principal_id: str, account_name: str, reddit_secret: RedditSecret
     ):
-        if not (record := self._get_connection_record(app_team_id, account_name)):
+        if not (record := self._get_connection_record(principal_id, account_name)):
             return
 
-        self._adapter.delete(**_make_keys(app_team_id, account_name))
+        self._adapter.delete(**_make_keys(principal_id, account_name))
         _revoke_token(record["refresh_token"], reddit_secret)
 
-    def get_accounts(self, app_team_id: str) -> list[RedditAccountInfo]:
-        account_rows = self._get_connection_records(app_team_id)
+    def get_accounts(self, principal_id: str) -> list[RedditAccountInfo]:
+        account_rows = self._get_connection_records(principal_id)
         return [
             {
                 "username": row["account_name"],
@@ -355,26 +355,26 @@ class RedditConnectionsAccessor:
             for row in account_rows
         ]
 
-    def get_account(self, app_team_id: str, account_name: str):
-        result = self._adapter.read(**_make_keys(app_team_id, account_name))
+    def get_account(self, principal_id: str, account_name: str):
+        result = self._adapter.read(**_make_keys(principal_id, account_name))
         return cast(Optional[AccountConnectionRecord], result)
 
-    def _get_connection_record(self, app_team_id: str, account_name: str):
+    def _get_connection_record(self, principal_id: str, account_name: str):
         return cast(
             Optional[AccountConnectionRecord],
-            self._adapter.read(**_make_keys(app_team_id, account_name.lower())),
+            self._adapter.read(**_make_keys(principal_id, account_name.lower())),
         )
 
-    def _get_connection_records(self, app_team_id: str):
+    def _get_connection_records(self, principal_id: str):
         results = self._adapter.query(
             QueryArgsBuilder(
-                partition_key={"name": "app_team_id", "value": app_team_id}
+                partition_key={"name": "principal_id", "value": principal_id}
             ).begins_with("sort_key", "account_")
         )
         return cast(list[AccountConnectionRecord], results.get("Items", []))
 
     def _update_connection(
-        self, app_team_id: str, account_name: str, payload: AccessTokenPayload
+        self, principal_id: str, account_name: str, payload: AccessTokenPayload
     ):
         self._adapter.update(
             values_to_update={
@@ -382,12 +382,12 @@ class RedditConnectionsAccessor:
                 "access_token_expiry": int(time()) + payload["expires_in"] - 60,
                 "scope": payload["scope"],
             },
-            **_make_keys(app_team_id, account_name.lower()),
+            **_make_keys(principal_id, account_name.lower()),
         )
 
 
-def _make_keys(app_team_id: str, account_name: str):
-    partition_key: DynamoKey = {"name": "app_team_id", "value": app_team_id}
+def _make_keys(principal_id: str, account_name: str):
+    partition_key: DynamoKey = {"name": "principal_id", "value": principal_id}
     sort_key: DynamoKey = {
         "name": "sort_key",
         "value": f"account_{account_name.lower()}",

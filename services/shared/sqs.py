@@ -23,7 +23,7 @@ class SqsAdapter:
             # MessageAttributes={
             #     "Version": {"StringValue": "0", "DataType": "String"},
             #     "Principal": {
-            #         "StringValue": payload["app_team_id"],
+            #         "StringValue": payload["principal_id"],
             #         "DataType": "String",
             #     },
             # },

@@ -74,14 +74,14 @@ class PostEnqueuer:
 
     def _enqueue_scheduled_post(self, item: DynamoStandalonePost):
         entity_post_limit = self._subscription_manager.get_subscription(
-            item["app_team_id"]
+            item["principal_id"]
         ).get_post_limit()
 
         if entity_post_limit is not None:
             date = get_datetime_from_iso_string(item["scheduled_date"])
             if (
                 self._usage_manager.get_cumulative_monthly_completed_posts(
-                    item["app_team_id"], date
+                    item["principal_id"], date
                 )
                 >= entity_post_limit
             ):
@@ -93,7 +93,7 @@ class PostEnqueuer:
     def _enqueue_post(self, item: DynamoStandalonePost):
         # TODO: This should probably use scheduler
         self._dynamo_adapter.update(
-            {"name": "app_team_id", "value": item["app_team_id"]},
+            {"name": "principal_id", "value": item["principal_id"]},
             {
                 "name": "sort_key",
                 "value": item["sort_key"],
@@ -104,7 +104,7 @@ class PostEnqueuer:
 
     def _cancel_post(self, item: DynamoStandalonePost):
         self._dynamo_adapter.update(
-            {"name": "app_team_id", "value": item["app_team_id"]},
+            {"name": "principal_id", "value": item["principal_id"]},
             {
                 "name": "sort_key",
                 "value": item["sort_key"],
@@ -120,7 +120,7 @@ class PostEnqueuer:
             MessageAttributes={
                 "Version": {"StringValue": "0", "DataType": "String"},
                 "RequestedBy": {
-                    "StringValue": post_item["app_team_id"],
+                    "StringValue": post_item["principal_id"],
                     "DataType": "String",
                 },
             },
@@ -129,7 +129,7 @@ class PostEnqueuer:
     def _enqueue_post_deletion(self, deletion_item: DynamoPostDeletion):
         message: SqsPostDeletionPayload = {
             "event_type": "deletion",
-            "app_team_id": deletion_item["app_team_id"],
+            "principal_id": deletion_item["principal_id"],
             "target_sort_key": deletion_item["target_sort_key"],
             "url": deletion_item["url"],
             "account": deletion_item["account"],
@@ -141,7 +141,7 @@ class PostEnqueuer:
             MessageAttributes={
                 "Version": {"StringValue": "0", "DataType": "String"},
                 "RequestedBy": {
-                    "StringValue": deletion_item["app_team_id"],
+                    "StringValue": deletion_item["principal_id"],
                     "DataType": "String",
                 },
             },
@@ -153,7 +153,7 @@ def _encode_v0_message(
 ) -> SqsStandalonePostPayload:
     return {
         "event_type": "post",
-        "app_team_id": dynamo_formatted_post["app_team_id"],
+        "principal_id": dynamo_formatted_post["principal_id"],
         "id": dynamo_formatted_post["id"],
         "sort_key": dynamo_formatted_post["sort_key"],
         "account": dynamo_formatted_post["account"],

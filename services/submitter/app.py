@@ -87,7 +87,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         # message_attributes = record["messageAttributes"]
 
         client = get_praw_via_accessor(
-            reddit_secret, accessor, body["app_team_id"], body["account"]
+            reddit_secret, accessor, body["principal_id"], body["account"]
         )
         try:
             if body["event_type"] == "post":
@@ -125,7 +125,7 @@ def _post_to_reddit(
             f"Got a 500 back from Reddit, rescheduling to run in 5 minutes; id: {body['id']}"
         )
         scheduler.reschedule_post(
-            body["app_team_id"], body["sort_key"], retry_interval_in_seconds=300
+            body["principal_id"], body["sort_key"], retry_interval_in_seconds=300
         )
         return
     except exceptions.RedditAPIException as e:
@@ -135,11 +135,13 @@ def _post_to_reddit(
         if error_type in RETRYABLE_REDDIT_ERRORS:
             # TODO: This should respect retry/rate limiting settings.
             scheduler.reschedule_post(
-                body["app_team_id"], body["sort_key"], retry_interval_in_seconds=900
+                body["principal_id"], body["sort_key"], retry_interval_in_seconds=900
             )
             return
         else:
-            scheduler.mark_post_as_failed(body["app_team_id"], body["sort_key"], str(e))
+            scheduler.mark_post_as_failed(
+                body["principal_id"], body["sort_key"], str(e)
+            )
             if error_type in NONRETRYABLE_REDDIT_ERRORS:
                 raise NonRetryableError(str(e), send_to_dlq=False)
             else:
@@ -154,7 +156,7 @@ def _post_to_reddit(
         # These are most likely application-level failures (ie: my problem)
         logger.error(f"An application level error occurred; {body['id']}")
         scheduler.mark_post_as_failed(
-            body["app_team_id"],
+            body["principal_id"],
             body["sort_key"],
             f"Application error; code {body['id']}",
         )
@@ -162,7 +164,7 @@ def _post_to_reddit(
     except Exception as e:
         logger.error(f"Caught a completely unexpected exception; body {body['id']}")
         scheduler.mark_post_as_failed(
-            body["app_team_id"],
+            body["principal_id"],
             body["sort_key"],
             f"Application error; code {body['id']}",
         )
@@ -183,7 +185,7 @@ def _post_to_reddit(
             logger.exception("Posting a comment failed")
 
     scheduler.mark_post_as_succeeded(
-        body["app_team_id"],
+        body["principal_id"],
         body["sort_key"],
         post_date,
         submission.permalink,
@@ -191,7 +193,7 @@ def _post_to_reddit(
 
     if body["deletion_options"]:
         scheduler.schedule_post_deletion(
-            body["app_team_id"],
+            body["principal_id"],
             body["sort_key"],
             body["account"],
             submission.id,
@@ -211,7 +213,9 @@ def _delete_if_necessary(
     if body["karma_threshold"] is None or submission.score < body["karma_threshold"]:
         logger.warn(f"Delete condition met for post id {body['url']}")
         submission.delete()
-        scheduler.mark_post_as_autodeleted(body["app_team_id"], body["target_sort_key"])
+        scheduler.mark_post_as_autodeleted(
+            body["principal_id"], body["target_sort_key"]
+        )
     else:
         logger.warn(f"Delete condition not met for post id {body['url']}")
 

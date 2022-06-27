@@ -23,7 +23,6 @@ from shared.user import get_authorized_user, User
 from shared.util import require
 
 
-APP_ID = require("APP_ID")
 STAGE = require("STAGE")
 DEBUG = STAGE != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
@@ -42,7 +41,7 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
 
 def _build_authorized_user(context: RequestContext):
     if context.path not in UNAUTHORIZED_PATHS:
-        return get_authorized_user(APP_ID, context.cookies)
+        return get_authorized_user(context.cookies)
     else:
         return User("unauthorized", "unauthorized", "unauthorized", "unauthorized")
 
@@ -78,7 +77,7 @@ def _create_stripe_session(price_id: str, user: User):
             ],
             expires_at=int(time()) + SECONDS_IN_AN_HOUR,
             customer_email=user.email,
-            subscription_data={"metadata": {"owner": user.app_team_id}},
+            subscription_data={"metadata": {"principal_id": user.id}},
         )
     except stripe_error.InvalidRequestError:
         return None

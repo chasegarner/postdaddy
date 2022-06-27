@@ -41,9 +41,13 @@ class SubscriptionRow(TypedDict):
 
 class Subscription:
     def __init__(
-        self, owner: str, type_: SubscriptionType, expiry_date: str, personal: bool
+        self,
+        principal_id: str,
+        type_: SubscriptionType,
+        expiry_date: str,
+        personal: bool,
     ):
-        self._owner = owner
+        self._owner = principal_id
         self._type = type_
         self._expiry_date = expiry_date
         self._personal = personal
@@ -97,56 +101,56 @@ class SubscriptionManager:
 
     def write_subscription(
         self,
-        owner: str,
+        principal_id: str,
         type: SubscriptionType,
         duration: SubscriptionDuration,
     ):
         if type in {PersonalSubscriptionTypes.NONE, TeamSubscriptionTypes.NONE}:
-            return self._delete_subscription(owner)
-        return self._write_subscription(owner, type, duration)
+            return self._delete_subscription(principal_id)
+        return self._write_subscription(principal_id, type, duration)
 
     def _write_subscription(
         self,
-        owner: str,
+        principal_id: str,
         type: SubscriptionType,
         duration: SubscriptionDuration,
     ):
         subscription_row: SubscriptionRow = {
-            "id": owner,
+            "id": principal_id,
             "composite_key": _METADATA_KEY,
             "expiry_date": _compute_expiry_date_string(duration),
             "type": type,
         }
         self._data_handle.write(subscription_row)
 
-    def _delete_subscription(self, owner: str):
+    def _delete_subscription(self, principal_id: str):
         self._data_handle.delete(
-            {"name": "id", "value": owner},
+            {"name": "id", "value": principal_id},
             {"name": "composite_key", "value": _METADATA_KEY},
         )
 
     # def update_personal_subscription(
     #     self,
-    #     owner: str,
+    #     principal_id: str,
     #     type: PersonalSubscriptionTypes,
     #     duration: SubscriptionDuration,
     # ):
-    #     if self._get_subscription_row(owner) is None:
+    #     if self._get_subscription_row(principal_id) is None:
     #         raise RuntimeError(
     #             "Attempting to update a subscription instead of writing a new one"
     #         )
     #     self._data_handle.update(
-    #         {"name": "id", "value": owner},
+    #         {"name": "id", "value": principal_id},
     #         {"name": "composite_key", "value": _PERSONAL_IDENTIFIER},
     #         {"expiry_date": _compute_expiry_date_string(duration), "type": type.name},
     #     )
 
-    def get_subscription(self, owner: str):
-        is_team = owner.startswith("t")
-        subscription_row = self._get_subscription_row(owner)
+    def get_subscription(self, principal_id: str):
+        is_team = principal_id.startswith("t")
+        subscription_row = self._get_subscription_row(principal_id)
         if not subscription_row:
             return Subscription(
-                owner,
+                principal_id,
                 TeamSubscriptionTypes.NONE
                 if is_team
                 else PersonalSubscriptionTypes.NONE,
@@ -155,15 +159,15 @@ class SubscriptionManager:
             )
 
         return Subscription(
-            owner,
+            principal_id,
             subscription_row["type"],
             subscription_row["expiry_date"],
             not is_team,
         )
 
-    def _get_subscription_row(self, owner: str):
+    def _get_subscription_row(self, principal_id: str):
         subscription_row = self._data_handle.read(
-            {"name": "id", "value": owner},
+            {"name": "id", "value": principal_id},
             {"name": "composite_key", "value": _METADATA_KEY},
         )
         return cast(Optional[SubscriptionRow], subscription_row)

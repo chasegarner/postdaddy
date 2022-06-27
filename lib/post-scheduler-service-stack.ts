@@ -60,7 +60,6 @@ export class PostSchedulerServiceStack extends Stack {
   ) {
     super(scope, id, props);
 
-    const appId = "schedule-for-reddit";
     const telegramSecretName = "TelegramFeedbackKey";
 
     const cursorEncSecret = Secret.fromSecretNameV2(
@@ -83,7 +82,6 @@ export class PostSchedulerServiceStack extends Stack {
       environment: {
         STAGE: props.stage,
         POST_TABLE_NAME: props.postTable.tableName,
-        APP_ID: appId,
         DOMAIN_NAME: props.domainName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         USAGE_TABLE_NAME: props.usageTable.tableName,
@@ -274,7 +272,6 @@ export class PostSchedulerServiceStack extends Stack {
       // must be specified here or x86_64 must be specified to the Docker build command.
       architecture: Architecture.ARM_64,
       environment: {
-        APP_ID: appId,
         STAGE: props.stage,
         TELEGRAM_SECRET_NAME: telegramSecretName,
         USER_POOL_ID: props.userPoolId,

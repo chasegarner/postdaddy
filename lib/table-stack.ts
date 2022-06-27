@@ -28,7 +28,7 @@ export class TableStack extends Stack {
 
     // TODO: Before going into production, some backup and replication options should be specified.
     this.postTable = new Table(this, "RedditPostTable", {
-      partitionKey: { name: "app_team_id", type: AttributeType.STRING },
+      partitionKey: { name: "principal_id", type: AttributeType.STRING },
       sortKey: { name: "sort_key", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
@@ -59,7 +59,7 @@ export class TableStack extends Stack {
       "RegisteredRedditAccountsTable",
       {
         partitionKey: {
-          name: "app_team_id",
+          name: "principal_id",
           type: AttributeType.STRING,
         },
         sortKey: {
@@ -94,7 +94,7 @@ export class TableStack extends Stack {
 
     this.usageTable = new Table(this, "PerCycleUsageTable", {
       partitionKey: {
-        name: "app_team_id",
+        name: "principal_id",
         type: AttributeType.STRING,
       },
       sortKey: {
@@ -107,7 +107,6 @@ export class TableStack extends Stack {
     });
 
     this.subscriptionsTable = new Table(this, "SubscriptionTable", {
-      tableName: "SubscriptionTable",
       partitionKey: {
         name: "id",
         type: AttributeType.STRING,
@@ -122,7 +121,7 @@ export class TableStack extends Stack {
     });
 
     this.importRedditPostTable = new Table(this, "ImportRedditPostTable", {
-      partitionKey: { name: "app_team_id", type: AttributeType.STRING },
+      partitionKey: { name: "principal_id", type: AttributeType.STRING },
       sortKey: { name: "session_key", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       timeToLiveAttribute: "ttl",
@@ -139,7 +138,7 @@ export class TableStack extends Stack {
     });
 
     this.autoResponderTable = new Table(this, "AutoResponderTable", {
-      partitionKey: { name: "app_team_id", type: AttributeType.STRING },
+      partitionKey: { name: "principal_id", type: AttributeType.STRING },
       sortKey: { name: "sort_key", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
@@ -148,7 +147,7 @@ export class TableStack extends Stack {
     });
 
     this.scheduledEventsTable = new Table(this, "ScheduledEventsTable", {
-      partitionKey: { name: "app_team_id", type: AttributeType.STRING },
+      partitionKey: { name: "principal_id", type: AttributeType.STRING },
       sortKey: { name: "sort_key", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:

@@ -19,26 +19,26 @@ class UsageManager:
         self._data_handle = DynamoAdapter(usage_table_name)
 
     def get_cumulative_monthly_scheduled_posts(
-        self, app_team_id: str, date_to_query: datetime
+        self, principal_id: str, date_to_query: datetime
     ):
         date = _reduce_datetime_to_month_granularity(date_to_query)
         row = self._data_handle.read(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": SORT_KEY_NAME, "value": date},
         )
         if not row:
             return 0
         return cast(int, row[POST_COUNT_COLUMN_NAME])
 
-    def get_cumulative_current_month_scheduled_posts(self, app_team_id: str):
-        return self.get_cumulative_monthly_scheduled_posts(app_team_id, now())
+    def get_cumulative_current_month_scheduled_posts(self, principal_id: str):
+        return self.get_cumulative_monthly_scheduled_posts(principal_id, now())
 
     def get_cumulative_monthly_completed_posts(
-        self, app_team_id: str, date_to_query: datetime
+        self, principal_id: str, date_to_query: datetime
     ):
         date = _reduce_datetime_to_month_granularity(date_to_query)
         row = self._data_handle.read(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": SORT_KEY_NAME, "value": date},
         )
         if not row:
@@ -49,86 +49,86 @@ class UsageManager:
         except KeyError:
             return 0
 
-    def add_scheduled_post(self, app_team_id: str, scheduled_date: str):
+    def add_scheduled_post(self, principal_id: str, scheduled_date: str):
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
         self._data_handle.increment(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": SORT_KEY_NAME, "value": month_timestamp},
             POST_COUNT_COLUMN_NAME,
         )
 
-    def delete_scheduled_post(self, app_team_id: str, scheduled_date: str):
+    def delete_scheduled_post(self, principal_id: str, scheduled_date: str):
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
         self._data_handle.decrement(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": SORT_KEY_NAME, "value": month_timestamp},
             POST_COUNT_COLUMN_NAME,
             0,
         )
 
     def update_scheduled_post(
-        self, app_team_id: str, old_scheduled_date: str, new_scheduled_date: str
+        self, principal_id: str, old_scheduled_date: str, new_scheduled_date: str
     ):
         if not _is_same_month(old_scheduled_date, new_scheduled_date):
-            self.add_scheduled_post(app_team_id, new_scheduled_date)
-            self.delete_scheduled_post(app_team_id, old_scheduled_date)
+            self.add_scheduled_post(principal_id, new_scheduled_date)
+            self.delete_scheduled_post(principal_id, old_scheduled_date)
 
     # TODO: Could use posted_date rather than scheduled_date here but with caveats
-    def record_post(self, app_team_id: str, scheduled_date: str):
+    def record_post(self, principal_id: str, scheduled_date: str):
         # TODO: I don't remember the point of tracking this statistic if I'm not going
         # to decrement the scheduled post count when I update this one.
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
         self._data_handle.increment(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": SORT_KEY_NAME, "value": month_timestamp},
             COMPLETED_POST_COUNT_COLUMN_NAME,
         )
 
-    def add_reddit_account(self, app_team_id: str):
+    def add_reddit_account(self, principal_id: str):
         self._data_handle.increment(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": SORT_KEY_NAME, "value": REDDIT_ACCOUNTS_SORT_KEY_VALUE},
             REDDIT_ACCOUNTS_COLUMN_NAME,
         )
 
-    def delete_reddit_account(self, app_team_id: str):
+    def delete_reddit_account(self, principal_id: str):
         self._data_handle.decrement(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": SORT_KEY_NAME, "value": REDDIT_ACCOUNTS_SORT_KEY_VALUE},
             REDDIT_ACCOUNTS_COLUMN_NAME,
             0,
         )
 
-    def get_reddit_account_count(self, app_team_id: str):
+    def get_reddit_account_count(self, principal_id: str):
         row = self._data_handle.read(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": SORT_KEY_NAME, "value": REDDIT_ACCOUNTS_SORT_KEY_VALUE},
         )
         if not row:
             return 0
         return cast(int, row[REDDIT_ACCOUNTS_COLUMN_NAME])
 
-    def add_team_member(self, app_team_id: str):
-        _assert_team(app_team_id)
+    def add_team_member(self, principal_id: str):
+        _assert_team(principal_id)
         self._data_handle.increment(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": SORT_KEY_NAME, "value": TEAM_SORT_KEY_VALUE},
             TEAM_MEMBER_COUNT_COLUMN_NAME,
         )
 
-    def delete_team_member(self, app_team_id: str):
-        _assert_team(app_team_id)
+    def delete_team_member(self, principal_id: str):
+        _assert_team(principal_id)
         self._data_handle.decrement(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": SORT_KEY_NAME, "value": TEAM_SORT_KEY_VALUE},
             TEAM_MEMBER_COUNT_COLUMN_NAME,
             0,
         )
 
-    def get_team_member_count(self, app_team_id: str):
-        _assert_team(app_team_id)
+    def get_team_member_count(self, principal_id: str):
+        _assert_team(principal_id)
         row = self._data_handle.read(
-            {"name": "app_team_id", "value": app_team_id},
+            {"name": "principal_id", "value": principal_id},
             {"name": SORT_KEY_NAME, "value": TEAM_SORT_KEY_VALUE},
         )
         if not row:
@@ -153,8 +153,8 @@ def _is_same_month(first_date: str, second_date: str):
     return old_date.year == new_date.year and old_date.month == new_date.month
 
 
-def _assert_team(app_team_id: str):
-    if "_t" not in app_team_id:
+def _assert_team(principal_id: str):
+    if "_t" not in principal_id:
         raise AssertionError(
-            f"Calling a team usage tracking operation on non-team {app_team_id}"
+            f"Calling a team usage tracking operation on non-team {principal_id}"
         )

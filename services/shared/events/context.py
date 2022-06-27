@@ -15,4 +15,3 @@ class RunnerContext:
     user_pool_id: str
     email_sender: EmailSender
     event_queue: SqsAdapter
-    app_id: str

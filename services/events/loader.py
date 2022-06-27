@@ -76,7 +76,7 @@ class EventEnqueuer:
             MessageAttributes={
                 "Version": {"StringValue": "0", "DataType": "String"},
                 "Principal": {
-                    "StringValue": post_item["app_team_id"],
+                    "StringValue": post_item["principal_id"],
                     "DataType": "String",
                 },
             },
