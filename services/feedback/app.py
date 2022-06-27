@@ -31,6 +31,7 @@ STAGE = require("STAGE")
 IN_DEV_STAGE = STAGE == "dev"
 FEEDBACK_CHANNEL_ID = TELEGRAM_SECRET["feedback_channel_id"]
 SEND_MESSAGE_URL = "https://api.telegram.org/bot{bot_token}/sendMessage"
+USER_POOL_ID = require("USER_POOL_ID")
 
 
 logger = logging.getLogger(__name__)
@@ -43,7 +44,7 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
 
 
 def _build_user(context: RequestContext):
-    return get_authorized_user(APP_ID, context.cookies)
+    return get_authorized_user(APP_ID, context.cookies, USER_POOL_ID)
 
 
 def require_verified_email(function_to_wrap: Callable[[Any, User], dict[str, Any]]):

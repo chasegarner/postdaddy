@@ -22,7 +22,9 @@ class PostStatus(str, Enum):
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELED = "canceled"
-    DELETED = "deleted"
+    DELETED = "deleted"  # TODO: Analytics should activate this status
+    DELETED_ON_APP = "deleted-on-app"
+    DELETED_BY_AUTODELETE = "deleted-by-autodelete"
 
 
 class ContentStatus(str, Enum):
@@ -82,7 +84,7 @@ class _DynamoPostBase(TypedDict):
     posted_date: Optional[str]
     app_id: str
     id: str
-    type: str
+    type: Literal["standalone", "content"]
     service: Literal["reddit"]
     url: Optional[str]
     failure_reason: Optional[str]
@@ -145,6 +147,7 @@ class DynamoPostDeletion(TypedDict):
     account: str
     fire_date: str
     composite_key: str
+    type: Literal["deletion"]
 
 
 @dataclass

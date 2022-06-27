@@ -4,7 +4,7 @@ from typing import Any, Literal, TypedDict, TypeVar, Union, cast
 
 from boto3.dynamodb.types import TypeDeserializer
 
-from shared.model import LifecycleStatus
+from shared.model import DynamoPostDeletion, DynamoStandalonePost, LifecycleStatus
 from shared.reddit.authorization import AccountConnectionRecord
 from shared.types import LambdaContext
 from shared.usage import UsageManager
@@ -77,15 +77,21 @@ class PostHandler(Handler):
     # derived from the validated object types (StandalonePost, etc).
 
     def handle_insert(self, record: DynamoRecordInfo):
-        new_item = _get_new_image(record)
+        new_item = self._cast(_get_new_image(record))
+
+        if new_item["type"] == "deletion":
+            return
 
         self._usage_manager.add_scheduled_post(
             new_item["app_team_id"], new_item["scheduled_date"]
         )
 
     def handle_modify(self, record: DynamoRecordInfo):
-        updated_item = _get_new_image(record)
-        previous_item = _get_old_image(record)
+        updated_item = self._cast(_get_new_image(record))
+        previous_item = self._cast(_get_old_image(record))
+
+        if updated_item["type"] == "deletion" or previous_item["type"] == "deletion":
+            return
 
         if (
             previous_item["status"] != LifecycleStatus.COMPLETED
@@ -105,17 +111,22 @@ class PostHandler(Handler):
             )
 
     def handle_remove(self, record: DynamoRecordInfo):
-        removed_item = _get_old_image(record)
+        removed_item = self._cast(_get_old_image(record))
+
+        if removed_item["type"] == "deletion":
+            return
 
         self._usage_manager.delete_scheduled_post(
             removed_item["app_team_id"], removed_item["scheduled_date"]
         )
 
+    def _cast(self, item: dict[str, Any]):
+        return cast(Union[DynamoPostDeletion, DynamoStandalonePost], item)
+
 
 class RedditAccountHandler(Handler):
     def handle_insert(self, record: DynamoRecordInfo):
-        new_item = _get_new_image(record)
-        new_item = cast(AccountConnectionRecord, new_item)
+        new_item = self._cast(_get_new_image(record))
         if new_item["sort_key"].startswith("account_"):
             self._usage_manager.add_reddit_account(new_item["app_team_id"])
 
@@ -123,10 +134,12 @@ class RedditAccountHandler(Handler):
         return  # No action on modify
 
     def handle_remove(self, record: DynamoRecordInfo):
-        old_item = _get_old_image(record)
-        old_item = cast(AccountConnectionRecord, old_item)
+        old_item = self._cast(_get_old_image(record))
         if old_item["sort_key"].startswith("account_"):
             self._usage_manager.delete_reddit_account(old_item["app_team_id"])
+
+    def _cast(self, record: dict[str, Any]):
+        return cast(AccountConnectionRecord, record)
 
 
 class SubscriptionHandler(Handler):

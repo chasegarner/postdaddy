@@ -253,12 +253,12 @@ class PostScheduler:
             {"failure_reason": reason},
         )
 
-    def mark_post_as_deleted(self, app_team_id: str, sort_key: str):
+    def mark_post_as_autodeleted(self, app_team_id: str, sort_key: str):
         return self._update_post_status(
             app_team_id,
             sort_key,
             LifecycleStatus.COMPLETED,
-            PostStatus.DELETED,
+            PostStatus.DELETED_BY_AUTODELETE,
             {"deletion_date": get_iso_time_string()},
         )
 
@@ -300,7 +300,8 @@ class PostScheduler:
             "karma_threshold": karma_threshold,
             "account": account,
             "fire_date": fire_date,
-            "composite_key": str(uuid.UUID()),
+            "composite_key": str(uuid.uuid4()),
+            "type": "deletion",
         }
         self._engine.write(deletion)
 

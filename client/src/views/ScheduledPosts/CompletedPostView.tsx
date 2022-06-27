@@ -5,7 +5,7 @@ import { PostTable } from "./PostTable";
 import { AlternativeTableContent } from "./AlternativeTableContent";
 import { HStack, IconButton, Tooltip } from "@chakra-ui/react";
 import { FiArrowDown, FiArrowUp, FiExternalLink } from "react-icons/fi";
-import { PostRow } from "../../model/posts";
+import { PostRow, PostStatus } from "../../model/posts";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { PostPreview } from "./PostPreview";
 import { Column } from "../../components/RPTable";
@@ -109,12 +109,12 @@ export function CompletedPostView() {
               return (
                 <Tooltip
                   hasArrow
-                  label="Post was deleted by autodelete"
-                  isDisabled={row.status !== "deleted"}
+                  label={getDeletionDetail(row.status)}
+                  isDisabled={!row.status.startsWith("deleted")}
                   shouldWrapChildren
                 >
                   <IconButton
-                    isDisabled={row.status === "deleted"}
+                    isDisabled={row.status.startsWith("deleted")}
                     variant={"ghost"}
                     aria-label="view on Reddit"
                     icon={<FiExternalLink />}
@@ -151,4 +151,17 @@ export function CompletedPostView() {
       }}
     </BaseView>
   );
+}
+
+function getDeletionDetail(status: PostStatus) {
+  switch (status) {
+    case "deleted":
+      return "Post was deleted via Reddit";
+    case "deleted-by-autodelete":
+      return "Post was deleted via autodeletion";
+    case "deleted-on-app":
+      return "Post was deleted manually on Agent";
+    default:
+      return "";
+  }
 }

@@ -211,7 +211,7 @@ def _delete_if_necessary(
     if body["karma_threshold"] is None or submission.score < body["karma_threshold"]:
         logger.warn(f"Delete condition met for post id {body['url']}")
         submission.delete()
-        scheduler.mark_post_as_deleted(body["app_team_id"], body["target_sort_key"])
+        scheduler.mark_post_as_autodeleted(body["app_team_id"], body["target_sort_key"])
     else:
         logger.warn(f"Delete condition not met for post id {body['url']}")
 

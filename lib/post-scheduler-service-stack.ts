@@ -277,6 +277,7 @@ export class PostSchedulerServiceStack extends Stack {
         APP_ID: appId,
         STAGE: props.stage,
         TELEGRAM_SECRET_NAME: telegramSecretName,
+        USER_POOL_ID: props.userPoolId,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
