@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from enum import Enum
 import itertools
-from typing import Optional, TypedDict, Union, cast
+from typing import Any, Optional, TypedDict, Union, cast
 from uuid import uuid4
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
@@ -163,30 +163,34 @@ class TeamManager:
 
     def create_new_team(self, user_id: str, metadata: TeamMetadata):
         # TODO: Chance of a UUID collision, so change this to "write_strict"
-        team_id = _generate_team_id(self._app_id)
+        app_team_id = _generate_team_id(self._app_id)
         self._adapter.write(
-            _build_team_row(creator=user_id, team_id=team_id, team_metadata=metadata)
+            _build_team_row(
+                creator=user_id, app_team_id=app_team_id, team_metadata=metadata
+            )
         )
         self._adapter.write(
             _build_team_membership_row(
                 user_id_or_email_address=user_id,
-                team_id=team_id,
+                app_team_id=app_team_id,
                 role=UserTeamRole.OWNER,
                 pending=False,
                 invited_by=user_id,
             )
         )
-        self.create_context(user_id, team_id, ContextMetadata("Default Context", ""))
+        self.create_context(
+            user_id, app_team_id, ContextMetadata("Default Context", "")
+        )
 
-    def delete_team(self, initiator: str, team_id: str) -> None:
-        if not self._is_user_team_owner(initiator, team_id):
+    def delete_team(self, initiator: str, app_team_id: str) -> None:
+        if not self._is_user_team_owner(initiator, app_team_id):
             raise PermissionsError("User doesn't have permission to edit this team")
-        self._delete_team_metadata_row(team_id)
-        self._delete_all_team_membership_rows(team_id)
+        self._delete_team_metadata_row(app_team_id)
+        self._delete_all_team_membership_rows(app_team_id)
         # TODO: For each context, run "delete_context"
         # TODO: The "DELETE_TEAM" event must trigger a content deletion cascade in other tables.
         delete_event: DeleteTeamEvent = {
-            "app_team_id": team_id,
+            "app_team_id": app_team_id,
             "context": None,
             "retryable": False,
             "initiator": initiator,
@@ -194,26 +198,26 @@ class TeamManager:
         }
         self._event_queue.enqueue(delete_event)
 
-    def _delete_team_metadata_row(self, team_id: str):
+    def _delete_team_metadata_row(self, app_team_id: str):
         self._adapter.delete(
-            {"name": "team_context_id", "value": team_id},
+            {"name": "team_context_id", "value": app_team_id},
             {"name": "sort_key", "value": METADATA_ROW_KEY},
         )
 
-    def _delete_all_team_membership_rows(self, team_id: str):
+    def _delete_all_team_membership_rows(self, app_team_id: str):
         self._adapter.query_batch_delete(
             QueryArgsBuilder(
                 {
                     "name": "team_context_id",
-                    "value": _make_membership_row_partition_key(team_id),
+                    "value": _make_membership_row_partition_key(app_team_id),
                 }
             ).exact(),
             "sort_key",
         )
 
-    def get_team_metadata(self, team_id: str):
+    def get_team_metadata(self, app_team_id: str):
         data = self._adapter.read(
-            {"name": "team_context_id", "value": team_id},
+            {"name": "team_context_id", "value": app_team_id},
             {"name": "sort_key", "value": METADATA_ROW_KEY},
         )
         data = cast(Optional[TeamRow], data)
@@ -221,41 +225,61 @@ class TeamManager:
             return None
         return TeamMetadata(data["name"], data["description"])
 
-    def update_team_metadata(self, user_id: str, team_id: str, metadata: TeamMetadata):
-        if not self._is_user_team_admin(user_id, team_id):
+    def update_team_metadata(
+        self, user_id: str, app_team_id: str, metadata: TeamMetadata
+    ):
+        if not self._is_user_team_admin(user_id, app_team_id):
             raise PermissionsError("User doesn't have permission to edit this team")
         self._adapter.update(
-            {"name": "team_context_id", "value": team_id},
+            {"name": "team_context_id", "value": app_team_id},
             {"name": "sort_key", "value": METADATA_ROW_KEY},
             {"name": metadata.name, "description": metadata.description},
         )
 
-    def send_team_invite(self, email_address: str, team_id: str, sender_user_id: str):
-        # If the email address is already registered, link it to Cognito so that it can follow a potential email address change
-        user_id = self._get_user_uuid_if_applicable(email_address)
-        self._adapter.write(
-            _build_team_membership_row(
-                user_id_or_email_address=user_id if user_id else email_address,
-                team_id=team_id,
-                role=UserTeamRole.MEMBER,
-                pending=True,
-                invited_by=sender_user_id,
+    def invite_users_to_team(
+        self, email_addresses: list[str], app_team_id: str, invited_by_user_id: str
+    ):
+        if not self._is_user_team_admin(invited_by_user_id, app_team_id):
+            raise PermissionsError(
+                "User doesn't have permission to invite users to this team"
             )
-        )
+        invites = [
+            self._make_team_invite(email_address, app_team_id, invited_by_user_id)
+            for email_address in email_addresses
+        ]
+        self._adapter.batch_write(cast(Any, invites))
         # Send an email notifying the user that they've been invited to join a team
         # The email should be delayed a few minutes to ensure that the adder didn't make a mistake or a typo.
         # On email confirmation, an event should be posted that allows invites to be linked to an account via user uuid
         # self._event_manager.send_event()
 
+    def _make_team_invite(
+        self, email_address: str, app_team_id: str, invited_by_user_id: str
+    ):
+        # If the email address is already registered, link it to Cognito so that it can follow a potential email address change
+        user_id = self._get_user_uuid_if_applicable(email_address)
+        return _build_team_membership_row(
+            user_id_or_email_address=user_id if user_id else email_address,
+            app_team_id=app_team_id,
+            role=UserTeamRole.MEMBER,
+            pending=True,
+            invited_by=invited_by_user_id,
+        )
+
     def link_invites_to_account(self, email_address: str):
         # TODO: Update this to use the transaction API cause it won't leave things in a potentially bad state.
         invites = self.get_memberships_and_invites_for_user(email_address)["invites"]
         user_id = self._user_pool.get_user_info_via_username(email_address)["sub"]
-        for invite in invites:
-            self._adapter.delete(
-                {"name": "team_context_id", "value": invite.requesting_team_id},
-                {"name": "sort_key", "value": invite.invitee_email_address},
-            )
+        user_id = f"{self._app_id}_u{user_id}"
+        self._adapter.batch_delete(
+            [
+                {
+                    "team_context_id": invite.requesting_team_id,
+                    "sort_key": invite.invitee_email_address,
+                }
+                for invite in invites
+            ]
+        )
         self._adapter.batch_write(
             [
                 {"team_context_id": invite.requesting_team_id, "sort_key": user_id}
@@ -309,14 +333,14 @@ class TeamManager:
     #     membership_records = self._get_membership_records(user_id)
     #     return list(self._populate_memberships(membership_records))
 
-    def get_invite(self, user_id_or_email_address: str, team_id: str) -> Invite:
+    def get_invite(self, user_id_or_email_address: str, app_team_id: str) -> Invite:
         # TODO: This is far from finished
-        intermediate = self._get_user_team_record(user_id_or_email_address, team_id)
+        intermediate = self._get_user_team_record(user_id_or_email_address, app_team_id)
         if not intermediate:
             raise ResourceNotFoundError("Invite does not exist")
         if not intermediate["pending"]:
             raise PreconditionError("Invite is already a membership")
-        metadata = self.get_team_metadata(team_id)
+        metadata = self.get_team_metadata(app_team_id)
         if not metadata:
             raise PreconditionError("Invite found, but no team exists")
         return Invite(
@@ -367,8 +391,8 @@ class TeamManager:
             name, team_context_id.split("_")[-1], context_membership["permissions"]
         )
 
-    def _is_user_team_admin(self, user_id: str, team_id: str):
-        user_membership = self._get_user_team_record(user_id, team_id)
+    def _is_user_team_admin(self, user_id: str, app_team_id: str):
+        user_membership = self._get_user_team_record(user_id, app_team_id)
         return (
             user_membership
             and user_membership["pending"] is False
@@ -376,51 +400,73 @@ class TeamManager:
             in [UserTeamRole.ADMINISTRATOR, UserTeamRole.OWNER]
         )
 
-    def _is_user_team_owner(self, user_id: str, team_id: str):
-        user_membership = self._get_user_team_record(user_id, team_id)
+    def _is_user_team_owner(self, user_id: str, app_team_id: str):
+        user_membership = self._get_user_team_record(user_id, app_team_id)
         return (
             user_membership
             and user_membership["pending"] is False
             and user_membership["role"] == UserTeamRole.OWNER
         )
 
-    def _get_user_team_record(self, user_id: str, team_id: str):
+    def _get_user_team_record(self, user_id: str, app_team_id: str):
         result = self._adapter.read(
             {
                 "name": "team_context_id",
-                "value": _make_membership_row_partition_key(team_id),
+                "value": _make_membership_row_partition_key(app_team_id),
             },
             {"name": "sort_key", "value": user_id},
         )
         result = cast(Optional[TeamMembershipRow], result)
         return result
 
-    def delete_pending_invite(self, user_id: str, team_id: str):
+    def revoke_invite(
+        self, invitee_ids: list[str], app_team_id: str, revokee_user_id: str
+    ):
+        if not self._is_user_team_admin(revokee_user_id, app_team_id):
+            raise PermissionsError(
+                "User doesn't have permission to invite users to this team"
+            )
+
+        self._adapter.batch_delete(
+            [
+                {
+                    "team_context_id": app_team_id,
+                    "sort_key": f"{self._app_id}_{invitee_id}"
+                    if "@" not in invitee_id
+                    else invitee_id,
+                }
+                for invitee_id in invitee_ids
+            ]
+        )
+
+    def deny_invite(self, user_id: str, app_team_id: str):
         self._adapter.delete(
-            {"name": "team_context_id", "value": team_id},
+            {"name": "team_context_id", "value": app_team_id},
             {"name": "sort_key", "value": user_id},
         )
 
-    def delete_team_membership(self, user_id: str, team_id: str):
+    def leave_team(self, user_id: str, app_team_id: str):
         # Just an alias due to the implementation
-        return self.delete_pending_invite(user_id, team_id)
+        return self.deny_invite(user_id, app_team_id)
 
-    def confirm_pending_invite(self, user_id: str, team_id: str):
+    def accept_invite(self, user_id: str, app_team_id: str):
+        # TODO: Ensure that strict_update works cause otherwise you can break into any team
         self._adapter.update(
-            {"name": "team_context_id", "value": team_id},
+            {"name": "team_context_id", "value": app_team_id},
             {"name": "sort_key", "value": user_id},
             {"pending": False},
+            strict_update=True,
         )
 
-    def is_user_in_team(self, user_id: str, team_id: str):
-        result = self._get_user_team_record(user_id, team_id)
+    def is_user_in_team(self, user_id: str, app_team_id: str):
+        result = self._get_user_team_record(user_id, app_team_id)
         return result is not None
 
     def create_context(
-        self, owner: str, team_id: str, context_metadata: ContextMetadata
+        self, owner: str, app_team_id: str, context_metadata: ContextMetadata
     ):
         context_id = _generate_context_id()
-        team_context_id = f"{team_id}_{context_id}"
+        team_context_id = f"{app_team_id}_{context_id}"
         self._adapter.write(_build_context_row(team_context_id, context_metadata))
         self._adapter.write(
             _build_context_membership(
@@ -460,7 +506,7 @@ class TeamManager:
     def update_user_permissions_for_context(self):
         pass
 
-    def get_user_permissions_for_team(self, user_id: str, team_id: str):
+    def get_user_permissions_for_team(self, user_id: str, app_team_id: str):
         pass
 
     def get_user_permissions_for_context(self, user_id: str, team_context_id: str):
@@ -472,14 +518,6 @@ class TeamManager:
         if not result:
             raise RuntimeError("Why did we get here???")
         return result["permissions"]
-
-    def is_user_admin_of_team(self, user_id: str, team_id: str):
-        result = self._adapter.read(
-            {"name": "sort_key", "value": user_id},
-            {"name": "team_context_id", "value": team_id},
-        )
-        result = cast(Optional[TeamRow], result)
-        return result is not None
 
     def add_reddit_account_to_context(self, team_context_id: str, account_name: str):
         # Check if reddit account connection exists
@@ -513,10 +551,10 @@ def _generate_context_id():
 
 
 def _build_team_row(
-    *, creator: str, team_id: str, team_metadata: TeamMetadata
+    *, creator: str, app_team_id: str, team_metadata: TeamMetadata
 ) -> TeamRow:
     return {
-        "team_context_id": team_id,
+        "team_context_id": app_team_id,
         "name": team_metadata.name,
         "description": team_metadata.description,
         "sort_key": METADATA_ROW_KEY,
@@ -527,13 +565,13 @@ def _build_team_row(
 def _build_team_membership_row(
     *,
     user_id_or_email_address: str,
-    team_id: str,
+    app_team_id: str,
     invited_by: str,
     role: UserTeamRole,
     pending: bool = False,
 ) -> TeamMembershipRow:
     return {
-        "team_context_id": _make_membership_row_partition_key(team_id),
+        "team_context_id": _make_membership_row_partition_key(app_team_id),
         "sort_key": user_id_or_email_address,
         "role": role,
         "pending": pending,
@@ -628,5 +666,5 @@ def _send_email_to_invitee(context: RunnerContext, invite_event: InviteEvent):
     )
 
 
-def _make_membership_row_partition_key(team_id: str):
-    return f"{MEMBERSHIP_CONTROL_ROW_KEY}_{team_id}"
+def _make_membership_row_partition_key(app_team_id: str):
+    return f"{MEMBERSHIP_CONTROL_ROW_KEY}_{app_team_id}"

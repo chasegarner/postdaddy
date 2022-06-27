@@ -13,6 +13,7 @@ import {
   Input,
   Menu,
   MenuButton,
+  MenuDivider,
   MenuItem,
   MenuList,
   Select,
@@ -242,7 +243,8 @@ function buildColumns(
     },
     {
       header: "",
-      transformer: (account) => {
+      transformer: (team) => {
+        const isActiveTeam = localStorage.getItem("team") === team.id;
         return (
           <HStack spacing="1">
             <Menu>
@@ -250,7 +252,12 @@ function buildColumns(
                 Actions
               </MenuButton>
               <MenuList>
-                <MenuItem onClick={() => onClickDelete(account)}>
+                <MenuItem isDisabled={isActiveTeam}>Switch to Team</MenuItem>
+                <MenuItem>Return to personal account</MenuItem>
+                <MenuItem>Leave Team</MenuItem>
+                <MenuDivider />
+                <MenuItem>Manage Team</MenuItem>
+                <MenuItem onClick={() => onClickDelete(team)}>
                   Delete Team
                 </MenuItem>
               </MenuList>

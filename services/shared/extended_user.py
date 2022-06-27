@@ -401,23 +401,36 @@ class Entity(metaclass=abc.ABCMeta):
         )
         self._event_queue_adapter.enqueue(payload)
 
-    def get_all_teams(self, override_id: Optional[str]):
-        memberships = self._team_manager.get_memberships_and_invites_for_user(
+    def get_memberships_and_invites(self, override_id: Optional[str]):
+        all_associations = self._team_manager.get_memberships_and_invites_for_user(
             override_id if override_id else self._id
-        )["teams"]
-        return [
-            {
-                "name": membership.team_name,
-                "id": membership.team_id,
-                "description": membership.team_description,
-                "role": membership.user_role,
-                "contexts": [
-                    {"name": context.context_name, "id": context.context_id}
-                    for context in membership.contexts
-                ],
-            }
-            for membership in memberships
-        ]
+        )
+        memberships = all_associations["teams"]
+        invites = all_associations["invites"]
+        return {
+            "memberships": [
+                {
+                    "name": membership.team_name,
+                    "id": membership.team_id,
+                    "description": membership.team_description,
+                    "role": membership.user_role,
+                    "contexts": [
+                        {"name": context.context_name, "id": context.context_id}
+                        for context in membership.contexts
+                    ],
+                }
+                for membership in memberships
+            ],
+            "invites": [
+                {
+                    "name": invite.requesting_team_name,
+                    "id": invite.requesting_team_id,
+                    "requestor_name": invite.requestor_name,
+                    "requestor_email": invite.requestor_email,
+                }
+                for invite in invites
+            ],
+        }
 
 
 class ConnectedUser(Entity):
@@ -440,6 +453,21 @@ class ConnectedUser(Entity):
 
     def delete_team(self, team_id: str):
         self._team_manager.delete_team(self._id, team_id)
+
+    def invite_users_to_team(self, email_addresses: list[str], app_team_id: str):
+        self._team_manager.invite_users_to_team(email_addresses, app_team_id, self._id)
+
+    def revoke_invites(self, invitee_ids: list[str], app_team_id: str):
+        self._team_manager.revoke_invite(invitee_ids, app_team_id, self._id)
+
+    def accept_team_invite(self, app_team_id: str):
+        self._team_manager.accept_invite(self._id, app_team_id)
+
+    def deny_team_invite(self, app_team_id: str):
+        self._team_manager.deny_invite(self._id, app_team_id)
+
+    def leave_team(self, app_team_id: str):
+        self._team_manager.leave_team(self._id, app_team_id)
 
 
 class Team(Entity):

@@ -1,8 +1,14 @@
+from enum import Enum
 from typing import TypedDict, cast
 from marshmallow import fields, Schema, ValidationError as MValidationError, validate
 
 from shared.error import ValidationError
 from shared.routing import RequestContext
+
+
+class Choice(str, Enum):
+    ACCEPT = "accept"
+    DENY = "deny"
 
 
 class _CreateTeamRequest(TypedDict):
@@ -18,6 +24,14 @@ class _UpdateTeamRequest(_CreateTeamRequest, _DeleteTeamRequest):
     pass
 
 
+class _InviteUsersRequest(_DeleteTeamRequest):
+    emails: list[str]
+
+
+class _AcceptDenyInviteRequest(_DeleteTeamRequest):
+    choice: Choice
+
+
 class _CreateTeamSchema(Schema):
     name = fields.String(required=True, validate=validate.Length(min=4, max=100))
     description = fields.String(required=True, validate=validate.Length(max=255))
@@ -29,6 +43,14 @@ class _DeleteTeamSchema(Schema):
 
 class _UpdateTeamSchema(_CreateTeamSchema, _DeleteTeamSchema):
     pass
+
+
+class _InviteUsersSchema(_DeleteTeamSchema):
+    emails = fields.List(fields.Email(required=True))
+
+
+class _AcceptDenyInviteSchema(_DeleteTeamSchema):
+    choice = fields.String(validate=validate.OneOf([Choice.ACCEPT, Choice.DENY]))
 
 
 def validate_create_team_request(context: RequestContext):
@@ -56,6 +78,26 @@ def validate_delete_team_request(context: RequestContext):
         return cast(
             _DeleteTeamRequest,
             _DeleteTeamSchema().load(context.body),
+        )
+    except MValidationError as e:
+        raise ValidationError(e.messages)  # type: ignore
+
+
+def validate_invite_users_request(context: RequestContext):
+    try:
+        return cast(
+            _InviteUsersRequest,
+            _InviteUsersSchema().load(context.body),
+        )
+    except MValidationError as e:
+        raise ValidationError(e.messages)  # type: ignore
+
+
+def validate_accept_deny_invite_request(context: RequestContext):
+    try:
+        return cast(
+            _AcceptDenyInviteRequest,
+            _AcceptDenyInviteSchema().load(context.body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)  # type: ignore

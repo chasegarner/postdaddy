@@ -50,7 +50,7 @@ tomli==2.0.1
     #   pytest
 tox==3.25.0
     # via -r requirements-dev.in
-virtualenv==20.14.1
+virtualenv==20.15.0
     # via tox
 wheel==0.37.1
     # via pip-tools

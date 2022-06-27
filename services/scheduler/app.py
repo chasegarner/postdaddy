@@ -357,7 +357,7 @@ def get_available_reddit_accounts(context: RequestContext, entity: Entity, user:
 
 def get_context(context: RequestContext, entity: Entity, user: User):
     accounts = entity.get_connected_reddit_accounts()
-    teams = entity.get_all_teams(user.app_team_id)
+    associations = entity.get_memberships_and_invites(user.app_team_id)
     gravitar_hash = md5(user.email.lower().encode("utf-8")).hexdigest()
     body = {
         "email": user.email,
@@ -365,7 +365,8 @@ def get_context(context: RequestContext, entity: Entity, user: User):
         "username": user.id,
         "name": user.name,
         "profile_picture": f"https://www.gravatar.com/avatar/{gravitar_hash}?d=404&s=200",
-        "teams": teams,
+        "teams": associations["memberships"],
+        "invites": associations["invites"],
         "settings": entity.get_base_settings(),
         "current_plan_info": {
             "reddit_accounts": accounts,
@@ -668,14 +669,14 @@ def create_team(context: RequestContext, user: ConnectedUser, user_attributes: U
 def update_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
     request = teams_request.validate_update_team_request(context)
     team_info = user.update_team(
-        request["team_id"], request["name"], request["description"]
+        f'{APP_ID}_{request["team_id"]}', request["name"], request["description"]
     )
     return respond(HTTPStatus.OK, team_info)
 
 
 def delete_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
     request = teams_request.validate_delete_team_request(context)
-    user.delete_team(request["team_id"])
+    user.delete_team(f'{APP_ID}_{request["team_id"]}')
     return respond(HTTPStatus.OK)
 
 
@@ -683,7 +684,9 @@ def delete_team(context: RequestContext, user: ConnectedUser, user_attributes: U
 def invite_users_to_team(
     context: RequestContext, user: ConnectedUser, user_attributes: User
 ):
-    return respond(HTTPStatus.NOT_IMPLEMENTED)
+    request = teams_request.validate_invite_users_request(context)
+    user.invite_users_to_team(request["emails"], f'{APP_ID}_{request["team_id"]}')
+    return respond(HTTPStatus.OK)
 
 
 def update_team_users(
@@ -700,16 +703,21 @@ def delete_users_from_team(
 
 
 @require_verified_email
-def accept_team_invite(
+def accept_or_deny_invite(
     context: RequestContext, user: ConnectedUser, user_attributes: User
 ):
-    return respond(HTTPStatus.NOT_IMPLEMENTED)
+    request = teams_request.validate_accept_deny_invite_request(context)
+    app_team_id = f'{APP_ID}_{request["team_id"]}'
+
+    if request["choice"] == teams_request.Choice.ACCEPT:
+        user.accept_team_invite(app_team_id)
+    else:
+        user.deny_team_invite(app_team_id)
+
+    return respond(HTTPStatus.OK)
 
 
-@require_verified_email
-def deny_team_invite(
-    context: RequestContext, user: ConnectedUser, user_attributes: User
-):
+def revoke_invites(context: RequestContext, user: ConnectedUser, user_attributes: User):
     return respond(HTTPStatus.NOT_IMPLEMENTED)
 
 
@@ -776,18 +784,16 @@ ROUTES: RoutingTable = {
         "DELETE": _as_user(delete_team),
     },
     "/team/users": {
-        "POST": _as_user(invite_users_to_team),
+        # "POST": _as_user(invite_users_to_team),
         "PUT": _as_user(update_team_users),
         "DELETE": _as_user(delete_users_from_team),
     },
     "/teams/invite": {
         "GET": _as_user(get_team_invites_for_user),
-        # "PUT": _as_user(accept_or_deny_request),
-        # "POST": _as_user(send_invite_to_user),
-        # "DELETE": _as_user(revoke_invite)
+        "PUT": _as_user(accept_or_deny_invite),
+        "POST": _as_user(invite_users_to_team),
+        "DELETE": _as_user(revoke_invites),
     },
-    # "/team/accept-invite": {"POST": _as_user(accept_team_invite)},
-    # "/team/deny-invite": {"POST": _as_user(deny_team_invite)},
     "/team/memberships": {
         # "GET": _as_user(get_team_memberships_for_user),
         # "DELETE": _as_user(remove_self_from_team)
