@@ -79,6 +79,7 @@ class TeamMembershipRow(TypedDict):
     role: UserTeamRole
     pending: bool
     invited_by: str
+    date_joined: str
 
 
 @dataclass
@@ -104,6 +105,16 @@ class TeamMembership:
     team_id: str
     user_role: str
     contexts: list[ContextMembership]
+
+
+@dataclass
+class TeamUser:
+    name: str
+    email: str
+    id: str
+    pending: bool
+    role: UserTeamRole
+    added_by: str
 
 
 class ContextRow(TypedDict):
@@ -226,6 +237,34 @@ class TeamManager:
             {"name": "team_context_id", "value": team_id},
             {"name": "sort_key", "value": METADATA_ROW_KEY},
             {"name": metadata.name, "description": metadata.description},
+        )
+
+    def get_team_users(self, team_id: str, accessor: str):
+        if not self._is_user_team_admin(accessor, team_id):
+            raise PermissionsError("User doesn't have permission to edit this team")
+        query = QueryArgsBuilder(
+            {
+                "name": "team_context_id",
+                "value": _make_membership_row_partition_key(team_id),
+            }
+        ).exact()
+
+        memberships = list(
+            itertools.chain.from_iterable(list(self._adapter.query_all(query)))
+        )
+        memberships = cast(list[TeamMembershipRow], memberships)
+
+        return [self._get_user_info_for_team(row) for row in memberships]
+
+    def _get_user_info_for_team(self, row: TeamMembershipRow):
+        info = self._user_pool.get_user_info_via_username(row["sort_key"][1:])
+        return TeamUser(
+            info["name"],
+            info["email"],
+            row["sort_key"],
+            row["pending"],
+            row["role"],
+            row["invited_by"],
         )
 
     def invite_users_to_team(

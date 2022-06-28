@@ -32,6 +32,10 @@ class _AcceptDenyInviteRequest(_DeleteTeamRequest):
     choice: Choice
 
 
+class _GetTeamUsersRequest(_DeleteTeamRequest):
+    pass
+
+
 class _CreateTeamSchema(Schema):
     name = fields.String(required=True, validate=validate.Length(min=4, max=100))
     description = fields.String(required=True, validate=validate.Length(max=255))
@@ -51,6 +55,10 @@ class _InviteUsersSchema(_DeleteTeamSchema):
 
 class _AcceptDenyInviteSchema(_DeleteTeamSchema):
     choice = fields.String(validate=validate.OneOf([Choice.ACCEPT, Choice.DENY]))
+
+
+class _GetTeamUsersSchema(_DeleteTeamSchema):
+    pass
 
 
 def validate_create_team_request(context: RequestContext):
@@ -98,6 +106,16 @@ def validate_accept_deny_invite_request(context: RequestContext):
         return cast(
             _AcceptDenyInviteRequest,
             _AcceptDenyInviteSchema().load(context.body),
+        )
+    except MValidationError as e:
+        raise ValidationError(e.messages)  # type: ignore
+
+
+def validate_get_team_users_request(context: RequestContext):
+    try:
+        return cast(
+            _GetTeamUsersRequest,
+            _GetTeamUsersSchema().load(context.query_params),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)  # type: ignore

@@ -1,5 +1,4 @@
 import functools
-from hashlib import md5
 from http import HTTPStatus
 import logging
 from typing import Any, Callable, Optional, Union, cast
@@ -70,7 +69,7 @@ from shared.user import (
     User,
     UserPool,
 )
-from shared.util import is_none_or_empty_string, require
+from shared.util import get_gravitar, is_none_or_empty_string, require
 
 
 STAGE = require("STAGE")
@@ -353,13 +352,12 @@ def get_available_reddit_accounts(context: RequestContext, entity: Entity, user:
 def get_context(context: RequestContext, entity: Entity, user: User):
     accounts = entity.get_connected_reddit_accounts()
     associations = entity.get_memberships_and_invites(user.id)
-    gravitar_hash = md5(user.email.lower().encode("utf-8")).hexdigest()
     body = {
         "email": user.email,
         "email_verified": user.email_verified,
         "username": user.id,
         "name": user.name,
-        "profile_picture": f"https://www.gravatar.com/avatar/{gravitar_hash}?d=404&s=200",
+        "profile_picture": get_gravitar(user.email),
         "teams": associations["memberships"],
         "invites": associations["invites"],
         "settings": entity.get_base_settings(),
@@ -684,6 +682,14 @@ def invite_users_to_team(
     return respond(HTTPStatus.OK)
 
 
+def get_users_in_team(
+    context: RequestContext, user: ConnectedUser, user_attributes: User
+):
+    request = teams_request.validate_get_team_users_request(context)
+    memberships = user.get_users_in_team(request["team_id"])
+    return respond(HTTPStatus.OK, memberships)
+
+
 def update_team_users(
     context: RequestContext, user: ConnectedUser, user_attributes: User
 ):
@@ -780,6 +786,7 @@ ROUTES: RoutingTable = {
     },
     "/team/users": {
         # "POST": _as_user(invite_users_to_team),
+        "GET": _as_user(get_users_in_team),
         "PUT": _as_user(update_team_users),
         "DELETE": _as_user(delete_users_from_team),
     },

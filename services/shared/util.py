@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import decimal
+from hashlib import md5
 import os
 from typing import Any, Optional, Union
 
@@ -121,3 +122,8 @@ def default_type_error_handler(obj: Any):
     if isinstance(obj, decimal.Decimal):
         return int(obj)
     raise TypeError
+
+
+def get_gravitar(email_address: str):
+    gravitar_hash = md5(email_address.lower().encode("utf-8")).hexdigest()
+    return f"https://www.gravatar.com/avatar/{gravitar_hash}?d=404&s=200"

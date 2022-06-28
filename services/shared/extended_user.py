@@ -61,6 +61,7 @@ from shared.usage import UsageManager
 from shared.user import User
 from shared.util import (
     get_datetime_from_iso_string,
+    get_gravitar,
     get_iso_time_string,
     is_in_future_with_minute_offset_iso,
 )
@@ -428,6 +429,19 @@ class Entity(metaclass=abc.ABCMeta):
                 for invite in invites
             ],
         }
+
+    def get_users_in_team(self, team_id: str):
+        records = self._team_manager.get_team_users(team_id, self._id)
+        return [
+            {
+                "name": record.name,
+                "email": record.email,
+                "image": get_gravitar(record.email),
+                "confirmed": not record.pending,
+                "role": record.role,
+            }
+            for record in records
+        ]
 
 
 class ConnectedUser(Entity):

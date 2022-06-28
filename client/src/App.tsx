@@ -15,6 +15,7 @@ import { LoadingView } from "./views/LoadingView";
 import { FailedPostsView } from "./views/ScheduledPosts/FailedPostsView";
 import { BulkImportView } from "./views/BulkImport/BulkImportView";
 import { AutoResponderView } from "./views/AutoResponder/AutoResponderView";
+import { ManageTeam } from "./views/ManageTeam/ManageTeam";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -64,7 +65,7 @@ export const App = () => {
         <Route path={Paths.RedditAccounts} element={<UserView />} />
         <Route path={Paths.Subscription} element={<UserView />} />
         <Route path={Paths.Teams} element={<UserView />} />
-        <Route path={Paths.ManageTeam} element={<UserView />} />
+        <Route path={Paths.ManageTeam} element={<ManageTeam />} />
         <Route path="*" element={<div>Not found</div>} />
       </Route>
       <Route path={Paths.ConfirmEmail} element={<ConfirmEmailView />} />

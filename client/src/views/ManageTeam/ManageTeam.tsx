@@ -1,13 +1,68 @@
-import { Box, Flex, Stack } from "@chakra-ui/react";
+import {
+  Avatar,
+  Box,
+  Button,
+  ButtonGroup,
+  Divider,
+  Flex,
+  FormControl,
+  FormErrorMessage,
+  FormLabel,
+  HStack,
+  IconButton,
+  Input,
+  Menu,
+  MenuButton,
+  MenuItem,
+  MenuList,
+  Stack,
+  Text,
+  Textarea,
+  useBreakpointValue,
+  useColorModeValue,
+  useDisclosure,
+  useToast,
+} from "@chakra-ui/react";
+import { useFormik } from "formik";
 import React from "react";
+import { BsPlusLg } from "react-icons/bs";
+import { FiMenu, FiTrash2 } from "react-icons/fi";
 import { Card } from "../../components/Card";
+import DialogBox from "../../components/DialogBox";
+import RPTable, { Column } from "../../components/RPTable";
+import {
+  generateNotification,
+  NotificationType,
+} from "../../context/NotificationContext";
+import {
+  reloadUserInfo,
+  TeamRole,
+  useUserInfo,
+} from "../../context/UserInfoContext";
+import { runGetRequest, runPostRequest } from "../../utils";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
+import * as Yup from "yup";
+import request from "superagent";
+
+interface User {
+  name: string;
+  email: string;
+  image: string;
+  confirmed: boolean;
+  role: TeamRole;
+}
 
 export function ManageTeam() {
+  const team = localStorage.getItem("team");
   return (
     <Flex direction="column" align="stretch" px={10} pb={2}>
+      <HeadingGroup title={`Team: ${team}`} description={"Manage this team."} />
+      <Divider mt={4} mb={6}></Divider>
       <Stack spacing="10">
         <TeamDetails />
+        <TeamMembers />
+        <TeamRedditAccounts />
+        <TeamSubscription />
       </Stack>
     </Flex>
   );
@@ -20,4 +75,249 @@ function TeamDetails() {
       <Card></Card>
     </Stack>
   );
+}
+
+function TeamRedditAccounts() {
+  return (
+    <Stack as="section" spacing="6">
+      <HeadingGroup title="Reddit Accounts" description="..." size={"xs"} />
+      <Card>...</Card>
+    </Stack>
+  );
+}
+
+function TeamSubscription() {
+  return (
+    <Stack as="section" spacing="6">
+      <HeadingGroup title="Team Subscription" description="..." size={"xs"} />
+      <Card>...</Card>
+    </Stack>
+  );
+}
+
+function TeamMembers() {
+  const disclosure = useDisclosure();
+  const [users, setUsers] = React.useState<User[] | undefined>(undefined);
+
+  async function getUsers1() {
+    const users = await getUsers(localStorage.getItem("team"));
+    setUsers(users);
+  }
+
+  React.useEffect(() => {
+    getUsers1();
+  }, []);
+
+  function buildColumns(): Column<User>[] {
+    return [
+      {
+        header: "User",
+        transformer: (user) => {
+          return (
+            <HStack spacing="3">
+              <Avatar src={user.image} name={user.email} boxSize="10" />
+              <Box>
+                <Text fontWeight="medium">{user.name}</Text>
+                <Text color="muted">{user.email}</Text>
+              </Box>
+            </HStack>
+          );
+        },
+      },
+      {
+        header: "Role",
+        accessor: "role",
+      },
+      {
+        header: "",
+        transformer: (user) => {
+          if (user.role === "owner") {
+            return null;
+          }
+          return (
+            <Menu>
+              <MenuButton
+                as={IconButton}
+                aria-label="Options"
+                icon={<FiMenu />}
+                variant="outline"
+              />
+              <MenuList>
+                <MenuItem>Make admin</MenuItem>
+                <MenuItem>Remove user from team</MenuItem>
+              </MenuList>
+            </Menu>
+          );
+        },
+      },
+    ];
+  }
+
+  const team = localStorage.getItem("team") ?? "";
+
+  return (
+    <>
+      <Stack as="section" spacing="6">
+        <HeadingGroup title="Team Members" description="..." size={"xs"} />
+        <Box
+          bg="bg-surface"
+          boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
+          borderRadius={useBreakpointValue({ base: "none", md: "lg" })}
+        >
+          <Stack spacing="5">
+            <Box overflowX="auto">
+              <RPTable
+                rows={users}
+                columns={buildColumns()}
+                loadingRowCount={3}
+              ></RPTable>
+            </Box>
+            <Box px={{ base: "4", md: "6" }} pb="5">
+              <HStack spacing="3" justify="space-between">
+                <ButtonGroup
+                  spacing="3"
+                  justifyContent="space-between"
+                  width={{ base: "full", md: "auto" }}
+                  variant="secondary"
+                >
+                  <Button
+                    leftIcon={<BsPlusLg />}
+                    variant={"solid"}
+                    size="sm"
+                    onClick={() => disclosure.onOpen()}
+                  >
+                    Invite users to team
+                  </Button>
+                </ButtonGroup>
+              </HStack>
+            </Box>
+          </Stack>
+        </Box>
+      </Stack>
+      <InviteUserDialog
+        teamName={team}
+        isOpen={disclosure.isOpen}
+        onClose={disclosure.onClose}
+      />
+    </>
+  );
+}
+
+async function getUsers(teamId: string | null) {
+  if (teamId === null) {
+    console.log("Didn't get team.");
+    return;
+  }
+  const response = await runGetRequest(
+    `https://api.${SERVICE_URL}/v1/team/users`,
+    { team_id: teamId }
+  );
+  return response.body;
+}
+
+interface InviteUserDialogProps {
+  teamName: string;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+function InviteUserDialog(props: InviteUserDialogProps) {
+  const formik = useFormik({
+    initialValues: emptyTeamState,
+    validationSchema: InviteSchema,
+    onSubmit: async (values) => console.log(values),
+    validateOnMount: true,
+  });
+
+  const [isLoading, setIsLoading] = React.useState(false);
+  const initialFocusRef = React.useRef(null);
+  const toast = useToast();
+  const userInfo = useUserInfo();
+  return (
+    <>
+      <DialogBox
+        okButtonAction={async () => {
+          setIsLoading(true);
+          const [succeeded, response] = await inviteUsers(formik.values);
+          setIsLoading(false);
+          if (succeeded) {
+            generateNotification(
+              {
+                title: "Invites sent!",
+                description: `Invited users successfully.`,
+                type: NotificationType.Success,
+                hasClose: true,
+              },
+              toast
+            );
+            reloadUserInfo(userInfo.dispatch);
+            formik.resetForm();
+            props.onClose();
+          } else {
+            generateNotification(
+              {
+                title: "Could not invite users",
+                description: response.body["error"],
+                type: NotificationType.Error,
+                hasClose: true,
+              },
+              toast
+            );
+          }
+        }}
+        title={`Invite users to ${props.teamName}`}
+        isOpen={props.isOpen}
+        onClose={() => {
+          props.onClose();
+          formik.resetForm();
+        }}
+        modalProps={{
+          initialFocusRef: initialFocusRef,
+          closeOnEsc: !isLoading,
+          closeOnOverlayClick: !isLoading,
+        }}
+        okButtonProps={{ isDisabled: !formik.isValid, isLoading }}
+        cancelButtonProps={{ isDisabled: isLoading }}
+        closeButtonProps={{ isDisabled: isLoading }}
+      >
+        <Stack spacing={4}>
+          <FormControl
+            isInvalid={
+              formik.touched.email === true && formik.errors.email !== undefined
+            }
+          >
+            <FormLabel>Name</FormLabel>
+            <Input
+              isDisabled={isLoading}
+              ref={initialFocusRef}
+              {...formik.getFieldProps("email")}
+            ></Input>
+            <FormErrorMessage>{formik.errors.email}</FormErrorMessage>
+          </FormControl>
+        </Stack>
+      </DialogBox>
+    </>
+  );
+}
+
+export const InviteSchema = Yup.object().shape({
+  email: Yup.string().email(),
+});
+
+export interface InviteState extends Yup.InferType<typeof InviteSchema> {}
+
+const emptyTeamState: InviteState = {
+  email: "",
+} as const;
+
+async function inviteUsers(body: any): Promise<[boolean, request.Response]> {
+  const response = await runPostRequest(
+    `https://api.${SERVICE_URL}/v1/team`,
+    body
+  );
+  if (response.status === 200) {
+    return [true, response];
+  } else {
+    return [false, response];
+  }
 }

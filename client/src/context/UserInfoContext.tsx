@@ -4,7 +4,7 @@ import { runGetRequest } from "../utils";
 
 // TODO: There should be some error handling in here.
 
-type TeamRole = "owner" | "administrator" | "member";
+export type TeamRole = "owner" | "administrator" | "member";
 
 interface Context {
   name: string;
@@ -17,6 +17,13 @@ export interface Team {
   role: TeamRole;
   id: string;
   contexts: Context[];
+}
+
+export interface Invite {
+  name: string;
+  id: string;
+  requestor_name: string;
+  requestor_email: string;
 }
 
 interface SubscriptionLimits {
@@ -77,6 +84,7 @@ interface LoadUserInfoAction {
   settings: AllSettings;
   redditAccounts: RedditAccount[];
   teams: Team[];
+  invites: Invite[];
   planType: PlanType;
   profilePicture: string;
   redditAccountConnectionLimit: number;
@@ -106,6 +114,7 @@ export interface UserState {
     name?: string;
     profilePicture?: string;
     teams?: Team[];
+    invites?: Invite[];
     settings?: AllSettings;
     spoofer?: boolean;
     spoofed?: boolean;
@@ -139,6 +148,7 @@ function userInfoReducer(state: UserState, action: Action): UserState {
           username: action.username,
           name: action.name === null ? undefined : action.name,
           teams: action.teams,
+          invites: action.invites,
           profilePicture: action.profilePicture,
           settings: action.settings,
           spoofer: action.spoofer,
@@ -233,6 +243,7 @@ export async function reloadUserInfo(
     name: data["name"],
     redditAccounts: data["current_plan_info"]["reddit_accounts"],
     teams: data["teams"],
+    invites: data["invites"],
     planType: data["current_plan_info"]["plan_type"],
     profilePicture: data["profile_picture"],
     redditAccountConnectionLimit:
