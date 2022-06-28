@@ -16,6 +16,9 @@ import {
   MenuItem,
   MenuList,
   Stack,
+  Tag,
+  TagCloseButton,
+  TagLabel,
   Text,
   Textarea,
   useBreakpointValue,
@@ -26,7 +29,7 @@ import {
 import { useFormik } from "formik";
 import React from "react";
 import { BsPlusLg } from "react-icons/bs";
-import { FiMenu, FiTrash2 } from "react-icons/fi";
+import { FiMenu, FiPlus, FiTrash2 } from "react-icons/fi";
 import { Card } from "../../components/Card";
 import DialogBox from "../../components/DialogBox";
 import RPTable, { Column } from "../../components/RPTable";
@@ -195,7 +198,7 @@ function TeamMembers() {
         </Box>
       </Stack>
       <InviteUserDialog
-        teamName={team}
+        teamId={team}
         isOpen={disclosure.isOpen}
         onClose={disclosure.onClose}
       />
@@ -216,7 +219,7 @@ async function getUsers(teamId: string | null) {
 }
 
 interface InviteUserDialogProps {
-  teamName: string;
+  teamId: string;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -230,6 +233,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
   });
 
   const [isLoading, setIsLoading] = React.useState(false);
+  const [emails, setEmails] = React.useState<string[]>([]);
   const initialFocusRef = React.useRef(null);
   const toast = useToast();
   const userInfo = useUserInfo();
@@ -238,7 +242,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
       <DialogBox
         okButtonAction={async () => {
           setIsLoading(true);
-          const [succeeded, response] = await inviteUsers(formik.values);
+          const [succeeded, response] = await inviteUsers(emails, props.teamId);
           setIsLoading(false);
           if (succeeded) {
             generateNotification(
@@ -265,10 +269,11 @@ function InviteUserDialog(props: InviteUserDialogProps) {
             );
           }
         }}
-        title={`Invite users to ${props.teamName}`}
+        title={`Invite users to ${props.teamId}`}
         isOpen={props.isOpen}
         onClose={() => {
           props.onClose();
+          setEmails([]);
           formik.resetForm();
         }}
         modalProps={{
@@ -276,24 +281,38 @@ function InviteUserDialog(props: InviteUserDialogProps) {
           closeOnEsc: !isLoading,
           closeOnOverlayClick: !isLoading,
         }}
-        okButtonProps={{ isDisabled: !formik.isValid, isLoading }}
+        okButtonProps={{ isDisabled: emails.length === 0, isLoading }}
         cancelButtonProps={{ isDisabled: isLoading }}
         closeButtonProps={{ isDisabled: isLoading }}
       >
         <Stack spacing={4}>
           <FormControl
             isInvalid={
-              formik.touched.email === true && formik.errors.email !== undefined
+              formik.touched.email === true && formik.values.email !== "" && formik.errors.email !== undefined
             }
           >
-            <FormLabel>Name</FormLabel>
+            <FormLabel>Invitee Email Address</FormLabel>
+            <HStack>
             <Input
               isDisabled={isLoading}
               ref={initialFocusRef}
+              autoComplete="off"
               {...formik.getFieldProps("email")}
             ></Input>
-            <FormErrorMessage>{formik.errors.email}</FormErrorMessage>
+            <IconButton aria-label="add email" icon={<FiPlus/>} isDisabled={!formik.isValid} onClick={() => {
+              const email = formik.values.email.toLocaleLowerCase();
+              if (emails.includes(email)) {
+                return
+              }
+              setEmails([...emails, formik.values.email.toLocaleLowerCase()]);
+              formik.setFieldValue("email", "")
+            }} />
+            </HStack>
+            <FormErrorMessage>{formik.values.email !== "" && formik.errors.email}</FormErrorMessage>
           </FormControl>
+          <HStack spacing={4}>
+          {emails.map((currentEmail) => <Tag><TagLabel>{currentEmail}</TagLabel>
+      <TagCloseButton onClick={() => setEmails(emails.filter((email) => email !== currentEmail))} /></Tag>)}</HStack>
         </Stack>
       </DialogBox>
     </>
@@ -301,7 +320,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
 }
 
 export const InviteSchema = Yup.object().shape({
-  email: Yup.string().email(),
+  email: Yup.string().email().required(),
 });
 
 export interface InviteState extends Yup.InferType<typeof InviteSchema> {}
@@ -310,14 +329,18 @@ const emptyTeamState: InviteState = {
   email: "",
 } as const;
 
-async function inviteUsers(body: any): Promise<[boolean, request.Response]> {
+async function inviteUsers(emails: string[], teamId: string): Promise<[boolean, request.Response]> {
   const response = await runPostRequest(
-    `https://api.${SERVICE_URL}/v1/team`,
-    body
+    `https://api.${SERVICE_URL}/v1/teams/invite`,
+    {
+      emails: emails,
+      team_id: teamId
+    }
   );
   if (response.status === 200) {
     return [true, response];
   } else {
     return [false, response];
   }
+  // TODO: Retrigger team page load
 }

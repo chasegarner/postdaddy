@@ -257,7 +257,13 @@ class TeamManager:
         return [self._get_user_info_for_team(row) for row in memberships]
 
     def _get_user_info_for_team(self, row: TeamMembershipRow):
-        info = self._user_pool.get_user_info_via_username(row["sort_key"][1:])
+        if "@" not in row["sort_key"]:
+            info = self._user_pool.get_user_info_via_username(row["sort_key"][1:])
+        else:
+            info = {
+                "name": "",
+                "email": row["sort_key"]
+            }
         return TeamUser(
             info["name"],
             info["email"],
