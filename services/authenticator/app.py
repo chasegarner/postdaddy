@@ -190,6 +190,7 @@ def sign_up(
         UserPool(USER_POOL_ID),
         DOMAIN_NAME,
         EmailSender(DOMAIN_NAME),
+        None,
     )
 
     try:

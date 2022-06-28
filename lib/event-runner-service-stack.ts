@@ -83,7 +83,7 @@ export class EventRunnerServiceStack extends Stack {
     props.postTable.grant(
       lambda,
       "dynamodb:Query",
-      "dynamodb:BatchPutItem",
+      "dynamodb:BatchWriteItem",
       "dynamodb:DeleteItem",
       "dynamodb:GetItem"
     );
@@ -91,7 +91,7 @@ export class EventRunnerServiceStack extends Stack {
     props.autoResponderTable.grant(
       lambda,
       "dynamodb:BatchGetItem",
-      "dynamodb:BatchPutItem",
+      "dynamodb:BatchWriteItem",
       "dynamodb:GetItem",
       "dynamodb:PutItem",
       "dynamodb:Query",
@@ -103,7 +103,7 @@ export class EventRunnerServiceStack extends Stack {
     props.teamTable.grant(
       lambda,
       "dynamodb:BatchGetItem",
-      "dynamodb:BatchPutItem",
+      "dynamodb:BatchWriteItem",
       "dynamodb:GetItem",
       "dynamodb:PutItem",
       "dynamodb:Query",
@@ -114,7 +114,11 @@ export class EventRunnerServiceStack extends Stack {
       new Policy(this, "RunnerServicePolicy", {
         statements: [
           new PolicyStatement({
-            actions: ["cognito-idp:GetUser", "cognito-idp:ListUsers"],
+            actions: [
+              "cognito-idp:GetUser",
+              "cognito-idp:AdminGetUser",
+              "cognito-idp:ListUsers",
+            ],
             resources: [props.userPoolArn],
             effect: Effect.ALLOW,
           }),

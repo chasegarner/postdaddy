@@ -276,6 +276,8 @@ class DynamoAdapter:
         values_to_update: dict[str, Any],
         strict_update: bool = False,
     ):
+        # TODO: If partition or sort key name appears in "values_to_update", do an invisible
+        # get/delete/recreate.
         if len(values_to_update) == 0:
             raise ValueError("Update statement should contain values to update")
         sort_key_name = sort_key["name"] if sort_key is not None else ""

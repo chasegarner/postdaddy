@@ -288,31 +288,52 @@ function InviteUserDialog(props: InviteUserDialogProps) {
         <Stack spacing={4}>
           <FormControl
             isInvalid={
-              formik.touched.email === true && formik.values.email !== "" && formik.errors.email !== undefined
+              formik.touched.email === true &&
+              formik.values.email !== "" &&
+              formik.errors.email !== undefined
             }
           >
             <FormLabel>Invitee Email Address</FormLabel>
             <HStack>
-            <Input
-              isDisabled={isLoading}
-              ref={initialFocusRef}
-              autoComplete="off"
-              {...formik.getFieldProps("email")}
-            ></Input>
-            <IconButton aria-label="add email" icon={<FiPlus/>} isDisabled={!formik.isValid} onClick={() => {
-              const email = formik.values.email.toLocaleLowerCase();
-              if (emails.includes(email)) {
-                return
-              }
-              setEmails([...emails, formik.values.email.toLocaleLowerCase()]);
-              formik.setFieldValue("email", "")
-            }} />
+              <Input
+                isDisabled={isLoading}
+                ref={initialFocusRef}
+                autoComplete="off"
+                {...formik.getFieldProps("email")}
+              ></Input>
+              <IconButton
+                aria-label="add email"
+                icon={<FiPlus />}
+                isDisabled={!formik.isValid}
+                onClick={() => {
+                  const email = formik.values.email.toLocaleLowerCase();
+                  if (emails.includes(email)) {
+                    return;
+                  }
+                  setEmails([
+                    ...emails,
+                    formik.values.email.toLocaleLowerCase(),
+                  ]);
+                  formik.setFieldValue("email", "");
+                }}
+              />
             </HStack>
-            <FormErrorMessage>{formik.values.email !== "" && formik.errors.email}</FormErrorMessage>
+            <FormErrorMessage>
+              {formik.values.email !== "" && formik.errors.email}
+            </FormErrorMessage>
           </FormControl>
           <HStack spacing={4}>
-          {emails.map((currentEmail) => <Tag><TagLabel>{currentEmail}</TagLabel>
-      <TagCloseButton onClick={() => setEmails(emails.filter((email) => email !== currentEmail))} /></Tag>)}</HStack>
+            {emails.map((currentEmail) => (
+              <Tag>
+                <TagLabel>{currentEmail}</TagLabel>
+                <TagCloseButton
+                  onClick={() =>
+                    setEmails(emails.filter((email) => email !== currentEmail))
+                  }
+                />
+              </Tag>
+            ))}
+          </HStack>
         </Stack>
       </DialogBox>
     </>
@@ -329,12 +350,15 @@ const emptyTeamState: InviteState = {
   email: "",
 } as const;
 
-async function inviteUsers(emails: string[], teamId: string): Promise<[boolean, request.Response]> {
+async function inviteUsers(
+  emails: string[],
+  teamId: string
+): Promise<[boolean, request.Response]> {
   const response = await runPostRequest(
     `https://api.${SERVICE_URL}/v1/teams/invite`,
     {
       emails: emails,
-      team_id: teamId
+      team_id: teamId,
     }
   );
   if (response.status === 200) {

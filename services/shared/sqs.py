@@ -1,9 +1,9 @@
 import json
-from typing import Any
 
 import boto3
 from mypy_boto3_sqs import SQSClient
 
+from shared.events.model import EventBase
 from shared.util import default_type_error_handler
 
 
@@ -15,7 +15,7 @@ class SqsAdapter:
         self._sqs: SQSClient = boto3.client("sqs")  # type: ignore
         self._queue_url = queue_url
 
-    def enqueue(self, payload: Any, delay_in_minutes: int = 0):
+    def enqueue(self, payload: EventBase, delay_in_minutes: int = 0):
         self._sqs.send_message(
             QueueUrl=self._queue_url,
             MessageBody=json.dumps(payload, default=default_type_error_handler),

@@ -8,7 +8,8 @@ from mypy_boto3_ses import SESClient
 
 from shared.dynamo import DynamoAdapter
 from shared.error import ConflictError, InvalidInputError, PreconditionError
-from shared.events.model import EventBase
+from shared.events.model import EventBase, EventType
+from shared.sqs import SqsAdapter
 from shared.user import UserPool
 from shared.util import get_iso_time_string, was_at_least_x_minutes_ago_iso
 
@@ -23,6 +24,7 @@ class EmailConfirmRecord(TypedDict):
     auth_id: str
     confirmation_id: str
     time_last_sent: str
+    email_address: str
 
 
 class EmailChangeRecord(TypedDict):
@@ -75,17 +77,20 @@ class EmailUpdater:
         user_pool: UserPool,
         domain_name: str,
         sender: EmailSender,
+        event_queue: Optional[SqsAdapter],
     ):
         self._user_pool = user_pool
         self._domain_name = domain_name
         self._table_adapter = DynamoAdapter(table_name)
         self._sender = sender
+        self._event_queue = event_queue
 
     def send_confirm_email_message(self, user_id: str, email_address: str):
         record: EmailConfirmRecord = {
             "auth_id": user_id,
             "confirmation_id": str(uuid.uuid4()),
             "time_last_sent": get_iso_time_string(),
+            "email_address": email_address,
         }
         self._table_adapter.write(record)
         self._sender.send_email(
@@ -151,7 +156,7 @@ class EmailUpdater:
             record = self._get_email_verification_record(user_id)
             if not record or record["confirmation_id"] != confirmation_id:
                 return False
-            self._verify_email_address(record["auth_id"])
+            self._verify_email_address(record["auth_id"], record["email_address"])
             self._delete_email_record(user_id)
         return True
 
@@ -179,9 +184,18 @@ class EmailUpdater:
             user_id, {"email": updated_email, "email_verified": str(verified).lower()}
         )
 
-    def _verify_email_address(self, user_id: str):
+    def _verify_email_address(self, user_id: str, email_address: str):
         logger.warn(f'Updated email verified status for user "{user_id}"')
         self._user_pool.update_user_attributes_via_username(
             user_id,
             {"email_verified": "true"},
         )
+        if self._event_queue:
+            event: EmailVerifiedEvent = {
+                "retryable": False,
+                "principal_id": f"u{user_id}",
+                "context": None,
+                "event_type": EventType.CONFIRM_EMAIL,
+                "email_address": email_address,
+            }
+            self._event_queue.enqueue(event)

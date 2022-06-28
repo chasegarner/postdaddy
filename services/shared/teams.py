@@ -260,10 +260,7 @@ class TeamManager:
         if "@" not in row["sort_key"]:
             info = self._user_pool.get_user_info_via_username(row["sort_key"][1:])
         else:
-            info = {
-                "name": "",
-                "email": row["sort_key"]
-            }
+            info = {"name": "", "email": row["sort_key"]}
         return TeamUser(
             info["name"],
             info["email"],
@@ -305,24 +302,26 @@ class TeamManager:
 
     def link_invites_to_account(self, email_address: str):
         # TODO: Update this to use the transaction API cause it won't leave things in a potentially bad state.
-        invites = self.get_memberships_and_invites_for_user(email_address)["invites"]
         user_id = self._user_pool.get_user_info_via_username(email_address)["sub"]
         user_id = f"u{user_id}"
+        invites = self._get_membership_records(email_address)
+        new_rows = [
+            {**invite, "sort_key": user_id}
+            for invite in invites
+            if invite.get("pending") is not None
+        ]
+
         self._adapter.batch_delete(
             [
                 {
-                    "team_context_id": invite.requesting_team_id,
-                    "sort_key": invite.invitee_email_address,
+                    "team_context_id": invite["team_context_id"],
+                    "sort_key": invite["sort_key"],
                 }
                 for invite in invites
+                if invite.get("pending") is not None
             ]
         )
-        self._adapter.batch_write(
-            [
-                {"team_context_id": invite.requesting_team_id, "sort_key": user_id}
-                for invite in invites
-            ]
-        )
+        self._adapter.batch_write(new_rows)
 
     def _get_user_uuid_if_applicable(self, email_address: str):
         # TODO: "u" and check raise if user does not exist
@@ -404,7 +403,7 @@ class TeamManager:
         team_id = invite["team_context_id"].split("_")[-1]
         metadata = self.get_team_metadata(team_id)
         name = metadata.name if metadata else "(error)"
-        requestor = self._user_pool.get_user_info_via_username(invite["invited_by"])
+        requestor = self._user_pool.get_user_info_via_username(invite["invited_by"][1:])
         return Invite(
             team_id, name, invite["sort_key"], requestor["name"], requestor["email"]
         )

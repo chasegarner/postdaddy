@@ -30,13 +30,14 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { BsPlusLg } from "react-icons/bs";
-import { FiTrash2 } from "react-icons/fi";
+import { FiCheck, FiTrash2, FiX } from "react-icons/fi";
 import RPTable, { Column } from "../../components/RPTable";
 import {
   generateNotification,
   NotificationType,
 } from "../../context/NotificationContext";
 import {
+  Invite,
   reloadUserInfo,
   Team,
   useUserInfo,
@@ -54,6 +55,8 @@ import { ChevronDownIcon } from "@chakra-ui/icons";
 export const TeamSettings = (props: StackProps) => {
   return (
     <Stack as="section" spacing="6" {...props}>
+      <HeadingGroup title="Invites" description={"..."} size={"xs"} />
+      <InvitesTable />
       <HeadingGroup
         title="My Teams"
         description={"Teams I own or am a part of."}
@@ -384,3 +387,144 @@ const emptyTeamState: TeamState = {
   name: "",
   description: "",
 } as const;
+
+const InvitesTable = () => {
+  const disclosure = useDisclosure();
+  const isMobile = useBreakpointValue({ base: true, md: false });
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedTeam, setSelectedTeam] = React.useState<Team | undefined>(
+    undefined
+  );
+  const [isDeleting, setIsDeleting] = React.useState(false);
+
+  const userData = useUserInfo();
+  const timezone = userData.state.userInfo.settings?.timezone ?? undefined;
+
+  const toast = useToast();
+  const userInfo = useUserInfo();
+
+  function buildColumns2(): Column<Invite>[] {
+    return [
+      {
+        header: "Team Name",
+        transformer: (invite) => <Text fontWeight="medium">{invite.name}</Text>,
+      },
+      {
+        header: "Invited By",
+        transformer: (invite) => {
+          return (
+            <Text>
+              {invite.requestor_name} ({invite.requestor_email})
+            </Text>
+          );
+        },
+      },
+      {
+        header: "",
+        transformer: (invite) => {
+          return (
+            <ButtonGroup>
+              <IconButton
+                aria-label="Join team"
+                variant="ghost"
+                colorScheme="green"
+                icon={<FiCheck />}
+              />
+              <IconButton
+                aria-label="Delete invite"
+                variant="ghost"
+                colorScheme="red"
+                icon={<FiX />}
+              />
+            </ButtonGroup>
+          );
+        },
+      },
+    ];
+  }
+
+  return (
+    <>
+      <Box
+        bg="bg-surface"
+        boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
+        borderRadius={useBreakpointValue({ base: "none", md: "lg" })}
+      >
+        <Skeleton
+          isLoaded={userData.state.currentPlan.redditAccounts !== undefined}
+        >
+          <Stack spacing="5">
+            <Box overflowX="auto">
+              <RPTable
+                rows={userData.state.userInfo.invites}
+                columns={buildColumns2()}
+                loadingRowCount={3}
+              ></RPTable>
+            </Box>
+          </Stack>
+        </Skeleton>
+      </Box>
+      {/* TODO: On a connection deletion, the user can have 3 options. Leave all scheduled posts as is, reassign posts to a different account, or delete all associated with the account. */}
+      <ConfirmDialog
+        title="Delete team?"
+        description={
+          <>
+            <Text
+              mb={2}
+            >{`The team "${selectedTeam?.name}" and all of its scheduled posts, content, statistics, and history will all be deleted.`}</Text>
+            <Text mb={2}>
+              Your subscription for this team will NOT be canceled. You can
+              cancel the subscription in Subscription Settings after you delete
+              the team.
+            </Text>
+            <Text mb={2}>You cannot undo this. Continue?</Text>
+          </>
+        }
+        actionName={`Delete "${selectedTeam?.name}"`}
+        isOpen={isDeleteDialogOpen}
+        okAction={async () => {
+          setIsDeleting(true);
+          const [success, response] = await deleteTeam(
+            { team_id: selectedTeam?.id },
+            toast
+          );
+          setIsDeleting(false);
+          if (success) {
+            generateNotification(
+              {
+                title: "Team deleted successfully!",
+                description: `Deleted team.`,
+                type: NotificationType.Success,
+                hasClose: true,
+              },
+              toast
+            );
+            setSelectedTeam(undefined);
+            setIsDeleteDialogOpen(false);
+            reloadUserInfo(userInfo.dispatch);
+          } else {
+            generateNotification(
+              {
+                title: "Could not delete team.",
+                description: response.body["error"],
+                type: NotificationType.Error,
+                hasClose: true,
+              },
+              toast
+            );
+          }
+        }}
+        cancelAction={() => {
+          setIsDeleteDialogOpen(false);
+          setSelectedTeam(undefined);
+        }}
+        awaiting={isDeleting}
+      ></ConfirmDialog>
+      <TeamInfoDialog
+        initialValues={emptyTeamState}
+        isOpen={disclosure.isOpen}
+        onClose={disclosure.onClose}
+      />
+    </>
+  );
+};

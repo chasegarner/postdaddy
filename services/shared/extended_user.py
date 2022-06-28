@@ -434,7 +434,7 @@ class Entity(metaclass=abc.ABCMeta):
         records = self._team_manager.get_team_users(team_id, self._id)
         return [
             {
-                "name": record.name,
+                "name": record.name if not record.pending else "",
                 "email": record.email,
                 "image": get_gravitar(record.email),
                 "confirmed": not record.pending,

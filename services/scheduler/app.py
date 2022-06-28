@@ -464,6 +464,7 @@ def update_email_address(context: RequestContext, entity: Entity, user: User):
         user.user_pool,
         DOMAIN_NAME,
         EmailSender(DOMAIN_NAME),
+        None,
     )
     updater.update_email_address(
         user.unprefixed_id,
@@ -487,6 +488,7 @@ def confirm_email_address(context: RequestContext, entity: Entity, user: User):
         user.user_pool,
         DOMAIN_NAME,
         EmailSender(DOMAIN_NAME),
+        entity._event_queue_adapter,
     )
     try:
         auth_id = context.body["auth_id"]
@@ -511,6 +513,7 @@ def resend_confirmation_email(context: RequestContext, entity: Entity, user: Use
         user.user_pool,
         DOMAIN_NAME,
         EmailSender(DOMAIN_NAME),
+        None,
     )
     if not user.email_verified:
         updater.resend_confirm_email_message(user.unprefixed_id, user.email)

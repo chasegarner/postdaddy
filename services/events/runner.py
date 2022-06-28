@@ -7,7 +7,7 @@ import praw  # type: ignore
 from praw import exceptions  # type: ignore
 from praw import models as praw_models  # type: ignore
 
-from shared import autoresponder, deletion
+from shared import autoresponder, deletion, teams
 from shared.email import EmailSender
 from shared.events.context import RunnerContext
 from shared.events.model import EventType, generate_batch_item_failures
@@ -45,7 +45,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         REDDIT_SECRET,
         accessor,
         POST_TABLE_NAME,
-        POST_TABLE_NAME,
+        TEAM_TABLE_NAME,
         USER_POOL_ID,
         EmailSender(DOMAIN_NAME),
         SqsAdapter(EVENT_QUEUE_URL),
@@ -54,6 +54,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     all_event_handlers = _merge_event_handlers(
         autoresponder.register_event_types(),
         deletion.register_event_types(),
+        teams.register_event_types(),
     )
 
     for record in records:
