@@ -24,6 +24,7 @@ export interface Invite {
   id: string;
   requestor_name: string;
   requestor_email: string;
+  date_invited: string;
 }
 
 interface SubscriptionLimits {

@@ -16,6 +16,7 @@ import { FailedPostsView } from "./views/ScheduledPosts/FailedPostsView";
 import { BulkImportView } from "./views/BulkImport/BulkImportView";
 import { AutoResponderView } from "./views/AutoResponder/AutoResponderView";
 import { ManageTeam } from "./views/ManageTeam/ManageTeam";
+import { clearAllSpoofing } from "./team";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -33,9 +34,7 @@ export const App = () => {
       setLoggedIn(true);
       const [success, response] = await reloadUserInfo(dispatch);
       if (!success) {
-        localStorage.removeItem("spoofedEmail");
-        localStorage.removeItem("team");
-        localStorage.removeItem("context");
+        clearAllSpoofing();
         const [success, reponse] = await reloadUserInfo(dispatch);
       }
     }

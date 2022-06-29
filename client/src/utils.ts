@@ -1,5 +1,6 @@
 import Cookies from "js-cookie";
 import request from "superagent";
+import { addSpoofHeadersToRequest } from "./team";
 
 function makeGetRequest(url: string, queryArgs?: Record<string, string>) {
   const req = makeBaseRequest(request.get(url));
@@ -76,19 +77,8 @@ function makeBaseRequest(
     .withCredentials()
     .retry(0);
 
-  const spoofedEmail = localStorage.getItem("spoofedEmail");
-  if (spoofedEmail !== null && includeSpoofHeaders) {
-    request.set("x-spoof", spoofedEmail);
-  }
-
-  const team = localStorage.getItem("team");
-  if (team !== null && includeSpoofHeaders) {
-    request.set("x-as", team);
-  }
-
-  const context = localStorage.getItem("context");
-  if (context !== null && includeSpoofHeaders) {
-    request.set("x-context", context);
+  if (includeSpoofHeaders) {
+    addSpoofHeadersToRequest(request);
   }
 
   if (location.hostname === "localhost") {

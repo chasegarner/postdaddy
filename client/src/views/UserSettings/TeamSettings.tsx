@@ -42,7 +42,7 @@ import {
   Team,
   useUserInfo,
 } from "../../context/UserInfoContext";
-import { runDeleteRequest, runPostRequest } from "../../utils";
+import { runDeleteRequest, runPostRequest, runPutRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
 import ConfirmDialog from "../../components/ConfirmDialog";
@@ -51,6 +51,7 @@ import { useFormik } from "formik";
 import DialogBox from "../../components/DialogBox";
 import request from "superagent";
 import { ChevronDownIcon } from "@chakra-ui/icons";
+import { getActiveTeamId } from "../../team";
 
 export const TeamSettings = (props: StackProps) => {
   return (
@@ -247,7 +248,7 @@ function buildColumns(
     {
       header: "",
       transformer: (team) => {
-        const isActiveTeam = localStorage.getItem("team") === team.id;
+        const isActiveTeam = getActiveTeamId() === team.id;
         return (
           <HStack spacing="1">
             <Menu>
@@ -398,10 +399,44 @@ const InvitesTable = () => {
   const [isDeleting, setIsDeleting] = React.useState(false);
 
   const userData = useUserInfo();
+  const use12Hour =
+    userData.state.userInfo.settings?.use_24_hour_time === false;
   const timezone = userData.state.userInfo.settings?.timezone ?? undefined;
 
   const toast = useToast();
   const userInfo = useUserInfo();
+
+  async function actOnInvite(team: Invite, choice: "accept" | "deny") {
+    const response = await runPutRequest(
+      `https://api.${SERVICE_URL}/v1/teams/invite`,
+      {
+        team_id: team.id,
+        choice,
+      }
+    );
+    if (response.statusCode === 200) {
+      generateNotification(
+        {
+          title: "Invite Accepted!",
+          description: `You've been added to team "${team.name}".`,
+          type: NotificationType.Success,
+          hasClose: true,
+        },
+        toast
+      );
+    } else {
+      generateNotification(
+        {
+          title: "Could not accept invite.",
+          description: response.body["error"],
+          type: NotificationType.Error,
+          hasClose: true,
+        },
+        toast
+      );
+    }
+    reloadUserInfo(userInfo.dispatch);
+  }
 
   function buildColumns2(): Column<Invite>[] {
     return [
@@ -420,6 +455,17 @@ const InvitesTable = () => {
         },
       },
       {
+        header: "Invited At",
+        transformer: (invite) => {
+          const date = invite.date_invited;
+          const userLang = navigator.language;
+          return DateTime.fromISO(date)
+            .setZone(timezone)
+            .setLocale(userLang)
+            .toRelativeCalendar();
+        },
+      },
+      {
         header: "",
         transformer: (invite) => {
           return (
@@ -429,12 +475,20 @@ const InvitesTable = () => {
                 variant="ghost"
                 colorScheme="green"
                 icon={<FiCheck />}
+                onClick={async () => {
+                  await actOnInvite(invite, "accept");
+                  reloadUserInfo(userData.dispatch);
+                }}
               />
               <IconButton
                 aria-label="Delete invite"
                 variant="ghost"
                 colorScheme="red"
                 icon={<FiX />}
+                onClick={async () => {
+                  await actOnInvite(invite, "deny");
+                  reloadUserInfo(userData.dispatch);
+                }}
               />
             </ButtonGroup>
           );
@@ -464,62 +518,6 @@ const InvitesTable = () => {
           </Stack>
         </Skeleton>
       </Box>
-      {/* TODO: On a connection deletion, the user can have 3 options. Leave all scheduled posts as is, reassign posts to a different account, or delete all associated with the account. */}
-      <ConfirmDialog
-        title="Delete team?"
-        description={
-          <>
-            <Text
-              mb={2}
-            >{`The team "${selectedTeam?.name}" and all of its scheduled posts, content, statistics, and history will all be deleted.`}</Text>
-            <Text mb={2}>
-              Your subscription for this team will NOT be canceled. You can
-              cancel the subscription in Subscription Settings after you delete
-              the team.
-            </Text>
-            <Text mb={2}>You cannot undo this. Continue?</Text>
-          </>
-        }
-        actionName={`Delete "${selectedTeam?.name}"`}
-        isOpen={isDeleteDialogOpen}
-        okAction={async () => {
-          setIsDeleting(true);
-          const [success, response] = await deleteTeam(
-            { team_id: selectedTeam?.id },
-            toast
-          );
-          setIsDeleting(false);
-          if (success) {
-            generateNotification(
-              {
-                title: "Team deleted successfully!",
-                description: `Deleted team.`,
-                type: NotificationType.Success,
-                hasClose: true,
-              },
-              toast
-            );
-            setSelectedTeam(undefined);
-            setIsDeleteDialogOpen(false);
-            reloadUserInfo(userInfo.dispatch);
-          } else {
-            generateNotification(
-              {
-                title: "Could not delete team.",
-                description: response.body["error"],
-                type: NotificationType.Error,
-                hasClose: true,
-              },
-              toast
-            );
-          }
-        }}
-        cancelAction={() => {
-          setIsDeleteDialogOpen(false);
-          setSelectedTeam(undefined);
-        }}
-        awaiting={isDeleting}
-      ></ConfirmDialog>
       <TeamInfoDialog
         initialValues={emptyTeamState}
         isOpen={disclosure.isOpen}

@@ -21,6 +21,7 @@ import {
   reloadUserInfo,
   useUserInfo,
 } from "../../context/UserInfoContext";
+import { getActiveTeamId } from "../../team";
 import { runPutRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 import { getLoadStateReducer, Setting, State } from "./model";
@@ -99,7 +100,7 @@ const DebugSubscriptionCard = () => {
   return (
     <Card>
       <Stack spacing="5" divider={<StackDivider />}>
-        {(localStorage.getItem("team") !== null ? teamSettings : settings).map(
+        {(getActiveTeamId() !== undefined ? teamSettings : settings).map(
           (setting, id) => (
             <Stack
               key={id}

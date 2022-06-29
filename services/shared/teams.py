@@ -11,6 +11,7 @@ from shared.events.model import EventBase, EventType
 from shared.error import PermissionsError, PreconditionError, ResourceNotFoundError
 from shared.sqs import SqsAdapter
 from shared.user import UserPool
+from shared.util import get_iso_time_string
 
 
 METADATA_ROW_KEY = "METADATA"
@@ -79,7 +80,8 @@ class TeamMembershipRow(TypedDict):
     role: UserTeamRole
     pending: bool
     invited_by: str
-    date_joined: str
+    date_invited: str
+    date_joined: Optional[str]
 
 
 @dataclass
@@ -87,6 +89,7 @@ class Invite:
     requesting_team_id: str
     requesting_team_name: str
     invitee_email_address: str
+    date_invited: str
     requestor_name: Optional[str] = None
     requestor_email: Optional[str] = None
 
@@ -271,45 +274,68 @@ class TeamManager:
         )
 
     def invite_users_to_team(
-        self, email_addresses: list[str], team_id: str, invited_by_user_id: str
+        self,
+        email_addresses: list[str],
+        team_id: str,
+        contexts: list[str],
+        invited_by_user_id: str,
     ):
         if not self._is_user_team_admin(invited_by_user_id, team_id):
             raise PermissionsError(
                 "User doesn't have permission to invite users to this team"
             )
-        invites = [
-            self._make_team_invite(email_address, team_id, invited_by_user_id)
-            for email_address in email_addresses
-        ]
+        # TODO: This doesn't check if a context exists before writing the records
+        invites = list(
+            self._make_team_invites(
+                email_addresses, team_id, contexts, invited_by_user_id
+            )
+        )
         self._adapter.batch_write(cast(Any, invites))
         # Send an email notifying the user that they've been invited to join a team
         # The email should be delayed a few minutes to ensure that the adder didn't make a mistake or a typo.
         # On email confirmation, an event should be posted that allows invites to be linked to an account via user uuid
         # self._event_manager.send_event()
 
+    def _make_team_invites(
+        self,
+        email_addresses: list[str],
+        team_id: str,
+        contexts: list[str],
+        invited_by_user_id: str,
+    ):
+        for email_address in email_addresses:
+            yield from self._make_team_invite(
+                email_address, team_id, contexts, invited_by_user_id
+            )
+
     def _make_team_invite(
-        self, email_address: str, team_id: str, invited_by_user_id: str
+        self,
+        email_address: str,
+        team_id: str,
+        contexts: list[str],
+        invited_by_user_id: str,
     ):
         # If the email address is already registered, link it to Cognito so that it can follow a potential email address change
         user_id = self._get_user_uuid_if_applicable(email_address)
-        return _build_team_membership_row(
+        yield _build_team_membership_row(
             user_id_or_email_address=user_id if user_id else email_address,
             team_id=team_id,
             role=UserTeamRole.MEMBER,
             pending=True,
             invited_by=invited_by_user_id,
         )
+        for context in contexts:
+            yield _build_context_membership(
+                user_id=user_id if user_id else email_address,
+                team_context_id=f"{team_id}_{context}",
+            )
 
     def link_invites_to_account(self, email_address: str):
         # TODO: Update this to use the transaction API cause it won't leave things in a potentially bad state.
         user_id = self._user_pool.get_user_info_via_username(email_address)["sub"]
         user_id = f"u{user_id}"
         invites = self._get_membership_records(email_address)
-        new_rows = [
-            {**invite, "sort_key": user_id}
-            for invite in invites
-            if invite.get("pending") is not None
-        ]
+        new_rows = [{**invite, "sort_key": user_id} for invite in invites]
 
         self._adapter.batch_delete(
             [
@@ -318,7 +344,6 @@ class TeamManager:
                     "sort_key": invite["sort_key"],
                 }
                 for invite in invites
-                if invite.get("pending") is not None
             ]
         )
         self._adapter.batch_write(new_rows)
@@ -345,9 +370,12 @@ class TeamManager:
                 _constant, team_id, _context_id = membership["team_context_id"].split(
                     "_"
                 )
-                teams[team_id].contexts.append(
-                    self._populate_context_membership(membership)
-                )
+                try:
+                    teams[team_id].contexts.append(
+                        self._populate_context_membership(membership)
+                    )
+                except KeyError:
+                    pass
             elif invite is True:
                 membership = cast(TeamMembershipRow, membership)
                 invites.append(self._populate_invite(membership))
@@ -380,7 +408,10 @@ class TeamManager:
         if not metadata:
             raise PreconditionError("Invite found, but no team exists")
         return Invite(
-            intermediate["invited_by"], metadata.name, user_id_or_email_address
+            intermediate["invited_by"],
+            metadata.name,
+            user_id_or_email_address,
+            intermediate["date_invited"],
         )
 
     def _get_membership_records(self, uid_or_email_address: str):
@@ -405,7 +436,12 @@ class TeamManager:
         name = metadata.name if metadata else "(error)"
         requestor = self._user_pool.get_user_info_via_username(invite["invited_by"][1:])
         return Invite(
-            team_id, name, invite["sort_key"], requestor["name"], requestor["email"]
+            team_id,
+            name,
+            invite["sort_key"],
+            invite["date_invited"],
+            requestor["name"],
+            requestor["email"],
         )
 
     def _populate_team_membership(self, team_membership: TeamMembershipRow):
@@ -470,10 +506,14 @@ class TeamManager:
         )
 
     def deny_invite(self, user_id: str, team_id: str):
-        self._adapter.delete(
-            {"name": "team_context_id", "value": team_id},
-            {"name": "sort_key", "value": user_id},
-        )
+        args = QueryArgsBuilder(
+            {"name": "sort_key", "value": user_id}, index_name="ByUser"
+        ).begins_with("team_context_id", _make_membership_row_partition_key(team_id))
+        self._adapter.query_batch_delete(args, "team_context_id")
+        # self._adapter.delete(
+        #     {"name": "team_context_id", "value": _make_membership_row_partition_key(team_id)},
+        #     {"name": "sort_key", "value": user_id},
+        # )
 
     def leave_team(self, user_id: str, team_id: str):
         # Just an alias due to the implementation
@@ -482,15 +522,18 @@ class TeamManager:
     def accept_invite(self, user_id: str, team_id: str):
         # TODO: Ensure that strict_update works cause otherwise you can break into any team
         self._adapter.update(
-            {"name": "team_context_id", "value": team_id},
+            {
+                "name": "team_context_id",
+                "value": _make_membership_row_partition_key(team_id),
+            },
             {"name": "sort_key", "value": user_id},
-            {"pending": False},
+            {"pending": False, "date_joined": get_iso_time_string()},
             strict_update=True,
         )
 
     def is_user_in_team(self, user_id: str, team_id: str):
         result = self._get_user_team_record(user_id, team_id)
-        return result is not None
+        return result is not None and result["pending"] == False
 
     def create_context(
         self, owner: str, team_id: str, context_metadata: ContextMetadata
@@ -606,6 +649,8 @@ def _build_team_membership_row(
         "role": role,
         "pending": pending,
         "invited_by": invited_by,
+        "date_invited": get_iso_time_string(),
+        "date_joined": None,
     }
 
 

@@ -681,7 +681,9 @@ def invite_users_to_team(
     context: RequestContext, user: ConnectedUser, user_attributes: User
 ):
     request = teams_request.validate_invite_users_request(context)
-    user.invite_users_to_team(request["emails"], request["team_id"])
+    user.invite_users_to_team(
+        request["emails"], request["team_id"], request["contexts"]
+    )
     return respond(HTTPStatus.OK)
 
 

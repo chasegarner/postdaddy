@@ -1,3 +1,4 @@
+import { clearAllSpoofing } from "../team";
 import { clearLoginCookies, runPostRequest } from "../utils";
 
 export async function logout() {
@@ -9,7 +10,7 @@ export async function logout() {
       false
     );
     clearLoginCookies();
-    localStorage.clear();
+    clearAllSpoofing();
   } catch (e) {
     alert(e);
   }

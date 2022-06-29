@@ -15,6 +15,7 @@ import {
   generateNotification,
   NotificationType,
 } from "../context/NotificationContext";
+import { attemptSpoof } from "../team";
 
 interface Props {
   isOpen: boolean;
@@ -38,15 +39,6 @@ export function Spoofer(props: Props) {
   const initialFocusRef = React.useRef(null);
   const [isLoading, setIsLoading] = React.useState(false);
 
-  async function setSpoof(spoofedEmail: string) {
-    localStorage.removeItem("team");
-    localStorage.removeItem("context");
-    localStorage.setItem("spoofedEmail", spoofedEmail);
-    return await reloadUserInfo(userInfo.dispatch, true, () =>
-      localStorage.removeItem("spoofedEmail")
-    );
-  }
-
   function exitDialog() {
     props.onClose();
     formik.resetForm();
@@ -59,7 +51,10 @@ export function Spoofer(props: Props) {
       onClose={exitDialog}
       okButtonAction={async () => {
         setIsLoading(true);
-        const [success, response] = await setSpoof(formik.values.email);
+        const [success, response] = await attemptSpoof(
+          formik.values.email,
+          userInfo
+        );
         setIsLoading(false);
         if (success) {
           exitDialog();

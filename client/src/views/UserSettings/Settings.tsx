@@ -1,4 +1,5 @@
 import {
+  Badge,
   Divider,
   Flex,
   Stack,
@@ -65,7 +66,9 @@ const UserSettings = () => {
         <TabList>
           <Tab>Account Settings</Tab>
           <Tab>Connected Accounts</Tab>
-          <Tab>Teams &amp; Invites</Tab>
+          <Tab>
+            Teams &amp; Invites <Badge>1</Badge>
+          </Tab>
           <Tab>Subscription</Tab>
         </TabList>
         <Divider mt={5} mb={6} />

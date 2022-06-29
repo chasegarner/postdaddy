@@ -12,6 +12,7 @@ import {
 import * as React from "react";
 import { FiInfo } from "react-icons/fi";
 import { reloadUserInfo, useUserInfo } from "../context/UserInfoContext";
+import { clearAllSpoofing } from "../team";
 
 export const SpooferBanner = () => {
   const isMobile = useBreakpointValue({ base: true, md: false });
@@ -20,9 +21,7 @@ export const SpooferBanner = () => {
   const [loading, setLoading] = React.useState(false);
 
   async function resetSpoof() {
-    localStorage.removeItem("spoofedEmail");
-    localStorage.removeItem("team");
-    localStorage.removeItem("context");
+    clearAllSpoofing();
     await reloadUserInfo(userInfo.dispatch, true);
   }
 

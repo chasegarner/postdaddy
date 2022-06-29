@@ -425,6 +425,7 @@ class Entity(metaclass=abc.ABCMeta):
                     "id": invite.requesting_team_id,
                     "requestor_name": invite.requestor_name,
                     "requestor_email": invite.requestor_email,
+                    "date_invited": invite.date_invited,
                 }
                 for invite in invites
             ],
@@ -465,8 +466,12 @@ class ConnectedUser(Entity):
     def delete_team(self, team_id: str):
         self._team_manager.delete_team(self._id, team_id)
 
-    def invite_users_to_team(self, email_addresses: list[str], team_id: str):
-        self._team_manager.invite_users_to_team(email_addresses, team_id, self._id)
+    def invite_users_to_team(
+        self, email_addresses: list[str], team_id: str, contexts: list[str]
+    ):
+        self._team_manager.invite_users_to_team(
+            email_addresses, team_id, contexts, self._id
+        )
 
     def revoke_invites(self, invitee_ids: list[str], team_id: str):
         self._team_manager.revoke_invite(invitee_ids, team_id, self._id)

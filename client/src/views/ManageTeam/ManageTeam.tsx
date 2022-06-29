@@ -46,6 +46,7 @@ import { runGetRequest, runPostRequest } from "../../utils";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import * as Yup from "yup";
 import request from "superagent";
+import { getActiveContextId, getActiveTeam, getActiveTeamId } from "../../team";
 
 interface User {
   name: string;
@@ -56,14 +57,23 @@ interface User {
 }
 
 export function ManageTeam() {
-  const team = localStorage.getItem("team");
+  const userInfo = useUserInfo();
+  const team = getActiveTeam(userInfo);
+
+  if (!team) {
+    return <Text>Unavailable.</Text>;
+  }
+
   return (
     <Flex direction="column" align="stretch" px={10} pb={2}>
-      <HeadingGroup title={`Team: ${team}`} description={"Manage this team."} />
+      <HeadingGroup
+        title={`Team: ${team.name}`}
+        description={"Manage this team."}
+      />
       <Divider mt={4} mb={6}></Divider>
       <Stack spacing="10">
         <TeamDetails />
-        <TeamMembers />
+        <TeamMembers teamId={team.id} />
         <TeamRedditAccounts />
         <TeamSubscription />
       </Stack>
@@ -98,12 +108,16 @@ function TeamSubscription() {
   );
 }
 
-function TeamMembers() {
+interface TeamMembersProps {
+  teamId: string;
+}
+
+function TeamMembers(props: TeamMembersProps) {
   const disclosure = useDisclosure();
   const [users, setUsers] = React.useState<User[] | undefined>(undefined);
 
   async function getUsers1() {
-    const users = await getUsers(localStorage.getItem("team"));
+    const users = await getUsers(getActiveTeamId());
     setUsers(users);
   }
 
@@ -156,8 +170,6 @@ function TeamMembers() {
     ];
   }
 
-  const team = localStorage.getItem("team") ?? "";
-
   return (
     <>
       <Stack as="section" spacing="6">
@@ -198,7 +210,7 @@ function TeamMembers() {
         </Box>
       </Stack>
       <InviteUserDialog
-        teamId={team}
+        teamId={props.teamId}
         isOpen={disclosure.isOpen}
         onClose={disclosure.onClose}
       />
@@ -206,8 +218,8 @@ function TeamMembers() {
   );
 }
 
-async function getUsers(teamId: string | null) {
-  if (teamId === null) {
+async function getUsers(teamId: string | undefined) {
+  if (teamId === undefined) {
     console.log("Didn't get team.");
     return;
   }
@@ -234,6 +246,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
 
   const [isLoading, setIsLoading] = React.useState(false);
   const [emails, setEmails] = React.useState<string[]>([]);
+  const context = getActiveContextId();
   const initialFocusRef = React.useRef(null);
   const toast = useToast();
   const userInfo = useUserInfo();
@@ -241,8 +254,15 @@ function InviteUserDialog(props: InviteUserDialogProps) {
     <>
       <DialogBox
         okButtonAction={async () => {
+          if (!context) {
+            return;
+          }
           setIsLoading(true);
-          const [succeeded, response] = await inviteUsers(emails, props.teamId);
+          const [succeeded, response] = await inviteUsers(
+            emails,
+            props.teamId,
+            context
+          );
           setIsLoading(false);
           if (succeeded) {
             generateNotification(
@@ -352,13 +372,15 @@ const emptyTeamState: InviteState = {
 
 async function inviteUsers(
   emails: string[],
-  teamId: string
+  teamId: string,
+  contextId: string
 ): Promise<[boolean, request.Response]> {
   const response = await runPostRequest(
     `https://api.${SERVICE_URL}/v1/teams/invite`,
     {
       emails: emails,
       team_id: teamId,
+      contexts: [contextId],
     }
   );
   if (response.status === 200) {

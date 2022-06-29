@@ -21,6 +21,7 @@ import {
   useUserInfo,
 } from "../context/UserInfoContext";
 import { Paths } from "../routes";
+import { attemptSwitchTeam, getActiveTeam } from "../team";
 import { clearLoginCookies, runPostRequest } from "../utils";
 import { AccountSwitcherButton } from "./AccountSwitcherButton";
 
@@ -30,30 +31,16 @@ export const AccountSwitcher = () => {
   const { accountsMaxed } = hasUserMaxxedRedditConnections(userInfo.state);
   const showSpoofer = userInfo.state.userInfo.spoofer;
 
-  async function setTeam(teamId: string | undefined, contextId?: string) {
-    if (teamId === undefined) {
-      localStorage.removeItem("team");
-      localStorage.removeItem("context");
-    } else {
-      localStorage.setItem("team", teamId);
-      localStorage.setItem("context", contextId!);
-    }
-    return await reloadUserInfo(userInfo.dispatch, true, () =>
-      localStorage.removeItem("team")
-    );
-  }
+  const currentTeam = getActiveTeam(userInfo);
+  const currentTeamName =
+    currentTeam?.id === undefined ? "personal" : currentTeam?.id;
 
-  const currentTeamId = localStorage.getItem("team");
-  const currentTeam =
-    currentTeamId === null
-      ? undefined
-      : userInfo.state.userInfo.teams?.find(
-          (team) => team.id === currentTeamId
-        );
-  const currentTeamName = currentTeamId === null ? "personal" : currentTeam?.id;
-
-  function generateTeams(
-    switchTeam: (teamId: string | undefined, contextId?: string) => void,
+  function generateTeamButtons(
+    switchTeam: (
+      teamId: string | undefined,
+      contextId: string | undefined,
+      userInfo: ReturnType<typeof useUserInfo>
+    ) => void,
     email?: string,
     teams?: Team[]
   ) {
@@ -67,7 +54,7 @@ export const AccountSwitcher = () => {
         value={team.id}
         fontWeight="semibold"
         rounded="md"
-        onClick={() => switchTeam(team.id, team.contexts[0]?.id)}
+        onClick={() => switchTeam(team.id, team.contexts[0]?.id, userInfo)}
       >
         {team.name}
       </MenuItemOption>
@@ -79,7 +66,7 @@ export const AccountSwitcher = () => {
         value="personal"
         fontWeight="semibold"
         rounded="md"
-        onClick={() => switchTeam(undefined)}
+        onClick={() => switchTeam(undefined, undefined, userInfo)}
       >
         Personal Account
       </MenuItemOption>
@@ -112,8 +99,8 @@ export const AccountSwitcher = () => {
           color={useColorModeValue("gray.600", "gray.200")}
           px="3"
         >
-          {generateTeams(
-            setTeam,
+          {generateTeamButtons(
+            attemptSwitchTeam,
             userInfo.state.userInfo.email,
             userInfo.state.userInfo.teams
           )}

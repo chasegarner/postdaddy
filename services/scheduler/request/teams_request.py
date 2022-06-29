@@ -26,6 +26,7 @@ class _UpdateTeamRequest(_CreateTeamRequest, _DeleteTeamRequest):
 
 class _InviteUsersRequest(_DeleteTeamRequest):
     emails: list[str]
+    contexts: list[str]
 
 
 class _AcceptDenyInviteRequest(_DeleteTeamRequest):
@@ -50,7 +51,8 @@ class _UpdateTeamSchema(_CreateTeamSchema, _DeleteTeamSchema):
 
 
 class _InviteUsersSchema(_DeleteTeamSchema):
-    emails = fields.List(fields.Email(required=True))
+    emails = fields.List(fields.Email(required=True), required=True)
+    contexts = fields.List(fields.String(required=True), required=True)
 
 
 class _AcceptDenyInviteSchema(_DeleteTeamSchema):
