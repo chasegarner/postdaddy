@@ -37,6 +37,7 @@ import { useUserInfo } from "../context/UserInfoContext";
 import { logout } from "../api/logout";
 
 interface SidebarProps {
+  setLoggedIn: (newValue: boolean) => void;
   clickAction?: () => void;
 }
 
@@ -161,7 +162,13 @@ export const Sidebar = (props: SidebarProps) => {
             >
               Settings
             </SidebarLink>
-            <SidebarLink onClick={() => logout()} icon={FiLogOut}>
+            <SidebarLink
+              onClick={() => {
+                props.setLoggedIn(false);
+                logout();
+              }}
+              icon={FiLogOut}
+            >
               Logout
             </SidebarLink>
           </Stack>

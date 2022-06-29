@@ -17,7 +17,11 @@ import { useUserInfo } from "./context/UserInfoContext";
 import { Navbar } from "./layout/Navbar";
 import { Sidebar } from "./layout/Sidebar";
 
-export const Layout = () => {
+interface Props {
+  setLoggedIn: (newValue: boolean) => void;
+}
+
+export const Layout = (props: Props) => {
   const isDesktop = useBreakpointValue({ base: false, lg: true });
   const userInfo = useUserInfo();
   const toast = useToast();
@@ -30,7 +34,11 @@ export const Layout = () => {
         height={{ base: "inherit", lg: "100vh" }}
         bg="bg-canvas"
       >
-        {isDesktop ? <Sidebar /> : <Navbar />}
+        {isDesktop ? (
+          <Sidebar setLoggedIn={props.setLoggedIn} />
+        ) : (
+          <Navbar setLoggedIn={props.setLoggedIn} />
+        )}
         <Stack overflowY={"scroll"} flex="1">
           {userInfo.state.userInfo.spoofed && <SpooferBanner />}
           <Container py="8">

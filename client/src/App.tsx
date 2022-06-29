@@ -46,7 +46,7 @@ export const App = () => {
 
   return (
     <Routes>
-      <Route path="/" element={<Layout />}>
+      <Route path="/" element={<Layout setLoggedIn={setLoggedIn} />}>
         <Route index element={<Navigate to={Paths.ScheduledPosts} replace />} />
         <Route path={Paths.CreatePost} element={<CreatePostView />} />
         <Route path={Paths.EditPost} element={<EditPostView />} />

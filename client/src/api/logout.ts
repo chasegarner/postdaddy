@@ -9,11 +9,11 @@ export async function logout() {
       undefined,
       false
     );
-    clearLoginCookies();
-    clearAllSpoofing();
   } catch (e) {
-    alert(e);
+    console.error(e);
   }
+  clearLoginCookies();
+  clearAllSpoofing();
   window.location.href =
     location.hostname === "localhost"
       ? "http://localhost:8080"

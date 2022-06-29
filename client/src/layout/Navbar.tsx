@@ -10,7 +10,11 @@ import * as React from "react";
 import { Sidebar } from "./Sidebar";
 import { ToggleButton } from "./ToggleButton";
 
-export const Navbar = () => {
+interface Props {
+  setLoggedIn: (newValue: boolean) => void;
+}
+
+export const Navbar = (props: Props) => {
   const { isOpen, onToggle, onClose } = useDisclosure();
   return (
     <Box
@@ -39,7 +43,10 @@ export const Navbar = () => {
         >
           <DrawerOverlay />
           <DrawerContent>
-            <Sidebar clickAction={() => onClose()} />
+            <Sidebar
+              setLoggedIn={props.setLoggedIn}
+              clickAction={() => onClose()}
+            />
           </DrawerContent>
         </Drawer>
       </Flex>
