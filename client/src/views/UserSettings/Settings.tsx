@@ -19,6 +19,11 @@ import { SubscriptionSettings } from "./SubscriptionSettings";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
 import { TeamSettings } from "./TeamSettings";
+import {
+  getInviteCount,
+  hasPendingInvites,
+  useUserInfo,
+} from "../../context/UserInfoContext";
 
 const TabToPath: Partial<Record<Paths, number>> = {
   [Paths.UserPreferences]: 0,
@@ -31,6 +36,8 @@ const UserSettings = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [tabIndex, setTabIndex] = React.useState<number | undefined>();
+  const userInfo = useUserInfo();
+  const inviteCount = getInviteCount(userInfo.state);
 
   function handleTabChange(index: number) {
     if (index === 0) {
@@ -67,7 +74,12 @@ const UserSettings = () => {
           <Tab>Account Settings</Tab>
           <Tab>Connected Accounts</Tab>
           <Tab>
-            Teams &amp; Invites <Badge>1</Badge>
+            Teams &amp; Invites{" "}
+            {inviteCount > 0 && (
+              <Badge colorScheme={"blue"} ml={2}>
+                {inviteCount}
+              </Badge>
+            )}
           </Tab>
           <Tab>Subscription</Tab>
         </TabList>

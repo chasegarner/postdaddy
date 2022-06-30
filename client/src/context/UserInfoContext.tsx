@@ -308,4 +308,16 @@ export function hasUnlimitedLinkedAccounts(state: UserState) {
   );
 }
 
+export function hasPendingInvites(state: UserState) {
+  return (
+    state.userInfo.invites !== undefined && state.userInfo.invites.length > 0
+  );
+}
+
+export function getInviteCount(state: UserState) {
+  return state.userInfo.invites !== undefined
+    ? state.userInfo.invites.length
+    : 0;
+}
+
 export { UserInfoProvider, useUserInfo };

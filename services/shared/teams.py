@@ -191,11 +191,16 @@ class TeamManager:
         self.create_context(user_id, team_id, ContextMetadata("Default Context", ""))
 
     def delete_team(self, initiator: str, team_id: str) -> None:
+        # This operation could be more efficient, however, it should get called so
+        # infrequently that it doesn't matter as much.
+        # This should also be a transaction...
         if not self._is_user_team_owner(initiator, team_id):
             raise PermissionsError("User doesn't have permission to edit this team")
+        contexts = self._get_contexts_for_team(team_id)
+        for context in contexts:
+            self.delete_context(team_id, context)
         self._delete_team_metadata_row(team_id)
         self._delete_all_team_membership_rows(team_id)
-        # TODO: For each context, run "delete_context"
         # TODO: The "DELETE_TEAM" event must trigger a content deletion cascade in other tables.
         delete_event: DeleteTeamEvent = {
             "principal_id": team_id,
@@ -557,12 +562,42 @@ class TeamManager:
             return None
         return ContextMetadata(data["name"], data["description"])
 
-    def delete_context(self, team_context_id: str):
-        # Ensure that this isn't the last remaining context
+    def _get_contexts_for_team(self, team_id: str):
+        results = list(
+            itertools.chain.from_iterable(
+                list(
+                    self._adapter.query_all(
+                        QueryArgsBuilder(
+                            {"name": "sort_key", "value": METADATA_ROW_KEY},
+                            index_name="ByUser",
+                        ).begins_with("team_context_id", f"{team_id}_")
+                    )
+                )
+            )
+        )
+        results = cast(list[ContextRow], results)
+        return [
+            context_row["team_context_id"].split("_")[-1] for context_row in results
+        ]
+
+    def delete_context(self, team_id: str, context_id: str):
+        # TODO: Ensure that this isn't the last remaining context
         # TODO: What happens to all of the content associated with a context when it's deleted?
-        # TODO: Will this fail since there are multiple types of rows using team_context_id?
-        self._adapter.delete_with_partition_key_only(
-            {"name": "team_context_id", "value": team_context_id}
+        team_context_id = f"{team_id}_{context_id}"
+        # Delete the context metadata row
+        self._adapter.delete(
+            {"name": "team_context_id", "value": team_context_id},
+            {"name": "sort_key", "value": METADATA_ROW_KEY},
+        )
+        # Delete all context memberships
+        self._adapter.query_batch_delete(
+            QueryArgsBuilder(
+                {
+                    "name": "team_context_id",
+                    "value": _make_membership_row_partition_key(team_context_id),
+                }
+            ).exact(),
+            "sort_key",
         )
 
     def add_user_to_context(self, user_id: str, team_context_id: str):

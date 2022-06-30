@@ -69,3 +69,7 @@ export async function attemptSwitchTeam(
     localStorage.removeItem("context");
   });
 }
+
+export async function unsetTeam(userInfo: ReturnType<typeof useUserInfo>) {
+  await attemptSwitchTeam(undefined, undefined, userInfo);
+}

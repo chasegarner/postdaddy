@@ -30,7 +30,7 @@ export function FilterToolbar(props: Props) {
   return (
     <HStack justifyContent={"space-between"} alignItems={"flex-end"}>
       <Stack width={"100%"}>
-        <Text>Reddit Account</Text>
+        <Text fontWeight="medium">Reddit Account</Text>
         <RedditAccountSelect
           onChangeCallback={(value) => {
             if (value) {
@@ -51,7 +51,7 @@ export function FilterToolbar(props: Props) {
         />
       </Stack>
       <Stack width={"100%"}>
-        <Text>Subreddit</Text>
+        <Text fontWeight="medium">Subreddit</Text>
         <Select
           rounded="base"
           size="md"
@@ -74,7 +74,7 @@ export function FilterToolbar(props: Props) {
       </Stack>
       {props.showDateRange && (
         <Stack width={"100%"}>
-          <Text>Date Range</Text>
+          <Text fontWeight="medium">Date Range</Text>
           <Select
             rounded="base"
             size="md"

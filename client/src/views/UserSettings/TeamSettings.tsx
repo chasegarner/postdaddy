@@ -37,6 +37,7 @@ import {
   NotificationType,
 } from "../../context/NotificationContext";
 import {
+  hasPendingInvites,
   Invite,
   reloadUserInfo,
   Team,
@@ -51,13 +52,19 @@ import { useFormik } from "formik";
 import DialogBox from "../../components/DialogBox";
 import request from "superagent";
 import { ChevronDownIcon } from "@chakra-ui/icons";
-import { getActiveTeamId } from "../../team";
+import { attemptSwitchTeam, getActiveTeamId, unsetTeam } from "../../team";
 
 export const TeamSettings = (props: StackProps) => {
+  const userInfo = useUserInfo();
+  const hasInvites = hasPendingInvites(userInfo.state);
   return (
     <Stack as="section" spacing="6" {...props}>
-      <HeadingGroup title="Invites" description={"..."} size={"xs"} />
-      <InvitesTable />
+      {hasInvites && (
+        <>
+          <HeadingGroup title="Invites" description={"..."} size={"xs"} />
+          <InvitesTable />
+        </>
+      )}
       <HeadingGroup
         title="My Teams"
         description={"Teams I own or am a part of."}
@@ -83,6 +90,69 @@ const TeamsTable = () => {
   const toast = useToast();
   const userInfo = useUserInfo();
 
+  function buildColumns(onClickDelete: (team: Team) => void): Column<Team>[] {
+    return [
+      {
+        header: "Team",
+        transformer: (team) => {
+          return (
+            <HStack spacing="3">
+              <Box>
+                <Text fontWeight="medium">{team.name}</Text>
+                <Text color="muted">{team.description}</Text>
+              </Box>
+            </HStack>
+          );
+        },
+      },
+      {
+        header: "Role",
+        accessor: "role",
+      },
+      {
+        header: "",
+        transformer: (team) => {
+          const isActiveTeam = getActiveTeamId() === team.id;
+          return (
+            <HStack spacing="1">
+              <Menu>
+                <MenuButton as={Button} rightIcon={<ChevronDownIcon />}>
+                  Actions
+                </MenuButton>
+                <MenuList>
+                  {!isActiveTeam && (
+                    <MenuItem
+                      onClick={() =>
+                        attemptSwitchTeam(
+                          team.id,
+                          team.contexts[0]?.id,
+                          userInfo
+                        )
+                      }
+                    >
+                      Switch to team
+                    </MenuItem>
+                  )}
+                  {isActiveTeam && (
+                    <MenuItem onClick={() => unsetTeam(userInfo)}>
+                      Return to personal account
+                    </MenuItem>
+                  )}
+                  <MenuDivider />
+                  {team.role !== "member" && <MenuItem>Manage team</MenuItem>}
+                  {team.role !== "owner" && <MenuItem>Leave Team</MenuItem>}
+                  <MenuItem onClick={() => onClickDelete(team)}>
+                    Delete Team
+                  </MenuItem>
+                </MenuList>
+              </Menu>
+            </HStack>
+          );
+        },
+      },
+    ];
+  }
+
   return (
     <>
       <Box
@@ -100,7 +170,7 @@ const TeamsTable = () => {
                 columns={buildColumns((accountName) => {
                   setIsDeleteDialogOpen(true);
                   setSelectedTeam(accountName);
-                }, timezone)}
+                })}
                 loadingRowCount={3}
               ></RPTable>
             </Box>
@@ -163,7 +233,11 @@ const TeamsTable = () => {
             );
             setSelectedTeam(undefined);
             setIsDeleteDialogOpen(false);
-            reloadUserInfo(userInfo.dispatch);
+            if (getActiveTeamId() === selectedTeam?.id) {
+              unsetTeam(userInfo);
+            } else {
+              reloadUserInfo(userInfo.dispatch);
+            }
           } else {
             generateNotification(
               {
@@ -221,56 +295,6 @@ async function deleteTeam(
     // alert("Request failed:");
     return [false, response];
   }
-}
-
-function buildColumns(
-  onClickDelete: (team: Team) => void,
-  timezone: string | undefined
-): Column<Team>[] {
-  return [
-    {
-      header: "Team",
-      transformer: (team) => {
-        return (
-          <HStack spacing="3">
-            <Box>
-              <Text fontWeight="medium">{team.name}</Text>
-              <Text color="muted">{team.description}</Text>
-            </Box>
-          </HStack>
-        );
-      },
-    },
-    {
-      header: "Role",
-      accessor: "role",
-    },
-    {
-      header: "",
-      transformer: (team) => {
-        const isActiveTeam = getActiveTeamId() === team.id;
-        return (
-          <HStack spacing="1">
-            <Menu>
-              <MenuButton as={Button} rightIcon={<ChevronDownIcon />}>
-                Actions
-              </MenuButton>
-              <MenuList>
-                <MenuItem isDisabled={isActiveTeam}>Switch to Team</MenuItem>
-                <MenuItem>Return to personal account</MenuItem>
-                <MenuItem>Leave Team</MenuItem>
-                <MenuDivider />
-                <MenuItem>Manage Team</MenuItem>
-                <MenuItem onClick={() => onClickDelete(team)}>
-                  Delete Team
-                </MenuItem>
-              </MenuList>
-            </Menu>
-          </HStack>
-        );
-      },
-    },
-  ];
 }
 
 interface TeamInfoDialogProps {
@@ -418,7 +442,7 @@ const InvitesTable = () => {
       generateNotification(
         {
           title: "Invite Accepted!",
-          description: `You've been added to team "${team.name}".`,
+          description: `You've been added to "${team.name}".`,
           type: NotificationType.Success,
           hasClose: true,
         },

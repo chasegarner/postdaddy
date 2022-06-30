@@ -39,6 +39,7 @@ import {
 } from "../../context/NotificationContext";
 import {
   reloadUserInfo,
+  Team,
   TeamRole,
   useUserInfo,
 } from "../../context/UserInfoContext";
@@ -46,7 +47,7 @@ import { runGetRequest, runPostRequest } from "../../utils";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import * as Yup from "yup";
 import request from "superagent";
-import { getActiveContextId, getActiveTeam, getActiveTeamId } from "../../team";
+import { getActiveContextId, getActiveTeam } from "../../team";
 
 interface User {
   name: string;
@@ -73,7 +74,7 @@ export function ManageTeam() {
       <Divider mt={4} mb={6}></Divider>
       <Stack spacing="10">
         <TeamDetails />
-        <TeamMembers teamId={team.id} />
+        <TeamMembers team={team} />
         <TeamRedditAccounts />
         <TeamSubscription />
       </Stack>
@@ -109,7 +110,7 @@ function TeamSubscription() {
 }
 
 interface TeamMembersProps {
-  teamId: string;
+  team: Team;
 }
 
 function TeamMembers(props: TeamMembersProps) {
@@ -117,7 +118,7 @@ function TeamMembers(props: TeamMembersProps) {
   const [users, setUsers] = React.useState<User[] | undefined>(undefined);
 
   async function getUsers1() {
-    const users = await getUsers(getActiveTeamId());
+    const users = await getUsers(props.team.id);
     setUsers(users);
   }
 
@@ -210,7 +211,7 @@ function TeamMembers(props: TeamMembersProps) {
         </Box>
       </Stack>
       <InviteUserDialog
-        teamId={props.teamId}
+        team={props.team}
         isOpen={disclosure.isOpen}
         onClose={disclosure.onClose}
       />
@@ -218,11 +219,7 @@ function TeamMembers(props: TeamMembersProps) {
   );
 }
 
-async function getUsers(teamId: string | undefined) {
-  if (teamId === undefined) {
-    console.log("Didn't get team.");
-    return;
-  }
+async function getUsers(teamId: string) {
   const response = await runGetRequest(
     `https://api.${SERVICE_URL}/v1/team/users`,
     { team_id: teamId }
@@ -231,7 +228,7 @@ async function getUsers(teamId: string | undefined) {
 }
 
 interface InviteUserDialogProps {
-  teamId: string;
+  team: Team;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -260,7 +257,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
           setIsLoading(true);
           const [succeeded, response] = await inviteUsers(
             emails,
-            props.teamId,
+            props.team.id,
             context
           );
           setIsLoading(false);
@@ -289,7 +286,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
             );
           }
         }}
-        title={`Invite users to ${props.teamId}`}
+        title={`Invite users to ${props.team.name}`}
         isOpen={props.isOpen}
         onClose={() => {
           props.onClose();
