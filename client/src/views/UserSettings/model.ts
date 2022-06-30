@@ -14,6 +14,7 @@ interface SwitchSetting<Model> extends BaseSetting<Model> {
     state: UserState,
     internalName: string
   ) => boolean | undefined;
+  beta?: boolean;
 }
 
 interface SelectSetting<Model> extends BaseSetting<Model> {
@@ -24,6 +25,7 @@ interface SelectSetting<Model> extends BaseSetting<Model> {
     state: UserState,
     internalName: string
   ) => string | undefined;
+  beta?: boolean;
 }
 
 export type Setting<Model> = SwitchSetting<Model> | SelectSetting<Model>;

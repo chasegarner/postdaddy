@@ -1,4 +1,5 @@
 import {
+  Badge,
   HStack,
   Select,
   Spinner,
@@ -54,6 +55,28 @@ const settings: Setting<Settings>[] = [
     ],
   },
   {
+    displayName: "Color mode",
+    description: "The color scheme that Agent uses.",
+    type: "select",
+    defaultValue: undefined,
+    internalName: "color_mode",
+    options: [
+      {
+        label: "System",
+        value: "system",
+      },
+      {
+        label: "Light",
+        value: "light",
+      },
+      {
+        label: "Dark",
+        value: "dark",
+      },
+    ],
+    beta: true,
+  },
+  {
     displayName: "Use 24 hour time",
     description:
       "If selected, all time formats and inputs will be displayed in military time.",
@@ -95,6 +118,10 @@ const defaultState: State<Settings, string | boolean> = {
     loading: false,
     updatedValue: undefined,
   },
+  color_mode: {
+    loading: false,
+    updatedValue: undefined,
+  },
 };
 
 const PreferencesCard = () => {
@@ -117,9 +144,14 @@ const PreferencesCard = () => {
             spacing="4"
           >
             <Stack spacing="0.5" fontSize="sm">
-              <Text color="emphasized" fontWeight="medium">
-                {setting.displayName}
-              </Text>
+              <HStack spacing={2}>
+                <Text color="emphasized" fontWeight="medium">
+                  {setting.displayName}
+                </Text>
+                {setting.beta === true && (
+                  <Badge colorScheme={"blue"}>Beta</Badge>
+                )}
+              </HStack>
               <Text color="muted">{setting.description}</Text>
             </Stack>
             {userInfo.state.userInfo.settings && setting.type === "switch" && (
