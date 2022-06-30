@@ -351,7 +351,9 @@ def get_available_reddit_accounts(context: RequestContext, entity: Entity, user:
 
 def get_context(context: RequestContext, entity: Entity, user: User):
     accounts = entity.get_connected_reddit_accounts()
-    associations = entity.get_memberships_and_invites(user.id)
+    associations = entity.get_memberships_and_invites(
+        user.id if user.email_verified else user.email
+    )
     body = {
         "email": user.email,
         "email_verified": user.email_verified,

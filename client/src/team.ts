@@ -57,6 +57,9 @@ export async function attemptSwitchTeam(
   contextId: string | undefined,
   userInfo: ReturnType<typeof useUserInfo>
 ) {
+  if (teamId == getActiveTeamId() && contextId == getActiveContextId()) {
+    return;
+  }
   if (teamId === undefined || contextId === undefined) {
     localStorage.removeItem("team");
     localStorage.removeItem("context");

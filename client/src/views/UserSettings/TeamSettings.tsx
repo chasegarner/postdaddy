@@ -53,6 +53,8 @@ import DialogBox from "../../components/DialogBox";
 import request from "superagent";
 import { ChevronDownIcon } from "@chakra-ui/icons";
 import { attemptSwitchTeam, getActiveTeamId, unsetTeam } from "../../team";
+import { useNavigate } from "react-router-dom";
+import { Paths } from "../../routes";
 
 export const TeamSettings = (props: StackProps) => {
   const userInfo = useUserInfo();
@@ -89,6 +91,8 @@ const TeamsTable = () => {
 
   const toast = useToast();
   const userInfo = useUserInfo();
+
+  const navigate = useNavigate();
 
   function buildColumns(onClickDelete: (team: Team) => void): Column<Team>[] {
     return [
@@ -139,7 +143,20 @@ const TeamsTable = () => {
                     </MenuItem>
                   )}
                   <MenuDivider />
-                  {team.role !== "member" && <MenuItem>Manage team</MenuItem>}
+                  {team.role !== "member" && (
+                    <MenuItem
+                      onClick={async () => {
+                        await attemptSwitchTeam(
+                          team.id,
+                          team.contexts[0]?.id,
+                          userInfo
+                        );
+                        navigate(Paths.ManageTeam);
+                      }}
+                    >
+                      Manage team
+                    </MenuItem>
+                  )}
                   {team.role !== "owner" && (
                     <MenuItem
                       onClick={async () => {
@@ -156,7 +173,7 @@ const TeamsTable = () => {
                             },
                             toast
                           );
-                          if (getActiveTeamId() === selectedTeam?.id) {
+                          if (getActiveTeamId() === team.id) {
                             unsetTeam(userInfo);
                           } else {
                             reloadUserInfo(userInfo.dispatch);
@@ -489,8 +506,11 @@ const InvitesTable = () => {
     if (response.statusCode === 200) {
       generateNotification(
         {
-          title: "Invite Accepted!",
-          description: `You've been added to "${team.name}".`,
+          title: choice === "accept" ? "Invite Accepted!" : "Invite Ignored",
+          description:
+            choice === "accept"
+              ? `You've been added to "${team.name}".`
+              : `You ignored an invite from "${team.name}".`,
           type: NotificationType.Success,
           hasClose: true,
         },
@@ -499,7 +519,7 @@ const InvitesTable = () => {
     } else {
       generateNotification(
         {
-          title: "Could not accept invite.",
+          title: `Could not ${choice} invite.`,
           description: response.body["error"],
           type: NotificationType.Error,
           hasClose: true,

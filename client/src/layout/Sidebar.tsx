@@ -33,7 +33,7 @@ import { AccountSwitcher } from "./AccountSwitcher";
 import { Paths } from "../routes";
 import { SidebarGroup } from "./SidebarGroup";
 import { UsageBox } from "../components/UsageBox";
-import { useUserInfo } from "../context/UserInfoContext";
+import { getInviteCount, useUserInfo } from "../context/UserInfoContext";
 import { logout } from "../api/logout";
 
 interface SidebarProps {
@@ -49,6 +49,9 @@ export const Sidebar = (props: SidebarProps) => {
   const currentLocation = useLocation();
   const activeProps =
     currentLocation.pathname === Paths.CreatePost ? hoverProps : {};
+
+  const inviteCount = getInviteCount(userInfo.state);
+
   return (
     <Flex
       flex="1"
@@ -159,6 +162,7 @@ export const Sidebar = (props: SidebarProps) => {
               onClick={() => props.clickAction?.()}
               location={Paths.Settings}
               icon={FiSettings}
+              badge={inviteCount === 0 ? undefined : `${inviteCount}`}
             >
               Settings
             </SidebarLink>

@@ -1,0 +1,32 @@
+import { Button, Heading, Stack, Text } from "@chakra-ui/react";
+import React from "react";
+import { FiArrowLeft } from "react-icons/fi";
+import { Link } from "react-router-dom";
+import { Paths } from "../routes";
+
+export function NotFoundView() {
+  return (
+    <Stack
+      padding={10}
+      alignItems={"center"}
+      justify={"center"}
+      height={"75vh"}
+    >
+      <Heading size={"lg"}>404'd.</Heading>
+      <Text fontSize={"xl"} pb={4}>
+        The page you've requested does not exist.
+      </Text>
+      <Button
+        as={Link}
+        to={Paths.ScheduledPosts}
+        colorScheme={"gray"}
+        iconSpacing="1"
+        size={"md"}
+        variant={"outline"}
+        leftIcon={<FiArrowLeft />}
+      >
+        {"Return home"}
+      </Button>
+    </Stack>
+  );
+}

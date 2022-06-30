@@ -26,7 +26,7 @@ import {
   useDisclosure,
   useToast,
 } from "@chakra-ui/react";
-import { useFormik } from "formik";
+import { replace, useFormik } from "formik";
 import React from "react";
 import { BsPlusLg } from "react-icons/bs";
 import { FiMenu, FiPlus, FiTrash2 } from "react-icons/fi";
@@ -48,6 +48,8 @@ import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import * as Yup from "yup";
 import request from "superagent";
 import { getActiveContextId, getActiveTeam } from "../../team";
+import { NotPermittedView } from "../../components/NotPermittedView";
+import { Paths } from "../../routes";
 
 interface User {
   name: string;
@@ -63,6 +65,10 @@ export function ManageTeam() {
 
   if (!team) {
     return <Text>Unavailable.</Text>;
+  }
+
+  if (team.role == "member") {
+    return <NotPermittedView />;
   }
 
   return (
@@ -328,6 +334,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
             );
             reloadUserInfo(userInfo.dispatch);
             formik.resetForm();
+            setEmails([]);
             props.onClose();
           } else {
             generateNotification(
@@ -394,10 +401,10 @@ function InviteUserDialog(props: InviteUserDialogProps) {
               {formik.values.email !== "" && formik.errors.email}
             </FormErrorMessage>
           </FormControl>
-          <HStack spacing={4}>
+          <Flex wrap={"wrap"} direction={"row"}>
             {emails.map((currentEmail) => (
-              <Tag>
-                <TagLabel>{currentEmail}</TagLabel>
+              <Tag m={1}>
+                <TagLabel whiteSpace={"nowrap"}>{currentEmail}</TagLabel>
                 <TagCloseButton
                   onClick={() =>
                     setEmails(emails.filter((email) => email !== currentEmail))
@@ -405,7 +412,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
                 />
               </Tag>
             ))}
-          </HStack>
+          </Flex>
         </Stack>
       </DialogBox>
     </>
