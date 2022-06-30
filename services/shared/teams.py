@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from enum import Enum
 import itertools
+import logging
 from typing import Any, Optional, TypedDict, Union, cast
 from uuid import uuid4
 
@@ -162,6 +163,9 @@ class _MembershipsAndInvites(TypedDict):
     teams: list[TeamMembership]
 
 
+logger = logging.getLogger(__name__)
+
+
 class TeamManager:
     def __init__(
         self,
@@ -249,7 +253,7 @@ class TeamManager:
 
     def get_team_users(self, team_id: str, accessor: str):
         if not self._is_user_team_admin(accessor, team_id):
-            raise PermissionsError("User doesn't have permission to edit this team")
+            raise PermissionsError("User does not have permission to view team users")
         query = QueryArgsBuilder(
             {
                 "name": "team_context_id",
@@ -289,7 +293,12 @@ class TeamManager:
             raise PermissionsError(
                 "User doesn't have permission to invite users to this team"
             )
-        # TODO: This doesn't check if a context exists before writing the records
+
+        all_team_contexts = set(self._get_contexts_for_team(team_id))
+        for context in contexts:
+            if context not in all_team_contexts:
+                raise ResourceNotFoundError("Specified context(s) don't exist")
+
         invites = list(
             self._make_team_invites(
                 email_addresses, team_id, contexts, invited_by_user_id
@@ -322,6 +331,8 @@ class TeamManager:
     ):
         # If the email address is already registered, link it to Cognito so that it can follow a potential email address change
         user_id = self._get_user_uuid_if_applicable(email_address)
+        if self._get_user_team_record(user_id if user_id else email_address, team_id):
+            return
         yield _build_team_membership_row(
             user_id_or_email_address=user_id if user_id else email_address,
             team_id=team_id,
@@ -390,17 +401,6 @@ class TeamManager:
                 teams[team_id] = self._populate_team_membership(membership)
 
         return {"invites": invites, "teams": [team for team in teams.values()]}
-
-    # def get_pending_invites(self, user_id: str):
-    #     # TODO: Only allow this to be called if email address has been verified.
-    #     invite_records = self._get_membership_records(user_id)
-    #     return list(self._populate_invites(invite_records))
-    #     # Return: team_id, team_name, team_id's email
-    #     # Here, return the team_id's user ID so it can be queried in Cognito
-
-    # def get_team_memberships(self, user_id: str):
-    #     membership_records = self._get_membership_records(user_id)
-    #     return list(self._populate_memberships(membership_records))
 
     def get_invite(self, user_id_or_email_address: str, team_id: str) -> Invite:
         # TODO: This is far from finished
@@ -494,34 +494,32 @@ class TeamManager:
         result = cast(Optional[TeamMembershipRow], result)
         return result
 
-    def revoke_invite(self, invitee_ids: list[str], team_id: str, revokee_user_id: str):
+    def delete_users_from_team(
+        self, member_email_addresses: list[str], team_id: str, revokee_user_id: str
+    ):
         if not self._is_user_team_admin(revokee_user_id, team_id):
             raise PermissionsError(
-                "User doesn't have permission to invite users to this team"
+                "User doesn't have permission to remove users from team"
             )
-
-        self._adapter.batch_delete(
-            [
-                {
-                    "team_context_id": team_id,
-                    "sort_key": invitee_id if "@" not in invitee_id else invitee_id,
-                }
-                for invitee_id in invitee_ids
-            ]
-        )
+        for invitee_email in member_email_addresses:
+            user_id = self._get_user_uuid_if_applicable(invitee_email)
+            self.leave_team(user_id if user_id else invitee_email, team_id)
 
     def deny_invite(self, user_id: str, team_id: str):
         args = QueryArgsBuilder(
             {"name": "sort_key", "value": user_id}, index_name="ByUser"
         ).begins_with("team_context_id", _make_membership_row_partition_key(team_id))
         self._adapter.query_batch_delete(args, "team_context_id")
-        # self._adapter.delete(
-        #     {"name": "team_context_id", "value": _make_membership_row_partition_key(team_id)},
-        #     {"name": "sort_key", "value": user_id},
-        # )
 
     def leave_team(self, user_id: str, team_id: str):
-        # Just an alias due to the implementation
+        membership = self._get_user_team_record(user_id, team_id)
+        if not membership:
+            logger.error(
+                "Attempt to leave team failed; user %s, team %s", user_id, team_id
+            )
+            return
+        if membership["role"] == UserTeamRole.OWNER:
+            raise PermissionsError("Team owner cannot leave team")
         return self.deny_invite(user_id, team_id)
 
     def accept_invite(self, user_id: str, team_id: str):

@@ -473,8 +473,8 @@ class ConnectedUser(Entity):
             email_addresses, team_id, contexts, self._id
         )
 
-    def revoke_invites(self, invitee_ids: list[str], team_id: str):
-        self._team_manager.revoke_invite(invitee_ids, team_id, self._id)
+    def delete_users_from_team(self, emails: list[str], team_id: str):
+        self._team_manager.delete_users_from_team(emails, team_id, self._id)
 
     def accept_team_invite(self, team_id: str):
         self._team_manager.accept_invite(self._id, team_id)

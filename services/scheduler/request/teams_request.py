@@ -37,6 +37,14 @@ class _GetTeamUsersRequest(_DeleteTeamRequest):
     pass
 
 
+class _DeleteTeamUsersRequest(_DeleteTeamRequest):
+    emails: list[str]
+
+
+class _LeaveTeamRequest(_DeleteTeamRequest):
+    pass
+
+
 class _CreateTeamSchema(Schema):
     name = fields.String(required=True, validate=validate.Length(min=4, max=100))
     description = fields.String(required=True, validate=validate.Length(max=255))
@@ -60,6 +68,14 @@ class _AcceptDenyInviteSchema(_DeleteTeamSchema):
 
 
 class _GetTeamUsersSchema(_DeleteTeamSchema):
+    pass
+
+
+class _DeleteTeamUsersSchema(_DeleteTeamSchema):
+    emails = fields.List(fields.Email(required=True), required=True)
+
+
+class _LeaveTeamSchema(_DeleteTeamSchema):
     pass
 
 
@@ -118,6 +134,26 @@ def validate_get_team_users_request(context: RequestContext):
         return cast(
             _GetTeamUsersRequest,
             _GetTeamUsersSchema().load(context.query_params),
+        )
+    except MValidationError as e:
+        raise ValidationError(e.messages)  # type: ignore
+
+
+def validate_delete_team_users_request(context: RequestContext):
+    try:
+        return cast(
+            _DeleteTeamUsersRequest,
+            _DeleteTeamUsersSchema().load(context.body),
+        )
+    except MValidationError as e:
+        raise ValidationError(e.messages)  # type: ignore
+
+
+def validate_leave_team_request(context: RequestContext):
+    try:
+        return cast(
+            _LeaveTeamRequest,
+            _LeaveTeamSchema().load(context.body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)  # type: ignore

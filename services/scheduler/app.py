@@ -704,8 +704,9 @@ def update_team_users(
 def delete_users_from_team(
     context: RequestContext, user: ConnectedUser, user_attributes: User
 ):
-    # This should be able to handle users in the group or pending invites.
-    return respond(HTTPStatus.NOT_IMPLEMENTED)
+    request = teams_request.validate_delete_team_users_request(context)
+    user.delete_users_from_team(request["emails"], request["team_id"])
+    return respond(HTTPStatus.OK)
 
 
 @require_verified_email
@@ -715,6 +716,7 @@ def accept_or_deny_invite(
     request = teams_request.validate_accept_deny_invite_request(context)
     team_id = request["team_id"]
 
+    # TODO: Could use a DELETE request for deny.
     if request["choice"] == teams_request.Choice.ACCEPT:
         user.accept_team_invite(team_id)
     else:
@@ -723,15 +725,19 @@ def accept_or_deny_invite(
     return respond(HTTPStatus.OK)
 
 
-def revoke_invites(context: RequestContext, user: ConnectedUser, user_attributes: User):
-    return respond(HTTPStatus.NOT_IMPLEMENTED)
-
-
 @require_verified_email
 def get_team_invites_for_user(
     context: RequestContext, user: ConnectedUser, user_attributes: User
 ):
     return respond(HTTPStatus.NOT_IMPLEMENTED)
+
+
+def remove_self_from_team(
+    context: RequestContext, user: ConnectedUser, user_attributes: User
+):
+    request = teams_request.validate_leave_team_request(context)
+    user.leave_team(request["team_id"])
+    return respond(HTTPStatus.OK)
 
 
 def _as_user(callable: Callable[[RequestContext, ConnectedUser, User], dict[str, Any]]):
@@ -790,7 +796,6 @@ ROUTES: RoutingTable = {
         "DELETE": _as_user(delete_team),
     },
     "/team/users": {
-        # "POST": _as_user(invite_users_to_team),
         "GET": _as_user(get_users_in_team),
         "PUT": _as_user(update_team_users),
         "DELETE": _as_user(delete_users_from_team),
@@ -799,12 +804,8 @@ ROUTES: RoutingTable = {
         "GET": _as_user(get_team_invites_for_user),
         "PUT": _as_user(accept_or_deny_invite),
         "POST": _as_user(invite_users_to_team),
-        "DELETE": _as_user(revoke_invites),
     },
-    "/team/memberships": {
-        # "GET": _as_user(get_team_memberships_for_user),
-        # "DELETE": _as_user(remove_self_from_team)
-    },
+    "/team/membership": {"DELETE": _as_user(remove_self_from_team)},
     "/settings": {"PUT": update_account_settings},
     "/debug": {"PUT": update_account_debug},
 }

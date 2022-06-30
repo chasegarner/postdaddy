@@ -140,7 +140,43 @@ const TeamsTable = () => {
                   )}
                   <MenuDivider />
                   {team.role !== "member" && <MenuItem>Manage team</MenuItem>}
-                  {team.role !== "owner" && <MenuItem>Leave Team</MenuItem>}
+                  {team.role !== "owner" && (
+                    <MenuItem
+                      onClick={async () => {
+                        const [success, response] = await leaveTeam({
+                          team_id: team.id,
+                        });
+                        if (success) {
+                          generateNotification(
+                            {
+                              title: "Left team.",
+                              description: `Left team "${team.name}".`,
+                              type: NotificationType.Success,
+                              hasClose: true,
+                            },
+                            toast
+                          );
+                          if (getActiveTeamId() === selectedTeam?.id) {
+                            unsetTeam(userInfo);
+                          } else {
+                            reloadUserInfo(userInfo.dispatch);
+                          }
+                        } else {
+                          generateNotification(
+                            {
+                              title: "Could not leave team.",
+                              description: response.body["error"],
+                              type: NotificationType.Error,
+                              hasClose: true,
+                            },
+                            toast
+                          );
+                        }
+                      }}
+                    >
+                      Leave Team
+                    </MenuItem>
+                  )}
                   <MenuItem onClick={() => onClickDelete(team)}>
                     Delete Team
                   </MenuItem>
@@ -293,6 +329,18 @@ async function deleteTeam(
     return [true, response];
   } else {
     // alert("Request failed:");
+    return [false, response];
+  }
+}
+
+async function leaveTeam(body: any): Promise<[boolean, request.Response]> {
+  const response = await runDeleteRequest(
+    `https://api.${SERVICE_URL}/v1/team/membership`,
+    body
+  );
+  if (response.status === 200) {
+    return [true, response];
+  } else {
     return [false, response];
   }
 }

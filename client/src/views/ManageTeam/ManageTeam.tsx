@@ -43,7 +43,7 @@ import {
   TeamRole,
   useUserInfo,
 } from "../../context/UserInfoContext";
-import { runGetRequest, runPostRequest } from "../../utils";
+import { runDeleteRequest, runGetRequest, runPostRequest } from "../../utils";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import * as Yup from "yup";
 import request from "superagent";
@@ -116,6 +116,7 @@ interface TeamMembersProps {
 function TeamMembers(props: TeamMembersProps) {
   const disclosure = useDisclosure();
   const [users, setUsers] = React.useState<User[] | undefined>(undefined);
+  const toast = useToast();
 
   async function getUsers1() {
     const users = await getUsers(props.team.id);
@@ -152,6 +153,7 @@ function TeamMembers(props: TeamMembersProps) {
           if (user.role === "owner") {
             return null;
           }
+          const name = user.name === "" ? user.email : user.name;
           return (
             <Menu>
               <MenuButton
@@ -161,8 +163,44 @@ function TeamMembers(props: TeamMembersProps) {
                 variant="outline"
               />
               <MenuList>
-                <MenuItem>Make admin</MenuItem>
-                <MenuItem>Remove user from team</MenuItem>
+                <MenuItem>
+                  {user.role === "administrator"
+                    ? "Remove as admin"
+                    : "Promote to admin"}
+                </MenuItem>
+                <MenuItem
+                  onClick={async () => {
+                    const [success, response] = await deleteUsersFromTeam(
+                      props.team.id,
+                      [user.email]
+                    );
+                    if (success) {
+                      generateNotification(
+                        {
+                          title: "User removed.",
+                          description: `Removed user "${name}" successfully.`,
+                          type: NotificationType.Success,
+                          hasClose: true,
+                        },
+                        toast
+                      );
+                    } else {
+                      generateNotification(
+                        {
+                          title: "User not removed.",
+                          description: response.body["error"],
+                          type: NotificationType.Error,
+                          hasClose: true,
+                        },
+                        toast
+                      );
+                    }
+                  }}
+                >
+                  {user.confirmed === true
+                    ? "Remove user from team"
+                    : "Revoke invite"}
+                </MenuItem>
               </MenuList>
             </Menu>
           );
@@ -224,7 +262,24 @@ async function getUsers(teamId: string) {
     `https://api.${SERVICE_URL}/v1/team/users`,
     { team_id: teamId }
   );
-  return response.body;
+  if (response.status === 200) {
+    return response.body;
+  }
+  return undefined;
+}
+
+async function deleteUsersFromTeam(
+  teamId: string,
+  emails: string[]
+): Promise<[boolean, request.Response]> {
+  const response = await runDeleteRequest(
+    `https://api.${SERVICE_URL}/v1/team/users`,
+    { team_id: teamId, emails }
+  );
+  if (response.status === 200) {
+    return [true, response];
+  }
+  return [false, response];
 }
 
 interface InviteUserDialogProps {
