@@ -14,7 +14,7 @@ import {
   MonthlyCalendar,
 } from "@zach.codes/react-calendar";
 
-import "@zach.codes/react-calendar/dist/calendar-tailwind-no-reset.css";
+import "../../calendar.css";
 import { ContentPreview, ContentType } from "../../components/ContentPreview";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { DateTime } from "luxon";

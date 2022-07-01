@@ -5,6 +5,7 @@ import {
   ButtonGroupProps,
   ButtonOptions,
   ButtonProps,
+  useColorModeValue,
   useId,
   useRadio,
   useRadioGroup,
@@ -96,7 +97,9 @@ export const RadioButton = (props: RadioButtonProps) => {
         id={id}
         as="div"
         leftIcon={props.leftIcon}
-        _checked={{ backgroundColor: "gray.200" }}
+        _checked={{
+          backgroundColor: useColorModeValue("gray.200", "gray.700"),
+        }}
         _focus={{ boxShadow: "none" }}
         {...checkboxProps}
         {...rest}
