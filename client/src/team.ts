@@ -5,6 +5,10 @@ export function getActiveTeamId() {
   return localStorage.getItem("team") ?? undefined;
 }
 
+export function isTeamSelected() {
+  return getActiveTeamId() !== undefined;
+}
+
 export function getActiveContextId() {
   return localStorage.getItem("context") ?? undefined;
 }

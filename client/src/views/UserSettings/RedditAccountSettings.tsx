@@ -34,23 +34,36 @@ import { runDeleteRequest, runPostRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import { isTeamSelected } from "../../team";
 
 export const RedditAccountSettings = (props: StackProps) => {
+  const userData = useUserInfo();
+  const teamSelected = isTeamSelected();
   return (
     <Stack as="section" spacing="6" {...props}>
       <HeadingGroup
         title="Reddit Accounts"
         description={
-          "Connect accounts to schedule content. Go to Reddit.com and sign into the account that you want to link, then return to this page to link the account."
+          teamSelected
+            ? undefined
+            : "Connect accounts to schedule content. Go to Reddit.com and sign into the account that you want to link, then return to this page to link the account."
         }
         size={"xs"}
       />
-      <AccountsTable />
+      <AccountsTable
+        accounts={userData.state.currentPlan.redditAccounts}
+        readOnly={teamSelected}
+      />
     </Stack>
   );
 };
 
-const AccountsTable = () => {
+interface Props {
+  accounts: RedditAccount[] | undefined;
+  readOnly: boolean;
+}
+
+export const AccountsTable = (props: Props) => {
   const isMobile = useBreakpointValue({ base: true, md: false });
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedAccount, setSelectedAccount] = React.useState("");
@@ -72,6 +85,80 @@ const AccountsTable = () => {
       ? ""
       : ` (${numberOfConnectedRedditAccounts}/${redditAccountConnectionLimit})`;
 
+  function buildColumns(): Column<RedditAccount>[] {
+    const columns: Column<RedditAccount>[] = [
+      {
+        header: "Name",
+        transformer: (account) => {
+          return (
+            <HStack spacing="3">
+              <Avatar
+                src={account.avatar}
+                name={account.username}
+                boxSize="10"
+              />
+              <Box>
+                <Text fontWeight="medium">{account.username}</Text>
+                <Text color="muted">{"u/" + account.username}</Text>
+              </Box>
+            </HStack>
+          );
+        },
+      },
+      {
+        header: "Creation date",
+        transformer: (account) => {
+          const date = DateTime.fromISO(account.date_created);
+          const durationAgo = date.toRelativeCalendar();
+          // TODO: Set zone
+          return durationAgo !== null
+            ? durationAgo
+            : date
+                .setLocale(navigator.language)
+                .setZone(timezone)
+                .toLocaleString(DateTime.DATE_FULL);
+        },
+      },
+      {
+        header: "Total Karma",
+        transformer: (account) => {
+          return `${account.comment_karma + account.link_karma}`;
+        },
+      },
+      {
+        header: "Rating",
+        transformer: (account) => {
+          return (
+            <Badge size="sm" colorScheme={account.score}>
+              {account.score}
+            </Badge>
+          );
+        },
+      },
+    ];
+    if (!props.readOnly) {
+      columns.push({
+        header: "",
+        transformer: (account) => {
+          return (
+            <HStack spacing="1">
+              <IconButton
+                icon={<FiTrash2 fontSize="1.25rem" />}
+                variant="ghost"
+                aria-label="Delete account"
+                onClick={() => {
+                  setIsDeleteDialogOpen(true);
+                  setSelectedAccount(account.username);
+                }}
+              />
+            </HStack>
+          );
+        },
+      });
+    }
+    return columns;
+  }
+
   return (
     <>
       <Box
@@ -79,54 +166,51 @@ const AccountsTable = () => {
         boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
         borderRadius={useBreakpointValue({ base: "none", md: "lg" })}
       >
-        <Skeleton
-          isLoaded={userData.state.currentPlan.redditAccounts !== undefined}
-        >
+        <Skeleton isLoaded={props.accounts !== undefined}>
           <Stack spacing="5">
             <Box overflowX="auto">
               <RPTable
-                rows={userData.state.currentPlan.redditAccounts}
-                columns={buildColumns((accountName) => {
-                  setIsDeleteDialogOpen(true);
-                  setSelectedAccount(accountName);
-                }, timezone)}
+                rows={props.accounts}
+                columns={buildColumns()}
                 loadingRowCount={3}
               ></RPTable>
             </Box>
-            <Box px={{ base: "4", md: "6" }} pb="5">
-              <HStack spacing="3" justify="space-between">
-                <ButtonGroup
-                  spacing="3"
-                  justifyContent="space-between"
-                  width={{ base: "full", md: "auto" }}
-                  variant="secondary"
-                >
-                  <Tooltip
-                    hasArrow={true}
-                    label={
-                      hasPersonalSubscription(userData.state)
-                        ? "Upgrade to a business account to link more accounts."
-                        : "Upgrade your plan to link more accounts."
-                    }
-                    fontSize="sm"
-                    isDisabled={!accountsMaxed}
-                    shouldWrapChildren
-                    mt="1"
+            {!props.readOnly && (
+              <Box px={{ base: "4", md: "6" }} pb="5">
+                <HStack spacing="3" justify="space-between">
+                  <ButtonGroup
+                    spacing="3"
+                    justifyContent="space-between"
+                    width={{ base: "full", md: "auto" }}
+                    variant="secondary"
                   >
-                    <Button
-                      leftIcon={<BsPlusLg />}
-                      variant={"solid"}
-                      colorScheme={accountsMaxed ? "gray" : "blue"}
-                      isDisabled={accountsMaxed}
-                      onClick={() => addRedditAccount(toast)}
-                      size={"sm"}
+                    <Tooltip
+                      hasArrow={true}
+                      label={
+                        hasPersonalSubscription(userData.state)
+                          ? "Upgrade to a business account to link more accounts."
+                          : "Upgrade your plan to link more accounts."
+                      }
+                      fontSize="sm"
+                      isDisabled={!accountsMaxed}
+                      shouldWrapChildren
+                      mt="1"
                     >
-                      Link a Reddit Account{limits}
-                    </Button>
-                  </Tooltip>
-                </ButtonGroup>
-              </HStack>
-            </Box>
+                      <Button
+                        leftIcon={<BsPlusLg />}
+                        variant={"solid"}
+                        // colorScheme={accountsMaxed ? "gray" : "blue"}
+                        isDisabled={accountsMaxed}
+                        onClick={() => addRedditAccount(toast)}
+                        size={"sm"}
+                      >
+                        Link a Reddit Account{limits}
+                      </Button>
+                    </Tooltip>
+                  </ButtonGroup>
+                </HStack>
+              </Box>
+            )}
           </Stack>
         </Skeleton>
       </Box>
@@ -195,75 +279,7 @@ async function addRedditAccount(toast: ReturnType<typeof useToast>) {
       },
       toast
     );
-    // alert("Request failed:");
   }
-}
-
-function buildColumns(
-  onClickDelete: (account: string) => void,
-  timezone: string | undefined
-): Column<RedditAccount>[] {
-  return [
-    {
-      header: "Name",
-      transformer: (account) => {
-        return (
-          <HStack spacing="3">
-            <Avatar src={account.avatar} name={account.username} boxSize="10" />
-            <Box>
-              <Text fontWeight="medium">{account.username}</Text>
-              <Text color="muted">{"u/" + account.username}</Text>
-            </Box>
-          </HStack>
-        );
-      },
-    },
-    {
-      header: "Creation date",
-      transformer: (account) => {
-        const date = DateTime.fromISO(account.date_created);
-        const durationAgo = date.toRelativeCalendar();
-        // TODO: Set zone
-        return durationAgo !== null
-          ? durationAgo
-          : date
-              .setLocale(navigator.language)
-              .setZone(timezone)
-              .toLocaleString(DateTime.DATE_FULL);
-      },
-    },
-    {
-      header: "Total Karma",
-      transformer: (account) => {
-        return `${account.comment_karma + account.link_karma}`;
-      },
-    },
-    {
-      header: "Rating",
-      transformer: (account) => {
-        return (
-          <Badge size="sm" colorScheme={account.score}>
-            {account.score}
-          </Badge>
-        );
-      },
-    },
-    {
-      header: "",
-      transformer: (account) => {
-        return (
-          <HStack spacing="1">
-            <IconButton
-              icon={<FiTrash2 fontSize="1.25rem" />}
-              variant="ghost"
-              aria-label="Delete account"
-              onClick={() => onClickDelete(account.username)}
-            />
-          </HStack>
-        );
-      },
-    },
-  ];
 }
 
 async function callDelete(

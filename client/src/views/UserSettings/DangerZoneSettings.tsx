@@ -1,27 +1,14 @@
-import {
-  Button,
-  ButtonProps,
-  Stack,
-  StackDivider,
-  StackProps,
-  Text,
-  Tooltip,
-} from "@chakra-ui/react";
+import { Stack, StackProps } from "@chakra-ui/react";
 import * as React from "react";
+import {
+  ActionOptionStack,
+  ActionOption,
+} from "../../components/ActionOptionStack";
 import { Card } from "../../components/Card";
 import { runDeleteRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 
-interface Option {
-  name: string;
-  description: string;
-  actionLabel: string;
-  buttonColorScheme?: ButtonProps["colorScheme"];
-  onClick?: () => void;
-  implemented: boolean;
-}
-
-export function buildOptions(): Option[] {
+export function buildOptions(): ActionOption[] {
   return [
     {
       name: "Delete all scheduled posts",
@@ -55,53 +42,7 @@ export const DangerZoneSettings = (props: StackProps) => (
       size={"xs"}
     />
     <Card>
-      <Stack spacing="5" divider={<StackDivider />}>
-        {buildOptions().map((option, id) => (
-          <Stack
-            key={id}
-            justify="space-between"
-            alignItems={"center"}
-            direction="row"
-            spacing={{ base: "8", md: "12", xl: "16" }}
-          >
-            <Stack spacing="0.5" fontSize="sm">
-              <Text color="emphasized" fontWeight="medium">
-                {option.name}
-              </Text>
-              <Text color="muted">{option.description}</Text>
-            </Stack>
-            {!option.implemented && (
-              <Tooltip
-                hasArrow={true}
-                label="Not implemented."
-                fontSize="sm"
-                shouldWrapChildren
-                mt="1"
-              >
-                <Button
-                  minWidth={40}
-                  colorScheme={option.buttonColorScheme ?? "blue"}
-                  size={"sm"}
-                  onClick={option.onClick}
-                  isDisabled={true}
-                >
-                  {option.actionLabel}
-                </Button>
-              </Tooltip>
-            )}
-            {option.implemented && (
-              <Button
-                minWidth={40}
-                colorScheme={option.buttonColorScheme ?? "blue"}
-                size={"sm"}
-                onClick={option.onClick}
-              >
-                {option.actionLabel}
-              </Button>
-            )}
-          </Stack>
-        ))}
-      </Stack>
+      <ActionOptionStack actions={buildOptions()} />
     </Card>
   </Stack>
 );

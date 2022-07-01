@@ -195,7 +195,7 @@ const TeamsTable = () => {
                     </MenuItem>
                   )}
                   <MenuItem onClick={() => onClickDelete(team)}>
-                    Delete Team
+                    Delete team
                   </MenuItem>
                 </MenuList>
               </Menu>

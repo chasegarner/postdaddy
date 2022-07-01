@@ -25,7 +25,7 @@ import {
   BsPencilSquare,
   BsQuestionCircleFill,
 } from "react-icons/bs";
-import { FiLogOut, FiSettings } from "react-icons/fi";
+import { FiLogOut, FiSettings, FiUsers } from "react-icons/fi";
 import { Link, useLocation } from "react-router-dom";
 import FeedbackDialog, { BugReportingDialog } from "../FeedbackDialog";
 import { SidebarLink } from "../components/SidebarLink";
@@ -35,6 +35,7 @@ import { SidebarGroup } from "./SidebarGroup";
 import { UsageBox } from "../components/UsageBox";
 import { getInviteCount, useUserInfo } from "../context/UserInfoContext";
 import { logout } from "../api/logout";
+import { isTeamSelected } from "../team";
 
 interface SidebarProps {
   setLoggedIn: (newValue: boolean) => void;
@@ -166,6 +167,16 @@ export const Sidebar = (props: SidebarProps) => {
             >
               Settings
             </SidebarLink>
+            {isTeamSelected() && (
+              <SidebarLink
+                onClick={() => props.clickAction?.()}
+                location={Paths.ManageTeam}
+                icon={FiUsers}
+                badge={inviteCount === 0 ? undefined : `${inviteCount}`}
+              >
+                Team Administration
+              </SidebarLink>
+            )}
             <SidebarLink
               onClick={() => {
                 props.setLoggedIn(false);

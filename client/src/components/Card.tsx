@@ -3,8 +3,8 @@ import * as React from "react";
 
 export const Card = (props: BoxProps) => (
   <Box
-    bg={useColorModeValue("white", "gray.700")}
-    shadow="base"
+    bg="bg-surface"
+    boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
     rounded="lg"
     p={{ base: "4", md: "8" }}
     {...props}

@@ -50,6 +50,11 @@ import request from "superagent";
 import { getActiveContextId, getActiveTeam } from "../../team";
 import { NotPermittedView } from "../../components/NotPermittedView";
 import { Paths } from "../../routes";
+import { AccountsTable } from "../UserSettings/RedditAccountSettings";
+import {
+  ActionOption,
+  ActionOptionStack,
+} from "../../components/ActionOptionStack";
 
 interface User {
   name: string;
@@ -83,6 +88,7 @@ export function ManageTeam() {
         <TeamMembers team={team} />
         <TeamRedditAccounts />
         <TeamSubscription />
+        <TeamDangerZone />
       </Stack>
     </Flex>
   );
@@ -98,10 +104,18 @@ function TeamDetails() {
 }
 
 function TeamRedditAccounts() {
+  const userData = useUserInfo();
   return (
     <Stack as="section" spacing="6">
-      <HeadingGroup title="Reddit Accounts" description="..." size={"xs"} />
-      <Card>...</Card>
+      <HeadingGroup
+        title="Reddit Accounts"
+        description="Connect accounts to schedule content. Go to Reddit.com and sign into the account that you want to link, then return to this page to link the account."
+        size={"xs"}
+      />
+      <AccountsTable
+        accounts={userData.state.currentPlan.redditAccounts}
+        readOnly={false}
+      />
     </Stack>
   );
 }
@@ -448,4 +462,43 @@ async function inviteUsers(
     return [false, response];
   }
   // TODO: Retrigger team page load
+}
+
+const dangerZoneOptions: ActionOption[] = [
+  {
+    name: "Delete all scheduled posts",
+    description:
+      "Deletes all currently scheduled posts from the queue. Does not delete content or records of completed posts.",
+    actionLabel: "Delete posts",
+    buttonColorScheme: "blue",
+    onClick: async () => {
+      // const response = await deleteScheduledPosts();
+      // alert(response.statusCode);
+    },
+    implemented: false,
+  },
+  {
+    name: "Delete team account",
+    description:
+      "Deletes your team with all content, all scheduled posts, and any other data associated with your team.",
+    actionLabel: "Delete account",
+    buttonColorScheme: "red",
+    onClick: () => alert("Clicked"),
+    implemented: false,
+  },
+];
+
+export function TeamDangerZone() {
+  return (
+    <Stack as="section" spacing="6">
+      <HeadingGroup
+        title="Danger Zone"
+        description="Irreversible and destructive actions"
+        size={"xs"}
+      />
+      <Card>
+        <ActionOptionStack actions={dangerZoneOptions} />
+      </Card>
+    </Stack>
+  );
 }

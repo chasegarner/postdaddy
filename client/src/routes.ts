@@ -12,7 +12,7 @@ export enum Paths {
   RedditAccounts = "/settings/accounts/reddit",
   Subscription = "/settings/subscription",
   Teams = "/settings/teams",
-  ManageTeam = "/settings/teams/manage",
+  ManageTeam = "/team/manage",
   ConfirmEmail = "/email/confirm",
   AutoResponder = "/autoresponder",
 }
