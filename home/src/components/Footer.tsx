@@ -1,17 +1,5 @@
-import {
-  Box,
-  Button,
-  ButtonGroup,
-  Container,
-  Divider,
-  IconButton,
-  Input,
-  Stack,
-  Text,
-} from "@chakra-ui/react";
+import { Box, Button, Container, Divider, Stack, Text } from "@chakra-ui/react";
 import * as React from "react";
-import { FaGithub, FaLinkedin, FaTwitter } from "react-icons/fa";
-import { Logo } from "./Logo";
 
 export const Footer = () => (
   <Box bg="bg-accent" color="on-accent">
@@ -62,26 +50,6 @@ export const Footer = () => (
               </Stack>
             </Stack>
           </Stack>
-          {/* <Stack spacing="4">
-            <Text fontSize="sm" fontWeight="semibold" color="on-accent-subtle">
-              Stay up to date
-            </Text>
-            <Stack
-              spacing="4"
-              direction={{ base: "column", sm: "row" }}
-              maxW={{ lg: "360px" }}
-            >
-              <Input
-                placeholder="Enter your email"
-                type="email"
-                required
-                variant="outline-on-accent"
-              />
-              <Button variant="primary-on-accent" type="submit" flexShrink={0}>
-                Subscribe
-              </Button>
-            </Stack>
-          </Stack> */}
         </Stack>
       </Stack>
       <Divider borderColor="bg-accent-subtle" />
@@ -95,26 +63,6 @@ export const Footer = () => (
         <Text fontSize="sm" color="on-accent-subtle">
           &copy; {new Date().getFullYear()} Rigatoni LLC. All rights reserved.
         </Text>
-        {/* <ButtonGroup variant="ghost-on-accent">
-          <IconButton
-            as="a"
-            href="#"
-            aria-label="LinkedIn"
-            icon={<FaLinkedin fontSize="1.25rem" />}
-          />
-          <IconButton
-            as="a"
-            href="#"
-            aria-label="GitHub"
-            icon={<FaGithub fontSize="1.25rem" />}
-          />
-          <IconButton
-            as="a"
-            href="#"
-            aria-label="Twitter"
-            icon={<FaTwitter fontSize="1.25rem" />}
-          />
-        </ButtonGroup> */}
       </Stack>
     </Container>
   </Box>

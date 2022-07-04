@@ -81,6 +81,7 @@ export function ResetPasswordView() {
           </Stack>
           <Stack spacing="4">
             <Button
+              isDisabled={email.trim() === ""}
               loadingText="Sending email..."
               isLoading={loading}
               onClick={submit}
