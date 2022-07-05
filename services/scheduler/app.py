@@ -54,6 +54,7 @@ from shared.routing import (
     RequestContext,
     respond,
     respond_with_error,
+    success,
 )
 from shared.scheduler import PostScheduler
 from shared.secret import get_secret
@@ -267,7 +268,7 @@ def _get_all_posts(entity: Entity, context: RequestContext):
     for post in payload["posts"]:
         post["id"] = encode_post_id(post)
 
-    return respond(200, payload)
+    return respond(HTTPStatus.OK, payload)
 
 
 @require_verified_email
@@ -279,10 +280,9 @@ def schedule_new_post(request: CreatePostRequest, entity: Entity, user: User):
             HTTPStatus.BAD_REQUEST, e.errors, show_exception=IN_DEV_STAGE
         )
 
-    # TODO: Check if Reddit account is linked to team
-    entity.schedule_standalone_post(post_stub)
+    post = entity.schedule_standalone_post(post_stub)
 
-    return respond(HTTPStatus.OK)
+    return respond(HTTPStatus.OK, {"created": encode_post_id(post)})
 
 
 @require_verified_email
@@ -301,12 +301,12 @@ def edit_scheduled_post(context: RequestContext, entity: Entity, user: User):
             HTTPStatus.BAD_REQUEST, e.errors, show_exception=IN_DEV_STAGE
         )
 
-    entity.edit_standalone_post(
+    post = entity.edit_standalone_post(
         post_stub,
         full_post_id.split("_")[-1],
     )
 
-    return respond(HTTPStatus.OK)
+    return respond(HTTPStatus.OK, {"updated": encode_post_id(post)})
 
 
 @require_verified_email
@@ -335,13 +335,13 @@ def delete_scheduled_post(context: RequestContext, entity: Entity, user: User):
             show_exception=IN_DEV_STAGE,
         )
 
-    return respond(HTTPStatus.OK)
+    return success({"deleted": content_uuid})
 
 
 @require_verified_email
 def delete_all_scheduled_posts(context: RequestContext, entity: Entity, user: User):
     entity.request_delete_all_scheduled_posts()
-    return respond(HTTPStatus.ACCEPTED)
+    return respond(HTTPStatus.ACCEPTED, {"status": "enqueued"})
 
 
 def get_available_reddit_accounts(context: RequestContext, entity: Entity, user: User):
@@ -419,7 +419,7 @@ def delete_reddit_account_connection(
     context: RequestContext, entity: Entity, user: User
 ):
     entity.delete_reddit_account_connection(context.body["account"])
-    return respond(HTTPStatus.OK)
+    return respond(HTTPStatus.OK, {"deleted": context.body["account"]})
 
 
 def update_account_information(context: RequestContext, entity: Entity, user: User):
@@ -427,7 +427,7 @@ def update_account_information(context: RequestContext, entity: Entity, user: Us
     if name := context.body.get("name"):
         attributes["name"] = name
     user.update_attributes(attributes)
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 def update_account_settings(context: RequestContext, entity: Entity, user: User):
@@ -441,7 +441,7 @@ def update_account_settings(context: RequestContext, entity: Entity, user: User)
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
     new_settings = cast(dict[str, Union[str, int, bool]], new_settings)
     entity.update_base_settings(new_settings)
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 def update_account_debug(context: RequestContext, entity: Entity, user: User):
@@ -535,7 +535,7 @@ def update_password(context: RequestContext, entity: Entity, user: User):
         context.body["old_password"],
         context.body["new_password"],
     )
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 def get_subreddit_rules(context: RequestContext, entity: Entity, user: User):
@@ -604,13 +604,13 @@ def import_posts_from_csv(context: RequestContext, entity: Entity, user: User):
         import_results = validate_import_csv_data(context.body, timezone)
     except InvalidCsvHeaderError as e:
         return respond_with_error(
-            400,
+            HTTPStatus.BAD_REQUEST,
             {"type": "csv", "missing": e.missing_keys, "unknown": e.unknown_keys},
             show_exception=IN_DEV_STAGE,
         )
     except NotACsvFile as e:
         return respond_with_error(
-            400,
+            HTTPStatus.BAD_REQUEST,
             {
                 "type": "badcsv",
             },
@@ -621,7 +621,7 @@ def import_posts_from_csv(context: RequestContext, entity: Entity, user: User):
 
     return respond(
         HTTPStatus.OK,
-        {"import_id": sum, "body": context.body, "sum": sum},
+        {"import_id": sum},
     )
 
 
@@ -660,8 +660,8 @@ def update_autoresponder_settings(context: RequestContext, entity: Entity, user:
 @require_verified_email
 def create_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
     request = teams_request.validate_create_team_request(context)
-    team_info = user.create_team(request["name"], request["description"])
-    return respond(HTTPStatus.OK, team_info)
+    team_id = user.create_team(request["name"], request["description"])
+    return success({"created": team_id})
 
 
 def update_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
@@ -674,8 +674,8 @@ def update_team(context: RequestContext, user: ConnectedUser, user_attributes: U
 
 def delete_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
     request = teams_request.validate_delete_team_request(context)
-    user.delete_team(request["team_id"])
-    return respond(HTTPStatus.OK)
+    deleted_team_id = user.delete_team(request["team_id"])
+    return success({"deleted": deleted_team_id})
 
 
 @require_verified_email
@@ -683,10 +683,10 @@ def invite_users_to_team(
     context: RequestContext, user: ConnectedUser, user_attributes: User
 ):
     request = teams_request.validate_invite_users_request(context)
-    user.invite_users_to_team(
+    invited_users = user.invite_users_to_team(
         request["emails"], request["team_id"], request["contexts"]
     )
-    return respond(HTTPStatus.OK)
+    return success({"invitees": invited_users})
 
 
 def get_users_in_team(
@@ -707,8 +707,8 @@ def delete_users_from_team(
     context: RequestContext, user: ConnectedUser, user_attributes: User
 ):
     request = teams_request.validate_delete_team_users_request(context)
-    user.delete_users_from_team(request["emails"], request["team_id"])
-    return respond(HTTPStatus.OK)
+    deleted_users = user.delete_users_from_team(request["emails"], request["team_id"])
+    return success({"deleted": deleted_users})
 
 
 @require_verified_email
@@ -724,7 +724,7 @@ def accept_or_deny_invite(
     else:
         user.deny_team_invite(team_id)
 
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 @require_verified_email
@@ -739,7 +739,7 @@ def remove_self_from_team(
 ):
     request = teams_request.validate_leave_team_request(context)
     user.leave_team(request["team_id"])
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 def _as_user(callable: Callable[[RequestContext, ConnectedUser, User], dict[str, Any]]):

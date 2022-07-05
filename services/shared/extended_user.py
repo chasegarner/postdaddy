@@ -45,7 +45,6 @@ from shared.routing import (
     RequestContext,
     respond,
     respond_with_error,
-    success,
 )
 from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
@@ -124,6 +123,7 @@ class Entity(metaclass=abc.ABCMeta):
                 else "Post limit exceeded. You must upgrade your account to increase your post limit.",
                 caused_by_expiry=subscription_expired,
             )
+        return full_post
 
     def _build_and_validate_new_post(self, post_stub: StandalonePostStub):
         full_post = self._create_standalone_post_from_request(post_stub).as_dict()
@@ -174,6 +174,7 @@ class Entity(metaclass=abc.ABCMeta):
         token = self._get_reddit_refresh_token(full_post["account"])
         ContentValidator(self._reddit_secret, token).validate_post(full_post)
         self._post_scheduler.update_post_as_user(full_post)
+        return full_post
 
     def delete_scheduled_post(self, post_id: str):
         self._post_scheduler.delete_post(self._id, post_id)
@@ -456,7 +457,9 @@ class ConnectedUser(Entity):
         # Should this logic (checking subscriptions) be one level up? (yes)
         if not self._can_create_team():
             raise LimitError("User cannot create a new team", False)
-        self._team_manager.create_new_team(self._id, TeamMetadata(name, description))
+        return self._team_manager.create_new_team(
+            self._id, TeamMetadata(name, description)
+        )
 
     def update_team(self, team_id: str, name: str, description: str):
         self._team_manager.update_team_metadata(
@@ -464,17 +467,17 @@ class ConnectedUser(Entity):
         )
 
     def delete_team(self, team_id: str):
-        self._team_manager.delete_team(self._id, team_id)
+        return self._team_manager.delete_team(self._id, team_id)
 
     def invite_users_to_team(
         self, email_addresses: list[str], team_id: str, contexts: list[str]
     ):
-        self._team_manager.invite_users_to_team(
+        return self._team_manager.invite_users_to_team(
             email_addresses, team_id, contexts, self._id
         )
 
     def delete_users_from_team(self, emails: list[str], team_id: str):
-        self._team_manager.delete_users_from_team(emails, team_id, self._id)
+        return self._team_manager.delete_users_from_team(emails, team_id, self._id)
 
     def accept_team_invite(self, team_id: str):
         self._team_manager.accept_invite(self._id, team_id)
@@ -531,7 +534,7 @@ def run_principal_router(
     is_dev_stage: bool,
 ):
     if is_cors_request(event):
-        return success()
+        return respond(HTTPStatus.OK)
 
     try:
         context = build_request_context(event, is_dev_stage)

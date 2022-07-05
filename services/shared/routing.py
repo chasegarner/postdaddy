@@ -38,7 +38,7 @@ def run_router(
     is_dev_stage: bool,
 ):
     if is_cors_request(event):
-        return success()
+        return respond(HTTPStatus.OK)
 
     context = build_request_context(event, is_dev_stage)
 
@@ -121,7 +121,7 @@ class DecimalEncoder(json.JSONEncoder):
 
 
 def respond(
-    status_code: int,
+    status_code: HTTPStatus,
     body: Optional[Any] = None,
     headers: Optional[dict[str, str]] = None,
 ):
@@ -140,12 +140,14 @@ def respond(
     return response
 
 
-def success():
-    return respond(HTTPStatus.OK)
+def success(body: Optional[dict[str, Any]] = None):
+    if not body:
+        body = {}
+    return respond(HTTPStatus.OK, {"status": "succeeded", **body})
 
 
 def respond_with_error(
-    status_code: int,
+    status_code: HTTPStatus,
     error_message: Union[str, list[str], dict[str, Any]],
     *,
     exception: Optional[Exception] = None,

@@ -6,13 +6,13 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React, { useRef, useState } from "react";
-import { Response } from "superagent";
+import { sendBugReport, sendFeedback } from "./api/support";
 import DialogBox from "./components/DialogBox";
 import {
   generateNotification,
   NotificationType,
+  showApiError,
 } from "./context/NotificationContext";
-import { runPostRequest } from "./utils";
 
 // TODO: Need a stack for Alerts...
 
@@ -29,38 +29,26 @@ function FeedbackDialog(props: Props) {
   return (
     <>
       <DialogBox
-        okButtonAction={() => {
+        okButtonAction={async () => {
           setIsLoading(true);
-          callPost(
-            "/feedback",
-            { message: message, version: process.env["GIT_VERSION"] as string },
-            () => {
-              props.onClose();
-              setMessage("");
-              setIsLoading(false);
-              generateNotification(
-                {
-                  title: "Feedback Sent",
-                  description: "Thank you.",
-                  type: NotificationType.Informational,
-                  hasClose: true,
-                },
-                toast
-              );
-            },
-            (response) => {
-              generateNotification(
-                {
-                  title: "Could not send feedback.",
-                  description: response.body["error"],
-                  type: NotificationType.Error,
-                  hasClose: true,
-                },
-                toast
-              );
-              setIsLoading(false);
-            }
-          );
+          const [success, response] = await sendFeedback(message);
+          if (success) {
+            props.onClose();
+            setMessage("");
+            setIsLoading(false);
+            generateNotification(
+              {
+                title: "Feedback Sent",
+                description: "Thank you.",
+                type: NotificationType.Informational,
+                hasClose: true,
+              },
+              toast
+            );
+          } else {
+            showApiError(toast, "Could not send feedback.", response);
+          }
+          setIsLoading(false);
         }}
         title="Request a Feature/Send Feedback"
         isOpen={props.isOpen}
@@ -97,42 +85,28 @@ export function BugReportingDialog(props: Props) {
   return (
     <>
       <DialogBox
-        okButtonAction={() => {
+        okButtonAction={async () => {
           setIsLoading(true);
-          callPost(
-            "/bug",
-            {
-              message: message,
-              user_agent: navigator.userAgent,
-              version: process.env["GIT_VERSION"] as string,
-            },
-            () => {
-              props.onClose();
-              setMessage("");
-              setIsLoading(false);
-              generateNotification(
-                {
-                  title: "Feedback Sent",
-                  description: "Thank you.",
-                  type: NotificationType.Informational,
-                  hasClose: true,
-                },
-                toast
-              );
-            },
-            (response) => {
-              generateNotification(
-                {
-                  title: "Could not send bug report.",
-                  description: response.body["error"],
-                  type: NotificationType.Error,
-                  hasClose: true,
-                },
-                toast
-              );
-              setIsLoading(false);
-            }
-          );
+          const [success, response] = await sendBugReport(message);
+
+          if (success) {
+            props.onClose();
+            setMessage("");
+            setIsLoading(false);
+            generateNotification(
+              {
+                title: "Feedback Sent",
+                description: "Thank you.",
+                type: NotificationType.Informational,
+                hasClose: true,
+              },
+              toast
+            );
+          } else {
+            showApiError(toast, "Could not send bug report.", response);
+          }
+
+          setIsLoading(false);
         }}
         title="Report a Bug/Problem"
         isOpen={props.isOpen}
@@ -161,24 +135,6 @@ export function BugReportingDialog(props: Props) {
       </DialogBox>
     </>
   );
-}
-
-async function callPost(
-  path: string,
-  body: object,
-  success: () => void,
-  failure: (response: Response) => void
-) {
-  const response = await runPostRequest(
-    `https://api.${SERVICE_URL}/v1/support${path}`,
-    body
-  );
-
-  if (response.statusCode === 200) {
-    success();
-  } else {
-    failure(response);
-  }
 }
 
 export default FeedbackDialog;

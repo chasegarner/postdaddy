@@ -8,6 +8,8 @@ import {
   FormControl,
   FormErrorMessage,
   FormLabel,
+  Grid,
+  GridItem,
   HStack,
   IconButton,
   Input,
@@ -16,6 +18,7 @@ import {
   MenuItem,
   MenuList,
   Stack,
+  StackDivider,
   Tag,
   TagCloseButton,
   TagLabel,
@@ -36,13 +39,9 @@ import RPTable, { Column } from "../../components/RPTable";
 import {
   generateNotification,
   NotificationType,
+  showApiError,
 } from "../../context/NotificationContext";
-import {
-  reloadUserInfo,
-  Team,
-  TeamRole,
-  useUserInfo,
-} from "../../context/UserInfoContext";
+import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
 import { runDeleteRequest, runGetRequest, runPostRequest } from "../../utils";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import * as Yup from "yup";
@@ -55,14 +54,14 @@ import {
   ActionOption,
   ActionOptionStack,
 } from "../../components/ActionOptionStack";
-
-interface User {
-  name: string;
-  email: string;
-  image: string;
-  confirmed: boolean;
-  role: TeamRole;
-}
+import { EditableField } from "../../components/EditableField";
+import {
+  deleteUsersFromTeam,
+  getUsers,
+  inviteUsers,
+  User,
+} from "../../api/team";
+import { Team } from "../../model/app-context";
 
 export function ManageTeam() {
   const userInfo = useUserInfo();
@@ -84,7 +83,7 @@ export function ManageTeam() {
       />
       <Divider mt={4} mb={6}></Divider>
       <Stack spacing="10">
-        <TeamDetails />
+        <TeamDetails team={team} />
         <TeamMembers team={team} />
         <TeamRedditAccounts />
         <TeamSubscription />
@@ -94,11 +93,36 @@ export function ManageTeam() {
   );
 }
 
-function TeamDetails() {
+interface TeamDetailsProps {
+  team: Team;
+}
+
+function TeamDetails(props: TeamDetailsProps) {
+  const [updatedName, setUpdatedName] = React.useState(props.team.name);
   return (
     <Stack as="section" spacing="6">
       <HeadingGroup title="Team Details" description="..." size={"xs"} />
-      <Card></Card>
+      <Card>
+        <Stack spacing="5" divider={<StackDivider />}>
+          <FormControl id="name">
+            <Grid templateColumns={"1fr 4fr"} gap={"5"} alignItems={"center"}>
+              <GridItem>
+                <Text fontSize={"sm"} color="emphasized" fontWeight="medium">
+                  Name
+                </Text>{" "}
+              </GridItem>
+              <GridItem>
+                <EditableField
+                  type="text"
+                  value={updatedName}
+                  onChange={(e) => setUpdatedName(e)}
+                  onSubmit={async (updatedName) => console.log("Clicked")}
+                />
+              </GridItem>
+            </Grid>
+          </FormControl>
+        </Stack>
+      </Card>
     </Stack>
   );
 }
@@ -139,8 +163,10 @@ function TeamMembers(props: TeamMembersProps) {
   const toast = useToast();
 
   async function getUsers1() {
-    const users = await getUsers(props.team.id);
-    setUsers(users);
+    const [success, users] = await getUsers(props.team.id);
+    if (success) {
+      setUsers(users);
+    }
   }
 
   React.useEffect(() => {
@@ -205,15 +231,7 @@ function TeamMembers(props: TeamMembersProps) {
                         toast
                       );
                     } else {
-                      generateNotification(
-                        {
-                          title: "User not removed.",
-                          description: response.body["error"],
-                          type: NotificationType.Error,
-                          hasClose: true,
-                        },
-                        toast
-                      );
+                      showApiError(toast, "User not removed", response);
                     }
                   }}
                 >
@@ -277,31 +295,6 @@ function TeamMembers(props: TeamMembersProps) {
   );
 }
 
-async function getUsers(teamId: string) {
-  const response = await runGetRequest(
-    `https://api.${SERVICE_URL}/v1/team/users`,
-    { team_id: teamId }
-  );
-  if (response.status === 200) {
-    return response.body;
-  }
-  return undefined;
-}
-
-async function deleteUsersFromTeam(
-  teamId: string,
-  emails: string[]
-): Promise<[boolean, request.Response]> {
-  const response = await runDeleteRequest(
-    `https://api.${SERVICE_URL}/v1/team/users`,
-    { team_id: teamId, emails }
-  );
-  if (response.status === 200) {
-    return [true, response];
-  }
-  return [false, response];
-}
-
 interface InviteUserDialogProps {
   team: Team;
   isOpen: boolean;
@@ -351,15 +344,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
             setEmails([]);
             props.onClose();
           } else {
-            generateNotification(
-              {
-                title: "Could not invite users",
-                description: response.body["error"],
-                type: NotificationType.Error,
-                hasClose: true,
-              },
-              toast
-            );
+            showApiError(toast, "Could not invite users", response);
           }
         }}
         title={`Invite users to ${props.team.name}`}
@@ -442,27 +427,6 @@ export interface InviteState extends Yup.InferType<typeof InviteSchema> {}
 const emptyTeamState: InviteState = {
   email: "",
 } as const;
-
-async function inviteUsers(
-  emails: string[],
-  teamId: string,
-  contextId: string
-): Promise<[boolean, request.Response]> {
-  const response = await runPostRequest(
-    `https://api.${SERVICE_URL}/v1/teams/invite`,
-    {
-      emails: emails,
-      team_id: teamId,
-      contexts: [contextId],
-    }
-  );
-  if (response.status === 200) {
-    return [true, response];
-  } else {
-    return [false, response];
-  }
-  // TODO: Retrigger team page load
-}
 
 const dangerZoneOptions: ActionOption[] = [
   {

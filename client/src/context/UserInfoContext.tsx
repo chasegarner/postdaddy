@@ -1,79 +1,21 @@
 import * as React from "react";
 import request from "superagent";
-import { runGetRequest } from "../utils";
+import { AsyncApiResponse } from "../api/base";
+import {
+  ApplicationContextResponse,
+  getApplicationContext,
+} from "../api/context";
+import {
+  AllSettings,
+  Invite,
+  PlanType,
+  RedditAccount,
+  SubscriptionLimits,
+  Team,
+} from "../model/app-context";
+import { NoDataError, runGetRequest } from "../utils";
 
 // TODO: There should be some error handling in here.
-
-export type TeamRole = "owner" | "administrator" | "member";
-
-interface Context {
-  name: string;
-  id: string;
-}
-
-export interface Team {
-  name: string;
-  description: string;
-  role: TeamRole;
-  id: string;
-  contexts: Context[];
-}
-
-export interface Invite {
-  name: string;
-  id: string;
-  requestor_name: string;
-  requestor_email: string;
-  date_invited: string;
-}
-
-interface SubscriptionLimits {
-  redditAccountConnectionLimit: number | null;
-  monthlyPostStats: {
-    limit: number | null;
-    scheduled: number;
-  };
-}
-
-export interface RedditAccount {
-  username: string;
-  avatar: string;
-  link_karma: number;
-  comment_karma: number;
-  is_verified: boolean;
-  is_suspended: boolean;
-  date_created: string;
-  score: string;
-  last_updated: string;
-}
-
-export type ViewMode = "list" | "calendar";
-
-export interface Switches {
-  has_seen_alpha_banner: boolean;
-}
-
-export interface Settings {
-  use_24_hour_time: boolean;
-  timezone: string | null;
-  link_to_old_reddit: boolean;
-  color_mode: "system" | "light" | "dark";
-}
-
-export type AllSettings = Switches & Settings;
-
-type PlanType =
-  | "none"
-  | "basic"
-  | "premium"
-  | "unlimited"
-  | "team-none"
-  | "business"
-  | "enterprise";
-
-export interface DebugSettings {
-  subscription: PlanType;
-}
 
 interface LoadUserInfoAction {
   type: "load";
@@ -89,7 +31,7 @@ interface LoadUserInfoAction {
   invites: Invite[];
   planType: PlanType;
   profilePicture: string;
-  redditAccountConnectionLimit: number;
+  redditAccountConnectionLimit: number | null;
   postFailureCount: string;
   monthlyPostStats: {
     limit: number;
@@ -212,51 +154,48 @@ export async function reloadUserInfo(
   dispatch: Dispatch,
   reloadPage: boolean = false,
   onFail?: () => void
-): Promise<[boolean, request.Response]> {
+): AsyncApiResponse<ApplicationContextResponse> {
   if (reloadPage) {
     dispatch({
       type: "reload",
     });
   }
 
-  const request = runGetRequest(`https://api.${SERVICE_URL}/v1/context`);
+  const [success, response, code] = await getApplicationContext();
 
-  // Unauthorized if user isn't in team
-  const response = await request;
-
-  if (response.status !== 200) {
+  if (!success) {
     if (reloadPage) {
       onFail?.();
       dispatch({
         type: "undo-reload",
       });
     }
-    return [false, response];
+    return [false, response, code];
   }
 
-  const data = response.body;
+  const data = response;
   const loadAction: LoadUserInfoAction = {
     type: "load",
-    email: data["email"],
-    emailVerified: data["email_verified"],
-    spoofer: data["spoofer"],
-    spoofed: data["spoofed"],
-    username: data["username"],
-    name: data["name"],
-    redditAccounts: data["current_plan_info"]["reddit_accounts"],
-    teams: data["teams"],
-    invites: data["invites"],
-    planType: data["current_plan_info"]["plan_type"],
-    profilePicture: data["profile_picture"],
+    email: data.email,
+    emailVerified: data.email_verified,
+    spoofer: data.spoofer,
+    spoofed: data.spoofed,
+    username: data.username,
+    name: data.name,
+    redditAccounts: data.current_plan_info.reddit_accounts,
+    teams: data.teams,
+    invites: data.invites,
+    planType: data.current_plan_info.plan_type,
+    profilePicture: data.profile_picture,
     redditAccountConnectionLimit:
-      data["current_plan_info"]["reddit_account_connection_limit"],
-    monthlyPostStats: data["current_plan_info"]["monthly_post_stats"],
-    postFailureCount: data["current_plan_info"]["post_failure_count"],
-    settings: data["settings"],
+      data.current_plan_info.reddit_account_connection_limit,
+    monthlyPostStats: data.current_plan_info.monthly_post_stats,
+    postFailureCount: data.current_plan_info.post_failure_count,
+    settings: data.settings,
   };
   dispatch(loadAction);
 
-  return [true, response];
+  return [true, response, code];
 }
 
 export function hasUserMaxxedRedditConnections(state: UserState) {

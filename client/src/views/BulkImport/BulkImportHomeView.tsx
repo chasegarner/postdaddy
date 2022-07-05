@@ -1,11 +1,11 @@
 import { useToast } from "@chakra-ui/react";
 import React from "react";
+import { ServerError } from "../../api/bulk";
 import { CsvDropzone } from "../../components/CsvDropzone";
 import {
   generateNotification,
   NotificationType,
 } from "../../context/NotificationContext";
-import { ServerError } from "../../model/error";
 import { PostStub } from "../../model/posts";
 
 interface Props {
@@ -17,10 +17,13 @@ export function BulkImportHomeView(props: Props) {
   return (
     <CsvDropzone
       onUploadComplete={(postData) => props.onImportLoaded(postData)}
-      onUploadFailure={(error: ServerError, filename: string) => {
+      onUploadFailure={(error: ServerError | string, filename: string) => {
         let title: string;
         let description: string;
-        if (error.type === "csv") {
+        if (typeof error === "string") {
+          title = error;
+          description = "";
+        } else if (error.type === "csv") {
           title = "Incorrect fields in CSV file";
           if (error.unknown.length > 0 && error.missing.length > 0) {
             description = `The uploaded CSV file "${filename}" is missing required columns (${makeGrammaticalList(

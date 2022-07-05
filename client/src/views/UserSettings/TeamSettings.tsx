@@ -35,12 +35,11 @@ import RPTable, { Column } from "../../components/RPTable";
 import {
   generateNotification,
   NotificationType,
+  showApiError,
 } from "../../context/NotificationContext";
 import {
   hasPendingInvites,
-  Invite,
   reloadUserInfo,
-  Team,
   useUserInfo,
 } from "../../context/UserInfoContext";
 import { runDeleteRequest, runPostRequest, runPutRequest } from "../../utils";
@@ -55,6 +54,13 @@ import { ChevronDownIcon } from "@chakra-ui/icons";
 import { attemptSwitchTeam, getActiveTeamId, unsetTeam } from "../../team";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
+import {
+  addTeam,
+  deleteTeam,
+  leaveTeam,
+  respondToInvite,
+} from "../../api/team";
+import { Invite, Team } from "../../model/app-context";
 
 export const TeamSettings = (props: StackProps) => {
   const userInfo = useUserInfo();
@@ -160,9 +166,7 @@ const TeamsTable = () => {
                   {team.role !== "owner" && (
                     <MenuItem
                       onClick={async () => {
-                        const [success, response] = await leaveTeam({
-                          team_id: team.id,
-                        });
+                        const [success, response] = await leaveTeam(team.id);
                         if (success) {
                           generateNotification(
                             {
@@ -179,14 +183,10 @@ const TeamsTable = () => {
                             reloadUserInfo(userInfo.dispatch);
                           }
                         } else {
-                          generateNotification(
-                            {
-                              title: "Could not leave team.",
-                              description: response.body["error"],
-                              type: NotificationType.Error,
-                              hasClose: true,
-                            },
-                            toast
+                          showApiError(
+                            toast,
+                            "Could not leave team.",
+                            response
                           );
                         }
                       }}
@@ -269,10 +269,7 @@ const TeamsTable = () => {
         isOpen={isDeleteDialogOpen}
         okAction={async () => {
           setIsDeleting(true);
-          const [success, response] = await deleteTeam(
-            { team_id: selectedTeam?.id },
-            toast
-          );
+          const [success, response] = await deleteTeam(selectedTeam!.id);
           setIsDeleting(false);
           if (success) {
             generateNotification(
@@ -292,15 +289,7 @@ const TeamsTable = () => {
               reloadUserInfo(userInfo.dispatch);
             }
           } else {
-            generateNotification(
-              {
-                title: "Could not delete team.",
-                description: response.body["error"],
-                type: NotificationType.Error,
-                hasClose: true,
-              },
-              toast
-            );
+            showApiError(toast, "Could not delete team.", response);
           }
         }}
         cancelAction={() => {
@@ -317,50 +306,6 @@ const TeamsTable = () => {
     </>
   );
 };
-
-async function addTeam(
-  body: any,
-  toast: ReturnType<typeof useToast>
-): Promise<[boolean, request.Response]> {
-  const response = await runPostRequest(
-    `https://api.${SERVICE_URL}/v1/team`,
-    body
-  );
-  if (response.status === 200) {
-    return [true, response];
-  } else {
-    // alert("Request failed:");
-    return [false, response];
-  }
-}
-
-async function deleteTeam(
-  body: any,
-  toast: ReturnType<typeof useToast>
-): Promise<[boolean, request.Response]> {
-  const response = await runDeleteRequest(
-    `https://api.${SERVICE_URL}/v1/team`,
-    body
-  );
-  if (response.status === 200) {
-    return [true, response];
-  } else {
-    // alert("Request failed:");
-    return [false, response];
-  }
-}
-
-async function leaveTeam(body: any): Promise<[boolean, request.Response]> {
-  const response = await runDeleteRequest(
-    `https://api.${SERVICE_URL}/v1/team/membership`,
-    body
-  );
-  if (response.status === 200) {
-    return [true, response];
-  } else {
-    return [false, response];
-  }
-}
 
 interface TeamInfoDialogProps {
   initialValues: TeamState;
@@ -385,7 +330,10 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
       <DialogBox
         okButtonAction={async () => {
           setIsLoading(true);
-          const [succeeded, response] = await addTeam(formik.values, toast);
+          const [succeeded, response] = await addTeam(
+            formik.values.name,
+            formik.values.description ?? ""
+          );
           setIsLoading(false);
           if (succeeded) {
             generateNotification(
@@ -401,15 +349,7 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
             formik.resetForm();
             props.onClose();
           } else {
-            generateNotification(
-              {
-                title: "Could not create a new team",
-                description: response.body["error"],
-                type: NotificationType.Error,
-                hasClose: true,
-              },
-              toast
-            );
+            showApiError(toast, "Could not create a new team", response);
           }
         }}
         title="Create a New Team"
@@ -496,14 +436,8 @@ const InvitesTable = () => {
   const userInfo = useUserInfo();
 
   async function actOnInvite(team: Invite, choice: "accept" | "deny") {
-    const response = await runPutRequest(
-      `https://api.${SERVICE_URL}/v1/teams/invite`,
-      {
-        team_id: team.id,
-        choice,
-      }
-    );
-    if (response.statusCode === 200) {
+    const [success, response] = await respondToInvite(team, choice);
+    if (success) {
       generateNotification(
         {
           title: choice === "accept" ? "Invite Accepted!" : "Invite Ignored",
@@ -517,15 +451,7 @@ const InvitesTable = () => {
         toast
       );
     } else {
-      generateNotification(
-        {
-          title: `Could not ${choice} invite.`,
-          description: response.body["error"],
-          type: NotificationType.Error,
-          hasClose: true,
-        },
-        toast
-      );
+      showApiError(toast, `Could not ${choice} invite.`, response);
     }
     reloadUserInfo(userInfo.dispatch);
   }

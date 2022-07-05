@@ -1,0 +1,37 @@
+import { runPostRequest, runPutRequest } from "../utils";
+import {
+  AsyncApiResponse,
+  GenericSuccessResponse,
+  getApiEndpoint,
+  makeApiResponse,
+} from "./base";
+
+export async function updateUserAttributes(
+  name: string
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPutRequest(getApiEndpoint("user"), {
+    name,
+  });
+  return makeApiResponse(response);
+}
+
+export async function updateEmailAddress(newEmail: string) {
+  const response = await runPutRequest(getApiEndpoint("user/email/update"), {
+    new_email: newEmail,
+  });
+  return makeApiResponse(response);
+}
+
+export async function updatePassword(
+  oldPassword: string,
+  newPassword: string
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPostRequest(
+    getApiEndpoint("user/password/update"),
+    {
+      old_password: oldPassword,
+      new_password: newPassword,
+    }
+  );
+  return makeApiResponse(response);
+}

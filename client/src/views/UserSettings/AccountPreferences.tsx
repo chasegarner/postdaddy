@@ -17,11 +17,8 @@ import {
   generateNotification,
   NotificationType,
 } from "../../context/NotificationContext";
-import {
-  reloadUserInfo,
-  Settings,
-  useUserInfo,
-} from "../../context/UserInfoContext";
+import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
+import { Settings } from "../../model/app-context";
 import { runPutRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 import { getLoadStateReducer, Setting, State } from "./model";
@@ -165,7 +162,7 @@ const PreferencesCard = () => {
                       setting: setting.internalName,
                       newValue: event.target.checked,
                     });
-                    const result = await updateSettings(
+                    const [result, response] = await updateSettings(
                       {
                         [setting.internalName]: event.target.checked,
                       },
@@ -207,7 +204,7 @@ const PreferencesCard = () => {
                         setting.options[event.target.selectedIndex]?.value
                       }`
                     );
-                    const result = await updateSettings(
+                    const [result, response] = await updateSettings(
                       {
                         [setting.internalName]:
                           setting.options[event.target.selectedIndex]?.value ??

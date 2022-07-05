@@ -10,19 +10,16 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
+import { updateDebugSettings } from "../../api/settings";
 import { Card } from "../../components/Card";
 import { LimitsCard } from "../../components/UsageCard";
 import {
   generateNotification,
   NotificationType,
 } from "../../context/NotificationContext";
-import {
-  DebugSettings,
-  reloadUserInfo,
-  useUserInfo,
-} from "../../context/UserInfoContext";
+import { useUserInfo } from "../../context/UserInfoContext";
+import { DebugSettings } from "../../model/app-context";
 import { getActiveTeamId } from "../../team";
-import { runPutRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 import { getLoadStateReducer, Setting, State } from "./model";
 
@@ -126,9 +123,9 @@ const DebugSubscriptionCard = () => {
                         setting: setting.internalName,
                         newValue: event.target.checked,
                       });
-                      const result = await updateSettings(
+                      const [result] = await updateDebugSettings(
                         {
-                          [setting.internalName]: event.target.checked,
+                          [setting.internalName as any]: event.target.checked,
                         },
                         userInfo.dispatch
                       );
@@ -159,8 +156,8 @@ const DebugSubscriptionCard = () => {
                         setting: setting.internalName,
                         newValue: event.target.value,
                       });
-                      const result = await updateSettings(
-                        { [setting.internalName]: event.target.value },
+                      const [result] = await updateDebugSettings(
+                        { [setting.internalName as any]: event.target.value },
                         userInfo.dispatch
                       );
                       generateUpdateNotification(setting, result, toast);
@@ -193,21 +190,6 @@ const DebugSubscriptionCard = () => {
     </Card>
   );
 };
-
-async function updateSettings(
-  settings: Record<string, any>,
-  userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
-) {
-  const response = await runPutRequest(
-    `https://api.${SERVICE_URL}/v1/debug`,
-    settings
-  );
-  if (response.statusCode === 200) {
-    await reloadUserInfo(userDispatch);
-    return true;
-  }
-  return false;
-}
 
 function generateUpdateNotification(
   setting: Setting<DebugSettings>,

@@ -14,6 +14,7 @@ import { reloadUserInfo, useUserInfo } from "../context/UserInfoContext";
 import {
   generateNotification,
   NotificationType,
+  showApiError,
 } from "../context/NotificationContext";
 import { attemptSpoof } from "../team";
 
@@ -59,15 +60,7 @@ export function Spoofer(props: Props) {
         if (success) {
           exitDialog();
         } else {
-          generateNotification(
-            {
-              title: "Could not spoof user.",
-              description: response.body["error"],
-              type: NotificationType.Error,
-              hasClose: true,
-            },
-            toast
-          );
+          showApiError(toast, "Could not spoof user.", response);
         }
       }}
       awaiting={isLoading}

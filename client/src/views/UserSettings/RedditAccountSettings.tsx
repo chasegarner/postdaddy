@@ -22,11 +22,11 @@ import RPTable, { Column } from "../../components/RPTable";
 import {
   generateNotification,
   NotificationType,
+  showApiError,
 } from "../../context/NotificationContext";
 import {
   hasPersonalSubscription,
   hasUserMaxxedRedditConnections,
-  RedditAccount,
   reloadUserInfo,
   useUserInfo,
 } from "../../context/UserInfoContext";
@@ -35,6 +35,8 @@ import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { isTeamSelected } from "../../team";
+import { connectRedditAccount } from "../../api/reddit";
+import { RedditAccount } from "../../model/app-context";
 
 export const RedditAccountSettings = (props: StackProps) => {
   const userData = useUserInfo();
@@ -264,21 +266,12 @@ export const AccountsTable = (props: Props) => {
 };
 
 async function addRedditAccount(toast: ReturnType<typeof useToast>) {
-  const response = await runPostRequest(
-    `https://api.${SERVICE_URL}/v1/reddit/connect-account`
-  );
-  if (response.status === 202) {
-    window.location = response.body["redirect_uri"];
+  const [success, response] = await connectRedditAccount();
+
+  if (success) {
+    window.location = response.redirect_uri as unknown as Location;
   } else {
-    generateNotification(
-      {
-        title: "Could not connect Reddit account.",
-        description: response.body["error"],
-        type: NotificationType.Error,
-        hasClose: true,
-      },
-      toast
-    );
+    showApiError(toast, "Could not connect Reddit account.", response);
   }
 }
 

@@ -1,5 +1,6 @@
 import { Stack, StackProps } from "@chakra-ui/react";
 import * as React from "react";
+import { deleteScheduledPosts } from "../../api/post";
 import {
   ActionOptionStack,
   ActionOption,
@@ -17,8 +18,8 @@ export function buildOptions(): ActionOption[] {
       actionLabel: "Delete posts",
       buttonColorScheme: "blue",
       onClick: async () => {
-        const response = await deleteScheduledPosts();
-        alert(response.statusCode);
+        const [result, response, code] = await deleteScheduledPosts();
+        alert(code);
       },
       implemented: true,
     },
@@ -46,10 +47,3 @@ export const DangerZoneSettings = (props: StackProps) => (
     </Card>
   </Stack>
 );
-
-async function deleteScheduledPosts() {
-  return await runDeleteRequest(
-    `https://api.${SERVICE_URL}/v1/reddit/posts/all`,
-    {}
-  );
-}

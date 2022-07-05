@@ -1,17 +1,47 @@
 import { reloadUserInfo, useUserInfo } from "../context/UserInfoContext";
+import { AllSettings, DebugSettings } from "../model/app-context";
 import { runPutRequest } from "../utils";
+import {
+  AsyncApiResponse,
+  GenericSuccessResponse,
+  getApiEndpoint,
+  makeApiResponse,
+} from "./base";
+
+async function _updateSettings(
+  settings: Partial<AllSettings>
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPutRequest(getApiEndpoint("settings"), settings);
+  return makeApiResponse(response);
+}
 
 export async function updateSettings(
-  settings: Record<string, any>,
+  settings: Partial<AllSettings>,
   userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
-) {
-  const response = await runPutRequest(
-    `https://api.${SERVICE_URL}/v1/settings`,
-    settings
-  );
-  if (response.statusCode === 200) {
+): AsyncApiResponse<GenericSuccessResponse> {
+  const [success, result, code] = await _updateSettings(settings);
+  if (success) {
     await reloadUserInfo(userDispatch);
-    return true;
+    return [true, result, code];
   }
-  return false;
+  return [false, result, code];
+}
+
+async function _updateDebugSettings(
+  settings: Partial<DebugSettings>
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPutRequest(getApiEndpoint("debug"), settings);
+  return makeApiResponse(response);
+}
+
+export async function updateDebugSettings(
+  settings: Partial<DebugSettings>,
+  userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
+): AsyncApiResponse<GenericSuccessResponse> {
+  const [success, result, code] = await _updateDebugSettings(settings);
+  if (success) {
+    await reloadUserInfo(userDispatch);
+    return [true, result, code];
+  }
+  return [false, result, code];
 }

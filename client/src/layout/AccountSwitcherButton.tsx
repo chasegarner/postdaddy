@@ -9,7 +9,8 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { HiSelector } from "react-icons/hi";
-import { Team, useUserInfo } from "../context/UserInfoContext";
+import { useUserInfo } from "../context/UserInfoContext";
+import { Team } from "../model/app-context";
 
 interface Props extends FlexProps {
   hasTeams: boolean;

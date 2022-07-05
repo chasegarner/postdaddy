@@ -18,10 +18,12 @@ import { HeadingGroup } from "./HeadingGroup";
 import {
   generateNotification,
   NotificationType,
+  showApiError,
 } from "../../context/NotificationContext";
 import { WarningTwoIcon } from "@chakra-ui/icons";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { EditableField } from "../../components/EditableField";
+import { updateEmailAddress, updateUserAttributes } from "../../api/user";
 
 export const PersonalDetails = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
@@ -55,10 +57,8 @@ const EditUserForm = () => {
   }, [userInfo]);
 
   async function updateNameField(name: string) {
-    const response = await runPutRequest(`https://api.${SERVICE_URL}/v1/user`, {
-      name,
-    });
-    if (response.statusCode === 200) {
+    const [success, response] = await updateUserAttributes(name);
+    if (success) {
       generateNotification(
         {
           title: "Name Updated",
@@ -69,36 +69,23 @@ const EditUserForm = () => {
         toast
       );
     } else {
-      generateNotification(
-        {
-          title: "Name not updated.",
-          description: response.body["error"],
-          type: NotificationType.Error,
-          hasClose: true,
-        },
-        toast
-      );
+      showApiError(toast, "Name not updated.", response);
     }
     reloadUserInfo(userInfo.dispatch);
   }
 
-  async function updateEmailAddress(
-    new_email: string,
+  async function updateUserEmail(
+    newEmail: string,
     previouslyVerified: boolean
   ) {
-    const response = await runPutRequest(
-      `https://api.${SERVICE_URL}/v1/user/email/update`,
-      {
-        new_email,
-      }
-    );
-    if (response.statusCode === 200) {
+    const [success, response] = await updateEmailAddress(newEmail);
+    if (success) {
       generateNotification(
         {
           title: "Email update initiated",
           description: previouslyVerified
-            ? `Click on the link sent to "${new_email}" within the next 24 hours to apply the email address change.`
-            : `Click on the link sent to "${new_email}" to verify your email address.`,
+            ? `Click on the link sent to "${newEmail}" within the next 24 hours to apply the email address change.`
+            : `Click on the link sent to "${newEmail}" to verify your email address.`,
           type: NotificationType.Informational,
           hasClose: true,
         },
@@ -171,7 +158,7 @@ const EditUserForm = () => {
                   value={email ?? userInfo.state.userInfo.email}
                   onChange={(e) => updateEmail(e)}
                   onSubmit={async (updatedEmail) =>
-                    await updateEmailAddress(
+                    await updateUserEmail(
                       updatedEmail,
                       userInfo.state.userInfo.emailVerified ?? false
                     )

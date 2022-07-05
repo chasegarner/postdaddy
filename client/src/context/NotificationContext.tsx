@@ -1,6 +1,7 @@
 import { useToast } from "@chakra-ui/react";
 import * as React from "react";
 import { FiAlertCircle, FiCheckCircle, FiInfo } from "react-icons/fi";
+import { ApiErrorType } from "../api/base";
 import { Notification } from "../components/Notification";
 
 export enum NotificationType {
@@ -37,6 +38,32 @@ export function generateNotification(
       ></Notification>
     ),
   });
+}
+
+export function showApiError(
+  toast: ReturnType<typeof useToast>,
+  title: string,
+  error: ApiErrorType,
+  autoclose: boolean = true
+) {
+  let description: string;
+  if (typeof title === "string") {
+    description = title;
+  } else if (Array.isArray(error)) {
+    description = error.join("\n");
+  } else {
+    description = "Dict type error not handled yet.";
+  }
+  return generateNotification(
+    {
+      title,
+      description,
+      type: NotificationType.Error,
+      hasClose: true,
+    },
+    toast,
+    autoclose
+  );
 }
 
 function buildIcon(

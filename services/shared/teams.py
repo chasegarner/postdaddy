@@ -193,8 +193,9 @@ class TeamManager:
             )
         )
         self.create_context(user_id, team_id, ContextMetadata("Default Context", ""))
+        return team_id
 
-    def delete_team(self, initiator: str, team_id: str) -> None:
+    def delete_team(self, initiator: str, team_id: str):
         # This operation could be more efficient, however, it should get called so
         # infrequently that it doesn't matter as much.
         # This should also be a transaction...
@@ -214,6 +215,7 @@ class TeamManager:
             "event_type": EventType.DELETE_TEAM,
         }
         self._event_queue.enqueue(delete_event)
+        return team_id
 
     def _delete_team_metadata_row(self, team_id: str):
         self._adapter.delete(
@@ -299,9 +301,15 @@ class TeamManager:
             if context not in all_team_contexts:
                 raise ResourceNotFoundError("Specified context(s) don't exist")
 
+        succeeded_invite_emails: list[str] = []
+
         invites = list(
             self._make_team_invites(
-                email_addresses, team_id, contexts, invited_by_user_id
+                email_addresses,
+                team_id,
+                contexts,
+                invited_by_user_id,
+                succeeded_invite_emails,
             )
         )
         self._adapter.batch_write(cast(Any, invites))
@@ -309,6 +317,7 @@ class TeamManager:
         # The email should be delayed a few minutes to ensure that the adder didn't make a mistake or a typo.
         # On email confirmation, an event should be posted that allows invites to be linked to an account via user uuid
         # self._event_manager.send_event()
+        return sorted(succeeded_invite_emails)
 
     def _make_team_invites(
         self,
@@ -316,10 +325,15 @@ class TeamManager:
         team_id: str,
         contexts: list[str],
         invited_by_user_id: str,
+        succeeded_invite_emails: list[str],
     ):
         for email_address in email_addresses:
             yield from self._make_team_invite(
-                email_address, team_id, contexts, invited_by_user_id
+                email_address,
+                team_id,
+                contexts,
+                invited_by_user_id,
+                succeeded_invite_emails,
             )
 
     def _make_team_invite(
@@ -328,11 +342,13 @@ class TeamManager:
         team_id: str,
         contexts: list[str],
         invited_by_user_id: str,
+        succeeded_invite_emails: list[str],
     ):
         # If the email address is already registered, link it to Cognito so that it can follow a potential email address change
         user_id = self._get_user_uuid_if_applicable(email_address)
         if self._get_user_team_record(user_id if user_id else email_address, team_id):
             return
+        succeeded_invite_emails.append(email_address)
         yield _build_team_membership_row(
             user_id_or_email_address=user_id if user_id else email_address,
             team_id=team_id,
@@ -501,9 +517,13 @@ class TeamManager:
             raise PermissionsError(
                 "User doesn't have permission to remove users from team"
             )
-        for invitee_email in member_email_addresses:
-            user_id = self._get_user_uuid_if_applicable(invitee_email)
-            self.leave_team(user_id if user_id else invitee_email, team_id)
+        deleted_users: list[str] = []
+        for member_email in member_email_addresses:
+            user_id = self._get_user_uuid_if_applicable(member_email)
+            if self.leave_team(user_id if user_id else member_email, team_id):
+                deleted_users.append(member_email)
+
+        return deleted_users
 
     def deny_invite(self, user_id: str, team_id: str):
         args = QueryArgsBuilder(
@@ -517,10 +537,11 @@ class TeamManager:
             logger.error(
                 "Attempt to leave team failed; user %s, team %s", user_id, team_id
             )
-            return
+            return False
         if membership["role"] == UserTeamRole.OWNER:
             raise PermissionsError("Team owner cannot leave team")
-        return self.deny_invite(user_id, team_id)
+        self.deny_invite(user_id, team_id)
+        return True
 
     def accept_invite(self, user_id: str, team_id: str):
         # TODO: Ensure that strict_update works cause otherwise you can break into any team

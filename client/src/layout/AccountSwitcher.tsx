@@ -17,9 +17,9 @@ import {
   hasBestSubscription,
   hasUserMaxxedRedditConnections,
   reloadUserInfo,
-  Team,
   useUserInfo,
 } from "../context/UserInfoContext";
+import { Team } from "../model/app-context";
 import { Paths } from "../routes";
 import { attemptSwitchTeam, getActiveTeam } from "../team";
 import { clearLoginCookies, runPostRequest } from "../utils";

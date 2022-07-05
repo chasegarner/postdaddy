@@ -69,7 +69,7 @@ export class PageGetter {
     onSuccess: (hasMore: boolean) => void,
     onFailure: () => void
   ): boolean {
-    if (r.statusCode !== 200) {
+    if (r.status === "no-response" || r.statusCode !== 200) {
       onFailure();
       return false;
     }

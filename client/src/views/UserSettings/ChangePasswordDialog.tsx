@@ -8,6 +8,7 @@ import {
 import { runPostRequest } from "../../utils";
 import { Formik, FormikProps } from "formik";
 import * as Yup from "yup";
+import { updatePassword } from "../../api/user";
 
 interface Props {
   isOpen: boolean;
@@ -17,31 +18,6 @@ interface Props {
 export function ChangePasswordDialog(props: Props) {
   const toast = useToast();
   const [awaiting, setAwaiting] = React.useState(false);
-
-  async function updatePassword(oldPassword: string, newPassword: string) {
-    const response = await runPostRequest(
-      `https://api.${SERVICE_URL}/v1/user/password/update`,
-      {
-        old_password: oldPassword,
-        new_password: newPassword,
-      }
-    );
-    if (response.statusCode === 200) {
-      generateNotification(
-        {
-          title: "Password Updated",
-          description: "Password was updated successfully.",
-          type: NotificationType.Success,
-          hasClose: true,
-        },
-        toast
-      );
-      return true;
-    } else {
-      alert(response.body["error"]);
-      return false;
-    }
-  }
 
   return (
     <Formik
@@ -59,13 +35,24 @@ export function ChangePasswordDialog(props: Props) {
           }}
           okButtonAction={async () => {
             setAwaiting(true);
-            const result = await updatePassword(
+            const [succeeded, response] = await updatePassword(
               formik.values["oldPassword"],
               formik.values["newPassword"]
             );
-            if (result) {
+            if (succeeded) {
+              generateNotification(
+                {
+                  title: "Password Updated",
+                  description: "Password was updated successfully.",
+                  type: NotificationType.Success,
+                  hasClose: true,
+                },
+                toast
+              );
               props.onClose();
               formik.resetForm();
+            } else {
+              alert(response);
             }
             setAwaiting(false);
           }}

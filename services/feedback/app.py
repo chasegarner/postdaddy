@@ -8,7 +8,7 @@ from typing import Any, Callable, TypedDict, cast
 import requests
 
 from shared.error import PermissionsError
-from shared.routing import RequestContext, respond, run_router
+from shared.routing import RequestContext, respond, run_router, success
 from shared.secret import get_secret
 from shared.types import LambdaApiGatewayEvent
 from shared.user import get_authorized_user, User
@@ -72,7 +72,7 @@ def send_feedback(context: RequestContext, user: User):
     """
     ).strip()
     send_message(contents, FEEDBACK_CHANNEL_ID)
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 @require_verified_email
@@ -94,7 +94,7 @@ def send_bug_report(context: RequestContext, user: User):
     """
     ).strip()
     send_message(contents, BUG_CHANNEL_ID)
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 def send_message(content: str, chat_id: str):

@@ -2,6 +2,11 @@ import Cookies from "js-cookie";
 import request from "superagent";
 import { addSpoofHeadersToRequest } from "./team";
 
+export interface NoDataError {
+  status: "no-response";
+  timeout: boolean;
+}
+
 function makeGetRequest(url: string, queryArgs?: Record<string, string>) {
   const req = makeBaseRequest(request.get(url));
   if (queryArgs) {
@@ -130,11 +135,12 @@ function storeCredentialsIfLocalhost(result: request.Response) {
 }
 
 export async function runRequest(
-  requestMaker: () => request.SuperAgentRequest,
-  autoRetry: boolean = true
+  requestMaker: () => request.SuperAgentRequest
 ) {
   try {
-    return await requestMaker();
+    return await requestMaker().timeout({
+      response: 15000,
+    });
   } catch (e: any) {
     if ("response" in e && "status" in e) {
       const error = e as request.ResponseError;
@@ -146,18 +152,28 @@ export async function runRequest(
         const tokensRefreshed = await refreshTokens();
         if (tokensRefreshed) {
           try {
-            return await requestMaker();
+            return await requestMaker().timeout({
+              response: 15000,
+            });
           } catch (e: any) {
             if ("response" in e && "status" in e) {
               const error = e as request.ResponseError;
               return error.response!;
             }
-            throw e;
+            const error: NoDataError = {
+              status: "no-response",
+              timeout: "timeout" in e,
+            };
+            return error;
           }
         }
       }
       return error.response!;
     }
-    throw e;
+    const error: NoDataError = {
+      status: "no-response",
+      timeout: "timeout" in e,
+    };
+    return error;
   }
 }

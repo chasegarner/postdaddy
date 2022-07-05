@@ -4,11 +4,15 @@ import { ErrorCode } from "react-dropzone";
 import { runGetRequest, runPostRequest, runPutRequest } from "../utils";
 import { PostStub } from "../model/posts";
 import { useToast } from "@chakra-ui/react";
-import { ServerError } from "../model/error";
+import {
+  getPendingPosts,
+  ServerError,
+  uploadAndImportPosts,
+} from "../api/bulk";
 
 interface CsvDropzoneProps {
   onUploadComplete: (postData: PostStub[]) => void;
-  onUploadFailure: (error: ServerError, filename: string) => void;
+  onUploadFailure: (error: ServerError | string, filename: string) => void;
   onDeleteClick: () => void;
   dropzoneProps?: Omit<
     DropzoneProps,
@@ -37,18 +41,6 @@ export function CsvDropzone(props: CsvDropzoneProps) {
 
   const toast = useToast();
 
-  async function uploadPosts(file: string) {
-    const data = new FormData();
-    data.append("file", file);
-    const response = await runPostRequest(
-      `https://api.${SERVICE_URL}/v1/reddit/posts/import`,
-      data,
-      { localzone: Intl.DateTimeFormat().resolvedOptions().timeZone }
-    );
-
-    return response;
-  }
-
   return (
     <Dropzone
       description="CSV file up to 2MB"
@@ -69,19 +61,19 @@ export function CsvDropzone(props: CsvDropzoneProps) {
         console.log(checksum);
 
         if (status.status === FileUploadedStatus.NeverUploaded) {
-          const response = await uploadPosts(contents);
+          const [success, response] = await uploadAndImportPosts(contents);
 
-          if (response.status !== 200) {
+          if (!success) {
             setUploading(false);
-            props.onUploadFailure(response.body["error"], file.name);
+            props.onUploadFailure(response, file.name);
             clearData();
             return;
           }
 
-          checksum = response.body["import_id"];
+          checksum = response.import_id;
         }
 
-        const posts: any[] = await getPendingPosts(checksum);
+        const [success, response] = await getPendingPosts(checksum);
 
         // ONFAIL:
         //   setUploading(false);
@@ -90,7 +82,9 @@ export function CsvDropzone(props: CsvDropzoneProps) {
         //   return;
 
         setUploading(false);
-        props.onUploadComplete(posts);
+        if (success) {
+          props.onUploadComplete(response);
+        }
 
         // clearData();
       }}
@@ -159,12 +153,4 @@ function convertBufferToHexString(buffer: ArrayBuffer) {
   return [...new Uint8Array(buffer)]
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-}
-
-async function getPendingPosts(importId: string) {
-  const response = await runGetRequest(
-    `https://api.${SERVICE_URL}/v1/reddit/posts/import`,
-    { import_id: importId }
-  );
-  return response.body;
 }

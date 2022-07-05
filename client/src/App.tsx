@@ -33,10 +33,10 @@ export const App = () => {
     const tokensRefreshed = await refreshTokens();
     if (tokensRefreshed) {
       setLoggedIn(true);
-      const [success, response] = await reloadUserInfo(dispatch);
+      const success = await reloadUserInfo(dispatch);
       if (!success) {
         clearAllSpoofing();
-        const [success, reponse] = await reloadUserInfo(dispatch);
+        await reloadUserInfo(dispatch);
       }
     }
   }

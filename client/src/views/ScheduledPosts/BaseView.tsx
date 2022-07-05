@@ -1,15 +1,12 @@
 import React from "react";
 import { Box, Divider, Flex, Stack, useToast } from "@chakra-ui/react";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import {
-  reloadUserInfo,
-  useUserInfo,
-  ViewMode,
-} from "../../context/UserInfoContext";
+import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import {
   generateNotification,
   NotificationType,
+  showApiError,
 } from "../../context/NotificationContext";
 import { runDeleteRequest } from "../../utils";
 import { LifecycleStatus, PostRow } from "../../model/posts";
@@ -23,6 +20,8 @@ import {
 import { Paths } from "../../routes";
 import { PageGetter } from "../../utilities/page";
 import { SortOrder } from "./PostTableView";
+import { deletePost } from "../../api/post";
+import { ViewMode } from "../../model/app-context";
 
 type LoadingState =
   | "uninitialized"
@@ -206,34 +205,30 @@ export function BaseView(props: Props) {
               title="Delete this post?"
               description={`The post titled "${queuedForDeletion?.contents.title}" will be deleted from the queue. This action cannot be undone.`}
               isOpen={isOpen}
-              okAction={() => {
+              okAction={async () => {
                 setAwaitingDeletion(true);
-                callDelete(
-                  "/posts",
-                  { id: queuedForDeletion?.id },
-                  () => {
-                    setIsOpen(false);
-                    setQueuedForDeletion(undefined);
-                    setAwaitingDeletion(false);
-                    setLoadTrigger("uninitialized");
-                    generateNotification(
-                      {
-                        title: "Post Deleted",
-                        description: "Post deleted successfully.",
-                        type: NotificationType.Informational,
-                        hasClose: true,
-                      },
-                      toast
-                    );
-                    reloadUserInfo(userInfo.dispatch);
-                  },
-                  (error) => {
-                    setIsOpen(false);
-                    setAwaitingDeletion(false);
-                    setQueuedForDeletion(undefined);
-                    alert(error);
-                  }
+                const [success, response] = await deletePost(
+                  queuedForDeletion!.id
                 );
+                if (success) {
+                  setIsOpen(false);
+                  setQueuedForDeletion(undefined);
+                  setAwaitingDeletion(false);
+                  setLoadTrigger("uninitialized");
+                  generateNotification(
+                    {
+                      title: "Post Deleted",
+                      description: "Post deleted successfully.",
+                      type: NotificationType.Informational,
+                      hasClose: true,
+                    },
+                    toast
+                  );
+                  // TODO: Idk why this is here
+                  reloadUserInfo(userInfo.dispatch);
+                } else {
+                  showApiError(toast, "Failed to delete post.", response);
+                }
               }}
               cancelAction={() => {
                 setIsOpen(false);
@@ -246,24 +241,6 @@ export function BaseView(props: Props) {
       </Box>
     </Flex>
   );
-}
-
-async function callDelete(
-  path: string,
-  body: object,
-  success: () => void,
-  failure: (error: Error | string) => void
-) {
-  const response = await runDeleteRequest(
-    `https://api.${SERVICE_URL}/v1/reddit${path}`,
-    body
-  );
-
-  if (response.status === 200) {
-    success();
-  } else {
-    failure(response.body["error"]);
-  }
 }
 
 function buildQueryArgs(

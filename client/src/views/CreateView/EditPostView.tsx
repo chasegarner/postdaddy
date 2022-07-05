@@ -12,6 +12,7 @@ import { DateTime } from "luxon";
 import React from "react";
 import { FiAlertTriangle, FiArrowLeft } from "react-icons/fi";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { getPost } from "../../api/post";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { Paths } from "../../routes";
@@ -39,16 +40,17 @@ export function EditPostView() {
   const toast = useToast();
 
   React.useEffect(() => {
-    runGetRequest(`https://api.${SERVICE_URL}/v1/reddit/posts`, {
-      id: params["postId"]!,
-    }).then((response) => {
-      if (response.statusCode === 200) {
-        setExistingPost(response.body);
-      } else {
-        setError(response.statusCode);
-      }
-    });
+    loadPost(params["postId"]!);
   }, [params]);
+
+  async function loadPost(postId: string) {
+    const [success, post, code] = await getPost(postId);
+    if (success) {
+      setExistingPost(post);
+    } else {
+      setError(code);
+    }
+  }
 
   if (error !== undefined) {
     if (error === 400 || error === 404) {

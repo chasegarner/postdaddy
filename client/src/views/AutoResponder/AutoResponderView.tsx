@@ -21,23 +21,18 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FiEdit3, FiPause } from "react-icons/fi";
+import { getAutoresponders } from "../../api/autoresponder";
 import DialogBox from "../../components/DialogBox";
 import RPTable, { Column } from "../../components/RPTable";
 import {
   generateNotification,
   NotificationType,
+  showApiError,
 } from "../../context/NotificationContext";
 import { useUserInfo } from "../../context/UserInfoContext";
+import { AutoResponder } from "../../model/autoresponder";
 import { runGetRequest } from "../../utils";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
-
-interface AutoResponder {
-  account: string;
-  avatar: string;
-  status_dm: boolean;
-  status_reply: boolean;
-  messages_sent: number;
-}
 
 export function AutoResponderView() {
   const userInfo = useUserInfo();
@@ -106,21 +101,11 @@ const AccountsTable = (props: AccountsTableProps) => {
   const toast = useToast();
 
   async function getAccountAutoResponders() {
-    const response = await runGetRequest(
-      `https://api.${SERVICE_URL}/v1/reddit/autoresponder`
-    );
-    if (response.status === 200) {
-      setAccountData(response.body);
+    const [success, response] = await getAutoresponders();
+    if (success) {
+      setAccountData(response);
     } else {
-      generateNotification(
-        {
-          title: "Could not load Auto-Responder data.",
-          description: response.body["error"],
-          type: NotificationType.Error,
-          hasClose: true,
-        },
-        toast
-      );
+      showApiError(toast, "Could not load Auto-Responder data.", response);
     }
   }
 

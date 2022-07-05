@@ -8,7 +8,7 @@ import {
 import { CreateStandalonePostState } from "../../model/standalone";
 import { RedditPostValidationRules } from "../../model/validation";
 import { Paths } from "../../routes";
-import { runPostRequest, runPutRequest } from "../../utils";
+import { NoDataError, runPostRequest, runPutRequest } from "../../utils";
 
 // TODO: Some things in here are verified by the rules and others are not. Should probably be one way or the other.
 // I've put them in here so I don't have to nuke the contents of the content box in the form if it's a title only
@@ -21,7 +21,8 @@ export async function submitForm(
   timezone: string | undefined,
   toast: ReturnType<typeof useToast>
 ) {
-  let response: Response;
+  // TODO: This is all the legacy way of handling calls and types...
+  let response: Response | NoDataError;
   const payload = buildPayload(state, validationRules, timezone);
   try {
     if (id !== undefined) {
@@ -35,6 +36,9 @@ export async function submitForm(
         `https://api.${SERVICE_URL}/v1/reddit/posts`,
         payload
       );
+    }
+    if (response.status === "no-response") {
+      return false;
     }
   } catch (error) {
     let errorReason: string;

@@ -56,7 +56,7 @@ def stage_new_subscription(context: RequestContext, authorized_user: User):
         )
     session = _create_stripe_session(price_id, authorized_user)
     if not session:
-        return respond_with_error(404, "Unknown", show_exception=DEBUG)
+        return respond_with_error(HTTPStatus.NOT_FOUND, "Unknown", show_exception=DEBUG)
     return redirect_other(session.url)
 
 
@@ -97,11 +97,11 @@ def _write_temporary_payment_reference_id(client_reference_id: str, user_id: str
 def finalize_subscription(context: RequestContext, authorized_user: User):
     session = stripe.checkout.Session.retrieve(context.query_params["session_id"])
     customer = stripe.Customer.retrieve(session.customer)
-    return respond(200, {"session": session, "customer": customer})
+    return respond(HTTPStatus.OK, {"session": session, "customer": customer})
 
 
 def load_portal(context: RequestContext, authorized_user: User):
-    return respond(200)
+    return respond(HTTPStatus.OK)
 
 
 def process_event(context: RequestContext, authorized_user: User):
@@ -110,7 +110,7 @@ def process_event(context: RequestContext, authorized_user: User):
     # except RuntimeError:
     #     return respond_with_error(400, "Bad payload", show_exception=DEBUG)
     _enqueue_item(event)
-    return respond(200)
+    return respond(HTTPStatus.OK)
 
 
 def _validate_webhook_data(context: RequestContext) -> dict[str, Any]:
