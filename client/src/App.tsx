@@ -18,16 +18,48 @@ import { AutoResponderView } from "./views/AutoResponder/AutoResponderView";
 import { ManageTeam } from "./views/ManageTeam/ManageTeam";
 import { clearAllSpoofing } from "./team";
 import { NotFoundView } from "./components/NotFoundView";
+import { useColorMode } from "@chakra-ui/react";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
     undefined
   );
-  const { dispatch } = useUserInfo();
+  const { dispatch, state } = useUserInfo();
+  const { colorMode, toggleColorMode } = useColorMode();
+
+  function updateColorMode() {
+    const newMode = state.userInfo.settings?.color_mode;
+    if (newMode === undefined) {
+      return;
+    }
+    if (newMode === "system") {
+      if (
+        window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches
+      ) {
+        if (colorMode !== "dark") {
+          toggleColorMode();
+        }
+      } else {
+        if (colorMode !== "light") {
+          toggleColorMode();
+        }
+      }
+      localStorage.removeItem("chakra-ui-color-mode");
+      return;
+    }
+    if (colorMode !== newMode) {
+      toggleColorMode();
+    }
+  }
 
   React.useEffect(() => {
     refreshTokensOnInitialPageLoad();
   }, []);
+
+  React.useEffect(() => {
+    updateColorMode();
+  }, [state]);
 
   async function refreshTokensOnInitialPageLoad() {
     const tokensRefreshed = await refreshTokens();

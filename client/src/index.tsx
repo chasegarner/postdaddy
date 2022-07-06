@@ -3,16 +3,17 @@ import ReactDOM from "react-dom";
 import App from "./App";
 // import reportWebVitals from "./reportWebVitals";
 import { BrowserRouter } from "react-router-dom";
-import { ChakraProvider, extendTheme } from "@chakra-ui/react";
+import { ChakraProvider, ColorModeScript, extendTheme } from "@chakra-ui/react";
 import { theme } from "@chakra-ui/pro-theme";
 import { UserInfoProvider } from "./context/UserInfoContext";
+
+const storedColorMode = localStorage.getItem("chakra-ui-color-mode") as any;
 
 const theTheme = extendTheme(
   {
     colors: { ...theme["colors"], brand: theme["colors"].blue },
     config: {
-      initialColorMode: "light",
-      useSystemColorMode: true,
+      initialColorMode: storedColorMode ?? "system",
     },
   },
   theme
@@ -36,6 +37,7 @@ fetch("/config.json")
         <BrowserRouter>
           <ChakraProvider theme={theTheme}>
             <UserInfoProvider>
+              <ColorModeScript initialColorMode={storedColorMode ?? "system"} />
               <App />
             </UserInfoProvider>
           </ChakraProvider>
