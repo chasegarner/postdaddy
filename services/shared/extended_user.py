@@ -229,20 +229,19 @@ class Entity(metaclass=abc.ABCMeta):
     def can_access_reddit_account(self, account_name: str) -> bool:
         raise NotImplementedError
 
-    def initiate_connect_reddit_account(self, user_id: str):
+    def initiate_connect_reddit_account(self):
         if not self.can_link_reddit_account():
             raise LimitError(
                 "Cannot link additional Reddit accounts. Upgrade your subscription to link more accounts.",
                 False,
             )
         url = self._reddit_accessor.initiate_account_connection(
-            self._id, user_id, self._reddit_secret
+            self._id, self._user.id, self._reddit_secret
         )
         return url
 
     def connect_reddit_account(
         self,
-        user_id: str,
         authorization_response: AuthorizationResponse,
     ):
         if not self.can_link_reddit_account():
@@ -252,7 +251,7 @@ class Entity(metaclass=abc.ABCMeta):
             )
         return self._reddit_accessor.create_connection(
             self._id,
-            user_id,
+            self._user.id,
             self._reddit_secret,
             authorization_response,
         )
@@ -493,6 +492,36 @@ class Team(Entity):
     def can_access_reddit_account(self, account_name: str):
         # TODO: Check that user has access to context and that reddit account is within the context
         return True
+
+    def initiate_connect_reddit_account(self):
+        if not self._team_manager.is_user_team_admin(self._user.id, self._id):
+            raise PermissionsError(
+                "Cannot link Reddit account. User is not a team admin."
+            )
+        return super().initiate_connect_reddit_account()
+
+    def connect_reddit_account(self, authorization_response: AuthorizationResponse):
+        if not self._team_manager.is_user_team_admin(self._user.id, self._id):
+            raise PermissionsError(
+                "Cannot link Reddit account. User is not a team admin."
+            )
+        return super().connect_reddit_account(authorization_response)
+
+    def delete_reddit_account_connection(self, account_username: str):
+        if not self._team_manager.is_user_team_admin(self._user.id, self._id):
+            raise PermissionsError(
+                "Cannot delete Reddit account connection. User is not a team admin."
+            )
+        return super().delete_reddit_account_connection(account_username)
+
+    def request_delete_all_scheduled_posts(self):
+        if not self._team_manager.is_user_team_admin(self._user.id, self._id):
+            raise PermissionsError(
+                "Cannot delete all scheduled posts. User is not a team admin."
+            )
+        super().request_delete_all_scheduled_posts()
+
+    # TODO: Enable permissions to only let users delete/edit posts they've created.
 
 
 # The use of this TypeVar provides little value as Python type checkers

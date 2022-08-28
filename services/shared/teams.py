@@ -245,7 +245,7 @@ class TeamManager:
         return TeamMetadata(data["name"], data["description"])
 
     def update_team_metadata(self, user_id: str, team_id: str, metadata: TeamMetadata):
-        if not self._is_user_team_admin(user_id, team_id):
+        if not self.is_user_team_admin(user_id, team_id):
             raise PermissionsError("User doesn't have permission to edit this team")
         self._adapter.update(
             {"name": "team_context_id", "value": team_id},
@@ -254,7 +254,7 @@ class TeamManager:
         )
 
     def get_team_users(self, team_id: str, accessor: str):
-        if not self._is_user_team_admin(accessor, team_id):
+        if not self.is_user_team_admin(accessor, team_id):
             raise PermissionsError("User does not have permission to view team users")
         query = QueryArgsBuilder(
             {
@@ -291,7 +291,7 @@ class TeamManager:
         contexts: list[str],
         invited_by_user_id: str,
     ):
-        if not self._is_user_team_admin(invited_by_user_id, team_id):
+        if not self.is_user_team_admin(invited_by_user_id, team_id):
             raise PermissionsError(
                 "User doesn't have permission to invite users to this team"
             )
@@ -482,7 +482,7 @@ class TeamManager:
             name, team_context_id.split("_")[-1], context_membership["permissions"]
         )
 
-    def _is_user_team_admin(self, user_id: str, team_id: str):
+    def is_user_team_admin(self, user_id: str, team_id: str):
         user_membership = self._get_user_team_record(user_id, team_id)
         return (
             user_membership
@@ -513,7 +513,7 @@ class TeamManager:
     def delete_users_from_team(
         self, member_email_addresses: list[str], team_id: str, revokee_user_id: str
     ):
-        if not self._is_user_team_admin(revokee_user_id, team_id):
+        if not self.is_user_team_admin(revokee_user_id, team_id):
             raise PermissionsError(
                 "User doesn't have permission to remove users from team"
             )

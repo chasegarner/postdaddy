@@ -60,7 +60,7 @@ export async function deleteUsersFromTeam(
   teamId: string,
   emails: string[]
 ): AsyncApiResponse<DeleteUsersResponse> {
-  const response = await runDeleteRequest(getApiEndpoint("teams/users"), {
+  const response = await runDeleteRequest(getApiEndpoint("team/users"), {
     team_id: teamId,
     emails,
   });

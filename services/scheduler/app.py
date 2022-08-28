@@ -383,12 +383,12 @@ def get_context(context: RequestContext, entity: Entity, user: User):
 
 @require_verified_email
 def stage_reddit_connection(context: RequestContext, entity: Entity, user: User):
-    redirect_url = entity.initiate_connect_reddit_account(user.id)
+    redirect_url = entity.initiate_connect_reddit_account()
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
 
 
 def connect_reddit_account(response: AuthorizationResponse, entity: Entity, user: User):
-    entity.connect_reddit_account(user.id, response)
+    entity.connect_reddit_account(response)
     return redirect_found(f"https://app.{DOMAIN_NAME}/settings/accounts/reddit")
 
 

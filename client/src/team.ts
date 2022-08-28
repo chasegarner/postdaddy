@@ -28,6 +28,11 @@ export function getActiveTeam(userInfo: ReturnType<typeof useUserInfo>) {
   return userInfo.state.userInfo.teams?.find((team) => team.id === teamId);
 }
 
+export function isTeamAdmin(userInfo: ReturnType<typeof useUserInfo>) {
+  const team = getActiveTeam(userInfo);
+  return team && team.role !== "member";
+}
+
 export function addSpoofHeadersToRequest(request: Request) {
   const spoofedEmail = getSpoofedEmail();
   if (spoofedEmail !== undefined) {

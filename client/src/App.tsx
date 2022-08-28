@@ -65,7 +65,7 @@ export const App = () => {
     const tokensRefreshed = await refreshTokens();
     if (tokensRefreshed) {
       setLoggedIn(true);
-      const success = await reloadUserInfo(dispatch);
+      const [success] = await reloadUserInfo(dispatch);
       if (!success) {
         clearAllSpoofing();
         await reloadUserInfo(dispatch);

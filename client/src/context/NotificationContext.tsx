@@ -47,8 +47,8 @@ export function showApiError(
   autoclose: boolean = true
 ) {
   let description: string;
-  if (typeof title === "string") {
-    description = title;
+  if (typeof error === "string") {
+    description = error;
   } else if (Array.isArray(error)) {
     description = error.join("\n");
   } else {

@@ -35,7 +35,7 @@ import { SidebarGroup } from "./SidebarGroup";
 import { UsageBox } from "../components/UsageBox";
 import { getInviteCount, useUserInfo } from "../context/UserInfoContext";
 import { logout } from "../api/logout";
-import { isTeamSelected } from "../team";
+import { getActiveTeam, isTeamAdmin, isTeamSelected } from "../team";
 
 interface SidebarProps {
   setLoggedIn: (newValue: boolean) => void;
@@ -167,7 +167,7 @@ export const Sidebar = (props: SidebarProps) => {
             >
               Settings
             </SidebarLink>
-            {isTeamSelected() && (
+            {isTeamSelected() && isTeamAdmin(userInfo) && (
               <SidebarLink
                 onClick={() => props.clickAction?.()}
                 location={Paths.ManageTeam}
