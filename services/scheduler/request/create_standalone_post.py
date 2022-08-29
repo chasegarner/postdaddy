@@ -19,7 +19,6 @@ from shared.model import (
     StandalonePostStub,
 )
 from shared.routing import RequestContext
-from shared.user import User
 from shared.util import get_iso_time_string
 
 
@@ -118,7 +117,7 @@ def validate_standalone_post_request(context: RequestContext):
     return validated_body
 
 
-def create_standalone_post_from_request(the_post: CreatePostRequest, user: User):
+def create_standalone_post_from_request(the_post: CreatePostRequest):
     post_content = the_post["content"]
 
     content = StandalonePostContent(

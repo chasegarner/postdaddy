@@ -1,12 +1,12 @@
 import functools
 from http import HTTPStatus
 import logging
-from typing import Any, Callable, Optional, Union, cast
+from typing import Any, Callable, Union, cast
 
 import pytz
 
+from .controller import Controller, TeamController, UserController
 from .request.create_standalone_post import (
-    CreatePostRequest,
     create_standalone_post_from_request,
     LoadError,
     validate_standalone_post_request,
@@ -33,16 +33,9 @@ from shared.error import (
     PreconditionError,
     ResourceNotFoundError,
 )
-from shared.extended_user import (
-    ConnectedUser,
-    Entity,
-    RouteOptions,
-    RoutingTable,
-    run_principal_router,
-    Team,
-)
 from shared.importer import RedditPostImporter
 from shared.model import decode_post_id, encode_post_id
+from shared.principal import Principal
 from shared.reddit.authorization import (
     AuthorizationResponse,
     RedditConnectionsAccessor,
@@ -50,6 +43,8 @@ from shared.reddit.authorization import (
     TemporaryAuthorizationAdapter,
 )
 from shared.routing import (
+    HttpMethod,
+    PrincipalRouter,
     redirect_found,
     RequestContext,
     respond,
@@ -93,27 +88,86 @@ TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
 logger = logging.getLogger(__name__)
 
 
-def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
-    # TODO: Disambiguate the registered_user and entity differently per route
-    # to make run_router generic
-    return run_principal_router(
-        event,
-        _build_user,
-        ROUTES,
-        IN_DEV_STAGE,
+def _build_principal(context: RequestContext):
+    user = _build_authorized_user(context)
+    try:
+        assumed_entity = context.headers["x-as"]
+    except KeyError:
+        assumed_entity = user.id
+
+    if assumed_entity.startswith("t"):
+        if not team_manager.is_user_in_team(user.id, assumed_entity):
+            # TODO: Make sure that entity_id is a UUID
+            raise ErrorResponse(HTTPStatus.FORBIDDEN, "Access denied")
+        # TODO: Check that a context is set, and that the user is associated with it
+        context_id = context.headers.get("x-context")
+        if context_id is None:
+            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing context in request")
+    else:
+        if assumed_entity != user.id:
+            raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
+        context_id = "PERSONAL"
+
+    return Principal(assumed_entity, user, context_id)
+
+
+event_queue = SqsAdapter(EVENT_QUEUE_URL)
+team_manager = TeamManager(
+    TEAM_TABLE_NAME,
+    UserPool(USER_POOL_ID),
+    event_queue,
+)
+
+
+def _build_user_controller():
+    return UserController(
+        connections_accessor=RedditConnectionsAccessor(
+            REDDIT_ACCOUNTS_TABLE_NAME,
+            DOMAIN_NAME,
+            PENDING_AUTHORIZATIONS_TABLE_NAME,
+        ),
+        settings_accessor=SettingsAccessor(REDDIT_ACCOUNTS_TABLE_NAME),
+        subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
+        post_scheduler=PostScheduler(POST_TABLE_NAME, CURSOR_ENC_KEY),
+        usage_manager=UsageManager(USAGE_TABLE_NAME),
+        importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
+        reddit_secret=REDDIT_SECRET,
+        event_queue_adapter=event_queue,
+        team_manager=team_manager,
     )
 
 
-def _build_user(context: RequestContext):
-    user = _build_authorized_user(context)
-    return user, _build_entity_from_header(context, user)
+def _build_team_controller():
+    return TeamController(
+        connections_accessor=RedditConnectionsAccessor(
+            REDDIT_ACCOUNTS_TABLE_NAME,
+            DOMAIN_NAME,
+            PENDING_AUTHORIZATIONS_TABLE_NAME,
+        ),
+        settings_accessor=SettingsAccessor(REDDIT_ACCOUNTS_TABLE_NAME),
+        subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
+        post_scheduler=PostScheduler(POST_TABLE_NAME, CURSOR_ENC_KEY),
+        usage_manager=UsageManager(USAGE_TABLE_NAME),
+        importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
+        reddit_secret=REDDIT_SECRET,
+        event_queue_adapter=event_queue,
+        team_manager=team_manager,
+    )
 
 
-def _enforce_user_entity(context: RequestContext):
-    user = _build_authorized_user(context)
-    entity = _build_entity(user.id, user, context.headers.get("x-context"))
-    entity = cast(ConnectedUser, entity)
-    return user, entity
+user_controller = _build_user_controller()
+team_controller = _build_team_controller()
+router = PrincipalRouter[Principal](_build_principal, development=True)
+
+
+def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
+    return router.run(event)
+
+
+def get_controller(principal: Principal):
+    if principal.entity_id.startswith("t"):
+        return team_controller
+    return user_controller
 
 
 def _build_authorized_user(context: RequestContext):
@@ -130,101 +184,51 @@ def _build_authorized_user(context: RequestContext):
     return user
 
 
-def _build_entity_from_header(context: RequestContext, user: User):
-    try:
-        assumed_entity = context.headers["x-as"]
-    except KeyError:
-        assumed_entity = user.id
-    return _build_entity(assumed_entity, user, context.headers.get("x-context"))
+def _build_user_from_reddit_response(context: RequestContext):
+    # Allow this cast because the type has already been checked
+    response = cast(AuthorizationResponse, context.query_params)
 
-
-def _build_entity(entity_id: str, user: User, context_id: Optional[str]):
-    team = entity_id.startswith("t")
-
-    event_queue = SqsAdapter(EVENT_QUEUE_URL)
-    team_manager = TeamManager(
-        TEAM_TABLE_NAME,
-        user.user_pool if user.user_pool else UserPool(USER_POOL_ID),
-        event_queue,
-    )
-
-    if team:
-        if not team_manager.is_user_in_team(user.id, entity_id):
-            # TODO: Make sure that entity_id is a UUID
-            raise ErrorResponse(HTTPStatus.FORBIDDEN, "Access denied")
-        # TODO: Check that a context is set, and that the user is associated with it
-        if context_id is None:
-            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing context in request")
-        return Team(
-            entity_id,
-            context_id,
-            user,
-            connections_accessor=RedditConnectionsAccessor(
-                REDDIT_ACCOUNTS_TABLE_NAME,
-                DOMAIN_NAME,
-                PENDING_AUTHORIZATIONS_TABLE_NAME,
-            ),
-            settings_accessor=SettingsAccessor(REDDIT_ACCOUNTS_TABLE_NAME),
-            subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
-            post_scheduler=PostScheduler(POST_TABLE_NAME, CURSOR_ENC_KEY),
-            usage_manager=UsageManager(USAGE_TABLE_NAME),
-            importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
-            reddit_secret=REDDIT_SECRET,
-            event_queue_adapter=event_queue,
-            team_manager=team_manager,
+    user_info = TemporaryAuthorizationAdapter(
+        PENDING_AUTHORIZATIONS_TABLE_NAME
+    ).get_user_for_record(response)
+    if not user_info:
+        raise ErrorResponse(
+            HTTPStatus.NOT_FOUND, "Connection request expired or not found"
         )
-    else:
-        if entity_id != user.id:
-            # TODO: For spoofing, enable my account to assume any user
-            raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
-        return ConnectedUser(
-            entity_id,
-            None,
-            user,
-            connections_accessor=RedditConnectionsAccessor(
-                REDDIT_ACCOUNTS_TABLE_NAME,
-                DOMAIN_NAME,
-                PENDING_AUTHORIZATIONS_TABLE_NAME,
-            ),
-            settings_accessor=SettingsAccessor(REDDIT_ACCOUNTS_TABLE_NAME),
-            subscription_manager=SubscriptionManager(SUBSCRIPTION_TABLE_NAME),
-            post_scheduler=PostScheduler(POST_TABLE_NAME, CURSOR_ENC_KEY),
-            usage_manager=UsageManager(USAGE_TABLE_NAME),
-            importer=RedditPostImporter(IMPORT_REDDIT_POST_TABLE_NAME),
-            reddit_secret=REDDIT_SECRET,
-            event_queue_adapter=event_queue,
-            team_manager=team_manager,
-        )
+    user = User.from_id(user_info["user_id"])
+    return Principal(user_info["principal_id"], user, "dummy")
 
 
 def require_verified_email(
-    function_to_wrap: Callable[[Any, Any, User], dict[str, Any]]
+    function_to_wrap: Callable[[RequestContext, Principal], dict[str, Any]]
 ):
     @functools.wraps(function_to_wrap)
-    def wrapper(context: Any, entity: Any, user: User):
-        if not user.email_verified:
+    def wrapper(context: RequestContext, principal: Principal):
+        if not principal.user.email_verified:
             raise PermissionsError("You must verify your email address to do that.")
-        return function_to_wrap(context, entity, user)
+        return function_to_wrap(context, principal)
 
     return wrapper
 
 
-def get_posts(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/reddit/posts", method=HttpMethod.GET)
+def get_posts(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
     try:
         post_id = context.query_params["id"]
     except KeyError:
-        return _get_all_posts(entity, context)
+        return _get_all_posts(principal, controller, context)
     else:
-        return _get_single_post(entity, post_id)
+        return _get_single_post(principal, controller, post_id)
 
 
-def _get_single_post(entity: Entity, post_id: str):
+def _get_single_post(principal: Principal, controller: Controller, post_id: str):
     try:
         full_post_id = decode_post_id(post_id)
     except Exception:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid post ID")
 
-    post = entity.get_standalone_post(full_post_id)
+    post = controller.get_standalone_post(principal, full_post_id)
 
     if post is None:
         return respond_with_error(
@@ -249,13 +253,14 @@ def _get_single_post(entity: Entity, post_id: str):
     )
 
 
-def _get_all_posts(entity: Entity, context: RequestContext):
+def _get_all_posts(principal: Principal, entity: Controller, context: RequestContext):
     get_posts_request = validate_get_posts_request(context)
 
     if isinstance(get_posts_request, SubsequentGetPostsRequest):
-        payload = entity.get_all_posts_subsequent(get_posts_request.cursor)
+        payload = entity.get_all_posts_subsequent(principal, get_posts_request.cursor)
     else:
         payload = entity.get_all_posts(
+            principal,
             status=get_posts_request.status,
             accounts=get_posts_request.accounts,
             subreddits=get_posts_request.subreddits,
@@ -272,21 +277,25 @@ def _get_all_posts(entity: Entity, context: RequestContext):
 
 
 @require_verified_email
-def schedule_new_post(request: CreatePostRequest, entity: Entity, user: User):
+@router.authorized_route("/reddit/post", method=HttpMethod.POST)
+def schedule_new_post(context: RequestContext, principal: Principal):
+    request = validate_standalone_post_request(context)
+    controller = get_controller(principal)
     try:
-        post_stub = create_standalone_post_from_request(request, user)
+        post_stub = create_standalone_post_from_request(request)
     except LoadError as e:
         return respond_with_error(
             HTTPStatus.BAD_REQUEST, e.errors, show_exception=IN_DEV_STAGE
         )
 
-    post = entity.schedule_standalone_post(post_stub)
+    post = controller.schedule_standalone_post(principal, post_stub)
 
     return respond(HTTPStatus.OK, {"created": encode_post_id(post)})
 
 
 @require_verified_email
-def edit_scheduled_post(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/reddit/posts", method=HttpMethod.PUT)
+def edit_scheduled_post(context: RequestContext, principal: Principal):
     try:
         full_post_id = decode_post_id(context.query_params["id"])
     except Exception:
@@ -295,13 +304,16 @@ def edit_scheduled_post(context: RequestContext, entity: Entity, user: User):
     request = validate_standalone_post_request(context)
 
     try:
-        post_stub = create_standalone_post_from_request(request, user)
+        post_stub = create_standalone_post_from_request(request)
     except LoadError as e:
         return respond_with_error(
             HTTPStatus.BAD_REQUEST, e.errors, show_exception=IN_DEV_STAGE
         )
 
-    post = entity.edit_standalone_post(
+    controller = get_controller(principal)
+
+    post = controller.edit_standalone_post(
+        principal,
         post_stub,
         full_post_id.split("_")[-1],
     )
@@ -310,7 +322,8 @@ def edit_scheduled_post(context: RequestContext, entity: Entity, user: User):
 
 
 @require_verified_email
-def delete_scheduled_post(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/reddit/posts", method=HttpMethod.DELETE)
+def delete_scheduled_post(context: RequestContext, principal: Principal):
     try:
         content_uuid = context.body["id"]
     except KeyError:
@@ -325,8 +338,10 @@ def delete_scheduled_post(context: RequestContext, entity: Entity, user: User):
     except Exception:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid post ID")
 
+    controller = get_controller(principal)
+
     try:
-        entity.delete_scheduled_post(full_post_id)
+        controller.delete_scheduled_post(principal, full_post_id)
     except LogicError as e:
         respond_with_error(
             HTTPStatus.INTERNAL_SERVER_ERROR,
@@ -339,41 +354,50 @@ def delete_scheduled_post(context: RequestContext, entity: Entity, user: User):
 
 
 @require_verified_email
-def delete_all_scheduled_posts(context: RequestContext, entity: Entity, user: User):
-    entity.request_delete_all_scheduled_posts()
+@router.authorized_route("/reddit/posts/all", method=HttpMethod.DELETE)
+def delete_all_scheduled_posts(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    controller.request_delete_all_scheduled_posts(principal)
     return respond(HTTPStatus.ACCEPTED, {"status": "enqueued"})
 
 
-def get_available_reddit_accounts(context: RequestContext, entity: Entity, user: User):
-    accounts = entity.get_connected_reddit_accounts()
+@router.authorized_route("/reddit/context/accounts", method=HttpMethod.GET)
+def get_available_reddit_accounts(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    accounts = controller.get_connected_reddit_accounts(principal)
     return respond(HTTPStatus.OK, body=accounts)
 
 
-def get_context(context: RequestContext, entity: Entity, user: User):
-    accounts = entity.get_connected_reddit_accounts()
-    associations = entity.get_memberships_and_invites(
-        user.id if user.email_verified else user.email
+@router.authorized_route("/context", method=HttpMethod.GET)
+def get_context(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    accounts = controller.get_connected_reddit_accounts(principal)
+    associations = controller.get_memberships_and_invites(
+        principal,
+        principal.user_id if principal.user.email_verified else principal.user.email,
     )
     body = {
-        "email": user.email,
-        "email_verified": user.email_verified,
-        "username": user.id,
-        "name": user.name,
-        "profile_picture": get_gravitar(user.email),
+        "email": principal.user.email,
+        "email_verified": principal.user.email_verified,
+        "username": principal.user_id,
+        "name": principal.user.name,
+        "profile_picture": get_gravitar(principal.user.email),
         "teams": associations["memberships"],
         "invites": associations["invites"],
-        "settings": entity.get_base_settings(),
+        "settings": controller.get_base_settings(principal),
         "current_plan_info": {
             "reddit_accounts": accounts,
-            "plan_type": entity.subscription.type,
-            "monthly_post_stats": entity.get_current_month_post_stats(),
-            "reddit_account_connection_limit": entity.subscription.reddit_account_connection_limit,
-            "post_failure_count": entity.get_failed_post_count(),
+            "plan_type": controller.subscription(principal).type,
+            "monthly_post_stats": controller.get_current_month_post_stats(principal),
+            "reddit_account_connection_limit": controller.subscription(
+                principal
+            ).reddit_account_connection_limit,
+            "post_failure_count": controller.get_failed_post_count(principal),
         },
     }
-    if user.can_spoof():
+    if principal.user.can_spoof():
         body["spoofer"] = True
-    if user.spoofed:
+    if principal.user.spoofed:
         body["spoofed"] = True
     return respond(
         HTTPStatus.OK,
@@ -382,13 +406,22 @@ def get_context(context: RequestContext, entity: Entity, user: User):
 
 
 @require_verified_email
-def stage_reddit_connection(context: RequestContext, entity: Entity, user: User):
-    redirect_url = entity.initiate_connect_reddit_account()
+@router.authorized_route("/reddit/connect-account", method=HttpMethod.POST)
+def stage_reddit_connection(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    redirect_url = controller.initiate_connect_reddit_account(principal)
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
 
 
-def connect_reddit_account(response: AuthorizationResponse, entity: Entity, user: User):
-    entity.connect_reddit_account(response)
+@router.authorized_route(
+    "/reddit/interactive/accept-connection",
+    method=HttpMethod.GET,
+    principal_builder=_build_user_from_reddit_response,
+)
+def connect_reddit_account(context: RequestContext, principal: Principal):
+    response = _validate_reddit_response(context)
+    controller = get_controller(principal)
+    controller.connect_reddit_account(principal, response)
     return redirect_found(f"https://app.{DOMAIN_NAME}/settings/accounts/reddit")
 
 
@@ -400,37 +433,25 @@ def _validate_reddit_response(context: RequestContext):
     return cast(AuthorizationResponse, context.query_params)
 
 
-def _build_user_from_reddit_response(context: RequestContext):
-    # Allow this cast because the type has already been checked
-    response = cast(AuthorizationResponse, context.query_params)
-
-    user_info = TemporaryAuthorizationAdapter(
-        PENDING_AUTHORIZATIONS_TABLE_NAME
-    ).get_user_for_record(response)
-    if not user_info:
-        raise ErrorResponse(
-            HTTPStatus.NOT_FOUND, "Connection request expired or not found"
-        )
-    user = User.from_id(user_info["user_id"])
-    return user, _build_entity(user_info["principal_id"], user, "dummy")
-
-
-def delete_reddit_account_connection(
-    context: RequestContext, entity: Entity, user: User
-):
-    entity.delete_reddit_account_connection(context.body["account"])
+@router.authorized_route("/reddit/account", method=HttpMethod.DELETE)
+def delete_reddit_account_connection(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    controller.delete_reddit_account_connection(principal, context.body["account"])
     return respond(HTTPStatus.OK, {"deleted": context.body["account"]})
 
 
-def update_account_information(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/user", method=HttpMethod.PUT)
+def update_account_information(context: RequestContext, principal: Principal):
     attributes: dict[str, str] = {}
     if name := context.body.get("name"):
         attributes["name"] = name
-    user.update_attributes(attributes)
+    principal.user.update_attributes(attributes)
     return success()
 
 
-def update_account_settings(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/settings", method=HttpMethod.PUT)
+def update_account_settings(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
     new_settings = context.body
     if not isinstance(new_settings, dict):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
@@ -440,45 +461,49 @@ def update_account_settings(context: RequestContext, entity: Entity, user: User)
         if not isinstance(value, (int, str, bool)) and value is not None:
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
     new_settings = cast(dict[str, Union[str, int, bool]], new_settings)
-    entity.update_base_settings(new_settings)
+    controller.update_base_settings(principal, new_settings)
     return success()
 
 
-def update_account_debug(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/debug", method=HttpMethod.PUT)
+def update_account_debug(context: RequestContext, principal: Principal):
     if STAGE == "prod":
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "")
-    request = validate_debug_request(context, isinstance(entity, Team))
+    controller = get_controller(principal)
+    request = validate_debug_request(context, isinstance(controller, TeamController))
     if request.subscription is not None:
-        entity.update_subscription_DEBUG(
-            request.subscription, request.subscription_duration
+        controller.update_subscription_DEBUG(
+            principal, request.subscription, request.subscription_duration
         )
     return respond(HTTPStatus.OK)
 
 
-def update_email_address(context: RequestContext, entity: Entity, user: User):
-    if not user.user_pool:
+@router.authorized_route("/user/email/update", method=HttpMethod.PUT)
+def update_email_address(context: RequestContext, principal: Principal):
+    if not principal.user.user_pool:
         raise PreconditionError(
             "Should never hit this point with a user initialized via proxy"
         )
 
     updater = EmailUpdater(
         PENDING_AUTHORIZATIONS_TABLE_NAME,
-        user.user_pool,
+        principal.user.user_pool,
         DOMAIN_NAME,
         EmailSender(DOMAIN_NAME),
         None,
     )
     updater.update_email_address(
-        user.unprefixed_id,
+        principal.user.unprefixed_id,
         context.body["new_email"],
-        user.email,
-        previous_email_verified=user.email_verified,
+        principal.user.email,
+        previous_email_verified=principal.user.email_verified,
     )
     return respond(HTTPStatus.OK)
 
 
-def confirm_email_address(context: RequestContext, entity: Entity, user: User):
-    if not user.user_pool:
+@router.authorized_route("/user/email/confirm", method=HttpMethod.POST)
+def confirm_email_address(context: RequestContext, principal: Principal):
+    if not principal.user.user_pool:
         raise PreconditionError(
             "Should never hit this point with a user initialized via proxy"
         )
@@ -487,42 +512,46 @@ def confirm_email_address(context: RequestContext, entity: Entity, user: User):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad email confirmation")
     updater = EmailUpdater(
         PENDING_AUTHORIZATIONS_TABLE_NAME,
-        user.user_pool,
+        principal.user.user_pool,
         DOMAIN_NAME,
         EmailSender(DOMAIN_NAME),
-        entity._event_queue_adapter,
+        user_controller._event_queue_adapter,
     )
     try:
         auth_id = context.body["auth_id"]
     except KeyError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
     result = updater.confirm_change_record(
-        user.unprefixed_id, auth_id, user.email_verified
+        principal.user.unprefixed_id, auth_id, principal.user.email_verified
     )
     if not result:
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "Invalid email update")
     return respond(HTTPStatus.OK)
 
 
-def resend_confirmation_email(context: RequestContext, entity: Entity, user: User):
-    if not user.user_pool:
+@router.authorized_route("/user/email/resend-verify", method=HttpMethod.POST)
+def resend_confirmation_email(context: RequestContext, principal: Principal):
+    if not principal.user.user_pool:
         raise PreconditionError(
             "Should never hit this point with a user initialized via proxy"
         )
 
     updater = EmailUpdater(
         PENDING_AUTHORIZATIONS_TABLE_NAME,
-        user.user_pool,
+        principal.user.user_pool,
         DOMAIN_NAME,
         EmailSender(DOMAIN_NAME),
         None,
     )
-    if not user.email_verified:
-        updater.resend_confirm_email_message(user.unprefixed_id, user.email)
+    if not principal.user.email_verified:
+        updater.resend_confirm_email_message(
+            principal.user.unprefixed_id, principal.user.email
+        )
     return respond(HTTPStatus.OK)
 
 
-def update_password(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/user/password/update", method=HttpMethod.POST)
+def update_password(context: RequestContext, principal: Principal):
     old_password = context.body.get("old_password")
     new_password = context.body.get("new_password")
     if not isinstance(old_password, str) or not isinstance(new_password, str):
@@ -531,39 +560,48 @@ def update_password(context: RequestContext, entity: Entity, user: User):
         raise ErrorResponse(
             HTTPStatus.BAD_REQUEST, "Password is less than minimum length"
         )
-    user.update_password(
+    principal.user.update_password(
         context.body["old_password"],
         context.body["new_password"],
     )
     return success()
 
 
-def get_subreddit_rules(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/reddit/subreddit/rules", method=HttpMethod.GET)
+def get_subreddit_rules(context: RequestContext, principal: Principal):
     if is_none_or_empty_string(reddit_account_name := context.query_params["account"]):
         reddit_account_name = None
     if is_none_or_empty_string(subreddit_name := context.query_params["subreddit"]):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing subreddit name")
 
-    rules = entity.get_subreddit_rules(subreddit_name, reddit_account_name)
+    controller = get_controller(principal)
+
+    rules = controller.get_subreddit_rules(
+        principal, subreddit_name, reddit_account_name
+    )
 
     return respond(HTTPStatus.OK, rules)
 
 
-def get_imported_posts(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/reddit/posts/import", method=HttpMethod.GET)
+def get_imported_posts(context: RequestContext, principal: Principal):
     request = validate_get_csv_import_results_request(context)
+    controller = get_controller(principal)
 
     if import_id := request.get("import_id"):
-        result = entity.get_imported_posts(import_id)
+        result = controller.get_imported_posts(principal, import_id)
     else:
-        result = entity.get_open_import_sessions()
+        result = controller.get_open_import_sessions(principal)
 
     return respond(HTTPStatus.OK, result)
 
 
-def check_if_import_exists(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/reddit/posts/import", method=HttpMethod.PUT)
+def check_if_import_exists(context: RequestContext, principal: Principal):
     request = validate_check_if_import_exists(context)
+    controller = get_controller(principal)
 
-    record = entity.get_import_record(request["checksum"])
+    record = controller.get_import_record(principal, request["checksum"])
 
     if record:
         return respond(
@@ -577,11 +615,14 @@ def check_if_import_exists(context: RequestContext, entity: Entity, user: User):
     return respond(HTTPStatus.NOT_FOUND)
 
 
-def import_posts_from_csv(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/reddit/posts/import", method=HttpMethod.POST)
+def import_posts_from_csv(context: RequestContext, principal: Principal):
     # TODO: Rate-limit this call, especially because it can be abused.
     logger.warn(context.body)
 
-    settings = entity.get_base_settings()
+    controller = get_controller(principal)
+
+    settings = controller.get_base_settings(principal)
     timezone = settings["timezone"]
 
     if timezone is None:
@@ -617,7 +658,7 @@ def import_posts_from_csv(context: RequestContext, entity: Entity, user: User):
             show_exception=IN_DEV_STAGE,
         )
 
-    entity.import_posts(sum, import_results)
+    controller.import_posts(principal, sum, import_results)
 
     return respond(
         HTTPStatus.OK,
@@ -625,11 +666,14 @@ def import_posts_from_csv(context: RequestContext, entity: Entity, user: User):
     )
 
 
-def accept_imported_posts(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/reddit/posts/import/accept", method=HttpMethod.POST)
+def accept_imported_posts(context: RequestContext, principal: Principal):
     request = validate_accept_csv_import_results_request(context)
 
-    errors = entity.accept_imported_posts(
-        request["import_id"], request["posts_to_accept"]
+    controller = get_controller(principal)
+
+    errors = controller.accept_imported_posts(
+        principal, request["import_id"], request["posts_to_accept"]
     )
 
     if errors:
@@ -638,7 +682,8 @@ def accept_imported_posts(context: RequestContext, entity: Entity, user: User):
     return respond(HTTPStatus.OK)
 
 
-def get_autoresponder_information(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/reddit/autoresponder", method=HttpMethod.GET)
+def get_autoresponder_information(context: RequestContext, principal: Principal):
     return respond(
         HTTPStatus.OK,
         [
@@ -653,161 +698,91 @@ def get_autoresponder_information(context: RequestContext, entity: Entity, user:
     )
 
 
-def update_autoresponder_settings(context: RequestContext, entity: Entity, user: User):
+@router.authorized_route("/reddit/autoresponder", method=HttpMethod.PUT)
+def update_autoresponder_settings(context: RequestContext, principal: Principal):
     return respond(HTTPStatus.NOT_IMPLEMENTED)
 
 
 @require_verified_email
-def create_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
+@router.authorized_route("/team", method=HttpMethod.POST)
+def create_team(context: RequestContext, principal: Principal):
     request = teams_request.validate_create_team_request(context)
-    team_id = user.create_team(request["name"], request["description"])
+    team_id = user_controller.create_team(
+        principal, request["name"], request["description"]
+    )
     return success({"created": team_id})
 
 
-def update_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
+@router.authorized_route("/team", method=HttpMethod.PUT)
+def update_team(context: RequestContext, principal: Principal):
     request = teams_request.validate_update_team_request(context)
-    team_info = user.update_team(
-        request["team_id"], request["name"], request["description"]
+    team_info = user_controller.update_team(
+        principal, request["team_id"], request["name"], request["description"]
     )
     return respond(HTTPStatus.OK, team_info)
 
 
-def delete_team(context: RequestContext, user: ConnectedUser, user_attributes: User):
+@router.authorized_route("/team", method=HttpMethod.DELETE)
+def delete_team(context: RequestContext, principal: Principal):
     request = teams_request.validate_delete_team_request(context)
-    deleted_team_id = user.delete_team(request["team_id"])
+    deleted_team_id = user_controller.delete_team(principal, request["team_id"])
     return success({"deleted": deleted_team_id})
 
 
 @require_verified_email
-def invite_users_to_team(
-    context: RequestContext, user: ConnectedUser, user_attributes: User
-):
+@router.authorized_route("/teams/invite", method=HttpMethod.POST)
+def invite_users_to_team(context: RequestContext, principal: Principal):
     request = teams_request.validate_invite_users_request(context)
-    invited_users = user.invite_users_to_team(
-        request["emails"], request["team_id"], request["contexts"]
+    invited_users = user_controller.invite_users_to_team(
+        principal, request["emails"], request["team_id"], request["contexts"]
     )
     return success({"invitees": invited_users})
 
 
-def get_users_in_team(
-    context: RequestContext, user: ConnectedUser, user_attributes: User
-):
+@router.authorized_route("/team/users", method=HttpMethod.GET)
+def get_users_in_team(context: RequestContext, principal: Principal):
     request = teams_request.validate_get_team_users_request(context)
-    memberships = user.get_users_in_team(request["team_id"])
+    memberships = user_controller.get_users_in_team(principal, request["team_id"])
     return respond(HTTPStatus.OK, memberships)
 
 
-def update_team_users(
-    context: RequestContext, user: ConnectedUser, user_attributes: User
-):
+@router.authorized_route("/team/users", method=HttpMethod.PUT)
+def update_team_users(context: RequestContext, principal: Principal):
     return respond(HTTPStatus.NOT_IMPLEMENTED)
 
 
-def delete_users_from_team(
-    context: RequestContext, user: ConnectedUser, user_attributes: User
-):
+@router.authorized_route("/team/users", method=HttpMethod.DELETE)
+def delete_users_from_team(context: RequestContext, principal: Principal):
     request = teams_request.validate_delete_team_users_request(context)
-    deleted_users = user.delete_users_from_team(request["emails"], request["team_id"])
+    deleted_users = user_controller.delete_users_from_team(
+        principal, request["emails"], request["team_id"]
+    )
     return success({"deleted": deleted_users})
 
 
 @require_verified_email
-def accept_or_deny_invite(
-    context: RequestContext, user: ConnectedUser, user_attributes: User
-):
+@router.authorized_route("/teams/invite", method=HttpMethod.PUT)
+def accept_or_deny_invite(context: RequestContext, principal: Principal):
     request = teams_request.validate_accept_deny_invite_request(context)
     team_id = request["team_id"]
 
     # TODO: Could use a DELETE request for deny.
     if request["choice"] == teams_request.Choice.ACCEPT:
-        user.accept_team_invite(team_id)
+        user_controller.accept_team_invite(principal, team_id)
     else:
-        user.deny_team_invite(team_id)
+        user_controller.deny_team_invite(principal, team_id)
 
     return success()
 
 
 @require_verified_email
-def get_team_invites_for_user(
-    context: RequestContext, user: ConnectedUser, user_attributes: User
-):
+@router.authorized_route("/teams/invite", method=HttpMethod.GET)
+def get_team_invites_for_user(context: RequestContext, principal: Principal):
     return respond(HTTPStatus.NOT_IMPLEMENTED)
 
 
-def remove_self_from_team(
-    context: RequestContext, user: ConnectedUser, user_attributes: User
-):
+@router.authorized_route("/team/membership", method=HttpMethod.DELETE)
+def remove_self_from_team(context: RequestContext, principal: Principal):
     request = teams_request.validate_leave_team_request(context)
-    user.leave_team(request["team_id"])
+    user_controller.leave_team(principal, request["team_id"])
     return success()
-
-
-def _as_user(callable: Callable[[RequestContext, ConnectedUser, User], dict[str, Any]]):
-    return RouteOptions(callable, lambda x: x, _enforce_user_entity)  # type: ignore
-
-
-# TODO: Update this table to break down routes into nested path mapping rather
-# than a flat model. This will enable support for path parameters.
-ROUTES: RoutingTable = {
-    "/reddit/posts": {
-        "GET": get_posts,
-        "POST": RouteOptions(
-            schedule_new_post, validate_standalone_post_request, _build_user
-        ),
-        "PUT": edit_scheduled_post,
-        "DELETE": delete_scheduled_post,
-    },
-    "/reddit/posts/all": {
-        "DELETE": delete_all_scheduled_posts,
-    },
-    "/reddit/posts/import": {
-        "GET": get_imported_posts,
-        "PUT": check_if_import_exists,
-        "POST": import_posts_from_csv,
-    },
-    "/reddit/posts/import/accept": {"POST": accept_imported_posts},
-    "/reddit/context/accounts": {"GET": get_available_reddit_accounts},
-    "/context": {"GET": get_context},
-    "/reddit/connect-account": {
-        "POST": stage_reddit_connection,
-    },
-    "/reddit/subreddit/rules": {
-        "GET": get_subreddit_rules,
-    },
-    # "/reddit/interactive/create-account": {"POST": sign_up_via_reddit},
-    "/reddit/interactive/accept-connection": {
-        "GET": RouteOptions(
-            connect_reddit_account,
-            _validate_reddit_response,
-            _build_user_from_reddit_response,
-        )
-    },
-    "/reddit/account": {"DELETE": delete_reddit_account_connection},
-    "/reddit/autoresponder": {
-        "GET": get_autoresponder_information,
-        "PUT": update_autoresponder_settings,
-    },
-    "/user": {"PUT": update_account_information},
-    "/user/password/update": {"POST": update_password},
-    "/user/email/update": {"PUT": update_email_address},
-    "/user/email/confirm": {"POST": confirm_email_address},
-    "/user/email/resend-verify": {"POST": resend_confirmation_email},
-    "/team": {
-        "POST": _as_user(create_team),
-        "PUT": _as_user(update_team),
-        "DELETE": _as_user(delete_team),
-    },
-    "/team/users": {
-        "GET": _as_user(get_users_in_team),
-        "PUT": _as_user(update_team_users),
-        "DELETE": _as_user(delete_users_from_team),
-    },
-    "/teams/invite": {
-        "GET": _as_user(get_team_invites_for_user),
-        "PUT": _as_user(accept_or_deny_invite),
-        "POST": _as_user(invite_users_to_team),
-    },
-    "/team/membership": {"DELETE": _as_user(remove_self_from_team)},
-    "/settings": {"PUT": update_account_settings},
-    "/debug": {"PUT": update_account_debug},
-}

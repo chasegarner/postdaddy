@@ -8,7 +8,7 @@ from typing import Any, Callable, TypedDict, cast
 import requests
 
 from shared.error import PermissionsError
-from shared.routing import RequestContext, respond, run_router, success
+from shared.routing import HttpMethod, PrincipalRouter, RequestContext, respond, success
 from shared.secret import get_secret
 from shared.types import LambdaApiGatewayEvent
 from shared.user import get_authorized_user, User
@@ -36,14 +36,17 @@ USER_POOL_ID = require("USER_POOL_ID")
 logger = logging.getLogger(__name__)
 
 
+def _build_user(context: RequestContext):
+    return get_authorized_user(context.cookies, USER_POOL_ID)
+
+
+router = PrincipalRouter[User](_build_user, development=True)
+
+
 # TODO: Add a metric per API for user for usage, throtting, and alarming purposes !!
 # TODO: Also include user pay plan information in feedback bot
 def handler(event: LambdaApiGatewayEvent, _context: Any):
-    return run_router(event, _build_user, ROUTES, IN_DEV_STAGE)
-
-
-def _build_user(context: RequestContext):
-    return get_authorized_user(context.cookies, USER_POOL_ID)
+    return router.run(event)
 
 
 def require_verified_email(function_to_wrap: Callable[[Any, User], dict[str, Any]]):
@@ -57,6 +60,7 @@ def require_verified_email(function_to_wrap: Callable[[Any, User], dict[str, Any
 
 
 @require_verified_email
+@router.authorized_route("/support/feedback", method=HttpMethod.POST)
 def send_feedback(context: RequestContext, user: User):
     try:
         message = context.body["message"]
@@ -76,6 +80,7 @@ def send_feedback(context: RequestContext, user: User):
 
 
 @require_verified_email
+@router.authorized_route("/support/bug", method=HttpMethod.POST)
 def send_bug_report(context: RequestContext, user: User):
     try:
         message = context.body["message"]
@@ -114,11 +119,3 @@ def _get_user_identity_string(user: User):
     if user.name:
         return f"{user.name} ({user.email})"
     return user.email
-
-
-ROUTES = {
-    "/support/feedback": {
-        "POST": send_feedback,
-    },
-    "/support/bug": {"POST": send_bug_report},
-}

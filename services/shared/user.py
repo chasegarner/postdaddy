@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from http import HTTPStatus
 import logging
-from typing import Any, Optional, cast
+from typing import Any, Mapping, Optional, cast
 
 import boto3
 from botocore import exceptions
@@ -169,7 +169,7 @@ class User:
         return cast(UserPool, self._user_pool)  # Hacky but is what it is
 
 
-def get_authorized_user(cookies: dict[str, str], user_pool_id: str):
+def get_authorized_user(cookies: Mapping[str, str], user_pool_id: str):
     if not (auth_token := cookies.get("auth")):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
 
@@ -184,7 +184,7 @@ def get_spoofed_user(pool: UserPool, spoofed_email_address: str):
 
 
 def _build_user(
-    cookies: dict[str, str],
+    cookies: Mapping[str, str],
     pool: UserPool,
     flattened_attributes: dict[str, str],
     spoofed: bool,

@@ -6,7 +6,7 @@ import jwt
 from jwt import exceptions as jwt_exceptions
 
 from .key_fetch import get_known_key, UnknownKeyError
-from shared.routing import load_cookies
+from shared.routing import CaseInsensitiveStringMapping, load_cookies
 from shared.types import LambdaApiGatewayEvent
 from shared.util import require
 
@@ -20,7 +20,9 @@ logger = logging.getLogger(__name__)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: Any):
-    cookies = load_cookies(event.get("cookies", []), event["headers"], DEBUG)
+    cookies = load_cookies(
+        event.get("cookies", []), CaseInsensitiveStringMapping(event["headers"]), DEBUG
+    )
 
     if not (token := cookies.get("auth")):
         return {"isAuthorized": False}

@@ -1,84 +1,315 @@
 import base64
+import contextlib
+from dataclasses import dataclass
 from decimal import Decimal
+from enum import Enum
 from http import HTTPStatus
 import json
 import logging
 import traceback
-from typing import Any, Callable, NamedTuple, Optional, Union
+from typing import (
+    Any,
+    Callable,
+    Generic,
+    Mapping,
+    NamedTuple,
+    Optional,
+    TypeVar,
+    Union,
+    cast,
+    overload,
+)
 
-from .error import ErrorResponse, PermissionsError
+from .error import (
+    ErrorResponse,
+    InvalidInputError,
+    LimitError,
+    PermissionsError,
+    PreconditionError,
+    ResourceNotFoundError,
+    ValidationError,
+)
 from .types import LambdaApiGatewayEvent
-from .user import User
+
+
+SECONDS_IN_A_MONTH = 2_628_288
+
+
+class AuthSpot(str, Enum):
+    HEADER = "header"
+    COOKIE = "cookie"
+
+
+class AuthenticationSource:
+    source: AuthSpot
+    name: str
+
+
+class HttpMethod(str, Enum):
+    GET = "GET"
+    PUT = "PUT"
+    POST = "POST"
+    DELETE = "DELETE"
+    PATCH = "PATCH"
+    OPTIONS = "OPTIONS"
+
+
+@dataclass
+class Cookie:
+    # SameSite and Secure are hardcoded since variation is not required for this use case.
+    value: str
+    domain: str
+    http_only: bool = True
+    max_age: Optional[int] = SECONDS_IN_A_MONTH
+    path: Optional[str] = None
+    secure: bool = True
+
+    def as_string(self, cookie_name: str):
+        http_only = "HttpOnly;" if self.http_only else ""
+        max_age = f"Max-Age={self.max_age};" if self.max_age is not None else ""
+        path = f"Path={self.path};" if self.path is not None else ""
+        secure = "Secure;" if self.secure else ""
+        return f"{cookie_name}={self.value};{http_only}SameSite=Lax;{max_age}{secure}{path}Domain={self.domain};"
+
+
+_T = TypeVar("_T")
+
+
+class CaseInsensitiveStringMapping(Mapping[str, _T], Generic[_T]):
+    def __init__(self, raw_headers: dict[str, _T]):
+        self._raw_headers = {key.lower(): value for key, value in raw_headers.items()}
+
+    def __contains__(self, key: object):
+        if isinstance(key, str):
+            return key.lower() in self._raw_headers
+        return False
+
+    def __getitem__(self, key: str):
+        return self._raw_headers[key.lower()]
+
+    def __iter__(self):
+        return self._raw_headers.__iter__()
+
+    def __len__(self):
+        return len(self._raw_headers)
+
+    @overload
+    def get(self, key: str) -> Optional[_T]:
+        ...
+
+    @overload
+    def get(self, key: str, default_value: Union[str, _T]) -> Union[str, _T]:
+        ...
+
+    def get(self, key: str, default_value: Optional[_T] = None) -> Union[str, _T, None]:
+        self._raw_headers.get(
+            "kf",
+        )
+        try:
+            return self[key]
+        except KeyError:
+            return default_value
+
+    def items(self):
+        return self._raw_headers.items()
+
+    def keys(self):
+        return self._raw_headers.keys()
+
+    def values(self):
+        return self._raw_headers.values()
 
 
 RequestContext = NamedTuple(
     "RequestContext",
     [
         ("path", str),
-        ("method", str),
-        ("query_params", dict[str, str]),
+        ("method", HttpMethod),
+        ("query_params", CaseInsensitiveStringMapping[str]),
         ("body", Any),
-        ("cookies", dict[str, str]),
-        ("headers", dict[str, str]),
+        ("cookies", CaseInsensitiveStringMapping[str]),
+        ("headers", CaseInsensitiveStringMapping[str]),
         ("raw_body", str),
         ("is_body_form_data", bool),
+        ("ip", str),
+        ("user_agent", str),
     ],
 )
 
+PrincipalType = TypeVar("PrincipalType")
 
-Routes = dict[str, dict[str, Callable[[RequestContext, User], dict[str, Any]]]]
+
+PrincipalBuilder = Callable[[RequestContext], PrincipalType]
+PublicRouteHandler = Callable[[RequestContext], dict[str, Any]]
+RouteHandler = Callable[[RequestContext, PrincipalType], dict[str, Any]]
+RouteOptions = NamedTuple(
+    "RouteOptions",
+    [
+        ("entry", RouteHandler[PrincipalType]),
+        ("user_resolver", PrincipalBuilder[PrincipalType]),
+    ],
+)
+PublicRoutes = dict[str, dict[HttpMethod, PublicRouteHandler]]
+Routes = dict[str, dict[HttpMethod, Union[RouteHandler[PrincipalType], RouteOptions]]]
+
 
 logger = logging.getLogger(__name__)
 
 
-def run_router(
-    event: LambdaApiGatewayEvent,
-    authorized_user: Callable[[RequestContext], User],
-    routes: Routes,
-    is_dev_stage: bool,
-):
-    if is_cors_request(event):
-        return respond(HTTPStatus.OK)
+class Router:
+    def __init__(self, *, development: bool = False):
+        self._is_dev = development
+        self._public_routes: PublicRoutes = {}
 
-    context = build_request_context(event, is_dev_stage)
+    def run(self, event: LambdaApiGatewayEvent):
+        if is_cors_request(event):
+            return respond(HTTPStatus.OK)
 
+        try:
+            context = build_request_context(event, self._is_dev)
+        except ErrorResponse as e:
+            return respond_with_error(
+                e.status_code, e.message, exception=e, show_exception=self._is_dev
+            )
+        except Exception as e:
+            logger.exception("Unhandled exception while building request context")
+            if self._is_dev:
+                return respond_with_error(
+                    HTTPStatus.INTERNAL_SERVER_ERROR,
+                    "Unhandled exception",
+                    exception=e,
+                    show_exception=self._is_dev,
+                )
+            else:
+                raise
+
+        return self._run_route(context, event=event if self._is_dev else None)
+
+    def _run_route(
+        self, context: RequestContext, *, event: Optional[LambdaApiGatewayEvent] = None
+    ):
+        try:
+            public_handler = self._public_routes[context.path][context.method]
+        except KeyError:
+            return respond(HTTPStatus.NOT_FOUND, body=event if event else {})
+        else:
+            response = handle_known_exceptions(
+                lambda: public_handler(context), self._is_dev
+            )
+
+        return response
+
+    def route(self, route: str, *, method: HttpMethod):
+        def decorator(f: PublicRouteHandler):
+            if self._public_routes.get(route) is None:
+                self._public_routes[route] = {}
+            self._public_routes[route][method] = f
+            return f
+
+        return decorator
+
+
+class PrincipalRouter(Router, Generic[PrincipalType]):
+    def __init__(
+        self,
+        default_principal_builder: PrincipalBuilder[PrincipalType],
+        *,
+        development: bool = False,
+    ):
+        super().__init__(development=development)
+        self._authenticated_routes: Routes[PrincipalType] = {}
+        self._principal_builder = default_principal_builder
+
+    def _run_route(
+        self, context: RequestContext, *, event: Optional[LambdaApiGatewayEvent] = None
+    ):
+        try:
+            handler_function = self._authenticated_routes[context.path][context.method]
+        except KeyError:
+            return super()._run_route(context, event=event)
+
+        if isinstance(handler_function, Callable):
+            response = handle_known_exceptions(
+                lambda: handler_function(context, self._principal_builder(context)),
+                self._is_dev,
+            )
+        else:
+            principal = handler_function.user_resolver(context)
+            response = handle_known_exceptions(
+                lambda: handler_function.entry(context, principal), self._is_dev
+            )
+
+        return response
+
+    def authorized_route(
+        self,
+        route: str,
+        *,
+        method: HttpMethod,
+        principal_builder: Optional[PrincipalBuilder[PrincipalType]] = None,
+    ):
+        def decorator(f: RouteHandler[PrincipalType]):
+            if self._authenticated_routes.get(route) is None:
+                self._authenticated_routes[route] = {}
+            # TODO: Exception on duplicate route
+            if principal_builder:
+                self._authenticated_routes[route][method] = RouteOptions(f, principal_builder)  # type: ignore
+            else:
+                self._authenticated_routes[route][method] = f
+            return f
+
+        return decorator
+
+
+def handle_known_exceptions(func: Callable[[], dict[str, Any]], is_dev: bool):
     try:
-        handler_function = routes[context.path][context.method]
-    except KeyError:
-        return respond(HTTPStatus.NOT_FOUND, body=event if is_dev_stage else None)
-
-    try:
-        response = handler_function(
-            context,
-            authorized_user(context),
+        return func()
+    except LimitError as e:
+        return respond_with_error(
+            HTTPStatus.FORBIDDEN, e.explanation, show_exception=False
         )
     except PermissionsError as e:
         return respond_with_error(
-            HTTPStatus.FORBIDDEN, e.reason, exception=e, show_exception=is_dev_stage
+            HTTPStatus.FORBIDDEN, e.reason, exception=e, show_exception=is_dev
         )
+    except PreconditionError as e:
+        # TODO: Alert/metric on this error
+        return respond_with_error(
+            HTTPStatus.INTERNAL_SERVER_ERROR, e.reason, show_exception=is_dev
+        )
+    except InvalidInputError as e:
+        return respond_with_error(
+            HTTPStatus.BAD_REQUEST, e.reason, show_exception=is_dev
+        )
+    except ResourceNotFoundError as e:
+        return respond_with_error(HTTPStatus.NOT_FOUND, e.reason, show_exception=is_dev)
     except ErrorResponse as e:
-        response = respond_with_error(
-            e.status_code, e.message, exception=e, show_exception=is_dev_stage
+        return respond_with_error(
+            e.status_code, e.message, exception=e, show_exception=is_dev
+        )
+    except ValidationError as e:
+        return respond_with_error(
+            HTTPStatus.BAD_REQUEST, e.messages, exception=e, show_exception=is_dev
         )
     except Exception as e:
         logger.exception("Unhandled exception")
-        if is_dev_stage:
-            response = respond_with_error(
+        if is_dev:
+            return respond_with_error(
                 HTTPStatus.INTERNAL_SERVER_ERROR,
                 "Unhandled exception",
                 exception=e,
-                show_exception=is_dev_stage,
+                show_exception=is_dev,
             )
         else:
             raise
-
-    return response
 
 
 def build_request_context(event: LambdaApiGatewayEvent, is_dev_stage: bool):
     path = event["requestContext"]["http"]["path"]
     method = event["requestContext"]["http"]["method"]
-    raw_body = event.get("body", "{}")
+    raw_body = event.get("body")
+    if raw_body is None or raw_body == "":
+        raw_body = "{}"
     if event["isBase64Encoded"]:
         body = base64.b64decode(raw_body).decode("utf-8")
         body = _get_main_file_content(body)
@@ -86,13 +317,82 @@ def build_request_context(event: LambdaApiGatewayEvent, is_dev_stage: bool):
     else:
         body = json.loads(raw_body)
         is_body_form_data = False
-    query_params = event.get("queryStringParameters", {})
-    headers = event["headers"]
-    cookies = load_cookies(event.get("cookies", []), headers, is_dev_stage)
+    query_params = CaseInsensitiveStringMapping(event.get("queryStringParameters", {}))
+    headers = CaseInsensitiveStringMapping(event["headers"])
+    cookies = CaseInsensitiveStringMapping(
+        load_cookies(event.get("cookies", []), headers, is_dev_stage)
+    )
+    ip = event["requestContext"]["http"]["sourceIp"]
+    user_agent = event["requestContext"]["http"]["userAgent"]
 
     return RequestContext(
-        path, method, query_params, body, cookies, headers, raw_body, is_body_form_data
+        path,
+        cast(HttpMethod, method),
+        query_params,
+        body,
+        cookies,
+        headers,
+        raw_body,
+        is_body_form_data,
+        ip,
+        user_agent,
     )
+
+
+def respond(
+    status_code: HTTPStatus,
+    body: Optional[Any] = None,
+    headers: Optional[dict[str, str]] = None,
+    cookies: Optional[list[str]] = None,
+):
+    if not headers:
+        headers = {}
+    if not cookies:
+        cookies = []
+
+    response: dict[str, Any] = {
+        "isBase64Encoded": False,
+        "statusCode": status_code,
+        "headers": {"content-type": "application/json", **headers},
+        "cookies": cookies,
+    }
+
+    if body:
+        response["body"] = json.dumps(body, indent=2, cls=DecimalEncoder)
+
+    return response
+
+
+def is_cors_request(event: LambdaApiGatewayEvent):
+    http_method = event["requestContext"]["http"]["method"]
+    return http_method == "OPTIONS"
+
+
+class DecimalEncoder(json.JSONEncoder):
+    def default(self, o: Any):
+        if isinstance(o, Decimal):
+            return int(o)
+        return json.JSONEncoder.default(self, o)
+
+
+def load_cookies(
+    cookies_array: list[str],
+    headers: CaseInsensitiveStringMapping[str],
+    is_dev_stage: bool,
+):
+    dev_headers = {}
+    if is_dev_stage:
+        with contextlib.suppress(KeyError):
+            dev_headers = {"session": headers["x-session"]}
+    return {**parse_cookies(cookies_array), **dev_headers}
+
+
+def parse_cookies(cookies: list[str]):
+    cookies_dict: dict[str, str] = {}
+    for cookie in cookies:
+        name, value = cookie.split("=")
+        cookies_dict[name] = value
+    return cookies_dict
 
 
 def _get_main_file_content(body: str):
@@ -113,37 +413,40 @@ def _get_main_file_content(body: str):
     return "\n".join(body_content).strip()
 
 
-class DecimalEncoder(json.JSONEncoder):
-    def default(self, o: Any):
-        if isinstance(o, Decimal):
-            return int(o)
-        return json.JSONEncoder.default(self, o)
-
-
-def respond(
+def respond_with_cookies(
     status_code: HTTPStatus,
-    body: Optional[Any] = None,
+    cookies: dict[str, Cookie],
+    expire_cookies: bool = False,
+    in_dev_stage: bool = False,
     headers: Optional[dict[str, str]] = None,
 ):
-    if not headers:
-        headers = {}
+    if in_dev_stage:
+        return respond(
+            status_code,
+            {
+                cookie_name: cookie_data.value
+                for cookie_name, cookie_data in cookies.items()
+            }
+            if not expire_cookies
+            else {},
+            headers=headers,
+            cookies=make_cookie_strings(cookies, expire_cookies),
+        )
+    return respond(
+        status_code,
+        headers=headers,
+        cookies=make_cookie_strings(cookies, expire_cookies),
+    )
 
-    response: dict[str, Any] = {
-        "isBase64Encoded": False,
-        "statusCode": status_code,
-        "headers": {"content-type": "application/json", **headers},
-    }
 
-    if body:
-        response["body"] = json.dumps(body, indent=2, cls=DecimalEncoder)
-
-    return response
+def make_cookie_strings(cookies: dict[str, Cookie], expire: bool):
+    return [cookie.as_string(cookie_name) for cookie_name, cookie in cookies.items()]
 
 
 def success(body: Optional[dict[str, Any]] = None):
     if not body:
         body = {}
-    return respond(HTTPStatus.OK, {"status": "succeeded", **body})
+    return respond(HTTPStatus.OK, {"status": "success", **body})
 
 
 def respond_with_error(
@@ -151,7 +454,7 @@ def respond_with_error(
     error_message: Union[str, list[str], dict[str, Any]],
     *,
     exception: Optional[Exception] = None,
-    show_exception: bool
+    show_exception: bool,
 ):
     response_body: dict[str, Union[str, list[str], dict[str, Any]]] = {
         "error": error_message
@@ -169,31 +472,21 @@ def _format_exception(exception: Exception):
     ]
 
 
-def load_cookies(cookies_array: list[str], headers: dict[str, str], is_dev_stage: bool):
-    if is_dev_stage:
-        try:
-            return {"auth": headers["x-auth"], "refresh": headers["x-refresh"]}
-        except KeyError:
-            pass
-    return parse_cookies(cookies_array)
-
-
-def parse_cookies(cookies: list[str]):
-    cookies_dict: dict[str, str] = {}
-    for cookie in cookies:
-        name, value = cookie.split("=")
-        cookies_dict[name] = value
-    return cookies_dict
-
-
-def is_cors_request(event: LambdaApiGatewayEvent):
-    http_method = event["requestContext"]["http"]["method"]
-    return http_method == "OPTIONS"
-
-
 def redirect_found(new_url: str):
     return respond(HTTPStatus.FOUND, headers={"Location": new_url})
 
 
+def redirect_found_with_cookies(
+    new_url: str, cookies: dict[str, Cookie], in_dev_stage: bool
+):
+    return respond_with_cookies(
+        HTTPStatus.FOUND, cookies, False, in_dev_stage, headers={"Location": new_url}
+    )
+
+
 def redirect_other(new_url: str):
     return respond(HTTPStatus.SEE_OTHER, headers={"Location": new_url})
+
+
+def not_implemented():
+    return respond(HTTPStatus.NOT_IMPLEMENTED, {"status": "not implemented"})
