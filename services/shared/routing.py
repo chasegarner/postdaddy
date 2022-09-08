@@ -383,7 +383,7 @@ def load_cookies(
     dev_headers = {}
     if is_dev_stage:
         with contextlib.suppress(KeyError):
-            dev_headers = {"session": headers["x-session"]}
+            dev_headers = {"auth": headers["x-auth"], "refresh": headers["x-refresh"]}
     return {**parse_cookies(cookies_array), **dev_headers}
 
 

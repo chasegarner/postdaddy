@@ -161,7 +161,11 @@ router = PrincipalRouter[Principal](_build_principal, development=True)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
-    return router.run(event)
+    try:
+        return router.run(event)
+    except Exception:
+        logger.exception("Completely unhandled exception")
+        raise
 
 
 def get_controller(principal: Principal):
