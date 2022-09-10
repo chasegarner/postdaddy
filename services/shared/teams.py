@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from enum import Enum
-import itertools
 import logging
 from typing import Any, Optional, TypedDict, Union, cast
 from uuid import uuid4
@@ -263,9 +262,7 @@ class TeamManager:
             }
         ).exact()
 
-        memberships = list(
-            itertools.chain.from_iterable(list(self._adapter.query_all(query)))
-        )
+        memberships = list(self._adapter.query_all(query))
         memberships = cast(list[TeamMembershipRow], memberships)
 
         return [self._get_user_info_for_team(row) for row in memberships]
@@ -440,9 +437,7 @@ class TeamManager:
             {"name": "sort_key", "value": uid_or_email_address}, index_name="ByUser"
         ).begins_with("team_context_id", f"{MEMBERSHIP_CONTROL_ROW_KEY}_")
 
-        invite_records = list(
-            itertools.chain.from_iterable(list(self._adapter.query_all(query)))
-        )
+        invite_records = list(self._adapter.query_all(query))
         invite_records = cast(
             list[Union[TeamMembershipRow, ContextMembershipRow]], invite_records
         )
@@ -583,15 +578,11 @@ class TeamManager:
 
     def _get_contexts_for_team(self, team_id: str):
         results = list(
-            itertools.chain.from_iterable(
-                list(
-                    self._adapter.query_all(
-                        QueryArgsBuilder(
-                            {"name": "sort_key", "value": METADATA_ROW_KEY},
-                            index_name="ByUser",
-                        ).begins_with("team_context_id", f"{team_id}_")
-                    )
-                )
+            self._adapter.query_all(
+                QueryArgsBuilder(
+                    {"name": "sort_key", "value": METADATA_ROW_KEY},
+                    index_name="ByUser",
+                ).begins_with("team_context_id", f"{team_id}_")
             )
         )
         results = cast(list[ContextRow], results)

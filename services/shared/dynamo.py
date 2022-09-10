@@ -25,6 +25,11 @@ class DynamoKey(TypedDict):
     value: str
 
 
+class DynamoKeySet(TypedDict):
+    partition_key: DynamoKey
+    sort_key: DynamoKey
+
+
 # TODO: This should be nestable/composable, but for now keep it simple
 class DynamoFilter(TypedDict):
     property_name: str
@@ -173,7 +178,7 @@ class DynamoAdapter:
                 KeyConditionExpression=f"{args['partition_key']['name']} = :partition_key {args['predicate_extension']}",
                 **kwargs,
             )
-            yield current_set["Items"]
+            yield from current_set["Items"]
             if not current_set.get("LastEvaluatedKey"):
                 break
 
@@ -255,9 +260,11 @@ class DynamoAdapter:
             for item in items:
                 writer.delete_item(item)
 
-    def query_batch_delete(self, args: QueryOpArgs, sort_key_name: str):
+    def query_batch_delete(
+        self, args: QueryOpArgs, sort_key_name: Optional[str] = None
+    ):
+        # TODO: This method can't handle deleting from an index.
         items_to_delete = self.query_all(args)
-        all_items = itertools.chain.from_iterable(list(items_to_delete))
         partition_key_name = args["partition_key"]["name"]
         self.batch_delete(
             [
@@ -265,7 +272,9 @@ class DynamoAdapter:
                     partition_key_name: item[partition_key_name],
                     sort_key_name: item[sort_key_name],
                 }
-                for item in all_items
+                if sort_key_name
+                else {partition_key_name: item[partition_key_name]}
+                for item in items_to_delete
             ]
         )
 

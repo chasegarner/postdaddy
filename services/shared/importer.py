@@ -1,5 +1,4 @@
 from datetime import timedelta
-import itertools
 from typing import Any, Optional, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
@@ -30,9 +29,7 @@ class RedditPostImporter:
         query = QueryArgsBuilder(
             {"name": "principal_id", "value": f"{principal_id}_{context_id}"}
         ).begins_with("session_key", "session_")
-        active_imports = list(
-            itertools.chain.from_iterable(list(self._handle.query_all(query)))
-        )
+        active_imports = list(self._handle.query_all(query))
         active_imports = cast(list[_SessionRecord], active_imports)
         return [
             key["session_key"].split("_")[-1]
@@ -46,7 +43,7 @@ class RedditPostImporter:
         query = QueryArgsBuilder(
             {"name": "principal_id", "value": f"{principal_id}_{context_id}"}
         ).begins_with("session_key", f"post_{import_session_id}_")
-        posts = list(itertools.chain.from_iterable(list(self._handle.query_all(query))))
+        posts = list(self._handle.query_all(query))
         return self._convert_posts_to_standard_format(posts)
 
     def is_unique_upload(self, principal_id: str, context_id: str, file_checksum: str):

@@ -1,4 +1,3 @@
-import itertools
 import logging
 from typing import Any, Literal, Optional, TypedDict, cast
 import uuid
@@ -177,9 +176,7 @@ class PostScheduler:
 
     def _make_get_post_query(self, query: QueryOpArgs, all: bool):
         if all:
-            all_posts = list(
-                itertools.chain.from_iterable(list(self._engine.query_all(query)))
-            )
+            all_posts = list(self._engine.query_all(query))
             rv = {"posts": cast(list[DynamoStandalonePost], all_posts)}
         else:
             if self._enc_key is None:
