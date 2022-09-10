@@ -7,7 +7,10 @@ import boto3
 from botocore import exceptions
 from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
 
-from shared.error import ErrorResponse, PreconditionError, ResourceNotFoundError
+from shared.error import PreconditionError, ResourceNotFoundError
+
+# TODO: user has no business importing from the routing library
+from shared.routing import ErrorResponse
 
 
 logger = logging.getLogger(__name__)

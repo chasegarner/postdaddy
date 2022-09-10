@@ -1,0 +1,80 @@
+from http import HTTPStatus
+from typing import cast
+
+from api.router import (
+    DOMAIN_NAME,
+    get_controller,
+    PENDING_AUTHORIZATIONS_TABLE_NAME,
+    require_verified_email,
+    router,
+)
+from shared.principal import Principal
+from shared.reddit.authorization import (
+    AuthorizationResponse,
+    TemporaryAuthorizationAdapter,
+)
+from shared.routing import (
+    ErrorResponse,
+    HttpMethod,
+    RequestContext,
+    redirect_found,
+    respond,
+)
+from shared.user import User
+
+
+def _build_user_from_reddit_response(context: RequestContext):
+    # Allow this cast because the type has already been checked
+    response = cast(AuthorizationResponse, context.query_params)
+
+    user_info = TemporaryAuthorizationAdapter(
+        PENDING_AUTHORIZATIONS_TABLE_NAME
+    ).get_user_for_record(response)
+    if not user_info:
+        raise ErrorResponse(
+            HTTPStatus.NOT_FOUND, "Connection request expired or not found"
+        )
+    user = User.from_id(user_info["user_id"])
+    return Principal(user_info["principal_id"], user, "dummy")
+
+
+@require_verified_email
+@router.authorized_route("/reddit/connect-account", method=HttpMethod.POST)
+def stage_reddit_connection(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    redirect_url = controller.initiate_connect_reddit_account(principal)
+    return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
+
+
+@router.authorized_route(
+    "/reddit/interactive/accept-connection",
+    method=HttpMethod.GET,
+    principal_builder=_build_user_from_reddit_response,
+)
+def connect_reddit_account(context: RequestContext, principal: Principal):
+    response = _validate_reddit_response(context)
+    controller = get_controller(principal)
+    controller.connect_reddit_account(principal, response)
+    return redirect_found(f"https://app.{DOMAIN_NAME}/settings/accounts/reddit")
+
+
+def _validate_reddit_response(context: RequestContext):
+    # TODO: Build a validator for the response so it can be safely casted
+    # to AuthorizationResponse
+    if "state" not in context.query_params:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Request missing state parameter")
+    return cast(AuthorizationResponse, context.query_params)
+
+
+@router.authorized_route("/reddit/account", method=HttpMethod.DELETE)
+def delete_reddit_account_connection(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    controller.delete_reddit_account_connection(principal, context.body["account"])
+    return respond(HTTPStatus.OK, {"deleted": context.body["account"]})
+
+
+@router.authorized_route("/reddit/context/accounts", method=HttpMethod.GET)
+def get_available_reddit_accounts(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    accounts = controller.get_connected_reddit_accounts(principal)
+    return respond(HTTPStatus.OK, body=accounts)

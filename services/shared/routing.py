@@ -21,7 +21,6 @@ from typing import (
 )
 
 from .error import (
-    ErrorResponse,
     InvalidInputError,
     LimitError,
     PermissionsError,
@@ -52,6 +51,21 @@ class HttpMethod(str, Enum):
     DELETE = "DELETE"
     PATCH = "PATCH"
     OPTIONS = "OPTIONS"
+
+
+class ErrorResponse(Exception):
+    def __init__(
+        self,
+        status_code: HTTPStatus,
+        message: Union[str, list[str], dict[str, Any]],
+        exception: Optional[Exception] = None,
+        *args: object,
+        **kwargs: object,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.status_code = status_code
+        self.message = message
+        self.exception = exception
 
 
 @dataclass
@@ -169,7 +183,10 @@ class Router:
             context = build_request_context(event, self._is_dev)
         except ErrorResponse as e:
             return respond_with_error(
-                e.status_code, e.message, exception=e, show_exception=self._is_dev
+                e.status_code,
+                e.message,
+                exception=e.exception,
+                show_exception=self._is_dev,
             )
         except Exception as e:
             logger.exception("Unhandled exception while building request context")

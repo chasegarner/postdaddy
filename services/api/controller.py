@@ -10,6 +10,7 @@ from typing import (
 )
 
 from shared.deletion import make_delete_scheduled_posts_event
+from shared.email import EmailUpdater
 from shared.error import (
     LimitError,
     PermissionsError,
@@ -29,6 +30,8 @@ from shared.reddit.authorization import (
     RedditSecret,
 )
 from shared.reddit.validator import ContentValidator
+
+# TODO: controller has no business importing from the routing library
 from shared.routing import (
     ErrorResponse,
 )
@@ -67,6 +70,7 @@ class Controller(metaclass=abc.ABCMeta):
         reddit_secret: RedditSecret,
         event_queue_adapter: SqsAdapter,
         team_manager: TeamManager,
+        email_updater: EmailUpdater,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -77,6 +81,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._reddit_secret = reddit_secret
         self._event_queue_adapter = event_queue_adapter
         self._team_manager = team_manager
+        self._email_updater = email_updater
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -534,6 +539,11 @@ class UserController(Controller):
 
     def leave_team(self, principal: Principal, team_id: str):
         self._team_manager.leave_team(principal.user_id, team_id)
+
+    # TODO: This is a temporary workaround
+    @property
+    def email_updater(self):
+        return self._email_updater
 
 
 class TeamController(Controller):

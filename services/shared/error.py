@@ -1,18 +1,4 @@
-from http import HTTPStatus
 from typing import Any, Union
-
-
-class ErrorResponse(Exception):
-    def __init__(
-        self,
-        status_code: HTTPStatus,
-        message: Union[str, list[str], dict[str, Any]],
-        *args: object,
-        **kwargs: object,
-    ) -> None:
-        super().__init__(*args, **kwargs)
-        self.status_code = status_code
-        self.message = message
 
 
 class ValidationError(Exception):
