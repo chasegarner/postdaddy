@@ -1,5 +1,5 @@
 def scheduler_handler(event, context):
-    from scheduler.app import handler
+    from api.app import handler
 
     return handler(event, context)
 

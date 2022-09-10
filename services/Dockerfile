@@ -6,7 +6,7 @@ COPY app.py ${LAMBDA_TASK_ROOT}
 WORKDIR /tmp/install
 
 COPY loader ./loader
-COPY scheduler ./scheduler
+COPY api ./api
 COPY shared ./shared
 COPY submitter ./submitter
 COPY feedback ./feedback
