@@ -1,10 +1,21 @@
 from dataclasses import dataclass, field
 import itertools
 import logging
-from typing import Any, Generator, Mapping, NamedTuple, Optional, TypeVar, TypedDict
+from typing import (
+    Any,
+    Generator,
+    Mapping,
+    NamedTuple,
+    Optional,
+    Type,
+    TypeVar,
+    TypedDict,
+    cast,
+)
 
 from botocore.exceptions import ClientError
 import boto3
+from trycast import trycast  # type: ignore
 
 
 logger = logging.getLogger(__name__)
@@ -104,6 +115,13 @@ class QueryArgsBuilder:
         }
 
 
+T = TypeVar("T", bound=TypedDict)
+
+
+class ShapeError(Exception):
+    pass
+
+
 class DynamoAdapter:
     def __init__(self, table_name: str):
         self.dynamodb = boto3.resource("dynamodb")  # type: ignore
@@ -113,6 +131,19 @@ class DynamoAdapter:
     def read(self, partition_key: DynamoKey, sort_key: Optional[DynamoKey] = None):
         key = _build_keys(partition_key, sort_key)
         return self.table.get_item(Key=key).get("Item")
+
+    def read_typed(self, keys: TypedDict, type_: Type[T]) -> Optional[T]:
+        keys_u = cast(dict[str, Any], keys)
+        data = self.table.get_item(Key=keys_u).get("Item")
+        if data is None:
+            return None
+        # TODO: Only run trycast in beta? And normal cast in prod? Or maybe emit a log error but keep going?
+        ob = trycast(type_, data)
+        if ob is None:
+            raise ShapeError(
+                f"Object retrieved from Dynamo does not match expected shape of '{type_.__name__}'; received [{data}]"
+            )
+        return ob
 
     def batch_read(self, keys: list[Mapping[str, Any]]):
         return itertools.chain(self._batch_read(keys))
@@ -431,9 +462,9 @@ def build_condition_expression(condition: DynamoCondition):
     return expression_names, expression_values, expression_string
 
 
-T = TypeVar("T")
+U = TypeVar("U")
 
 
-def _chunk(list_to_chunk: list[T], chunk_size: int) -> Generator[list[T], None, None]:
+def _chunk(list_to_chunk: list[U], chunk_size: int) -> Generator[list[U], None, None]:
     for i in range(0, len(list_to_chunk), chunk_size):
         yield list_to_chunk[i : i + chunk_size]
