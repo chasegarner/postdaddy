@@ -31,6 +31,7 @@ _STAGE = require("STAGE")
 # TODO: Should not be public
 IN_DEV_STAGE = _STAGE != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
+_BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
 _POST_TABLE_NAME = require("POST_TABLE_NAME")
 _REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
 _REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
@@ -52,7 +53,7 @@ _event_queue = SqsAdapter(_EVENT_QUEUE_URL)
 _post_scheduler = PostScheduler(_POST_TABLE_NAME, _cursor_enc_key)
 _reddit_connections_accessor = RedditConnectionsAccessor(
     _REDDIT_ACCOUNTS_TABLE_NAME,
-    DOMAIN_NAME,
+    _BASE_API_ENDPOINT,
     PENDING_AUTHORIZATIONS_TABLE_NAME,
 )
 _reddit_post_importer = RedditPostImporter(_IMPORT_REDDIT_POST_TABLE_NAME)

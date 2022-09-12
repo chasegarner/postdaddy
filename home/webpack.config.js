@@ -5,6 +5,7 @@ const HtmlWebpackPlugin = require("html-webpack-plugin");
 const CopyPlugin = require("copy-webpack-plugin");
 
 module.exports = (env) => {
+  const devRemote = env["devRemote"];
   return {
     mode: "development",
     optimization: {
@@ -17,6 +18,8 @@ module.exports = (env) => {
     entry: "./src/index.tsx",
     devtool: "inline-source-map",
     devServer: {
+      host: "agent.internal",
+      port: 8080,
       static: "./dist",
       historyApiFallback: {
         index: "/",
@@ -69,7 +72,12 @@ module.exports = (env) => {
       new CopyPlugin({
         patterns: [
           { from: "static", to: "static" },
-          { from: "public/config.json", to: "config.json" },
+          {
+            from: devRemote
+              ? "public/config-remote.json"
+              : "public/config-local.json",
+            to: "config.json",
+          },
         ],
       }),
     ],

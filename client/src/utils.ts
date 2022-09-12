@@ -1,5 +1,7 @@
 import Cookies from "js-cookie";
 import request from "superagent";
+import { getApiEndpoint, getAuthEndpoint } from "./api/base";
+import { logout } from "./api/logout";
 import { addSpoofHeadersToRequest } from "./team";
 
 export interface NoDataError {
@@ -86,7 +88,7 @@ function makeBaseRequest(
     addSpoofHeadersToRequest(request);
   }
 
-  if (location.hostname === "localhost") {
+  if (location.hostname.endsWith(".internal")) {
     request.set("x-auth", Cookies.get("auth") ?? "");
     request.set("x-refresh", Cookies.get("refresh") ?? "");
   }
@@ -94,27 +96,17 @@ function makeBaseRequest(
   return request;
 }
 
-export function clearLoginCookies() {
-  Cookies.remove("auth");
-  Cookies.remove("refresh");
-  Cookies.remove("logged-in");
-}
-
-export async function refreshTokens() {
+async function refreshTokens() {
   let result;
   try {
     result = await makePostRequest(
-      `https://auth.${SERVICE_URL}/v1/refresh-token`,
+      getAuthEndpoint("refresh-token"),
       undefined,
       undefined,
       false
     );
   } catch (e) {
-    if (window.location.hostname === "localhost") {
-      window.location.replace("http://localhost:8080/login");
-    } else {
-      window.location.replace(`https://${SERVICE_URL}/login`);
-    }
+    return false;
   }
   if (result) {
     if (result.statusCode == 200) {
@@ -127,7 +119,7 @@ export async function refreshTokens() {
 
 function storeCredentialsIfLocalhost(result: request.Response) {
   // TODO: Ensure that we're not in the prod stage
-  if (window.location.hostname === "localhost") {
+  if (window.location.hostname.endsWith(".internal")) {
     Cookies.set("auth", result.body["auth"]);
     Cookies.set("refresh", result.body["refresh"]);
     Cookies.set("logged-in", result.body["logged-in"]);
@@ -166,6 +158,8 @@ export async function runRequest(
             };
             return error;
           }
+        } else {
+          logout();
         }
       }
       return error.response!;

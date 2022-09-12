@@ -34,7 +34,7 @@ import * as path from "path";
 
 interface PaymentServiceStackProps extends StackProps {
   stage: string;
-  domainName: string;
+  webDomainName: string;
   certificate: Certificate;
   hostedZone: IHostedZone;
   subscriptionsTable: Table;
@@ -67,7 +67,7 @@ export class PaymentServiceStack extends Stack {
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
-        DOMAIN_NAME: props.domainName,
+        DOMAIN_NAME: props.webDomainName,
         TEMP_PAYMENT_TABLE_NAME: paymentIdTableName,
         STRIPE_EVENT_QUEUE_URL: stripeEventQueue.queueUrl,
       },
@@ -110,7 +110,7 @@ export class PaymentServiceStack extends Stack {
     );
 
     const domainName = new DomainName(this, "ApiDomainName", {
-      domainName: `payments.${props.domainName}`,
+      domainName: `payments.${props.webDomainName}`,
       certificate: props.certificate,
     });
 
@@ -124,7 +124,7 @@ export class PaymentServiceStack extends Stack {
           "x-id",
         ],
         allowMethods: [CorsHttpMethod.GET, CorsHttpMethod.POST],
-        allowOrigins: [`https://app.${props.domainName}`, ...debugOrigins],
+        allowOrigins: [`https://app.${props.webDomainName}`, ...debugOrigins],
         allowCredentials: true,
       },
       defaultIntegration: lambdaIntegration,
@@ -153,7 +153,7 @@ export class PaymentServiceStack extends Stack {
     // Must also add an A alias record pointing to API endpoint
     new ARecord(this, "PaymentsARecord", {
       target: RecordTarget.fromAlias(apiDomainRecordTarget),
-      recordName: `payments.${props.domainName}`,
+      recordName: `payments.${props.webDomainName}`,
       zone: props.hostedZone,
     });
 

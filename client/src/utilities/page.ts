@@ -1,3 +1,4 @@
+import { getApiEndpoint } from "../api/base";
 import { PostData, PostRow } from "../model/posts";
 import { runGetRequest } from "../utils";
 
@@ -29,10 +30,7 @@ export class PageGetter {
     this.cursor = undefined;
     this.lastPath = undefined;
 
-    const r = await runGetRequest(
-      `https://api.${SERVICE_URL}/v1/reddit${path}`,
-      queryArgs
-    );
+    const r = await runGetRequest(getApiEndpoint(`reddit${path}`), queryArgs);
 
     const success = this.getResults(r, onSuccess, onFailure);
 
@@ -52,10 +50,9 @@ export class PageGetter {
     if (this.lastPath === undefined || this.cursor === undefined) {
       throw Error("F");
     }
-    const r = await runGetRequest(
-      `https://api.${SERVICE_URL}/v1/reddit${this.lastPath}`,
-      { cursor: this.cursor }
-    );
+    const r = await runGetRequest(getApiEndpoint(`reddit${this.lastPath}`), {
+      cursor: this.cursor,
+    });
     this.getResults(r, onSuccess, onFailure);
   }
 

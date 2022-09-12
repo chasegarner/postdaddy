@@ -9,7 +9,7 @@ import { Construct } from "constructs";
 
 interface CertificateStackProps extends StackProps {
   stage: string;
-  domainName: string;
+  webDomainName: string;
   hostedZoneId: string;
 }
 
@@ -25,42 +25,46 @@ export class CertificateStack extends Stack {
       this,
       "ApplicationDomainHostedZone",
       {
-        zoneName: props.domainName,
+        zoneName: props.webDomainName,
         hostedZoneId: props.hostedZoneId,
       }
     );
 
     const registeredSubdomains = [
-      `www.${props.domainName}`,
-      `auth.${props.domainName}`,
-      `app.${props.domainName}`,
-      `api.${props.domainName}`,
-      `support.${props.domainName}`,
-      `blog.${props.domainName}`,
-      `status.${props.domainName}`,
-      `payments.${props.domainName}`,
-      `hooks.${props.domainName}`,
+      `www.${props.webDomainName}`,
+      `auth.${props.webDomainName}`,
+      `app.${props.webDomainName}`,
+      `api.${props.webDomainName}`,
+      `support.${props.webDomainName}`,
+      `blog.${props.webDomainName}`,
+      `status.${props.webDomainName}`,
+      `payments.${props.webDomainName}`,
+      `hooks.${props.webDomainName}`,
     ];
-
-    this.cloudfrontCertificate = new DnsValidatedCertificate(
-      this,
-      "AppCloudfrontEndpointCertificate",
-      {
-        domainName: props.domainName,
-        subjectAlternativeNames: registeredSubdomains,
-        region: "us-east-1",
-        hostedZone: this.hostedZone,
-      }
-    );
 
     this.localCertificate = new Certificate(
       this,
       "AppLocalEndpointCertificate",
       {
-        domainName: props.domainName,
+        domainName: props.webDomainName,
         subjectAlternativeNames: registeredSubdomains,
         validation: CertificateValidation.fromDns(this.hostedZone),
       }
     );
+
+    if (props.stage === "localstack") {
+      this.cloudfrontCertificate = this.localCertificate;
+    } else {
+      this.cloudfrontCertificate = new DnsValidatedCertificate(
+        this,
+        "AppCloudfrontEndpointCertificate",
+        {
+          domainName: props.webDomainName,
+          subjectAlternativeNames: registeredSubdomains,
+          region: "us-east-1",
+          hostedZone: this.hostedZone,
+        }
+      );
+    }
   }
 }

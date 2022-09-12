@@ -12,7 +12,9 @@ import { CertificateStack } from "./certificate-stack";
 
 interface HomepageAppStackProps extends StackProps {
   stage: string;
-  domainName: string;
+  webDomainName: string;
+  baseApiEndpoint: string;
+  authApiEndpoint: string;
   certificateStack: CertificateStack;
   countryWhitelist: string[];
 }
@@ -21,7 +23,6 @@ export class HomepageAppStack extends Stack {
   constructor(scope: Construct, id: string, props: HomepageAppStackProps) {
     super(scope, id, props);
 
-    const siteDomain = props.domainName;
     const deploymentBucket = new Bucket(this, "RpHomepageDeploymentBucket", {
       websiteIndexDocument: "index.html",
       websiteErrorDocument: "index.html",
@@ -42,7 +43,7 @@ export class HomepageAppStack extends Stack {
         geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
         // loggingConfig TODO before production
         viewerCertificate: {
-          aliases: [siteDomain],
+          aliases: [props.webDomainName],
           props: {
             acmCertificateArn:
               props.certificateStack.cloudfrontCertificate.certificateArn,
@@ -66,7 +67,7 @@ export class HomepageAppStack extends Stack {
 
     new CnameRecord(this, "HomepageWwwCnameRecord", {
       zone: props.certificateStack.hostedZone,
-      domainName: props.domainName,
+      domainName: props.webDomainName,
       recordName: "www",
     });
 
@@ -74,7 +75,9 @@ export class HomepageAppStack extends Stack {
       sources: [
         Source.asset("home/dist"),
         Source.jsonData("config.json", {
-          endpoint: props.domainName,
+          main_endpoint: props.baseApiEndpoint,
+          auth_endpoint: props.authApiEndpoint,
+          domain: props.webDomainName,
         }),
       ],
       destinationBucket: deploymentBucket,

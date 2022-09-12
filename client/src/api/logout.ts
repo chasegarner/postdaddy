@@ -1,21 +1,31 @@
+import Cookies from "js-cookie";
 import { clearAllSpoofing } from "../team";
-import { clearLoginCookies, runPostRequest } from "../utils";
+import { runPostRequest } from "../utils";
+import { getApiEndpoint } from "./base";
 
 export async function logout() {
+  clearAllSpoofing();
   try {
-    await runPostRequest(
-      `https://auth.${SERVICE_URL}/v1/logout`,
-      undefined,
-      undefined,
-      false
-    );
+    await runPostRequest(getApiEndpoint("logout"), undefined, undefined, false);
   } catch (e) {
     console.error(e);
   }
+  leaveApp();
+}
+
+async function leaveApp() {
   clearLoginCookies();
-  clearAllSpoofing();
-  window.location.href =
-    location.hostname === "localhost"
-      ? "http://localhost:8080"
-      : `https://${SERVICE_URL}`;
+  const scheme = window.location.protocol === "https:" ? "https:" : "http:";
+  const port = window.location.port === "8081" ? ":8080" : "";
+  const hostname = window.location.hostname.replace("app.", "");
+  window.location.href = `${scheme}//${hostname}${port}/login`;
+}
+
+function clearLoginCookies() {
+  const domain = window.location.hostname.replace("app.", "");
+  Cookies.remove("auth", {
+    domain,
+  });
+  Cookies.remove("refresh", { domain });
+  Cookies.remove("logged-in", { domain });
 }

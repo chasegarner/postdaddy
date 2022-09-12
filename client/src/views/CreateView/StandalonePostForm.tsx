@@ -53,6 +53,7 @@ import {
   SubredditAccessError,
 } from "../../model/validation";
 import { TagCheckbox } from "../../components/TagCheckbox";
+import { getApiEndpoint } from "../../api/base";
 
 type PostType = "text" | "link" | "image";
 
@@ -116,7 +117,7 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
     setSubredditLoading(true);
     const response = await runGetRequest(
-      `https://api.${SERVICE_URL}/v1/reddit/subreddit/rules`,
+      getApiEndpoint("reddit/subreddit/rules"),
       {
         account,
         subreddit,

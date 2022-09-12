@@ -3,7 +3,9 @@ import { readFileSync } from "fs";
 export interface StageConfig {
   account: string;
   region: string;
-  domainName: string;
+  webDomainName: string;
+  baseApiEndpoint: string;
+  authApiEndpoint: string;
   applicationSubdomain: string;
   alarmTopicArn: string;
   countryWhitelistPerCapita: string[];

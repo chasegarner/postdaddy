@@ -7,6 +7,7 @@ const CopyPlugin = require("copy-webpack-plugin");
 module.exports = (env) => {
   console.log(`Compilation mode is "${env.mode}"`);
   const isDevelopment = env.mode === "development";
+  const devRemote = env["devRemote"];
   return {
     mode: isDevelopment ? "development" : "production",
     optimization: {
@@ -19,6 +20,8 @@ module.exports = (env) => {
     entry: "./src/index.tsx",
     devtool: isDevelopment ? "inline-source-map" : false,
     devServer: {
+      host: "app.agent.internal",
+      port: 8081,
       static: "./dist",
       historyApiFallback: {
         index: "/",
@@ -58,7 +61,12 @@ module.exports = (env) => {
       new CopyPlugin({
         patterns: [
           { from: "static", to: "static" },
-          { from: "public/config.json", to: "config.json" },
+          {
+            from: devRemote
+              ? "public/config-remote.json"
+              : "public/config-local.json",
+            to: "config.json",
+          },
         ],
       }),
       new webpack.EnvironmentPlugin({

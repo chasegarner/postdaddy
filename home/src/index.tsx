@@ -17,10 +17,14 @@ const theTheme = extendTheme(
   theme
 );
 
-window.SERVICE_URL = "web.null";
+window.MAIN_ENDPOINT_BASE = "web.null";
+window.AUTH_ENDPOINT_BASE = "web.null";
+window.APP_DOMAIN_NAME = "web.null";
 
 interface Config {
-  endpoint: string;
+  main_endpoint: string;
+  auth_endpoint: string;
+  domain: string;
 }
 
 fetch("/config.json")
@@ -28,7 +32,9 @@ fetch("/config.json")
     return response.json();
   })
   .then((data: Config) => {
-    window.SERVICE_URL = data["endpoint"];
+    window.MAIN_ENDPOINT_BASE = data["main_endpoint"];
+    window.AUTH_ENDPOINT_BASE = data["auth_endpoint"];
+    window.APP_DOMAIN_NAME = data["domain"];
 
     ReactDOM.render(
       <React.StrictMode>

@@ -37,6 +37,7 @@ import ConfirmDialog from "../../components/ConfirmDialog";
 import { isTeamSelected } from "../../team";
 import { connectRedditAccount } from "../../api/reddit";
 import { RedditAccount } from "../../model/app-context";
+import { getApiEndpoint } from "../../api/base";
 
 export const RedditAccountSettings = (props: StackProps) => {
   const userData = useUserInfo();
@@ -281,7 +282,7 @@ async function callDelete(
   failure: (error: Error | string) => void
 ) {
   try {
-    await runDeleteRequest(`https://api.${SERVICE_URL}/v1/reddit/account`, {
+    await runDeleteRequest(getApiEndpoint("reddit/account"), {
       account: account,
     });
     success();

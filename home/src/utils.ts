@@ -2,20 +2,22 @@ import request from "superagent";
 import Cookies from "js-cookie";
 
 export function storeCredentialsIfLocalhost(result: request.Response) {
-  // TODO: Ensure that we're not in the prod stage
-  if (window.location.hostname === "localhost") {
-    Cookies.set("auth", result.body["auth"]);
-    Cookies.set("refresh", result.body["refresh"]);
-    Cookies.set("logged-in", "true");
+  if (window.location.hostname.endsWith(".internal")) {
+    Cookies.set("auth", result.body["auth"], {
+      domain: window.location.hostname,
+    });
+    Cookies.set("refresh", result.body["refresh"], {
+      domain: window.location.hostname,
+    });
+    Cookies.set("logged-in", "true", {
+      domain: window.location.hostname,
+    });
   }
 }
 
 export function redirectToMainApp() {
-  if (window.location.hostname === "localhost") {
-    window.location.replace("http://localhost:8081");
-  } else {
-    window.location.replace(`https://app.${SERVICE_URL}`);
-  }
+  const scheme = window.location.protocol === "https:" ? "https:" : "http:";
+  window.location.replace(`${scheme}//app.${APP_DOMAIN_NAME}`);
 }
 
 export function getLoggedIn() {
@@ -36,4 +38,11 @@ export async function runRequest(
     }
     throw e;
   }
+}
+
+function BASE_ENDPOINT() {
+  return AUTH_ENDPOINT_BASE;
+}
+export function getApiEndpoint(suffix: string) {
+  return `${BASE_ENDPOINT()}/${suffix}`;
 }

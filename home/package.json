@@ -5,7 +5,8 @@
     "node": ">=17.0.0"
   },
   "scripts": {
-    "start": "webpack serve --open",
+    "start": "webpack serve --open --env mode=development",
+    "start-remote": "webpack serve --open --env mode=development --env devRemote",
     "build": "webpack",
     "watch": "webpack --watch",
     "test": "react-scripts test",

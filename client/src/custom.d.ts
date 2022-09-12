@@ -4,4 +4,6 @@ declare module "*.jpeg";
 declare module "*.gif";
 declare module "*.svg";
 
-declare var SERVICE_URL: string;
+declare var MAIN_ENDPOINT_BASE: string;
+declare var AUTH_ENDPOINT_BASE: string;
+declare var APP_DOMAIN_NAME: string;

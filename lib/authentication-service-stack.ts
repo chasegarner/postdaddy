@@ -4,7 +4,7 @@ import {
   HttpApi,
 } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
-import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { Duration, Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
@@ -30,7 +30,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   certificateStack: CertificateStack;
   userPoolStack: UserPoolStack;
   stage: string;
-  domainName: string;
+  webDomainName: string;
   emailVerificationTable: Table;
   alarmTopicArn: string;
   passwordResetTable: Table;
@@ -63,7 +63,7 @@ export class AuthenticationServiceStack extends Stack {
         CLIENT_ID: props.userPoolStack.clientId,
         CLIENT_SECRET: props.userPoolStack.clientSecret,
         USER_POOL_ID: props.userPoolStack.userPool.userPoolId,
-        DOMAIN_NAME: props.domainName,
+        DOMAIN_NAME: props.webDomainName,
         EMAIL_VERIFICATION_TABLE_NAME: props.emailVerificationTable.tableName,
         SIGNUP_TOPIC_ARN: signupAlertSnsTopic.topicArn,
         PASSWORD_RESET_TABLE_NAME: props.passwordResetTable.tableName,
@@ -119,13 +119,13 @@ export class AuthenticationServiceStack extends Stack {
     );
 
     const domainName = new DomainName(this, "AuthenticationApiDomainName", {
-      domainName: `auth.${props.domainName}`,
+      domainName: `auth.${props.webDomainName}`,
       certificate: props.certificateStack.localCertificate,
     });
 
     const debugOrigins =
-      props.stage == "dev"
-        ? ["http://localhost:8080", "http://localhost:8081"]
+      props.stage !== "prod"
+        ? ["http://agent.internal:8080", "http://app.agent.internal:8081"]
         : [];
 
     const api = new HttpApi(this, "RPAuthenticationHttpApi", {
@@ -138,8 +138,8 @@ export class AuthenticationServiceStack extends Stack {
           CorsHttpMethod.OPTIONS,
         ],
         allowOrigins: [
-          `https://${props.domainName}`,
-          `https://app.${props.domainName}`,
+          `https://${props.webDomainName}`,
+          `https://app.${props.webDomainName}`,
           ...debugOrigins,
         ],
         allowCredentials: true,
@@ -150,6 +150,10 @@ export class AuthenticationServiceStack extends Stack {
         mappingKey: "v1",
       },
     });
+
+    if (props.stage === "localstack") {
+      Tags.of(api).add("_custom_id_", "agent-auth");
+    }
 
     const apiDomainRecordTarget: IAliasRecordTarget = {
       bind: (one, two) => {
@@ -163,7 +167,7 @@ export class AuthenticationServiceStack extends Stack {
     // Must also add an A alias record pointing to API endpoint
     new ARecord(this, "AuthenticationApiARecord", {
       target: RecordTarget.fromAlias(apiDomainRecordTarget),
-      recordName: `auth.${props.domainName}`,
+      recordName: `auth.${props.webDomainName}`,
       zone: props.certificateStack.hostedZone,
     });
 

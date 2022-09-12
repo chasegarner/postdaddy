@@ -13,7 +13,7 @@ import {
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import request from "superagent";
-import { runRequest } from "../utils";
+import { getApiEndpoint, runRequest } from "../utils";
 import { SignInLayout } from "./SignInLayout";
 
 export function ResetPasswordView() {
@@ -99,7 +99,7 @@ export function ResetPasswordView() {
 
 async function sendPasswordResetEmail(email: string) {
   const req = request
-    .post(`https://auth.${SERVICE_URL}/v1/reset-password`)
+    .post(getApiEndpoint("reset-password"))
     .withCredentials()
     .send({
       username: email,

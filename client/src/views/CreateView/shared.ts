@@ -1,6 +1,7 @@
 import { useToast } from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import { Response } from "superagent";
+import { getApiEndpoint } from "../../api/base";
 import {
   generateNotification,
   NotificationType,
@@ -26,16 +27,11 @@ export async function submitForm(
   const payload = buildPayload(state, validationRules, timezone);
   try {
     if (id !== undefined) {
-      response = await runPutRequest(
-        `https://api.${SERVICE_URL}/v1/reddit/posts`,
-        payload,
-        { id: id }
-      );
+      response = await runPutRequest(getApiEndpoint("reddit/posts"), payload, {
+        id: id,
+      });
     } else {
-      response = await runPostRequest(
-        `https://api.${SERVICE_URL}/v1/reddit/posts`,
-        payload
-      );
+      response = await runPostRequest(getApiEndpoint("reddit/posts"), payload);
     }
     if (response.status === "no-response") {
       return false;

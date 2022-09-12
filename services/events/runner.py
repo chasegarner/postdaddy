@@ -22,6 +22,7 @@ REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 REDDIT_SECRET = cast(RedditSecret, get_secret(REDDIT_SECRET_NAME))
 AUTORESPONDER_TABLE_NAME = require("AUTORESPONDER_TABLE_NAME")
 DOMAIN_NAME = require("DOMAIN_NAME")
+BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
 REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 USER_POOL_ID = require("USER_POOL_ID")
@@ -39,7 +40,9 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
     failures: list[str] = []
 
-    accessor = RedditConnectionsAccessor(REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME, "")
+    accessor = RedditConnectionsAccessor(
+        REDDIT_ACCOUNTS_TABLE_NAME, BASE_API_ENDPOINT, ""
+    )
     context = RunnerContext(
         AUTORESPONDER_TABLE_NAME,
         REDDIT_SECRET,

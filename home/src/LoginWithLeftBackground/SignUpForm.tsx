@@ -19,7 +19,11 @@ import { Link } from "react-router-dom";
 import request from "superagent";
 import { LoadingView } from "../components/LoadingView";
 import { loginFailedMessagesEnUs, LoginStatus } from "../model";
-import { redirectToMainApp, storeCredentialsIfLocalhost } from "../utils";
+import {
+  getApiEndpoint,
+  redirectToMainApp,
+  storeCredentialsIfLocalhost,
+} from "../utils";
 import { LogoIcon } from "./Logo";
 
 export const SignUpForm = (props: StackProps) => {
@@ -146,7 +150,7 @@ async function createUser(
 ) {
   try {
     const result = await request
-      .post(`https://auth.${SERVICE_URL}/v1/sign-up`)
+      .post(getApiEndpoint("sign-up"))
       .withCredentials()
       .send({
         username: email,

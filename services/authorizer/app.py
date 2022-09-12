@@ -11,10 +11,17 @@ from shared.types import LambdaApiGatewayEvent
 from shared.util import require
 
 
+STAGE = require("STAGE")
+
+if STAGE == "localstack":
+    import boto3
+
+    boto3.setup_default_session(region_name="us-west-2")
+
 REGION = require("REGION")
 USER_POOL_ID = require("USER_POOL_ID")
 ISSUER = f"https://cognito-idp.{REGION}.amazonaws.com/{USER_POOL_ID}"
-DEBUG = require("STAGE") != "prod"
+DEBUG = STAGE != "prod"
 
 logger = logging.getLogger(__name__)
 

@@ -17,4 +17,13 @@ new ApplicationStage(app, "Development", {
   env: { account: devConfig.account, region: devConfig.region },
 });
 
+if (process.env["USE_LOCALSTACK"] === "true") {
+  const localstackConfig = getStageConfig("localstack");
+  new ApplicationStage(app, "LocalStack", {
+    stageName: "localstack",
+    stageConfig: localstackConfig,
+    env: { account: localstackConfig.account, region: localstackConfig.region },
+  });
+}
+
 app.synth();

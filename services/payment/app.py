@@ -24,6 +24,12 @@ from shared.util import require
 
 
 STAGE = require("STAGE")
+
+if STAGE == "localstack":
+    import boto3
+
+    boto3.setup_default_session(region_name="us-west-2")
+
 DEBUG = STAGE != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
 TEMP_PAYMENT_TABLE_NAME = require("TEMP_PAYMENT_TABLE_NAME")

@@ -14,7 +14,7 @@ import { Formik, FormikProps } from "formik";
 import React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import request from "superagent";
-import { runRequest } from "../utils";
+import { getApiEndpoint, runRequest } from "../utils";
 import { SignInLayout } from "./SignInLayout";
 import * as Yup from "yup";
 
@@ -237,7 +237,7 @@ function showError(formik: FormikProps<ChangePasswordState>) {
 
 async function sendRequestVerify(code: string) {
   const req = request
-    .get(`https://auth.${SERVICE_URL}/v1/reset-password/verify`)
+    .get(getApiEndpoint(`reset-password/verify`))
     .withCredentials()
     .query({
       code,
@@ -261,7 +261,7 @@ export const PasswordChangeSchema = Yup.object().shape({
 
 async function changePassword(code: string, newPassword: string) {
   const req = request
-    .post(`https://auth.${SERVICE_URL}/v1/reset-password/confirm`)
+    .post(getApiEndpoint("reset-password/confirm"))
     .withCredentials()
     .send({
       code,

@@ -1,6 +1,7 @@
 import { useToast } from "@chakra-ui/react";
 import React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { getApiEndpoint } from "../api/base";
 import {
   generateNotification,
   NotificationType,
@@ -24,7 +25,7 @@ export function ConfirmEmailView() {
 
     if (authId !== null) {
       const response = await runPostRequest(
-        `https://api.${SERVICE_URL}/v1/user/email/confirm`,
+        getApiEndpoint("user/email/confirm"),
         {
           auth_id: authId,
         }

@@ -4,7 +4,6 @@ import { Layout } from "./Layout";
 import { CreatePostView } from "./views/CreateView/CreatePostView";
 import { ScheduledPostView } from "./views/ScheduledPosts/ScheduledPostView";
 import { reloadUserInfo, useUserInfo } from "./context/UserInfoContext";
-import { refreshTokens } from "./utils";
 import UserView from "./views/UserSettings/Settings";
 import { EditPostView } from "./views/CreateView/EditPostView";
 import { Paths } from "./routes";
@@ -16,9 +15,9 @@ import { FailedPostsView } from "./views/ScheduledPosts/FailedPostsView";
 import { BulkImportView } from "./views/BulkImport/BulkImportView";
 import { AutoResponderView } from "./views/AutoResponder/AutoResponderView";
 import { ManageTeam } from "./views/ManageTeam/ManageTeam";
-import { clearAllSpoofing } from "./team";
 import { NotFoundView } from "./components/NotFoundView";
 import { useColorMode } from "@chakra-ui/react";
+import { logout } from "./api/logout";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -54,22 +53,19 @@ export const App = () => {
   }
 
   React.useEffect(() => {
-    refreshTokensOnInitialPageLoad();
+    getContextOnInitialPageLoad();
   }, []);
 
   React.useEffect(() => {
     updateColorMode();
   }, [state]);
 
-  async function refreshTokensOnInitialPageLoad() {
-    const tokensRefreshed = await refreshTokens();
-    if (tokensRefreshed) {
+  async function getContextOnInitialPageLoad() {
+    const [success] = await reloadUserInfo(dispatch);
+    if (!success) {
+      logout();
+    } else {
       setLoggedIn(true);
-      const [success] = await reloadUserInfo(dispatch);
-      if (!success) {
-        clearAllSpoofing();
-        await reloadUserInfo(dispatch);
-      }
     }
   }
 

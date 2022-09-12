@@ -15,7 +15,7 @@ import {
 import { Construct } from "constructs";
 
 interface UserPoolStackProps extends StackProps {
-  domainName: string;
+  webDomainName: string;
 }
 
 export class UserPoolStack extends Stack {
@@ -25,7 +25,7 @@ export class UserPoolStack extends Stack {
   constructor(scope: Construct, id: string, props: UserPoolStackProps) {
     super(scope, id, props);
 
-    const domainPrefix = props.domainName.split(".")[0]!;
+    const domainPrefix = props.webDomainName.split(".")[0]!;
 
     this.userPool = new UserPool(this, "OfToolsUserPool", {
       signInCaseSensitive: false,
@@ -68,10 +68,10 @@ export class UserPoolStack extends Stack {
           OAuthScope.PROFILE,
         ],
         callbackUrls: [
-          `https://${props.domainName}`,
-          `https://${props.domainName}/accounts/user-pool/login/callback/`,
+          `https://${props.webDomainName}`,
+          `https://${props.webDomainName}/accounts/user-pool/login/callback/`,
         ],
-        logoutUrls: [`https://${props.domainName}`],
+        logoutUrls: [`https://${props.webDomainName}`],
       },
       preventUserExistenceErrors: true,
       enableTokenRevocation: true,

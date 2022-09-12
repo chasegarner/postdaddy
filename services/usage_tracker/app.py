@@ -13,6 +13,11 @@ from shared.util import require
 
 # TODO: Subscription watcher should be both an audit log of subscription changes and a team user tracker.
 
+if require("STAGE") == "localstack":
+    import boto3
+
+    boto3.setup_default_session(region_name="us-west-2")
+
 
 logger = logging.getLogger(__name__)
 

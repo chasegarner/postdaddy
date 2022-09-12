@@ -22,8 +22,8 @@ def _generate_temporary_auth_id():
     return str(uuid.uuid4())
 
 
-def _make_redirect_url(domain_name: str):
-    return f"https://api.{domain_name}/v1/reddit/interactive/accept-connection"
+def _make_redirect_url(base_api_endpoint: str):
+    return f"{base_api_endpoint}/reddit/interactive/accept-connection"
 
 
 class AuthorizationSuccessResponse(TypedDict):

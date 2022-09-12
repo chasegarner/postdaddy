@@ -1,7 +1,7 @@
 import React from "react";
 import { Dropzone, DropzoneProps } from "./Dropzone";
 import { ErrorCode } from "react-dropzone";
-import { runGetRequest, runPostRequest, runPutRequest } from "../utils";
+import { runPutRequest } from "../utils";
 import { PostStub } from "../model/posts";
 import { useToast } from "@chakra-ui/react";
 import {
@@ -9,6 +9,7 @@ import {
   ServerError,
   uploadAndImportPosts,
 } from "../api/bulk";
+import { getApiEndpoint } from "../api/base";
 
 interface CsvDropzoneProps {
   onUploadComplete: (postData: PostStub[]) => void;
@@ -113,7 +114,7 @@ async function checkIfPostsAlreadyUploaded(
   checksum: string
 ): Promise<FileUploadInfo> {
   const existenceResponse = await runPutRequest(
-    `https://api.${SERVICE_URL}/v1/reddit/posts/import`,
+    getApiEndpoint("reddit/posts/import"),
     { checksum }
   );
 

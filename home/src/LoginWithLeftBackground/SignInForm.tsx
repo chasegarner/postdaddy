@@ -19,7 +19,11 @@ import { Link, useNavigate } from "react-router-dom";
 import request from "superagent";
 import { LoadingView } from "../components/LoadingView";
 import { loginFailedMessagesEnUs, LoginStatus } from "../model";
-import { redirectToMainApp, storeCredentialsIfLocalhost } from "../utils";
+import {
+  getApiEndpoint,
+  redirectToMainApp,
+  storeCredentialsIfLocalhost,
+} from "../utils";
 import { LogoIcon } from "./Logo";
 
 export const SignInForm = (props: StackProps) => {
@@ -150,7 +154,7 @@ async function signIn(
 ) {
   try {
     const result = await request
-      .post(`https://auth.${SERVICE_URL}/v1/login`)
+      .post(getApiEndpoint("login"))
       .withCredentials()
       .send({
         username: email,

@@ -6,7 +6,7 @@ import {
   HttpNoneAuthorizer,
 } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
-import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { Duration, Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
@@ -32,7 +32,8 @@ import * as path from "path";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
 
 interface PostSchedulerServiceStackProps extends StackProps {
-  domainName: string;
+  webDomainName: string;
+  baseApiEndpoint: string;
   userPoolArn: string;
   certificate: Certificate;
   stage: string;
@@ -82,7 +83,8 @@ export class PostSchedulerServiceStack extends Stack {
       environment: {
         STAGE: props.stage,
         POST_TABLE_NAME: props.postTable.tableName,
-        DOMAIN_NAME: props.domainName,
+        DOMAIN_NAME: props.webDomainName,
+        BASE_API_ENDPOINT: props.baseApiEndpoint,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         USAGE_TABLE_NAME: props.usageTable.tableName,
         REDDIT_SECRET_NAME: props.redditSecretName,
@@ -133,13 +135,13 @@ export class PostSchedulerServiceStack extends Stack {
     );
 
     const domainName = new DomainName(this, "ApiDomainName", {
-      domainName: `api.${props.domainName}`,
+      domainName: `api.${props.webDomainName}`,
       certificate: props.certificate,
     });
 
     const debugOrigins =
-      props.stage === "dev"
-        ? ["http://localhost:8080", "http://localhost:8081"]
+      props.stage !== "prod"
+        ? ["http://agent.internal:8080", "http://app.agent.internal:8081"]
         : [];
 
     const api = new HttpApi(this, "RedditPostSchedulerHttpApi", {
@@ -160,16 +162,23 @@ export class PostSchedulerServiceStack extends Stack {
           CorsHttpMethod.DELETE,
           CorsHttpMethod.PUT,
         ],
-        allowOrigins: [`https://app.${props.domainName}`, ...debugOrigins],
+        allowOrigins: [`https://app.${props.webDomainName}`, ...debugOrigins],
         allowCredentials: true,
       },
       defaultIntegration: lambdaIntegration,
       defaultAuthorizer: props.authorizerServiceStack.authorizer,
-      defaultDomainMapping: {
-        domainName,
-        mappingKey: "v1",
-      },
+      defaultDomainMapping:
+        props.stage === "localstack"
+          ? undefined
+          : {
+              domainName,
+              mappingKey: "v1",
+            },
     });
+
+    if (props.stage === "localstack") {
+      Tags.of(api).add("_custom_id_", "agent");
+    }
 
     api.addRoutes({
       path: "/{proxy+}",
@@ -206,12 +215,14 @@ export class PostSchedulerServiceStack extends Stack {
       },
     };
 
-    // Must also add an A alias record pointing to API endpoint
-    new ARecord(this, "ApiARecord", {
-      target: RecordTarget.fromAlias(apiDomainRecordTarget),
-      recordName: `api.${props.domainName}`,
-      zone: props.hostedZone,
-    });
+    if (props.stage !== "localstack") {
+      // Must also add an A alias record pointing to API endpoint
+      new ARecord(this, "ApiARecord", {
+        target: RecordTarget.fromAlias(apiDomainRecordTarget),
+        recordName: `api.${props.webDomainName}`,
+        zone: props.hostedZone,
+      });
+    }
 
     // "grant" is preferred over "grantReadWrite" to exclude the "Scan" permission.
     props.postTable.grant(

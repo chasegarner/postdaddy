@@ -27,6 +27,12 @@ from shared.util import require
 
 
 STAGE = os.environ.get("STAGE", "prod")
+
+if STAGE == "localstack":
+    import boto3
+
+    boto3.setup_default_session(region_name="us-west-2")
+
 IN_DEV_STAGE = STAGE == "dev"
 DOMAIN_NAME = require("DOMAIN_NAME")
 CLIENT_ID = require("CLIENT_ID")

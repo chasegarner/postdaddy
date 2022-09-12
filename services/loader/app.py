@@ -11,7 +11,14 @@ from shared.usage import UsageManager
 from shared.util import require
 
 
-DEBUG = require("STAGE") != "prod"
+STAGE = require("STAGE")
+
+if STAGE == "localstack":
+    import boto3
+
+    boto3.setup_default_session(region_name="us-west-2")
+
+DEBUG = STAGE != "prod"
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 SQS_ENDPOINT = require("POST_QUEUE_URL")

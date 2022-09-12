@@ -22,7 +22,8 @@ interface EventRunnerServiceStackProps extends StackProps {
   autoResponderTable: Table;
   postTable: Table;
   alarmTopicArn: string;
-  domainName: string;
+  webDomainName: string;
+  baseApiEndpoint: string;
   userPoolArn: string;
   userPoolId: string;
   teamTable: Table;
@@ -63,7 +64,8 @@ export class EventRunnerServiceStack extends Stack {
         AUTORESPONDER_TABLE_NAME: props.autoResponderTable.tableName,
         REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
         POST_TABLE_NAME: props.postTable.tableName,
-        DOMAIN_NAME: props.domainName,
+        DOMAIN_NAME: props.webDomainName,
+        BASE_API_ENDPOINT: props.baseApiEndpoint,
         USER_POOL_ID: props.userPoolId,
         TEAM_TABLE_NAME: props.teamTable.tableName,
         EVENT_QUEUE_URL: this.queue.queueUrl,

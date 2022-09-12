@@ -2,7 +2,7 @@ import request from "superagent";
 import { NoDataError } from "../utils";
 
 function BASE_ENDPOINT() {
-  return `https://api.${SERVICE_URL}/v1/`;
+  return MAIN_ENDPOINT_BASE;
 }
 const DEFAULT_SUCCESS_CODES = new Set([200, 202]);
 
@@ -19,7 +19,11 @@ type ApiResponse<T, E> = SuccessReponse<T> | FailureResponse<E | string>;
 export type AsyncApiResponse<T, E = ApiErrorType> = Promise<ApiResponse<T, E>>;
 
 export function getApiEndpoint(suffix: string) {
-  return `${BASE_ENDPOINT()}${suffix}`;
+  return `${BASE_ENDPOINT()}/${suffix}`;
+}
+
+export function getAuthEndpoint(suffix: string) {
+  return `${AUTH_ENDPOINT_BASE}/${suffix}`;
 }
 
 export function makeApiResponse<T, E = ApiErrorType>(

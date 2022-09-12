@@ -26,15 +26,18 @@ interface ApplicationStageProps extends StageProps {
  */
 export class ApplicationStage extends Stage {
   stage: string;
-  domainName: string;
+  webDomainName: string;
+  baseApiEndpoint: string;
 
   constructor(scope: Construct, id: string, props: ApplicationStageProps) {
     super(scope, id, props);
 
     this.stage = props.stageName;
 
-    const domainName = props.stageConfig.domainName;
-    this.domainName = domainName;
+    const webDomainName = props.stageConfig.webDomainName;
+    this.webDomainName = webDomainName;
+    const baseApiEndpoint = props.stageConfig.baseApiEndpoint;
+    const authApiEndpoint = props.stageConfig.authApiEndpoint;
     const alarmTopicArn = props.stageConfig.alarmTopicArn;
     const countryWhitelistPerCapita: string[] =
       props.stageConfig.countryWhitelistPerCapita;
@@ -48,12 +51,12 @@ export class ApplicationStage extends Stage {
 
     const certificateStack = new CertificateStack(this, "Certificates", {
       stage: props.stageName,
-      domainName,
+      webDomainName,
       hostedZoneId: props.stageConfig.hostedZoneId,
     });
 
     const userPoolStack = new UserPoolStack(this, "UserPool", {
-      domainName,
+      webDomainName,
       env: props.env,
     });
 
@@ -64,7 +67,7 @@ export class ApplicationStage extends Stage {
 
     new AuthenticationServiceStack(this, "AuthenticationService", {
       stage: props.stageName,
-      domainName,
+      webDomainName,
       certificateStack,
       userPoolStack,
       emailVerificationTable: tableStack.pendingAuthorizationsTable,
@@ -75,17 +78,21 @@ export class ApplicationStage extends Stage {
     new HomepageAppStack(this, "HomepageApp", {
       stage: props.stageName,
       certificateStack,
-      domainName,
+      webDomainName,
+      baseApiEndpoint,
       countryWhitelist,
+      authApiEndpoint,
     });
 
     new WebClientAppStack(this, "WebClientApp", {
-      domainName,
+      webDomainName,
+      baseApiEndpoint,
       cloudfrontCertificateArn:
         certificateStack.cloudfrontCertificate.certificateArn,
       applicationSubdomain: props.stageConfig.applicationSubdomain,
       hostedZone: certificateStack.hostedZone,
       countryWhitelist,
+      authApiEndpoint,
     });
 
     const authorizerServiceStack = new AuthorizerServiceStack(
@@ -101,7 +108,7 @@ export class ApplicationStage extends Stage {
 
     new PaymentServiceStack(this, "PaymentService", {
       stage: props.stageName,
-      domainName,
+      webDomainName,
       certificate: certificateStack.localCertificate,
       hostedZone: certificateStack.hostedZone,
       subscriptionsTable: tableStack.subscriptionsTable,
@@ -115,7 +122,8 @@ export class ApplicationStage extends Stage {
         redditAccountsTable: tableStack.redditAccountsTable,
         redditSecretName,
         autoResponderTable: tableStack.autoResponderTable,
-        domainName,
+        webDomainName,
+        baseApiEndpoint,
         alarmTopicArn,
         postTable: tableStack.postTable,
         teamTable: tableStack.teamTable,
@@ -133,7 +141,8 @@ export class ApplicationStage extends Stage {
     });
 
     new PostSchedulerServiceStack(this, "PostSchedulerService", {
-      domainName,
+      webDomainName,
+      baseApiEndpoint,
       userPoolArn: userPoolStack.userPool.userPoolArn,
       certificate: certificateStack.localCertificate,
       stage: props.stageName,
@@ -169,7 +178,7 @@ export class ApplicationStage extends Stage {
         stage: props.stageName,
         redditAccountsTable: tableStack.redditAccountsTable,
         redditSecretName,
-        domainName,
+        baseApiEndpoint,
         postTable: tableStack.postTable,
         alarmTopicArn,
       }

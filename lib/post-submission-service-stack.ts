@@ -18,7 +18,7 @@ interface PostSubmissionServiceStackProps extends StackProps {
   stage: string;
   redditAccountsTable: Table;
   redditSecretName: string;
-  domainName: string;
+  baseApiEndpoint: string;
   postTable: Table;
   alarmTopicArn: string;
 }
@@ -56,7 +56,7 @@ export class PostSubmissionServiceStack extends Stack {
         POST_QUEUE_URL: this.queue.queueUrl,
         REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
         REDDIT_SECRET_NAME: props.redditSecretName,
-        DOMAIN_NAME: props.domainName,
+        BASE_API_ENDPOINT: props.baseApiEndpoint,
         POST_TABLE_NAME: props.postTable.tableName,
       },
       timeout: Duration.seconds(20),

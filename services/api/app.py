@@ -3,6 +3,13 @@ import logging
 from . import routes  # type: ignore
 from .router import router
 from shared.types import LambdaApiGatewayEvent, LambdaContext
+from shared.util import require
+
+
+if require("STAGE") == "localstack":
+    import boto3
+
+    boto3.setup_default_session(region_name="us-west-2")
 
 
 logger = logging.getLogger(__name__)

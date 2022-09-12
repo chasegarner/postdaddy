@@ -1,0 +1,5 @@
+{
+  "main_endpoint": "https://api.of-tools-beta.xyz/v1",
+  "auth_endpoint": "https://auth.of-tools-beta.xyz/v1",
+  "domain": "agent.internal:8081"
+}

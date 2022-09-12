@@ -10,7 +10,9 @@ import { BucketDeployment, Source } from "aws-cdk-lib/aws-s3-deployment";
 import { Construct } from "constructs";
 
 interface WebClientAppStackProps extends StackProps {
-  domainName: string;
+  webDomainName: string;
+  baseApiEndpoint: string;
+  authApiEndpoint: string;
   applicationSubdomain: string;
   cloudfrontCertificateArn: string;
   hostedZone: IHostedZone;
@@ -21,7 +23,7 @@ export class WebClientAppStack extends Stack {
   constructor(scope: Construct, id: string, props: WebClientAppStackProps) {
     super(scope, id, props);
 
-    const siteDomain = props.applicationSubdomain + "." + props.domainName;
+    const siteDomain = props.applicationSubdomain + "." + props.webDomainName;
     const deploymentBucket = new Bucket(this, "RpFrontendDeploymentBucket", {
       websiteIndexDocument: "index.html",
       publicReadAccess: true,
@@ -67,7 +69,9 @@ export class WebClientAppStack extends Stack {
       sources: [
         Source.asset("client/dist"),
         Source.jsonData("config.json", {
-          endpoint: props.domainName,
+          main_endpoint: props.baseApiEndpoint,
+          auth_endpoint: props.authApiEndpoint,
+          domain: props.webDomainName,
         }),
       ],
       destinationBucket: deploymentBucket,

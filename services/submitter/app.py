@@ -22,12 +22,16 @@ from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import get_iso_time_string, require
 
 
-logger = logging.getLogger(__name__)
+STAGE = require("STAGE")
 
+if STAGE == "localstack":
+    import boto3
+
+    boto3.setup_default_session(region_name="us-west-2")
 
 REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
-DOMAIN_NAME = require("DOMAIN_NAME")
-DEBUG = require("STAGE") != "prod"
+BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
+DEBUG = STAGE != "prod"
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 
@@ -57,6 +61,8 @@ NONRETRYABLE_REDDIT_ERRORS = {
 
 KNOWN_REDDIT_ERRORS = RETRYABLE_REDDIT_ERRORS.union(NONRETRYABLE_REDDIT_ERRORS)
 
+logger = logging.getLogger(__name__)
+
 
 class _PrawSubmitOptionalArguments(TypedDict, total=False):
     selftext: str
@@ -78,7 +84,9 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
     failures: list[str] = []
 
-    accessor = RedditConnectionsAccessor(REDDIT_ACCOUNTS_TABLE_NAME, DOMAIN_NAME, "")
+    accessor = RedditConnectionsAccessor(
+        REDDIT_ACCOUNTS_TABLE_NAME, BASE_API_ENDPOINT, ""
+    )
     scheduler = PostScheduler(POST_TABLE_NAME)
 
     for record in records:

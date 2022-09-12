@@ -22,7 +22,6 @@ import {
 import { Team } from "../model/app-context";
 import { Paths } from "../routes";
 import { attemptSwitchTeam, getActiveTeam } from "../team";
-import { clearLoginCookies, runPostRequest } from "../utils";
 import { AccountSwitcherButton } from "./AccountSwitcherButton";
 
 export const AccountSwitcher = () => {

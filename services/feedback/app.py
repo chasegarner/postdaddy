@@ -21,12 +21,18 @@ class TelegramSecret(TypedDict):
     feedback_channel_id: str
 
 
+STAGE = require("STAGE")
+
+if STAGE == "localstack":
+    import boto3
+
+    boto3.setup_default_session(region_name="us-west-2")
+
 BASE_PAYLOAD = {"parse_mode": "HTML"}
 TELEGRAM_SECRET_NAME = require("TELEGRAM_SECRET_NAME")
 TELEGRAM_SECRET = cast(TelegramSecret, get_secret(TELEGRAM_SECRET_NAME))
 BOT_TOKEN = TELEGRAM_SECRET["key"]
 BUG_CHANNEL_ID = TELEGRAM_SECRET["bug_channel_id"]
-STAGE = require("STAGE")
 IN_DEV_STAGE = STAGE == "dev"
 FEEDBACK_CHANNEL_ID = TELEGRAM_SECRET["feedback_channel_id"]
 SEND_MESSAGE_URL = "https://api.telegram.org/bot{bot_token}/sendMessage"
