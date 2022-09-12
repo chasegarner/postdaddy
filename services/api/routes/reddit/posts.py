@@ -76,8 +76,8 @@ def _get_all_posts(principal: Principal, entity: Controller, context: RequestCon
     return respond(HTTPStatus.OK, payload)
 
 
+@router.authorized_route("/reddit/posts", method=HttpMethod.POST)
 @require_verified_email
-@router.authorized_route("/reddit/post", method=HttpMethod.POST)
 def schedule_new_post(context: RequestContext, principal: Principal):
     request = create_standalone_post.validate_standalone_post_request(context)
     controller = get_controller(principal)
@@ -91,8 +91,8 @@ def schedule_new_post(context: RequestContext, principal: Principal):
     return respond(HTTPStatus.OK, {"created": encode_post_id(post)})
 
 
-@require_verified_email
 @router.authorized_route("/reddit/posts", method=HttpMethod.PUT)
+@require_verified_email
 def edit_scheduled_post(context: RequestContext, principal: Principal):
     try:
         full_post_id = decode_post_id(context.query_params["id"])
@@ -117,8 +117,8 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
     return respond(HTTPStatus.OK, {"updated": encode_post_id(post)})
 
 
-@require_verified_email
 @router.authorized_route("/reddit/posts", method=HttpMethod.DELETE)
+@require_verified_email
 def delete_scheduled_post(context: RequestContext, principal: Principal):
     try:
         content_uuid = context.body["id"]
@@ -144,8 +144,8 @@ def delete_scheduled_post(context: RequestContext, principal: Principal):
     return success({"deleted": content_uuid})
 
 
-@require_verified_email
 @router.authorized_route("/reddit/posts/all", method=HttpMethod.DELETE)
+@require_verified_email
 def delete_all_scheduled_posts(context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     controller.request_delete_all_scheduled_posts(principal)

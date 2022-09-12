@@ -116,9 +116,6 @@ class CaseInsensitiveStringMapping(Mapping[str, _T], Generic[_T]):
         ...
 
     def get(self, key: str, default_value: Optional[_T] = None) -> Union[str, _T, None]:
-        self._raw_headers.get(
-            "kf",
-        )
         try:
             return self[key]
         except KeyError:

@@ -118,7 +118,7 @@ class _CsvEntrySchema(Schema):
         *args: Any,
         **kwargs: Any,
     ):
-        if not isinstance(data, dict):
+        if not isinstance(data, Mapping):
             raise MValidationError("Improper format")
         shared_fields.strip_strings_in_place(data)
 

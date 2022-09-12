@@ -1,7 +1,7 @@
 import contextlib
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Literal, Optional, Union, cast, get_args
+from typing import Any, Literal, Mapping, Optional, Union, cast, get_args
 
 from marshmallow import (
     fields,
@@ -74,8 +74,10 @@ class _GetPostsRequestSchema(Schema):
         *args: Any,
         **kwargs: Any,
     ):
-        if not isinstance(data, dict):
+        if not isinstance(data, Mapping):
             raise MValidationError("Improper format")
+
+        data = dict(data)
         _strip_strings(data)
         try:
             with contextlib.suppress(KeyError):

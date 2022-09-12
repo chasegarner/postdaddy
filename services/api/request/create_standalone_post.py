@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, TypedDict, Union, cast
+from typing import Any, Mapping, TypedDict, Union, cast
 
 from marshmallow import (
     fields,
@@ -73,7 +73,7 @@ class InnerStandalonePostRequestSchema(Schema):
         *args: Any,
         **kwargs: Any,
     ):
-        if not isinstance(data, dict):
+        if not isinstance(data, Mapping):
             raise MValidationError("Improper format")
         shared_fields.strip_strings_in_place(data)
         data = shared_fields.clean_data(data)

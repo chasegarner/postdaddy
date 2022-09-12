@@ -1,6 +1,6 @@
 import abc
 import logging
-from typing import Any, Literal, TypedDict, TypeVar, Union, cast
+from typing import Any, Literal, Mapping, TypedDict, TypeVar, Union, cast
 
 from boto3.dynamodb.types import TypeDeserializer
 
@@ -235,7 +235,7 @@ def deserialize(data: T) -> T:
     if isinstance(data, list):
         return [deserialize(v) for v in data]  # type: ignore
 
-    if isinstance(data, dict):
+    if isinstance(data, Mapping):
         try:
             return serializer.deserialize(data)  # type: ignore
         except TypeError:
