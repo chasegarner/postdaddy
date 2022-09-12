@@ -6,7 +6,7 @@ from typing import Literal, Optional, TypedDict, Union, cast
 import uuid
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.error import ResourceNotFoundError
+from shared.error import PreconditionError, ResourceNotFoundError
 from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 
@@ -237,21 +237,26 @@ def _get_encoded_http_auth_credentials(reddit_secret: RedditSecret):
 class RedditConnectionsAccessor:
     def __init__(
         self,
-        reddit_accounts_table_name: str,
-        domain_name: str,
-        temp_authorization_table_name: str,
+        *,
+        accounts_table_name: str,
+        base_api_endpoint: str,
+        authorization_table_name: Optional[str] = None,
     ):
-        self._adapter = DynamoAdapter(reddit_accounts_table_name)
-        self._domain_name = domain_name
-        self._authorization_table_name = temp_authorization_table_name
+        self._adapter = DynamoAdapter(accounts_table_name)
+        self._base_api_endpoint = base_api_endpoint
+        self._authorization_table_name = authorization_table_name
 
     def initiate_account_connection(
         self, principal_id: str, user_id: str, reddit_secret: RedditSecret
     ):
+        if not self._authorization_table_name:
+            raise PreconditionError(
+                "Reddit accessor is missing table information to connect an account"
+            )
         authorization_id = TemporaryAuthorizationAdapter(
             self._authorization_table_name
         ).write_record(principal_id, user_id)
-        return f"https://www.reddit.com/api/v1/authorize?client_id={reddit_secret['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._domain_name)}&duration=permanent&scope={SCOPES}"
+        return f"https://www.reddit.com/api/v1/authorize?client_id={reddit_secret['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._base_api_endpoint)}&duration=permanent&scope={SCOPES}"
 
     def create_connection(
         self,
@@ -262,7 +267,7 @@ class RedditConnectionsAccessor:
     ):
         if code := authorization_response.get("code"):
             access_token_payload = _get_access_token(
-                code, self._domain_name, reddit_secret
+                code, self._base_api_endpoint, reddit_secret
             )
             account_info = _get_reddit_account_info(
                 access_token_payload["access_token"]

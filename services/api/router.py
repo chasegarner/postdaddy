@@ -52,9 +52,9 @@ _cursor_enc_key = get_secret(_CURSOR_ENC_KEY_NAME)["key"]
 _event_queue = SqsAdapter(_EVENT_QUEUE_URL)
 _post_scheduler = PostScheduler(_POST_TABLE_NAME, _cursor_enc_key)
 _reddit_connections_accessor = RedditConnectionsAccessor(
-    _REDDIT_ACCOUNTS_TABLE_NAME,
-    _BASE_API_ENDPOINT,
-    PENDING_AUTHORIZATIONS_TABLE_NAME,
+    accounts_table_name=_REDDIT_ACCOUNTS_TABLE_NAME,
+    base_api_endpoint=_BASE_API_ENDPOINT,
+    authorization_table_name=PENDING_AUTHORIZATIONS_TABLE_NAME,
 )
 _reddit_post_importer = RedditPostImporter(_IMPORT_REDDIT_POST_TABLE_NAME)
 _reddit_secret = cast(RedditSecret, get_secret(_REDDIT_SECRET_NAME))

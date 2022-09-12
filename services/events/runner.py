@@ -41,7 +41,8 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     failures: list[str] = []
 
     accessor = RedditConnectionsAccessor(
-        REDDIT_ACCOUNTS_TABLE_NAME, BASE_API_ENDPOINT, ""
+        accounts_table_name=REDDIT_ACCOUNTS_TABLE_NAME,
+        base_api_endpoint=BASE_API_ENDPOINT,
     )
     context = RunnerContext(
         AUTORESPONDER_TABLE_NAME,

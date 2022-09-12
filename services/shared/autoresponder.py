@@ -151,10 +151,10 @@ class AutoResponder:
 
     def _get_all_new_messages(self, principal_id: str, account: str, last_runtime: int):
         inbox = get_praw_via_accessor(
-            self._reddit_secret,
-            self._reddit_connections_accessor,
-            principal_id,
-            account,
+            reddit_secret=self._reddit_secret,
+            accessor=self._reddit_connections_accessor,
+            principal_id=principal_id,
+            account_name=account,
         ).inbox
         all_messages: Iterator[Union[praw_models.Message, praw_models.Comment]] = inbox.all()  # type: ignore
         for message in all_messages:
