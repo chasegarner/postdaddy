@@ -1,19 +1,34 @@
 import logging
-from typing import Union
+from typing import Literal, Union
+from typing_extensions import TypedDict
 
 from shared.events.context import RunnerContext
-from shared.events.model import EventBase, EventType
+from shared.events.model import EventCore, EventType
 from shared.scheduler import PostScheduler
 
 
 logger = logging.getLogger(__name__)
 
 
-class DeleteAllScheduledPostsEvent(EventBase):
+class DeleteAllScheduledPostsEventPayload(TypedDict):
     initiated_by: str
 
 
-class DeleteAccountEvent(EventBase):
+class DeleteAllScheduledPostsEvent(
+    EventCore[
+        DeleteAllScheduledPostsEventPayload, Literal[EventType.DELETE_SCHEDULED_POSTS]
+    ]
+):
+    pass
+
+
+class DeleteAccountEventPayload(TypedDict):
+    pass
+
+
+class DeleteAccountEvent(
+    EventCore[DeleteAccountEventPayload, Literal[EventType.DELETE_ACCOUNT]]
+):
     pass
 
 
@@ -24,16 +39,13 @@ def make_delete_scheduled_posts_event(
     principal_id: str, context: str, user_id: str
 ) -> DeleteAllScheduledPostsEvent:
     return {
-        "principal_id": principal_id,
-        "retryable": False,
-        "context": context,
         "event_type": EventType.DELETE_SCHEDULED_POSTS,
-        "initiated_by": user_id,
+        "payload": {"initiated_by": user_id},
     }
 
 
 def run_delete_scheduled_posts_event(
-    context: RunnerContext, event: DeleteAllScheduledPostsEvent
+    context: RunnerContext, principal_id: str, event: DeleteAllScheduledPostsEvent
 ):
     logger.warn("Delete all scheduled post event received")
     logger.warn(event)
@@ -41,10 +53,13 @@ def run_delete_scheduled_posts_event(
         PostScheduler(context.post_table_name).delete_all_scheduled_posts(
             event["principal_id"], event["context"]
         )
+    return True
 
 
-def run_delete_account_event(context: RunnerContext, event: DeleteAccountEvent):
-    pass
+def run_delete_account_event(
+    context: RunnerContext, principal_id: str, event: DeleteAccountEvent
+):
+    return True
 
 
 def register_event_types():

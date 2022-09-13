@@ -51,6 +51,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
   importRedditPostTable: Table;
   eventQueue: Queue;
   teamTable: Table;
+  eventTable: Table;
 }
 
 export class PostSchedulerServiceStack extends Stack {
@@ -96,6 +97,7 @@ export class PostSchedulerServiceStack extends Stack {
         IMPORT_REDDIT_POST_TABLE_NAME: props.importRedditPostTable.tableName,
         EVENT_QUEUE_URL: props.eventQueue.queueUrl,
         TEAM_TABLE_NAME: props.teamTable.tableName,
+        EVENT_TABLE_NAME: props.eventTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -237,6 +239,8 @@ export class PostSchedulerServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem"
     );
+
+    props.eventTable.grant(lambda, "dynamodb:PutItem");
 
     props.eventQueue.grantSendMessages(lambda);
 

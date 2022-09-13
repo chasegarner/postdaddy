@@ -27,6 +27,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   userPoolArn: string;
   userPoolId: string;
   teamTable: Table;
+  eventTable: Table;
 }
 
 export class EventRunnerServiceStack extends Stack {
@@ -38,6 +39,7 @@ export class EventRunnerServiceStack extends Stack {
   ) {
     super(scope, id, props);
 
+    // TODO: Process 50 events at a time
     const eventsDlq = new Queue(this, "EventsDLQ");
     this.queue = new Queue(this, "EventsQueue", {
       visibilityTimeout: Duration.minutes(15),
@@ -111,6 +113,8 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:Query",
       "dynamodb:UpdateItem"
     );
+
+    props.eventTable.grant(lambda, "dynamodb:PutItem");
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "RunnerServicePolicy", {

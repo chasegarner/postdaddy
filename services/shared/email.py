@@ -1,6 +1,6 @@
 import logging
 from time import time
-from typing import Optional, TypedDict, cast
+from typing import Literal, Optional, TypedDict, cast
 import uuid
 
 import boto3
@@ -8,8 +8,8 @@ from mypy_boto3_ses import SESClient
 
 from shared.dynamo import DynamoAdapter
 from shared.error import ConflictError, InvalidInputError, PreconditionError
-from shared.events.model import EventBase, EventType
-from shared.sqs import SqsAdapter
+from shared.event_manager import EventManager
+from shared.events.model import EventCore, EventType
 from shared.user import UserPool
 from shared.util import get_iso_time_string, was_at_least_x_minutes_ago_iso
 
@@ -34,8 +34,14 @@ class EmailChangeRecord(TypedDict):
     new_email: str
 
 
-class EmailVerifiedEvent(EventBase):
+class EmailVerifiedEventPayload(TypedDict):
     email_address: str
+
+
+class EmailVerifiedEvent(
+    EventCore[EmailVerifiedEventPayload, Literal[EventType.CONFIRM_EMAIL]]
+):
+    pass
 
 
 class EmailSender:
@@ -77,13 +83,13 @@ class EmailUpdater:
         user_pool: UserPool,
         domain_name: str,
         sender: EmailSender,
-        event_queue: Optional[SqsAdapter],
+        event_manager: Optional[EventManager],
     ):
         self._user_pool = user_pool
         self._domain_name = domain_name
         self._table_adapter = DynamoAdapter(table_name)
         self._sender = sender
-        self._event_queue = event_queue
+        self._event_manager = event_manager
 
     def send_confirm_email_message(self, user_id: str, email_address: str):
         record: EmailConfirmRecord = {
@@ -190,12 +196,9 @@ class EmailUpdater:
             user_id,
             {"email_verified": "true"},
         )
-        if self._event_queue:
+        if self._event_manager:
             event: EmailVerifiedEvent = {
-                "retryable": False,
-                "principal_id": f"u{user_id}",
-                "context": None,
                 "event_type": EventType.CONFIRM_EMAIL,
-                "email_address": email_address,
+                "payload": {"email_address": email_address},
             }
-            self._event_queue.enqueue(event)
+            self._event_manager.run_event(f"u{user_id}", event)

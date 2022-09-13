@@ -16,6 +16,7 @@ from shared.error import (
     PermissionsError,
     ResourceNotFoundError,
 )
+from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
 from shared.model import (
     LifecycleStatus,
@@ -37,7 +38,6 @@ from shared.routing import (
 )
 from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
-from shared.sqs import SqsAdapter
 from shared.subscription import (
     SubscriptionDuration,
     SubscriptionManager,
@@ -68,7 +68,7 @@ class Controller(metaclass=abc.ABCMeta):
         usage_manager: UsageManager,
         importer: RedditPostImporter,
         reddit_secret: RedditSecret,
-        event_queue_adapter: SqsAdapter,
+        event_manager: EventManager,
         team_manager: TeamManager,
         email_updater: EmailUpdater,
     ):
@@ -79,7 +79,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._usage_manager = usage_manager
         self._importer = importer
         self._reddit_secret = reddit_secret
-        self._event_queue_adapter = event_queue_adapter
+        self._event_manager = event_manager
         self._team_manager = team_manager
         self._email_updater = email_updater
 
@@ -434,7 +434,7 @@ class Controller(metaclass=abc.ABCMeta):
         payload = make_delete_scheduled_posts_event(
             principal.entity_id, principal.context_id, principal.user_id
         )
-        self._event_queue_adapter.enqueue(payload)
+        self._event_manager.run_event(principal.entity_id, payload)
 
     def get_memberships_and_invites(
         self, principal: Principal, override_id: Optional[str]

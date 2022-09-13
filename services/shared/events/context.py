@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
 from shared.email import EmailSender
+from shared.event_manager import EventManager
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
-from shared.sqs import SqsAdapter
 
 
 @dataclass
@@ -14,4 +14,4 @@ class RunnerContext:
     team_table_name: str
     user_pool_id: str
     email_sender: EmailSender
-    event_queue: SqsAdapter
+    event_manager: EventManager

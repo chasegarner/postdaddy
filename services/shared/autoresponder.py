@@ -2,13 +2,14 @@
 # It will also have to only be enabled in a single Agent account to prevent
 # race conditions where double messages might be sent.
 
-from typing import Iterator, Literal, Optional, TypedDict, Union, cast
+from typing import Iterator, Literal, Optional, Union, cast
+from typing_extensions import TypedDict
 
 from praw import models as praw_models  # type: ignore
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.events.context import RunnerContext
-from shared.events.model import EventBase, ScheduledEventBase, EventType
+from shared.events.model import EventCore, EventType
 from shared.reddit.accessor import get_praw_via_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.util import compute_rounded_date_with_offset, now
@@ -25,9 +26,14 @@ AutoResponderType = Literal["dm", "reply"]
 PostReplyMode = Literal["all", "nsfw", "include"]  # "all" can have exclusions
 
 
-class EnrollmentEvent(EventBase):
-    principal_id: str
+class EnrollmentEventPayload(TypedDict):
     account: str
+
+
+class EnrollmentEvent(
+    EventCore[EnrollmentEventPayload, Literal[EventType.REGISTER_AUTORESPONDER]]
+):
+    pass
 
 
 class DmRecord(TypedDict):
@@ -50,9 +56,17 @@ class _BaseRecord(TypedDict):
     sort_key: str
 
 
-class AccountControlRecord(ScheduledEventBase):
+class AccountControlRecordPayload(TypedDict):
     last_processed_timestamp: int
     fully_enrolled: bool
+    principal_id: str
+    sort_key: str
+
+
+class AccountControlRecord(
+    EventCore[AccountControlRecordPayload, Literal[EventType.AUTORESPONDER]]
+):
+    pass
 
 
 class _AutoReply(_BaseRecord):
@@ -117,7 +131,7 @@ class AutoResponder:
     def enroll_account(self, enrollment_event: EnrollmentEvent):
         pass
 
-    def run(self, control_record: AccountControlRecord):
+    def run(self, control_record: AccountControlRecordPayload):
         if not control_record["fully_enrolled"]:
             # Update the next run timestamp and exit while enrollment is computed
             self._update_control_record(control_record)
@@ -260,7 +274,7 @@ class AutoResponder:
 
     def _update_control_record(
         self,
-        control_record: AccountControlRecord,
+        control_record: AccountControlRecordPayload,
         last_seen_timestamp: Optional[int] = None,
     ):
         self._table_adapter.update(
@@ -277,23 +291,27 @@ def _get_next_fire_date():
 
 
 def run_autoresponder_enrollment_event(
-    context: RunnerContext, enrollment_event: EnrollmentEvent
+    context: RunnerContext, principal_id: str, enrollment_event: EnrollmentEvent
 ):
     AutoResponder(
         context.autoresponder_table_name,
         context.reddit_secret,
         context.reddit_account_accessor,
     ).enroll_account(enrollment_event)
+    return True
 
 
 def run_scheduled_autoresponder_event(
-    context: RunnerContext, control_record: AccountControlRecord
+    context: RunnerContext,
+    principal_id: str,
+    control_record: AccountControlRecordPayload,
 ):
     AutoResponder(
         context.autoresponder_table_name,
         context.reddit_secret,
         context.reddit_account_accessor,
     ).run(control_record)
+    return True
 
 
 EVENT_TYPES = Union[AccountControlRecord, EnrollmentEvent]

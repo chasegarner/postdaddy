@@ -3,8 +3,10 @@ import logging
 from typing import Any, Callable, cast
 
 from .controller import TeamController, UserController
+from shared.dynamo import DynamoAdapter
 from shared.email import EmailUpdater, EmailSender
 from shared.error import PermissionsError, PreconditionError, ResourceNotFoundError
+from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
 from shared.principal import Principal
 from shared.reddit.authorization import (
@@ -44,12 +46,14 @@ PENDING_AUTHORIZATIONS_TABLE_NAME = require("PENDING_AUTHORIZATIONS_TABLE_NAME")
 _IMPORT_REDDIT_POST_TABLE_NAME = require("IMPORT_REDDIT_POST_TABLE_NAME")
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
+_EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
 _user_pool = UserPool(_USER_POOL_ID)
 _cursor_enc_key = get_secret(_CURSOR_ENC_KEY_NAME)["key"]
 _event_queue = SqsAdapter(_EVENT_QUEUE_URL)
+_event_manager = EventManager(_event_queue, DynamoAdapter(_EVENT_TABLE_NAME))
 _post_scheduler = PostScheduler(_POST_TABLE_NAME, _cursor_enc_key)
 _reddit_connections_accessor = RedditConnectionsAccessor(
     accounts_table_name=_REDDIT_ACCOUNTS_TABLE_NAME,
@@ -63,7 +67,7 @@ _subscription_manager = SubscriptionManager(_SUBSCRIPTION_TABLE_NAME)
 _team_manager = TeamManager(
     _TEAM_TABLE_NAME,
     _user_pool,
-    _event_queue,
+    _event_manager,
 )
 _usage_manager = UsageManager(_USAGE_TABLE_NAME)
 _email_updater = EmailUpdater(
@@ -71,7 +75,7 @@ _email_updater = EmailUpdater(
     _user_pool,
     DOMAIN_NAME,
     EmailSender(DOMAIN_NAME),
-    _event_queue,
+    _event_manager,
 )
 
 
@@ -127,7 +131,7 @@ def _build_user_controller():
         usage_manager=_usage_manager,
         importer=_reddit_post_importer,
         reddit_secret=_reddit_secret,
-        event_queue_adapter=_event_queue,
+        event_manager=_event_manager,
         team_manager=_team_manager,
         email_updater=_email_updater,
     )
@@ -142,7 +146,7 @@ def _build_team_controller():
         usage_manager=_usage_manager,
         importer=_reddit_post_importer,
         reddit_secret=_reddit_secret,
-        event_queue_adapter=_event_queue,
+        event_manager=_event_manager,
         team_manager=_team_manager,
         email_updater=_email_updater,
     )

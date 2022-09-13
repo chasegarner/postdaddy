@@ -1,15 +1,16 @@
 from dataclasses import dataclass
 from enum import Enum
 import logging
-from typing import Any, Optional, TypedDict, Union, cast
+from typing import Any, Literal, Optional, Union, cast
+from typing_extensions import TypedDict
 from uuid import uuid4
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.email import EmailVerifiedEvent
+from shared.email import EmailVerifiedEventPayload
 from shared.events.context import RunnerContext
-from shared.events.model import EventBase, EventType
+from shared.events.model import EventCore, EventType
+from shared.event_manager import EventManager
 from shared.error import PermissionsError, PreconditionError, ResourceNotFoundError
-from shared.sqs import SqsAdapter
 from shared.user import UserPool
 from shared.util import get_iso_time_string
 
@@ -147,14 +148,24 @@ class MembershipResponse(TypedDict):
     teams: dict[str, TeamResponse]
 
 
-class InviteEvent(EventBase):
+class InviteEventPayload(TypedDict):
     app_user_id_or_email: str
     team_id: str
     inviter_email: str
 
 
-class DeleteTeamEvent(EventBase):
+class InviteEvent(EventCore[InviteEventPayload, Literal[EventType.SEND_INVITE]]):
+    pass
+
+
+class DeleteTeamEventPayload(TypedDict):
     initiator: str
+
+
+class DeleteTeamEvent(
+    EventCore[DeleteTeamEventPayload, Literal[EventType.DELETE_TEAM]]
+):
+    pass
 
 
 class _MembershipsAndInvites(TypedDict):
@@ -170,11 +181,11 @@ class TeamManager:
         self,
         team_table_name: str,
         user_pool: UserPool,
-        event_queue: SqsAdapter,
+        event_manager: EventManager,
     ):
         self._adapter = DynamoAdapter(team_table_name)
         self._user_pool = user_pool
-        self._event_queue = event_queue
+        self._event_manager = event_manager
 
     def create_new_team(self, user_id: str, metadata: TeamMetadata):
         # TODO: Chance of a UUID collision, so change this to "write_strict"
@@ -206,14 +217,19 @@ class TeamManager:
         self._delete_team_metadata_row(team_id)
         self._delete_all_team_membership_rows(team_id)
         # TODO: The "DELETE_TEAM" event must trigger a content deletion cascade in other tables.
+        # delete_event: DeleteTeamEvent = {
+        #     "principal_id": team_id,
+        #     "context": None,
+        #     "retryable": False,
+        #     "initiator": initiator,
+        #     "event_type": EventType.DELETE_TEAM,
+        # }
+        # self._event_queue.enqueue(delete_event)
         delete_event: DeleteTeamEvent = {
-            "principal_id": team_id,
-            "context": None,
-            "retryable": False,
-            "initiator": initiator,
             "event_type": EventType.DELETE_TEAM,
+            "payload": {"initiator": initiator},
         }
-        self._event_queue.enqueue(delete_event)
+        self._event_manager.run_event(initiator, delete_event)
         return team_id
 
     def _delete_team_metadata_row(self, team_id: str):
@@ -753,27 +769,32 @@ def register_event_types():
 
 
 def _convert_email_invites_to_uuid_invites(
-    context: RunnerContext, confirm_email_record: EmailVerifiedEvent
+    context: RunnerContext,
+    principal_id: str,
+    confirm_email_record: EmailVerifiedEventPayload,
 ):
     manager = TeamManager(
         context.team_table_name,
         UserPool(context.user_pool_id),
-        context.event_queue,
+        context.event_manager,
     )
     manager.link_invites_to_account(confirm_email_record["email_address"])
+    return True
 
 
-def _send_email_to_invitee(context: RunnerContext, invite_event: InviteEvent):
+def _send_email_to_invitee(
+    context: RunnerContext, principal_id: str, invite_event: InviteEventPayload
+):
     manager = TeamManager(
         context.team_table_name,
         UserPool(context.user_pool_id),
-        context.event_queue,
+        context.event_manager,
     )
     invite = manager.get_invite(
         invite_event["app_user_id_or_email"], invite_event["team_id"]
     )
     if not invite:
-        return
+        return False
     # Ensure that the invite still exists
     # Resolve the name of the team and/or user that sent the invitation
     # Send email. Different template based on whether they're an existing user or never used Agent
@@ -782,6 +803,7 @@ def _send_email_to_invitee(context: RunnerContext, invite_event: InviteEvent):
         f"Invite to join team {invite.requesting_team_name}",
         f'You\'ve been invited by {invite.requestor_name} to join team "{invite.requesting_team_name}" in Agent for Reddit! You can accept or deny this request on your team memberships page: ...',
     )
+    return True
 
 
 def _make_membership_row_partition_key(team_id: str):

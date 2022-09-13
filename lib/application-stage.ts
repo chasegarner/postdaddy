@@ -129,6 +129,7 @@ export class ApplicationStage extends Stage {
         teamTable: tableStack.teamTable,
         userPoolArn: userPoolStack.userPool.userPoolArn,
         userPoolId: userPoolStack.userPool.userPoolId,
+        eventTable: tableStack.scheduledEventsTable,
       }
     );
 
@@ -160,6 +161,7 @@ export class ApplicationStage extends Stage {
       importRedditPostTable: tableStack.importRedditPostTable,
       eventQueue: eventRunnerService.queue,
       teamTable: tableStack.teamTable,
+      eventTable: tableStack.scheduledEventsTable,
     });
 
     new UsageTrackerServiceStack(this, "UsageTrackerService", {
