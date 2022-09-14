@@ -3,13 +3,13 @@ import html
 from http import HTTPStatus
 import logging
 import textwrap
-from typing import Any, Callable, TypedDict, cast
+from typing import Any, Callable, TypedDict
 
 import requests
 
 from shared.error import PermissionsError
 from shared.routing import HttpMethod, PrincipalRouter, RequestContext, respond, success
-from shared.secret import get_secret
+from shared.secret import get_typed_secret
 from shared.types import LambdaApiGatewayEvent
 from shared.user import get_authorized_user, User
 from shared.util import require
@@ -30,7 +30,7 @@ if STAGE == "localstack":
 
 BASE_PAYLOAD = {"parse_mode": "HTML"}
 TELEGRAM_SECRET_NAME = require("TELEGRAM_SECRET_NAME")
-TELEGRAM_SECRET = cast(TelegramSecret, get_secret(TELEGRAM_SECRET_NAME))
+TELEGRAM_SECRET = get_typed_secret(TELEGRAM_SECRET_NAME, TelegramSecret)
 BOT_TOKEN = TELEGRAM_SECRET["key"]
 BUG_CHANNEL_ID = TELEGRAM_SECRET["bug_channel_id"]
 IN_DEV_STAGE = STAGE == "dev"

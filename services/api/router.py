@@ -15,7 +15,7 @@ from shared.reddit.authorization import (
 )
 from shared.routing import ErrorResponse, HTTPStatus, PrincipalRouter, RequestContext
 from shared.scheduler import PostScheduler
-from shared.secret import get_secret
+from shared.secret import get_secret, get_typed_secret
 from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
@@ -61,7 +61,7 @@ _reddit_connections_accessor = RedditConnectionsAccessor(
     authorization_table_name=PENDING_AUTHORIZATIONS_TABLE_NAME,
 )
 _reddit_post_importer = RedditPostImporter(_IMPORT_REDDIT_POST_TABLE_NAME)
-_reddit_secret = cast(RedditSecret, get_secret(_REDDIT_SECRET_NAME))
+_reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
 _settings_accessor = SettingsAccessor(_REDDIT_ACCOUNTS_TABLE_NAME)
 _subscription_manager = SubscriptionManager(_SUBSCRIPTION_TABLE_NAME)
 _team_manager = TeamManager(

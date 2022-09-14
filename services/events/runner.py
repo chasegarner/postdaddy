@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Any, Callable, cast
+from typing import Any, Callable
 
 from shared import autoresponder, deletion, teams
 from shared.dynamo import DynamoAdapter
@@ -9,7 +9,7 @@ from shared.event_manager import EventManager
 from shared.events.context import RunnerContext
 from shared.events.model import AllEventTypes, RawEvents, generate_batch_item_failures
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
-from shared.secret import get_secret
+from shared.secret import get_typed_secret
 from shared.sqs import SqsAdapter
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import require
@@ -19,7 +19,7 @@ EventHandler = Callable[[RunnerContext, str, Any], bool]
 
 
 REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
-REDDIT_SECRET = cast(RedditSecret, get_secret(REDDIT_SECRET_NAME))
+REDDIT_SECRET = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
 AUTORESPONDER_TABLE_NAME = require("AUTORESPONDER_TABLE_NAME")
 DOMAIN_NAME = require("DOMAIN_NAME")
 BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
