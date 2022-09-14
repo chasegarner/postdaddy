@@ -397,7 +397,7 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id, principal.context_id, import_id
         )
         for post in all_posts:
-            if post["csv_index"] not in posts_to_add:
+            if post["csv_index"] not in posts_to_add:  # type: ignore
                 continue
             if post.get("errors"):
                 errors[post["csv_index"]] = [

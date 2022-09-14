@@ -9,7 +9,7 @@ import {
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
-import { Topic } from "aws-cdk-lib/aws-sns";
+import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
@@ -20,7 +20,7 @@ interface PostSubmissionServiceStackProps extends StackProps {
   redditSecretName: string;
   baseApiEndpoint: string;
   postTable: Table;
-  alarmTopicArn: string;
+  alarmTopic: ITopic;
 }
 
 export class PostSubmissionServiceStack extends Stack {
@@ -95,7 +95,7 @@ export class PostSubmissionServiceStack extends Stack {
     const alarmSnsTopic = Topic.fromTopicArn(
       this,
       "AlarmSnsTopicSubmissionLambda",
-      props.alarmTopicArn
+      props.alarmTopic.topicArn
     );
     const alarmAction = new SnsAction(alarmSnsTopic);
 

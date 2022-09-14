@@ -25,7 +25,7 @@ import {
   RecordTarget,
 } from "aws-cdk-lib/aws-route53";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
-import { Topic } from "aws-cdk-lib/aws-sns";
+import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
@@ -38,7 +38,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
   certificate: Certificate;
   stage: string;
   authorizerServiceStack: AuthorizerServiceStack;
-  alarmTopicArn: string;
+  alarmTopic: ITopic;
   hostedZone: IHostedZone;
   subscriptionsTable: Table;
   usageTable: Table;
@@ -247,7 +247,7 @@ export class PostSchedulerServiceStack extends Stack {
     const alarmSnsTopic = Topic.fromTopicArn(
       this,
       "AlarmSnsTopicMainApiLambdas",
-      props.alarmTopicArn
+      props.alarmTopic.topicArn
     );
     const alarmAction = new SnsAction(alarmSnsTopic);
 

@@ -9,7 +9,7 @@ import {
   DockerImageCode,
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
-import { Topic } from "aws-cdk-lib/aws-sns";
+import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
@@ -19,7 +19,7 @@ interface PostLoaderServiceStackProps extends StackProps {
   postTable: Table;
   fireDateIndexName: string;
   postQueue: Queue;
-  alarmTopicArn: string;
+  alarmTopic: ITopic;
   subscriptionTable: Table;
   usageTable: Table;
 }
@@ -70,7 +70,7 @@ export class PostLoaderServiceStack extends Stack {
     const alarmSnsTopic = Topic.fromTopicArn(
       this,
       "AlarmSnsTopicFeedbackLambda",
-      props.alarmTopicArn
+      props.alarmTopic.topicArn
     );
     const alarmAction = new SnsAction(alarmSnsTopic);
 

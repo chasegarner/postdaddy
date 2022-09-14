@@ -11,7 +11,7 @@ from shared.model import (
 )
 from shared.scheduler import PostScheduler
 from shared.util import get_iso_time_string
-from submitter.model import NonRetryableError
+from post_submitter.model import NonRetryableError
 
 
 class _PrawSubmitOptionalArguments(TypedDict, total=False):

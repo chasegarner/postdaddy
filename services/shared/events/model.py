@@ -1,6 +1,15 @@
+from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Generic, Optional, TypeVar, Union
 from typing_extensions import TypedDict
+
+
+class ScheduledEventStatus(str, Enum):
+    SCHEDULED = "scheduled"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    ERROR = "error"
+    SKIPPED = "skipped"
 
 
 class EventType(str, Enum):
@@ -26,10 +35,6 @@ class EventType(str, Enum):
     DELETE_SUBMISSION_IF_LT_THRESHOLD = "delete-submission-if"
 
 
-# Split up the behavior for the event and event rescheduling
-# A handler for each part of the behavior
-
-
 class SystemEventType(str, Enum):
     INDEX_SUBREDDIT = "index-subreddit"
 
@@ -37,32 +42,26 @@ class SystemEventType(str, Enum):
 AllEventTypes = Union[EventType, SystemEventType]
 
 
-# class EventBase(TypedDict):
-#     retryable: bool
-#     principal_id: str
-#     context: Optional[str]
-#     event_type: EventType
-
-
 def generate_batch_item_failures(failed_ids: list[str]):
     return {"batchItemFailures": [{"itemIdentifier": id_} for id_ in failed_ids]}
 
 
-T = TypeVar("T", bound=Union[dict[str, Any], TypedDict])
-U = TypeVar("U", bound=AllEventTypes)
+EventPayloadType = TypeVar("EventPayloadType", bound=Union[dict[str, Any], TypedDict])
+EventTypeLiteral = TypeVar("EventTypeLiteral", bound=EventType)
+SystemEventTypeLiteral = TypeVar("SystemEventTypeLiteral", bound=SystemEventType)
 
 
-class EventCore(TypedDict, Generic[T, U]):
-    event_type: U
-    payload: T
+class EventCore(TypedDict, Generic[EventPayloadType, EventTypeLiteral]):
+    event_type: EventTypeLiteral
+    payload: EventPayloadType
 
 
-class SystemEventCore(TypedDict, Generic[T, U]):
-    event_type: U
-    payload: T
+class SystemEventCore(TypedDict, Generic[EventPayloadType, SystemEventTypeLiteral]):
+    event_type: SystemEventTypeLiteral
+    payload: EventPayloadType
 
 
-class _RetryInfo(TypedDict):
+class RetryInfo(TypedDict):
     current_retries: int
     max_retries: int
 
@@ -85,8 +84,19 @@ class RawScheduledEvent(TypedDict):
     event_type: AllEventTypes
     uuid: str
     payload: Union[dict[str, Any], TypedDict]
-    retry_data: Optional[_RetryInfo]
+    retry_data: Optional[RetryInfo]
     disabled: bool
+    status: ScheduledEventStatus
+    runtime: Optional[float]
+    exception_type: Optional[str]
 
 
 RawEvents = Union[RawEvent, RawScheduledEvent]
+
+
+@dataclass
+class EventResult:
+    success: bool
+    start_time: str
+    end_time: str
+    runtime: float

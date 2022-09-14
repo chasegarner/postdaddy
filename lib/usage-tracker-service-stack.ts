@@ -12,7 +12,7 @@ import {
   DynamoEventSource,
   SqsDlq,
 } from "aws-cdk-lib/aws-lambda-event-sources";
-import { Topic } from "aws-cdk-lib/aws-sns";
+import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
@@ -23,7 +23,7 @@ interface UsageTrackerServiceStackProps extends StackProps {
   subscriptionsTable: Table;
   redditAccountsTable: Table;
   redditPostsTable: Table;
-  alarmTopicArn: string;
+  alarmTopic: ITopic;
 }
 
 export class UsageTrackerServiceStack extends Stack {
@@ -109,7 +109,7 @@ export class UsageTrackerServiceStack extends Stack {
     const alarmSnsTopic = Topic.fromTopicArn(
       this,
       "AlarmSnsTopicSubmissionLambda",
-      props.alarmTopicArn
+      props.alarmTopic.topicArn
     );
     const alarmAction = new SnsAction(alarmSnsTopic);
 

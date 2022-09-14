@@ -20,7 +20,7 @@ import {
   IAliasRecordTarget,
   RecordTarget,
 } from "aws-cdk-lib/aws-route53";
-import { Topic } from "aws-cdk-lib/aws-sns";
+import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
 import * as path from "path";
 import { CertificateStack } from "./certificate-stack";
@@ -32,7 +32,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   stage: string;
   webDomainName: string;
   emailVerificationTable: Table;
-  alarmTopicArn: string;
+  alarmTopic: ITopic;
   passwordResetTable: Table;
 }
 
@@ -176,7 +176,7 @@ export class AuthenticationServiceStack extends Stack {
     const alarmSnsTopic = Topic.fromTopicArn(
       this,
       "AlarmSnsTopicAuthenticationLambda",
-      props.alarmTopicArn
+      props.alarmTopic.topicArn
     );
     const alarmAction = new SnsAction(alarmSnsTopic);
 

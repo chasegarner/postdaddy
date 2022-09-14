@@ -150,9 +150,9 @@ class AutoResponder:
             return
 
         messages_to_reply_to = self._filter_eligible_messages(account, new_messages)
-        autoresponders = self._get_autoresponders_for_user(principal_id)
+        autoresponders = self._get_autoresponders_for_user(principal_id)  # type: ignore
 
-        for message in messages_to_reply_to:
+        for message in messages_to_reply_to:  # type: ignore
             # self._send_message(message, autoresponders)
             pass
 

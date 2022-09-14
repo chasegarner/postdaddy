@@ -1,21 +1,34 @@
+from datetime import timedelta
 import json
 import logging
-from typing import Any, Callable
+from typing import Any, Callable, Optional, cast
 
 from shared import autoresponder, deletion, teams
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailSender
 from shared.event_manager import EventManager
 from shared.events.context import RunnerContext
-from shared.events.model import AllEventTypes, RawEvents, generate_batch_item_failures
+from shared.events.model import (
+    AllEventTypes,
+    EventResult,
+    RawEvent,
+    RawEvents,
+    RawScheduledEvent,
+    generate_batch_item_failures,
+)
+from shared.metrics import use_metrics, timeit
+from shared.notifications import NotificationSender
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.secret import get_typed_secret
 from shared.sqs import SqsAdapter
 from shared.types import LambdaContext, LambdaSqsEvent
-from shared.util import require
+from shared.util import require, get_iso_time_string
 
 
 EventHandler = Callable[[RunnerContext, str, Any], bool]
+NextEventTimeHandler = Callable[
+    [RunnerContext, RawScheduledEvent, bool, Optional[bool]], timedelta
+]
 
 
 REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
@@ -29,6 +42,8 @@ USER_POOL_ID = require("USER_POOL_ID")
 TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
 EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
+_STANDARD_TOPIC_ARN = require("STANDARD_TOPIC_ARN")
+_ALARM_TOPIC_ARN = require("ALARM_TOPIC_ARN")
 
 
 logging.getLogger().setLevel(logging.INFO)
@@ -48,12 +63,16 @@ _runner_context = RunnerContext(
     EmailSender(DOMAIN_NAME),
     EventManager(SqsAdapter(EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)),
 )
+_notification_sender = NotificationSender(
+    standard_topic=_STANDARD_TOPIC_ARN, urgent_topic=_ALARM_TOPIC_ARN
+)
 
 _all_event_handlers: dict[AllEventTypes, EventHandler] = {
     **autoresponder.register_event_types(),
     **deletion.register_event_types(),
     **teams.register_event_types(),
 }
+_next_runtime_handlers: dict[AllEventTypes, NextEventTimeHandler] = {}
 
 
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
@@ -75,20 +94,104 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
             continue
 
         try:
-            handler(_runner_context, body["principal_id"], body["payload"])
-        # except NonRetryableError as e:
-        #     logger.exception("Failed to make a post to Reddit")
-        #     if e.send_to_dlq:
-        #         failures.append(record["messageId"])
-        except Exception:
+            if scheduled_event := _is_scheduled_event(body):
+                _run_scheduled_event(_runner_context, scheduled_event, handler)
+            else:
+                _run_event(_runner_context, body, handler)
+        except Exception as e:
             logger.exception("Completely unhandled exception")
+            _notification_sender.send_urgent(
+                f"Unhandled exception in event runner: {e}"
+            )
             failures.append(record["messageId"])
 
     return generate_batch_item_failures(failures)
 
 
-# def _run_one_time_event(
-#     event: RawEvent,
-#     handler: EventHandler
-# ):
-#     handler()
+def _is_scheduled_event(event: RawEvents) -> Optional[RawScheduledEvent]:
+    if "sort_key" in event:
+        return cast(RawScheduledEvent, event)
+    return None
+
+
+def _run_event(context: RunnerContext, event: RawEvent, handler: EventHandler):
+    with use_metrics() as metrics:
+        metrics.put_dimensions(
+            {"Operation": "RunEvent", "EventType": event["event_type"]}
+        )
+        metrics.set_property("PrincipalId", event["principal_id"])
+        metrics.set_property("TraceUuid", event["uuid"])
+        metrics.put_metric("Count", 1)
+
+        try:
+            start_time = get_iso_time_string()
+            with timeit() as runtime:
+                try:
+                    success = handler(context, event["principal_id"], event["payload"])
+                except:
+                    raise
+                finally:
+                    metrics.put_metric("Runtime", runtime.time, "Seconds")
+        except Exception as e:
+            metrics.put_metric("UnhandledFailure", 1)
+            metrics.set_property("ExceptionType", e.__class__.__name__)
+            raise
+        else:
+            end_time = get_iso_time_string()
+            if success:
+                metrics.put_metric("Success", 1)
+            else:
+                metrics.put_metric("Failure", 1)
+
+        return EventResult(
+            success, start_time=start_time, end_time=end_time, runtime=runtime.time
+        )
+
+
+def _run_scheduled_event(
+    context: RunnerContext, event: RawScheduledEvent, handler: EventHandler
+):
+    failure_exception = None
+    result: Optional[EventResult] = None
+
+    if not event["disabled"]:
+        event_ran = True
+        try:
+            result = _run_event(context, event, handler)
+        except Exception as e:
+            result = EventResult(False, start_time="", end_time="", runtime=0)
+            failure_exception = e
+
+        if result.success:
+            context.event_manager.mark_event_as_succeeded(event, result)
+        else:
+            context.event_manager.mark_event_as_failed(
+                event, result, exception=failure_exception
+            )
+    else:
+        event_ran = False
+        context.event_manager.mark_event_as_skipped(event)
+
+    try:
+        next_time_handler = _next_runtime_handlers[event["event_type"]]
+    except KeyError:
+        logger.error(
+            'Could not find a next runtime handler for event type "%s"; this is probably an oversight',
+            event["event_type"],
+        )
+        next_event_delta = None
+    else:
+        next_event_delta = next_time_handler(
+            context, event, event_ran, result.success if result else None
+        )
+
+    event_failed = result is not None and not result.success
+    event_is_retryable = event["retry_data"] is not None
+
+    if event_failed and event_is_retryable and next_event_delta:
+        context.event_manager.retry_event(event, next_event_delta)
+    elif next_event_delta:
+        context.event_manager.schedule_next_event(event, next_event_delta)
+
+    if failure_exception:
+        raise failure_exception

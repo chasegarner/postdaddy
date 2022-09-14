@@ -5,16 +5,15 @@ COPY app.py ${LAMBDA_TASK_ROOT}
 
 WORKDIR /tmp/install
 
-COPY loader ./loader
 COPY api ./api
-COPY shared ./shared
-COPY submitter ./submitter
-COPY authorizer ./authorizer
 COPY authenticator ./authenticator
-COPY payment ./payment
-COPY subscription_listener ./subscription_listener
-COPY usage_tracker ./usage_tracker
+COPY authorizer ./authorizer
 COPY events ./events
+COPY payment ./payment
+COPY post_submitter ./post_submitter
+COPY shared ./shared
+COPY usage_tracker ./usage_tracker
+
 COPY setup.py .
 
 # Install the function's dependencies using file requirements.txt

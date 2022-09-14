@@ -10,13 +10,13 @@ import {
   DockerImageCode,
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
-import { Topic } from "aws-cdk-lib/aws-sns";
+import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
 import * as path from "path";
 
 interface AuthorizerServiceStackProps extends StackProps {
   stage: string;
-  alarmTopicArn: string;
+  alarmTopic: ITopic;
   userPoolId: string;
 }
 
@@ -61,7 +61,7 @@ export class AuthorizerServiceStack extends Stack {
     const alarmSnsTopic = Topic.fromTopicArn(
       this,
       "AlarmSnsTopicRedditAuthorizer",
-      props.alarmTopicArn
+      props.alarmTopic.topicArn
     );
     const alarmAction = new SnsAction(alarmSnsTopic);
 

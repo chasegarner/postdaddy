@@ -156,8 +156,8 @@ def validate_get_posts_request(context: RequestContext):
 
 def _compute_range_from_date_bounds(validated_request: dict[str, Any]) -> DateRange:
     min_date, max_date = compute_local_date_bounds(
-        validated_request.get("utc_offset"),
-        validated_request.get("year"),
+        validated_request.get("utc_offset"),  # type: ignore
+        validated_request.get("year"),  # type: ignore
         validated_request.get("month"),
         validated_request.get("day"),
     )

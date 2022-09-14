@@ -1,20 +1,26 @@
 from datetime import datetime, timedelta
+import logging
 from typing import Any, Optional, Union
 from typing_extensions import TypedDict
 import uuid
 
 import shortuuid  # type: ignore
 
-from shared.dynamo import DynamoAdapter
+from shared.dynamo import DynamoAdapter, DynamoKey
+from shared.error import PreconditionError
 from shared.events.model import (
-    AllEventTypes,
     EventCore,
+    EventResult,
+    EventType,
     RawEvent,
     RawScheduledEvent,
+    RetryInfo,
+    ScheduledEventStatus,
     SystemEventCore,
+    SystemEventType,
 )
 from shared.sqs import SqsAdapter
-from shared.util import get_iso_time_string, now
+from shared.util import get_epoch_with_offset, get_iso_time_string, now
 
 
 _AnyDict = Union[dict[str, Any], TypedDict]
@@ -22,24 +28,24 @@ _AnyDict = Union[dict[str, Any], TypedDict]
 
 _SYSTEM_PRINCIPAL_ID = "system"
 
+logger = logging.getLogger(__name__)
+
 
 class EventManager:
     def __init__(self, queue_adapter: SqsAdapter, table_adapter: DynamoAdapter):
         self._queue_adapter = queue_adapter
         self._table_adapter = table_adapter
 
-    def run_event(self, principal_id: str, event: EventCore[_AnyDict, AllEventTypes]):
+    def run_event(self, principal_id: str, event: EventCore[_AnyDict, EventType]):
         self._run_event(principal_id, event)
 
-    def run_system_event(self, event: SystemEventCore[_AnyDict, AllEventTypes]):
+    def run_system_event(self, event: SystemEventCore[_AnyDict, SystemEventType]):
         self._run_event(_SYSTEM_PRINCIPAL_ID, event)
 
     def _run_event(
         self,
         principal_id: str,
-        event: Union[
-            EventCore[_AnyDict, AllEventTypes], SystemEventCore[_AnyDict, AllEventTypes]
-        ],
+        event: Union[EventCore[_AnyDict, Any], SystemEventCore[_AnyDict, Any]],
     ):
         raw_event: RawEvent = {
             "principal_id": principal_id,
@@ -52,7 +58,7 @@ class EventManager:
     def schedule_event(
         self,
         principal_id: str,
-        event: EventCore[_AnyDict, AllEventTypes],
+        event: EventCore[_AnyDict, EventType],
         first_fire_date: datetime,
     ):
         # TODO: Add retry related options
@@ -65,7 +71,7 @@ class EventManager:
     def schedule_system_event(
         self,
         sort_identifier: str,
-        event: SystemEventCore[_AnyDict, AllEventTypes],
+        event: SystemEventCore[_AnyDict, SystemEventType],
         first_fire_date: datetime,
     ):
         # Scheduled system events use a constant sort key so that events aren't duplicated (as long as they have the
@@ -84,9 +90,7 @@ class EventManager:
         self,
         *,
         principal_id: str,
-        event: Union[
-            EventCore[_AnyDict, AllEventTypes], SystemEventCore[_AnyDict, AllEventTypes]
-        ],
+        event: Union[EventCore[_AnyDict, Any], SystemEventCore[_AnyDict, Any]],
         first_fire_date: datetime,
         sort_key: Optional[str] = None,
     ):
@@ -108,13 +112,16 @@ class EventManager:
             "payload": event["payload"],
             "retry_data": None,
             "disabled": False,
+            "status": ScheduledEventStatus.SCHEDULED,
+            "runtime": None,
+            "exception_type": None,
         }
         self._table_adapter.write(raw_scheduled_event)
 
     def run_event_then_schedule(
         self,
         principal_id: str,
-        event: EventCore[_AnyDict, AllEventTypes],
+        event: EventCore[_AnyDict, EventType],
         offset: timedelta,
     ):
         self.run_event(principal_id, event)
@@ -123,13 +130,137 @@ class EventManager:
     def run_system_event_then_schedule(
         self,
         sort_identifier: str,
-        event: SystemEventCore[_AnyDict, AllEventTypes],
+        event: SystemEventCore[_AnyDict, SystemEventType],
         offset: timedelta,
     ):
         self.run_system_event(event)
         self.schedule_system_event(sort_identifier, event, now() + offset)
 
+    def mark_event_as_succeeded(self, event: RawScheduledEvent, result: EventResult):
+        self._table_adapter.update(
+            **_make_keys(event["principal_id"], event["sort_key"]),
+            values_to_update={
+                "ttl": get_epoch_with_offset(timedelta(days=30)),
+                "started_date": result.start_time,
+                "completed_date": result.end_time,
+                "status": ScheduledEventStatus.SUCCEEDED,
+                "runtime": result.runtime,
+            },
+        )
+
+    def mark_event_as_failed(
+        self,
+        event: RawScheduledEvent,
+        result: EventResult,
+        *,
+        exception: Optional[Exception] = None,
+    ):
+        keys = _make_keys(event["principal_id"], event["sort_key"])
+        logger.error("Event failed; reference keys [%s]", keys)
+        if exception:
+            self._table_adapter.update(
+                **keys,
+                values_to_update={
+                    "ttl": get_epoch_with_offset(timedelta(days=90)),
+                    "status": ScheduledEventStatus.ERROR,
+                    "exception_type": exception.__class__.__name__,
+                },
+            )
+        else:
+            self._table_adapter.update(
+                **keys,
+                values_to_update={
+                    "ttl": get_epoch_with_offset(timedelta(days=90)),
+                    "started_date": result.start_time,
+                    "completed_date": result.end_time,
+                    "status": ScheduledEventStatus.FAILED,
+                    "runtime": result.runtime,
+                },
+            )
+
+    def mark_event_as_skipped(self, event: RawScheduledEvent):
+        self._table_adapter.update(
+            **_make_keys(event["principal_id"], event["sort_key"]),
+            values_to_update={
+                "ttl": get_epoch_with_offset(timedelta(days=30)),
+                "status": ScheduledEventStatus.SKIPPED,
+            },
+        )
+
+    def schedule_next_event(self, event: RawScheduledEvent, offset: timedelta):
+        new_date = (now() + offset).replace(second=0, microsecond=0)
+        iso_date = get_iso_time_string(new_date)
+        short_uuid = _make_short_uuid()
+        if event["principal_id"] == _SYSTEM_PRINCIPAL_ID:
+            sort_key = event["sort_key"]
+        else:
+            sort_key = f"{event['event_type']}_{iso_date}_{short_uuid}"
+        if (retry_data := event["retry_data"]) is not None:
+            new_retry_data: Optional[RetryInfo] = {
+                "current_retries": 0,
+                "max_retries": retry_data["max_retries"],
+            }
+        else:
+            new_retry_data = None
+        raw_scheduled_event: RawScheduledEvent = {
+            "principal_id": event["principal_id"],
+            "sort_key": sort_key,
+            "fire_date": iso_date,
+            "started_date": None,
+            "completed_date": None,
+            "ttl": None,
+            "event_type": event["event_type"],
+            "uuid": short_uuid,
+            "payload": event["payload"],
+            "retry_data": new_retry_data,
+            "disabled": False,
+            "status": ScheduledEventStatus.SCHEDULED,
+            "runtime": None,
+            "exception_type": None,
+        }
+        self._table_adapter.write(raw_scheduled_event)
+
+    def retry_event(self, event: RawScheduledEvent, offset: timedelta):
+        new_date = (now() + offset).replace(second=0, microsecond=0)
+        iso_date = get_iso_time_string(new_date)
+        short_uuid = event["uuid"]
+        if event["principal_id"] == _SYSTEM_PRINCIPAL_ID:
+            sort_key = event["sort_key"]
+        else:
+            sort_key = f"{event['event_type']}_{iso_date}_{short_uuid}"
+        if not (retry_data := event["retry_data"]):
+            raise PreconditionError(
+                "Attempting to reschedule an event that doesn't support retries"
+            )
+        raw_scheduled_event: RawScheduledEvent = {
+            "principal_id": event["principal_id"],
+            "sort_key": sort_key,
+            "fire_date": iso_date,
+            "started_date": None,
+            "completed_date": None,
+            "ttl": None,
+            "event_type": event["event_type"],
+            "uuid": short_uuid,
+            "payload": event["payload"],
+            "retry_data": {
+                "current_retries": retry_data["current_retries"] + 1,
+                "max_retries": retry_data["max_retries"],
+            },
+            "disabled": False,
+            "status": ScheduledEventStatus.SCHEDULED,
+            "runtime": None,
+            "exception_type": None,
+        }
+        self._table_adapter.write(raw_scheduled_event)
+
 
 def _make_short_uuid() -> str:
     long_uuid = uuid.uuid4()
     return shortuuid.encode(long_uuid)  # type: ignore
+
+
+def _make_keys(pkey_value: str, skey_value: str) -> dict[str, DynamoKey]:
+    return {
+        "partition_key": {"name": "principal_id", "value": pkey_value},
+        "sort_key": {"name": "sort_key", "value": skey_value},
+    }

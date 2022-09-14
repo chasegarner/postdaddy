@@ -63,6 +63,7 @@ export class ApplicationStage extends Stage {
     const tableStack = new TableStack(this, "Tables", {
       stage: props.stageName,
       env: props.env,
+      alarmTopicArn,
     });
 
     new AuthenticationServiceStack(this, "AuthenticationService", {
@@ -71,7 +72,7 @@ export class ApplicationStage extends Stage {
       certificateStack,
       userPoolStack,
       emailVerificationTable: tableStack.pendingAuthorizationsTable,
-      alarmTopicArn,
+      alarmTopic: tableStack.alarmTopic,
       passwordResetTable: tableStack.passwordResetTable,
     });
 
@@ -100,7 +101,7 @@ export class ApplicationStage extends Stage {
       "AuthorizerService",
       {
         stage: props.stageName,
-        alarmTopicArn,
+        alarmTopic: tableStack.alarmTopic,
         userPoolId: userPoolStack.userPool.userPoolId,
         env: props.env,
       }
@@ -124,7 +125,8 @@ export class ApplicationStage extends Stage {
         autoResponderTable: tableStack.autoResponderTable,
         webDomainName,
         baseApiEndpoint,
-        alarmTopicArn,
+        standardTopic: tableStack.standardAlertSnsTopic,
+        alarmTopic: tableStack.alarmTopic,
         postTable: tableStack.postTable,
         teamTable: tableStack.teamTable,
         userPoolArn: userPoolStack.userPool.userPoolArn,
@@ -138,7 +140,7 @@ export class ApplicationStage extends Stage {
       eventTable: tableStack.scheduledEventsTable,
       eventTableFireIndexName: tableStack.fireDateIndexName,
       eventQueue: eventRunnerService.queue,
-      alarmTopicArn,
+      alarmTopic: tableStack.alarmTopic,
     });
 
     new PostSchedulerServiceStack(this, "PostSchedulerService", {
@@ -148,7 +150,7 @@ export class ApplicationStage extends Stage {
       certificate: certificateStack.localCertificate,
       stage: props.stageName,
       authorizerServiceStack,
-      alarmTopicArn,
+      alarmTopic: tableStack.alarmTopic,
       hostedZone: certificateStack.hostedZone,
       subscriptionsTable: tableStack.subscriptionsTable,
       usageTable: tableStack.usageTable,
@@ -170,7 +172,7 @@ export class ApplicationStage extends Stage {
       redditAccountsTable: tableStack.redditAccountsTable,
       usageTable: tableStack.usageTable,
       redditPostsTable: tableStack.postTable,
-      alarmTopicArn,
+      alarmTopic: tableStack.alarmTopic,
     });
 
     const postSubmissionServiceStack = new PostSubmissionServiceStack(
@@ -182,7 +184,7 @@ export class ApplicationStage extends Stage {
         redditSecretName,
         baseApiEndpoint,
         postTable: tableStack.postTable,
-        alarmTopicArn,
+        alarmTopic: tableStack.alarmTopic,
       }
     );
 
@@ -191,7 +193,7 @@ export class ApplicationStage extends Stage {
       postTable: tableStack.postTable,
       fireDateIndexName: tableStack.fireDateIndexName,
       postQueue: postSubmissionServiceStack.queue,
-      alarmTopicArn,
+      alarmTopic: tableStack.alarmTopic,
       subscriptionTable: tableStack.subscriptionsTable,
       usageTable: tableStack.usageTable,
     });

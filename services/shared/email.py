@@ -1,6 +1,7 @@
 import logging
 from time import time
-from typing import Literal, Optional, TypedDict, cast
+from typing import Literal, Optional, cast
+from typing_extensions import TypedDict
 import uuid
 
 import boto3

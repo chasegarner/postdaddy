@@ -38,9 +38,9 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
     return {"isAuthorized": valid_jwt}
 
 
-def validate_jwt(token: str):
+def validate_jwt(raw_token: str):
     try:
-        key_id: str = jwt.get_unverified_header(token)["kid"]
+        key_id: str = jwt.get_unverified_header(raw_token)["kid"]
     except jwt_exceptions.InvalidTokenError:
         logger.exception("Invalid token detected while reading the header")
         return False
@@ -57,7 +57,7 @@ def validate_jwt(token: str):
     public_key: str = jwt.algorithms.RSAAlgorithm.from_jwk(json.dumps(matching_key))
     try:
         token: dict[str, Any] = jwt.decode(
-            token,
+            raw_token,
             public_key,
             issuer=ISSUER,
             algorithms=["RS256"],

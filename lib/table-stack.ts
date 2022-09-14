@@ -5,10 +5,12 @@ import {
   StreamViewType,
   Table,
 } from "aws-cdk-lib/aws-dynamodb";
+import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
 
 interface TableStackProps extends StackProps {
   stage: string;
+  alarmTopicArn: string;
 }
 
 export class TableStack extends Stack {
@@ -23,6 +25,8 @@ export class TableStack extends Stack {
   autoResponderTable: Table;
   scheduledEventsTable: Table;
   teamTable: Table;
+  standardAlertSnsTopic: Topic;
+  alarmTopic: ITopic;
   constructor(scope: Construct, id: string, props: TableStackProps) {
     super(scope, id, props);
 
@@ -181,5 +185,15 @@ export class TableStack extends Stack {
       partitionKey: { name: "sort_key", type: AttributeType.STRING },
       sortKey: { name: "team_context_id", type: AttributeType.STRING },
     });
+
+    this.standardAlertSnsTopic = new Topic(this, "StandardAlertTopic", {
+      displayName: "UserSignupAlertTopic",
+    });
+
+    this.alarmTopic = Topic.fromTopicArn(
+      this,
+      "AlarmTopic",
+      props.alarmTopicArn
+    );
   }
 }

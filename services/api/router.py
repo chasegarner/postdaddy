@@ -1,6 +1,6 @@
 import functools
 import logging
-from typing import Any, Callable, cast
+from typing import Any, Callable
 
 from .controller import TeamController, UserController
 from shared.dynamo import DynamoAdapter

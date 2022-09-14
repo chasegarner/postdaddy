@@ -10,7 +10,7 @@ import {
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
-import { Topic } from "aws-cdk-lib/aws-sns";
+import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
@@ -21,7 +21,8 @@ interface EventRunnerServiceStackProps extends StackProps {
   redditSecretName: string;
   autoResponderTable: Table;
   postTable: Table;
-  alarmTopicArn: string;
+  standardTopic: Topic;
+  alarmTopic: ITopic;
   webDomainName: string;
   baseApiEndpoint: string;
   userPoolArn: string;
@@ -71,9 +72,14 @@ export class EventRunnerServiceStack extends Stack {
         USER_POOL_ID: props.userPoolId,
         TEAM_TABLE_NAME: props.teamTable.tableName,
         EVENT_QUEUE_URL: this.queue.queueUrl,
+        STANDARD_TOPIC_ARN: props.standardTopic.topicArn,
+        ALARM_TOPIC_ARN: props.alarmTopic.topicArn,
       },
       timeout: Duration.minutes(15),
     });
+
+    props.standardTopic.grantPublish(lambda);
+    props.alarmTopic.grantPublish(lambda);
 
     // Granting individually so that "scan" isn't granted.
     props.redditAccountsTable.grant(
@@ -114,7 +120,7 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:UpdateItem"
     );
 
-    props.eventTable.grant(lambda, "dynamodb:PutItem");
+    props.eventTable.grant(lambda, "dynamodb:PutItem", "dynamodb:UpdateItem");
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "RunnerServicePolicy", {
@@ -152,12 +158,7 @@ export class EventRunnerServiceStack extends Stack {
     );
     applicationSecret.grantRead(lambda);
 
-    const alarmSnsTopic = Topic.fromTopicArn(
-      this,
-      "AlarmSnsTopicEventRunnerService",
-      props.alarmTopicArn
-    );
-    const alarmAction = new SnsAction(alarmSnsTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     // TODO: Add a high latency alarm
 

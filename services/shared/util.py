@@ -127,3 +127,7 @@ def default_type_error_handler(obj: Any):
 def get_gravitar(email_address: str):
     gravitar_hash = md5(email_address.lower().encode("utf-8")).hexdigest()
     return f"https://www.gravatar.com/avatar/{gravitar_hash}?d=404&s=200"
+
+
+def get_epoch_with_offset(delta: timedelta):
+    return int((now() + delta).timestamp())
