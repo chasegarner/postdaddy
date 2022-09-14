@@ -1,23 +1,23 @@
-def scheduler_handler(event, context):
+def api_handler(event, context):
     from api.app import handler
 
     return handler(event, context)
 
 
-def loader_handler(event, context):
-    from loader.app import handler
+def post_loader_handler(event, context):
+    from post_submitter.loader import handler
 
     return handler(event, context)
 
 
-def submitter_handler(event, context):
-    from submitter.app import handler
+def post_submission_handler(event, context):
+    from post_submitter.runner import handler
 
     return handler(event, context)
 
 
-def feedback_handler(event, context):
-    from feedback.app import handler
+def feedback_api_handler(event, context):
+    from api.feedback.app import handler
 
     return handler(event, context)
 
@@ -34,19 +34,19 @@ def authenticator_handler(event, context):
     return handler(event, context)
 
 
-def payment_handler(event, context):
-    from payment.app import handler
+def payment_initiator_handler(event, context):
+    from payment.initiator import handler
 
     return handler(event, context)
 
 
-def subscription_handler(event, context):
-    from subscription_listener.app import handler
+def payment_listener_handler(event, context):
+    from payment.listener import handler
 
     return handler(event, context)
 
 
-def usage_handler(event, context):
+def usage_tracker_handler(event, context):
     from usage_tracker.app import handler
 
     return handler(event, context)

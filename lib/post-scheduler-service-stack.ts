@@ -75,7 +75,7 @@ export class PostSchedulerServiceStack extends Stack {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
         {
-          cmd: ["app.scheduler_handler"],
+          cmd: ["app.api_handler"],
         }
       ),
       // Required because Docker is building on an Apple ARM platform. Either an ARM target
@@ -280,7 +280,7 @@ export class PostSchedulerServiceStack extends Stack {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
         {
-          cmd: ["app.feedback_handler"],
+          cmd: ["app.feedback_api_handler"],
         }
       ),
       // Required because Docker is building on an Apple ARM platform. Either an ARM target

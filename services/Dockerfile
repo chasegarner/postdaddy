@@ -9,7 +9,6 @@ COPY loader ./loader
 COPY api ./api
 COPY shared ./shared
 COPY submitter ./submitter
-COPY feedback ./feedback
 COPY authorizer ./authorizer
 COPY authenticator ./authenticator
 COPY payment ./payment

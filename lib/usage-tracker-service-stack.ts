@@ -42,7 +42,7 @@ export class UsageTrackerServiceStack extends Stack {
         code: DockerImageCode.fromImageAsset(
           path.join(__dirname, "..", "services"),
           {
-            cmd: ["app.usage_handler"],
+            cmd: ["app.usage_tracker_handler"],
           }
         ),
         // Required because Docker is building on an Apple ARM platform. Either an ARM target
