@@ -20,6 +20,7 @@ import {
 import { useUserInfo } from "../../context/UserInfoContext";
 import { DebugSettings } from "../../model/app-context";
 import { getActiveTeamId } from "../../team";
+import { SubscriptionSelectView } from "../Subscription/SubscriptionSelectView";
 import { HeadingGroup } from "./HeadingGroup";
 import { getLoadStateReducer, Setting, State } from "./model";
 
@@ -62,22 +63,28 @@ const teamSettings: Setting<DebugSettings>[] = [
   },
 ];
 
-export const SubscriptionSettings = (props: StackProps) => (
-  <Stack as="section" spacing="6" {...props}>
-    <HeadingGroup
-      title="Subscription"
-      size="xs"
-      description="Manage your subscription to Agent."
-    />
-    <DebugSubscriptionCard />
-    <HeadingGroup
-      title="Limits"
-      size="xs"
-      description="Check your usage for the current month."
-    />
-    <LimitsCard />
-  </Stack>
-);
+export const SubscriptionSettings = (props: StackProps) => {
+  const userInfo = useUserInfo();
+  if (userInfo.state.currentPlan.planType === "none") {
+    return <SubscriptionSelectView />;
+  }
+  return (
+    <Stack as="section" spacing="6" {...props}>
+      <HeadingGroup
+        title="Subscription"
+        size="xs"
+        description="Manage your subscription to Agent."
+      />
+      <DebugSubscriptionCard />
+      <HeadingGroup
+        title="Limits"
+        size="xs"
+        description="Check your usage for the current month."
+      />
+      <LimitsCard />
+    </Stack>
+  );
+};
 
 const defaultState: State<DebugSettings, string | boolean> = {
   subscription: {

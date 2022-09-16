@@ -15,4 +15,5 @@ export enum Paths {
   ManageTeam = "/team/manage",
   ConfirmEmail = "/email/confirm",
   AutoResponder = "/autoresponder",
+  ChangeSubscription = "/change-subscription",
 }

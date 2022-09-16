@@ -25,6 +25,7 @@ import {
   BsPencilSquare,
   BsQuestionCircleFill,
 } from "react-icons/bs";
+import { FaArrowUp } from "react-icons/fa";
 import { FiLogOut, FiSettings, FiUsers } from "react-icons/fi";
 import { Link, useLocation } from "react-router-dom";
 import FeedbackDialog, { BugReportingDialog } from "../FeedbackDialog";
@@ -155,6 +156,18 @@ export const Sidebar = (props: SidebarProps) => {
               Report a Bug
             </SidebarLink>
           </SidebarGroup>
+          <Button
+            as={Link}
+            to={Paths.Subscription}
+            size={"md"}
+            leftIcon={<FaArrowUp />}
+            width={"100%"}
+            variant="solid"
+            onClick={() => props.clickAction?.()}
+            colorScheme="purple"
+          >
+            Upgrade Plan
+          </Button>
         </Stack>
         {false && <UsageBox />}
         <Stack spacing={{ base: "5", sm: "6" }}>
