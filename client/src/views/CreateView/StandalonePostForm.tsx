@@ -292,6 +292,7 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
               {subredditLoading && <InputRightElement children={<Spinner />} />}
             </InputGroup>
             <FormErrorMessage>
+              {/*@ts-ignore*/}
               {formik.errors.subreddit ||
                 (subredditError !== undefined
                   ? subredditErrorToSupport[subredditError.reason]
@@ -314,7 +315,10 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                 {formik.values.title.trim().length}/300
               </InputRightAddon>
             </InputGroup>
-            <FormErrorMessage>{formik.errors.title}</FormErrorMessage>
+            <FormErrorMessage>
+              {/*@ts-ignore*/}
+              {formik.errors.title}
+            </FormErrorMessage>
           </FormControl>
           <Flex display={showIf(formik.values.type, "text")}>
             <FormControl
@@ -332,7 +336,10 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                 }
                 {...formik.getFieldProps("content")}
               ></Textarea>
-              <FormErrorMessage>{formik.errors.content}</FormErrorMessage>
+              <FormErrorMessage>
+                {/*@ts-ignore*/}
+                {formik.errors.content}
+              </FormErrorMessage>
             </FormControl>
           </Flex>
           <Flex display={showIf(formik.values.type, "link")}>
@@ -349,7 +356,10 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                   {...formik.getFieldProps("link")}
                 />
               </InputGroup>
-              <FormErrorMessage>{formik.errors.link}</FormErrorMessage>
+              <FormErrorMessage>
+                {/*@ts-ignore*/}
+                {formik.errors.link}
+              </FormErrorMessage>
             </FormControl>
           </Flex>
           <Flex
@@ -395,7 +405,10 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
               />
               {/* <IconButton aria-label="Magic scheduler" icon={<FaMagic/>}></IconButton>
                     </Stack> */}
-              <FormErrorMessage>{formik.errors.day}</FormErrorMessage>
+              <FormErrorMessage>
+                {/*@ts-ignore*/}
+                {formik.errors.day}
+              </FormErrorMessage>
             </FormControl>
             <FormControl
               isInvalid={
@@ -423,6 +436,7 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                   Intl.DateTimeFormat().resolvedOptions().timeZone}
               </FormHelperText>
               <FormErrorMessage>
+                {/*@ts-ignore*/}
                 {formik.errors.hour ?? formik.errors.minute}
               </FormErrorMessage>
             </FormControl>
@@ -564,7 +578,10 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
                   backgroundColor={"bg-surface"}
                   {...formik.getFieldProps("comment")}
                 ></Textarea>
-                <FormErrorMessage>{formik.errors.comment}</FormErrorMessage>
+                <FormErrorMessage>
+                  {/*@ts-ignore*/}
+                  {formik.errors.comment}
+                </FormErrorMessage>
               </FormControl>
             </Flex>
           )}

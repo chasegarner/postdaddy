@@ -49,7 +49,7 @@ export const AccountSwitcherButton = (props: Props) => {
           name={userInfo.state.userInfo.email}
         ></Avatar>
         <Box textAlign="start">
-          <Box isTruncated fontWeight="semibold">
+          <Box fontWeight="semibold">
             {!props.selectedTeam &&
               (userInfo.state.userInfo.name ?? userInfo.state.userInfo.email)}
             {props.selectedTeam && props.selectedTeam.name}

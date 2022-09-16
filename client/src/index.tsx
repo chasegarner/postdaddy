@@ -1,5 +1,5 @@
 import React from "react";
-import ReactDOM from "react-dom";
+import { createRoot } from "react-dom/client";
 import App from "./App";
 // import reportWebVitals from "./reportWebVitals";
 import { BrowserRouter } from "react-router-dom";
@@ -38,7 +38,9 @@ fetch("/config.json")
     window.AUTH_ENDPOINT_BASE = data["auth_endpoint"];
     window.APP_DOMAIN_NAME = data["domain"];
 
-    ReactDOM.render(
+    const container = document.querySelector("#root")!;
+    const root = createRoot(container);
+    root.render(
       <React.StrictMode>
         <BrowserRouter>
           <ChakraProvider theme={theTheme}>
@@ -48,8 +50,7 @@ fetch("/config.json")
             </UserInfoProvider>
           </ChakraProvider>
         </BrowserRouter>
-      </React.StrictMode>,
-      document.querySelector("#root")
+      </React.StrictMode>
     );
   });
 

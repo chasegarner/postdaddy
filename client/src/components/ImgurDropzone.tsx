@@ -28,7 +28,12 @@ export function ImgurDropzone(props: ImgurDropzoneProps) {
       description="JPG, PNG, GIF, or TIFF up to 20MB"
       loading={uploading}
       maxSizeInMegabytes={20}
-      acceptedMimeTypes={["image/jpeg", "image/png", "image/gif", "image/tiff"]}
+      acceptedMimeTypes={{
+        "image/jpeg": [".jpg", ".jpeg"],
+        "image/png": [".png"],
+        "image/gif": [".gif"],
+        "image/tiff": [".tif", ".tiff"],
+      }}
       onFileDrop={async (file, clearData) => {
         setUploading(true);
         const data = new FormData();

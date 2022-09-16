@@ -47,7 +47,7 @@ export function CsvDropzone(props: CsvDropzoneProps) {
       description="CSV file up to 2MB"
       loading={uploading}
       maxSizeInMegabytes={2}
-      acceptedMimeTypes={["text/csv"]}
+      acceptedMimeTypes={{ "text/csv": [".csv"] }}
       onFileDrop={async (file, clearData) => {
         const contents = (await file.text()).trim();
 

@@ -76,7 +76,7 @@ export function DayView(props: Props) {
                 aria-label="Previous day"
                 icon={<FiChevronLeft />}
                 onClick={() =>
-                  props.onPreviousClick?.(props.date ?? new DateTime())
+                  props.onPreviousClick?.(props.date ?? DateTime.now())
                 }
                 variant="ghost"
               />
@@ -85,7 +85,7 @@ export function DayView(props: Props) {
                 icon={<FiChevronRight />}
                 variant="ghost"
                 onClick={() =>
-                  props.onNextClick?.(props.date ?? new DateTime())
+                  props.onNextClick?.(props.date ?? DateTime.now())
                 }
               />
               <IconButton

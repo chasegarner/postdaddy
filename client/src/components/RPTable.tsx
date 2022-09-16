@@ -36,7 +36,11 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
         <Thead {...props.tableHeadProps}>
           <Tr>
             {props.columns.map((column, index) => (
-              <Th key={index} {...props.tableColumnHeaderProps}>
+              <Th
+                bgColor={"inherit"}
+                key={index}
+                {...props.tableColumnHeaderProps}
+              >
                 {column.header}
               </Th>
             ))}
@@ -53,7 +57,10 @@ function renderRows<RowType>(rows: RowType[], columns: Column<RowType>[]) {
   return rows.map((row, index) => (
     <Tr key={index}>
       {columns.map((column, index) => {
-        const cell = row[column.accessor as keyof typeof row];
+        // TODO: Cast is a workaround for React 18
+        const cell = row[
+          column.accessor as keyof typeof row
+        ] as unknown as string;
         const element = column.transformer?.(row) ?? cell;
         return (
           <Td whiteSpace="nowrap" key={index}>

@@ -71,6 +71,7 @@ export const Sidebar = (props: SidebarProps) => {
             size={"md"}
             leftIcon={<BsPencilSquare />}
             color="white"
+            bg={useColorModeValue("bg-accent", "blue.900")}
             width={"100%"}
             variant="outline"
             onClick={() => props.clickAction?.()}

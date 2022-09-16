@@ -34,19 +34,21 @@ export const LoadingSelect = <T,>(props: LoadingSelectProps<T>) => {
           return props.onChangeCallback(value);
         }}
       >
-        {props.values !== undefined &&
-          props.values.map((choice: T) => {
-            return props.renderer(choice);
-          })}
-        {props.additionalValues !== undefined && (
-          <option value="" disabled={true}>
-            ─────────────────────────
-          </option>
-        )}
-        {props.additionalValues !== undefined &&
-          props.additionalValues.map((item: ActionItem) => {
-            return <option key={item.value}>{item.value}</option>;
-          })}
+        <>
+          {props.values !== undefined &&
+            props.values.map((choice: T) => {
+              return props.renderer(choice);
+            })}
+          {props.additionalValues !== undefined && (
+            <option value="" disabled={true}>
+              ─────────────────────────
+            </option>
+          )}
+          {props.additionalValues !== undefined &&
+            props.additionalValues.map((item: ActionItem) => {
+              return <option key={item.value}>{item.value}</option>;
+            })}
+        </>
       </Select>
     </Skeleton>
   );

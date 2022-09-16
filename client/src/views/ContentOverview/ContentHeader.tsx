@@ -45,7 +45,7 @@ export function Header(props: Props) {
             <Stack spacing="4">
               <HStack justify={"space-between"}>
                 <Skeleton isLoaded={isLoaded}>
-                  <Heading isTruncated size="md" fontWeight="medium">
+                  <Heading size="md" fontWeight="medium">
                     {props.content?.content_title ?? "Placeholder text..."}
                   </Heading>
                 </Skeleton>

@@ -61,8 +61,10 @@ export const Notification = (props: Props) => {
                 </Text>
               </Stack>
               <ButtonGroup variant="link" size="sm" spacing="3">
-                {props.primaryButton}
-                {props.secondaryButton}
+                <>
+                  {props.primaryButton}
+                  {props.secondaryButton}
+                </>
               </ButtonGroup>
             </Stack>
             {props.hasClose && (

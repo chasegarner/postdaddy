@@ -8,25 +8,28 @@ import {
   Img,
   Spinner,
   Square,
+  Stack,
   Text,
   useColorModeValue,
   VStack,
 } from "@chakra-ui/react";
 import React from "react";
-import { useDropzone } from "react-dropzone";
+import { Accept, useDropzone } from "react-dropzone";
 import { FiTrash2, FiUploadCloud } from "react-icons/fi";
 
 const BYTES_IN_A_MEGABYTE = 1000000;
 
 export interface DropzoneProps {
   maxSizeInMegabytes: number;
-  acceptedMimeTypes: string[];
+  acceptedMimeTypes: Accept;
   description: string;
   loading: boolean;
   onFileDrop: (file: File, clearDropzone: () => void) => void;
   onFileRejected: (file: File, code: string) => void;
   onClear: () => void;
   centerProps?: CenterProps;
+  children?: React.ReactNode;
+  loadingChildren?: React.ReactNode;
 }
 
 interface Preview {
@@ -55,7 +58,7 @@ export const Dropzone = (props: DropzoneProps) => {
     onDropRejected: (rejections, event) => {
       props.onFileRejected(rejections[0]!.file, rejections[0]!.errors[0]!.code);
     },
-    accept: props.acceptedMimeTypes.join(","),
+    accept: props.acceptedMimeTypes,
     maxFiles: 1,
     maxSize: props.maxSizeInMegabytes * BYTES_IN_A_MEGABYTE,
     multiple: false,
@@ -71,24 +74,30 @@ export const Dropzone = (props: DropzoneProps) => {
           py="8"
           bg={useColorModeValue("white", "gray.800")}
           {...props.centerProps}
+          pos={"relative"}
         >
-          {props.loading && <Spinner />}
+          {props.loading && (
+            <Stack align={"center"} spacing={4}>
+              <Spinner />
+              {props.loadingChildren}
+            </Stack>
+          )}
           {!props.loading && (
             <>
-              <Img maxH={"200px"} src={file.previewUrl}></Img>
               <IconButton
                 position={"absolute"}
-                top={"2.75rem"}
+                top={"1rem"}
                 right={"1.25rem"}
                 icon={<FiTrash2 fontSize="1.25rem" />}
                 variant="solid"
-                aria-label="Delete account"
+                aria-label="Clear upload"
                 onClick={() => {
                   URL.revokeObjectURL(file.previewUrl);
                   setFile(undefined);
                   props.onClear();
                 }}
               />
+              {props.children}
             </>
           )}
         </Center>
@@ -121,7 +130,7 @@ export const Dropzone = (props: DropzoneProps) => {
               or drag and drop
             </Text>
           </HStack>
-          <Text fontSize="xs" color="muted">
+          <Text align="center" fontSize="xs" color="muted">
             {props.description}
           </Text>
         </VStack>
