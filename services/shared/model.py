@@ -4,7 +4,7 @@ from enum import Enum
 from typing import Any, Literal, Optional, TypedDict, Union
 import uuid
 
-import shortuuid  # type: ignore
+import shortuuid
 
 from .error import PreconditionError
 

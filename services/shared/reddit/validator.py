@@ -2,10 +2,8 @@ from enum import Enum
 import re
 from typing import Literal, Optional, TypedDict, Union, cast
 
-import praw  # type: ignore
-from praw import exceptions  # type: ignore
-from praw import models as praw_models  # type: ignore
-from prawcore import exceptions as pc_exceptions  # type: ignore
+from praw import models as praw_models
+from prawcore import exceptions as pc_exceptions
 
 from shared.error import InvalidInputError, ValidationError
 from shared.model import UserEditableFieldsDynamoStandalonePost

@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from time import perf_counter
 from typing import Any
 
-from aws_embedded_metrics.logger.metrics_logger_factory import create_metrics_logger  # type: ignore
+from aws_embedded_metrics.logger.metrics_logger_factory import create_metrics_logger
 
 
 @contextmanager

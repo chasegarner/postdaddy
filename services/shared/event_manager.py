@@ -4,7 +4,7 @@ from typing import Any, Optional, Union
 from typing_extensions import TypedDict
 import uuid
 
-import shortuuid  # type: ignore
+import shortuuid
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.error import PreconditionError

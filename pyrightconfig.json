@@ -1,9 +1,8 @@
 {
   "include": ["services"],
   "exclude": ["services/.tox"],
-  "ignore": [
-    "services/app.py",
-    "services/authorizer/app.py",
-    "services/payment/*"
-  ]
+  "ignore": ["services/app.py", "services/authorizer/app.py"],
+  "reportMissingTypeStubs": false,
+  "reportUnnecessaryTypeIgnoreComment": true,
+  "reportUnnecessaryCast": true
 }

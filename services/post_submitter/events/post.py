@@ -1,10 +1,10 @@
 import logging
 from typing import TypedDict, cast
 
-import praw  # type: ignore
-from praw import exceptions  # type: ignore
-from praw import models as praw_models  # type: ignore
-from prawcore import exceptions as pc_exceptions  # type: ignore
+import praw
+from praw import exceptions
+from praw import models as praw_models
+from prawcore import exceptions as pc_exceptions
 
 from shared.model import (
     SqsStandalonePostPayload,

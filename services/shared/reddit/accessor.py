@@ -1,4 +1,4 @@
-import praw  # type: ignore
+import praw
 
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 

@@ -5,7 +5,7 @@
 from typing import Iterator, Literal, Optional, Union, cast
 from typing_extensions import TypedDict
 
-from praw import models as praw_models  # type: ignore
+from praw import models as praw_models
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.events.context import RunnerContext

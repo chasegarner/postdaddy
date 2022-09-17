@@ -38,6 +38,7 @@ interface PaymentServiceStackProps extends StackProps {
   certificate: Certificate;
   hostedZone: IHostedZone;
   subscriptionsTable: Table;
+  userPoolId: string;
 }
 
 export class PaymentServiceStack extends Stack {
@@ -70,6 +71,7 @@ export class PaymentServiceStack extends Stack {
         DOMAIN_NAME: props.webDomainName,
         TEMP_PAYMENT_TABLE_NAME: paymentIdTableName,
         STRIPE_EVENT_QUEUE_URL: stripeEventQueue.queueUrl,
+        USER_POOL_ID: props.userPoolId,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),

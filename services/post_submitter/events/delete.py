@@ -1,7 +1,7 @@
 import logging
 
-import praw  # type: ignore
-from praw import models as praw_models  # type: ignore
+import praw
+from praw import models as praw_models
 
 from shared.model import SqsPostDeletionPayload
 from shared.scheduler import PostScheduler
@@ -15,7 +15,7 @@ def delete_if_necessary(
     body: SqsPostDeletionPayload,
     scheduler: PostScheduler,
 ):
-    submission: praw_models.Submission = client.submission(id=body["url"])  # type: ignore
+    submission: praw_models.Submission = client.submission(id=body["url"])
 
     if body["karma_threshold"] is None or submission.score < body["karma_threshold"]:
         logger.warn(f"Delete condition met for post id {body['url']}")

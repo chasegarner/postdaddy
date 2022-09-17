@@ -179,7 +179,7 @@ class Router:
         try:
             context = build_request_context(event, self._is_dev)
         except ErrorResponse as e:
-            return respond_with_error(
+            return _respond_with_error(
                 e.status_code,
                 e.message,
                 exception=e.exception,
@@ -188,7 +188,7 @@ class Router:
         except Exception as e:
             logger.exception("Unhandled exception while building request context")
             if self._is_dev:
-                return respond_with_error(
+                return _respond_with_error(
                     HTTPStatus.INTERNAL_SERVER_ERROR,
                     "Unhandled exception",
                     exception=e,
@@ -267,7 +267,9 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
                 self._authenticated_routes[route] = {}
             # TODO: Exception on duplicate route
             if principal_builder:
-                self._authenticated_routes[route][method] = RouteOptions(f, principal_builder)  # type: ignore
+                self._authenticated_routes[route][method] = RouteOptions(
+                    cast(Any, f), principal_builder
+                )
             else:
                 self._authenticated_routes[route][method] = f
             return f
@@ -279,36 +281,38 @@ def handle_known_exceptions(func: Callable[[], dict[str, Any]], is_dev: bool):
     try:
         return func()
     except LimitError as e:
-        return respond_with_error(
+        return _respond_with_error(
             HTTPStatus.FORBIDDEN, e.explanation, show_exception=False
         )
     except PermissionsError as e:
-        return respond_with_error(
+        return _respond_with_error(
             HTTPStatus.FORBIDDEN, e.reason, exception=e, show_exception=is_dev
         )
     except PreconditionError as e:
         # TODO: Alert/metric on this error
-        return respond_with_error(
+        return _respond_with_error(
             HTTPStatus.INTERNAL_SERVER_ERROR, e.reason, show_exception=is_dev
         )
     except InvalidInputError as e:
-        return respond_with_error(
+        return _respond_with_error(
             HTTPStatus.BAD_REQUEST, e.reason, show_exception=is_dev
         )
     except ResourceNotFoundError as e:
-        return respond_with_error(HTTPStatus.NOT_FOUND, e.reason, show_exception=is_dev)
+        return _respond_with_error(
+            HTTPStatus.NOT_FOUND, e.reason, show_exception=is_dev
+        )
     except ErrorResponse as e:
-        return respond_with_error(
+        return _respond_with_error(
             e.status_code, e.message, exception=e, show_exception=is_dev
         )
     except ValidationError as e:
-        return respond_with_error(
+        return _respond_with_error(
             HTTPStatus.BAD_REQUEST, e.messages, exception=e, show_exception=is_dev
         )
     except Exception as e:
         logger.exception("Unhandled exception")
         if is_dev:
-            return respond_with_error(
+            return _respond_with_error(
                 HTTPStatus.INTERNAL_SERVER_ERROR,
                 "Unhandled exception",
                 exception=e,
@@ -463,7 +467,7 @@ def success(body: Optional[dict[str, Any]] = None):
     return respond(HTTPStatus.OK, {"status": "success", **body})
 
 
-def respond_with_error(
+def _respond_with_error(
     status_code: HTTPStatus,
     error_message: Union[str, list[str], dict[str, Any]],
     *,
