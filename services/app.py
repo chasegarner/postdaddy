@@ -35,7 +35,7 @@ def authenticator_handler(event, context):
 
 
 def payment_initiator_handler(event, context):
-    from payment.initiator import handler
+    from payment.api import handler
 
     return handler(event, context)
 
@@ -65,6 +65,6 @@ def event_runner_handler(event, context):
 
 
 def config_validator_handler(event, context):
-    from config.app import handler
+    from config.validator import handler
 
     return handler(event, context)

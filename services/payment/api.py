@@ -4,22 +4,22 @@
 from http import HTTPStatus
 import json
 import logging
-from time import time
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 import boto3
 from mypy_boto3_sqs import SQSClient
+import requests
 import stripe
 from stripe import error as stripe_error
 
-from shared.dynamo import DynamoAdapter
+from shared.config import RootConfig
 from shared.routing import (
     ErrorResponse,
     HttpMethod,
     PrincipalRouter,
-    redirect_other,
     RequestContext,
     respond,
+    success,
 )
 from shared.secret import get_secret
 from shared.types import LambdaApiGatewayEvent, LambdaContext
@@ -47,6 +47,9 @@ stripe.api_key = get_secret("Stripe")["secret_key"]
 
 
 logger = logging.getLogger(__name__)
+logging.getLogger().setLevel(logging.INFO)
+
+_app_config: RootConfig
 
 
 def _build_user(context: RequestContext):
@@ -57,6 +60,8 @@ router = PrincipalRouter[User](_build_user, development=IN_DEV_STAGE)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
+    global _app_config
+    _app_config = get_configuration("MainConfig")
     try:
         return router.run(event)
     except Exception:
@@ -64,9 +69,19 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
         raise
 
 
-@router.authorized_route("/subscription/prices")
+def get_configuration(config: str):
+    logger.info("Loading configuration")
+    app = "AgentForReddit"
+    env = "Main"
+    url = f"http://localhost:2772/applications/{app}/environments/{env}/configurations/{config}"
+    with requests.get(url, timeout=10) as response:
+        logger.info("Configuration loaded")
+        return response.json()
+
+
+@router.authorized_route("/subscription/prices", method=HttpMethod.GET)
 def get_prices(context: RequestContext, user: User):
-    pass
+    return success(cast(dict[str, Any], _app_config))
 
 
 @router.authorized_route("/process-event", method=HttpMethod.POST)

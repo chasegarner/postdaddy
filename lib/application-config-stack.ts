@@ -17,6 +17,8 @@ import path = require("path");
 
 interface ApplicationConfigStackProps extends StackProps {}
 
+// TODO: Can I attach an alarm to failed config validation?
+
 export class ApplicationConfigStack extends Stack {
   application: CfnApplication;
   configEnvironment: CfnEnvironment;

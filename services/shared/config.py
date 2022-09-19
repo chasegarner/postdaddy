@@ -37,7 +37,7 @@ class PricingModel(TypedDict):
     sale_timezone: str
 
 
-class RootPricingModel(TypedDict):
+class RootConfig(TypedDict):
     pricing: PricingModel
 
 
@@ -107,7 +107,7 @@ def load_and_validate_raw_config(raw_configuration: str):
 
 
 def _validate_config(raw_data: dict[str, Any]):
-    instance = trycast(RootPricingModel, raw_data)
+    instance = trycast(RootConfig, raw_data)
     if not instance:
         raise RuntimeError("Pricing data does not match the model")
     pricing_model = instance["pricing"]

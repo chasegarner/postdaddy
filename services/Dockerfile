@@ -5,6 +5,16 @@ COPY app.py ${LAMBDA_TASK_ROOT}
 
 WORKDIR /tmp/install
 
+# Install the AWS AppConfig lambda extension
+# How to download the ZIP file:
+# https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-integration-lambda-extensions-container-image.html
+# https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-integration-lambda-extensions-versions.html
+COPY appconfig_extension.zip appconfig_extension.zip
+RUN mkdir -p /opt/extensions
+RUN yum install -y unzip \
+  && unzip -o appconfig_extension.zip -d /opt \
+  && rm -f appconfig_extension.zip
+
 COPY api ./api
 COPY authenticator ./authenticator
 COPY authorizer ./authorizer

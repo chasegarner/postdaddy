@@ -88,7 +88,7 @@ export class ConfigurationPipelineStack extends Stack {
         provider: "CodeBuild",
         version: "1",
       },
-      name: "AppConfigSourceAction",
+      name: "AppConfigBuildAction",
       configuration: {
         ProjectName: buildProject.projectName,
         PrimarySource: "SourceArtifact",
