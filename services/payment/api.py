@@ -64,63 +64,9 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
         raise
 
 
-@router.authorized_route("/purchase-new-subscription", method=HttpMethod.GET)
-def stage_new_subscription(context: RequestContext, user: User):
-    # If user has personal subscription, don't allow another to be created, force an edit
-    try:
-        price_id = context.query_params["id"]
-    except KeyError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "No price info given")
-    session = _create_stripe_session(price_id, user)
-    if not session:
-        raise ErrorResponse(HTTPStatus.NOT_FOUND, "Unknown")
-    return redirect_other(session.url)
-
-
-def _create_stripe_session(price_id: str, user: User):
-    # TODO: Add messaging in the URLs
-    # temp_reference_id = str(uuid.uuid4())
-    # _write_temporary_payment_reference_id(temp_reference_id, user.id)
-    try:
-        return stripe.checkout.Session.create(
-            success_url=f"https://payments.{DOMAIN_NAME}/v1/confirm-subscription?session_id={{CHECKOUT_SESSION_ID}}",
-            cancel_url=f"https://app.{DOMAIN_NAME}",
-            mode="subscription",
-            line_items=[
-                {
-                    "price": price_id,
-                    "quantity": 1,
-                }
-            ],
-            expires_at=int(time()) + SECONDS_IN_AN_HOUR,
-            customer_email=user.email,
-            subscription_data={"metadata": {"principal_id": user.id}},
-        )
-    except stripe_error.InvalidRequestError:
-        return None
-
-
-def _write_temporary_payment_reference_id(client_reference_id: str, user_id: str):
-    adapter = DynamoAdapter(TEMP_PAYMENT_TABLE_NAME)
-    record: PaymentReferenceIdRecord = {
-        "client_reference_id": client_reference_id,
-        "user_id": user_id,
-        "is_business": False,
-        "ttl": int(time()) + SECONDS_IN_AN_HOUR + 60,
-    }
-    adapter.write(record)
-
-
-@router.authorized_route("/confirm-subscription", method=HttpMethod.GET)
-def finalize_subscription(context: RequestContext, user: User):
-    session = stripe.checkout.Session.retrieve(context.query_params["session_id"])
-    customer = stripe.Customer.retrieve(session.customer)
-    return respond(HTTPStatus.OK, {"session": session, "customer": customer})
-
-
-@router.authorized_route("/subscriptions", method=HttpMethod.GET)
-def load_portal(context: RequestContext, user: User):
-    return respond(HTTPStatus.OK)
+@router.authorized_route("/subscription/prices")
+def get_prices(context: RequestContext, user: User):
+    pass
 
 
 @router.authorized_route("/process-event", method=HttpMethod.POST)

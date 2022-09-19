@@ -8,6 +8,7 @@ WORKDIR /tmp/install
 COPY api ./api
 COPY authenticator ./authenticator
 COPY authorizer ./authorizer
+COPY config ./config
 COPY events ./events
 COPY payment ./payment
 COPY post_submitter ./post_submitter

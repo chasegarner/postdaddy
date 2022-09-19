@@ -1,0 +1,81 @@
+import { Stack, StackProps } from "aws-cdk-lib";
+import {
+  CfnApplication,
+  CfnConfigurationProfile,
+  CfnDeploymentStrategy,
+  CfnEnvironment,
+} from "aws-cdk-lib/aws-appconfig";
+import { Effect, PolicyStatement, ServicePrincipal } from "aws-cdk-lib/aws-iam";
+import {
+  Architecture,
+  DockerImageCode,
+  DockerImageFunction,
+  Permission,
+} from "aws-cdk-lib/aws-lambda";
+import { Construct } from "constructs";
+import path = require("path");
+
+interface ApplicationConfigStackProps extends StackProps {}
+
+export class ApplicationConfigStack extends Stack {
+  application: CfnApplication;
+  configEnvironment: CfnEnvironment;
+  profile: CfnConfigurationProfile;
+  deploymentStrategy: CfnDeploymentStrategy;
+  constructor(
+    scope: Construct,
+    id: string,
+    props: ApplicationConfigStackProps
+  ) {
+    super(scope, id, props);
+
+    this.application = new CfnApplication(this, "AppConfigApplication", {
+      name: "AgentForReddit",
+      description: "Dynamic application config for all Agent microservices.",
+    });
+
+    this.configEnvironment = new CfnEnvironment(this, "AppConfigEnvironment", {
+      name: "Main",
+      applicationId: this.application.ref,
+    });
+
+    const lambda = new DockerImageFunction(this, "AppConfigValidationLambda", {
+      memorySize: 1024,
+      code: DockerImageCode.fromImageAsset(
+        path.join(__dirname, "..", "services"),
+        {
+          cmd: ["app.config_validator_handler"],
+        }
+      ),
+      architecture: Architecture.ARM_64,
+    });
+
+    const permission: Permission = {
+      action: "lambda:InvokeFunction",
+      principal: new ServicePrincipal("appconfig.amazonaws.com"),
+    };
+
+    lambda.addPermission("AppConfigInvokePermission", permission);
+
+    this.profile = new CfnConfigurationProfile(this, "AppConfigConfigProfile", {
+      name: "MainConfig",
+      description: "The profile for the complete application config.",
+      applicationId: this.application.ref,
+      locationUri: "codepipeline://AgentConfigurationPipeline",
+      validators: [{ type: "LAMBDA", content: lambda.functionArn }],
+    });
+
+    this.deploymentStrategy = new CfnDeploymentStrategy(
+      this,
+      "AppConfigDeploymentStrategy",
+      {
+        deploymentDurationInMinutes: 0,
+        name: "Custom.Immediate",
+        finalBakeTimeInMinutes: 5,
+        growthFactor: 100,
+        growthType: "LINEAR",
+        replicateTo: "NONE",
+      }
+    );
+  }
+}

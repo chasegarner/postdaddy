@@ -62,3 +62,9 @@ def event_runner_handler(event, context):
     from events.runner import handler
 
     return handler(event, context)
+
+
+def config_validator_handler(event, context):
+    from config.app import handler
+
+    return handler(event, context)

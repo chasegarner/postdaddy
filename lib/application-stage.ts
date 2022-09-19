@@ -1,8 +1,10 @@
 import { Stage, StageProps } from "aws-cdk-lib";
 import { Construct } from "constructs";
+import { ApplicationConfigStack } from "./application-config-stack";
 import { AuthenticationServiceStack } from "./authentication-service-stack";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
 import { CertificateStack } from "./certificate-stack";
+import { ConfigurationPipelineStack } from "./configuration-pipeline";
 import { EventLoaderServiceStack } from "./event-loader-service-stack";
 import { EventRunnerServiceStack } from "./event-runner-service-stack";
 import { HomepageAppStack } from "./homepage-app-stack";
@@ -113,6 +115,7 @@ export class ApplicationStage extends Stage {
       certificate: certificateStack.localCertificate,
       hostedZone: certificateStack.hostedZone,
       subscriptionsTable: tableStack.subscriptionsTable,
+      userPoolId: userPoolStack.userPool.userPoolId,
     });
 
     const eventRunnerService = new EventRunnerServiceStack(
@@ -196,6 +199,16 @@ export class ApplicationStage extends Stage {
       alarmTopic: tableStack.alarmTopic,
       subscriptionTable: tableStack.subscriptionsTable,
       usageTable: tableStack.usageTable,
+    });
+
+    const appConfig = new ApplicationConfigStack(
+      this,
+      "ApplicationConfigStack",
+      {}
+    );
+    new ConfigurationPipelineStack(this, "ConfigPipeline", {
+      stage: props.stageName,
+      appConfigStack: appConfig,
     });
   }
 }
