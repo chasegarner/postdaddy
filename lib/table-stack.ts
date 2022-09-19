@@ -5,6 +5,7 @@ import {
   StreamViewType,
   Table,
 } from "aws-cdk-lib/aws-dynamodb";
+import { ISecret, Secret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
 
@@ -27,6 +28,7 @@ export class TableStack extends Stack {
   teamTable: Table;
   standardAlertSnsTopic: Topic;
   alarmTopic: ITopic;
+  stripeSecret: ISecret;
   constructor(scope: Construct, id: string, props: TableStackProps) {
     super(scope, id, props);
 
@@ -194,6 +196,12 @@ export class TableStack extends Stack {
       this,
       "AlarmTopic",
       props.alarmTopicArn
+    );
+
+    this.stripeSecret = Secret.fromSecretNameV2(
+      this,
+      "StripeKeysRef",
+      "StripeKeys"
     );
   }
 }

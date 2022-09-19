@@ -1,0 +1,198 @@
+import argparse
+import os
+
+import stripe
+
+
+stripe.api_key = os.environ.get("STRIPE_API_KEY")
+
+
+def main():
+    args = parse_args()
+    if args.recreate:
+        create_personal_plan()
+        create_premium_plan()
+        create_small_business_plan()
+        create_enterprise_plan()
+    else:
+        print(stripe.Price.list())
+
+
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--recreate", action="store_true", help="recreates base products"
+    )
+    return parser.parse_args()
+
+
+def create_personal_plan():
+    product = stripe.Product.create(
+        name="Agent for Reddit - Personal Plan",
+        tax_code="txcd_10103000",
+        statement_descriptor="Agent4Reddit-Personal",
+    )
+
+    default_price = stripe.Price.create(
+        product=product["id"],
+        unit_amount=2000,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="personal_monthly_default",
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=20000,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="personal_annual_default",
+    )
+
+    stripe.Product.modify(product["id"], default_price=default_price["id"])
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=1400,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="personal_monthly_30_off_introductory",
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=12000,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="personal_annual_40_off_introductory",
+    )
+
+
+def create_premium_plan():
+    product = stripe.Product.create(
+        name="Agent for Reddit - Premium Plan",
+        tax_code="txcd_10103000",
+        statement_descriptor="Agent4Reddit-Premium",
+    )
+
+    default_price = stripe.Price.create(
+        product=product["id"],
+        unit_amount=3000,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="premium_monthly_default",
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=30000,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="premium_annual_default",
+    )
+
+    stripe.Product.modify(product["id"], default_price=default_price["id"])
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=2100,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="premium_monthly_30_off_introductory",
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=18000,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="premium_annual_40_off_introductory",
+    )
+
+
+def create_small_business_plan():
+    product = stripe.Product.create(
+        name="Agent for Reddit - Small Business Plan",
+        tax_code="txcd_10103001",
+        statement_descriptor="Agent4Reddit-SmBiz",
+    )
+
+    default_price = stripe.Price.create(
+        product=product["id"],
+        unit_amount=10000,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="sb_monthly_default",
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=100000,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="sb_annual_default",
+    )
+
+    stripe.Product.modify(product["id"], default_price=default_price["id"])
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=7000,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="sb_monthly_30_off_introductory",
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=60000,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="sb_annual_40_off_introductory",
+    )
+
+
+def create_enterprise_plan():
+    product = stripe.Product.create(
+        name="Agent for Reddit - Enterprise Plan",
+        tax_code="txcd_10103001",
+        statement_descriptor="Agent4Reddit-Entrprise",
+    )
+
+    default_price = stripe.Price.create(
+        product=product["id"],
+        unit_amount=25000,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="enterprise_monthly_default",
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=250000,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="enterprise_annual_default",
+    )
+
+    stripe.Product.modify(product["id"], default_price=default_price["id"])
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=17500,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="enterprise_monthly_30_off_introductory",
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=150000,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="enterprise_annual_40_off_introductory",
+    )
+
+
+if __name__ == "__main__":
+    main()

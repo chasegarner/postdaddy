@@ -204,7 +204,7 @@ export class ApplicationStage extends Stage {
     const appConfig = new ApplicationConfigStack(
       this,
       "ApplicationConfigStack",
-      {}
+      { stripeSecret: tableStack.stripeSecret }
     );
     new ConfigurationPipelineStack(this, "ConfigPipeline", {
       stage: props.stageName,

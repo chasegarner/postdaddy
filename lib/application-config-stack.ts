@@ -12,10 +12,13 @@ import {
   DockerImageFunction,
   Permission,
 } from "aws-cdk-lib/aws-lambda";
+import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { Construct } from "constructs";
 import path = require("path");
 
-interface ApplicationConfigStackProps extends StackProps {}
+interface ApplicationConfigStackProps extends StackProps {
+  stripeSecret: ISecret;
+}
 
 // TODO: Can I attach an alarm to failed config validation?
 
@@ -50,7 +53,12 @@ export class ApplicationConfigStack extends Stack {
         }
       ),
       architecture: Architecture.ARM_64,
+      environment: {
+        STRIPE_SECRET_NAME: props.stripeSecret.secretName,
+      },
     });
+
+    props.stripeSecret.grantRead(lambda);
 
     const permission: Permission = {
       action: "lambda:InvokeFunction",

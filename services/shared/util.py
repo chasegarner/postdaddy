@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, tzinfo
 import decimal
 from hashlib import md5
 import os
@@ -131,3 +131,10 @@ def get_gravitar(email_address: str):
 
 def get_epoch_with_offset(delta: timedelta):
     return int((now() + delta).timestamp())
+
+
+def convert_simple_date_to_datetime(
+    date_string: str, timezone: Optional[tzinfo] = None
+):
+    year, month, day = date_string.split("-")
+    return datetime(int(year), int(month), int(day), tzinfo=timezone)
