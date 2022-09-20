@@ -18,8 +18,13 @@ class SaleDescription(TypedDict):
     description: str
 
 
+class Sale(TypedDict):
+    info: SaleDescription
+    prices: Prices
+
+
 class _UserFacingPricesBase(TypedDict, total=False):
-    sale_info: SaleDescription
+    sale: Sale
 
 
 class UserFacingPrices(_UserFacingPricesBase):
