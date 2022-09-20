@@ -116,7 +116,7 @@ export class PaymentServiceStack extends Stack {
 
     const debugOrigins =
       props.stage === "dev"
-        ? ["http://localhost:8080", "http://localhost:8081"]
+        ? ["http://agent.internal:8080", "http://app.agent.internal:8081"]
         : [];
 
     const lambdaIntegration = new HttpLambdaIntegration(
@@ -139,7 +139,11 @@ export class PaymentServiceStack extends Stack {
           "x-id",
         ],
         allowMethods: [CorsHttpMethod.GET, CorsHttpMethod.POST],
-        allowOrigins: [`https://app.${props.webDomainName}`, ...debugOrigins],
+        allowOrigins: [
+          `https://app.${props.webDomainName}`,
+          `https://${props.webDomainName}`,
+          ...debugOrigins,
+        ],
         allowCredentials: true,
       },
       defaultIntegration: lambdaIntegration,

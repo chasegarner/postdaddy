@@ -4,6 +4,7 @@
   "webDomainName": "agent.internal:8081",
   "baseApiEndpoint": "http://agent.execute-api.localhost.localstack.cloud:4566",
   "authApiEndpoint": "http://agent-auth.execute-api.localhost.localstack.cloud:4566",
+  "paymentApiEndpoint": "http://agent-payment.execute-api.localhost.localstack.cloud:4566",
   "hostedZoneId": "YXCY5RXGG0IBVB5",
   "applicationSubdomain": "app",
   "alarmTopicArn": "arn:aws:sns:us-west-2:802095835634:AlarmTopic",

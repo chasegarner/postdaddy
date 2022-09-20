@@ -15,6 +15,7 @@ interface HomepageAppStackProps extends StackProps {
   webDomainName: string;
   baseApiEndpoint: string;
   authApiEndpoint: string;
+  paymentApiEndpoint: string;
   certificateStack: CertificateStack;
   countryWhitelist: string[];
 }
@@ -77,6 +78,7 @@ export class HomepageAppStack extends Stack {
         Source.jsonData("config.json", {
           main_endpoint: props.baseApiEndpoint,
           auth_endpoint: props.authApiEndpoint,
+          payment_endpoint: props.paymentApiEndpoint,
           domain: props.webDomainName,
         }),
       ],

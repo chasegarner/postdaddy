@@ -40,6 +40,7 @@ export class ApplicationStage extends Stage {
     this.webDomainName = webDomainName;
     const baseApiEndpoint = props.stageConfig.baseApiEndpoint;
     const authApiEndpoint = props.stageConfig.authApiEndpoint;
+    const paymentApiEndpoint = props.stageConfig.paymentApiEndpoint;
     const alarmTopicArn = props.stageConfig.alarmTopicArn;
     const countryWhitelistPerCapita: string[] =
       props.stageConfig.countryWhitelistPerCapita;
@@ -85,6 +86,7 @@ export class ApplicationStage extends Stage {
       baseApiEndpoint,
       countryWhitelist,
       authApiEndpoint,
+      paymentApiEndpoint,
     });
 
     new WebClientAppStack(this, "WebClientApp", {
@@ -96,6 +98,7 @@ export class ApplicationStage extends Stage {
       hostedZone: certificateStack.hostedZone,
       countryWhitelist,
       authApiEndpoint,
+      paymentApiEndpoint,
     });
 
     const authorizerServiceStack = new AuthorizerServiceStack(

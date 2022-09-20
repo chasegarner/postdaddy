@@ -23,7 +23,11 @@ const Arrow = createIcon({
   ),
 });
 
-export const DurationSwitcher = (props: StackProps) => {
+interface DurationSwitcherProps extends StackProps {
+  onSwitch: (value: string) => void;
+}
+
+export const DurationSwitcher = (props: DurationSwitcherProps) => {
   return (
     <Stack align="center" {...props}>
       <VisuallyHidden as="label" htmlFor="switcher">
@@ -31,7 +35,12 @@ export const DurationSwitcher = (props: StackProps) => {
       </VisuallyHidden>
       <HStack spacing="3">
         <Text fontWeight="semibold">Monthly</Text>
-        <Switch id="switcher" />
+        <Switch
+          onChange={(event) =>
+            props.onSwitch(event.target.checked ? "annual" : "monthly")
+          }
+          id="switcher"
+        />
         <Text fontWeight="semibold">Yearly</Text>
       </HStack>
       <Flex color={mode("blue.500", "blue.300")}>

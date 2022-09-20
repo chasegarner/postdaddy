@@ -59,11 +59,12 @@ const PopularBadge = (props: BoxProps) => (
 interface PriceDisplayProps {
   currency: string;
   price: number;
+  monthly: boolean;
   salePrice?: number;
 }
 
 const PriceDisplay = (props: PriceDisplayProps) => {
-  const { currency, price, salePrice } = props;
+  const { currency, price, salePrice, monthly } = props;
   if (salePrice) {
     return (
       <Flex
@@ -77,16 +78,16 @@ const PriceDisplay = (props: PriceDisplayProps) => {
         <Stack align={"center"} justify={"center"}>
           <Text as="s" fontSize="4xl" lineHeight="1" letterSpacing="tight">
             {currency}
-            {price}
+            {price / 100}
           </Text>
           <HStack spacing={"1"}>
             {" "}
             <Text fontSize="5xl" lineHeight="1" letterSpacing="tight">
               {currency}
-              {salePrice}
+              {salePrice / 100}
             </Text>
             <Text fontSize="2xl" marginStart="1" alignSelf="flex-end">
-              /month
+              {monthly ? "/month" : "/year"}
             </Text>
           </HStack>
         </Stack>
@@ -109,10 +110,10 @@ const PriceDisplay = (props: PriceDisplayProps) => {
           {" "}
           <Text fontSize="5xl" lineHeight="1" letterSpacing="tight">
             {currency}
-            {price}
+            {price / 100}
           </Text>
           <Text fontSize="2xl" marginStart="1" alignSelf="flex-end">
-            /month
+            {monthly ? "/month" : "/year"}
           </Text>
         </>
       )}
@@ -161,6 +162,7 @@ interface PricingCardProps extends BoxProps {
   price: number;
   salePrice?: number;
   onClick?: () => void;
+  monthly: boolean;
 }
 
 export const PricingCard = (props: PricingCardProps) => {
@@ -172,6 +174,7 @@ export const PricingCard = (props: PricingCardProps) => {
     price,
     salePrice,
     popular,
+    monthly,
     ...rest
   } = props;
 
@@ -192,16 +195,12 @@ export const PricingCard = (props: PricingCardProps) => {
         >
           {description}
         </Text>
-        <PriceDisplay currency="$" price={price} salePrice={salePrice} />
-        <Box
-          as="button"
-          display="inline-flex"
-          mx="auto"
-          color={mode("blue.500", "blue.300")}
-          fontWeight="semibold"
-        >
-          Switch to yearly billing
-        </Box>
+        <PriceDisplay
+          monthly={monthly}
+          currency="$"
+          price={price}
+          salePrice={salePrice}
+        />
       </Flex>
 
       <List stylePosition="outside" mt="8" spacing={4}>

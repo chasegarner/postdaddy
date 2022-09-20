@@ -1,5 +1,6 @@
 {
   "main_endpoint": "http://agent.execute-api.localhost.localstack.cloud:4566",
   "auth_endpoint": "http://agent-auth.execute-api.localhost.localstack.cloud:4566",
+  "payment_endpoint": "http://agent-payment.execute-api.localhost.localstack.cloud:4566",
   "domain": "agent.internal:8081"
 }

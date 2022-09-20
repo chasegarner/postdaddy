@@ -4,6 +4,7 @@
   "webDomainName": "of-tools-beta.xyz",
   "baseApiEndpoint": "https://api.of-tools-beta.xyz/v1",
   "authApiEndpoint": "https://auth.of-tools-beta.xyz/v1",
+  "paymentApiEndpoint": "https://payments.of-tools-beta.xyz/v1",
   "hostedZoneId": "Z00163741B96S9ZJMSJN1",
   "applicationSubdomain": "app",
   "alarmTopicArn": "arn:aws:sns:us-west-2:030855387310:Default_CloudWatch_Alarms_Topic",

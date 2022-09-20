@@ -4,6 +4,7 @@
   "webDomainName": "agent-beta.us",
   "baseApiEndpoint": "https://api.agent-beta.us/v1",
   "authApiEndpoint": "https://auth.agent-beta.us/v1",
+  "paymentApiEndpoint": "https://payments.agent-beta.us/v1",
   "hostedZoneId": "Z00419539Y1INRU192MK",
   "applicationSubdomain": "app",
   "alarmTopicArn": "arn:aws:sns:us-west-2:257527685719:Default_CloudWatch_Alarms_Topic",

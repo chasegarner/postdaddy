@@ -82,7 +82,7 @@ def get_configuration(config: str):
 @router.route("/subscription/prices", method=HttpMethod.GET)
 def get_prices(context: RequestContext):
     price_info = _pricing_manager.get_user_facing_price_data(_app_config["pricing"])
-    return success(cast(dict[str, Any], price_info))
+    return success(cast(dict[str, Any], {"subscriptions": price_info}))
 
 
 @router.authorized_route("/process-event", method=HttpMethod.POST)

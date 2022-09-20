@@ -21,11 +21,13 @@ const theTheme = extendTheme(
 
 window.MAIN_ENDPOINT_BASE = "web.null";
 window.AUTH_ENDPOINT_BASE = "web.null";
+window.PAYMENT_ENDPOINT_BASE = "web.null";
 window.APP_DOMAIN_NAME = "web.null";
 
 interface Config {
   main_endpoint: string;
   auth_endpoint: string;
+  payment_endpoint: string;
   domain: string;
 }
 
@@ -36,6 +38,7 @@ fetch("/config.json")
   .then((data: Config) => {
     window.MAIN_ENDPOINT_BASE = data["main_endpoint"];
     window.AUTH_ENDPOINT_BASE = data["auth_endpoint"];
+    window.PAYMENT_ENDPOINT_BASE = data["payment_endpoint"];
     window.APP_DOMAIN_NAME = data["domain"];
 
     const container = document.querySelector("#root")!;

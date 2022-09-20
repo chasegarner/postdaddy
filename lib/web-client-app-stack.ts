@@ -13,6 +13,7 @@ interface WebClientAppStackProps extends StackProps {
   webDomainName: string;
   baseApiEndpoint: string;
   authApiEndpoint: string;
+  paymentApiEndpoint: string;
   applicationSubdomain: string;
   cloudfrontCertificateArn: string;
   hostedZone: IHostedZone;
@@ -71,6 +72,7 @@ export class WebClientAppStack extends Stack {
         Source.jsonData("config.json", {
           main_endpoint: props.baseApiEndpoint,
           auth_endpoint: props.authApiEndpoint,
+          payment_endpoint: props.paymentApiEndpoint,
           domain: props.webDomainName,
         }),
       ],
