@@ -49,6 +49,7 @@ logging.getLogger().setLevel(logging.INFO)
 _app_config: RootConfig
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 _stripe_manager = StripeManager(_stripe_secret)
+_pricing_manager = PricingManager(_stripe_manager)
 
 
 def _build_user(context: RequestContext):
@@ -80,9 +81,7 @@ def get_configuration(config: str):
 
 @router.route("/subscription/prices", method=HttpMethod.GET)
 def get_prices(context: RequestContext):
-    price_info = PricingManager(_stripe_manager).get_user_facing_price_data(
-        _app_config["pricing"]
-    )
+    price_info = _pricing_manager.get_user_facing_price_data(_app_config["pricing"])
     return success(cast(dict[str, Any], price_info))
 
 

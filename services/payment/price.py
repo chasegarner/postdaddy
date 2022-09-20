@@ -2,6 +2,7 @@ from datetime import datetime
 import itertools
 from typing import Optional, TypedDict
 
+from cachetools import cached, TTLCache
 import pytz
 
 from .model import SaleDescription, UserFacingPrices
@@ -28,6 +29,7 @@ class PricingManager:
     def __init__(self, stripe_manager: StripeManager):
         self._stripe_manager = stripe_manager
 
+    @cached(cache=TTLCache(maxsize=5, ttl=300))  # type: ignore
     def get_user_facing_price_data(
         self, pricing_config: PricingModel, date: Optional[datetime] = None
     ) -> UserFacingPrices:

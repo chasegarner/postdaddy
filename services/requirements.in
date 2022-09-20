@@ -1,5 +1,6 @@
 aws_embedded_metrics
 boto3
+cachetools
 cryptography
 marshmallow
 mypy_boto3_cognito_idp
@@ -17,3 +18,4 @@ rsa
 shortuuid
 stripe
 trycast
+types-cachetools
