@@ -530,10 +530,3 @@ _TYPE_TO_ENCODING_PREFIX = {"standalone": "s"}
 _ENCODING_PREFIX_TO_TYPE = {
     value: key for key, value in _TYPE_TO_ENCODING_PREFIX.items()
 }
-
-
-# TODO: This shouldn't be here, but this entire file needs organization into subpackages
-class StripeKeys(TypedDict):
-    publishable_key: str
-    secret_key: str
-    webhook_signing_secret: str

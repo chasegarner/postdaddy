@@ -1,31 +1,83 @@
 from datetime import datetime
 import itertools
-from typing import Optional
+from typing import Optional, TypedDict
 
 import pytz
-import stripe
 
+from .model import SaleDescription, UserFacingPrices
 from shared.config import (
-    IntermediatePriceInfo,
     PaymentPeriod,
+    PriceLookupKeys,
     PricingModel,
     Sale,
     SubscriptionTypeLiteral,
-    UserFacingPrices,
 )
-from shared.model import StripeKeys
+from shared.stripe import StripeManager
 from shared.util import convert_simple_date_to_datetime
 
 
+class _IntermediatePriceInfoBase(TypedDict, total=False):
+    sale_info: SaleDescription
+
+
+class IntermediatePriceInfo(_IntermediatePriceInfoBase):
+    price_ids: PriceLookupKeys
+
+
 class PricingManager:
-    def __init__(self, stripe_keys: StripeKeys):
-        self._stripe_keys = stripe_keys
+    def __init__(self, stripe_manager: StripeManager):
+        self._stripe_manager = stripe_manager
 
     def get_user_facing_price_data(
         self, pricing_config: PricingModel, date: Optional[datetime] = None
     ) -> UserFacingPrices:
         ids = get_all_product_price_ids(pricing_config, date=date)
-        return _get_prices_from_ids(ids, self._stripe_keys["secret_key"])
+        results = self._stripe_manager.get_prices_by_lookup_keys(
+            itertools.chain(
+                ids["price_ids"]["annual"].values(),
+                ids["price_ids"]["monthly"].values(),
+            )
+        )
+        lookup_key_to_price: dict[str, int] = {
+            product["lookup_key"]: product["unit_amount"] for product in results
+        }
+
+        ret: UserFacingPrices = {
+            "prices": {
+                "annual": {
+                    "personal": lookup_key_to_price[
+                        ids["price_ids"]["annual"]["personal"]
+                    ],
+                    "premium": lookup_key_to_price[
+                        ids["price_ids"]["annual"]["premium"]
+                    ],
+                    "small_business": lookup_key_to_price[
+                        ids["price_ids"]["annual"]["small_business"]
+                    ],
+                    "enterprise": lookup_key_to_price[
+                        ids["price_ids"]["annual"]["enterprise"]
+                    ],
+                },
+                "monthly": {
+                    "personal": lookup_key_to_price[
+                        ids["price_ids"]["monthly"]["personal"]
+                    ],
+                    "premium": lookup_key_to_price[
+                        ids["price_ids"]["monthly"]["premium"]
+                    ],
+                    "small_business": lookup_key_to_price[
+                        ids["price_ids"]["monthly"]["small_business"]
+                    ],
+                    "enterprise": lookup_key_to_price[
+                        ids["price_ids"]["monthly"]["enterprise"]
+                    ],
+                },
+            }
+        }
+        sales_info = ids.get("sale_info")
+        if sales_info:
+            ret["sale_info"] = sales_info
+        return ret
 
     def get_price_id_for_product_types(
         self,
@@ -37,57 +89,6 @@ class PricingManager:
     ):
         pricing = get_all_product_price_ids(pricing_config, date)
         return pricing["price_ids"][period][subscription_type]
-
-
-def _get_prices_from_ids(
-    ids: IntermediatePriceInfo, secret_key: str
-) -> UserFacingPrices:
-    results = stripe.Price.list(
-        lookup_keys=list(
-            itertools.chain(
-                ids["price_ids"]["annual"].values(),
-                ids["price_ids"]["monthly"].values(),
-            )
-        ),
-        limit=100,
-        type="recurring",
-        active=True,
-        api_key=secret_key,
-    )
-    lookup_key_to_price: dict[str, int] = {
-        product["lookup_key"]: product["unit_amount"] for product in results["data"]
-    }
-
-    ret: UserFacingPrices = {
-        "prices": {
-            "annual": {
-                "personal": lookup_key_to_price[ids["price_ids"]["annual"]["personal"]],
-                "premium": lookup_key_to_price[ids["price_ids"]["annual"]["premium"]],
-                "small_business": lookup_key_to_price[
-                    ids["price_ids"]["annual"]["small_business"]
-                ],
-                "enterprise": lookup_key_to_price[
-                    ids["price_ids"]["annual"]["enterprise"]
-                ],
-            },
-            "monthly": {
-                "personal": lookup_key_to_price[
-                    ids["price_ids"]["monthly"]["personal"]
-                ],
-                "premium": lookup_key_to_price[ids["price_ids"]["monthly"]["premium"]],
-                "small_business": lookup_key_to_price[
-                    ids["price_ids"]["monthly"]["small_business"]
-                ],
-                "enterprise": lookup_key_to_price[
-                    ids["price_ids"]["monthly"]["enterprise"]
-                ],
-            },
-        }
-    }
-    sales_info = ids.get("sale_info")
-    if sales_info:
-        ret["sale_info"] = sales_info
-    return ret
 
 
 def get_all_product_price_ids(

@@ -1,5 +1,4 @@
 # pyright: reportUnknownArgumentType=false
-# pyright: reportUnknownMemberType=false
 
 from http import HTTPStatus
 import json
@@ -9,12 +8,9 @@ from typing import Any, TypedDict, cast
 import boto3
 from mypy_boto3_sqs import SQSClient
 import requests
-import stripe
-from stripe import error as stripe_error
 
 from .price import PricingManager
 from shared.config import RootConfig
-from shared.model import StripeKeys
 from shared.routing import (
     ErrorResponse,
     HttpMethod,
@@ -24,6 +20,7 @@ from shared.routing import (
     success,
 )
 from shared.secret import get_typed_secret
+from shared.stripe import StripeKeys, StripeManager
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import get_authorized_user, User
 from shared.util import require
@@ -51,6 +48,7 @@ logging.getLogger().setLevel(logging.INFO)
 
 _app_config: RootConfig
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
+_stripe_manager = StripeManager(_stripe_secret)
 
 
 def _build_user(context: RequestContext):
@@ -80,9 +78,9 @@ def get_configuration(config: str):
         return response.json()
 
 
-@router.authorized_route("/subscription/prices", method=HttpMethod.GET)
-def get_prices(context: RequestContext, user: User):
-    price_info = PricingManager(_stripe_secret).get_user_facing_price_data(
+@router.route("/subscription/prices", method=HttpMethod.GET)
+def get_prices(context: RequestContext):
+    price_info = PricingManager(_stripe_manager).get_user_facing_price_data(
         _app_config["pricing"]
     )
     return success(cast(dict[str, Any], price_info))
@@ -102,16 +100,11 @@ def _validate_webhook_data(context: RequestContext) -> dict[str, Any]:
     sig_header = context.headers.get("stripe-signature")
     if not sig_header:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing information")
-    try:
-        return stripe.Webhook.construct_event(
-            context.raw_body, sig_header, "whsec_czN2kla1uXofw8PmOH4CTuyXFr7Wf2Sy"
-        )
-    except stripe_error.SignatureVerificationError:
-        raise RuntimeError("Webhook payload is invalid")
+    return _stripe_manager.construct_event(context.raw_body, sig_header)
 
 
 def _enqueue_item(message: dict[str, Any]):
-    sqs_adapter: SQSClient = boto3.client("sqs")
+    sqs_adapter: SQSClient = boto3.client("sqs")  # type: ignore
     sqs_adapter.send_message(
         QueueUrl=STRIPE_EVENT_QUEUE_URL,
         MessageBody=json.dumps(message),

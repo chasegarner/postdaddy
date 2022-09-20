@@ -5,17 +5,17 @@ import logging
 from typing import Any, TypedDict, cast
 
 import pytz
-import stripe
 from trycast import trycast  # type: ignore
 
 from shared.config import PriceLookupKeys, PricingModel, RootConfig, Sale
-from shared.model import StripeKeys
 from shared.secret import get_typed_secret
+from shared.stripe import StripeKeys, StripeManager
 from shared.util import convert_simple_date_to_datetime, require
 
 
 _STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
-_STRIPE_SECRET = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
+_stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
+_stripe_manager = StripeManager(_stripe_secret)
 
 
 logger = logging.getLogger(__name__)
@@ -61,16 +61,12 @@ def _validate_timezone(timezone: str):
 def _validate_price_ids_in_stripe(pricing_config: PricingModel):
     price_ids = list(_collect_all_price_ids(pricing_config))
 
-    # We split this in 10s because Stripe can't handle more than 10 lookup keys per request
-    # This might be because the default limit size is 10? But it can be changed
-    for sublist in _make_chunks(price_ids, 10):
-        response = stripe.Price.list(
-            lookup_keys=sublist, api_key=_STRIPE_SECRET["secret_key"]
+    prices = _stripe_manager.get_prices_by_lookup_keys(price_ids)
+
+    if len(prices) != len(price_ids):
+        raise RuntimeError(
+            "One or more price IDs listed in config don't exist in Stripe"
         )
-        if len(response["data"]) != len(sublist):
-            raise RuntimeError(
-                "One or more price IDs listed in config don't exist in Stripe"
-            )
 
 
 def _collect_all_price_ids(pricing_config: PricingModel):
@@ -106,8 +102,3 @@ def _validate_date_range(start_date_str: str, end_date_str: str):
         raise RuntimeError(
             f"Start date [{start_date_str}] is greater than end date [{end_date_str}]"
         )
-
-
-def _make_chunks(data: list[Any], size: int):
-    for i in range(0, len(data), size):
-        yield data[i : i + size]
