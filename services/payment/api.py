@@ -12,7 +12,9 @@ import requests
 import stripe
 from stripe import error as stripe_error
 
+from .price import PricingManager
 from shared.config import RootConfig
+from shared.model import StripeKeys
 from shared.routing import (
     ErrorResponse,
     HttpMethod,
@@ -21,7 +23,7 @@ from shared.routing import (
     respond,
     success,
 )
-from shared.secret import get_secret
+from shared.secret import get_typed_secret
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import get_authorized_user, User
 from shared.util import require
@@ -40,16 +42,15 @@ TEMP_PAYMENT_TABLE_NAME = require("TEMP_PAYMENT_TABLE_NAME")
 SECONDS_IN_AN_HOUR = 3600
 STRIPE_EVENT_QUEUE_URL = require("STRIPE_EVENT_QUEUE_URL")
 UNAUTHORIZED_PATHS = frozenset(["/process-event"])
+_STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 _USER_POOL_ID = require("USER_POOL_ID")
-
-
-stripe.api_key = get_secret("Stripe")["secret_key"]
 
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
 _app_config: RootConfig
+_stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 
 
 def _build_user(context: RequestContext):
@@ -81,7 +82,10 @@ def get_configuration(config: str):
 
 @router.authorized_route("/subscription/prices", method=HttpMethod.GET)
 def get_prices(context: RequestContext, user: User):
-    return success(cast(dict[str, Any], _app_config))
+    price_info = PricingManager(_stripe_secret).get_user_facing_price_data(
+        _app_config["pricing"]
+    )
+    return success(cast(dict[str, Any], price_info))
 
 
 @router.authorized_route("/process-event", method=HttpMethod.POST)

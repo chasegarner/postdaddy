@@ -8,7 +8,7 @@ import pytz
 import stripe
 from trycast import trycast  # type: ignore
 
-from shared.config import Prices, PricingModel, RootConfig, Sale
+from shared.config import PriceLookupKeys, PricingModel, RootConfig, Sale
 from shared.model import StripeKeys
 from shared.secret import get_typed_secret
 from shared.util import convert_simple_date_to_datetime, require
@@ -62,6 +62,7 @@ def _validate_price_ids_in_stripe(pricing_config: PricingModel):
     price_ids = list(_collect_all_price_ids(pricing_config))
 
     # We split this in 10s because Stripe can't handle more than 10 lookup keys per request
+    # This might be because the default limit size is 10? But it can be changed
     for sublist in _make_chunks(price_ids, 10):
         response = stripe.Price.list(
             lookup_keys=sublist, api_key=_STRIPE_SECRET["secret_key"]
@@ -80,7 +81,7 @@ def _collect_all_price_ids(pricing_config: PricingModel):
     return price_set
 
 
-def _append_prices(price_set: set[str], prices: Prices):
+def _append_prices(price_set: set[str], prices: PriceLookupKeys):
     for price in itertools.chain(prices["annual"].values(), prices["monthly"].values()):
         price_set.add(cast(str, price))
 

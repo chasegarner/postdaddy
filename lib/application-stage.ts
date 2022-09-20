@@ -116,6 +116,7 @@ export class ApplicationStage extends Stage {
       hostedZone: certificateStack.hostedZone,
       subscriptionsTable: tableStack.subscriptionsTable,
       userPoolId: userPoolStack.userPool.userPoolId,
+      stripeSecret: tableStack.stripeSecret,
     });
 
     const eventRunnerService = new EventRunnerServiceStack(

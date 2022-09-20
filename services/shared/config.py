@@ -1,16 +1,28 @@
 from typing import Literal, TypedDict
 
 
-class TierPriceLookupKeys(TypedDict):
+class TierPriceIdLookupKeys(TypedDict):
     personal: str
     premium: str
     small_business: str
     enterprise: str
 
 
+class PriceLookupKeys(TypedDict):
+    monthly: TierPriceIdLookupKeys
+    annual: TierPriceIdLookupKeys
+
+
+class PricesPerTier(TypedDict):
+    personal: int
+    premium: int
+    small_business: int
+    enterprise: int
+
+
 class Prices(TypedDict):
-    monthly: TierPriceLookupKeys
-    annual: TierPriceLookupKeys
+    monthly: PricesPerTier
+    annual: PricesPerTier
 
 
 class _SaleBase(TypedDict):
@@ -21,11 +33,11 @@ class _SaleBase(TypedDict):
 class Sale(_SaleBase):
     start_date: str
     end_date: str
-    prices: Prices
+    prices: PriceLookupKeys
 
 
 class PricingModel(TypedDict):
-    default_prices: Prices
+    default_prices: PriceLookupKeys
     sales: list[Sale]
     sale_timezone: str
 
@@ -36,6 +48,10 @@ class _UserFacingPricesBase(TypedDict, total=False):
 
 class UserFacingPrices(_UserFacingPricesBase):
     prices: Prices
+
+
+class IntermediatePriceInfo(_UserFacingPricesBase):
+    price_ids: PriceLookupKeys
 
 
 PaymentPeriod = Literal["monthly", "annual"]

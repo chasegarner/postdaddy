@@ -1,10 +1,12 @@
 from datetime import datetime
+import itertools
 from typing import Optional
 
 import pytz
 import stripe
 
 from shared.config import (
+    IntermediatePriceInfo,
     PaymentPeriod,
     PricingModel,
     Sale,
@@ -21,32 +23,85 @@ class PricingManager:
 
     def get_user_facing_price_data(
         self, pricing_config: PricingModel, date: Optional[datetime] = None
+    ) -> UserFacingPrices:
+        ids = get_all_product_price_ids(pricing_config, date=date)
+        return _get_prices_from_ids(ids, self._stripe_keys["secret_key"])
+
+    def get_price_id_for_product_types(
+        self,
+        *,
+        pricing_config: PricingModel,
+        subscription_type: SubscriptionTypeLiteral,
+        period: PaymentPeriod,
+        date: Optional[datetime] = None,
     ):
-        pass
+        pricing = get_all_product_price_ids(pricing_config, date)
+        return pricing["price_ids"][period][subscription_type]
 
 
-def get_all_product_prices(
-    pricing_config: PricingModel, date: Optional[datetime] = None
+def _get_prices_from_ids(
+    ids: IntermediatePriceInfo, secret_key: str
 ) -> UserFacingPrices:
+    results = stripe.Price.list(
+        lookup_keys=list(
+            itertools.chain(
+                ids["price_ids"]["annual"].values(),
+                ids["price_ids"]["monthly"].values(),
+            )
+        ),
+        limit=100,
+        type="recurring",
+        active=True,
+        api_key=secret_key,
+    )
+    lookup_key_to_price: dict[str, int] = {
+        product["lookup_key"]: product["unit_amount"] for product in results["data"]
+    }
+
+    ret: UserFacingPrices = {
+        "prices": {
+            "annual": {
+                "personal": lookup_key_to_price[ids["price_ids"]["annual"]["personal"]],
+                "premium": lookup_key_to_price[ids["price_ids"]["annual"]["premium"]],
+                "small_business": lookup_key_to_price[
+                    ids["price_ids"]["annual"]["small_business"]
+                ],
+                "enterprise": lookup_key_to_price[
+                    ids["price_ids"]["annual"]["enterprise"]
+                ],
+            },
+            "monthly": {
+                "personal": lookup_key_to_price[
+                    ids["price_ids"]["monthly"]["personal"]
+                ],
+                "premium": lookup_key_to_price[ids["price_ids"]["monthly"]["premium"]],
+                "small_business": lookup_key_to_price[
+                    ids["price_ids"]["monthly"]["small_business"]
+                ],
+                "enterprise": lookup_key_to_price[
+                    ids["price_ids"]["monthly"]["enterprise"]
+                ],
+            },
+        }
+    }
+    sales_info = ids.get("sale_info")
+    if sales_info:
+        ret["sale_info"] = sales_info
+    return ret
+
+
+def get_all_product_price_ids(
+    pricing_config: PricingModel, date: Optional[datetime] = None
+) -> IntermediatePriceInfo:
     if not date:
         date = _get_current_date_in_timezone(pricing_config["sale_timezone"])
     sale = _find_sale(pricing_config["sales"], date)
     if sale:
         return {
-            "prices": sale["prices"],
+            "price_ids": sale["prices"],
             "sale_info": {"title": sale["title"], "description": sale["description"]},
         }
-    return {"prices": pricing_config["default_prices"]}
-
-
-def get_price_id_for_product_type(
-    pricing_config: PricingModel,
-    subscription_type: SubscriptionTypeLiteral,
-    period: PaymentPeriod,
-    date: Optional[datetime] = None,
-) -> str:
-    pricing = get_all_product_prices(pricing_config, date)
-    return pricing["prices"][period][subscription_type]
+    return {"price_ids": pricing_config["default_prices"]}
 
 
 def _get_current_date_in_timezone(timezone: str):
@@ -67,12 +122,3 @@ def _find_sale(sales: list[Sale], current_date: datetime):
         if current_date >= start_date and current_date <= end_date:
             return sale
     return None
-
-
-def get_prices_from_stripe(known_price_ids: list[str]):
-    price_data = stripe.Price.list(
-        # lookup_keys=['sample_basic', 'sample_premium'],
-        limit=100,
-        type="recurring",
-        active=True,
-    )

@@ -28,6 +28,7 @@ import {
   IHostedZone,
   RecordTarget,
 } from "aws-cdk-lib/aws-route53";
+import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
@@ -39,6 +40,7 @@ interface PaymentServiceStackProps extends StackProps {
   hostedZone: IHostedZone;
   subscriptionsTable: Table;
   userPoolId: string;
+  stripeSecret: ISecret;
 }
 
 export class PaymentServiceStack extends Stack {
@@ -72,6 +74,7 @@ export class PaymentServiceStack extends Stack {
         TEMP_PAYMENT_TABLE_NAME: paymentIdTableName,
         STRIPE_EVENT_QUEUE_URL: stripeEventQueue.queueUrl,
         USER_POOL_ID: props.userPoolId,
+        STRIPE_SECRET_NAME: props.stripeSecret.secretName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -108,6 +111,7 @@ export class PaymentServiceStack extends Stack {
       })
     );
 
+    props.stripeSecret.grantRead(lambda);
     stripeEventQueue.grantSendMessages(lambda);
 
     const debugOrigins =
