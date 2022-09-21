@@ -52,6 +52,8 @@ export class ApplicationStage extends Stage {
     const redditSecretName = "RedditApplication";
     const cursorEncSecretName = "CursorKey";
 
+    const stripePublishableKey = props.stageConfig.stripePublishableKey;
+
     const certificateStack = new CertificateStack(this, "Certificates", {
       stage: props.stageName,
       webDomainName,
@@ -99,6 +101,7 @@ export class ApplicationStage extends Stage {
       countryWhitelist,
       authApiEndpoint,
       paymentApiEndpoint,
+      stripePublishableKey,
     });
 
     const authorizerServiceStack = new AuthorizerServiceStack(

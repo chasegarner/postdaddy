@@ -21,6 +21,7 @@ from shared.routing import (
 )
 from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
+from shared.subscription import SubscriptionManager
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import get_authorized_user, User
 from shared.util import require
@@ -41,6 +42,7 @@ STRIPE_EVENT_QUEUE_URL = require("STRIPE_EVENT_QUEUE_URL")
 UNAUTHORIZED_PATHS = frozenset(["/process-event"])
 _STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 _USER_POOL_ID = require("USER_POOL_ID")
+_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 
 
 logger = logging.getLogger(__name__)
@@ -50,6 +52,9 @@ _app_config: RootConfig
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 _stripe_manager = StripeManager(_stripe_secret)
 _pricing_manager = PricingManager(_stripe_manager)
+_subscription_manager = SubscriptionManager(
+    _SUBSCRIPTION_TABLE_NAME, stripe_manager=_stripe_manager
+)
 
 
 def _build_user(context: RequestContext):
@@ -85,8 +90,31 @@ def get_prices(context: RequestContext):
     return success(cast(dict[str, Any], {"subscriptions": price_info}))
 
 
-@router.authorized_route("/process-event", method=HttpMethod.POST)
-def process_event(context: RequestContext, user: User):
+# @require_verified_email?
+@router.authorized_route("/subscription/initiate", method=HttpMethod.POST)
+def initiate_subscription(context: RequestContext, user: User):
+    try:
+        tier = context.body["tier"]
+    except KeyError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "no tier")
+
+    try:
+        period = context.body["period"]
+    except KeyError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "no period")
+
+    price_id = _pricing_manager.get_price_id_for_product_types(
+        pricing_config=_app_config["pricing"], subscription_type=tier, period=period
+    )
+
+    customer_id = _subscription_manager.get_stripe_id_for_user(user.id, user.email)
+    subscription_info = _stripe_manager.create_subscription(customer_id, price_id)
+
+    return success(subscription_info)
+
+
+@router.route("/process-event", method=HttpMethod.POST)
+def process_event(context: RequestContext):
     # try:
     event = _validate_webhook_data(context)
     # except RuntimeError:

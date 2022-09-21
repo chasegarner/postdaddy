@@ -144,8 +144,11 @@ class PricingManager:
         pricing = get_all_product_price_ids(pricing_config, date)
         sale = pricing.get("sale_info")
         if sale:
-            return sale["sale_price_ids"][period][subscription_type]
-        return pricing["regular_price_keys"][period][subscription_type]
+            lookup_key = sale["sale_price_ids"][period][subscription_type]
+        else:
+            lookup_key = pricing["regular_price_keys"][period][subscription_type]
+        prices = self._stripe_manager.get_prices_by_lookup_keys([lookup_key])
+        return prices[0]["id"]
 
 
 def get_all_product_price_ids(

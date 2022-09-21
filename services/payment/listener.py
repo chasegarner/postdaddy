@@ -32,9 +32,7 @@ def _generate_batch_item_failures(failed_ids: list[str]):
 
 
 def _handle_stripe_event(event: dict[str, Any]):
-    if event["type"] == "customer.subscription.created":
-        subscription = event["data"]["object"]
-    elif event["type"] == "customer.subscription.deleted":
+    if event["type"] == "customer.subscription.deleted":
         subscription = event["data"]["object"]
     elif event["type"] == "customer.subscription.updated":
         subscription = event["data"]["object"]

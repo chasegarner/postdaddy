@@ -13,6 +13,9 @@ import {
   useColorModeValue as mode,
 } from "@chakra-ui/react";
 import * as React from "react";
+import { useNavigate } from "react-router-dom";
+import { SubscriptionTier } from "../../model/subscriptions";
+import { Paths } from "../../routes";
 
 const CheckIcon = createIcon({
   viewBox: "0 0 17 12",
@@ -161,13 +164,12 @@ interface PricingCardProps extends BoxProps {
   description: string;
   price: number;
   salePrice?: number;
-  onClick?: () => void;
   monthly: boolean;
+  tier: SubscriptionTier;
 }
 
 export const PricingCard = (props: PricingCardProps) => {
   const {
-    onClick,
     features,
     name,
     description,
@@ -175,8 +177,11 @@ export const PricingCard = (props: PricingCardProps) => {
     salePrice,
     popular,
     monthly,
+    tier,
     ...rest
   } = props;
+
+  const navigate = useNavigate();
 
   return (
     <PricingWrapper highlight={popular} {...rest}>
@@ -216,7 +221,12 @@ export const PricingCard = (props: PricingCardProps) => {
         colorScheme={popular ? "blue" : "gray"}
         mt="8"
         w="100%"
-        onClick={onClick}
+        onClick={() => {
+          navigate(
+            Paths.CreateNewSubscription +
+              `?tier=${tier}&period=${monthly ? "monthly" : "annual"}`
+          );
+        }}
       >
         Get Started
       </Button>

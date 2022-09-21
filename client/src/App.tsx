@@ -18,16 +18,19 @@ import { ManageTeam } from "./views/ManageTeam/ManageTeam";
 import { NotFoundView } from "./components/NotFoundView";
 import { useColorMode } from "@chakra-ui/react";
 import { logout } from "./api/logout";
+import { loadStripeContext, useStripeContext } from "./context/StripeContext";
+import { HighLevelSubscriptionPaymentView } from "./views/Subscription/SubscriptionPaymentView";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
     undefined
   );
-  const { dispatch, state } = useUserInfo();
+  const userInfo = useUserInfo();
+  const stripeInfo = useStripeContext();
   const { colorMode, toggleColorMode } = useColorMode();
 
   function updateColorMode() {
-    const newMode = state.userInfo.settings?.color_mode;
+    const newMode = userInfo.state.userInfo.settings?.color_mode;
     if (newMode === undefined) {
       return;
     }
@@ -54,19 +57,24 @@ export const App = () => {
 
   React.useEffect(() => {
     getContextOnInitialPageLoad();
+    prepareStripe();
   }, []);
 
   React.useEffect(() => {
     updateColorMode();
-  }, [state]);
+  }, [userInfo.state]);
 
   async function getContextOnInitialPageLoad() {
-    const [success] = await reloadUserInfo(dispatch);
+    const [success] = await reloadUserInfo(userInfo.dispatch);
     if (!success) {
       logout();
     } else {
       setLoggedIn(true);
     }
+  }
+
+  async function prepareStripe() {
+    loadStripeContext(stripeInfo.dispatch);
   }
 
   if (loggedIn === undefined || loggedIn == false) {
@@ -94,6 +102,10 @@ export const App = () => {
         <Route path={Paths.Subscription} element={<UserView />} />
         <Route path={Paths.Teams} element={<UserView />} />
         <Route path={Paths.ManageTeam} element={<ManageTeam />} />
+        <Route
+          path={Paths.CreateNewSubscription}
+          element={<HighLevelSubscriptionPaymentView />}
+        />
         <Route path="*" element={<NotFoundView />} />
       </Route>
       <Route path={Paths.ConfirmEmail} element={<ConfirmEmailView />} />

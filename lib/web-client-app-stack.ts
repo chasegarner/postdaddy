@@ -15,6 +15,7 @@ interface WebClientAppStackProps extends StackProps {
   authApiEndpoint: string;
   paymentApiEndpoint: string;
   applicationSubdomain: string;
+  stripePublishableKey: string;
   cloudfrontCertificateArn: string;
   hostedZone: IHostedZone;
   countryWhitelist: string[];
@@ -73,6 +74,7 @@ export class WebClientAppStack extends Stack {
           main_endpoint: props.baseApiEndpoint,
           auth_endpoint: props.authApiEndpoint,
           payment_endpoint: props.paymentApiEndpoint,
+          stripe_publishable_key: props.stripePublishableKey,
           domain: props.webDomainName,
         }),
       ],

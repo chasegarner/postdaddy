@@ -85,6 +85,7 @@ export const SubscriptionSelectView = () => {
             "Access to basic support (within 3 business days)",
             "Powerful new features on the way",
           ]}
+          tier="personal"
         />
         <PricingCard
           name="Personal Premium"
@@ -99,6 +100,7 @@ export const SubscriptionSelectView = () => {
             "Access to basic support (within 3 business days)",
             "Powerful new features on the way",
           ]}
+          tier="premium"
         />
         <PricingCard
           name="Small Business"
@@ -114,6 +116,7 @@ export const SubscriptionSelectView = () => {
             "Access to premium support (within 1 business day)",
             "Powerful new features on the way",
           ]}
+          tier="small_business"
         />
         <PricingCard
           name="Enterprise"
@@ -129,6 +132,7 @@ export const SubscriptionSelectView = () => {
             "Access to premium support (within 1 business day)",
             "Powerful new features on the way",
           ]}
+          tier="enterprise"
         />
       </SimpleGrid>
     </Box>

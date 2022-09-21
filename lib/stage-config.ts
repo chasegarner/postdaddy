@@ -12,6 +12,7 @@ export interface StageConfig {
   countryWhitelistPerCapita: string[];
   countryWhitelistForConvenience: string[];
   hostedZoneId: string;
+  stripePublishableKey: string;
 }
 
 export function getStageConfig(stageName: string): StageConfig {

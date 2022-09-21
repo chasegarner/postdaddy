@@ -11,6 +11,8 @@
     "@chakra-ui/react": "^2.3.2",
     "@emotion/react": "^11.10.4",
     "@emotion/styled": "^11.10.4",
+    "@stripe/react-stripe-js": "^1.10.0",
+    "@stripe/stripe-js": "^1.36.0",
     "@vanilla-extract/css-utils": "^0.1.2",
     "@zach.codes/react-calendar": "^0.3.1",
     "date-fns": "^2.29.3",

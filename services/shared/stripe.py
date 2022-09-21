@@ -1,7 +1,7 @@
 # pyright: reportUnknownMemberType=false
 
 import logging
-from typing import Any, Iterable, Optional, TypedDict, cast
+from typing import Any, Iterable, Literal, Optional, TypedDict, cast
 
 import stripe
 from stripe import error as stripe_error
@@ -50,6 +50,31 @@ class StripePriceResponse(TypedDict):
     url: str
 
 
+class StripeCustomerResponse(TypedDict):
+    id: str
+    object: Literal["customer"]
+    address: Any
+    balance: str
+    created: int
+    currency: str
+    default_source: Any
+    delinquent: bool
+    description: str
+    discount: Any
+    email: Optional[str]
+    invoice_prefix: str
+    invoice_settings: Any
+    livemode: bool
+    metadata: dict[str, Any]
+    name: Optional[str]
+    next_invoice_sequence: int
+    phone: Optional[str]
+    preferred_locales: list[str]
+    shipping: Any
+    text_exempt: str
+    test_clock: Any
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -78,10 +103,47 @@ class StripeManager:
         )
         return results
 
+    def create_customer(
+        self,
+        *,
+        email_address: Optional[str] = None,
+        metadata: Optional[dict[str, str]] = None
+    ):
+        result = cast(
+            StripeCustomerResponse,
+            stripe.Customer.create(
+                metadata=metadata, email=email_address, api_key=self._keys["secret_key"]
+            ),
+        )
+        return result["id"]
+
+    def create_subscription(self, customer_id: str, price_id: str):
+        subscription = stripe.Subscription.create(
+            customer=customer_id,
+            items=[
+                {
+                    "price": price_id,
+                }
+            ],
+            payment_behavior="default_incomplete",
+            expand=["latest_invoice.payment_intent"],
+            api_key=self._keys["secret_key"],
+        )
+
+        return {
+            "subscription_id": cast(str, subscription.id),
+            "client_secret": cast(
+                str, subscription.latest_invoice.payment_intent.client_secret
+            ),
+        }
+
     def construct_event(self, event_body: str, signature_header: str):
         try:
             return stripe.Webhook.construct_event(
-                event_body, signature_header, self._keys["webhook_signing_secret"]
+                event_body,
+                signature_header,
+                self._keys["webhook_signing_secret"],
+                api_key=self._keys["secret_key"],
             )
         except stripe_error.SignatureVerificationError:
             # TODO: Send notification here OR metric

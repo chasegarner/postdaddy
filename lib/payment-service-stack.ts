@@ -75,6 +75,7 @@ export class PaymentServiceStack extends Stack {
         STRIPE_EVENT_QUEUE_URL: stripeEventQueue.queueUrl,
         USER_POOL_ID: props.userPoolId,
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
+        SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -109,6 +110,12 @@ export class PaymentServiceStack extends Stack {
           }),
         ],
       })
+    );
+
+    props.subscriptionsTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:PutItem"
     );
 
     props.stripeSecret.grantRead(lambda);

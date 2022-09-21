@@ -16,4 +16,5 @@ export enum Paths {
   ConfirmEmail = "/email/confirm",
   AutoResponder = "/autoresponder",
   ChangeSubscription = "/change-subscription",
+  CreateNewSubscription = "/subscription/new/confirm",
 }

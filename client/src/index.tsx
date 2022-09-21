@@ -6,6 +6,7 @@ import { BrowserRouter } from "react-router-dom";
 import { ChakraProvider, ColorModeScript, extendTheme } from "@chakra-ui/react";
 import { theme } from "@chakra-ui/pro-theme";
 import { UserInfoProvider } from "./context/UserInfoContext";
+import { StripeProvider } from "./context/StripeContext";
 
 const storedColorMode = localStorage.getItem("chakra-ui-color-mode") as any;
 
@@ -23,12 +24,14 @@ window.MAIN_ENDPOINT_BASE = "web.null";
 window.AUTH_ENDPOINT_BASE = "web.null";
 window.PAYMENT_ENDPOINT_BASE = "web.null";
 window.APP_DOMAIN_NAME = "web.null";
+window.STRIPE_PUBLISHABLE_KEY = null;
 
 interface Config {
   main_endpoint: string;
   auth_endpoint: string;
   payment_endpoint: string;
   domain: string;
+  stripe_publishable_key: string;
 }
 
 fetch("/config.json")
@@ -40,20 +43,23 @@ fetch("/config.json")
     window.AUTH_ENDPOINT_BASE = data["auth_endpoint"];
     window.PAYMENT_ENDPOINT_BASE = data["payment_endpoint"];
     window.APP_DOMAIN_NAME = data["domain"];
+    window.STRIPE_PUBLISHABLE_KEY = data["stripe_publishable_key"];
 
     const container = document.querySelector("#root")!;
     const root = createRoot(container);
     root.render(
-      <React.StrictMode>
-        <BrowserRouter>
-          <ChakraProvider theme={theTheme}>
-            <UserInfoProvider>
+      // <React.StrictMode>
+      <BrowserRouter>
+        <ChakraProvider theme={theTheme}>
+          <UserInfoProvider>
+            <StripeProvider>
               <ColorModeScript initialColorMode={storedColorMode ?? "system"} />
               <App />
-            </UserInfoProvider>
-          </ChakraProvider>
-        </BrowserRouter>
-      </React.StrictMode>
+            </StripeProvider>
+          </UserInfoProvider>
+        </ChakraProvider>
+      </BrowserRouter>
+      // </React.StrictMode>
     );
   });
 

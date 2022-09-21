@@ -4,6 +4,8 @@ from enum import Enum
 from typing import Literal, Optional, TypedDict, Union, cast
 
 from shared.dynamo import DynamoAdapter
+from shared.error import PreconditionError
+from shared.stripe import StripeManager
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 
@@ -37,6 +39,12 @@ class SubscriptionRow(TypedDict):
     composite_key: Literal["METADATA"]
     expiry_date: str
     type: SubscriptionType
+
+
+class StripeCustomerRow(TypedDict):
+    id: str  # user_id
+    composite_key: Literal["stripe"]
+    customer_id: str
 
 
 class Subscription:
@@ -96,8 +104,35 @@ class Subscription:
 
 
 class SubscriptionManager:
-    def __init__(self, subscription_table_name: str):
+    def __init__(
+        self,
+        subscription_table_name: str,
+        *,
+        stripe_manager: Optional[StripeManager] = None
+    ):
         self._data_handle = DynamoAdapter(subscription_table_name)
+        self._stripe_manager = stripe_manager
+
+    def get_stripe_id_for_user(self, user_id: str, email_address: str):
+        if not self._stripe_manager:
+            raise PreconditionError("Stripe manager not instantiated")
+        customer_row = self._get_stripe_info_for_user(user_id)
+        if customer_row:
+            return customer_row["customer_id"]
+        customer = self._stripe_manager.create_customer(
+            metadata={"user_id": user_id}, email_address=email_address
+        )
+        self._data_handle.write(
+            {"id": user_id, "composite_key": "stripe", "customer_id": customer}
+        )
+        return customer
+
+    def _get_stripe_info_for_user(self, user_id: str):
+        data = self._data_handle.read(
+            {"name": "id", "value": user_id},
+            {"name": "composite_key", "value": "stripe"},
+        )
+        return cast(Optional[StripeCustomerRow], data)
 
     def write_subscription(
         self,
