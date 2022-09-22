@@ -126,6 +126,18 @@ export class TableStack extends Stack {
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
+    this.subscriptionsTable.addGlobalSecondaryIndex({
+      partitionKey: {
+        name: "stripe_id",
+        type: AttributeType.STRING,
+      },
+      indexName: "ByStripeId",
+      sortKey: {
+        name: "composite_key",
+        type: AttributeType.STRING,
+      },
+    });
+
     this.importRedditPostTable = new Table(this, "ImportRedditPostTable", {
       partitionKey: { name: "principal_id", type: AttributeType.STRING },
       sortKey: { name: "session_key", type: AttributeType.STRING },

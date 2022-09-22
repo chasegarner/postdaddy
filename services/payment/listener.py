@@ -2,10 +2,26 @@ import json
 import logging
 from typing import Any
 
+from .handler import invoice_paid, subscription_updated
+from shared.secret import get_typed_secret
+from shared.stripe import StripeKeys, StripeManager
+from shared.subscription import SubscriptionManager
 from shared.types import LambdaContext, LambdaSqsEvent
+from shared.util import require
+
+
+_STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
+_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 
 
 logger = logging.getLogger(__name__)
+logging.getLogger().setLevel(logging.INFO)
+
+_stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
+_stripe_manager = StripeManager(_stripe_secret)
+_subscription_manager = SubscriptionManager(
+    _SUBSCRIPTION_TABLE_NAME, stripe_manager=_stripe_manager
+)
 
 
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
@@ -15,10 +31,8 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
     for record in records:
         body = json.loads(record["body"])
-        # queue_attributes = record["attributes"]
-        # message_attributes = record["messageAttributes"]
         try:
-            _handle_stripe_event(body)
+            _handle_stripe_event(body, _subscription_manager)
         except Exception:
             logger.exception("Failed to process subscription/payment event")
             failures.append(record["messageId"])
@@ -31,17 +45,14 @@ def _generate_batch_item_failures(failed_ids: list[str]):
     return [{"itemIdentifier": id_} for id_ in failed_ids]
 
 
-def _handle_stripe_event(event: dict[str, Any]):
-    if event["type"] == "customer.subscription.deleted":
-        subscription = event["data"]["object"]
-    elif event["type"] == "customer.subscription.updated":
-        subscription = event["data"]["object"]
+def _handle_stripe_event(
+    event: dict[str, Any], subscription_manager: SubscriptionManager
+):
+    if event["type"] == "customer.subscription.updated":
+        logger.info("Received subscription.updated event")
+        subscription_updated.handle(event)
     elif event["type"] == "invoice.paid":
-        invoice = event["data"]["object"]
-    elif event["type"] == "invoice.payment_failed":
-        invoice = event["data"]["object"]
-    elif event["type"] == "invoice.upcoming":
-        invoice = event["data"]["object"]
-    # ... handle other event types
+        logger.info("Received invoice.paid event")
+        invoice_paid.handle(event, subscription_manager)
     else:
-        print(f'Unhandled event type {event["type"]}')
+        logger.error("Unhandled event type %s", event["type"])

@@ -5,7 +5,7 @@ from shared.error import ValidationError
 from shared.routing import RequestContext
 from shared.subscription import (
     PersonalSubscriptionTypes,
-    SubscriptionDuration,
+    SubscriptionPeriod,
     SubscriptionType,
     TeamSubscriptionTypes,
 )
@@ -14,7 +14,7 @@ from shared.subscription import (
 @dataclass
 class DebugRequest:
     subscription: Optional[SubscriptionType]
-    subscription_duration: SubscriptionDuration
+    subscription_duration: SubscriptionPeriod
 
 
 def validate_debug_request(request: RequestContext, is_team: bool):
@@ -30,4 +30,4 @@ def validate_debug_request(request: RequestContext, is_team: bool):
     except (KeyError, ValueError):
         subscription = None
 
-    return DebugRequest(subscription, SubscriptionDuration.MONTHLY)
+    return DebugRequest(subscription, SubscriptionPeriod.MONTHLY)

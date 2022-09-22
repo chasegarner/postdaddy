@@ -117,7 +117,9 @@ class StripeManager:
         )
         return result["id"]
 
-    def create_subscription(self, customer_id: str, price_id: str):
+    def create_subscription(
+        self, customer_id: str, price_id: str, metadata: Optional[dict[str, Any]] = None
+    ):
         subscription = stripe.Subscription.create(
             customer=customer_id,
             items=[
@@ -127,6 +129,8 @@ class StripeManager:
             ],
             payment_behavior="default_incomplete",
             expand=["latest_invoice.payment_intent"],
+            metadata=metadata,
+            # automatic_tax={"enabled": True},
             api_key=self._keys["secret_key"],
         )
 

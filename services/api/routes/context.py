@@ -71,7 +71,8 @@ def update_account_debug(context: RequestContext, principal: Principal):
         context, isinstance(controller, TeamController)
     )
     if request.subscription is not None:
-        controller.update_subscription_DEBUG(
-            principal, request.subscription, request.subscription_duration
-        )
+        # controller.update_subscription_DEBUG(
+        #     principal, request.subscription, request.subscription_duration
+        # )
+        pass
     return respond(HTTPStatus.OK)

@@ -39,9 +39,7 @@ from shared.routing import (
 from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
 from shared.subscription import (
-    SubscriptionDuration,
     SubscriptionManager,
-    SubscriptionType,
 )
 from shared.teams import TeamManager, TeamMetadata
 from shared.types import DateRange
@@ -86,17 +84,6 @@ class Controller(metaclass=abc.ABCMeta):
     # @functools.cached_property
     def subscription(self, principal: Principal):
         return self._subscription_manager.get_subscription(principal.entity_id)
-
-    def update_subscription_DEBUG(
-        self,
-        principal: Principal,
-        type: SubscriptionType,
-        duration: SubscriptionDuration,
-    ):
-        # TODO: This method should not work in prod due to IAM permission failures on the subscription table.
-        return self._subscription_manager.write_subscription(
-            principal.entity_id, type, duration
-        )
 
     def schedule_standalone_post(
         self, principal: Principal, post_stub: StandalonePostStub

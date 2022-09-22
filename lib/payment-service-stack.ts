@@ -7,12 +7,7 @@ import {
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
-import {
-  AttributeType,
-  BillingMode,
-  StreamViewType,
-  Table,
-} from "aws-cdk-lib/aws-dynamodb";
+import { AttributeType, BillingMode, Table } from "aws-cdk-lib/aws-dynamodb";
 import { HttpMethod } from "aws-cdk-lib/aws-events";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
@@ -49,12 +44,15 @@ export class PaymentServiceStack extends Stack {
 
     const paymentIdTableName = "StripeTemporaryPaymentIdTable";
 
-    const stripeEventDlq = new Queue(this, "StripeEventDLQ");
+    const stripeEventDlq = new Queue(this, "StripeEventDLQ", {
+      fifo: true,
+    });
     const stripeEventQueue = new Queue(this, "StripeEventQueue", {
       deadLetterQueue: {
         queue: stripeEventDlq,
         maxReceiveCount: 3,
       },
+      fifo: true,
     });
 
     const lambda = new DockerImageFunction(this, "PaymentServiceStackLambda", {
@@ -210,9 +208,9 @@ export class PaymentServiceStack extends Stack {
       "dynamodb:DeleteItem"
     );
 
-    const subscriptionLambda = new DockerImageFunction(
+    const stripeEventHandlerLambda = new DockerImageFunction(
       this,
-      "SubscriptionServiceLambda",
+      "StripeEventHandlerLambda",
       {
         memorySize: 1024,
         code: DockerImageCode.fromImageAsset(
@@ -227,15 +225,19 @@ export class PaymentServiceStack extends Stack {
         environment: {
           STAGE: props.stage,
           POST_QUEUE_URL: stripeEventQueue.queueUrl,
-          SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName, // TODO: Add to scheduler
+          STRIPE_SECRET_NAME: props.stripeSecret.secretName,
+          SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         },
         timeout: Duration.seconds(20),
       }
     );
 
+    props.stripeSecret.grantRead(stripeEventHandlerLambda);
+
     props.subscriptionsTable.grant(
-      subscriptionLambda,
+      stripeEventHandlerLambda,
       "dynamodb:GetItem",
+      "dynamodb:Query",
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem"
@@ -244,8 +246,8 @@ export class PaymentServiceStack extends Stack {
     const sqsEventSource = new SqsEventSource(stripeEventQueue, {
       reportBatchItemFailures: true,
     });
-    subscriptionLambda.addEventSource(sqsEventSource);
+    stripeEventHandlerLambda.addEventSource(sqsEventSource);
 
-    stripeEventQueue.grantConsumeMessages(subscriptionLambda);
+    stripeEventQueue.grantConsumeMessages(stripeEventHandlerLambda);
   }
 }

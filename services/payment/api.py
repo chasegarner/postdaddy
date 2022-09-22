@@ -1,5 +1,6 @@
 # pyright: reportUnknownArgumentType=false
 
+from hashlib import md5
 from http import HTTPStatus
 import json
 import logging
@@ -93,6 +94,8 @@ def get_prices(context: RequestContext):
 # @require_verified_email?
 @router.authorized_route("/subscription/initiate", method=HttpMethod.POST)
 def initiate_subscription(context: RequestContext, user: User):
+    # if user has personal subscription
+    # disallow this
     try:
         tier = context.body["tier"]
     except KeyError:
@@ -108,17 +111,20 @@ def initiate_subscription(context: RequestContext, user: User):
     )
 
     customer_id = _subscription_manager.get_stripe_id_for_user(user.id, user.email)
-    subscription_info = _stripe_manager.create_subscription(customer_id, price_id)
+
+    # TODO: Make a temporary subscription row in Dynamo (with TTL) to avoid poluting Stripe with incomplete subscriptions
+    subscription_info = _stripe_manager.create_subscription(
+        customer_id,
+        price_id,
+        metadata={"user_id": user.id, "tier": tier, "period": period},
+    )
 
     return success(subscription_info)
 
 
 @router.route("/process-event", method=HttpMethod.POST)
 def process_event(context: RequestContext):
-    # try:
     event = _validate_webhook_data(context)
-    # except RuntimeError:
-    #     return respond_with_error(400, "Bad payload", show_exception=DEBUG)
     _enqueue_item(event)
     return respond(HTTPStatus.OK)
 
@@ -131,13 +137,19 @@ def _validate_webhook_data(context: RequestContext) -> dict[str, Any]:
 
 
 def _enqueue_item(message: dict[str, Any]):
+    serialized_message = json.dumps(message)
+
+    deduplication_id = md5(serialized_message.encode("utf-8")).hexdigest()
+
     sqs_adapter: SQSClient = boto3.client("sqs")  # type: ignore
     sqs_adapter.send_message(
         QueueUrl=STRIPE_EVENT_QUEUE_URL,
-        MessageBody=json.dumps(message),
+        MessageBody=serialized_message,
         MessageAttributes={
             "Version": {"StringValue": "0", "DataType": "String"},
         },
+        MessageDeduplicationId=deduplication_id,
+        MessageGroupId="default",
     )
 
 

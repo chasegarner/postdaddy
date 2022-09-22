@@ -39,6 +39,7 @@ def create_personal_plan():
         currency="usd",
         recurring={"interval": "month"},
         lookup_key="personal_monthly_default",
+        tax_behavior="exclusive",
     )
 
     stripe.Price.create(
@@ -47,6 +48,7 @@ def create_personal_plan():
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="personal_annual_default",
+        tax_behavior="exclusive",
     )
 
     stripe.Product.modify(product["id"], default_price=default_price["id"])
@@ -57,6 +59,7 @@ def create_personal_plan():
         currency="usd",
         recurring={"interval": "month"},
         lookup_key="personal_monthly_30_off_introductory",
+        tax_behavior="exclusive",
     )
 
     stripe.Price.create(
@@ -65,6 +68,7 @@ def create_personal_plan():
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="personal_annual_40_off_introductory",
+        tax_behavior="exclusive",
     )
 
 
@@ -81,6 +85,7 @@ def create_premium_plan():
         currency="usd",
         recurring={"interval": "month"},
         lookup_key="premium_monthly_default",
+        tax_behavior="exclusive",
     )
 
     stripe.Price.create(
@@ -89,6 +94,7 @@ def create_premium_plan():
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="premium_annual_default",
+        tax_behavior="exclusive",
     )
 
     stripe.Product.modify(product["id"], default_price=default_price["id"])
@@ -99,6 +105,7 @@ def create_premium_plan():
         currency="usd",
         recurring={"interval": "month"},
         lookup_key="premium_monthly_30_off_introductory",
+        tax_behavior="exclusive",
     )
 
     stripe.Price.create(
@@ -107,6 +114,7 @@ def create_premium_plan():
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="premium_annual_40_off_introductory",
+        tax_behavior="exclusive",
     )
 
 
@@ -123,6 +131,7 @@ def create_small_business_plan():
         currency="usd",
         recurring={"interval": "month"},
         lookup_key="sb_monthly_default",
+        tax_behavior="exclusive",
     )
 
     stripe.Price.create(
@@ -131,6 +140,7 @@ def create_small_business_plan():
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="sb_annual_default",
+        tax_behavior="exclusive",
     )
 
     stripe.Product.modify(product["id"], default_price=default_price["id"])
@@ -141,6 +151,7 @@ def create_small_business_plan():
         currency="usd",
         recurring={"interval": "month"},
         lookup_key="sb_monthly_30_off_introductory",
+        tax_behavior="exclusive",
     )
 
     stripe.Price.create(
@@ -149,6 +160,7 @@ def create_small_business_plan():
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="sb_annual_40_off_introductory",
+        tax_behavior="exclusive",
     )
 
 
@@ -165,6 +177,7 @@ def create_enterprise_plan():
         currency="usd",
         recurring={"interval": "month"},
         lookup_key="enterprise_monthly_default",
+        tax_behavior="exclusive",
     )
 
     stripe.Price.create(
@@ -173,6 +186,7 @@ def create_enterprise_plan():
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="enterprise_annual_default",
+        tax_behavior="exclusive",
     )
 
     stripe.Product.modify(product["id"], default_price=default_price["id"])
@@ -183,6 +197,7 @@ def create_enterprise_plan():
         currency="usd",
         recurring={"interval": "month"},
         lookup_key="enterprise_monthly_30_off_introductory",
+        tax_behavior="exclusive",
     )
 
     stripe.Price.create(
@@ -191,6 +206,7 @@ def create_enterprise_plan():
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="enterprise_annual_40_off_introductory",
+        tax_behavior="exclusive",
     )
 
 
