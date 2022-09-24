@@ -116,7 +116,7 @@ def initiate_subscription(context: RequestContext, user: User):
     subscription_info = _stripe_manager.create_subscription(
         customer_id,
         price_id,
-        metadata={"user_id": user.id, "tier": tier, "period": period},
+        metadata={"user_id": user.id},
     )
 
     return success(subscription_info)

@@ -43,6 +43,7 @@ class SubscriptionRow(TypedDict):
     tier: SubscriptionType
     period: SubscriptionPeriod
     canceled: bool
+    deleted: bool
 
 
 class StripeCustomerRow(TypedDict):
@@ -174,6 +175,7 @@ class SubscriptionManager:
             "stripe_id": stripe_subscription_id,
             "period": duration,
             "owner": principal_id,
+            "deleted": False,
         }
         self._data_handle.write(subscription_row)
 
@@ -202,7 +204,7 @@ class SubscriptionManager:
     def get_subscription(self, principal_id: str):
         is_team = principal_id.startswith("t")
         subscription_row = self._get_subscription_row(principal_id)
-        if not subscription_row:
+        if not subscription_row or subscription_row["deleted"]:
             return Subscription(
                 principal_id=principal_id,
                 type_=TeamSubscriptionTypes.NONE
@@ -289,6 +291,17 @@ class SubscriptionManager:
                 "Confirming a subscription change on a subscription row that doesn't exist"
             )
         return subscription_row
+
+    def mark_subscription_as_deleted(self, subscription_id: str):
+        subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
+        self._data_handle.update(
+            {"name": "id", "value": subscription_row["id"]},
+            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            {"deleted": True},
+        )
+
+    def handle_subscription_change(self, subscription_id: str):
+        pass
 
 
 def _compute_expiry_date_string(duration: SubscriptionPeriod):

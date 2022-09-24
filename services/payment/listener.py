@@ -2,7 +2,7 @@ import json
 import logging
 from typing import Any
 
-from .handler import invoice_paid, subscription_updated
+from .handler import invoice_paid, subscription_deleted, subscription_updated
 from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
 from shared.subscription import SubscriptionManager
@@ -54,5 +54,8 @@ def _handle_stripe_event(
     elif event["type"] == "invoice.paid":
         logger.info("Received invoice.paid event")
         invoice_paid.handle(event, subscription_manager)
+    elif event["type"] == "customer.subscription.deleted":
+        logger.info("Received a subscription.deleted event")
+        subscription_deleted.handle(event, subscription_manager)
     else:
         logger.error("Unhandled event type %s", event["type"])
