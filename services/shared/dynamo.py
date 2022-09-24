@@ -74,7 +74,7 @@ class QueryArgsBuilder:
     filters: list[DynamoFilter] = field(default_factory=list)
     ascending: bool = True
 
-    def exact(self) -> QueryOpArgs:
+    def all(self) -> QueryOpArgs:
         return {
             "partition_key": self.partition_key,
             "limit": self.limit,
@@ -84,6 +84,20 @@ class QueryArgsBuilder:
             "ascending": self.ascending,
             "additional_attribute_values": {},
             "predicate_extension": "",
+        }
+
+    def exact(self, sort_key_name: str, sort_key_value: str) -> QueryOpArgs:
+        additional_attribute_values = {":sort_key": sort_key_value}
+        predicate_extension = f"AND {sort_key_name} = :sort_key"
+        return {
+            "partition_key": self.partition_key,
+            "limit": self.limit,
+            "last_key": self.last_key,
+            "index_name": self.index_name,
+            "filters": self.filters,
+            "ascending": self.ascending,
+            "additional_attribute_values": additional_attribute_values,
+            "predicate_extension": predicate_extension,
         }
 
     def begins_with(self, sort_key_name: str, sort_key_begins_with: str) -> QueryOpArgs:
@@ -144,6 +158,24 @@ class DynamoAdapter:
                 f"Object retrieved from Dynamo does not match expected shape of '{type_.__name__}'; received [{data}]"
             )
         return ob
+
+    def read_from_index(
+        self,
+        *,
+        index_name: str,
+        partition_key: DynamoKey,
+        sort_key: DynamoKey,
+        type_: Type[T],
+    ) -> Optional[T]:
+        args = QueryArgsBuilder(
+            partition_key=partition_key, limit=1, index_name=index_name
+        ).exact(sort_key_name=sort_key["name"], sort_key_value=sort_key["value"])
+        result = self.query(args)["Items"]
+
+        if len(result) < 1:
+            return None
+
+        return cast(type_, result[0])
 
     def batch_read(self, keys: list[Mapping[str, Any]]):
         return itertools.chain(self._batch_read(keys))

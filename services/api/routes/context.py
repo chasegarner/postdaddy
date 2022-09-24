@@ -17,6 +17,7 @@ def get_context(context: RequestContext, principal: Principal):
         principal,
         principal.user_id if principal.user.email_verified else principal.user.email,
     )
+    subscription = controller.subscription(principal)
     body = {
         "email": principal.user.email,
         "email_verified": principal.user.email_verified,
@@ -28,12 +29,13 @@ def get_context(context: RequestContext, principal: Principal):
         "settings": controller.get_base_settings(principal),
         "current_plan_info": {
             "reddit_accounts": accounts,
-            "plan_type": controller.subscription(principal).type,
+            "plan_type": subscription.type,
             "monthly_post_stats": controller.get_current_month_post_stats(principal),
-            "reddit_account_connection_limit": controller.subscription(
-                principal
-            ).reddit_account_connection_limit,
+            "reddit_account_connection_limit": subscription.reddit_account_connection_limit,
             "post_failure_count": controller.get_failed_post_count(principal),
+            "canceled": subscription.is_canceled(),
+            "next_renew_date": "",
+            "current_price": "",
         },
     }
     if principal.user.can_spoof():

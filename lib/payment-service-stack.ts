@@ -143,7 +143,11 @@ export class PaymentServiceStack extends Stack {
           "x-refresh",
           "x-id",
         ],
-        allowMethods: [CorsHttpMethod.GET, CorsHttpMethod.POST],
+        allowMethods: [
+          CorsHttpMethod.GET,
+          CorsHttpMethod.POST,
+          CorsHttpMethod.PUT,
+        ],
         allowOrigins: [
           `https://app.${props.webDomainName}`,
           `https://${props.webDomainName}`,

@@ -122,6 +122,18 @@ def initiate_subscription(context: RequestContext, user: User):
     return success(subscription_info)
 
 
+@router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
+def cancel_subscription(context: RequestContext, user: User):
+    _subscription_manager.cancel_subscription(user.id)
+    return success()
+
+
+@router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
+def undo_cancel_subscription(context: RequestContext, user: User):
+    _subscription_manager.undo_cancel_subscription(user.id)
+    return success()
+
+
 @router.route("/process-event", method=HttpMethod.POST)
 def process_event(context: RequestContext):
     event = _validate_webhook_data(context)

@@ -7,6 +7,7 @@ import { ChakraProvider, ColorModeScript, extendTheme } from "@chakra-ui/react";
 import { theme } from "@chakra-ui/pro-theme";
 import { UserInfoProvider } from "./context/UserInfoContext";
 import { StripeProvider } from "./context/StripeContext";
+import { ActionStackProvider } from "./utilities/ActionStack/action-stack.provider";
 
 const storedColorMode = localStorage.getItem("chakra-ui-color-mode") as any;
 
@@ -53,8 +54,12 @@ fetch("/config.json")
         <ChakraProvider theme={theTheme}>
           <UserInfoProvider>
             <StripeProvider>
-              <ColorModeScript initialColorMode={storedColorMode ?? "system"} />
-              <App />
+              <ActionStackProvider>
+                <ColorModeScript
+                  initialColorMode={storedColorMode ?? "system"}
+                />
+                <App />
+              </ActionStackProvider>
             </StripeProvider>
           </UserInfoProvider>
         </ChakraProvider>

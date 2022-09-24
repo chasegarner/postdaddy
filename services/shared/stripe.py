@@ -141,6 +141,39 @@ class StripeManager:
             ),
         }
 
+    def change_subscription(
+        self,
+        old_subscription: Any,
+        new_price_id: str,
+        metadata_to_merge: dict[str, Any],
+    ):
+        stripe.Subscription.modify(
+            old_subscription.id,
+            cancel_at_period_end=False,
+            proration_behavior="create_prorations",
+            items=[
+                {
+                    "id": old_subscription["items"]["data"][0].id,
+                    "price": new_price_id,
+                    "metadata": {**old_subscription["metadata"], **metadata_to_merge},
+                }
+            ],
+        )
+
+    def cancel_subscription_at_period_end(self, subscription_id: str):
+        stripe.Subscription.modify(
+            subscription_id,
+            cancel_at_period_end=True,
+            api_key=self._keys["secret_key"],
+        )
+
+    def undo_subscription_cancellation(self, subscription_id: str):
+        stripe.Subscription.modify(
+            subscription_id,
+            cancel_at_period_end=False,
+            api_key=self._keys["secret_key"],
+        )
+
     def construct_event(self, event_body: str, signature_header: str):
         try:
             return stripe.Webhook.construct_event(

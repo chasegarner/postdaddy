@@ -20,6 +20,7 @@ import {
 import { useUserInfo } from "../../context/UserInfoContext";
 import { DebugSettings } from "../../model/app-context";
 import { getActiveTeamId } from "../../team";
+import { ManageSubscriptionsView } from "../Subscription/ManageSubscriptionsView";
 import { SubscriptionSelectView } from "../Subscription/SubscriptionSelectView";
 import { HeadingGroup } from "./HeadingGroup";
 import { getLoadStateReducer, Setting, State } from "./model";
@@ -75,7 +76,7 @@ export const SubscriptionSettings = (props: StackProps) => {
         size="xs"
         description="Manage your subscription to Agent."
       />
-      <DebugSubscriptionCard />
+      <ManageSubscriptionsView />
       <HeadingGroup
         title="Limits"
         size="xs"

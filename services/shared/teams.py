@@ -245,7 +245,7 @@ class TeamManager:
                     "name": "team_context_id",
                     "value": _make_membership_row_partition_key(team_id),
                 }
-            ).exact(),
+            ).all(),
             "sort_key",
         )
 
@@ -276,7 +276,7 @@ class TeamManager:
                 "name": "team_context_id",
                 "value": _make_membership_row_partition_key(team_id),
             }
-        ).exact()
+        ).all()
 
         memberships = list(self._adapter.query_all(query))
         memberships = cast(list[TeamMembershipRow], memberships)
@@ -622,7 +622,7 @@ class TeamManager:
                     "name": "team_context_id",
                     "value": _make_membership_row_partition_key(team_context_id),
                 }
-            ).exact(),
+            ).all(),
             "sort_key",
         )
 

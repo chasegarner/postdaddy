@@ -3,7 +3,7 @@ import {
   SubscriptionPrices,
   SubscriptionTier,
 } from "../model/subscriptions";
-import { runGetRequest, runPostRequest } from "../utils";
+import { runGetRequest, runPostRequest, runPutRequest } from "../utils";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
@@ -37,6 +37,20 @@ export async function getPaymentIntent(
       tier,
       period,
     }
+  );
+  return makeApiResponse(response);
+}
+
+export async function cancelSubscription(): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPutRequest(
+    getPaymentEndpoint("subscription/cancel")
+  );
+  return makeApiResponse(response);
+}
+
+export async function undoCancelSubscription(): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPutRequest(
+    getPaymentEndpoint("subscription/cancel/undo")
   );
   return makeApiResponse(response);
 }

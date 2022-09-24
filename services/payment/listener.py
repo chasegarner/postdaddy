@@ -50,7 +50,7 @@ def _handle_stripe_event(
 ):
     if event["type"] == "customer.subscription.updated":
         logger.info("Received subscription.updated event")
-        subscription_updated.handle(event)
+        subscription_updated.handle(event, subscription_manager)
     elif event["type"] == "invoice.paid":
         logger.info("Received invoice.paid event")
         invoice_paid.handle(event, subscription_manager)

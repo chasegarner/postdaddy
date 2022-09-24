@@ -61,7 +61,7 @@ class EventEnqueuer:
             last_key=last_key,
         )
 
-        results = self._dynamo_adapter.query(query_args_builder.exact())
+        results = self._dynamo_adapter.query(query_args_builder.all())
         items = results.get("Items", [])
 
         for item in items:
