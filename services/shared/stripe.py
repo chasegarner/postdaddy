@@ -174,6 +174,12 @@ class StripeManager:
             api_key=self._keys["secret_key"],
         )
 
+    def remove_payment_method(self, pm_id: str):
+        stripe.PaymentMethod.detach(
+            stripe.PaymentMethod(pm_id, api_key=self._keys["secret_key"]),
+            api_key=self._keys["secret_key"],
+        )
+
     def construct_event(self, event_body: str, signature_header: str):
         try:
             return stripe.Webhook.construct_event(

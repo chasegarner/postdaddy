@@ -1,11 +1,13 @@
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, Optional, TypedDict, cast
 
 from .types import RequestData
+from shared.stripe import StripeManager
 from shared.subscription import SubscriptionManager
 
 
 class _Subscription(TypedDict):
     id: str
+    default_payment_method: Optional[str]
 
 
 class _SubscriptionDeletedData(TypedDict):
@@ -24,8 +26,15 @@ class SubscriptionDeletedEvent(TypedDict):
     type: Literal["customer.subscription.deleted"]
 
 
-def handle(raw_event: dict[str, Any], subscription_manager: SubscriptionManager):
+def handle(
+    raw_event: dict[str, Any],
+    subscription_manager: SubscriptionManager,
+    stripe_manager: StripeManager,
+):
     event = cast(SubscriptionDeletedEvent, raw_event)
 
-    subscription_id = event["data"]["object"]["id"]
-    subscription_manager.mark_subscription_as_deleted(subscription_id)
+    subscription = event["data"]["object"]
+    subscription_manager.mark_subscription_as_deleted(subscription["id"])
+
+    if payment_method_id := subscription["default_payment_method"]:
+        stripe_manager.remove_payment_method(payment_method_id)

@@ -1,16 +1,43 @@
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, Optional, TypedDict, cast
 
 from .types import RequestData
 from shared.subscription import SubscriptionManager
 
 
+class _SimplePlan(TypedDict):
+    id: str
+    amount: int
+    amount_decimal: str
+    created: int
+    metadata: dict[str, Any]
+    product: str
+
+
+class _FullPlan(_SimplePlan):
+    object: Literal["plan"]
+    active: bool
+    aggregate_usage: Any
+    billing_scheme: str
+    currency: str
+    interval: str  # Use this instead of metadata?
+    interval_count: int
+    livemode: bool
+    nickname: Optional[str]
+    tiers_mode: Any
+    transform_usage: Any
+    trial_period_days: Any
+    usage_type: str
+
+
 class _PreviousSubscriptionAttributes(TypedDict, total=False):
     status: str
     cancel_at_period_end: bool
+    plan: _SimplePlan
 
 
 class _Subscription(TypedDict):
     id: str
+    plan: _FullPlan
 
 
 class _SubscriptionUpdatedData(TypedDict):
@@ -41,6 +68,11 @@ def handle(raw_event: dict[str, Any], subscription_manager: SubscriptionManager)
     # Provisioning is handled by the first invoice paid event
     if previous_attributes.get("status") == "incomplete":
         return
+
+    # if previous_attributes.get("plan"):
+    #     new_plan = event["data"]["object"]["plan"]
+    #     new_plan_metadata = new_plan["metadata"]
+    #     subscription_manager.handle_subscription_change()
 
     if previous_attributes.get("cancel_at_period_end") is True:
         subscription_manager.confirm_subscription_restored(subscription_id)

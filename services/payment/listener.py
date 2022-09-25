@@ -2,7 +2,12 @@ import json
 import logging
 from typing import Any
 
-from .handler import invoice_paid, subscription_deleted, subscription_updated
+from .handler import (
+    customer_deleted,
+    invoice_paid,
+    subscription_deleted,
+    subscription_updated,
+)
 from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
 from shared.subscription import SubscriptionManager
@@ -32,7 +37,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     for record in records:
         body = json.loads(record["body"])
         try:
-            _handle_stripe_event(body, _subscription_manager)
+            _handle_stripe_event(body, _subscription_manager, _stripe_manager)
         except Exception:
             logger.exception("Failed to process subscription/payment event")
             failures.append(record["messageId"])
@@ -46,7 +51,9 @@ def _generate_batch_item_failures(failed_ids: list[str]):
 
 
 def _handle_stripe_event(
-    event: dict[str, Any], subscription_manager: SubscriptionManager
+    event: dict[str, Any],
+    subscription_manager: SubscriptionManager,
+    stripe_manager: StripeManager,
 ):
     if event["type"] == "customer.subscription.updated":
         logger.info("Received subscription.updated event")
@@ -56,6 +63,8 @@ def _handle_stripe_event(
         invoice_paid.handle(event, subscription_manager)
     elif event["type"] == "customer.subscription.deleted":
         logger.info("Received a subscription.deleted event")
-        subscription_deleted.handle(event, subscription_manager)
+        subscription_deleted.handle(event, subscription_manager, stripe_manager)
+    elif event["type"] == "customer.deleted":
+        customer_deleted.handle(event, subscription_manager)
     else:
         logger.error("Unhandled event type %s", event["type"])

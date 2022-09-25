@@ -9,6 +9,7 @@ from shared.stripe import StripeManager
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 
+_CUSTOMER_KEY = "stripe_customer"
 _SUBSCRIPTION_KEY = "subscription"
 _FREE_PERSONAL_POST_COUNT = 5
 
@@ -34,6 +35,12 @@ class TeamSubscriptionTypes(str, Enum):
 SubscriptionType = Union[PersonalSubscriptionTypes, TeamSubscriptionTypes]
 
 
+class CustomerRow(TypedDict):
+    id: str
+    composite_key: Literal["stripe_customer"]
+    stripe_id: str
+
+
 class SubscriptionRow(TypedDict):
     id: str
     composite_key: Literal["subscription"]
@@ -44,6 +51,7 @@ class SubscriptionRow(TypedDict):
     period: SubscriptionPeriod
     canceled: bool
     deleted: bool
+    amount: int
 
 
 class StripeCustomerRow(TypedDict):
@@ -134,16 +142,23 @@ class SubscriptionManager:
             metadata={"user_id": user_id}, email_address=email_address
         )
         self._data_handle.write(
-            {"id": user_id, "composite_key": "stripe_customer", "stripe_id": customer}
+            {"id": user_id, "composite_key": _CUSTOMER_KEY, "stripe_id": customer}
         )
         return customer
 
     def _get_stripe_info_for_user(self, user_id: str):
         data = self._data_handle.read(
             {"name": "id", "value": user_id},
-            {"name": "composite_key", "value": "stripe_customer"},
+            {"name": "composite_key", "value": _CUSTOMER_KEY},
         )
         return cast(Optional[StripeCustomerRow], data)
+
+    def delete_stripe_customer(self, customer_id: str):
+        customer_row = self._get_customer_row_from_stripe_id(customer_id)
+        self._data_handle.delete(
+            {"name": "id", "value": customer_row["id"]},
+            {"name": "composite_key", "value": _CUSTOMER_KEY},
+        )
 
     def write_subscription(
         self,
@@ -152,11 +167,12 @@ class SubscriptionManager:
         stripe_subscription_id: str,
         type: SubscriptionType,
         duration: SubscriptionPeriod,
+        amount: int,
     ):
         if type in {PersonalSubscriptionTypes.NONE, TeamSubscriptionTypes.NONE}:
             return self._delete_subscription(principal_id)
         return self._write_subscription(
-            principal_id, stripe_subscription_id, type, duration
+            principal_id, stripe_subscription_id, type, duration, amount
         )
 
     def _write_subscription(
@@ -165,17 +181,19 @@ class SubscriptionManager:
         stripe_subscription_id: str,
         type: SubscriptionType,
         duration: SubscriptionPeriod,
+        amount: int,
     ):
         subscription_row: SubscriptionRow = {
             "id": principal_id,
             "composite_key": _SUBSCRIPTION_KEY,
-            "expiry_date": _compute_expiry_date_string(duration),
+            "expiry_date": _compute_expiry_date_string(0, duration),
             "tier": type,
             "canceled": False,
             "stripe_id": stripe_subscription_id,
             "period": duration,
             "owner": principal_id,
             "deleted": False,
+            "amount": amount,
         }
         self._data_handle.write(subscription_row)
 
@@ -292,6 +310,17 @@ class SubscriptionManager:
             )
         return subscription_row
 
+    def _get_customer_row_from_stripe_id(self, customer_id: str):
+        customer = self._data_handle.read_from_index(
+            index_name="ByStripeId",
+            partition_key={"name": "stripe_id", "value": customer_id},
+            sort_key={"name": "composite_key", "value": _CUSTOMER_KEY},
+            type_=CustomerRow,
+        )
+        if not customer:
+            raise PreconditionError("Getting a customer row that doesn't exist")
+        return customer
+
     def mark_subscription_as_deleted(self, subscription_id: str):
         subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
         self._data_handle.update(
@@ -300,11 +329,25 @@ class SubscriptionManager:
             {"deleted": True},
         )
 
-    def handle_subscription_change(self, subscription_id: str):
-        pass
+    def handle_subscription_change(
+        self,
+        subscription_id: str,
+        new_tier: SubscriptionType,
+        new_period: SubscriptionPeriod,
+        new_amount: int,
+    ):
+        # If previous period was monthly and switched to annual, update expiry date
+        subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
+        # if subscription_row["period"] == SubscriptionPeriod.MONTHLY and new_period == SubscriptionPeriod.YEARLY:
+        #     new_expiry_date = get_datetime_from_iso_string(subscription_row["expiry_date"]) + timedelta(days=365)
+        self._data_handle.update(
+            {"name": "id", "value": subscription_row["id"]},
+            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            {"tier": new_tier, "period": new_period, "amount": new_amount},
+        )
 
 
-def _compute_expiry_date_string(duration: SubscriptionPeriod):
+def _compute_expiry_date_string(start_epoch: int, duration: SubscriptionPeriod):
     beginning_of_today = now().replace(hour=0, minute=0, second=0, microsecond=0)
     if duration == SubscriptionPeriod.MONTHLY:
         expiry_datetime = beginning_of_today + relativedelta(months=1, days=1)

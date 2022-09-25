@@ -217,20 +217,23 @@ logger = logging.getLogger(__name__)
 def handle(raw_event: dict[str, Any], subscription_manager: SubscriptionManager):
     event = cast(InvoicePaidEvent, raw_event)
 
-    if (
-        event["data"]["object"]["billing_reason"]
-        == KnownBillingReason.SUBSCRIPTION_CREATED
-    ):
+    billing_reason = event["data"]["object"]["billing_reason"]
+
+    if billing_reason == KnownBillingReason.SUBSCRIPTION_CREATED:
         subscription_metadata = event["data"]["object"]["lines"]["data"][0]["metadata"]
         price_metadata = event["data"]["object"]["lines"]["data"][0]["price"][
             "metadata"
         ]
+        amount = event["data"]["object"]["lines"]["data"][0]["plan"]["amount"]
         subscription_id = event["data"]["object"]["subscription"]
         subscription_manager.write_subscription(
             principal_id=subscription_metadata["user_id"],
             stripe_subscription_id=subscription_id,
             type=price_metadata["tier"],
             duration=price_metadata["period"],
+            amount=amount,
         )
+    elif billing_reason == KnownBillingReason.SUBSCRIPTION_UPDATED:
+        logger.info("Received subscription updated event; nothing to do")
     else:
-        logger.error("Unhandled event %s", event["data"]["object"]["billing_reason"])
+        logger.error("Unhandled event %s", billing_reason)
