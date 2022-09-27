@@ -70,6 +70,10 @@ class StripeCustomerRow(TypedDict):
     stripe_id: str
 
 
+class StripeSynchronizationError(Exception):
+    pass
+
+
 class Subscription:
     def __init__(
         self,
@@ -348,8 +352,8 @@ class SubscriptionManager:
             type_=SubscriptionRow,
         )
         if not subscription_row:
-            raise PreconditionError(
-                "Confirming a subscription change on a subscription row that doesn't exist"
+            raise StripeSynchronizationError(
+                f'Could not find a subscription row for subscription id: "{subscription_id}"'
             )
         return subscription_row
 
@@ -361,7 +365,9 @@ class SubscriptionManager:
             type_=CustomerRow,
         )
         if not customer:
-            raise PreconditionError("Getting a customer row that doesn't exist")
+            raise StripeSynchronizationError(
+                f'Could not find a customer row for customer id: "{customer_id}"'
+            )
         return customer
 
     def mark_subscription_as_deleted(self, subscription_id: str):

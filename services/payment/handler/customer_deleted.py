@@ -1,7 +1,11 @@
+import logging
 from typing import Any, Literal, TypedDict, cast
 
 from .types import RequestData
-from shared.subscription import SubscriptionManager
+from shared.subscription import StripeSynchronizationError, SubscriptionManager
+
+
+logger = logging.getLogger(__name__)
 
 
 class _Customer(TypedDict):
@@ -30,4 +34,10 @@ def handle(raw_event: dict[str, Any], subscription_manager: SubscriptionManager)
     event = cast(CustomerDeletedEvent, raw_event)
 
     customer = event["data"]["object"]
-    subscription_manager.delete_stripe_customer(customer["id"])
+
+    try:
+        subscription_manager.delete_stripe_customer(customer["id"])
+    except StripeSynchronizationError:
+        logger.exception(
+            "Stripe customer not found for delete event; this might be a problem"
+        )

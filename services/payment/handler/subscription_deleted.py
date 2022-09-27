@@ -1,8 +1,12 @@
+import logging
 from typing import Any, Literal, Optional, TypedDict, cast
 
 from .types import RequestData
 from shared.stripe import StripeManager
-from shared.subscription import SubscriptionManager
+from shared.subscription import StripeSynchronizationError, SubscriptionManager
+
+
+logger = logging.getLogger(__name__)
 
 
 class _Subscription(TypedDict):
@@ -34,7 +38,13 @@ def handle(
     event = cast(SubscriptionDeletedEvent, raw_event)
 
     subscription = event["data"]["object"]
-    subscription_manager.mark_subscription_as_deleted(subscription["id"])
+
+    try:
+        subscription_manager.mark_subscription_as_deleted(subscription["id"])
+    except StripeSynchronizationError:
+        logger.exception(
+            "Subscription row not found for delete subscription event; this might be a problem"
+        )
 
     if payment_method_id := subscription["default_payment_method"]:
         stripe_manager.remove_payment_method(payment_method_id)
