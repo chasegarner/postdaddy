@@ -28,6 +28,7 @@ class _FullPlan(_SimplePlan):
     interval: str  # Use this instead of metadata?
     interval_count: int
     livemode: bool
+    metadata: dict[str, Any]
     nickname: Optional[str]
     tiers_mode: Any
     transform_usage: Any
@@ -45,6 +46,7 @@ class _PreviousSubscriptionAttributes(TypedDict, total=False):
 class _Subscription(TypedDict):
     id: str
     default_payment_method: Optional[str]
+    metadata: dict[str, Any]
     plan: _FullPlan
 
 
@@ -72,13 +74,17 @@ def handle(
 ):
     event = cast(SubscriptionUpdatedEvent, raw_event)
 
-    subscription_id = event["data"]["object"]["id"]
+    subscription = event["data"]["object"]
+    subscription_id = subscription["id"]
     # We determine the type of sub-event by the previous attributes of the subscription.
     previous_attributes = event["data"]["previous_attributes"]
 
-    # Don't do anything for the first subscription updated message
-    # Provisioning is handled by the first invoice paid event
+    # Provision for the initial subscription
     if previous_attributes.get("status") == "incomplete":
+        _provision_service(subscription, subscription_manager)
+        _update_cached_card_information(
+            subscription, subscription_manager, stripe_manager
+        )
         return
 
     # if previous_attributes.get("plan"):
@@ -92,13 +98,39 @@ def handle(
         subscription_manager.confirm_subscription_canceled(subscription_id)
 
     if previous_attributes.get("default_payment_method"):
-        new_payment_method_id = event["data"]["object"]["default_payment_method"]
-        if new_payment_method_id:
-            update_cached_card_info(
-                subscription_id,
-                new_payment_method_id,
-                subscription_manager,
-                stripe_manager,
-            )
-        else:
-            logger.warn("New payment method is NULL?")
+        _update_cached_card_information(
+            subscription, subscription_manager, stripe_manager
+        )
+
+
+def _provision_service(
+    subscription: _Subscription, subscription_manager: SubscriptionManager
+):
+    subscription_metadata = subscription["metadata"]
+    price_metadata = subscription["plan"]["metadata"]
+    amount = subscription["plan"]["amount"]
+    subscription_id = subscription["id"]
+    subscription_manager.write_subscription(
+        principal_id=subscription_metadata["user_id"],
+        stripe_subscription_id=subscription_id,
+        type=price_metadata["tier"],
+        duration=price_metadata["period"],
+        amount=amount,
+    )
+
+
+def _update_cached_card_information(
+    subscription: _Subscription,
+    subscription_manager: SubscriptionManager,
+    stripe_manager: StripeManager,
+):
+    new_payment_method_id = subscription["default_payment_method"]
+    if new_payment_method_id:
+        update_cached_card_info(
+            subscription["id"],
+            new_payment_method_id,
+            subscription_manager,
+            stripe_manager,
+        )
+    else:
+        logger.warn("New payment method is NULL?")

@@ -221,19 +221,7 @@ def handle(raw_event: dict[str, Any], subscription_manager: SubscriptionManager)
     billing_reason = event["data"]["object"]["billing_reason"]
 
     if billing_reason == KnownBillingReason.SUBSCRIPTION_CREATED:
-        subscription_metadata = event["data"]["object"]["lines"]["data"][0]["metadata"]
-        price_metadata = event["data"]["object"]["lines"]["data"][0]["price"][
-            "metadata"
-        ]
-        amount = event["data"]["object"]["lines"]["data"][0]["plan"]["amount"]
-        subscription_id = event["data"]["object"]["subscription"]
-        subscription_manager.write_subscription(
-            principal_id=subscription_metadata["user_id"],
-            stripe_subscription_id=subscription_id,
-            type=price_metadata["tier"],
-            duration=price_metadata["period"],
-            amount=amount,
-        )
+        logger.info("Received subscription invoice paid event; nothing to do")
     elif billing_reason == KnownBillingReason.SUBSCRIPTION_UPDATED:
         logger.info("Received subscription updated event; nothing to do")
     else:
