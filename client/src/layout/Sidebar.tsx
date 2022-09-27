@@ -1,13 +1,8 @@
 import {
-  Box,
   Button,
-  Center,
   Divider,
   Flex,
-  HStack,
-  Progress,
   Stack,
-  Text,
   useColorModeValue,
   useDisclosure,
 } from "@chakra-ui/react";
@@ -15,7 +10,6 @@ import * as React from "react";
 import {
   BsChatDotsFill,
   BsChatRightTextFill,
-  BsChatTextFill,
   BsClockFill,
   BsCloudUploadFill,
   BsFillBugFill,
@@ -23,12 +17,11 @@ import {
   BsFillExclamationTriangleFill,
   BsFillInboxesFill,
   BsPencilSquare,
-  BsQuestionCircleFill,
 } from "react-icons/bs";
 import { FaArrowUp } from "react-icons/fa";
 import { FiLogOut, FiSettings, FiUsers } from "react-icons/fi";
 import { Link, useLocation } from "react-router-dom";
-import FeedbackDialog, { BugReportingDialog } from "../FeedbackDialog";
+import { SupportDialog } from "../FeedbackDialog";
 import { SidebarLink } from "../components/SidebarLink";
 import { AccountSwitcher } from "./AccountSwitcher";
 import { Paths } from "../routes";
@@ -36,7 +29,7 @@ import { SidebarGroup } from "./SidebarGroup";
 import { UsageBox } from "../components/UsageBox";
 import { getInviteCount, useUserInfo } from "../context/UserInfoContext";
 import { logout } from "../api/logout";
-import { getActiveTeam, isTeamAdmin, isTeamSelected } from "../team";
+import { isTeamAdmin, isTeamSelected } from "../team";
 
 interface SidebarProps {
   setLoggedIn: (newValue: boolean) => void;
@@ -94,7 +87,7 @@ export const Sidebar = (props: SidebarProps) => {
                 </SidebarLink>
               </Stack>
             )}
-          <SidebarGroup label="Views">
+          <SidebarGroup id="sidebar-views" label="Views">
             <SidebarLink
               onClick={() => props.clickAction?.()}
               location={Paths.ScheduledPosts}
@@ -117,7 +110,12 @@ export const Sidebar = (props: SidebarProps) => {
               Post Calendar
             </SidebarLink>
           </SidebarGroup>
-          <SidebarGroup label="Tools">
+          <SidebarGroup
+            id="sidebar-tools"
+            label="Tools"
+            isCollapsable
+            startOpen
+          >
             <SidebarLink
               onClick={() => props.clickAction?.()}
               location={Paths.ImportPosts}
@@ -135,7 +133,12 @@ export const Sidebar = (props: SidebarProps) => {
               Auto-Responder
             </SidebarLink>
           </SidebarGroup>
-          <SidebarGroup label="Support">
+          <SidebarGroup
+            id="sidebar-support"
+            label="Support"
+            isCollapsable
+            startOpen
+          >
             {/* <SidebarLink
               onClick={() => props.clickAction?.()}
               location="/support"
@@ -147,13 +150,7 @@ export const Sidebar = (props: SidebarProps) => {
               onClick={() => feedbackState.onOpen()}
               icon={BsChatDotsFill}
             >
-              Request a Feature
-            </SidebarLink>
-            <SidebarLink
-              onClick={() => bugReportModalState.onOpen()}
-              icon={BsFillBugFill}
-            >
-              Report a Bug
+              Contact Support
             </SidebarLink>
           </SidebarGroup>
           <Button
@@ -204,14 +201,10 @@ export const Sidebar = (props: SidebarProps) => {
           <AccountSwitcher></AccountSwitcher>
         </Stack>
       </Stack>
-      <FeedbackDialog
+      <SupportDialog
         isOpen={feedbackState.isOpen}
         onClose={feedbackState.onClose}
-      ></FeedbackDialog>
-      <BugReportingDialog
-        isOpen={bugReportModalState.isOpen}
-        onClose={bugReportModalState.onClose}
-      ></BugReportingDialog>
+      ></SupportDialog>
     </Flex>
   );
 };

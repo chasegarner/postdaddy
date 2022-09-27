@@ -44,8 +44,8 @@ export function ManageSubscriptionsView() {
         description="Upgrade or downgrade your personal Agent subscription."
       />
       <OptionCard
-        title="Uodate Payment Method"
-        description="Change the payment method on your account."
+        title="Update Payment Method"
+        description="Change the payment method on your subscription."
         onClick={async () => {
           const [success, response] = await initiatePaymentMethodChange();
           if (!success || !stripeContext.state.stripe) {
