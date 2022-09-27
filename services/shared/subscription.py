@@ -41,6 +41,15 @@ class CustomerRow(TypedDict):
     stripe_id: str
 
 
+class BasicCardPaymentInfo(TypedDict):
+    brand: str
+    country: str
+    last4: str
+    wallet_type: Optional[str]
+    expiry_month: int
+    expiry_year: int
+
+
 class SubscriptionRow(TypedDict):
     id: str
     composite_key: Literal["subscription"]
@@ -52,6 +61,7 @@ class SubscriptionRow(TypedDict):
     canceled: bool
     deleted: bool
     amount: int
+    card_info: Optional[BasicCardPaymentInfo]
 
 
 class StripeCustomerRow(TypedDict):
@@ -194,6 +204,7 @@ class SubscriptionManager:
             "owner": principal_id,
             "deleted": False,
             "amount": amount,
+            "card_info": None,
         }
         self._data_handle.write(subscription_row)
 
@@ -201,6 +212,32 @@ class SubscriptionManager:
         self._data_handle.delete(
             {"name": "id", "value": principal_id},
             {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+        )
+
+    def update_subscription_card_info(
+        self,
+        subscription_id: str,
+        *,
+        brand: str,
+        last4: str,
+        expiry_month: int,
+        expiry_year: int,
+        country: str,
+        wallet_type: Optional[str],
+    ):
+        subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
+        card_info: BasicCardPaymentInfo = {
+            "brand": brand,
+            "last4": last4,
+            "expiry_month": expiry_month,
+            "expiry_year": expiry_year,
+            "country": country,
+            "wallet_type": wallet_type,
+        }
+        self._data_handle.update(
+            {"name": "id", "value": subscription_row["id"]},
+            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            {"card_info": card_info},
         )
 
     # def update_personal_subscription(
@@ -247,6 +284,12 @@ class SubscriptionManager:
             {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
         )
         return cast(Optional[SubscriptionRow], subscription_row)
+
+    def get_stripe_subscription_id(self, principal_id: str):
+        row = self._get_subscription_row(principal_id)
+        if not row:
+            return None
+        return row["stripe_id"]
 
     def change_subscription(self, principal_id: str, new_tier: SubscriptionType):
         # TODO: If a customer changes their subscription, make sure that canceled is reset to False if they previously canceled

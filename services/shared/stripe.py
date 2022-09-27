@@ -75,6 +75,44 @@ class StripeCustomerResponse(TypedDict):
     test_clock: Any
 
 
+class _SetupIntent(TypedDict):
+    id: str
+    object: Literal["setup_intent"]
+    customer: str
+    metadata: dict[str, Any]
+    payment_method: str
+    ...
+
+
+class _Wallet(TypedDict):
+    type: str
+
+
+class _Card(TypedDict):
+    brand: str
+    checks: Any
+    country: str
+    exp_month: int
+    exp_year: int
+    fingerprint: str
+    funding: str
+    generated_from: Any
+    last4: str
+    networks: Any
+    three_d_secure_usage: Any
+    wallet: Optional[_Wallet]
+
+
+class _PaymentMethod(TypedDict):
+    id: str
+    object: Literal["payment_method"]
+    billing_details: Any
+    customer: str
+    metadata: dict[str, Any]
+    type: str
+    card: Optional[_Card]
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -131,6 +169,7 @@ class StripeManager:
             expand=["latest_invoice.payment_intent"],
             metadata=metadata,
             # automatic_tax={"enabled": True},
+            payment_settings={"save_default_payment_method": "on_subscription"},
             api_key=self._keys["secret_key"],
         )
 
@@ -174,9 +213,54 @@ class StripeManager:
             api_key=self._keys["secret_key"],
         )
 
+    def get_payment_method(self, payment_method_id: str):
+        return cast(
+            _PaymentMethod,
+            stripe.PaymentMethod.retrieve(
+                payment_method_id, api_key=self._keys["secret_key"]
+            ),
+        )
+
     def remove_payment_method(self, pm_id: str):
         stripe.PaymentMethod.detach(
             stripe.PaymentMethod(pm_id, api_key=self._keys["secret_key"]),
+        )
+
+    def construct_update_payment_method_session(
+        self,
+        *,
+        customer_id: str,
+        subscription_id: str,
+        success_url: str,
+        cancel_url: str
+    ) -> str:
+        session = stripe.checkout.Session.create(
+            payment_method_types=["card"],
+            mode="setup",
+            customer=customer_id,
+            setup_intent_data={
+                "metadata": {
+                    "subscription_id": subscription_id,
+                },
+            },
+            api_key=self._keys["secret_key"],
+            success_url=success_url,
+            cancel_url=cancel_url,
+        )
+        return session.id  # type: ignore
+
+    def get_setup_intent(self, setup_intent_id: str):
+        setup_intent = stripe.SetupIntent.retrieve(
+            setup_intent_id, api_key=self._keys["secret_key"]
+        )
+        return cast(_SetupIntent, setup_intent)
+
+    def confirm_payment_method_change(
+        self, subscription_id: str, new_payment_method_id: str
+    ):
+        stripe.Subscription.modify(
+            subscription_id,
+            default_payment_method=new_payment_method_id,
             api_key=self._keys["secret_key"],
         )
 

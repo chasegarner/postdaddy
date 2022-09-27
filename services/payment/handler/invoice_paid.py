@@ -170,6 +170,7 @@ class _InvoicePaidObject(TypedDict):
     on_behalf_of: Optional[str]
     paid: bool
     paid_out_of_band: bool
+    payment_intent: str
     payment_settings: Any
     period_end: int
     period_start: int

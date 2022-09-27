@@ -20,6 +20,10 @@ interface GetPaymentIntentResponse extends GenericSuccessResponse {
   client_secret: string; // aka: payment intent
 }
 
+interface PaymenrChangeResponse extends GenericSuccessResponse {
+  session_id: string;
+}
+
 export async function getSubscriptionPrices(): AsyncApiResponse<GetSubscriptionPricesResponse> {
   const response = await runGetRequest(
     getPaymentEndpoint("subscription/prices")
@@ -51,6 +55,13 @@ export async function cancelSubscription(): AsyncApiResponse<GenericSuccessRespo
 export async function undoCancelSubscription(): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPutRequest(
     getPaymentEndpoint("subscription/cancel/undo")
+  );
+  return makeApiResponse(response);
+}
+
+export async function initiatePaymentMethodChange(): AsyncApiResponse<PaymenrChangeResponse> {
+  const response = await runGetRequest(
+    getPaymentEndpoint("subscription/payment/change")
   );
   return makeApiResponse(response);
 }

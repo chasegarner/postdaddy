@@ -1,7 +1,13 @@
+import logging
 from typing import Any, Literal, Optional, TypedDict, cast
 
+from .common import update_cached_card_info
 from .types import RequestData
+from shared.stripe import StripeManager
 from shared.subscription import SubscriptionManager
+
+
+logger = logging.getLogger(__name__)
 
 
 class _SimplePlan(TypedDict):
@@ -33,10 +39,12 @@ class _PreviousSubscriptionAttributes(TypedDict, total=False):
     status: str
     cancel_at_period_end: bool
     plan: _SimplePlan
+    default_payment_method: str
 
 
 class _Subscription(TypedDict):
     id: str
+    default_payment_method: Optional[str]
     plan: _FullPlan
 
 
@@ -57,7 +65,11 @@ class SubscriptionUpdatedEvent(TypedDict):
     type: Literal["customer.subscription.updated"]
 
 
-def handle(raw_event: dict[str, Any], subscription_manager: SubscriptionManager):
+def handle(
+    raw_event: dict[str, Any],
+    subscription_manager: SubscriptionManager,
+    stripe_manager: StripeManager,
+):
     event = cast(SubscriptionUpdatedEvent, raw_event)
 
     subscription_id = event["data"]["object"]["id"]
@@ -78,3 +90,15 @@ def handle(raw_event: dict[str, Any], subscription_manager: SubscriptionManager)
         subscription_manager.confirm_subscription_restored(subscription_id)
     elif previous_attributes.get("cancel_at_period_end") is False:
         subscription_manager.confirm_subscription_canceled(subscription_id)
+
+    if previous_attributes.get("default_payment_method"):
+        new_payment_method_id = event["data"]["object"]["default_payment_method"]
+        if new_payment_method_id:
+            update_cached_card_info(
+                subscription_id,
+                new_payment_method_id,
+                subscription_manager,
+                stripe_manager,
+            )
+        else:
+            logger.warn("New payment method is NULL?")

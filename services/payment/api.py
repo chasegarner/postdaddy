@@ -134,6 +134,25 @@ def undo_cancel_subscription(context: RequestContext, user: User):
     return success()
 
 
+@router.authorized_route("/subscription/payment/change", method=HttpMethod.GET)
+def initiate_change_payment_method(context: RequestContext, user: User):
+    if ":8081" in DOMAIN_NAME:
+        scheme = "http"
+    else:
+        scheme = "https"
+    customer_id = _subscription_manager.get_stripe_id_for_user(user.id, user.email)
+    subscription_id = _subscription_manager.get_stripe_subscription_id(user.id)
+    if not subscription_id:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")
+    session_id = _stripe_manager.construct_update_payment_method_session(
+        customer_id=customer_id,
+        subscription_id=subscription_id,
+        success_url=f"{scheme}://app.{DOMAIN_NAME}/settings/subscription?payment_updated=true",
+        cancel_url=f"{scheme}://app.{DOMAIN_NAME}/settings/subscription",
+    )
+    return success({"session_id": session_id})
+
+
 @router.route("/process-event", method=HttpMethod.POST)
 def process_event(context: RequestContext):
     event = _validate_webhook_data(context)

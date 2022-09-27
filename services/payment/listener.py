@@ -3,6 +3,7 @@ import logging
 from typing import Any
 
 from .handler import (
+    checkout_session_completed,
     customer_deleted,
     invoice_paid,
     subscription_deleted,
@@ -57,7 +58,7 @@ def _handle_stripe_event(
 ):
     if event["type"] == "customer.subscription.updated":
         logger.info("Received subscription.updated event")
-        subscription_updated.handle(event, subscription_manager)
+        subscription_updated.handle(event, subscription_manager, stripe_manager)
     elif event["type"] == "invoice.paid":
         logger.info("Received invoice.paid event")
         invoice_paid.handle(event, subscription_manager)
@@ -66,5 +67,7 @@ def _handle_stripe_event(
         subscription_deleted.handle(event, subscription_manager, stripe_manager)
     elif event["type"] == "customer.deleted":
         customer_deleted.handle(event, subscription_manager)
+    elif event["type"] == "checkout.session.completed":
+        checkout_session_completed.handle(event, subscription_manager, stripe_manager)
     else:
         logger.error("Unhandled event type %s", event["type"])

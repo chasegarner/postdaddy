@@ -10,12 +10,16 @@ import React from "react";
 import { FaChevronRight } from "react-icons/fa";
 import {
   cancelSubscription,
+  initiatePaymentMethodChange,
   undoCancelSubscription,
 } from "../../api/subscriptions";
 import { useActionModal } from "../../components/ActionDialog";
+import { useStripeContext } from "../../context/StripeContext";
 
 export function ManageSubscriptionsView() {
   const { showModal } = useActionModal();
+
+  const stripeContext = useStripeContext();
 
   return (
     <Stack spacing={3}>
@@ -40,6 +44,26 @@ export function ManageSubscriptionsView() {
         description="Upgrade or downgrade your personal Agent subscription."
       />
       <OptionCard
+        title="Uodate Payment Method"
+        description="Change the payment method on your account."
+        onClick={async () => {
+          const [success, response] = await initiatePaymentMethodChange();
+          if (!success || !stripeContext.state.stripe) {
+            alert("Could not load checkout session");
+            return;
+          }
+          const { error } = await stripeContext.state.stripe.redirectToCheckout(
+            {
+              sessionId: response.session_id,
+            }
+          );
+
+          if (error) {
+            alert(error.message);
+          }
+        }}
+      />
+      <OptionCard
         title="Cancel Subscription"
         description="Cancel your current Agent subscription."
       />
@@ -51,6 +75,7 @@ export function ManageSubscriptionsView() {
 interface OptionCardProps {
   title: string;
   description: string;
+  onClick?: () => void;
 }
 
 export function OptionCard(props: OptionCardProps) {
@@ -63,6 +88,7 @@ export function OptionCard(props: OptionCardProps) {
       cursor="pointer"
       direction="row"
       px="6"
+      onClick={props.onClick}
     >
       <Box flex="1">
         <Text color="emphasized" fontWeight="medium" fontSize="md">
