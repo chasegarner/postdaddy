@@ -8,6 +8,7 @@ import { ConfigurationPipelineStack } from "./configuration-pipeline";
 import { EventLoaderServiceStack } from "./event-loader-service-stack";
 import { EventRunnerServiceStack } from "./event-runner-service-stack";
 import { HomepageAppStack } from "./homepage-app-stack";
+import { IndexingServiceStack } from "./indexing-service-stack";
 import { PaymentServiceStack } from "./payment-service-stack";
 import { PostLoaderServiceStack } from "./post-loader-service-stack";
 import { PostSchedulerServiceStack } from "./post-scheduler-service-stack";
@@ -216,6 +217,15 @@ export class ApplicationStage extends Stage {
     new ConfigurationPipelineStack(this, "ConfigPipeline", {
       stage: props.stageName,
       appConfigStack: appConfig,
+    });
+
+    new IndexingServiceStack(this, "IndexingService", {
+      stage: props.stageName,
+      domainName: webDomainName,
+      certificate: certificateStack.localCertificate,
+      hostedZone: certificateStack.hostedZone,
+      authorizerServiceStack,
+      userPoolId: userPoolStack.userPool.userPoolId,
     });
   }
 }

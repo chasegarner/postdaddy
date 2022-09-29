@@ -1,0 +1,64 @@
+from http import HTTPStatus
+import logging
+from typing import TypedDict
+
+from trycast import trycast  # type: ignore
+
+from indexing.handlers.subreddit import SubredditHandler
+from shared.dynamo import DynamoAdapter
+from shared.routing import (
+    ErrorResponse,
+    HttpMethod,
+    PrincipalRouter,
+    RequestContext,
+    success,
+)
+from shared.sqs import SqsAdapter
+from shared.types import LambdaApiGatewayEvent, LambdaContext
+from shared.user import get_authorized_user, User
+from shared.util import require
+
+
+_STAGE = require("STAGE")
+_IS_DEV = _STAGE != "prod"
+_USER_POOL_ID = require("USER_POOL_ID")
+_INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
+_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
+
+logger = logging.getLogger(__name__)
+logging.getLogger().setLevel(logging.INFO)
+
+
+def _build_user(context: RequestContext):
+    return get_authorized_user(context.cookies, _USER_POOL_ID)
+
+
+router = PrincipalRouter[User](_build_user, development=_IS_DEV)
+_index_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
+_event_queue_adapter = SqsAdapter(_EVENT_QUEUE_URL)
+_subreddit_handler = SubredditHandler(_index_table_adapter, _event_queue_adapter)
+
+
+def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
+    try:
+        return router.run(event)
+    except Exception:
+        logger.exception("Completely unhandled exception")
+        raise
+
+
+@router.route("/private/test", method=HttpMethod.GET)
+def check_public(context: RequestContext):
+    return success({"passed": True})
+
+
+class SubredditTimesRequest(TypedDict):
+    name: str
+
+
+@router.route("/subreddit/times", method=HttpMethod.GET)
+def get_subreddit_times(context: RequestContext):
+    request = trycast(SubredditTimesRequest, context.query_params)
+    if request is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
+    return _subreddit_handler.get_time_data(request["name"])

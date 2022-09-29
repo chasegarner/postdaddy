@@ -9,6 +9,7 @@ import {
   Architecture,
   DockerImageCode,
   DockerImageFunction,
+  Function,
 } from "aws-cdk-lib/aws-lambda";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
@@ -21,7 +22,8 @@ interface AuthorizerServiceStackProps extends StackProps {
 }
 
 export class AuthorizerServiceStack extends Stack {
-  authorizer: HttpLambdaAuthorizer;
+  private lambda: Function;
+  private stage: string;
   constructor(
     scope: Construct,
     id: string,
@@ -29,7 +31,8 @@ export class AuthorizerServiceStack extends Stack {
   ) {
     super(scope, id, props);
 
-    const lambda = new DockerImageFunction(this, "AuthorizerLambda", {
+    this.stage = props.stage;
+    this.lambda = new DockerImageFunction(this, "AuthorizerLambda", {
       memorySize: 1024,
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
@@ -48,16 +51,6 @@ export class AuthorizerServiceStack extends Stack {
       timeout: Duration.seconds(20),
     });
 
-    const isDev = props.stage === "dev";
-
-    this.authorizer = new HttpLambdaAuthorizer("RedditApiAuthorizer", lambda, {
-      responseTypes: [HttpLambdaResponseType.SIMPLE],
-      resultsCacheTtl: isDev ? Duration.seconds(0) : Duration.minutes(5),
-      identitySource: [
-        isDev ? "$request.header.Authorization" : "$request.header.Cookie",
-      ],
-    });
-
     const alarmSnsTopic = Topic.fromTopicArn(
       this,
       "AlarmSnsTopicRedditAuthorizer",
@@ -68,7 +61,7 @@ export class AuthorizerServiceStack extends Stack {
     // TODO: Add a high latency alarm.
 
     new Alarm(this, "RedditApiAuthorizerErrorAlarm", {
-      metric: lambda.metricErrors({
+      metric: this.lambda.metricErrors({
         period: Duration.minutes(5),
         statistic: "sum",
       }),
@@ -80,7 +73,7 @@ export class AuthorizerServiceStack extends Stack {
     }).addAlarmAction(alarmAction);
 
     new Alarm(this, "RedditApiAuthorizerThrottleAlarm", {
-      metric: lambda.metricThrottles({
+      metric: this.lambda.metricThrottles({
         period: Duration.minutes(5),
         statistic: "sum",
       }),
@@ -90,5 +83,17 @@ export class AuthorizerServiceStack extends Stack {
         "The Lamba-based authorizer for the Reddit APIs is getting throttled.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
+  }
+
+  makeAuthorizer() {
+    const isDev = this.stage === "dev";
+
+    return new HttpLambdaAuthorizer("RedditApiAuthorizer", this.lambda, {
+      responseTypes: [HttpLambdaResponseType.SIMPLE],
+      resultsCacheTtl: isDev ? Duration.seconds(0) : Duration.minutes(5),
+      identitySource: [
+        isDev ? "$request.header.Authorization" : "$request.header.Cookie",
+      ],
+    });
   }
 }

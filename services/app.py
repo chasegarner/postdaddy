@@ -68,3 +68,15 @@ def config_validator_handler(event, context):
     from config.validator import handler
 
     return handler(event, context)
+
+
+def indexing_api_handler(event, context):
+    from indexing.api import handler
+
+    return handler(event, context)
+
+
+def indexing_listener_handler(event, context):
+    from indexing.listener import handler
+
+    return handler(event, context)

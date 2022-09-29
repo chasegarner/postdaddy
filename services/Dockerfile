@@ -20,6 +20,7 @@ COPY authenticator ./authenticator
 COPY authorizer ./authorizer
 COPY config ./config
 COPY events ./events
+COPY indexing ./indexing
 COPY payment ./payment
 COPY post_submitter ./post_submitter
 COPY shared ./shared

@@ -168,7 +168,7 @@ export class PostSchedulerServiceStack extends Stack {
         allowCredentials: true,
       },
       defaultIntegration: lambdaIntegration,
-      defaultAuthorizer: props.authorizerServiceStack.authorizer,
+      defaultAuthorizer: props.authorizerServiceStack.makeAuthorizer(),
       defaultDomainMapping:
         props.stage === "localstack"
           ? undefined
