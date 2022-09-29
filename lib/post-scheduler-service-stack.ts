@@ -55,6 +55,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
 }
 
 export class PostSchedulerServiceStack extends Stack {
+  api: HttpApi;
   constructor(
     scope: Construct,
     id: string,
@@ -146,7 +147,7 @@ export class PostSchedulerServiceStack extends Stack {
         ? ["http://agent.internal:8080", "http://app.agent.internal:8081"]
         : [];
 
-    const api = new HttpApi(this, "RedditPostSchedulerHttpApi", {
+    this.api = new HttpApi(this, "RedditPostSchedulerHttpApi", {
       corsPreflight: {
         allowHeaders: [
           "Authorization",
@@ -179,29 +180,29 @@ export class PostSchedulerServiceStack extends Stack {
     });
 
     if (props.stage === "localstack") {
-      Tags.of(api).add("_custom_id_", "agent");
+      Tags.of(this.api).add("_custom_id_", "agent");
     }
 
-    api.addRoutes({
+    this.api.addRoutes({
       path: "/{proxy+}",
       integration: lambdaIntegration,
       methods: [HttpMethod.OPTIONS],
       authorizer: new HttpNoneAuthorizer(),
     });
 
-    api.addRoutes({
+    this.api.addRoutes({
       path: "/reddit/{proxy+}",
       integration: lambdaIntegration,
       methods: [HttpMethod.GET, HttpMethod.POST, HttpMethod.DELETE],
     });
 
-    api.addRoutes({
+    this.api.addRoutes({
       path: "/user",
       integration: lambdaIntegration,
       methods: [HttpMethod.GET, HttpMethod.PUT, HttpMethod.DELETE],
     });
 
-    api.addRoutes({
+    this.api.addRoutes({
       path: "/reddit/interactive/accept-connection",
       methods: [HttpMethod.GET],
       integration: lambdaIntegration,
@@ -323,7 +324,7 @@ export class PostSchedulerServiceStack extends Stack {
       feedbackLambda
     );
 
-    api.addRoutes({
+    this.api.addRoutes({
       path: "/support/{proxy+}",
       integration: feedbackLambdaIntegration,
       methods: [HttpMethod.POST],

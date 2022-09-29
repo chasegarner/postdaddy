@@ -29,6 +29,7 @@ interface IndexingServiceStackProps extends StackProps {
   hostedZone: IHostedZone;
   authorizerServiceStack: AuthorizerServiceStack;
   userPoolId: string;
+  mainApi: HttpApi;
 }
 
 export class IndexingServiceStack extends Stack {
@@ -80,70 +81,11 @@ export class IndexingServiceStack extends Stack {
       apiLambda
     );
 
-    const domainName = new DomainName(this, "IndexingApiDomainName", {
-      domainName: `blog.${props.domainName}`,
-      certificate: props.certificate,
-    });
-
-    const debugOrigins =
-      props.stage !== "prod"
-        ? ["http://agent.internal:8080", "http://app.agent.internal:8081"]
-        : [];
-    // const alternateOrigins = props.otherDomainNames.flatMap(
-    //   (domainName) => [`https://${domainName}`, `https://app.${domainName}`]
-    // )
-
-    const api = new HttpApi(this, "IndexingServiceApi", {
-      corsPreflight: {
-        allowHeaders: [
-          "Authorization",
-          "Content-Type",
-          "x-auth",
-          "x-refresh",
-          "x-id",
-          "x-as",
-          "x-context",
-          "x-spoof",
-        ],
-        allowMethods: [CorsHttpMethod.GET, CorsHttpMethod.POST],
-        allowOrigins: [
-          `https://${props.domainName}`,
-          `https://app.${props.domainName}`,
-          ...debugOrigins,
-        ],
-        allowCredentials: true,
-      },
-      defaultIntegration: lambdaIntegration,
-      defaultAuthorizer: props.authorizerServiceStack.makeAuthorizer(),
-      defaultDomainMapping: {
-        domainName,
-        mappingKey: "v1",
-      },
-    });
-
-    api.addRoutes({
-      path: "/{proxy+}",
-      integration: lambdaIntegration,
-      methods: [HttpMethod.OPTIONS],
-      authorizer: new HttpNoneAuthorizer(),
-    });
-
-    api.addRoutes({
-      path: "/public/{proxy+}",
+    props.mainApi.addRoutes({
+      path: "/reddit/data/{proxy+}",
       integration: lambdaIntegration,
       methods: [HttpMethod.GET],
       authorizer: new HttpNoneAuthorizer(),
-    });
-
-    new ARecord(this, "ApiARecord", {
-      target: RecordTarget.fromAlias(
-        new ApiGatewayv2DomainProperties(
-          domainName.regionalDomainName,
-          domainName.regionalHostedZoneId
-        )
-      ),
-      recordName: `blog.${props.domainName}`,
-      zone: props.hostedZone,
     });
 
     indexTable.grant(apiLambda, "dynamodb:Query", "dynamodb:GetItem");

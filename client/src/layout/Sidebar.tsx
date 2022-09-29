@@ -15,6 +15,7 @@ import {
   BsFillBugFill,
   BsFillCalendarWeekFill,
   BsFillExclamationTriangleFill,
+  BsFillGrid3X3GapFill,
   BsFillInboxesFill,
   BsPencilSquare,
 } from "react-icons/bs";
@@ -116,6 +117,13 @@ export const Sidebar = (props: SidebarProps) => {
             isCollapsable
             startOpen
           >
+            <SidebarLink
+              onClick={() => props.clickAction?.()}
+              location={Paths.SubredditAnalysis}
+              icon={BsFillGrid3X3GapFill}
+            >
+              Subreddit Analyzer
+            </SidebarLink>
             <SidebarLink
               onClick={() => props.clickAction?.()}
               location={Paths.ImportPosts}

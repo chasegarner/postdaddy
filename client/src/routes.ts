@@ -17,4 +17,5 @@ export enum Paths {
   AutoResponder = "/autoresponder",
   ChangeSubscription = "/change-subscription",
   CreateNewSubscription = "/subscription/new/confirm",
+  SubredditAnalysis = "/subreddits",
 }

@@ -20,6 +20,7 @@ import { useColorMode } from "@chakra-ui/react";
 import { logout } from "./api/logout";
 import { loadStripeContext, useStripeContext } from "./context/StripeContext";
 import { HighLevelSubscriptionPaymentView } from "./views/Subscription/SubscriptionPaymentView";
+import { SubredditAnalysisView } from "./views/Subreddits/SubredditAnalysisView";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -93,6 +94,10 @@ export const App = () => {
         <Route path={Paths.Calendar} element={<CalendarView />} />
         <Route path={Paths.ImportPosts} element={<BulkImportView />} />
         <Route path={Paths.AutoResponder} element={<AutoResponderView />} />
+        <Route
+          path={Paths.SubredditAnalysis}
+          element={<SubredditAnalysisView />}
+        />
         <Route
           path={Paths.Settings}
           element={<Navigate to={Paths.UserPreferences} replace />}

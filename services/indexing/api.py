@@ -47,7 +47,7 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
         raise
 
 
-@router.route("/private/test", method=HttpMethod.GET)
+@router.route("/reddit/data/test", method=HttpMethod.GET)
 def check_public(context: RequestContext):
     return success({"passed": True})
 
@@ -56,9 +56,9 @@ class SubredditTimesRequest(TypedDict):
     name: str
 
 
-@router.route("/subreddit/times", method=HttpMethod.GET)
+@router.route("/reddit/data/subreddits/times", method=HttpMethod.GET)
 def get_subreddit_times(context: RequestContext):
     request = trycast(SubredditTimesRequest, context.query_params)
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
-    return _subreddit_handler.get_time_data(request["name"])
+    return _subreddit_handler.get_time_data(request["name"].lower())

@@ -154,28 +154,32 @@ export class ApplicationStage extends Stage {
       alarmTopic: tableStack.alarmTopic,
     });
 
-    new PostSchedulerServiceStack(this, "PostSchedulerService", {
-      webDomainName,
-      baseApiEndpoint,
-      userPoolArn: userPoolStack.userPool.userPoolArn,
-      certificate: certificateStack.localCertificate,
-      stage: props.stageName,
-      authorizerServiceStack,
-      alarmTopic: tableStack.alarmTopic,
-      hostedZone: certificateStack.hostedZone,
-      subscriptionsTable: tableStack.subscriptionsTable,
-      usageTable: tableStack.usageTable,
-      redditSecretName,
-      cursorEncSecretName,
-      userPoolId: userPoolStack.userPool.userPoolId,
-      pendingAuthorizationsTable: tableStack.pendingAuthorizationsTable,
-      postTable: tableStack.postTable,
-      redditAccountsTable: tableStack.redditAccountsTable,
-      importRedditPostTable: tableStack.importRedditPostTable,
-      eventQueue: eventRunnerService.queue,
-      teamTable: tableStack.teamTable,
-      eventTable: tableStack.scheduledEventsTable,
-    });
+    const postSchedulerService = new PostSchedulerServiceStack(
+      this,
+      "PostSchedulerService",
+      {
+        webDomainName,
+        baseApiEndpoint,
+        userPoolArn: userPoolStack.userPool.userPoolArn,
+        certificate: certificateStack.localCertificate,
+        stage: props.stageName,
+        authorizerServiceStack,
+        alarmTopic: tableStack.alarmTopic,
+        hostedZone: certificateStack.hostedZone,
+        subscriptionsTable: tableStack.subscriptionsTable,
+        usageTable: tableStack.usageTable,
+        redditSecretName,
+        cursorEncSecretName,
+        userPoolId: userPoolStack.userPool.userPoolId,
+        pendingAuthorizationsTable: tableStack.pendingAuthorizationsTable,
+        postTable: tableStack.postTable,
+        redditAccountsTable: tableStack.redditAccountsTable,
+        importRedditPostTable: tableStack.importRedditPostTable,
+        eventQueue: eventRunnerService.queue,
+        teamTable: tableStack.teamTable,
+        eventTable: tableStack.scheduledEventsTable,
+      }
+    );
 
     new UsageTrackerServiceStack(this, "UsageTrackerService", {
       stage: props.stageName,
@@ -226,6 +230,7 @@ export class ApplicationStage extends Stage {
       hostedZone: certificateStack.hostedZone,
       authorizerServiceStack,
       userPoolId: userPoolStack.userPool.userPoolId,
+      mainApi: postSchedulerService.api,
     });
   }
 }
