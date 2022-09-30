@@ -6,44 +6,61 @@ import {
   Grid,
   GridItem,
   Heading,
-  HStack,
   Input,
   InputGroup,
   InputLeftAddon,
   Spinner,
-  Text,
   useBreakpointValue,
-  useColorModeValue,
   useInterval,
 } from "@chakra-ui/react";
 import { ApexOptions } from "apexcharts";
 import React from "react";
 import ReactApexChart from "react-apexcharts";
+import { useSearchParams } from "react-router-dom";
 import { getSubredditTimes } from "../../api/subreddits";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 
+function getLastSubreddit() {
+  return localStorage.getItem("last-analyzed-subreddit") ?? "mildlyinteresting";
+}
+
+function setLastSubreddit(name: string) {
+  localStorage.setItem("last-analyzed-subreddit", name);
+}
+
 export function SubredditAnalysisView() {
   const userInfo = useUserInfo();
   const settings = userInfo.state.userInfo.settings;
+  const [searchParams, setSearchParams] = useSearchParams();
 
   React.useEffect(() => {
-    assignHeatmapData();
+    if (searchParams.get("name") === null) {
+      setSearchParams({ name: getLastSubreddit() }, { replace: true });
+    }
   }, []);
 
+  React.useEffect(() => {
+    setHeatmapData(undefined);
+    loadHeatmapData();
+  }, [searchParams]);
+
+  const currentSubreddit = searchParams.get("name") ?? getLastSubreddit();
+
   const [formSubredditValue, setFormSubredditValue] =
-    React.useState("mildlyinteresting");
-  const [subredditValue, setSubredditValue] =
-    React.useState("mildlyinteresting");
+    React.useState(currentSubreddit);
   const [heatmapData, setHeatmapData] = React.useState<number[] | undefined>();
 
-  async function assignHeatmapData() {
-    setHeatmapData(undefined);
-    setSubredditValue(formSubredditValue);
-    const [success, response] = await getSubredditTimes(formSubredditValue);
+  async function loadHeatmapData() {
+    const subredditToLoad = searchParams.get("name");
+    if (!subredditToLoad) {
+      return;
+    }
+    const [success, response] = await getSubredditTimes(subredditToLoad);
     if (success) {
       if (response.data) {
         setHeatmapData(response.data);
+        setLastSubreddit(currentSubreddit);
       }
     }
   }
@@ -59,8 +76,8 @@ export function SubredditAnalysisView() {
   return (
     <Flex direction="column" align="stretch" px={10} pb={2}>
       <HeadingGroup
-        title="Subreddit Statistics"
-        description="Discover the best times to post for the best possible engagement."
+        title="Subreddit Insights"
+        description="Discover the best times to post for the highest possible engagement."
       />
       <Divider mt={4} mb={6}></Divider>
       <Grid
@@ -72,35 +89,41 @@ export function SubredditAnalysisView() {
           <InputGroup>
             <InputLeftAddon>r/</InputLeftAddon>
             <Input
+              isReadOnly={heatmapData === undefined}
               value={formSubredditValue}
               onChange={(e) => setFormSubredditValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  setSearchParams(
+                    { name: formSubredditValue },
+                    { replace: true }
+                  );
+                }
+              }}
             ></Input>
           </InputGroup>
         </GridItem>
         <GridItem>
-          <Button width={"100%"} colorScheme="blue" onClick={assignHeatmapData}>
+          <Button
+            isLoading={heatmapData === undefined}
+            loadingText={"Analyzing..."}
+            width={"100%"}
+            colorScheme="blue"
+            onClick={() =>
+              setSearchParams({ name: formSubredditValue }, { replace: true })
+            }
+          >
             Analyze Subreddit
           </Button>
         </GridItem>
       </Grid>
-      {heatmapData === undefined && (
-        <Loader
-          reload={async () => {
-            const [success, response] = await getSubredditTimes(subredditValue);
-            if (success) {
-              if (response.data) {
-                setHeatmapData(response.data);
-              }
-            }
-          }}
-        />
-      )}
+      {heatmapData === undefined && <Loader reload={loadHeatmapData} />}
       {heatmapData !== undefined && (
         <BestTimesHeatmap
           utcHeatmapData={heatmapData}
           use24HourTime={settings.use_24_hour_time}
           userTimezone={settings.timezone}
-          subredditName={subredditValue}
+          subredditName={currentSubreddit}
         />
       )}
     </Flex>

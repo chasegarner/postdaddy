@@ -95,7 +95,7 @@ export const App = () => {
         <Route path={Paths.ImportPosts} element={<BulkImportView />} />
         <Route path={Paths.AutoResponder} element={<AutoResponderView />} />
         <Route
-          path={Paths.SubredditAnalysis}
+          path={Paths.SubredditInsights}
           element={<SubredditAnalysisView />}
         />
         <Route
