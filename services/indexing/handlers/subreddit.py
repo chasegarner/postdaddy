@@ -147,7 +147,7 @@ class SubredditHandler:
         if time_row["loading"] and time_row.get("heatmap_data") is None:
             return {"data_status": "pending"}
         last_updated = get_datetime_from_iso_string(time_row["last_updated"])
-        if (last_updated + timedelta(days=30)) > now():
+        if (last_updated + timedelta(days=30)) < now():
             self._queue_adapter.enqueue({"type": "subreddit", "name": subreddit_name})
         return {
             "data_status": "ready",

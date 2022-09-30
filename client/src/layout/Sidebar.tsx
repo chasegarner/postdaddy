@@ -122,7 +122,7 @@ export const Sidebar = (props: SidebarProps) => {
               location={Paths.SubredditAnalysis}
               icon={BsFillGrid3X3GapFill}
             >
-              Subreddit Analyzer
+              Subreddit Insights
             </SidebarLink>
             <SidebarLink
               onClick={() => props.clickAction?.()}

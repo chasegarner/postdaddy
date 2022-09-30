@@ -3,6 +3,8 @@ import {
   Center,
   Divider,
   Flex,
+  Grid,
+  GridItem,
   Heading,
   HStack,
   Input,
@@ -10,7 +12,9 @@ import {
   InputLeftAddon,
   Spinner,
   Text,
+  useBreakpointValue,
   useColorModeValue,
+  useInterval,
 } from "@chakra-ui/react";
 import { ApexOptions } from "apexcharts";
 import React from "react";
@@ -23,8 +27,26 @@ export function SubredditAnalysisView() {
   const userInfo = useUserInfo();
   const settings = userInfo.state.userInfo.settings;
 
-  const [subredditValue, setSubredditValue] = React.useState("");
+  React.useEffect(() => {
+    assignHeatmapData();
+  }, []);
+
+  const [formSubredditValue, setFormSubredditValue] =
+    React.useState("mildlyinteresting");
+  const [subredditValue, setSubredditValue] =
+    React.useState("mildlyinteresting");
   const [heatmapData, setHeatmapData] = React.useState<number[] | undefined>();
+
+  async function assignHeatmapData() {
+    setHeatmapData(undefined);
+    setSubredditValue(formSubredditValue);
+    const [success, response] = await getSubredditTimes(formSubredditValue);
+    if (success) {
+      if (response.data) {
+        setHeatmapData(response.data);
+      }
+    }
+  }
 
   if (!settings) {
     return (
@@ -41,16 +63,29 @@ export function SubredditAnalysisView() {
         description="Discover the best times to post for the best possible engagement."
       />
       <Divider mt={4} mb={6}></Divider>
-      <HStack>
-        <InputGroup>
-          <InputLeftAddon>r/</InputLeftAddon>
-          <Input
-            value={subredditValue}
-            onChange={(e) => setSubredditValue(e.target.value)}
-          ></Input>
-        </InputGroup>
-        <Button
-          onClick={async () => {
+      <Grid
+        templateColumns={useBreakpointValue({ base: "1fr", sm: "4fr 1fr" })}
+        gap={"5"}
+        mb="3"
+      >
+        <GridItem>
+          <InputGroup>
+            <InputLeftAddon>r/</InputLeftAddon>
+            <Input
+              value={formSubredditValue}
+              onChange={(e) => setFormSubredditValue(e.target.value)}
+            ></Input>
+          </InputGroup>
+        </GridItem>
+        <GridItem>
+          <Button width={"100%"} colorScheme="blue" onClick={assignHeatmapData}>
+            Analyze Subreddit
+          </Button>
+        </GridItem>
+      </Grid>
+      {heatmapData === undefined && (
+        <Loader
+          reload={async () => {
             const [success, response] = await getSubredditTimes(subredditValue);
             if (success) {
               if (response.data) {
@@ -58,22 +93,37 @@ export function SubredditAnalysisView() {
               }
             }
           }}
-        >
-          Analyze Subreddit
-        </Button>
-      </HStack>
+        />
+      )}
       {heatmapData !== undefined && (
         <BestTimesHeatmap
           utcHeatmapData={heatmapData}
           use24HourTime={settings.use_24_hour_time}
           userTimezone={settings.timezone}
+          subredditName={subredditValue}
         />
       )}
     </Flex>
   );
 }
 
+interface LoaderProps {
+  reload: () => void;
+}
+
+function Loader(props: LoaderProps) {
+  useInterval(() => {
+    props.reload();
+  }, 3000);
+  return (
+    <Center height="32">
+      <Spinner size={"xl"} />
+    </Center>
+  );
+}
+
 interface BestTimesHeatmapProps {
+  subredditName: string;
   utcHeatmapData: number[];
   userTimezone: string | null;
   use24HourTime: boolean;
@@ -115,7 +165,9 @@ function BestTimesHeatmap(props: BestTimesHeatmapProps) {
 
   return (
     <>
-      <Heading fontSize={"2xl"}>Best time to post by day and hour:</Heading>
+      <Heading fontWeight={"medium"} fontSize={"2xl"}>
+        Best time to post on r/{props.subredditName} by day and hour:
+      </Heading>
       <ReactApexChart
         options={options}
         series={series}
