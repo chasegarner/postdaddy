@@ -3,6 +3,8 @@ import {
   Center,
   Divider,
   Flex,
+  FormControl,
+  FormErrorMessage,
   Grid,
   GridItem,
   Heading,
@@ -17,7 +19,10 @@ import { ApexOptions } from "apexcharts";
 import React from "react";
 import ReactApexChart from "react-apexcharts";
 import { useSearchParams } from "react-router-dom";
-import { getSubredditTimes } from "../../api/subreddits";
+import {
+  getSubredditTimes,
+  GetSubredditTimesResponse,
+} from "../../api/subreddits";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 
@@ -36,12 +41,11 @@ export function SubredditAnalysisView() {
 
   React.useEffect(() => {
     if (searchParams.get("name") === null) {
-      setSearchParams({ name: getLastSubreddit() }, { replace: true });
+      const lastSubreddit = getLastSubreddit();
+      setSearchParams({ name: lastSubreddit }, { replace: true });
+      setFormSubredditValue(lastSubreddit);
     }
-  }, []);
-
-  React.useEffect(() => {
-    setHeatmapData(undefined);
+    setSubredditStatisticsResponse(undefined);
     loadHeatmapData();
   }, [searchParams]);
 
@@ -49,7 +53,8 @@ export function SubredditAnalysisView() {
 
   const [formSubredditValue, setFormSubredditValue] =
     React.useState(currentSubreddit);
-  const [heatmapData, setHeatmapData] = React.useState<number[] | undefined>();
+  const [subredditStatisticsResponse, setSubredditStatisticsResponse] =
+    React.useState<GetSubredditTimesResponse | undefined>();
 
   async function loadHeatmapData() {
     const subredditToLoad = searchParams.get("name");
@@ -58,8 +63,8 @@ export function SubredditAnalysisView() {
     }
     const [success, response] = await getSubredditTimes(subredditToLoad);
     if (success) {
-      if (response.data) {
-        setHeatmapData(response.data);
+      setSubredditStatisticsResponse(response);
+      if (response.status === "ready") {
         setLastSubreddit(currentSubreddit);
       }
     }
@@ -80,52 +85,71 @@ export function SubredditAnalysisView() {
         description="Discover the best times to post for the highest possible engagement."
       />
       <Divider mt={4} mb={6}></Divider>
-      <Grid
-        templateColumns={useBreakpointValue({ base: "1fr", sm: "4fr 1fr" })}
-        gap={"5"}
-        mb="3"
+      <FormControl
+        isInvalid={
+          subredditStatisticsResponse !== undefined &&
+          subredditStatisticsResponse.status === "failed"
+        }
       >
-        <GridItem>
-          <InputGroup>
-            <InputLeftAddon>r/</InputLeftAddon>
-            <Input
-              isReadOnly={heatmapData === undefined}
-              value={formSubredditValue}
-              onChange={(e) => setFormSubredditValue(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  setSearchParams(
-                    { name: formSubredditValue },
-                    { replace: true }
-                  );
-                }
-              }}
-            ></Input>
-          </InputGroup>
-        </GridItem>
-        <GridItem>
-          <Button
-            isLoading={heatmapData === undefined}
-            loadingText={"Analyzing..."}
-            width={"100%"}
-            colorScheme="blue"
-            onClick={() =>
-              setSearchParams({ name: formSubredditValue }, { replace: true })
-            }
-          >
-            Analyze Subreddit
-          </Button>
-        </GridItem>
-      </Grid>
-      {heatmapData === undefined && <Loader reload={loadHeatmapData} />}
-      {heatmapData !== undefined && (
-        <BestTimesHeatmap
-          utcHeatmapData={heatmapData}
-          use24HourTime={settings.use_24_hour_time}
-          userTimezone={settings.timezone}
-          subredditName={currentSubreddit}
-        />
-      )}
+        <Grid
+          templateColumns={useBreakpointValue({ base: "1fr", sm: "4fr 1fr" })}
+          gap={"5"}
+          mb="3"
+        >
+          <GridItem>
+            <InputGroup>
+              <InputLeftAddon>r/</InputLeftAddon>
+              <Input
+                isReadOnly={subredditStatisticsResponse === undefined}
+                value={formSubredditValue}
+                onChange={(e) => setFormSubredditValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    setSearchParams(
+                      { name: formSubredditValue },
+                      { replace: true }
+                    );
+                  }
+                }}
+              ></Input>
+            </InputGroup>
+          </GridItem>
+          <GridItem>
+            <Button
+              isLoading={
+                subredditStatisticsResponse === undefined ||
+                subredditStatisticsResponse.status === "pending"
+              }
+              loadingText={"Analyzing..."}
+              width={"100%"}
+              colorScheme="blue"
+              onClick={() =>
+                setSearchParams({ name: formSubredditValue }, { replace: true })
+              }
+            >
+              Analyze Subreddit
+            </Button>
+          </GridItem>
+        </Grid>
+        <FormErrorMessage>
+          {subredditStatisticsResponse !== undefined &&
+            subredditStatisticsResponse.status === "failed" &&
+            subredditStatisticsResponse.reason}
+        </FormErrorMessage>
+      </FormControl>
+      {subredditStatisticsResponse === undefined ||
+        (subredditStatisticsResponse.status === "pending" && (
+          <Loader reload={loadHeatmapData} />
+        ))}
+      {subredditStatisticsResponse !== undefined &&
+        subredditStatisticsResponse.status === "ready" && (
+          <BestTimesHeatmap
+            utcHeatmapData={subredditStatisticsResponse.data}
+            use24HourTime={settings.use_24_hour_time}
+            userTimezone={settings.timezone}
+            subredditName={currentSubreddit}
+          />
+        )}
     </Flex>
   );
 }
