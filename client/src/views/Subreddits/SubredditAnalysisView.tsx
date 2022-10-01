@@ -100,7 +100,10 @@ export function SubredditAnalysisView() {
             <InputGroup>
               <InputLeftAddon>r/</InputLeftAddon>
               <Input
-                isReadOnly={subredditStatisticsResponse === undefined}
+                isReadOnly={
+                  subredditStatisticsResponse === undefined ||
+                  subredditStatisticsResponse.status === "pending"
+                }
                 value={formSubredditValue}
                 onChange={(e) => setFormSubredditValue(e.target.value)}
                 onKeyDown={(e) => {
@@ -137,10 +140,10 @@ export function SubredditAnalysisView() {
             subredditStatisticsResponse.reason}
         </FormErrorMessage>
       </FormControl>
-      {subredditStatisticsResponse === undefined ||
-        (subredditStatisticsResponse.status === "pending" && (
-          <Loader reload={loadHeatmapData} />
-        ))}
+      {(subredditStatisticsResponse === undefined ||
+        subredditStatisticsResponse.status === "pending") && (
+        <Loader reload={loadHeatmapData} />
+      )}
       {subredditStatisticsResponse !== undefined &&
         subredditStatisticsResponse.status === "ready" && (
           <BestTimesHeatmap

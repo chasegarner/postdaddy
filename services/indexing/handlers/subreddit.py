@@ -157,7 +157,7 @@ def _get_request(
 
 
 def _get_datetime_from_epoch(epoch: Union[int, float]):
-    return datetime.fromtimestamp(int(epoch))
+    return datetime.utcfromtimestamp(int(epoch))
 
 
 T = TypeVar("T")
@@ -213,10 +213,10 @@ class SubredditHandler:
                 return {"status": "failed", "reason": "no_exist"}
             self._queue_adapter.enqueue({"type": "subreddit", "name": subreddit_name})
             return {"status": "pending"}
-        if time_row["banned"]:
-            return {"status": "failed", "reason": "banned"}
         if time_row["loading"] and time_row.get("heatmap_data") is None:
             return {"status": "pending"}
+        if time_row["banned"]:
+            return {"status": "failed", "reason": "banned"}
         last_updated = get_datetime_from_iso_string(time_row["last_updated"])
         if (last_updated + timedelta(days=30)) < now():
             self._queue_adapter.enqueue({"type": "subreddit", "name": subreddit_name})
