@@ -2,7 +2,7 @@ import json
 import logging
 from typing import Any
 
-from indexing.handlers import subreddit
+from indexing.handlers.subreddit import SubredditIndexer
 from shared.dynamo import DynamoAdapter
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import require
@@ -35,7 +35,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
 def _handle_index_event(index_event: dict[str, Any]):  # RawIndexEvent):
     if index_event["type"] == "subreddit":
-        subreddit.index_subreddit(index_event["name"], _index_table_adapter)
+        SubredditIndexer(index_event["name"], _index_table_adapter).index()
 
 
 def _generate_batch_item_failures(failed_ids: list[str]):

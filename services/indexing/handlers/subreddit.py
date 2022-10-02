@@ -1,5 +1,7 @@
 import abc
+from dataclasses import dataclass
 from datetime import datetime, timedelta
+import logging
 from typing import (
     Any,
     Callable,
@@ -23,6 +25,12 @@ from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 # index_version: str
 
 
+logger = logging.getLogger(__name__)
+
+
+T = TypeVar("T")
+
+
 class SubredditBanned(Exception):
     pass
 
@@ -39,74 +47,224 @@ class SubredditError(Exception):
     pass
 
 
-def index_subreddit(subreddit_name: str, table_adapter: DynamoAdapter):
-    table_adapter.update(
-        {"name": "id", "value": f"subreddit_{subreddit_name}"},
-        {"name": "sort_key", "value": "best-times"},
-        {"loading": True},
-    )
+class IndexingTask(Generic[T], metaclass=abc.ABCMeta):
+    @abc.abstractproperty
+    def name(self) -> str:
+        raise NotImplementedError
 
-    banned = False
-    private = False
-    quarantined = False
-    other_error = False
+    @abc.abstractproperty
+    def failed(self) -> bool:
+        raise NotImplementedError
 
-    try:
-        heatmap_data = _build_heatmap_non_praw(subreddit_name, "top", "year")
-    except SubredditBanned:
-        banned = True
-        heatmap_data = []
-    except SubredditPrivate:
-        private = True
-        heatmap_data = []
-    except SubredditQuarantined:
-        quarantined = True
-        heatmap_data = []
-    except SubredditError:
-        other_error = True
-        heatmap_data = []
+    @abc.abstractmethod
+    def preindex(self, adapter: DynamoAdapter) -> None:
+        raise NotImplementedError
 
-    subreddit_name = subreddit_name.lower()
-    row: SubredditTimeRow = {
-        "id": f"subreddit_{subreddit_name}",
-        "sort_key": "best-times",
-        "type": "subreddit",
-        "heatmap_data": heatmap_data,
-        "best_times": [],
-        "last_updated": get_iso_time_string(),
-        "loading": False,
-        "display_name": _get_display_name(subreddit_name),
-        "index_version": 1,
-        "banned": banned,
-        "quarantined": quarantined,
-        "private": private,
-        "other_error": other_error,
-    }
-    table_adapter.write(row)
+    @abc.abstractmethod
+    def index(self, item: dict[str, Any], rank: int) -> None:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def write_index(self, adapter: DynamoAdapter, run_info: T) -> None:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def fail(self) -> None:
+        raise NotImplementedError
+
+    # @abc.abstractmethod
+    # def handle_failure(self, adapter: DynamoAdapter, run_info: T) -> None:
+    #     raise NotImplementedError
 
 
-def _get_display_name(subreddit_name: str):
-    with requests.get(
-        f"https://www.reddit.com/r/{subreddit_name}/about.json"
-    ) as response:
-        data = response.json()
-    try:
-        return data["data"]["display_name"]
-    except KeyError:
-        return "error"
+@dataclass
+class SubredditInfo:
+    banned: bool
+    private: bool
+    quarantined: bool
+    other_error: bool
+
+    def couldnt_index(self):
+        return self.banned or self.private or self.quarantined or self.other_error
+
+
+class SubredditIndexingTask(IndexingTask[SubredditInfo], metaclass=abc.ABCMeta):
+    pass
+
+
+def _make_subreddit_partition_key(subreddit_name: str):
+    return f"subreddit_{subreddit_name}"
+
+
+class MetadataBuilderTask(SubredditIndexingTask):
+
+    _SORT_KEY = "metadata"
+
+    def __init__(self, subreddit_name: str):
+        self._subreddit_name = subreddit_name
+        self._failed = False
+
+    @property
+    def _partition_key(self):
+        return _make_subreddit_partition_key(self._subreddit_name)
+
+    @property
+    def name(self):
+        return "Metadata Task"
+
+    @property
+    def failed(self):
+        return self._failed
+
+    def preindex(self, adapter: DynamoAdapter):
+        adapter.update(
+            {"name": "id", "value": self._partition_key},
+            {"name": "sort_key", "value": self._SORT_KEY},
+            values_to_update={"loading": True},
+        )
+
+    def index(self, item: dict[str, Any], rank: int):
+        pass
+
+    def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
+        metadata_row: SubredditMetadataRow = {
+            "id": self._partition_key,
+            "sort_key": self._SORT_KEY,
+            "loading": False,
+            "last_updated": get_iso_time_string(),
+            "display_name": "",
+            "index_version": 1,
+            "quarantined": run_info.quarantined,
+            "banned": run_info.banned,
+            "private": run_info.private,
+            "other_error": run_info.other_error,
+        }
+        adapter.write(metadata_row)
+
+    def fail(self):
+        self._failed = True
+
+
+class HeatmapBuilderTask(SubredditIndexingTask):
+
+    _SORT_KEY = "best-times"
+
+    def __init__(self, subreddit_name: str):
+        self._subreddit_name = subreddit_name
+        self._heatmap = Heatmap(
+            interval_in_minutes=60, date_getter=_raw_reddit_date_getter
+        )
+        self._failed = False
+
+    @property
+    def _partition_key(self):
+        return _make_subreddit_partition_key(self._subreddit_name)
+
+    @property
+    def name(self):
+        return "Heatmap Task"
+
+    @property
+    def failed(self):
+        return self._failed
+
+    def preindex(self, adapter: DynamoAdapter):
+        pass
+
+    def index(self, item: dict[str, Any], rank: int):
+        self._heatmap.add_data_point(item)
+
+    def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
+        if self.failed or run_info.couldnt_index():
+            data = []
+        else:
+            data = self._heatmap.data
+        row: SubredditTimeRow = {
+            "id": self._partition_key,
+            "sort_key": self._SORT_KEY,
+            "heatmap_data": data,
+            "best_times": [],
+            "last_updated": get_iso_time_string(),
+            "loading": False,
+            "index_version": 1,
+            "failed": self.failed,
+        }
+        adapter.write(row)
+
+    def fail(self):
+        self._failed = True
+
+
+class SubredditIndexer:
+    def __init__(self, subreddit: str, table_adapter: DynamoAdapter):
+        self._subreddit = subreddit.lower()
+        self._table_adapter = table_adapter
+        self._steps = [MetadataBuilderTask(subreddit), HeatmapBuilderTask(subreddit)]
+
+    def index(self):
+        # Pre-indexing steps
+        for step in self._steps:
+            try:
+                step.preindex(self._table_adapter)
+            except Exception:
+                logger.exception(
+                    "Preindex action failed for indexing step named [%s]", step.name
+                )
+                step.fail()
+
+        subreddit_info = SubredditInfo(False, False, False, False)
+
+        # Perform the indexing process
+        try:
+            for index, listing in enumerate(
+                _get_listings(self._subreddit, "top", "year")
+            ):
+                for step in self._steps:
+                    if step.failed:
+                        continue
+                    post_rank = index + 1
+                    try:
+                        step.index(listing, post_rank)
+                    except Exception:
+                        logger.exception(
+                            "Index action failed for indexing step named [%s] on post ranked #[%d]",
+                            step.name,
+                            post_rank,
+                        )
+                        step.fail()
+        except SubredditBanned:
+            subreddit_info.banned = True
+        except SubredditPrivate:
+            subreddit_info.private = True
+        except SubredditQuarantined:
+            subreddit_info.quarantined = True
+        except SubredditError:
+            subreddit_info.other_error = True
+
+        # Write out the indices
+        for step in self._steps:
+            try:
+                step.write_index(self._table_adapter, subreddit_info)
+            except Exception:
+                logger.exception(
+                    "Write index operation failed for step named [%s]; this may the index in an inconsistent state",
+                    step.name,
+                )
+
+
+# def _get_display_name(subreddit_name: str):
+#     with requests.get(
+#         f"https://www.reddit.com/r/{subreddit_name}/about.json"
+#     ) as response:
+#         data = response.json()
+#     try:
+#         return data["data"]["display_name"]
+#     except KeyError:
+#         return "error"
 
 
 def _raw_reddit_date_getter(listing: dict[str, Any]):
     return _get_datetime_from_epoch(listing["created_utc"])
-
-
-def _build_heatmap_non_praw(subreddit: str, category: str, timeframe: str):
-    map = Heatmap(interval_in_minutes=60, date_getter=_raw_reddit_date_getter)
-
-    for listing in _get_listings(subreddit, category, timeframe):
-        map.add_data_point(listing)
-
-    return map.data
 
 
 def _get_listings(subreddit: str, category: str, timeframe: str):
@@ -158,9 +316,6 @@ def _get_datetime_from_epoch(epoch: Union[int, float]):
     return datetime.utcfromtimestamp(int(epoch))
 
 
-T = TypeVar("T")
-
-
 class Indexer(Generic[T], metaclass=abc.ABCMeta):
     def __init__(self, index_adapter: DynamoAdapter):
         pass
@@ -180,21 +335,34 @@ class IndexTableKeys(TypedDict):
     sort_key: str
 
 
-class SubredditTimeRow(TypedDict):
-    id: str  # "subreddit_<subreddit_name>""
-    sort_key: str  # "best-times"
-    type: Literal["subreddit"]
-    heatmap_data: list[int]
-    best_times: list[_BestTime]
+class SubredditMetadataRowFirstRun(TypedDict):
+    id: str
+    sort_key: Literal["metadata"]
+    loading: Literal[True]
+
+
+class SubredditMetadataRow(TypedDict):
+    id: str  # "subreddit_<subreddit_name>"
+    sort_key: Literal["metadata"]
     last_updated: str
     loading: bool
-    display_name: str  # Should match how the subreddit is capitalized on Reddit.
+    display_name: str
     index_version: int
     quarantined: bool
     banned: bool
     private: bool
     other_error: bool
-    # status: "not_found"
+
+
+class SubredditTimeRow(TypedDict):
+    id: str  # "subreddit_<subreddit_name>""
+    sort_key: str  # "best-times"
+    heatmap_data: list[int]
+    best_times: list[_BestTime]
+    last_updated: str
+    loading: bool
+    index_version: int
+    failed: bool
 
 
 class SubredditHandler:
@@ -205,24 +373,34 @@ class SubredditHandler:
     def get_time_data(self, subreddit_name: str):
         # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
         # A queue with a de-dup ID would fix that easily
+        subreddit_name = subreddit_name.lower()
+        metadata_row = self._get_metadata_row(subreddit_name)
         time_row = self._get_time_row(subreddit_name)
-        if not time_row:
+
+        if not metadata_row:
             if not _does_subreddit_exist(subreddit_name):
                 return {"status": "failed", "reason": "no_exist"}
             self._queue_adapter.enqueue({"type": "subreddit", "name": subreddit_name})
             return {"status": "pending"}
-        if time_row["loading"] and time_row.get("heatmap_data") is None:
+
+        if "last_updated" in metadata_row:
+            metadata_row = cast(SubredditMetadataRow, metadata_row)
+        else:
             return {"status": "pending"}
-        if time_row["banned"]:
+
+        if time_row is None:
+            return {"status": "pending"}
+
+        if metadata_row["banned"]:
             return {"status": "failed", "reason": "banned"}
         last_updated = get_datetime_from_iso_string(time_row["last_updated"])
         if (last_updated + timedelta(days=30)) < now():
             self._queue_adapter.enqueue({"type": "subreddit", "name": subreddit_name})
-        if time_row["private"]:
+        if metadata_row["private"]:
             return {"status": "failed", "reason": "private"}
-        if time_row["quarantined"]:
+        if metadata_row["quarantined"]:
             return {"status": "failed", "reason": "quarantined"}
-        if time_row["other_error"]:
+        if metadata_row["other_error"]:
             return {"status": "failed", "reason": "error"}
         return {
             "status": "ready",
@@ -230,11 +408,26 @@ class SubredditHandler:
             "data": time_row["heatmap_data"],
         }
 
+    # def _get_rows_with_keys(self, subreddit_name: str, keys: list[str]):
+    #     results = self._table_adapter.batch_read([
+    #         {"id": _make_subreddit_partition_key(subreddit_name), "sort_key": key} for key in keys
+    #     ])
+
+    def _get_metadata_row(self, subreddit_name: str):
+        result = cast(
+            Optional[Union[SubredditMetadataRow, SubredditMetadataRowFirstRun]],
+            self._table_adapter.read(
+                {"name": "id", "value": _make_subreddit_partition_key(subreddit_name)},
+                {"name": "sort_key", "value": "metadata"},
+            ),
+        )
+        return result
+
     def _get_time_row(self, subreddit_name: str) -> Optional[SubredditTimeRow]:
         result = cast(
             Optional[SubredditTimeRow],
             self._table_adapter.read(
-                {"name": "id", "value": f"subreddit_{subreddit_name}"},
+                {"name": "id", "value": _make_subreddit_partition_key(subreddit_name)},
                 {"name": "sort_key", "value": "best-times"},
             ),
         )
