@@ -1,6 +1,16 @@
 import abc
 from datetime import datetime, timedelta
-from typing import Any, Generic, Literal, Optional, TypeVar, TypedDict, Union, cast
+from typing import (
+    Any,
+    Callable,
+    Generic,
+    Literal,
+    Optional,
+    TypeVar,
+    TypedDict,
+    Union,
+    cast,
+)
 
 import requests
 
@@ -86,19 +96,17 @@ def _get_display_name(subreddit_name: str):
         return "error"
 
 
+def _raw_reddit_date_getter(listing: dict[str, Any]):
+    return _get_datetime_from_epoch(listing["created_utc"])
+
+
 def _build_heatmap_non_praw(subreddit: str, category: str, timeframe: str):
-    heatmap_data: list[int] = []
-
-    for _ in range(7 * 24):
-        heatmap_data.append(0)
-
-    # part = _get_request_part(subreddit, category, timeframe, limit=100, after=None)
+    map = Heatmap(interval_in_minutes=60, date_getter=_raw_reddit_date_getter)
 
     for listing in _get_listings(subreddit, category, timeframe):
-        offset = _get_offset_for_post_date(listing["created_utc"])
-        heatmap_data[offset] += 1
+        map.add_data_point(listing)
 
-    return heatmap_data
+    return map.data
 
 
 def _get_listings(subreddit: str, category: str, timeframe: str):
@@ -122,16 +130,6 @@ def _get_listings(subreddit: str, category: str, timeframe: str):
             else:
                 raise
         after = current_id
-
-
-def _get_offset_for_post_date(date: int):
-    dt = _get_datetime_from_epoch(date)
-    dt = dt.replace(minute=0, second=0, microsecond=0)
-
-    day_of_week = dt.weekday()  # Note that 0 is Monday
-    hour = dt.hour
-
-    return (day_of_week * 24) + hour
 
 
 def _get_request_part(
@@ -285,3 +283,60 @@ def _is_other_error(data: dict[str, Any]):
         return data["error"] is not None
     except:
         return False
+
+
+class Heatmap(Generic[T]):
+
+    _MINUTES_IN_A_DAY = 1440
+
+    def __init__(
+        self,
+        *,
+        interval_in_minutes: int,
+        date_getter: Callable[[T], datetime],
+        initial_data: Optional[list[int]] = None,
+    ):
+        self._heatmap_data: list[int] = [] if initial_data is None else initial_data
+        self._interval_in_minutes = interval_in_minutes
+        self._date_getter = date_getter
+
+        if not initial_data:
+            for _ in range(7 * (self._MINUTES_IN_A_DAY // interval_in_minutes)):
+                self._heatmap_data.append(0)
+
+    @property
+    def data(self):
+        return self._heatmap_data
+
+    def add_data_point(self, item: T):
+        date = self._date_getter(item)
+        offset = self._get_offset_from_date(date)
+        self._heatmap_data[offset] += 1
+
+    def _get_offset_from_date(self, dt: datetime):
+        dt = dt.replace(second=0, microsecond=0)
+
+        day_of_week = dt.weekday()  # Note that 0 is Monday
+        offset_within_day = (dt.minute + (dt.hour * 60)) // self._interval_in_minutes
+
+        return (
+            day_of_week * (self._MINUTES_IN_A_DAY // self._interval_in_minutes)
+        ) + offset_within_day
+
+    def consolidate(self, new_interval: int):
+        if new_interval <= self._interval_in_minutes:
+            raise ValueError("Heatmap cannot be consolidated to a lesser interval")
+
+        x = new_interval // self._interval_in_minutes
+        new_map: list[int] = []
+
+        for y in range(len(self._heatmap_data) // x):
+            new_map.append(0)
+            for i in range(x):
+                new_map[y] += self._heatmap_data[i + (y * x)]
+
+        return Heatmap[T](
+            initial_data=new_map,
+            interval_in_minutes=new_interval,
+            date_getter=self._date_getter,
+        )
