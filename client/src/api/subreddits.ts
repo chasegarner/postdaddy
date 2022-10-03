@@ -31,3 +31,47 @@ export async function getSubredditTimes(
   );
   return makeApiResponse(response);
 }
+
+export interface HighestScoringCreatorData {
+  author: string;
+  score: number;
+}
+
+export interface MostConsistentCreatorData {
+  author: string;
+  total_posts: number;
+}
+
+export interface GetSubredditInsightsSuccessResponse {
+  status: "ready";
+  time: {
+    data: number[];
+  };
+  creator: {
+    highest_scoring: HighestScoringCreatorData[];
+    most_consistent: MostConsistentCreatorData[];
+  };
+}
+
+interface GetSubredditInsightsPendingResponse {
+  status: "pending";
+}
+
+interface GetSubredditInsightsFailedResponse {
+  status: "failed";
+  reason: string;
+}
+
+export type GetSubredditInsightsResponse =
+  | GetSubredditInsightsSuccessResponse
+  | GetSubredditInsightsPendingResponse
+  | GetSubredditInsightsFailedResponse;
+
+export async function getSubredditData(
+  subreddit_name: string
+): AsyncApiResponse<GetSubredditInsightsResponse> {
+  const response = await runGetRequest(getApiEndpoint("reddit/data/all"), {
+    name: subreddit_name,
+  });
+  return makeApiResponse(response);
+}

@@ -11,6 +11,7 @@ import {
   Input,
   InputGroup,
   InputLeftAddon,
+  Link,
   Spinner,
   useBreakpointValue,
   useInterval,
@@ -20,9 +21,13 @@ import React from "react";
 import ReactApexChart from "react-apexcharts";
 import { useSearchParams } from "react-router-dom";
 import {
-  getSubredditTimes,
-  GetSubredditTimesResponse,
+  getSubredditData,
+  GetSubredditInsightsResponse,
+  GetSubredditInsightsSuccessResponse,
+  HighestScoringCreatorData,
+  MostConsistentCreatorData,
 } from "../../api/subreddits";
+import RPTable, { Column } from "../../components/RPTable";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 
@@ -54,14 +59,14 @@ export function SubredditAnalysisView() {
   const [formSubredditValue, setFormSubredditValue] =
     React.useState(currentSubreddit);
   const [subredditStatisticsResponse, setSubredditStatisticsResponse] =
-    React.useState<GetSubredditTimesResponse | undefined>();
+    React.useState<GetSubredditInsightsResponse | undefined>();
 
   async function loadHeatmapData() {
     const subredditToLoad = searchParams.get("name");
     if (!subredditToLoad) {
       return;
     }
-    const [success, response] = await getSubredditTimes(subredditToLoad);
+    const [success, response] = await getSubredditData(subredditToLoad);
     if (success) {
       setSubredditStatisticsResponse(response);
       if (response.status === "ready") {
@@ -76,6 +81,49 @@ export function SubredditAnalysisView() {
         <Spinner size={"xl"} />
       </Center>
     );
+  }
+
+  let charts: React.ReactElement | null;
+
+  if (
+    subredditStatisticsResponse !== undefined &&
+    subredditStatisticsResponse.status === "ready"
+  ) {
+    const series = generateSeries(
+      subredditStatisticsResponse.time.data,
+      settings.timezone,
+      settings.use_24_hour_time
+    );
+    charts = (
+      <>
+        <BestTimesHeatmap
+          series={series.heatmapSeries}
+          subredditName={currentSubreddit}
+        />
+        <BestDaysPieChart
+          series={series.dailyPieSeries}
+          subredditName={currentSubreddit}
+        />
+        <BestHoursColumnChart
+          subredditName={currentSubreddit}
+          series={series.hourlyColumnSeries}
+        />
+        <Grid templateColumns={"1fr 1fr"} gap={"5"}>
+          <GridItem>
+            <TopContentCreators
+              rows={subredditStatisticsResponse.creator.highest_scoring}
+            />
+          </GridItem>
+          <GridItem>
+            <ConsistentContentCreators
+              rows={subredditStatisticsResponse.creator.most_consistent}
+            />
+          </GridItem>
+        </Grid>
+      </>
+    );
+  } else {
+    charts = null;
   }
 
   return (
@@ -144,15 +192,7 @@ export function SubredditAnalysisView() {
         subredditStatisticsResponse.status === "pending") && (
         <Loader reload={loadHeatmapData} />
       )}
-      {subredditStatisticsResponse !== undefined &&
-        subredditStatisticsResponse.status === "ready" && (
-          <BestTimesHeatmap
-            utcHeatmapData={subredditStatisticsResponse.data}
-            use24HourTime={settings.use_24_hour_time}
-            userTimezone={settings.timezone}
-            subredditName={currentSubreddit}
-          />
-        )}
+      {charts}
     </Flex>
   );
 }
@@ -173,10 +213,8 @@ function Loader(props: LoaderProps) {
 }
 
 interface BestTimesHeatmapProps {
+  series: ApexAxisChartSeries;
   subredditName: string;
-  utcHeatmapData: number[];
-  userTimezone: string | null;
-  use24HourTime: boolean;
 }
 
 function BestTimesHeatmap(props: BestTimesHeatmapProps) {
@@ -207,12 +245,6 @@ function BestTimesHeatmap(props: BestTimesHeatmapProps) {
     tooltip: {},
   };
 
-  const series = generateSeries(
-    props.utcHeatmapData,
-    props.userTimezone,
-    props.use24HourTime
-  );
-
   return (
     <>
       <Heading fontWeight={"medium"} fontSize={"2xl"}>
@@ -220,7 +252,7 @@ function BestTimesHeatmap(props: BestTimesHeatmapProps) {
       </Heading>
       <ReactApexChart
         options={options}
-        series={series}
+        series={props.series}
         type="heatmap"
         height={350}
       />
@@ -278,45 +310,83 @@ function generateSeries(
     sundayData,
   ];
 
-  return dataDays.map((data, index) => {
+  const heatmapSeries = dataDays.map((data, index) => {
     return {
       name: days[index],
       data: tagData(data),
     };
   });
+
+  const dailyPieSeries = {
+    Monday: sum(mondayData),
+    Tuesday: sum(tuesdayData),
+    Wednesday: sum(wednesdayData),
+    Thursday: sum(thursdayData),
+    Friday: sum(fridayData),
+    Saturday: sum(saturdayData),
+    Sunday: sum(sundayData),
+  };
+
+  const hourlyColumnSeries = computeHourlySeries(localHeatmapData);
+
+  return {
+    heatmapSeries,
+    dailyPieSeries,
+    hourlyColumnSeries,
+  };
 }
+
+function computeHourlySeries(localHeatmapData: number[]) {
+  const data = [
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  ];
+
+  for (let i = 0; i < localHeatmapData.length; ++i) {
+    (data[i % data.length] as any) += localHeatmapData[i];
+  }
+
+  return data;
+}
+
+function sum(values: number[]) {
+  return values.reduce(
+    (runningTotal, currentNumber) => runningTotal + currentNumber,
+    0
+  );
+}
+
+const hourLabels = [
+  "12am",
+  "1am",
+  "2am",
+  "3am",
+  "4am",
+  "5am",
+  "6am",
+  "7am",
+  "8am",
+  "9am",
+  "10am",
+  "11am",
+  "12pm",
+  "1pm",
+  "2pm",
+  "3pm",
+  "4pm",
+  "5pm",
+  "6pm",
+  "7pm",
+  "8pm",
+  "9pm",
+  "10pm",
+  "11pm",
+];
 
 function tagData(data: number[]) {
   const seriesData = [];
-  const labels = [
-    "12am",
-    "1am",
-    "2am",
-    "3am",
-    "4am",
-    "5am",
-    "6am",
-    "7am",
-    "8am",
-    "9am",
-    "10am",
-    "11am",
-    "12pm",
-    "1pm",
-    "2pm",
-    "3pm",
-    "4pm",
-    "5pm",
-    "6pm",
-    "7pm",
-    "8pm",
-    "9pm",
-    "10pm",
-    "11pm",
-  ];
-  for (let i = 0; i < labels.length; ++i) {
+  for (let i = 0; i < hourLabels.length; ++i) {
     seriesData.push({
-      x: labels[i] ?? "",
+      x: hourLabels[i] ?? "",
       y: data[i] ?? 0,
     });
   }
@@ -325,4 +395,165 @@ function tagData(data: number[]) {
 
 function random(range: Range) {
   return Math.round(Math.random() * (range.max - range.min) + range.min);
+}
+
+interface BestDaysChartProps {
+  subredditName: string;
+  series: {
+    Monday: number;
+    Tuesday: number;
+    Wednesday: number;
+    Thursday: number;
+    Friday: number;
+    Saturday: number;
+    Sunday: number;
+  };
+}
+
+function BestDaysPieChart(props: BestDaysChartProps) {
+  const series = [
+    props.series.Monday,
+    props.series.Tuesday,
+    props.series.Wednesday,
+    props.series.Thursday,
+    props.series.Friday,
+    props.series.Saturday,
+    props.series.Sunday,
+  ];
+  const options: ApexOptions = {
+    chart: {
+      width: "100%",
+      type: "pie",
+    },
+    labels: [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday",
+    ],
+    plotOptions: {
+      pie: {
+        dataLabels: {
+          offset: -5,
+        },
+      },
+    },
+    dataLabels: {
+      // @ts-ignore
+      formatter(val: number, opts: any) {
+        const name = opts.w.globals.labels[opts.seriesIndex];
+        return [name, val.toFixed(1) + "%"];
+      },
+    },
+    legend: {
+      show: false,
+    },
+  };
+  return (
+    <>
+      <Heading fontWeight={"medium"} fontSize={"2xl"}>
+        Best day to post on r/{props.subredditName} by day of the week:
+      </Heading>
+      <ReactApexChart
+        options={options}
+        series={series}
+        type="pie"
+        height={350}
+      />
+    </>
+  );
+}
+
+interface BestHoursColumnChartProps {
+  subredditName: string;
+  series: number[];
+}
+
+function BestHoursColumnChart(props: BestHoursColumnChartProps) {
+  const series = [
+    {
+      data: props.series,
+    },
+  ];
+  const options: ApexOptions = {
+    chart: {
+      type: "bar",
+      toolbar: {
+        show: false,
+      },
+    },
+    plotOptions: {
+      bar: {
+        borderRadius: 4,
+        horizontal: true,
+      },
+    },
+    dataLabels: {
+      enabled: false,
+    },
+    xaxis: {
+      categories: hourLabels,
+    },
+  };
+
+  return (
+    <>
+      <Heading fontWeight={"medium"} fontSize={"2xl"}>
+        Best hours to post on r/{props.subredditName}:
+      </Heading>
+      <ReactApexChart
+        options={options}
+        series={series}
+        type="bar"
+        height={600}
+      />
+    </>
+  );
+}
+
+interface TopContentCreatorProps {
+  rows: HighestScoringCreatorData[];
+}
+
+function TopContentCreators(props: TopContentCreatorProps) {
+  const columns: Column<HighestScoringCreatorData>[] = [
+    {
+      header: "Creator",
+      transformer: (row) => (
+        <Link isExternal href={`https://reddit.com/u/${row.author}`}>
+          {row.author}
+        </Link>
+      ),
+    },
+    {
+      header: "Total Score",
+      transformer: (row) => row.score.toLocaleString(),
+    },
+  ];
+  return <RPTable columns={columns} rows={props.rows}></RPTable>;
+}
+
+interface ConsistentContentCreatorsProps {
+  rows: MostConsistentCreatorData[];
+}
+
+function ConsistentContentCreators(props: ConsistentContentCreatorsProps) {
+  const columns: Column<MostConsistentCreatorData>[] = [
+    {
+      header: "Creator",
+      transformer: (row) => (
+        <Link isExternal href={`https://reddit.com/u/${row.author}`}>
+          {row.author}
+        </Link>
+      ),
+    },
+    {
+      header: "Number of Top Posts (past year)",
+      transformer: (row) => row.total_posts.toLocaleString(),
+    },
+  ];
+  return <RPTable columns={columns} rows={props.rows}></RPTable>;
 }

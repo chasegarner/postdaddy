@@ -1,5 +1,4 @@
 from dataclasses import dataclass, field
-import itertools
 import logging
 from typing import (
     Any,
@@ -178,7 +177,7 @@ class DynamoAdapter:
         return cast(type_, result[0])
 
     def batch_read(self, keys: list[Mapping[str, Any]]):
-        return itertools.chain(self._batch_read(keys))
+        return [item for sublist in self._batch_read(keys) for item in sublist]
 
     def _batch_read(self, keys: list[Mapping[str, Any]]):
         for chunk in _chunk(keys, 100):

@@ -88,7 +88,12 @@ export class IndexingServiceStack extends Stack {
       authorizer: new HttpNoneAuthorizer(),
     });
 
-    indexTable.grant(apiLambda, "dynamodb:Query", "dynamodb:GetItem");
+    indexTable.grant(
+      apiLambda,
+      "dynamodb:Query",
+      "dynamodb:GetItem",
+      "dynamodb:BatchGetItem"
+    );
 
     indexRequestQueue.grantSendMessages(apiLambda);
 

@@ -8,6 +8,7 @@ from typing import (
     Generic,
     Literal,
     Optional,
+    Type,
     TypeVar,
     TypedDict,
     Union,
@@ -29,6 +30,10 @@ logger = logging.getLogger(__name__)
 
 
 T = TypeVar("T")
+
+_BEST_TIMES_SORT_KEY = "best-times"
+_CREATOR_STATS_SORT_KEY = "creator-stats"
+_METADATA_SORT_KEY = "metadata"
 
 
 class SubredditBanned(Exception):
@@ -97,9 +102,6 @@ def _make_subreddit_partition_key(subreddit_name: str):
 
 
 class MetadataBuilderTask(SubredditIndexingTask):
-
-    _SORT_KEY = "metadata"
-
     def __init__(self, subreddit_name: str):
         self._subreddit_name = subreddit_name
         self._failed = False
@@ -121,7 +123,7 @@ class MetadataBuilderTask(SubredditIndexingTask):
     def preindex(self, adapter: DynamoAdapter):
         adapter.update(
             {"name": "id", "value": self._partition_key},
-            {"name": "sort_key", "value": self._SORT_KEY},
+            {"name": "sort_key", "value": _METADATA_SORT_KEY},
             values_to_update={"loading": True},
         )
 
@@ -133,7 +135,7 @@ class MetadataBuilderTask(SubredditIndexingTask):
     def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
         metadata_row: SubredditMetadataRow = {
             "id": self._partition_key,
-            "sort_key": self._SORT_KEY,
+            "sort_key": _METADATA_SORT_KEY,
             "loading": False,
             "last_updated": get_iso_time_string(),
             "display_name": self._display_name,
@@ -150,9 +152,6 @@ class MetadataBuilderTask(SubredditIndexingTask):
 
 
 class HeatmapBuilderTask(SubredditIndexingTask):
-
-    _SORT_KEY = "best-times"
-
     def __init__(self, subreddit_name: str):
         self._subreddit_name = subreddit_name
         self._heatmap = Heatmap(
@@ -185,7 +184,7 @@ class HeatmapBuilderTask(SubredditIndexingTask):
             data = self._heatmap.data
         row: SubredditTimeRow = {
             "id": self._partition_key,
-            "sort_key": self._SORT_KEY,
+            "sort_key": _BEST_TIMES_SORT_KEY,
             "heatmap_data": data,
             "best_times": [],
             "last_updated": get_iso_time_string(),
@@ -200,9 +199,6 @@ class HeatmapBuilderTask(SubredditIndexingTask):
 
 
 class CreatorStatsTask(SubredditIndexingTask):
-
-    _SORT_KEY = "creator-stats"
-
     def __init__(self, subreddit_name: str):
         self._subreddit_name = subreddit_name
         self._creator_stats = CreatorStatistics()
@@ -231,15 +227,11 @@ class CreatorStatsTask(SubredditIndexingTask):
             creators_by_score = []
             creators_by_consistency = []
         else:
-            creators_by_score = [
-                x["author"] for x in self._creator_stats.creators_by_score[:20]
-            ]
-            creators_by_consistency = [
-                x["author"] for x in self._creator_stats.creators_by_frequency[:20]
-            ]
+            creators_by_score = self._creator_stats.creators_by_score[:20]
+            creators_by_consistency = self._creator_stats.creators_by_frequency[:20]
         row: SubredditCreatorStatsRow = {
             "id": self._partition_key,
-            "sort_key": self._SORT_KEY,
+            "sort_key": _CREATOR_STATS_SORT_KEY,
             "top_twenty_creators_by_score": creators_by_score,
             "top_twenty_creators_by_consistency": creators_by_consistency,
             "top_fifty_post_titles": [],
@@ -392,7 +384,7 @@ class SubredditMetadataRowFirstRun(TypedDict):
     loading: Literal[True]
 
 
-class SubredditMetadataRow(TypedDict):
+class SubredditMetadataRowFull(TypedDict):
     id: str  # "subreddit_<subreddit_name>"
     sort_key: Literal["metadata"]
     last_updated: str
@@ -405,9 +397,12 @@ class SubredditMetadataRow(TypedDict):
     other_error: bool
 
 
+SubredditMetadataRow = Union[SubredditMetadataRowFull, SubredditMetadataRowFirstRun]
+
+
 class SubredditTimeRow(TypedDict):
     id: str  # "subreddit_<subreddit_name>""
-    sort_key: str  # "best-times"
+    sort_key: Literal["best-times"]
     heatmap_data: list[int]
     best_times: list[_BestTime]
     last_updated: str
@@ -416,11 +411,21 @@ class SubredditTimeRow(TypedDict):
     failed: bool
 
 
+class _TopCreatorData(TypedDict):
+    author: str
+    score: int
+
+
+class _ConsistentCreatorData(TypedDict):
+    author: str
+    total_posts: int
+
+
 class SubredditCreatorStatsRow(TypedDict):
     id: str
     sort_key: Literal["creator-stats"]
-    top_twenty_creators_by_score: list[str]
-    top_twenty_creators_by_consistency: list[str]
+    top_twenty_creators_by_score: list[_TopCreatorData]
+    top_twenty_creators_by_consistency: list[_ConsistentCreatorData]
     top_fifty_post_titles: list[str]
     last_updated: str
     failed: bool
@@ -432,32 +437,77 @@ class SubredditHandler:
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
 
+    def get_all_data(self, subreddit_name: str):
+        metadata_row, time_row, creator_stats_row = self._get_all_data_rows(
+            subreddit_name.lower()
+        )
+
+        if incomplete_status := self._index_if_necessary(
+            subreddit_name, metadata_row, time_row
+        ):
+            return incomplete_status
+
+        if time_row is None or creator_stats_row is None:
+            return {"status": "pending"}
+
+        return {
+            "status": "ready",
+            "time": {
+                "times": time_row["best_times"],
+                "data": time_row["heatmap_data"],
+            },
+            "creator": {
+                "highest_scoring": creator_stats_row["top_twenty_creators_by_score"],
+                "most_consistent": creator_stats_row[
+                    "top_twenty_creators_by_consistency"
+                ],
+            },
+        }
+
     def get_time_data(self, subreddit_name: str):
-        # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
-        # A queue with a de-dup ID would fix that easily
-        subreddit_name = subreddit_name.lower()
-        metadata_row = self._get_metadata_row(subreddit_name)
-        time_row = self._get_time_row(subreddit_name)
+        metadata_row, time_row = self._get_public_data_rows(subreddit_name.lower())
 
-        if not metadata_row:
-            if not _does_subreddit_exist(subreddit_name):
-                return {"status": "failed", "reason": "no_exist"}
-            self._queue_adapter.enqueue({"type": "subreddit", "name": subreddit_name})
-            return {"status": "pending"}
-
-        if "last_updated" in metadata_row:
-            metadata_row = cast(SubredditMetadataRow, metadata_row)
-        else:
-            return {"status": "pending"}
+        if incomplete_status := self._index_if_necessary(
+            subreddit_name, metadata_row, time_row
+        ):
+            return incomplete_status
 
         if time_row is None:
             return {"status": "pending"}
 
+        return {
+            "status": "ready",
+            "times": time_row["best_times"],
+            "data": time_row["heatmap_data"],
+        }
+
+    def _index_if_necessary(
+        self,
+        subreddit_name: str,
+        metadata_row: Optional[SubredditMetadataRow],
+        time_row: Optional[SubredditTimeRow],
+    ):
+        if not metadata_row:
+            if not _does_subreddit_exist(subreddit_name):
+                return {"status": "failed", "reason": "no_exist"}
+            # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
+            # A queue with a de-dup ID would fix that easily
+            self._queue_adapter.enqueue({"type": "subreddit", "name": subreddit_name})
+            return {"status": "pending"}
+
+        if "last_updated" in metadata_row:
+            metadata_row = cast(SubredditMetadataRowFull, metadata_row)
+        else:
+            return {"status": "pending"}
+
         if metadata_row["banned"]:
             return {"status": "failed", "reason": "banned"}
-        last_updated = get_datetime_from_iso_string(time_row["last_updated"])
-        if (last_updated + timedelta(days=30)) < now():
-            self._queue_adapter.enqueue({"type": "subreddit", "name": subreddit_name})
+        if time_row:
+            last_updated = get_datetime_from_iso_string(time_row["last_updated"])
+            if (last_updated + timedelta(days=30)) < now():
+                self._queue_adapter.enqueue(
+                    {"type": "subreddit", "name": subreddit_name}
+                )
         if metadata_row["private"]:
             return {"status": "failed", "reason": "private"}
         if metadata_row["quarantined"]:
@@ -465,56 +515,56 @@ class SubredditHandler:
         if metadata_row["other_error"]:
             return {"status": "failed", "reason": "error"}
 
-        creator_data = self._get_creator_stats_row(subreddit_name)
-
-        ret: dict[str, Any] = {
-            "status": "ready",
-            "times": time_row["best_times"],
-            "data": time_row["heatmap_data"],
-        }
-
-        if creator_data:
-            ret["top-creators"] = creator_data["top_twenty_creators_by_score"]
-            ret["consistent-creators"] = creator_data[
-                "top_twenty_creators_by_consistency"
+    def _get_all_data_rows(self, subreddit_name: str):
+        results = self._table_adapter.batch_read(
+            [
+                {
+                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "sort_key": _METADATA_SORT_KEY,
+                },
+                {
+                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "sort_key": _BEST_TIMES_SORT_KEY,
+                },
+                {
+                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "sort_key": _CREATOR_STATS_SORT_KEY,
+                },
             ]
-
-        return ret
-
-    # def _get_rows_with_keys(self, subreddit_name: str, keys: list[str]):
-    #     results = self._table_adapter.batch_read([
-    #         {"id": _make_subreddit_partition_key(subreddit_name), "sort_key": key} for key in keys
-    #     ])
-
-    def _get_metadata_row(self, subreddit_name: str):
-        result = cast(
-            Optional[Union[SubredditMetadataRow, SubredditMetadataRowFirstRun]],
-            self._table_adapter.read(
-                {"name": "id", "value": _make_subreddit_partition_key(subreddit_name)},
-                {"name": "sort_key", "value": "metadata"},
-            ),
         )
-        return result
 
-    def _get_time_row(self, subreddit_name: str) -> Optional[SubredditTimeRow]:
-        result = cast(
-            Optional[SubredditTimeRow],
-            self._table_adapter.read(
-                {"name": "id", "value": _make_subreddit_partition_key(subreddit_name)},
-                {"name": "sort_key", "value": "best-times"},
-            ),
+        raw_metadata_row = _find(results, _METADATA_SORT_KEY, SubredditMetadataRow)
+        raw_time_row = _find(results, _BEST_TIMES_SORT_KEY, SubredditTimeRow)
+        raw_creator_stats_row = _find(
+            results, _CREATOR_STATS_SORT_KEY, SubredditCreatorStatsRow
         )
-        return result
 
-    def _get_creator_stats_row(self, subreddit_name: str):
-        result = cast(
-            Optional[SubredditCreatorStatsRow],
-            self._table_adapter.read(
-                {"name": "id", "value": _make_subreddit_partition_key(subreddit_name)},
-                {"name": "sort_key", "value": "creator-stats"},
-            ),
+        return raw_metadata_row, raw_time_row, raw_creator_stats_row
+
+    def _get_public_data_rows(self, subreddit_name: str):
+        results = self._table_adapter.batch_read(
+            [
+                {
+                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "sort_key": _METADATA_SORT_KEY,
+                },
+                {
+                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "sort_key": _BEST_TIMES_SORT_KEY,
+                },
+            ]
         )
-        return result
+        raw_metadata_row = _find(results, _METADATA_SORT_KEY, SubredditMetadataRow)
+        raw_time_row = _find(results, _BEST_TIMES_SORT_KEY, SubredditTimeRow)
+
+        return raw_metadata_row, raw_time_row
+
+
+def _find(rows: Any, sort_key: str, type: Type[T]) -> Optional[T]:
+    for row in rows:
+        if row["sort_key"] == sort_key:
+            return cast(type, row)
+    return None
 
 
 def _does_subreddit_exist(subreddit_name: str):
@@ -642,9 +692,12 @@ class CreatorStatistics:
         return self._users_with_verified_count
 
     @property
-    def creators_by_score(self):
+    def creators_by_score(self) -> list[_TopCreatorData]:
         return [
-            x
+            {
+                "author": x["author"],
+                "score": x["total_score"],
+            }
             for x in sorted(
                 self._raw_stats.values(),
                 key=lambda item: item["total_score"],
@@ -654,9 +707,9 @@ class CreatorStatistics:
         ]
 
     @property
-    def creators_by_frequency(self):
+    def creators_by_frequency(self) -> list[_ConsistentCreatorData]:
         return [
-            x
+            {"author": x["author"], "total_posts": x["total_posts"]}
             for x in sorted(
                 self._raw_stats.values(),
                 key=lambda item: item["total_posts"],

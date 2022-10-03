@@ -52,13 +52,21 @@ def check_public(context: RequestContext):
     return success({"passed": True})
 
 
-class SubredditTimesRequest(TypedDict):
+class SubredditDataRequest(TypedDict):
     name: str
+
+
+@router.authorized_route("/reddit/data/all", method=HttpMethod.GET)
+def get_subreddit_data(context: RequestContext, user: User):
+    request = trycast(SubredditDataRequest, context.query_params)
+    if request is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
+    return _subreddit_handler.get_all_data(request["name"].lower())
 
 
 @router.route("/reddit/data/subreddits/times", method=HttpMethod.GET)
 def get_subreddit_times(context: RequestContext):
-    request = trycast(SubredditTimesRequest, context.query_params)
+    request = trycast(SubredditDataRequest, context.query_params)
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
     return _subreddit_handler.get_time_data(request["name"].lower())
