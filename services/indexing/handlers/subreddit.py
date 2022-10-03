@@ -199,11 +199,69 @@ class HeatmapBuilderTask(SubredditIndexingTask):
         self._failed = True
 
 
+class CreatorStatsTask(SubredditIndexingTask):
+
+    _SORT_KEY = "creator-stats"
+
+    def __init__(self, subreddit_name: str):
+        self._subreddit_name = subreddit_name
+        self._creator_stats = CreatorStatistics()
+        self._failed = False
+
+    @property
+    def _partition_key(self):
+        return _make_subreddit_partition_key(self._subreddit_name)
+
+    @property
+    def name(self):
+        return "Creator Stats Task"
+
+    @property
+    def failed(self):
+        return self._failed
+
+    def preindex(self, adapter: DynamoAdapter):
+        pass
+
+    def index(self, item: dict[str, Any], rank: int):
+        self._creator_stats.add_post(item, rank)
+
+    def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
+        if self.failed or run_info.couldnt_index():
+            creators_by_score = []
+            creators_by_consistency = []
+        else:
+            creators_by_score = [
+                x["author"] for x in self._creator_stats.creators_by_score[:20]
+            ]
+            creators_by_consistency = [
+                x["author"] for x in self._creator_stats.creators_by_frequency[:20]
+            ]
+        row: SubredditCreatorStatsRow = {
+            "id": self._partition_key,
+            "sort_key": self._SORT_KEY,
+            "top_twenty_creators_by_score": creators_by_score,
+            "top_twenty_creators_by_consistency": creators_by_consistency,
+            "top_fifty_post_titles": [],
+            "last_updated": get_iso_time_string(),
+            "index_version": 1,
+            "failed": self.failed,
+        }
+        adapter.write(row)
+
+    def fail(self):
+        self._failed = True
+
+
 class SubredditIndexer:
     def __init__(self, subreddit: str, table_adapter: DynamoAdapter):
         self._subreddit = subreddit.lower()
         self._table_adapter = table_adapter
-        self._steps = [MetadataBuilderTask(subreddit), HeatmapBuilderTask(subreddit)]
+        self._steps = [
+            MetadataBuilderTask(subreddit),
+            HeatmapBuilderTask(subreddit),
+            CreatorStatsTask(subreddit),
+        ]
 
     def index(self):
         # Pre-indexing steps
@@ -358,6 +416,17 @@ class SubredditTimeRow(TypedDict):
     failed: bool
 
 
+class SubredditCreatorStatsRow(TypedDict):
+    id: str
+    sort_key: Literal["creator-stats"]
+    top_twenty_creators_by_score: list[str]
+    top_twenty_creators_by_consistency: list[str]
+    top_fifty_post_titles: list[str]
+    last_updated: str
+    failed: bool
+    index_version: int
+
+
 class SubredditHandler:
     def __init__(self, table_adapter: DynamoAdapter, queue_adapter: SqsAdapter):
         self._table_adapter = table_adapter
@@ -395,11 +464,22 @@ class SubredditHandler:
             return {"status": "failed", "reason": "quarantined"}
         if metadata_row["other_error"]:
             return {"status": "failed", "reason": "error"}
-        return {
+
+        creator_data = self._get_creator_stats_row(subreddit_name)
+
+        ret: dict[str, Any] = {
             "status": "ready",
             "times": time_row["best_times"],
             "data": time_row["heatmap_data"],
         }
+
+        if creator_data:
+            ret["top-creators"] = creator_data["top_twenty_creators_by_score"]
+            ret["consistent-creators"] = creator_data[
+                "top_twenty_creators_by_consistency"
+            ]
+
+        return ret
 
     # def _get_rows_with_keys(self, subreddit_name: str, keys: list[str]):
     #     results = self._table_adapter.batch_read([
@@ -422,6 +502,16 @@ class SubredditHandler:
             self._table_adapter.read(
                 {"name": "id", "value": _make_subreddit_partition_key(subreddit_name)},
                 {"name": "sort_key", "value": "best-times"},
+            ),
+        )
+        return result
+
+    def _get_creator_stats_row(self, subreddit_name: str):
+        result = cast(
+            Optional[SubredditCreatorStatsRow],
+            self._table_adapter.read(
+                {"name": "id", "value": _make_subreddit_partition_key(subreddit_name)},
+                {"name": "sort_key", "value": "creator-stats"},
             ),
         )
         return result
@@ -560,6 +650,7 @@ class CreatorStatistics:
                 key=lambda item: item["total_score"],
                 reverse=True,
             )
+            if x["author"] != "[deleted]"
         ]
 
     @property
@@ -571,6 +662,7 @@ class CreatorStatistics:
                 key=lambda item: item["total_posts"],
                 reverse=True,
             )
+            if x["author"] != "[deleted]"
         ]
 
     def add_post(self, post: dict[str, Any], rank: int):
