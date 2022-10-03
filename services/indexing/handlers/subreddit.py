@@ -103,6 +103,8 @@ class MetadataBuilderTask(SubredditIndexingTask):
     def __init__(self, subreddit_name: str):
         self._subreddit_name = subreddit_name
         self._failed = False
+        self._display_name = subreddit_name
+        self._stats_gathered = False
 
     @property
     def _partition_key(self):
@@ -124,7 +126,9 @@ class MetadataBuilderTask(SubredditIndexingTask):
         )
 
     def index(self, item: dict[str, Any], rank: int):
-        pass
+        if not self._stats_gathered:
+            self._display_name = item["subreddit"]
+            self._stats_gathered = True
 
     def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
         metadata_row: SubredditMetadataRow = {
@@ -132,7 +136,7 @@ class MetadataBuilderTask(SubredditIndexingTask):
             "sort_key": self._SORT_KEY,
             "loading": False,
             "last_updated": get_iso_time_string(),
-            "display_name": "",
+            "display_name": self._display_name,
             "index_version": 1,
             "quarantined": run_info.quarantined,
             "banned": run_info.banned,
@@ -250,17 +254,6 @@ class SubredditIndexer:
                     "Write index operation failed for step named [%s]; this may the index in an inconsistent state",
                     step.name,
                 )
-
-
-# def _get_display_name(subreddit_name: str):
-#     with requests.get(
-#         f"https://www.reddit.com/r/{subreddit_name}/about.json"
-#     ) as response:
-#         data = response.json()
-#     try:
-#         return data["data"]["display_name"]
-#     except KeyError:
-#         return "error"
 
 
 def _raw_reddit_date_getter(listing: dict[str, Any]):
