@@ -48,6 +48,7 @@ export interface TopTitleData {
   permalink: string;
   src: string;
   author: string;
+  nsfw: boolean;
 }
 
 export interface WordFrequency {

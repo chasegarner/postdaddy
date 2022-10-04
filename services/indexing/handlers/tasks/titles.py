@@ -16,6 +16,7 @@ class TitleInfo(TypedDict):
     author: str
     score: int
     permalink: str
+    nsfw: bool
     src: Optional[str]
 
 
@@ -56,6 +57,7 @@ class TitleAnalysis:
             "author": listing["author"],
             "score": listing["score"],
             "permalink": listing["permalink"],
+            "nsfw": listing.get("over_18", False),
             "src": listing.get("url_overridden_by_dest", None),
         }
         self._all_titles.append(title_info)

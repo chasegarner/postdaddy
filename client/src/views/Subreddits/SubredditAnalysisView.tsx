@@ -1,4 +1,5 @@
 import {
+  Badge,
   Button,
   Center,
   Divider,
@@ -644,11 +645,10 @@ function TopTitlesTable(props: TopTitlesTableProps) {
   const columns: Column<TopTitleData>[] = [
     {
       header: "Title",
-      transformer: (row) =>
-        row.title,
-        // <Link isExternal href={`https://reddit.com/u/${row.author}`}>
-        //   {row.author}
-        // </Link>
+      transformer: (row) => row.title,
+      // <Link isExternal href={`https://reddit.com/u/${row.author}`}>
+      //   {row.author}
+      // </Link>
     },
     {
       header: "Score",
@@ -661,14 +661,17 @@ function TopTitlesTable(props: TopTitlesTableProps) {
     {
       header: "",
       transformer: (row) => (
-        <IconButton
-          isExternal
-          as={Link}
-          href={`https://reddit.com${row.permalink}`}
-          variant={"ghost"}
-          aria-label={`go to u/${row.author} on Reddit`}
-          icon={<FiExternalLink />}
-        />
+        <>
+          <IconButton
+            isExternal
+            as={Link}
+            href={`https://reddit.com${row.permalink}`}
+            variant={"ghost"}
+            aria-label={`go to u/${row.author} on Reddit`}
+            icon={<FiExternalLink />}
+          />
+          {row.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
+        </>
       ),
     },
   ];
