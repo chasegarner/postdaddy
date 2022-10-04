@@ -24,6 +24,7 @@ import {
   Tabs,
   useBreakpointValue,
   useInterval,
+  useToken,
 } from "@chakra-ui/react";
 import { ApexOptions } from "apexcharts";
 import React from "react";
@@ -42,6 +43,7 @@ import { ImageWithOverlay } from "../../components/ImageWithOverlay";
 import RPTable, { Column } from "../../components/RPTable";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
+import Masonry, { ResponsiveMasonry } from "react-responsive-masonry";
 
 function getLastView(): View {
   return (localStorage.getItem("last-subreddit-view") as View) ?? "times";
@@ -812,29 +814,25 @@ interface ContentGridProps {
 }
 
 function ContentGrid(props: ContentGridProps) {
+  // const [base, sm, md] = useToken("breakpoints", ["base", "sm", "md"]);
+  // console.log(`${base} ${sm} ${md}`)
   return (
-    <Box
-      padding={4}
-      w="100%"
-      mx="auto"
-      sx={{ gridAutoFlow: "column", columnCount: [1, 2, 3], columnGap: "8px" }}
-    >
-      {props.data
-        .filter((item) => item.src !== null && isImage(item.src))
-        .slice(0, 10)
-        .map((src, index) => (
-          <ImageWithOverlay
-            nsfw={src.nsfw}
-            key={index}
-            w="100%"
-            borderRadius="xl"
-            mb={2}
-            display="inline-block"
-            src={transformEmbedLink(src.src!)}
-            alt={src.title}
-          />
-        ))}
-    </Box>
+    <ResponsiveMasonry columnsCountBreakPoints={{ 0: 1, 480: 2, 768: 3 }}>
+      <Masonry gutter="1em">
+        {props.data
+          .filter((item) => item.src !== null && isImage(item.src))
+          .slice(0, 10)
+          .map((src, index) => (
+            <ImageWithOverlay
+              nsfw={src.nsfw}
+              key={index}
+              borderRadius="xl"
+              src={transformEmbedLink(src.src!)}
+              alt={src.title}
+            />
+          ))}
+      </Masonry>
+    </ResponsiveMasonry>
   );
 }
 
