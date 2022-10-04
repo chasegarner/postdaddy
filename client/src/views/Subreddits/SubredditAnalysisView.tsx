@@ -8,22 +8,28 @@ import {
   Grid,
   GridItem,
   Heading,
+  IconButton,
   Input,
   InputGroup,
   InputLeftAddon,
   Link,
   Spinner,
+  Tab,
+  TabList,
+  TabPanel,
+  TabPanels,
+  Tabs,
   useBreakpointValue,
   useInterval,
 } from "@chakra-ui/react";
 import { ApexOptions } from "apexcharts";
 import React from "react";
 import ReactApexChart from "react-apexcharts";
+import { FiExternalLink } from "react-icons/fi";
 import { useSearchParams } from "react-router-dom";
 import {
   getSubredditData,
   GetSubredditInsightsResponse,
-  GetSubredditInsightsSuccessResponse,
   HighestScoringCreatorData,
   MostConsistentCreatorData,
 } from "../../api/subreddits";
@@ -84,6 +90,7 @@ export function SubredditAnalysisView() {
   }
 
   let charts: React.ReactElement | null;
+  let topCreators: React.ReactElement | null;
 
   if (
     subredditStatisticsResponse !== undefined &&
@@ -108,22 +115,35 @@ export function SubredditAnalysisView() {
           subredditName={currentSubreddit}
           series={series.hourlyColumnSeries}
         />
-        <Grid templateColumns={"1fr 1fr"} gap={"5"}>
-          <GridItem>
-            <TopContentCreators
-              rows={subredditStatisticsResponse.creator.highest_scoring}
-            />
-          </GridItem>
-          <GridItem>
-            <ConsistentContentCreators
-              rows={subredditStatisticsResponse.creator.most_consistent}
-            />
-          </GridItem>
-        </Grid>
       </>
+    );
+    topCreators = (
+      <Grid templateColumns={"1fr 1fr"} gap={"5"}>
+        <GridItem>
+          <Heading fontWeight={"medium"} fontSize={"2xl"}>
+            Top creators on r/{currentSubreddit}:
+          </Heading>
+        </GridItem>
+        <GridItem>
+          <Heading fontWeight={"medium"} fontSize={"2xl"}>
+            Most frequent creators on r/{currentSubreddit}:
+          </Heading>
+        </GridItem>
+        <GridItem>
+          <TopContentCreators
+            rows={subredditStatisticsResponse.creator.highest_scoring}
+          />
+        </GridItem>
+        <GridItem>
+          <ConsistentContentCreators
+            rows={subredditStatisticsResponse.creator.most_consistent}
+          />
+        </GridItem>
+      </Grid>
     );
   } else {
     charts = null;
+    topCreators = null;
   }
 
   return (
@@ -192,7 +212,20 @@ export function SubredditAnalysisView() {
         subredditStatisticsResponse.status === "pending") && (
         <Loader reload={loadHeatmapData} />
       )}
-      {charts}
+      <Tabs isFitted size={"lg"}>
+        <TabList>
+          <Tab>When to Post</Tab>
+          <Tab>Top Creators</Tab>
+          <Tab>Title Analysis</Tab>
+          <Tab>Content Inspiration</Tab>
+          <Tab>Similar Subreddits</Tab>
+        </TabList>
+
+        <TabPanels>
+          <TabPanel>{charts}</TabPanel>
+          <TabPanel>{topCreators}</TabPanel>
+        </TabPanels>
+      </Tabs>
     </Flex>
   );
 }
@@ -532,6 +565,19 @@ function TopContentCreators(props: TopContentCreatorProps) {
       header: "Total Score",
       transformer: (row) => row.score.toLocaleString(),
     },
+    {
+      header: "",
+      transformer: (row) => (
+        <IconButton
+          isExternal
+          as={Link}
+          href={`https://reddit.com/u/${row.author}`}
+          variant={"ghost"}
+          aria-label={`go to u/${row.author} on Reddit`}
+          icon={<FiExternalLink />}
+        />
+      ),
+    },
   ];
   return <RPTable columns={columns} rows={props.rows}></RPTable>;
 }
@@ -553,6 +599,19 @@ function ConsistentContentCreators(props: ConsistentContentCreatorsProps) {
     {
       header: "Number of Top Posts (past year)",
       transformer: (row) => row.total_posts.toLocaleString(),
+    },
+    {
+      header: "",
+      transformer: (row) => (
+        <IconButton
+          isExternal
+          as={Link}
+          href={`https://reddit.com/u/${row.author}`}
+          variant={"ghost"}
+          aria-label={`go to u/${row.author} on Reddit`}
+          icon={<FiExternalLink />}
+        />
+      ),
     },
   ];
   return <RPTable columns={columns} rows={props.rows}></RPTable>;
