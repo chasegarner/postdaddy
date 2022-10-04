@@ -43,6 +43,14 @@ import RPTable, { Column } from "../../components/RPTable";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 
+function getLastView(): View {
+  return (localStorage.getItem("last-subreddit-view") as View) ?? "times";
+}
+
+function setLastView(view: string) {
+  localStorage.setItem("last-subreddit-view", view);
+}
+
 function getLastSubreddit() {
   return localStorage.getItem("last-analyzed-subreddit") ?? "mildlyinteresting";
 }
@@ -51,22 +59,67 @@ function setLastSubreddit(name: string) {
   localStorage.setItem("last-analyzed-subreddit", name);
 }
 
+type View = "times" | "creators" | "titles" | "content" | "similar";
+
+const tabsToViews: Record<View, number> = {
+  times: 0,
+  creators: 1,
+  titles: 2,
+  content: 3,
+  similar: 4,
+};
+
 export function SubredditAnalysisView() {
   const userInfo = useUserInfo();
   const settings = userInfo.state.userInfo.settings;
+
   const [searchParams, setSearchParams] = useSearchParams();
+  const [subredditName, setSubredditName] = React.useState(getLastSubreddit());
+  const [view, setView] = React.useState<View>(getLastView());
 
   React.useEffect(() => {
     if (searchParams.get("name") === null) {
-      const lastSubreddit = getLastSubreddit();
-      setSearchParams({ name: lastSubreddit }, { replace: true });
-      setFormSubredditValue(lastSubreddit);
+      searchParams.set("name", getLastSubreddit());
+      setSearchParams(searchParams);
     }
-    setSubredditStatisticsResponse(undefined);
-    loadHeatmapData();
+
+    if (searchParams.get("view") === null) {
+      searchParams.set("view", getLastView());
+      setSearchParams(searchParams);
+    }
+
+    setSubredditName(searchParams.get("name")!);
+    setView(searchParams.get("view")! as View);
   }, [searchParams]);
 
+  React.useEffect(() => {
+    setFormSubredditValue(subredditName);
+    setSubredditStatisticsResponse(undefined);
+    loadHeatmapData();
+  }, [subredditName]);
+
+  React.useEffect(() => {
+    setLastView(view ?? "times");
+  }, [view]);
+
   const currentSubreddit = searchParams.get("name") ?? getLastSubreddit();
+  const currentView = searchParams.get("view") ?? "times";
+  const tabIndex = (tabsToViews as any)[currentView] ?? 0;
+
+  function handleTabChange(index: number) {
+    if (index === 0) {
+      searchParams.set("view", "times");
+    } else if (index === 1) {
+      searchParams.set("view", "creators");
+    } else if (index === 2) {
+      searchParams.set("view", "titles");
+    } else if (index == 3) {
+      searchParams.set("view", "content");
+    } else if (index == 4) {
+      searchParams.set("view", "similar");
+    }
+    setSearchParams(searchParams);
+  }
 
   const [formSubredditValue, setFormSubredditValue] =
     React.useState(currentSubreddit);
@@ -208,7 +261,7 @@ export function SubredditAnalysisView() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     setSearchParams(
-                      { name: formSubredditValue },
+                      { name: formSubredditValue, view: currentView },
                       { replace: true }
                     );
                   }
@@ -226,7 +279,10 @@ export function SubredditAnalysisView() {
               width={"100%"}
               colorScheme="blue"
               onClick={() =>
-                setSearchParams({ name: formSubredditValue }, { replace: true })
+                setSearchParams(
+                  { name: formSubredditValue, view: currentView },
+                  { replace: true }
+                )
               }
             >
               Analyze Subreddit
@@ -243,7 +299,13 @@ export function SubredditAnalysisView() {
         subredditStatisticsResponse.status === "pending") && (
         <Loader reload={loadHeatmapData} />
       )}
-      <Tabs isFitted size={"lg"}>
+      <Tabs
+        isFitted
+        size={"lg"}
+        index={tabIndex}
+        onChange={handleTabChange}
+        isManual
+      >
         <TabList>
           <Tab>When to Post</Tab>
           <Tab>Top Creators</Tab>
@@ -755,7 +817,7 @@ function ContentGrid(props: ContentGridProps) {
       padding={4}
       w="100%"
       mx="auto"
-      sx={{ columnCount: [1, 2, 3], columnGap: "8px" }}
+      sx={{ gridAutoFlow: "column", columnCount: [1, 2, 3], columnGap: "8px" }}
     >
       {props.data
         .filter((item) => item.src !== null && isImage(item.src))
