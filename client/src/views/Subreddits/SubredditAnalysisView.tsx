@@ -1,5 +1,6 @@
 import {
   Badge,
+  Box,
   Button,
   Center,
   Divider,
@@ -10,6 +11,7 @@ import {
   GridItem,
   Heading,
   IconButton,
+  Image,
   Input,
   InputGroup,
   InputLeftAddon,
@@ -36,6 +38,7 @@ import {
   TopTitleData,
   WordFrequency,
 } from "../../api/subreddits";
+import { ImageWithOverlay } from "../../components/ImageWithOverlay";
 import RPTable, { Column } from "../../components/RPTable";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
@@ -95,6 +98,7 @@ export function SubredditAnalysisView() {
   let charts: React.ReactElement | null;
   let topCreators: React.ReactElement | null;
   let titleAnalysis: React.ReactElement | null;
+  let contentInspiration: React.ReactElement | null;
 
   if (
     subredditStatisticsResponse !== undefined &&
@@ -158,10 +162,19 @@ export function SubredditAnalysisView() {
         />
       </>
     );
+    contentInspiration = (
+      <>
+        <ContentGrid
+          subredditName={currentSubreddit}
+          data={subredditStatisticsResponse.title.top}
+        />
+      </>
+    );
   } else {
     charts = null;
     topCreators = null;
     titleAnalysis = null;
+    contentInspiration = null;
   }
 
   return (
@@ -243,6 +256,7 @@ export function SubredditAnalysisView() {
           <TabPanel>{charts}</TabPanel>
           <TabPanel>{topCreators}</TabPanel>
           <TabPanel>{titleAnalysis}</TabPanel>
+          <TabPanel>{contentInspiration}</TabPanel>
         </TabPanels>
       </Tabs>
     </Flex>
@@ -727,5 +741,53 @@ function TitleWordsColumnsChart(props: TitleWordsColumnsChartProps) {
       </Heading>
       <ReactApexChart options={options} series={series} type="bar" />
     </>
+  );
+}
+
+interface ContentGridProps {
+  data: TopTitleData[];
+  subredditName: string;
+}
+
+function ContentGrid(props: ContentGridProps) {
+  return (
+    <Box
+      padding={4}
+      w="100%"
+      mx="auto"
+      sx={{ columnCount: [1, 2, 3], columnGap: "8px" }}
+    >
+      {props.data
+        .filter((item) => item.src !== null && isImage(item.src))
+        .slice(0, 10)
+        .map((src, index) => (
+          <ImageWithOverlay
+            nsfw={src.nsfw}
+            key={index}
+            w="100%"
+            borderRadius="xl"
+            mb={2}
+            display="inline-block"
+            src={transformEmbedLink(src.src!)}
+            alt={src.title}
+          />
+        ))}
+    </Box>
+  );
+}
+
+function transformEmbedLink(link: string) {
+  if (link.startsWith("https://i.imgur.com") && link.endsWith(".gifv")) {
+    return link.replace("gifv", "mp4");
+  }
+  return link;
+}
+
+function isImage(link: string) {
+  return (
+    link.startsWith("https://i.imgur.com") ||
+    link.endsWith(".jpg") ||
+    link.endsWith(".png") ||
+    link.endsWith(".gif")
   );
 }

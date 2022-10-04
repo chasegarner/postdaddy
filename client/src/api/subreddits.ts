@@ -46,7 +46,7 @@ export interface TopTitleData {
   score: number;
   title: string;
   permalink: string;
-  src: string;
+  src: string | null;
   author: string;
   nsfw: boolean;
 }
