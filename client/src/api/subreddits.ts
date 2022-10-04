@@ -42,6 +42,19 @@ export interface MostConsistentCreatorData {
   total_posts: number;
 }
 
+export interface TopTitleData {
+  score: number;
+  title: string;
+  permalink: string;
+  src: string;
+  author: string;
+}
+
+export interface WordFrequency {
+  word: string;
+  frequency: number;
+}
+
 export interface GetSubredditInsightsSuccessResponse {
   status: "ready";
   time: {
@@ -50,6 +63,11 @@ export interface GetSubredditInsightsSuccessResponse {
   creator: {
     highest_scoring: HighestScoringCreatorData[];
     most_consistent: MostConsistentCreatorData[];
+  };
+  title: {
+    top: TopTitleData[];
+    words: WordFrequency[];
+    total: number;
   };
 }
 

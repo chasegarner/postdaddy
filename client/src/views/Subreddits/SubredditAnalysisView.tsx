@@ -32,6 +32,8 @@ import {
   GetSubredditInsightsResponse,
   HighestScoringCreatorData,
   MostConsistentCreatorData,
+  TopTitleData,
+  WordFrequency,
 } from "../../api/subreddits";
 import RPTable, { Column } from "../../components/RPTable";
 import { useUserInfo } from "../../context/UserInfoContext";
@@ -91,6 +93,7 @@ export function SubredditAnalysisView() {
 
   let charts: React.ReactElement | null;
   let topCreators: React.ReactElement | null;
+  let titleAnalysis: React.ReactElement | null;
 
   if (
     subredditStatisticsResponse !== undefined &&
@@ -141,9 +144,23 @@ export function SubredditAnalysisView() {
         </GridItem>
       </Grid>
     );
+    titleAnalysis = (
+      <>
+        <TitleWordsColumnsChart
+          subredditName={currentSubreddit}
+          data={subredditStatisticsResponse.title.words}
+          total={subredditStatisticsResponse.title.total}
+        />
+        <TopTitlesTable
+          subredditName={currentSubreddit}
+          data={subredditStatisticsResponse.title.top}
+        />
+      </>
+    );
   } else {
     charts = null;
     topCreators = null;
+    titleAnalysis = null;
   }
 
   return (
@@ -224,6 +241,7 @@ export function SubredditAnalysisView() {
         <TabPanels>
           <TabPanel>{charts}</TabPanel>
           <TabPanel>{topCreators}</TabPanel>
+          <TabPanel>{titleAnalysis}</TabPanel>
         </TabPanels>
       </Tabs>
     </Flex>
@@ -615,4 +633,96 @@ function ConsistentContentCreators(props: ConsistentContentCreatorsProps) {
     },
   ];
   return <RPTable columns={columns} rows={props.rows}></RPTable>;
+}
+
+interface TopTitlesTableProps {
+  data: TopTitleData[];
+  subredditName: string;
+}
+
+function TopTitlesTable(props: TopTitlesTableProps) {
+  const columns: Column<TopTitleData>[] = [
+    {
+      header: "Title",
+      transformer: (row) =>
+        row.title,
+        // <Link isExternal href={`https://reddit.com/u/${row.author}`}>
+        //   {row.author}
+        // </Link>
+    },
+    {
+      header: "Score",
+      transformer: (row) => row.score.toLocaleString(),
+    },
+    {
+      header: "Author",
+      transformer: (row) => row.author,
+    },
+    {
+      header: "",
+      transformer: (row) => (
+        <IconButton
+          isExternal
+          as={Link}
+          href={`https://reddit.com${row.permalink}`}
+          variant={"ghost"}
+          aria-label={`go to u/${row.author} on Reddit`}
+          icon={<FiExternalLink />}
+        />
+      ),
+    },
+  ];
+  return (
+    <>
+      <Heading fontWeight={"medium"} fontSize={"2xl"}>
+        Top titles on r/{props.subredditName}:
+      </Heading>
+      <RPTable columns={columns} rows={props.data}></RPTable>
+    </>
+  );
+}
+
+interface TitleWordsColumnsChartProps {
+  subredditName: string;
+  data: WordFrequency[];
+  total: number;
+}
+
+function TitleWordsColumnsChart(props: TitleWordsColumnsChartProps) {
+  const series = [
+    {
+      data: props.data.map((item) =>
+        Math.round((item.frequency / props.total) * 100)
+      ),
+    },
+  ];
+  const options: ApexOptions = {
+    chart: {
+      type: "bar",
+      toolbar: {
+        show: false,
+      },
+    },
+    plotOptions: {
+      bar: {
+        borderRadius: 4,
+        horizontal: true,
+      },
+    },
+    dataLabels: {
+      enabled: false,
+    },
+    xaxis: {
+      categories: props.data.map((item) => item.word),
+    },
+  };
+
+  return (
+    <>
+      <Heading fontWeight={"medium"} fontSize={"2xl"}>
+        Most successful words on r/{props.subredditName}:
+      </Heading>
+      <ReactApexChart options={options} series={series} type="bar" />
+    </>
+  );
 }

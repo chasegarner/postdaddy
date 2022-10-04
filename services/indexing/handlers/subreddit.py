@@ -17,6 +17,7 @@ from typing import (
 
 import requests
 
+from indexing.handlers.tasks.titles import TitleAnalysis, TitleInfo, WordFrequency
 from shared.dynamo import DynamoAdapter
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
@@ -34,6 +35,7 @@ T = TypeVar("T")
 _BEST_TIMES_SORT_KEY = "best-times"
 _CREATOR_STATS_SORT_KEY = "creator-stats"
 _METADATA_SORT_KEY = "metadata"
+_TITLE_ANALYSIS_SORT_KEY = "title-analysis"
 
 
 class SubredditBanned(Exception):
@@ -245,6 +247,55 @@ class CreatorStatsTask(SubredditIndexingTask):
         self._failed = True
 
 
+class TitleAnalysisTask(SubredditIndexingTask):
+    def __init__(self, subreddit_name: str):
+        self._subreddit_name = subreddit_name
+        self._title_analysis = TitleAnalysis()
+        self._failed = False
+
+    @property
+    def _partition_key(self):
+        return _make_subreddit_partition_key(self._subreddit_name)
+
+    @property
+    def name(self):
+        return "Title Analysis Task"
+
+    @property
+    def failed(self):
+        return self._failed
+
+    def preindex(self, adapter: DynamoAdapter):
+        pass
+
+    def index(self, item: dict[str, Any], rank: int):
+        self._title_analysis.add_title(item)
+
+    def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
+        if self.failed or run_info.couldnt_index():
+            top_titles = []
+            top_words = []
+            seen = 0
+        else:
+            top_titles = self._title_analysis.get_titles(200)
+            top_words = self._title_analysis.get_word_frequencies(0.01)
+            seen = self._title_analysis.seen
+        row: TitleAnalysisRow = {
+            "id": self._partition_key,
+            "sort_key": _TITLE_ANALYSIS_SORT_KEY,
+            "top_titles": top_titles,
+            "top_words": top_words,
+            "seen": seen,
+            "last_updated": get_iso_time_string(),
+            "index_version": 1,
+            "failed": self.failed,
+        }
+        adapter.write(row)
+
+    def fail(self):
+        self._failed = True
+
+
 class SubredditIndexer:
     def __init__(self, subreddit: str, table_adapter: DynamoAdapter):
         self._subreddit = subreddit.lower()
@@ -253,6 +304,7 @@ class SubredditIndexer:
             MetadataBuilderTask(subreddit),
             HeatmapBuilderTask(subreddit),
             CreatorStatsTask(subreddit),
+            TitleAnalysisTask(subreddit),
         ]
 
     def index(self):
@@ -432,22 +484,40 @@ class SubredditCreatorStatsRow(TypedDict):
     index_version: int
 
 
+class TitleAnalysisRow(TypedDict):
+    id: str
+    sort_key: Literal["title-analysis"]
+    top_titles: list[TitleInfo]
+    top_words: list[WordFrequency]
+    seen: int
+    last_updated: str
+    failed: bool
+    index_version: int
+
+
 class SubredditHandler:
     def __init__(self, table_adapter: DynamoAdapter, queue_adapter: SqsAdapter):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
 
     def get_all_data(self, subreddit_name: str):
-        metadata_row, time_row, creator_stats_row = self._get_all_data_rows(
-            subreddit_name.lower()
-        )
+        (
+            metadata_row,
+            time_row,
+            creator_stats_row,
+            title_analysis_stats_row,
+        ) = self._get_all_data_rows(subreddit_name.lower())
 
         if incomplete_status := self._index_if_necessary(
             subreddit_name, metadata_row, time_row
         ):
             return incomplete_status
 
-        if time_row is None or creator_stats_row is None:
+        if (
+            time_row is None
+            or creator_stats_row is None
+            or title_analysis_stats_row is None
+        ):
             return {"status": "pending"}
 
         return {
@@ -461,6 +531,11 @@ class SubredditHandler:
                 "most_consistent": creator_stats_row[
                     "top_twenty_creators_by_consistency"
                 ],
+            },
+            "title": {
+                "top": title_analysis_stats_row["top_titles"],
+                "words": title_analysis_stats_row["top_words"],
+                "total": title_analysis_stats_row["seen"],
             },
         }
 
@@ -530,6 +605,10 @@ class SubredditHandler:
                     "id": _make_subreddit_partition_key(subreddit_name),
                     "sort_key": _CREATOR_STATS_SORT_KEY,
                 },
+                {
+                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "sort_key": _TITLE_ANALYSIS_SORT_KEY,
+                },
             ]
         )
 
@@ -538,8 +617,16 @@ class SubredditHandler:
         raw_creator_stats_row = _find(
             results, _CREATOR_STATS_SORT_KEY, SubredditCreatorStatsRow
         )
+        title_analysis_stats_row = _find(
+            results, _TITLE_ANALYSIS_SORT_KEY, TitleAnalysisRow
+        )
 
-        return raw_metadata_row, raw_time_row, raw_creator_stats_row
+        return (
+            raw_metadata_row,
+            raw_time_row,
+            raw_creator_stats_row,
+            title_analysis_stats_row,
+        )
 
     def _get_public_data_rows(self, subreddit_name: str):
         results = self._table_adapter.batch_read(
