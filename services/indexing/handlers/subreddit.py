@@ -4,8 +4,6 @@ from datetime import datetime, timedelta
 import logging
 from typing import (
     Any,
-    Callable,
-    Generic,
     Iterator,
     Literal,
     Optional,
@@ -18,7 +16,14 @@ from typing import (
 
 import requests
 
-from indexing.handlers.tasks.titles import TitleAnalysis, TitleInfo, WordFrequency
+from indexing.handlers.operations.creator_stats import (
+    ConsistentCreatorData,
+    CreatorStatisticsPerSubreddit,
+    TopCreatorData,
+)
+from indexing.handlers.operations.heatmap import WeekIntervalHeatmap
+from indexing.handlers.operations.top_listings import TitleInfo, TopTitleBuilder
+from indexing.handlers.operations.words import WordAnalysis, WordFrequency
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask
 from shared.dynamo import DynamoAdapter
@@ -127,7 +132,7 @@ class MetadataBuilderTask(SubredditIndexingTask):
 class HeatmapBuilderTask(SubredditIndexingTask):
     def __init__(self, subreddit_name: str):
         self._subreddit_name = subreddit_name
-        self._heatmap = Heatmap(
+        self._heatmap = WeekIntervalHeatmap(
             interval_in_minutes=60, date_getter=_raw_reddit_date_getter
         )
         self._failed = False
@@ -174,7 +179,7 @@ class HeatmapBuilderTask(SubredditIndexingTask):
 class CreatorStatsTask(SubredditIndexingTask):
     def __init__(self, subreddit_name: str):
         self._subreddit_name = subreddit_name
-        self._creator_stats = CreatorStatistics()
+        self._creator_stats = CreatorStatisticsPerSubreddit()
         self._failed = False
 
     @property
@@ -221,7 +226,8 @@ class CreatorStatsTask(SubredditIndexingTask):
 class TitleAnalysisTask(SubredditIndexingTask):
     def __init__(self, subreddit_name: str):
         self._subreddit_name = subreddit_name
-        self._title_analysis = TitleAnalysis()
+        self._word_analysis = WordAnalysis()
+        self._titles = TopTitleBuilder()
         self._failed = False
 
     @property
@@ -240,7 +246,8 @@ class TitleAnalysisTask(SubredditIndexingTask):
         pass
 
     def index(self, item: dict[str, Any], position: int):
-        self._title_analysis.add_title(item)
+        self._word_analysis.analyze_body(item["title"])
+        self._titles.add_listing(item)
 
     def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
         if self.failed or run_info.couldnt_index():
@@ -248,9 +255,9 @@ class TitleAnalysisTask(SubredditIndexingTask):
             top_words = []
             seen = 0
         else:
-            top_titles = self._title_analysis.get_titles(200)
-            top_words = self._title_analysis.get_word_frequencies(0.01)
-            seen = self._title_analysis.seen
+            top_titles = self._titles.get_listings(200)
+            top_words = self._word_analysis.get_word_frequencies(0.01)
+            seen = self._word_analysis.seen
         row: TitleAnalysisRow = {
             "id": self._partition_key,
             "sort_key": _TITLE_ANALYSIS_SORT_KEY,
@@ -399,21 +406,11 @@ class SubredditTimeRow(TypedDict):
     failed: bool
 
 
-class _TopCreatorData(TypedDict):
-    author: str
-    score: int
-
-
-class _ConsistentCreatorData(TypedDict):
-    author: str
-    total_posts: int
-
-
 class SubredditCreatorStatsRow(TypedDict):
     id: str
     sort_key: Literal["creator-stats"]
-    top_twenty_creators_by_score: list[_TopCreatorData]
-    top_twenty_creators_by_consistency: list[_ConsistentCreatorData]
+    top_twenty_creators_by_score: list[TopCreatorData]
+    top_twenty_creators_by_consistency: list[ConsistentCreatorData]
     top_fifty_post_titles: list[str]
     last_updated: str
     failed: bool
@@ -632,142 +629,3 @@ def _is_other_error(data: dict[str, Any]):
         return data["error"] is not None
     except:
         return False
-
-
-class Heatmap(Generic[T]):
-
-    _MINUTES_IN_A_DAY = 1440
-
-    def __init__(
-        self,
-        *,
-        interval_in_minutes: int,
-        date_getter: Callable[[T], datetime],
-        initial_data: Optional[list[int]] = None,
-    ):
-        self._heatmap_data: list[int] = [] if initial_data is None else initial_data
-        self._interval_in_minutes = interval_in_minutes
-        self._date_getter = date_getter
-
-        if not initial_data:
-            for _ in range(7 * (self._MINUTES_IN_A_DAY // interval_in_minutes)):
-                self._heatmap_data.append(0)
-
-    @property
-    def data(self):
-        return self._heatmap_data
-
-    def add_data_point(self, item: T):
-        date = self._date_getter(item)
-        offset = self._get_offset_from_date(date)
-        self._heatmap_data[offset] += 1
-
-    def _get_offset_from_date(self, dt: datetime):
-        dt = dt.replace(second=0, microsecond=0)
-
-        day_of_week = dt.weekday()  # Note that 0 is Monday
-        offset_within_day = (dt.minute + (dt.hour * 60)) // self._interval_in_minutes
-
-        return (
-            day_of_week * (self._MINUTES_IN_A_DAY // self._interval_in_minutes)
-        ) + offset_within_day
-
-    def consolidate(self, new_interval: int):
-        if new_interval <= self._interval_in_minutes:
-            raise ValueError("Heatmap cannot be consolidated to a lesser interval")
-
-        x = new_interval // self._interval_in_minutes
-        new_map: list[int] = []
-
-        for y in range(len(self._heatmap_data) // x):
-            new_map.append(0)
-            for i in range(x):
-                new_map[y] += self._heatmap_data[i + (y * x)]
-
-        return Heatmap[T](
-            initial_data=new_map,
-            interval_in_minutes=new_interval,
-            date_getter=self._date_getter,
-        )
-
-
-class _CreatorStats(TypedDict):
-    author: str
-    total_score: int
-    total_posts: int
-    post_ranks: list[int]
-    has_assigned_flair: bool
-    verified: bool
-
-
-class CreatorStatistics:
-    def __init__(self):
-        self._raw_stats: dict[str, _CreatorStats] = {}
-        self._users_with_flair_count = 0
-        self._users_with_verified_count = 0
-
-    @property
-    def number_of_users_with_flair(self):
-        return self._users_with_flair_count
-
-    @property
-    def number_of_users_with_verified_flair(self):
-        return self._users_with_verified_count
-
-    @property
-    def creators_by_score(self) -> list[_TopCreatorData]:
-        return [
-            {
-                "author": x["author"],
-                "score": x["total_score"],
-            }
-            for x in sorted(
-                self._raw_stats.values(),
-                key=lambda item: item["total_score"],
-                reverse=True,
-            )
-            if x["author"] != "[deleted]"
-        ]
-
-    @property
-    def creators_by_frequency(self) -> list[_ConsistentCreatorData]:
-        return [
-            {"author": x["author"], "total_posts": x["total_posts"]}
-            for x in sorted(
-                self._raw_stats.values(),
-                key=lambda item: item["total_posts"],
-                reverse=True,
-            )
-            if x["author"] != "[deleted]"
-        ]
-
-    def add_post(self, post: dict[str, Any], rank: int):
-        if post["author"] not in self._raw_stats:
-            self._raw_stats[post["author"]] = {
-                "author": post["author"],
-                "total_score": 0,
-                "total_posts": 0,
-                "post_ranks": [],
-                "verified": False,
-                "has_assigned_flair": False,
-            }
-        stats = self._raw_stats[post["author"]]
-        stats["total_score"] += post["score"]
-        stats["total_posts"] += 1
-        stats["post_ranks"].append(rank)
-        user_flair = post.get("author_flair_text")
-        if user_flair is not None:
-            stats["has_assigned_flair"] = True
-            self._users_with_flair_count += 1
-            if _is_likely_verification_flair(user_flair):
-                self._users_with_verified_count += 1
-                stats["verified"] = True
-
-
-def _is_likely_verification_flair(flair_text: str):
-    flair_text = flair_text.lower()
-    if "verified" in flair_text or "approved" in flair_text:
-        return True
-    if flair_text == "ver" or flair_text == "vreq" or flair_text == ".":
-        return True
-    return False
