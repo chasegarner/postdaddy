@@ -3,6 +3,7 @@
 # "microsoft", "million", "netscape", and "sorry" were removed because they can be valid words.
 # Added "day", "wanna", "-", ""
 # fmt: off
+import contextlib
 from typing import Any, Optional, TypedDict
 
 
@@ -52,13 +53,25 @@ class TitleAnalysis:
 
     def add_title(self, listing: dict[str, Any]):
         title: str = listing["title"]
+        source: Optional[str] = listing.get("url_overridden_by_dest", None)
+        if (
+            source
+            and source.startswith("https://i.redd.it/")
+            and source.endswith(".gif")
+        ):
+            with contextlib.suppress(AttributeError, KeyError, IndexError):
+                source = listing["preview"]["images"][0]["variants"]["mp4"]["source"][
+                    "url"
+                ]
+                if source:
+                    source = source.replace("&amp;", "&")
         title_info: TitleInfo = {
             "title": title,
             "author": listing["author"],
             "score": listing["score"],
             "permalink": listing["permalink"],
             "nsfw": listing.get("over_18", False),
-            "src": listing.get("url_overridden_by_dest", None),
+            "src": source,
         }
         self._all_titles.append(title_info)
         sanitized_title = _sanitize_title(title)

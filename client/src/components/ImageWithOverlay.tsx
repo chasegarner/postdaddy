@@ -21,9 +21,9 @@ export function ImageWithOverlay(props: Props) {
     <Box position={"relative"}>
       {/* {props.nsfw && <Flex position={"absolute"} backgroundColor={"blue.900"} zIndex={100} width={"100%"} height={"100%"}></Flex>} */}
       {isImage && <Image {...props} />}
-      {/* {!isImage && <Box as="video" controls autoplay={false} {...props} />} */}
       {!isImage && (
         <HoverVideoPlayer
+          crossOrigin={undefined}
           disableRemotePlayback={true}
           disablePictureInPicture={true}
           muted={true}
@@ -50,5 +50,7 @@ export function ImageWithOverlay(props: Props) {
 }
 
 function isVideo(src: string) {
-  return src.endsWith(".mp4");
+  return (
+    src.endsWith(".mp4") || src.includes(".mp4?") || src.includes("format=mp4")
+  );
 }

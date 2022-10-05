@@ -17,11 +17,26 @@ function makeGetRequest(url: string, queryArgs?: Record<string, string>) {
   return req;
 }
 
+function makeSimpleGetRequest(url: string, queryArgs?: Record<string, string>) {
+  const req = makeSimpleBaseRequest(request.get(url));
+  if (queryArgs) {
+    req.query(queryArgs);
+  }
+  return req;
+}
+
 export async function runGetRequest(
   url: string,
   queryArgs?: Record<string, string>
 ) {
   return await runRequest(() => makeGetRequest(url, queryArgs));
+}
+
+export async function runSimpleGetRequest(
+  url: string,
+  queryArgs?: Record<string, string>
+) {
+  return await runSimpleRequest(() => makeSimpleGetRequest(url, queryArgs));
 }
 
 function makePostRequest(
@@ -96,6 +111,12 @@ function makeBaseRequest(
   return request;
 }
 
+function makeSimpleBaseRequest(request: request.SuperAgentRequest) {
+  request.retry(0);
+
+  return request;
+}
+
 async function refreshTokens() {
   let result;
   try {
@@ -162,6 +183,26 @@ export async function runRequest(
           logout();
         }
       }
+      return error.response!;
+    }
+    const error: NoDataError = {
+      status: "no-response",
+      timeout: "timeout" in e,
+    };
+    return error;
+  }
+}
+
+export async function runSimpleRequest(
+  requestMaker: () => request.SuperAgentRequest
+) {
+  try {
+    return await requestMaker().timeout({
+      response: 15000,
+    });
+  } catch (e: any) {
+    if ("response" in e && "status" in e) {
+      const error = e as request.ResponseError;
       return error.response!;
     }
     const error: NoDataError = {
