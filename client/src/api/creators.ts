@@ -1,8 +1,33 @@
+import { TopTitleData, WordFrequency } from "../model/insights";
 import { runGetRequest } from "../utils";
 import { AsyncApiResponse, getApiEndpoint, makeApiResponse } from "./base";
 
+interface CountBySubreddit {
+  subreddit: string;
+  count: number;
+}
+
+interface CommentInfo {
+  body: string;
+  permalink: string;
+  score: number;
+  on_nsfw_post: boolean;
+  response_count: number;
+}
+
+interface ContentTypeInfo<T> {
+  by_subreddit: CountBySubreddit[];
+  time: number[];
+  words: WordFrequency[];
+  top: T[];
+  total: number;
+  last_updated: string;
+}
+
 export interface GetCreatorInsightsSuccessResponse {
   status: "ready";
+  comments: ContentTypeInfo<CommentInfo>;
+  posts: ContentTypeInfo<TopTitleData>;
 }
 
 interface GetCreatorInsightsPendingResponse {

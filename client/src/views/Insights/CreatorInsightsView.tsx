@@ -138,10 +138,6 @@ export function CreatorInsightsView() {
         }
         inputDisplayPrefix={"u/"}
       />
-      {(creatorInsightsResponse === undefined ||
-        creatorInsightsResponse.status === "pending") && (
-        <Loader reload={loadUserData} />
-      )}
       <Tabs
         isFitted
         size={"lg"}
@@ -155,7 +151,10 @@ export function CreatorInsightsView() {
           <Tab>Comment Stats</Tab>
           <Tab>Post Gallery</Tab>
         </TabList>
-
+        {(creatorInsightsResponse === undefined ||
+          creatorInsightsResponse.status === "pending") && (
+          <Loader reload={loadUserData} />
+        )}
         <TabPanels>
           <TabPanel>1 for {redditUser}</TabPanel>
           <TabPanel>2 for {redditUser}</TabPanel>

@@ -1,3 +1,4 @@
+import { TopTitleDataWithAuthor, WordFrequency } from "../model/insights";
 import { runGetRequest } from "../utils";
 import { AsyncApiResponse, getApiEndpoint, makeApiResponse } from "./base";
 
@@ -42,20 +43,6 @@ export interface MostConsistentCreatorData {
   total_posts: number;
 }
 
-export interface TopTitleData {
-  score: number;
-  title: string;
-  permalink: string;
-  src: string | null;
-  author: string;
-  nsfw: boolean;
-}
-
-export interface WordFrequency {
-  word: string;
-  frequency: number;
-}
-
 export interface GetSubredditInsightsSuccessResponse {
   status: "ready";
   time: {
@@ -66,7 +53,7 @@ export interface GetSubredditInsightsSuccessResponse {
     most_consistent: MostConsistentCreatorData[];
   };
   title: {
-    top: TopTitleData[];
+    top: TopTitleDataWithAuthor[];
     words: WordFrequency[];
     total: number;
   };

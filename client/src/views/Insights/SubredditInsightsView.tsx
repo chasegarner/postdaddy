@@ -26,8 +26,6 @@ import {
   GetSubredditInsightsResponse,
   HighestScoringCreatorData,
   MostConsistentCreatorData,
-  TopTitleData,
-  WordFrequency,
 } from "../../api/subreddits";
 import { ImageWithOverlay } from "../../components/ImageWithOverlay";
 import RPTable, { Column } from "../../components/RPTable";
@@ -39,6 +37,7 @@ import { TargetSelectionInput } from "./components/TargetSelectionInput";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { Link as RouterLink } from "react-router-dom";
 import { Paths } from "../../routes";
+import { TopTitleDataWithAuthor, WordFrequency } from "../../model/insights";
 
 function getLastView(): View {
   return (localStorage.getItem("last-subreddit-view") as View) ?? "times";
@@ -631,12 +630,12 @@ function ConsistentContentCreators(props: ConsistentContentCreatorsProps) {
 }
 
 interface TopTitlesTableProps {
-  data: TopTitleData[];
+  data: TopTitleDataWithAuthor[];
   subredditName: string;
 }
 
 function TopTitlesTable(props: TopTitlesTableProps) {
-  const columns: Column<TopTitleData>[] = [
+  const columns: Column<TopTitleDataWithAuthor>[] = [
     {
       header: "Title",
       transformer: (row) => row.title,
@@ -732,7 +731,7 @@ function TitleWordsColumnsChart(props: TitleWordsColumnsChartProps) {
 }
 
 interface ContentGridProps {
-  data: TopTitleData[];
+  data: TopTitleDataWithAuthor[];
   subredditName: string;
 }
 

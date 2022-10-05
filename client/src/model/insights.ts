@@ -1,0 +1,16 @@
+export interface WordFrequency {
+  word: string;
+  frequency: number;
+}
+
+export interface TopTitleData {
+  score: number;
+  title: string;
+  permalink: string;
+  src: string | null;
+  nsfw: boolean;
+}
+
+export interface TopTitleDataWithAuthor extends TopTitleData {
+  author: string;
+}
