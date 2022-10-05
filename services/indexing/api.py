@@ -4,6 +4,7 @@ from typing import TypedDict
 
 from trycast import trycast  # type: ignore
 
+from indexing.handlers.redditor import RedditorHandler
 from indexing.handlers.subreddit import SubredditHandler
 from shared.dynamo import DynamoAdapter
 from shared.routing import (
@@ -36,6 +37,7 @@ def _build_user(context: RequestContext):
 router = PrincipalRouter[User](_build_user, development=_IS_DEV)
 _index_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
 _event_queue_adapter = SqsAdapter(_EVENT_QUEUE_URL)
+_redditor_handler = RedditorHandler(_index_table_adapter, _event_queue_adapter)
 _subreddit_handler = SubredditHandler(_index_table_adapter, _event_queue_adapter)
 
 
@@ -64,9 +66,16 @@ def get_subreddit_data(context: RequestContext, user: User):
     return _subreddit_handler.get_all_data(request["name"].lower())
 
 
-@router.authorized_route("/reddit/data/user/all", method=HttpMethod.GET)
+class RedditorDataRequest(TypedDict):
+    user: str
+
+
+@router.authorized_route("/reddit/data/redditor/all", method=HttpMethod.GET)
 def get_user_data(context: RequestContext, user: User):
-    return success({"status": "ready"})
+    request = trycast(RedditorDataRequest, context.query_params)
+    if request is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify username")
+    return _redditor_handler.get_all_data(request["user"])
 
 
 @router.route("/reddit/data/subreddit/times", method=HttpMethod.GET)

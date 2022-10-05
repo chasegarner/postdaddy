@@ -47,7 +47,7 @@ export type GetCreatorInsightsResponse =
 export async function getCreatorData(
   subreddit_name: string
 ): AsyncApiResponse<GetCreatorInsightsResponse> {
-  const response = await runGetRequest(getApiEndpoint("reddit/data/user/all"), {
+  const response = await runGetRequest(getApiEndpoint("reddit/data/redditor/all"), {
     name: subreddit_name,
   });
   return makeApiResponse(response);

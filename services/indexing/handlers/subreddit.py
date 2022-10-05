@@ -380,9 +380,7 @@ class SubredditHandler:
             title_analysis_stats_row,
         ) = self._get_all_data_rows(subreddit_name.lower())
 
-        if incomplete_status := self._index_if_necessary(
-            subreddit_name, metadata_row, time_row
-        ):
+        if incomplete_status := self._index_if_necessary(subreddit_name, metadata_row):
             return incomplete_status
 
         if (
@@ -414,9 +412,7 @@ class SubredditHandler:
     def get_time_data(self, subreddit_name: str):
         metadata_row, time_row = self._get_public_data_rows(subreddit_name.lower())
 
-        if incomplete_status := self._index_if_necessary(
-            subreddit_name, metadata_row, time_row
-        ):
+        if incomplete_status := self._index_if_necessary(subreddit_name, metadata_row):
             return incomplete_status
 
         if time_row is None:
@@ -432,7 +428,6 @@ class SubredditHandler:
         self,
         subreddit_name: str,
         metadata_row: Optional[SubredditMetadataRow],
-        time_row: Optional[SubredditTimeRow],
     ):
         if not metadata_row:
             if not raw_subreddit.does_subreddit_exist(subreddit_name):
@@ -442,6 +437,7 @@ class SubredditHandler:
             self._queue_adapter.enqueue({"type": "subreddit", "name": subreddit_name})
             return {"status": "pending"}
 
+        # If last_updated is in metadata_row, it means a full index has been completed
         if "last_updated" in metadata_row:
             metadata_row = cast(SubredditMetadataRowFull, metadata_row)
         else:
@@ -449,12 +445,11 @@ class SubredditHandler:
 
         if metadata_row["banned"]:
             return {"status": "failed", "reason": "banned"}
-        if time_row:
-            last_updated = get_datetime_from_iso_string(time_row["last_updated"])
-            if (last_updated + timedelta(days=30)) < now():
-                self._queue_adapter.enqueue(
-                    {"type": "subreddit", "name": subreddit_name}
-                )
+
+        last_updated = get_datetime_from_iso_string(metadata_row["last_updated"])
+        if now() > (last_updated + timedelta(days=30)):
+            self._queue_adapter.enqueue({"type": "subreddit", "name": subreddit_name})
+
         if metadata_row["private"]:
             return {"status": "failed", "reason": "private"}
         if metadata_row["quarantined"]:
