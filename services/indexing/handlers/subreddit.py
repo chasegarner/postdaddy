@@ -6,6 +6,7 @@ from typing import (
     Any,
     Callable,
     Generic,
+    Iterator,
     Literal,
     Optional,
     Type,
@@ -18,13 +19,11 @@ from typing import (
 import requests
 
 from indexing.handlers.tasks.titles import TitleAnalysis, TitleInfo, WordFrequency
+from indexing.runner import IndexRunner
+from indexing.task import IndexingTask
 from shared.dynamo import DynamoAdapter
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
-
-# loading: bool
-# display_name: str  # Should match how the subreddit is capitalized on Reddit.
-# index_version: str
 
 
 logger = logging.getLogger(__name__)
@@ -54,36 +53,6 @@ class SubredditError(Exception):
     pass
 
 
-class IndexingTask(Generic[T], metaclass=abc.ABCMeta):
-    @abc.abstractproperty
-    def name(self) -> str:
-        raise NotImplementedError
-
-    @abc.abstractproperty
-    def failed(self) -> bool:
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    def preindex(self, adapter: DynamoAdapter) -> None:
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    def index(self, item: dict[str, Any], rank: int) -> None:
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    def write_index(self, adapter: DynamoAdapter, run_info: T) -> None:
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    def fail(self) -> None:
-        raise NotImplementedError
-
-    # @abc.abstractmethod
-    # def handle_failure(self, adapter: DynamoAdapter, run_info: T) -> None:
-    #     raise NotImplementedError
-
-
 @dataclass
 class SubredditInfo:
     banned: bool
@@ -95,7 +64,9 @@ class SubredditInfo:
         return self.banned or self.private or self.quarantined or self.other_error
 
 
-class SubredditIndexingTask(IndexingTask[SubredditInfo], metaclass=abc.ABCMeta):
+class SubredditIndexingTask(
+    IndexingTask[DynamoAdapter, dict[str, Any], SubredditInfo], metaclass=abc.ABCMeta
+):
     pass
 
 
@@ -129,7 +100,7 @@ class MetadataBuilderTask(SubredditIndexingTask):
             values_to_update={"loading": True},
         )
 
-    def index(self, item: dict[str, Any], rank: int):
+    def index(self, item: dict[str, Any], position: int):
         if not self._stats_gathered:
             self._display_name = item["subreddit"]
             self._stats_gathered = True
@@ -176,7 +147,7 @@ class HeatmapBuilderTask(SubredditIndexingTask):
     def preindex(self, adapter: DynamoAdapter):
         pass
 
-    def index(self, item: dict[str, Any], rank: int):
+    def index(self, item: dict[str, Any], position: int):
         self._heatmap.add_data_point(item)
 
     def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
@@ -221,8 +192,8 @@ class CreatorStatsTask(SubredditIndexingTask):
     def preindex(self, adapter: DynamoAdapter):
         pass
 
-    def index(self, item: dict[str, Any], rank: int):
-        self._creator_stats.add_post(item, rank)
+    def index(self, item: dict[str, Any], position: int):
+        self._creator_stats.add_post(item, position + 1)
 
     def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
         if self.failed or run_info.couldnt_index():
@@ -268,7 +239,7 @@ class TitleAnalysisTask(SubredditIndexingTask):
     def preindex(self, adapter: DynamoAdapter):
         pass
 
-    def index(self, item: dict[str, Any], rank: int):
+    def index(self, item: dict[str, Any], position: int):
         self._title_analysis.add_title(item)
 
     def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
@@ -296,10 +267,10 @@ class TitleAnalysisTask(SubredditIndexingTask):
         self._failed = True
 
 
-class SubredditIndexer:
+class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]):
     def __init__(self, subreddit: str, table_adapter: DynamoAdapter):
         self._subreddit = subreddit.lower()
-        self._table_adapter = table_adapter
+        self._writer = table_adapter
         self._steps = [
             MetadataBuilderTask(subreddit),
             HeatmapBuilderTask(subreddit),
@@ -307,59 +278,32 @@ class SubredditIndexer:
             TitleAnalysisTask(subreddit),
         ]
 
-    def index(self):
-        # Pre-indexing steps
-        for step in self._steps:
-            try:
-                step.preindex(self._table_adapter)
-            except Exception:
-                logger.exception(
-                    "Preindex action failed for indexing step named [%s]", step.name
-                )
-                step.fail()
+    def get_initial_run_info(self):
+        return SubredditInfo(False, False, False, False)
 
-        subreddit_info = SubredditInfo(False, False, False, False)
-
-        # Perform the indexing process
-        try:
-            for index, listing in enumerate(
-                _get_listings(self._subreddit, "top", "year")
-            ):
-                for step in self._steps:
-                    if step.failed:
-                        continue
-                    post_rank = index + 1
-                    try:
-                        step.index(listing, post_rank)
-                    except Exception:
-                        logger.exception(
-                            "Index action failed for indexing step named [%s] on post ranked #[%d]",
-                            step.name,
-                            post_rank,
-                        )
-                        step.fail()
-        except SubredditBanned:
-            subreddit_info.banned = True
-        except SubredditPrivate:
-            subreddit_info.private = True
-        except SubredditQuarantined:
-            subreddit_info.quarantined = True
-        except SubredditError:
-            subreddit_info.other_error = True
-
-        # Write out the indices
-        for step in self._steps:
-            try:
-                step.write_index(self._table_adapter, subreddit_info)
-            except Exception:
-                logger.exception(
-                    "Write index operation failed for step named [%s]; this may the index in an inconsistent state",
-                    step.name,
-                )
+    def get_data_source(
+        self, run_info: SubredditInfo
+    ) -> Optional[Iterator[dict[str, Any]]]:
+        return _get_listings_wrapped(run_info, self._subreddit, "top", "year")
 
 
 def _raw_reddit_date_getter(listing: dict[str, Any]):
     return _get_datetime_from_epoch(listing["created_utc"])
+
+
+def _get_listings_wrapped(
+    run_info: SubredditInfo, subreddit: str, category: str, timeframe: str
+):
+    try:
+        yield from _get_listings(subreddit, category, timeframe)
+    except SubredditBanned:
+        run_info.banned = True
+    except SubredditPrivate:
+        run_info.private = True
+    except SubredditQuarantined:
+        run_info.quarantined = True
+    except SubredditError:
+        run_info.other_error = True
 
 
 def _get_listings(subreddit: str, category: str, timeframe: str):
@@ -409,14 +353,6 @@ def _get_request(
 
 def _get_datetime_from_epoch(epoch: Union[int, float]):
     return datetime.utcfromtimestamp(int(epoch))
-
-
-class Indexer(Generic[T], metaclass=abc.ABCMeta):
-    def __init__(self, index_adapter: DynamoAdapter):
-        pass
-
-    def index(self, index_event: T):
-        pass
 
 
 class _BestTime(TypedDict):

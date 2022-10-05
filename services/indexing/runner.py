@@ -13,16 +13,11 @@ logger = logging.getLogger(__name__)
 
 
 class IndexRunner(Generic[Writer, DataEntry, RunInfo], metaclass=abc.ABCMeta):
-    @abc.abstractproperty
-    def steps(self) -> list[IndexingTask[Writer, DataEntry, RunInfo]]:
-        raise NotImplementedError
-
-    @abc.abstractproperty
-    def writer(self) -> Writer:
-        raise NotImplementedError
+    _steps: list[IndexingTask[Writer, DataEntry, RunInfo]]
+    _writer: Writer
 
     @abc.abstractmethod
-    def get_initial_run_info() -> RunInfo:
+    def get_initial_run_info(self) -> RunInfo:
         raise NotImplementedError
 
     @abc.abstractmethod
@@ -35,9 +30,9 @@ class IndexRunner(Generic[Writer, DataEntry, RunInfo], metaclass=abc.ABCMeta):
         self._postindex(run_info)
 
     def _preindex(self):
-        for step in self.steps:
+        for step in self._steps:
             try:
-                step.preindex(self.writer)
+                step.preindex(self._writer)
             except Exception:
                 logger.exception(
                     "Preindex action failed for indexing step named [%s]", step.name
@@ -55,7 +50,7 @@ class IndexRunner(Generic[Writer, DataEntry, RunInfo], metaclass=abc.ABCMeta):
         return info
 
     def _index_one(self, entry: DataEntry, position: int):
-        for step in self.steps:
+        for step in self._steps:
             if step.failed:
                 continue
             try:
@@ -69,9 +64,9 @@ class IndexRunner(Generic[Writer, DataEntry, RunInfo], metaclass=abc.ABCMeta):
                 step.fail()
 
     def _postindex(self, info: RunInfo):
-        for step in self.steps:
+        for step in self._steps:
             try:
-                step.write_index(self.writer, info)
+                step.write_index(self._writer, info)
             except Exception:
                 logger.exception(
                     "Write index operation failed for step named [%s]; this may the index in an inconsistent state",

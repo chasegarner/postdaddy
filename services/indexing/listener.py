@@ -35,7 +35,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
 def _handle_index_event(index_event: dict[str, Any]):  # RawIndexEvent):
     if index_event["type"] == "subreddit":
-        SubredditIndexer(index_event["name"], _index_table_adapter).index()
+        SubredditIndexer(index_event["name"], _index_table_adapter).run()
 
 
 def _generate_batch_item_failures(failed_ids: list[str]):
