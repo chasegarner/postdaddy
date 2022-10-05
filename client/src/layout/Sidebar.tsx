@@ -12,11 +12,11 @@ import {
   BsChatRightTextFill,
   BsClockFill,
   BsCloudUploadFill,
-  BsFillBugFill,
   BsFillCalendarWeekFill,
   BsFillExclamationTriangleFill,
   BsFillGrid3X3GapFill,
   BsFillInboxesFill,
+  BsFillPeopleFill,
   BsPencilSquare,
 } from "react-icons/bs";
 import { FaArrowUp } from "react-icons/fa";
@@ -40,7 +40,6 @@ interface SidebarProps {
 export const Sidebar = (props: SidebarProps) => {
   const userInfo = useUserInfo();
   const feedbackState = useDisclosure();
-  const bugReportModalState = useDisclosure();
   const hoverProps = { color: "blue.700", bg: "white" };
   const currentLocation = useLocation();
   const activeProps =
@@ -123,6 +122,13 @@ export const Sidebar = (props: SidebarProps) => {
               icon={BsFillGrid3X3GapFill}
             >
               Subreddit Insights
+            </SidebarLink>
+            <SidebarLink
+              onClick={() => props.clickAction?.()}
+              location={Paths.CreatorInsights}
+              icon={BsFillPeopleFill}
+            >
+              Creator Insights
             </SidebarLink>
             <SidebarLink
               onClick={() => props.clickAction?.()}

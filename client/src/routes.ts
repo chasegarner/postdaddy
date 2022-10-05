@@ -18,4 +18,5 @@ export enum Paths {
   ChangeSubscription = "/change-subscription",
   CreateNewSubscription = "/subscription/new/confirm",
   SubredditInsights = "/insights/subreddits",
+  CreatorInsights = "/insights/creators",
 }

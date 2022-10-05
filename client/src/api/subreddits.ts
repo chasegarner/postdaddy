@@ -24,7 +24,7 @@ export async function getSubredditTimes(
   subreddit_name: string
 ): AsyncApiResponse<GetSubredditTimesResponse> {
   const response = await runGetRequest(
-    getApiEndpoint("reddit/data/subreddits/times"),
+    getApiEndpoint("reddit/data/subreddit/times"),
     {
       name: subreddit_name,
     }
@@ -89,8 +89,11 @@ export type GetSubredditInsightsResponse =
 export async function getSubredditData(
   subreddit_name: string
 ): AsyncApiResponse<GetSubredditInsightsResponse> {
-  const response = await runGetRequest(getApiEndpoint("reddit/data/all"), {
-    name: subreddit_name,
-  });
+  const response = await runGetRequest(
+    getApiEndpoint("reddit/data/subreddit/all"),
+    {
+      name: subreddit_name,
+    }
+  );
   return makeApiResponse(response);
 }

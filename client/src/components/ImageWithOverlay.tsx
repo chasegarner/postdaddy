@@ -23,7 +23,6 @@ export function ImageWithOverlay(props: Props) {
       {isImage && <Image {...props} />}
       {!isImage && (
         <HoverVideoPlayer
-          crossOrigin={undefined}
           disableRemotePlayback={true}
           disablePictureInPicture={true}
           muted={true}

@@ -1,20 +1,12 @@
 import {
   Badge,
-  Box,
-  Button,
   Center,
   Divider,
   Flex,
-  FormControl,
-  FormErrorMessage,
   Grid,
   GridItem,
   Heading,
   IconButton,
-  Image,
-  Input,
-  InputGroup,
-  InputLeftAddon,
   Link,
   Spinner,
   Tab,
@@ -22,9 +14,7 @@ import {
   TabPanel,
   TabPanels,
   Tabs,
-  useBreakpointValue,
   useInterval,
-  useToken,
 } from "@chakra-ui/react";
 import { ApexOptions } from "apexcharts";
 import React from "react";
@@ -45,6 +35,10 @@ import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import Masonry, { ResponsiveMasonry } from "react-responsive-masonry";
 import { runSimpleGetRequest } from "../../utils";
+import { TargetSelectionInput } from "./components/TargetSelectionInput";
+import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
+import { Link as RouterLink } from "react-router-dom";
+import { Paths } from "../../routes";
 
 function getLastView(): View {
   return (localStorage.getItem("last-subreddit-view") as View) ?? "times";
@@ -72,7 +66,7 @@ const tabsToViews: Record<View, number> = {
   similar: 4,
 };
 
-export function SubredditAnalysisView() {
+export function SubredditInsightsView() {
   const userInfo = useUserInfo();
   const settings = userInfo.state.userInfo.settings;
 
@@ -167,10 +161,10 @@ export function SubredditAnalysisView() {
     );
     charts = (
       <>
-        <BestTimesHeatmap
-          series={series.heatmapSeries}
-          subredditName={currentSubreddit}
-        />
+        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          Best time to post on r/{currentSubreddit} by day and hour:
+        </Heading>
+        <BestTimesHeatmap series={series.heatmapSeries} />
         <BestDaysPieChart
           series={series.dailyPieSeries}
           subredditName={currentSubreddit}
@@ -233,6 +227,10 @@ export function SubredditAnalysisView() {
     contentInspiration = null;
   }
 
+  const subredditIsInvalid =
+    subredditStatisticsResponse !== undefined &&
+    subredditStatisticsResponse.status === "failed";
+
   return (
     <Flex direction="column" align="stretch" px={10} pb={2}>
       <HeadingGroup
@@ -240,64 +238,23 @@ export function SubredditAnalysisView() {
         description="Discover the best times to post for the highest possible engagement."
       />
       <Divider mt={4} mb={6}></Divider>
-      <FormControl
-        isInvalid={
-          subredditStatisticsResponse !== undefined &&
-          subredditStatisticsResponse.status === "failed"
+      <TargetSelectionInput
+        value={formSubredditValue}
+        onChange={(newValue) => setFormSubredditValue(newValue)}
+        onSubmit={(newValue) => {
+          searchParams.set("name", newValue);
+          setSearchParams(searchParams);
+        }}
+        isInvalid={subredditIsInvalid}
+        isLoading={
+          subredditStatisticsResponse === undefined ||
+          subredditStatisticsResponse.status === "pending"
         }
-      >
-        <Grid
-          templateColumns={useBreakpointValue({ base: "1fr", sm: "4fr 1fr" })}
-          gap={"5"}
-          mb="3"
-        >
-          <GridItem>
-            <InputGroup>
-              <InputLeftAddon>r/</InputLeftAddon>
-              <Input
-                isReadOnly={
-                  subredditStatisticsResponse === undefined ||
-                  subredditStatisticsResponse.status === "pending"
-                }
-                value={formSubredditValue}
-                onChange={(e) => setFormSubredditValue(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    setSearchParams(
-                      { name: formSubredditValue, view: currentView },
-                      { replace: true }
-                    );
-                  }
-                }}
-              ></Input>
-            </InputGroup>
-          </GridItem>
-          <GridItem>
-            <Button
-              isLoading={
-                subredditStatisticsResponse === undefined ||
-                subredditStatisticsResponse.status === "pending"
-              }
-              loadingText={"Analyzing..."}
-              width={"100%"}
-              colorScheme="blue"
-              onClick={() =>
-                setSearchParams(
-                  { name: formSubredditValue, view: currentView },
-                  { replace: true }
-                )
-              }
-            >
-              Analyze Subreddit
-            </Button>
-          </GridItem>
-        </Grid>
-        <FormErrorMessage>
-          {subredditStatisticsResponse !== undefined &&
-            subredditStatisticsResponse.status === "failed" &&
-            subredditStatisticsResponse.reason}
-        </FormErrorMessage>
-      </FormControl>
+        errorMessage={
+          subredditIsInvalid ? subredditStatisticsResponse.reason : undefined
+        }
+        inputDisplayPrefix={"r/"}
+      />
       {(subredditStatisticsResponse === undefined ||
         subredditStatisticsResponse.status === "pending") && (
         <Loader reload={loadHeatmapData} />
@@ -340,54 +297,6 @@ function Loader(props: LoaderProps) {
     <Center height="32">
       <Spinner size={"xl"} />
     </Center>
-  );
-}
-
-interface BestTimesHeatmapProps {
-  series: ApexAxisChartSeries;
-  subredditName: string;
-}
-
-function BestTimesHeatmap(props: BestTimesHeatmapProps) {
-  const options: ApexOptions = {
-    chart: {
-      height: 350,
-      fontFamily: "InterVariable,-apple-system,system-ui,sans-serif",
-      selection: {
-        enabled: false,
-      },
-      type: "heatmap",
-      toolbar: {
-        show: false,
-      },
-      zoom: {
-        enabled: false,
-      },
-    },
-    dataLabels: {
-      enabled: true,
-    },
-    colors: ["#38A169"],
-    plotOptions: {
-      heatmap: {
-        radius: 5,
-      },
-    },
-    tooltip: {},
-  };
-
-  return (
-    <>
-      <Heading fontWeight={"medium"} fontSize={"2xl"}>
-        Best time to post on r/{props.subredditName} by day and hour:
-      </Heading>
-      <ReactApexChart
-        options={options}
-        series={props.series}
-        type="heatmap"
-        height={350}
-      />
-    </>
   );
 }
 
@@ -654,7 +563,10 @@ function TopContentCreators(props: TopContentCreatorProps) {
     {
       header: "Creator",
       transformer: (row) => (
-        <Link isExternal href={`https://reddit.com/u/${row.author}`}>
+        <Link
+          as={RouterLink}
+          to={Paths.CreatorInsights + `?user=${row.author}`}
+        >
           {row.author}
         </Link>
       ),
@@ -689,7 +601,10 @@ function ConsistentContentCreators(props: ConsistentContentCreatorsProps) {
     {
       header: "Creator",
       transformer: (row) => (
-        <Link isExternal href={`https://reddit.com/u/${row.author}`}>
+        <Link
+          as={RouterLink}
+          to={Paths.CreatorInsights + `?user=${row.author}`}
+        >
           {row.author}
         </Link>
       ),
@@ -735,7 +650,14 @@ function TopTitlesTable(props: TopTitlesTableProps) {
     },
     {
       header: "Author",
-      transformer: (row) => row.author,
+      transformer: (row) => (
+        <Link
+          as={RouterLink}
+          to={Paths.CreatorInsights + `?user=${row.author}`}
+        >
+          {row.author}
+        </Link>
+      ),
     },
     {
       header: "",
@@ -824,6 +746,7 @@ function ContentGrid(props: ContentGridProps) {
     const resolvedLinks = await Promise.all(
       props.data
         .filter((item) => item.src !== null && isImage(item.src))
+        .slice(0, 10)
         .map(async (link) => await transformEmbedLink(link.src!))
     );
 

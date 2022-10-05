@@ -1,0 +1,66 @@
+import {
+  Button,
+  FormControl,
+  FormErrorMessage,
+  Grid,
+  GridItem,
+  Input,
+  InputGroup,
+  InputLeftAddon,
+  useBreakpointValue,
+} from "@chakra-ui/react";
+import React from "react";
+
+interface Props {
+  value: string;
+  onChange: (newValue: string) => void;
+  onSubmit: (currentValue: string) => void;
+  isInvalid: boolean;
+  isLoading: boolean;
+  errorMessage?: string;
+  inputDisplayPrefix?: string;
+}
+
+export function TargetSelectionInput(props: Props) {
+  return (
+    <FormControl isInvalid={props.isInvalid}>
+      <Grid
+        templateColumns={useBreakpointValue({ base: "1fr", sm: "4fr 1fr" })}
+        gap={"5"}
+        mb="3"
+      >
+        <GridItem>
+          <InputGroup>
+            {props.inputDisplayPrefix && (
+              <InputLeftAddon>{props.inputDisplayPrefix}</InputLeftAddon>
+            )}
+            <Input
+              isReadOnly={props.isLoading}
+              value={props.value}
+              onChange={(e) => props.onChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  props.onSubmit(props.value);
+                }
+              }}
+            ></Input>
+          </InputGroup>
+        </GridItem>
+        <GridItem>
+          <Button
+            isLoading={props.isLoading}
+            loadingText={"Analyzing..."}
+            width={"100%"}
+            colorScheme="blue"
+            onClick={() => props.onSubmit(props.value)}
+          >
+            Analyze Subreddit
+          </Button>
+        </GridItem>
+      </Grid>
+      <FormErrorMessage>
+        {props.isInvalid && props.errorMessage}
+      </FormErrorMessage>
+    </FormControl>
+  );
+}

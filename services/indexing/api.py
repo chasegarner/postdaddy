@@ -56,7 +56,7 @@ class SubredditDataRequest(TypedDict):
     name: str
 
 
-@router.authorized_route("/reddit/data/all", method=HttpMethod.GET)
+@router.authorized_route("/reddit/data/subreddit/all", method=HttpMethod.GET)
 def get_subreddit_data(context: RequestContext, user: User):
     request = trycast(SubredditDataRequest, context.query_params)
     if request is None:
@@ -64,7 +64,12 @@ def get_subreddit_data(context: RequestContext, user: User):
     return _subreddit_handler.get_all_data(request["name"].lower())
 
 
-@router.route("/reddit/data/subreddits/times", method=HttpMethod.GET)
+@router.authorized_route("/reddit/data/user/all", method=HttpMethod.GET)
+def get_user_data(context: RequestContext, user: User):
+    return success({"status": "ready"})
+
+
+@router.route("/reddit/data/subreddit/times", method=HttpMethod.GET)
 def get_subreddit_times(context: RequestContext):
     request = trycast(SubredditDataRequest, context.query_params)
     if request is None:
