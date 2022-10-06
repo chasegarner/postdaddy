@@ -1,4 +1,5 @@
 import abc
+import contextlib
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 import logging
@@ -20,10 +21,14 @@ from indexing.handlers.operations.creator_stats import (
     CreatorStatisticsPerSubreddit,
     TopCreatorData,
 )
-from indexing.handlers.operations.top_listings import TitleInfo, TopTitleBuilder
-from indexing.handlers.operations.words import WordAnalysis, WordFrequency
+from indexing.handlers.operations.top_listings import InfoGetter
 from indexing.handlers.sources import raw_subreddit
-from indexing.handlers.tasks.heatmap_builder import BaseHeatmapBuilderTask
+from indexing.handlers.tasks.heatmap_builder import (
+    BaseHeatmapBuilderTask,
+    HeatmapDataRow,
+)
+from indexing.handlers.tasks.top_listings import BaseTopListingInfoTask, TopListingsRow
+from indexing.handlers.tasks.word_analysis import BaseWordAnalysisTask, WordAnalysisRow
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
 from shared.dynamo import DynamoAdapter
@@ -40,6 +45,7 @@ _BEST_TIMES_SORT_KEY = "best-times"
 _CREATOR_STATS_SORT_KEY = "creator-stats"
 _METADATA_SORT_KEY = "metadata"
 _TITLE_ANALYSIS_SORT_KEY = "title-analysis"
+_TOP_LISTINGS_SORT_KEY = "top-listings"
 SUBREDDIT_QUEUE_EVENT_TYPE = "subreddit"
 
 
@@ -122,6 +128,22 @@ class SubredditHeatmapBuilderTask(
         return "Subreddit heatmap builder task"
 
 
+class SubredditTopListingInfoTask(
+    BaseTopListingInfoTask[dict[str, Any], SubredditInfo]
+):
+    @property
+    def name(self):
+        return "Subreddit top listings builder task"
+
+
+class SubredditTitleWordFrequencyTask(
+    BaseWordAnalysisTask[dict[str, Any], SubredditInfo]
+):
+    @property
+    def name(self):
+        return "Subreddit heatmap builder task"
+
+
 class CreatorStatsTask(SubredditIndexingTask):
     def __init__(self, subreddit_name: str):
         self._subreddit_name = subreddit_name
@@ -169,57 +191,6 @@ class CreatorStatsTask(SubredditIndexingTask):
         self._failed = True
 
 
-class TitleAnalysisTask(SubredditIndexingTask):
-    def __init__(self, subreddit_name: str):
-        self._subreddit_name = subreddit_name
-        self._word_analysis = WordAnalysis()
-        self._titles = TopTitleBuilder()
-        self._failed = False
-
-    @property
-    def _partition_key(self):
-        return _make_subreddit_partition_key(self._subreddit_name)
-
-    @property
-    def name(self):
-        return "Title Analysis Task"
-
-    @property
-    def failed(self):
-        return self._failed
-
-    def preindex(self, adapter: DynamoAdapter):
-        pass
-
-    def index(self, item: dict[str, Any], position: int):
-        self._word_analysis.analyze_body(item["title"])
-        self._titles.add_listing(item)
-
-    def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
-        if self.failed or run_info.is_non_indexable():
-            top_titles = []
-            top_words = []
-            seen = 0
-        else:
-            top_titles = self._titles.get_listings(200)
-            top_words = self._word_analysis.get_word_frequencies(0.01)
-            seen = self._word_analysis.seen
-        row: TitleAnalysisRow = {
-            "id": self._partition_key,
-            "sort_key": _TITLE_ANALYSIS_SORT_KEY,
-            "top_titles": top_titles,
-            "top_words": top_words,
-            "seen": seen,
-            "last_updated": get_iso_time_string(),
-            "index_version": 1,
-            "failed": self.failed,
-        }
-        adapter.write(row)
-
-    def fail(self):
-        self._failed = True
-
-
 class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]):
     def __init__(self, subreddit: str, table_adapter: DynamoAdapter):
         self._subreddit = subreddit.lower()
@@ -232,7 +203,16 @@ class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]
                 _raw_reddit_date_getter,
             ),
             CreatorStatsTask(subreddit),
-            TitleAnalysisTask(subreddit),
+            SubredditTopListingInfoTask(
+                _make_subreddit_partition_key(subreddit),
+                _TOP_LISTINGS_SORT_KEY,
+                SubredditInfoGetter(),
+            ),
+            SubredditTitleWordFrequencyTask(
+                _make_subreddit_partition_key(subreddit),
+                _TITLE_ANALYSIS_SORT_KEY,
+                lambda x: x["title"],
+            ),
         ]
 
     def get_initial_run_info(self):
@@ -267,12 +247,6 @@ def _get_datetime_from_epoch(epoch: Union[int, float]):
     return datetime.utcfromtimestamp(int(epoch))
 
 
-class _BestTime(TypedDict):
-    day: int  # 0-6
-    hour: int
-    minute: int
-
-
 class IndexTableKeys(TypedDict):
     id: str
     sort_key: str
@@ -300,34 +274,12 @@ class SubredditMetadataRowFull(TypedDict):
 SubredditMetadataRow = Union[SubredditMetadataRowFull, SubredditMetadataRowFirstRun]
 
 
-class SubredditTimeRow(TypedDict):
-    id: str  # "subreddit_<subreddit_name>""
-    sort_key: Literal["best-times"]
-    heatmap_data: list[int]
-    best_times: list[_BestTime]
-    last_updated: str
-    loading: bool
-    index_version: int
-    failed: bool
-
-
 class SubredditCreatorStatsRow(TypedDict):
     id: str
     sort_key: Literal["creator-stats"]
     top_twenty_creators_by_score: list[TopCreatorData]
     top_twenty_creators_by_consistency: list[ConsistentCreatorData]
     top_fifty_post_titles: list[str]
-    last_updated: str
-    failed: bool
-    index_version: int
-
-
-class TitleAnalysisRow(TypedDict):
-    id: str
-    sort_key: Literal["title-analysis"]
-    top_titles: list[TitleInfo]
-    top_words: list[WordFrequency]
-    seen: int
     last_updated: str
     failed: bool
     index_version: int
@@ -344,6 +296,7 @@ class SubredditHandler:
             time_row,
             creator_stats_row,
             title_analysis_stats_row,
+            top_listings_stats_row,
         ) = self._get_all_data_rows(subreddit_name.lower())
 
         if incomplete_status := self._index_if_necessary(subreddit_name, metadata_row):
@@ -353,6 +306,7 @@ class SubredditHandler:
             time_row is None
             or creator_stats_row is None
             or title_analysis_stats_row is None
+            or top_listings_stats_row is None
         ):
             return {"status": "pending"}
 
@@ -369,7 +323,7 @@ class SubredditHandler:
                 ],
             },
             "title": {
-                "top": title_analysis_stats_row["top_titles"],
+                "top": top_listings_stats_row["top_titles"],
                 "words": title_analysis_stats_row["top_words"],
                 "total": title_analysis_stats_row["seen"],
             },
@@ -442,23 +396,29 @@ class SubredditHandler:
                     "id": _make_subreddit_partition_key(subreddit_name),
                     "sort_key": _TITLE_ANALYSIS_SORT_KEY,
                 },
+                {
+                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "sort_key": _TOP_LISTINGS_SORT_KEY,
+                },
             ]
         )
 
         raw_metadata_row = _find(results, _METADATA_SORT_KEY, SubredditMetadataRow)
-        raw_time_row = _find(results, _BEST_TIMES_SORT_KEY, SubredditTimeRow)
+        raw_time_row = _find(results, _BEST_TIMES_SORT_KEY, HeatmapDataRow)
         raw_creator_stats_row = _find(
             results, _CREATOR_STATS_SORT_KEY, SubredditCreatorStatsRow
         )
         title_analysis_stats_row = _find(
-            results, _TITLE_ANALYSIS_SORT_KEY, TitleAnalysisRow
+            results, _TITLE_ANALYSIS_SORT_KEY, WordAnalysisRow
         )
+        top_listings_stats_row = _find(results, _TOP_LISTINGS_SORT_KEY, TopListingsRow)
 
         return (
             raw_metadata_row,
             raw_time_row,
             raw_creator_stats_row,
             title_analysis_stats_row,
+            top_listings_stats_row,
         )
 
     def _get_public_data_rows(self, subreddit_name: str):
@@ -475,7 +435,7 @@ class SubredditHandler:
             ]
         )
         raw_metadata_row = _find(results, _METADATA_SORT_KEY, SubredditMetadataRow)
-        raw_time_row = _find(results, _BEST_TIMES_SORT_KEY, SubredditTimeRow)
+        raw_time_row = _find(results, _BEST_TIMES_SORT_KEY, HeatmapDataRow)
 
         return raw_metadata_row, raw_time_row
 
@@ -490,3 +450,35 @@ def _find(rows: Any, sort_key: str, type: Type[T]) -> Optional[T]:
         if row["sort_key"] == sort_key:
             return cast(type, row)
     return None
+
+
+class SubredditInfoGetter(InfoGetter[dict[str, Any]]):
+    def get_title(self, item: dict[str, Any]):
+        return item["title"]
+
+    def get_author(self, item: dict[str, Any]):
+        return item["author"]
+
+    def get_score(self, item: dict[str, Any]):
+        return item["score"]
+
+    def get_source(self, item: dict[str, Any]):
+        source: Optional[str] = item.get("url_overridden_by_dest", None)
+        if (
+            source
+            and source.startswith("https://i.redd.it/")
+            and source.endswith(".gif")
+        ):
+            with contextlib.suppress(AttributeError, KeyError, IndexError):
+                source = item["preview"]["images"][0]["variants"]["mp4"]["source"][
+                    "url"
+                ]
+                if source:
+                    source = source.replace("&amp;", "&")
+        return source
+
+    def get_permalink(self, item: dict[str, Any]):
+        return item["permalink"]
+
+    def get_nsfw(self, item: dict[str, Any]):
+        return item["over_18"]

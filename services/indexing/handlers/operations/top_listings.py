@@ -1,5 +1,8 @@
-import contextlib
-from typing import Any, Optional, TypedDict
+import abc
+from typing import Generic, Optional, TypeVar, TypedDict
+
+
+T = TypeVar("T")
 
 
 class TitleInfo(TypedDict):
@@ -11,34 +14,49 @@ class TitleInfo(TypedDict):
     src: Optional[str]
 
 
-class TopTitleBuilder:
-    def __init__(self):
+class InfoGetter(Generic[T], metaclass=abc.ABCMeta):
+    @abc.abstractmethod
+    def get_title(self, item: T) -> str:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def get_author(self, item: T) -> str:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def get_score(self, item: T) -> int:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def get_source(self, item: T) -> Optional[str]:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def get_permalink(self, item: T) -> str:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def get_nsfw(self, item: T) -> bool:
+        raise NotImplementedError
+
+
+class TopTitleBuilder(Generic[T]):
+    def __init__(self, info_getter: InfoGetter[T]):
         self._all_titles: list[TitleInfo] = []
+        self._info_getter = info_getter
 
     def get_listings(self, limit: int):
         if limit > len(self._all_titles):
             return self._all_titles
         return self._all_titles[:limit]
 
-    def add_listing(self, listing: dict[str, Any]):
-        source: Optional[str] = listing.get("url_overridden_by_dest", None)
-        if (
-            source
-            and source.startswith("https://i.redd.it/")
-            and source.endswith(".gif")
-        ):
-            with contextlib.suppress(AttributeError, KeyError, IndexError):
-                source = listing["preview"]["images"][0]["variants"]["mp4"]["source"][
-                    "url"
-                ]
-                if source:
-                    source = source.replace("&amp;", "&")
+    def add_listing(self, listing: T):
         title_info: TitleInfo = {
-            "title": listing["title"],
-            "author": listing["author"],
-            "score": listing["score"],
-            "permalink": listing["permalink"],
-            "nsfw": listing.get("over_18", False),
-            "src": source,
+            "title": self._info_getter.get_title(listing),
+            "author": self._info_getter.get_author(listing),
+            "score": self._info_getter.get_score(listing),
+            "permalink": self._info_getter.get_permalink(listing),
+            "nsfw": self._info_getter.get_nsfw(listing),
+            "src": self._info_getter.get_source(listing),
         }
         self._all_titles.append(title_info)

@@ -1,9 +1,9 @@
 import abc
 from datetime import datetime
-from typing import Callable, TypeVar, TypedDict
+from typing import Callable, TypedDict
 
 from indexing.handlers.operations.heatmap import WeekIntervalHeatmap
-from indexing.task import IndexingTask, RunInfoProtocol
+from indexing.task import DataEntry, IndexingTask, RunInfo
 from shared.dynamo import DynamoAdapter
 from shared.util import get_iso_time_string
 
@@ -23,11 +23,6 @@ class HeatmapDataRow(TypedDict):
     loading: bool
     index_version: int
     failed: bool
-
-
-DataEntry = TypeVar("DataEntry")
-RunInfo = TypeVar("RunInfo", bound=RunInfoProtocol)
-Writer = TypeVar("Writer")
 
 
 class BaseHeatmapBuilderTask(

@@ -111,7 +111,7 @@ class RedditorHandler:
         )
 
         raw_metadata_row = _find(results, _METADATA_SORT_KEY, RedditorMetadataRow)
-        # raw_time_row = _find(results, _BEST_TIMES_SORT_KEY, SubredditTimeRow)
+        # raw_time_row = _find(results, _BEST_TIMES_SORT_KEY, HeatmapDataRow)
 
         return raw_metadata_row
 
