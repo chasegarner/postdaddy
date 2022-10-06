@@ -2,8 +2,13 @@ import json
 import logging
 from typing import Any
 
-from indexing.handlers.redditor import RedditorIndexer
-from indexing.handlers.subreddit import SubredditIndexer
+from indexing.handlers.redditor import (
+    COMMENTS_QUEUE_EVENT_TYPE,
+    POSTS_QUEUE_EVENT_TYPE,
+    RedditorCommentIndexer,
+    RedditorPostIndexer,
+)
+from indexing.handlers.subreddit import SubredditIndexer, SUBREDDIT_QUEUE_EVENT_TYPE
 from shared.dynamo import DynamoAdapter
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import require
@@ -35,10 +40,13 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
 
 def _handle_index_event(index_event: dict[str, Any]):  # RawIndexEvent):
-    if index_event["type"] == "subreddit":
+    event_type = index_event["type"]
+    if event_type == SUBREDDIT_QUEUE_EVENT_TYPE:
         SubredditIndexer(index_event["name"], _index_table_adapter).run()
-    elif index_event["type"] == "redditor":
-        RedditorIndexer(index_event["name"], _index_table_adapter).run()
+    elif event_type == COMMENTS_QUEUE_EVENT_TYPE:
+        RedditorCommentIndexer(index_event["name"], _index_table_adapter).run()
+    elif event_type == POSTS_QUEUE_EVENT_TYPE:
+        RedditorPostIndexer(index_event["name"], _index_table_adapter).run()
 
 
 def _generate_batch_item_failures(failed_ids: list[str]):

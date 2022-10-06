@@ -2,8 +2,14 @@ import abc
 from typing import Generic, TypeVar
 
 
+class RunInfoProtocol(metaclass=abc.ABCMeta):
+    @abc.abstractmethod
+    def is_non_indexable(self) -> bool:
+        raise NotImplementedError
+
+
 DataEntry = TypeVar("DataEntry")
-RunInfo = TypeVar("RunInfo")
+RunInfo = TypeVar("RunInfo", bound=RunInfoProtocol)
 Writer = TypeVar("Writer")
 
 

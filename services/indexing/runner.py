@@ -2,11 +2,11 @@ import abc
 import logging
 from typing import Generic, Iterator, Optional, TypeVar
 
-from indexing.task import IndexingTask
+from indexing.task import IndexingTask, RunInfoProtocol
 
 
 DataEntry = TypeVar("DataEntry")
-RunInfo = TypeVar("RunInfo")
+RunInfo = TypeVar("RunInfo", bound=RunInfoProtocol)
 Writer = TypeVar("Writer")
 
 logger = logging.getLogger(__name__)

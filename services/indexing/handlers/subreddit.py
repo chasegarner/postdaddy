@@ -20,12 +20,12 @@ from indexing.handlers.operations.creator_stats import (
     CreatorStatisticsPerSubreddit,
     TopCreatorData,
 )
-from indexing.handlers.operations.heatmap import WeekIntervalHeatmap
 from indexing.handlers.operations.top_listings import TitleInfo, TopTitleBuilder
 from indexing.handlers.operations.words import WordAnalysis, WordFrequency
 from indexing.handlers.sources import raw_subreddit
+from indexing.handlers.tasks.heatmap_builder import BaseHeatmapBuilderTask
 from indexing.runner import IndexRunner
-from indexing.task import IndexingTask
+from indexing.task import IndexingTask, RunInfoProtocol
 from shared.dynamo import DynamoAdapter
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
@@ -40,16 +40,17 @@ _BEST_TIMES_SORT_KEY = "best-times"
 _CREATOR_STATS_SORT_KEY = "creator-stats"
 _METADATA_SORT_KEY = "metadata"
 _TITLE_ANALYSIS_SORT_KEY = "title-analysis"
+SUBREDDIT_QUEUE_EVENT_TYPE = "subreddit"
 
 
 @dataclass
-class SubredditInfo:
+class SubredditInfo(RunInfoProtocol):
     banned: bool
     private: bool
     quarantined: bool
     other_error: bool
 
-    def couldnt_index(self):
+    def is_non_indexable(self):
         return self.banned or self.private or self.quarantined or self.other_error
 
 
@@ -113,51 +114,12 @@ class MetadataBuilderTask(SubredditIndexingTask):
         self._failed = True
 
 
-class HeatmapBuilderTask(SubredditIndexingTask):
-    def __init__(self, subreddit_name: str):
-        self._subreddit_name = subreddit_name
-        self._heatmap = WeekIntervalHeatmap(
-            interval_in_minutes=60, date_getter=_raw_reddit_date_getter
-        )
-        self._failed = False
-
-    @property
-    def _partition_key(self):
-        return _make_subreddit_partition_key(self._subreddit_name)
-
+class SubredditHeatmapBuilderTask(
+    BaseHeatmapBuilderTask[dict[str, Any], SubredditInfo]
+):
     @property
     def name(self):
-        return "Heatmap Task"
-
-    @property
-    def failed(self):
-        return self._failed
-
-    def preindex(self, adapter: DynamoAdapter):
-        pass
-
-    def index(self, item: dict[str, Any], position: int):
-        self._heatmap.add_data_point(item)
-
-    def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
-        if self.failed or run_info.couldnt_index():
-            data = []
-        else:
-            data = self._heatmap.data
-        row: SubredditTimeRow = {
-            "id": self._partition_key,
-            "sort_key": _BEST_TIMES_SORT_KEY,
-            "heatmap_data": data,
-            "best_times": [],
-            "last_updated": get_iso_time_string(),
-            "loading": False,
-            "index_version": 1,
-            "failed": self.failed,
-        }
-        adapter.write(row)
-
-    def fail(self):
-        self._failed = True
+        return "Subreddit heatmap builder task"
 
 
 class CreatorStatsTask(SubredditIndexingTask):
@@ -185,7 +147,7 @@ class CreatorStatsTask(SubredditIndexingTask):
         self._creator_stats.add_post(item, position + 1)
 
     def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
-        if self.failed or run_info.couldnt_index():
+        if self.failed or run_info.is_non_indexable():
             creators_by_score = []
             creators_by_consistency = []
         else:
@@ -234,7 +196,7 @@ class TitleAnalysisTask(SubredditIndexingTask):
         self._titles.add_listing(item)
 
     def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
-        if self.failed or run_info.couldnt_index():
+        if self.failed or run_info.is_non_indexable():
             top_titles = []
             top_words = []
             seen = 0
@@ -264,7 +226,11 @@ class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]
         self._writer = table_adapter
         self._steps = [
             MetadataBuilderTask(subreddit),
-            HeatmapBuilderTask(subreddit),
+            SubredditHeatmapBuilderTask(
+                _make_subreddit_partition_key(subreddit),
+                _BEST_TIMES_SORT_KEY,
+                _raw_reddit_date_getter,
+            ),
             CreatorStatsTask(subreddit),
             TitleAnalysisTask(subreddit),
         ]
@@ -434,7 +400,7 @@ class SubredditHandler:
                 return {"status": "failed", "reason": "no_exist"}
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
-            self._queue_adapter.enqueue({"type": "subreddit", "name": subreddit_name})
+            self._request_indexing(subreddit_name)
             return {"status": "pending"}
 
         # If last_updated is in metadata_row, it means a full index has been completed
@@ -448,7 +414,7 @@ class SubredditHandler:
 
         last_updated = get_datetime_from_iso_string(metadata_row["last_updated"])
         if now() > (last_updated + timedelta(days=30)):
-            self._queue_adapter.enqueue({"type": "subreddit", "name": subreddit_name})
+            self._request_indexing(subreddit_name)
 
         if metadata_row["private"]:
             return {"status": "failed", "reason": "private"}
@@ -512,6 +478,11 @@ class SubredditHandler:
         raw_time_row = _find(results, _BEST_TIMES_SORT_KEY, SubredditTimeRow)
 
         return raw_metadata_row, raw_time_row
+
+    def _request_indexing(self, subreddit_name: str):
+        self._queue_adapter.enqueue(
+            {"type": SUBREDDIT_QUEUE_EVENT_TYPE, "name": subreddit_name}
+        )
 
 
 def _find(rows: Any, sort_key: str, type: Type[T]) -> Optional[T]:

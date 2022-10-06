@@ -9,42 +9,32 @@ from typing import (
     Type,
     TypeVar,
     TypedDict,
-    Union,
     cast,
 )
 
 from indexing.handlers.sources import raw_redditor
 from indexing.runner import IndexRunner
+from indexing.task import RunInfoProtocol
 from shared.dynamo import DynamoAdapter
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, now
 
 
-class RedditorMetadataRowFirstRun(TypedDict):
-    id: str
-    sort_key: Literal["metadata"]
-    loading: Literal[True]
-
-
-class RedditorMetadataRowFull(TypedDict):
+class RedditorMetadataRow(TypedDict):
     id: str  # "redditor_<username>"
     sort_key: Literal["metadata"]
-    last_updated: str
-    loading: bool
+    last_updated: Optional[str]
+    comments_loaded: bool
+    posts_loaded: bool
     display_name: str
     index_version: int
-    quarantined: bool
-    banned: bool
-    private: bool
-    other_error: bool
 
-
-RedditorMetadataRow = Union[RedditorMetadataRowFull, RedditorMetadataRowFirstRun]
 
 T = TypeVar("T")
 
 _METADATA_SORT_KEY = "metadata"
-_QUEUE_EVENT_TYPE = "redditor"
+COMMENTS_QUEUE_EVENT_TYPE = "redditor_comments"
+POSTS_QUEUE_EVENT_TYPE = "redditor_posts"
 
 
 logger = logging.getLogger(__name__)
@@ -65,15 +55,11 @@ class RedditorHandler:
         if incomplete_status := self._index_if_necessary(username, metadata_row):
             return incomplete_status
 
-        # if (
-        #     time_row is None
-        #     or creator_stats_row is None
-        #     or title_analysis_stats_row is None
-        # ):
-        #     return {"status": "pending"}
+        # TODO: Support partial completion...
+        index_status = "ready"
 
         return {
-            "status": "ready",
+            "status": index_status,
             "comments": {
                 "by_subreddit": None,
                 "time": [0],
@@ -102,28 +88,13 @@ class RedditorHandler:
                 return {"status": "failed", "reason": "no_exist"}
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
-            self._queue_adapter.enqueue({"type": _QUEUE_EVENT_TYPE, "name": username})
+            self._request_indexing(username)
             return {"status": "pending"}
 
-        # If last_updated is in metadata_row, it means a full index has been completed
-        if "last_updated" in metadata_row:
-            metadata_row = cast(RedditorMetadataRowFull, metadata_row)
-        else:
-            return {"status": "pending"}
-
-        if metadata_row["banned"]:
-            return {"status": "failed", "reason": "banned"}
-
-        last_updated = get_datetime_from_iso_string(metadata_row["last_updated"])
-        if now() > (last_updated + timedelta(days=30)):
-            self._queue_adapter.enqueue({"type": _QUEUE_EVENT_TYPE, "name": username})
-
-        if metadata_row["private"]:
-            return {"status": "failed", "reason": "private"}
-        if metadata_row["quarantined"]:
-            return {"status": "failed", "reason": "quarantined"}
-        if metadata_row["other_error"]:
-            return {"status": "failed", "reason": "error"}
+        if last_updated := metadata_row["last_updated"]:
+            last_updated = get_datetime_from_iso_string(last_updated)
+            if now() > (last_updated + timedelta(days=30)):
+                self._request_indexing(username)
 
     def _get_all_data_rows(self, username: str):
         results = self._table_adapter.batch_read(
@@ -144,6 +115,12 @@ class RedditorHandler:
 
         return raw_metadata_row
 
+    def _request_indexing(self, username: str):
+        self._queue_adapter.enqueue(
+            {"type": COMMENTS_QUEUE_EVENT_TYPE, "name": username}
+        )
+        self._queue_adapter.enqueue({"type": POSTS_QUEUE_EVENT_TYPE, "name": username})
+
 
 def _find(rows: Any, sort_key: str, type: Type[T]) -> Optional[T]:
     for row in rows:
@@ -153,11 +130,14 @@ def _find(rows: Any, sort_key: str, type: Type[T]) -> Optional[T]:
 
 
 @dataclass
-class RedditorInfo:
+class RedditorInfo(RunInfoProtocol):
     banned: bool
 
+    def is_non_indexable(self):
+        return False
 
-class RedditorIndexer(IndexRunner[DynamoAdapter, dict[str, Any], RedditorInfo]):
+
+class RedditorCommentIndexer(IndexRunner[DynamoAdapter, dict[str, Any], RedditorInfo]):
     def __init__(self, username: str, table_adapter: DynamoAdapter):
         self._username = username.lower()
         self._writer = table_adapter
@@ -169,5 +149,19 @@ class RedditorIndexer(IndexRunner[DynamoAdapter, dict[str, Any], RedditorInfo]):
     def get_data_source(
         self, run_info: RedditorInfo
     ) -> Optional[Iterator[dict[str, Any]]]:
-        raise NotImplementedError
-        # return _get_listings_wrapped(run_info, self._username, "top", "year")
+        return raw_redditor.get_comments(self._username, "top", "year")
+
+
+class RedditorPostIndexer(IndexRunner[DynamoAdapter, dict[str, Any], RedditorInfo]):
+    def __init__(self, username: str, table_adapter: DynamoAdapter):
+        self._username = username.lower()
+        self._writer = table_adapter
+        self._steps = []
+
+    def get_initial_run_info(self):
+        return RedditorInfo(False)
+
+    def get_data_source(
+        self, run_info: RedditorInfo
+    ) -> Optional[Iterator[dict[str, Any]]]:
+        return raw_redditor.get_posts(self._username, "top", "year")
