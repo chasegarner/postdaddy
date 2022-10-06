@@ -20,15 +20,15 @@ class IndexRunner(Generic[Writer, DataEntry, RunInfo], metaclass=abc.ABCMeta):
     def get_data_source(self, run_info: RunInfo) -> Optional[Iterator[DataEntry]]:
         raise NotImplementedError
 
-    def run(self):
-        self._preindex()
+    def run(self, *, is_first_index: bool):
+        self._preindex(is_first_index)
         run_info = self._index()
         self._postindex(run_info)
 
-    def _preindex(self):
+    def _preindex(self, is_first_index: bool):
         for step in self._steps:
             try:
-                step.preindex(self._writer)
+                step.preindex(self._writer, is_first_index)
             except Exception:
                 logger.exception(
                     "Preindex action failed for indexing step named [%s]", step.name

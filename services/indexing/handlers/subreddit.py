@@ -1,4 +1,3 @@
-import abc
 import contextlib
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -62,17 +61,11 @@ class SubredditInfo(RunInfoProtocol):
         return self.banned or self.private or self.quarantined or self.other_error
 
 
-class SubredditIndexingTask(
-    IndexingTask[DynamoAdapter, dict[str, Any], SubredditInfo], metaclass=abc.ABCMeta
-):
-    pass
-
-
 def _make_subreddit_partition_key(subreddit_name: str):
     return f"subreddit_{subreddit_name}"
 
 
-class MetadataBuilderTask(SubredditIndexingTask):
+class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], SubredditInfo]):
     def __init__(self, subreddit_name: str):
         self._subreddit_name = subreddit_name
         self._failed = False
@@ -91,12 +84,27 @@ class MetadataBuilderTask(SubredditIndexingTask):
     def failed(self):
         return self._failed
 
-    def preindex(self, adapter: DynamoAdapter):
-        adapter.update(
-            {"name": "id", "value": self._partition_key},
-            {"name": "sort_key", "value": _METADATA_SORT_KEY},
-            values_to_update={"loading": True},
-        )
+    def preindex(self, adapter: DynamoAdapter, is_first_index: bool):
+        if is_first_index:
+            metadata_row: SubredditMetadataRow = {
+                "id": self._partition_key,
+                "sort_key": _METADATA_SORT_KEY,
+                "loading": True,
+                "last_updated": None,
+                "display_name": self._display_name,
+                "index_version": 1,
+                "quarantined": False,
+                "banned": False,
+                "private": False,
+                "other_error": False,
+            }
+            adapter.write(metadata_row)
+        else:
+            adapter.update(
+                {"name": "id", "value": self._partition_key},
+                {"name": "sort_key", "value": _METADATA_SORT_KEY},
+                values_to_update={"loading": True},
+            )
 
     def index(self, item: dict[str, Any], position: int):
         if not self._stats_gathered:
@@ -212,21 +220,10 @@ def _get_datetime_from_epoch(epoch: Union[int, float]):
     return datetime.utcfromtimestamp(int(epoch))
 
 
-class IndexTableKeys(TypedDict):
-    id: str
-    sort_key: str
-
-
-class SubredditMetadataRowFirstRun(TypedDict):
-    id: str
-    sort_key: Literal["metadata"]
-    loading: Literal[True]
-
-
-class SubredditMetadataRowFull(TypedDict):
+class SubredditMetadataRow(TypedDict):
     id: str  # "subreddit_<subreddit_name>"
     sort_key: Literal["metadata"]
-    last_updated: str
+    last_updated: Optional[str]
     loading: bool
     display_name: str
     index_version: int
@@ -234,9 +231,6 @@ class SubredditMetadataRowFull(TypedDict):
     banned: bool
     private: bool
     other_error: bool
-
-
-SubredditMetadataRow = Union[SubredditMetadataRowFull, SubredditMetadataRowFirstRun]
 
 
 class SubredditHandler:
@@ -308,13 +302,11 @@ class SubredditHandler:
                 return {"status": "failed", "reason": "no_exist"}
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
-            self._request_indexing(subreddit_name)
+            self._request_indexing(subreddit_name, first_index=True)
             return {"status": "pending"}
 
-        # If last_updated is in metadata_row, it means a full index has been completed
-        if "last_updated" in metadata_row:
-            metadata_row = cast(SubredditMetadataRowFull, metadata_row)
-        else:
+        # If last_updated is non-null in metadata_row, it means a full index has been completed
+        if not metadata_row["last_updated"]:
             return {"status": "pending"}
 
         if metadata_row["banned"]:
@@ -393,9 +385,13 @@ class SubredditHandler:
 
         return raw_metadata_row, raw_time_row
 
-    def _request_indexing(self, subreddit_name: str):
+    def _request_indexing(self, subreddit_name: str, *, first_index: bool = False):
         self._queue_adapter.enqueue(
-            {"type": SUBREDDIT_QUEUE_EVENT_TYPE, "name": subreddit_name}
+            {
+                "type": SUBREDDIT_QUEUE_EVENT_TYPE,
+                "name": subreddit_name,
+                "first_index": first_index,
+            }
         )
 
 

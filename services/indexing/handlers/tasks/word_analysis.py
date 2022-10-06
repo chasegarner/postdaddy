@@ -33,7 +33,7 @@ class BaseWordAnalysisTask(
     def failed(self):
         return self._failed
 
-    def preindex(self, adapter: DynamoAdapter):
+    def preindex(self, adapter: DynamoAdapter, is_first_index: bool):
         pass
 
     def index(self, item: DataEntry, position: int):

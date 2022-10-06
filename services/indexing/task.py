@@ -23,7 +23,7 @@ class IndexingTask(Generic[Writer, DataEntry, RunInfo], metaclass=abc.ABCMeta):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def preindex(self, adapter: Writer) -> None:
+    def preindex(self, adapter: Writer, is_first_index: bool) -> None:
         raise NotImplementedError
 
     @abc.abstractmethod

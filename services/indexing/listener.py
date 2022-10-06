@@ -41,12 +41,19 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
 def _handle_index_event(index_event: dict[str, Any]):  # RawIndexEvent):
     event_type = index_event["type"]
+    first_index = index_event["first_index"]
     if event_type == SUBREDDIT_QUEUE_EVENT_TYPE:
-        SubredditIndexer(index_event["name"], _index_table_adapter).run()
+        SubredditIndexer(index_event["name"], _index_table_adapter).run(
+            is_first_index=first_index
+        )
     elif event_type == COMMENTS_QUEUE_EVENT_TYPE:
-        RedditorCommentIndexer(index_event["name"], _index_table_adapter).run()
+        RedditorCommentIndexer(index_event["name"], _index_table_adapter).run(
+            is_first_index=first_index
+        )
     elif event_type == POSTS_QUEUE_EVENT_TYPE:
-        RedditorPostIndexer(index_event["name"], _index_table_adapter).run()
+        RedditorPostIndexer(index_event["name"], _index_table_adapter).run(
+            is_first_index=first_index
+        )
 
 
 def _generate_batch_item_failures(failed_ids: list[str]):
