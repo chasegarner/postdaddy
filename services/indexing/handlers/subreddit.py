@@ -17,12 +17,14 @@ from typing import (
 
 from indexing.handlers import error
 from indexing.handlers.operations.creator_stats import (
-    ConsistentCreatorData,
-    CreatorStatisticsPerSubreddit,
-    TopCreatorData,
+    CreatorInfoGetter,
 )
 from indexing.handlers.operations.top_listings import InfoGetter
 from indexing.handlers.sources import raw_subreddit
+from indexing.handlers.tasks.creator_stats import (
+    BaseCreatorStatsTask,
+    CreatorStatsForSubredditRow,
+)
 from indexing.handlers.tasks.heatmap_builder import (
     BaseHeatmapBuilderTask,
     HeatmapDataRow,
@@ -144,51 +146,10 @@ class SubredditTitleWordFrequencyTask(
         return "Subreddit heatmap builder task"
 
 
-class CreatorStatsTask(SubredditIndexingTask):
-    def __init__(self, subreddit_name: str):
-        self._subreddit_name = subreddit_name
-        self._creator_stats = CreatorStatisticsPerSubreddit()
-        self._failed = False
-
-    @property
-    def _partition_key(self):
-        return _make_subreddit_partition_key(self._subreddit_name)
-
+class CreatorStatsPerSubredditTask(BaseCreatorStatsTask[dict[str, Any], SubredditInfo]):
     @property
     def name(self):
-        return "Creator Stats Task"
-
-    @property
-    def failed(self):
-        return self._failed
-
-    def preindex(self, adapter: DynamoAdapter):
-        pass
-
-    def index(self, item: dict[str, Any], position: int):
-        self._creator_stats.add_post(item, position + 1)
-
-    def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
-        if self.failed or run_info.is_non_indexable():
-            creators_by_score = []
-            creators_by_consistency = []
-        else:
-            creators_by_score = self._creator_stats.creators_by_score[:20]
-            creators_by_consistency = self._creator_stats.creators_by_frequency[:20]
-        row: SubredditCreatorStatsRow = {
-            "id": self._partition_key,
-            "sort_key": _CREATOR_STATS_SORT_KEY,
-            "top_twenty_creators_by_score": creators_by_score,
-            "top_twenty_creators_by_consistency": creators_by_consistency,
-            "top_fifty_post_titles": [],
-            "last_updated": get_iso_time_string(),
-            "index_version": 1,
-            "failed": self.failed,
-        }
-        adapter.write(row)
-
-    def fail(self):
-        self._failed = True
+        return "Subreddit creator stats builder task"
 
 
 class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]):
@@ -202,7 +163,11 @@ class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]
                 _BEST_TIMES_SORT_KEY,
                 _raw_reddit_date_getter,
             ),
-            CreatorStatsTask(subreddit),
+            CreatorStatsPerSubredditTask(
+                _make_subreddit_partition_key(subreddit),
+                _CREATOR_STATS_SORT_KEY,
+                SubredditCreatorInfoGetter(),
+            ),
             SubredditTopListingInfoTask(
                 _make_subreddit_partition_key(subreddit),
                 _TOP_LISTINGS_SORT_KEY,
@@ -272,17 +237,6 @@ class SubredditMetadataRowFull(TypedDict):
 
 
 SubredditMetadataRow = Union[SubredditMetadataRowFull, SubredditMetadataRowFirstRun]
-
-
-class SubredditCreatorStatsRow(TypedDict):
-    id: str
-    sort_key: Literal["creator-stats"]
-    top_twenty_creators_by_score: list[TopCreatorData]
-    top_twenty_creators_by_consistency: list[ConsistentCreatorData]
-    top_fifty_post_titles: list[str]
-    last_updated: str
-    failed: bool
-    index_version: int
 
 
 class SubredditHandler:
@@ -406,7 +360,7 @@ class SubredditHandler:
         raw_metadata_row = _find(results, _METADATA_SORT_KEY, SubredditMetadataRow)
         raw_time_row = _find(results, _BEST_TIMES_SORT_KEY, HeatmapDataRow)
         raw_creator_stats_row = _find(
-            results, _CREATOR_STATS_SORT_KEY, SubredditCreatorStatsRow
+            results, _CREATOR_STATS_SORT_KEY, CreatorStatsForSubredditRow
         )
         title_analysis_stats_row = _find(
             results, _TITLE_ANALYSIS_SORT_KEY, WordAnalysisRow
@@ -482,3 +436,14 @@ class SubredditInfoGetter(InfoGetter[dict[str, Any]]):
 
     def get_nsfw(self, item: dict[str, Any]):
         return item["over_18"]
+
+
+class SubredditCreatorInfoGetter(CreatorInfoGetter[dict[str, Any]]):
+    def get_author(self, item: dict[str, Any]):
+        return item["author"]
+
+    def get_score(self, item: dict[str, Any]):
+        return item["score"]
+
+    def get_flair_text(self, item: dict[str, Any]):
+        return item.get("author_flair_text")

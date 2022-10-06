@@ -1,4 +1,8 @@
-from typing import Any, TypedDict
+import abc
+from typing import Generic, Optional, TypeVar, TypedDict
+
+
+T = TypeVar("T")
 
 
 class CreatorStats(TypedDict):
@@ -20,8 +24,23 @@ class ConsistentCreatorData(TypedDict):
     total_posts: int
 
 
-class CreatorStatisticsPerSubreddit:
-    def __init__(self):
+class CreatorInfoGetter(Generic[T], metaclass=abc.ABCMeta):
+    @abc.abstractmethod
+    def get_author(self, item: T) -> str:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def get_score(self, item: T) -> int:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def get_flair_text(self, item: T) -> Optional[str]:
+        raise NotImplementedError
+
+
+class CreatorStatisticsPerSubreddit(Generic[T]):
+    def __init__(self, info_getter: CreatorInfoGetter[T]):
+        self._info_getter = info_getter
         self._raw_stats: dict[str, CreatorStats] = {}
         self._users_with_flair_count = 0
         self._users_with_verified_count = 0
@@ -61,21 +80,22 @@ class CreatorStatisticsPerSubreddit:
             if x["author"] != "[deleted]"
         ]
 
-    def add_post(self, post: dict[str, Any], rank: int):
-        if post["author"] not in self._raw_stats:
-            self._raw_stats[post["author"]] = {
-                "author": post["author"],
+    def add_post(self, post: T, rank: int):
+        author = self._info_getter.get_author(post)
+        if author not in self._raw_stats:
+            self._raw_stats[author] = {
+                "author": author,
                 "total_score": 0,
                 "total_posts": 0,
                 "post_ranks": [],
                 "verified": False,
                 "has_assigned_flair": False,
             }
-        stats = self._raw_stats[post["author"]]
-        stats["total_score"] += post["score"]
+        stats = self._raw_stats[author]
+        stats["total_score"] += self._info_getter.get_score(post)
         stats["total_posts"] += 1
         stats["post_ranks"].append(rank)
-        user_flair = post.get("author_flair_text")
+        user_flair = self._info_getter.get_flair_text(post)
         if user_flair is not None:
             stats["has_assigned_flair"] = True
             self._users_with_flair_count += 1
