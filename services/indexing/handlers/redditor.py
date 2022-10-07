@@ -51,7 +51,7 @@ class RedditorMetadataRow(TypedDict):
 
 
 def _make_redditor_partition_key(username: str):
-    return f"subreddit_{username}"
+    return f"redditor_{username}"
 
 
 class RedditorHandler:
@@ -266,7 +266,7 @@ class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], RedditorIn
 
     def index(self, item: dict[str, Any], position: int):
         if not self._stats_gathered:
-            self._display_name = item["subreddit"]
+            self._display_name = item["author"]
             self._stats_gathered = True
 
     def write_index(self, adapter: DynamoAdapter, run_info: RedditorInfo):

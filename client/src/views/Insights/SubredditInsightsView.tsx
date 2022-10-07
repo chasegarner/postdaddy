@@ -27,17 +27,19 @@ import {
   HighestScoringCreatorData,
   MostConsistentCreatorData,
 } from "../../api/subreddits";
-import { ImageWithOverlay } from "../../components/ImageWithOverlay";
 import RPTable, { Column } from "../../components/RPTable";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import Masonry, { ResponsiveMasonry } from "react-responsive-masonry";
 import { runSimpleGetRequest } from "../../utils";
 import { TargetSelectionInput } from "./components/TargetSelectionInput";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { Link as RouterLink } from "react-router-dom";
 import { Paths } from "../../routes";
 import { TopTitleDataWithAuthor, WordFrequency } from "../../model/insights";
+import { ContentGallery } from "./components/ContentGallery";
+import { WordFrequencyChart } from "./components/WordFrequencyChart";
+import { generateSeries, hourLabels } from "./series";
+import { TopTitlesTable } from "./components/TopTitlesTable";
 
 function getLastView(): View {
   return (localStorage.getItem("last-subreddit-view") as View) ?? "times";
@@ -200,23 +202,25 @@ export function SubredditInsightsView() {
     );
     titleAnalysis = (
       <>
-        <TitleWordsColumnsChart
-          subredditName={currentSubreddit}
+        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          Most successful words on r/{subredditName}:
+        </Heading>
+        <WordFrequencyChart
           data={subredditStatisticsResponse.title.words}
           total={subredditStatisticsResponse.title.total}
         />
+        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          Top titles on r/{subredditName}:
+        </Heading>
         <TopTitlesTable
-          subredditName={currentSubreddit}
+          variant="subreddit"
           data={subredditStatisticsResponse.title.top}
         />
       </>
     );
     contentInspiration = (
       <>
-        <ContentGrid
-          subredditName={currentSubreddit}
-          data={subredditStatisticsResponse.title.top}
-        />
+        <ContentGallery data={subredditStatisticsResponse.title.top} />
       </>
     );
   } else {
@@ -297,143 +301,6 @@ function Loader(props: LoaderProps) {
       <Spinner size={"xl"} />
     </Center>
   );
-}
-
-interface Range {
-  max: number;
-  min: number;
-}
-
-interface Point {
-  x: string;
-  y: number;
-}
-
-const offset = (arr: any[], offset: number) => [
-  ...arr.slice(offset),
-  ...arr.slice(0, offset),
-];
-
-function generateSeries(
-  utcHeatmapData: number[],
-  userTimezone: string | null,
-  use24HourTime: boolean
-) {
-  const utcOffset = 7;
-  const localHeatmapData = offset(utcHeatmapData, utcOffset);
-  const days = [
-    "Saturday",
-    "Friday",
-    "Thursday",
-    "Wednesday",
-    "Tuesday",
-    "Monday",
-    "Sunday",
-  ];
-
-  const mondayData = localHeatmapData.slice(24 * 0, 24 * 1);
-  const tuesdayData = localHeatmapData.slice(24 * 1, 24 * 2);
-  const wednesdayData = localHeatmapData.slice(24 * 2, 24 * 3);
-  const thursdayData = localHeatmapData.slice(24 * 3, 24 * 4);
-  const fridayData = localHeatmapData.slice(24 * 4, 24 * 5);
-  const saturdayData = localHeatmapData.slice(24 * 5, 24 * 6);
-  const sundayData = localHeatmapData.slice(24 * 6, 24 * 7);
-
-  const dataDays = [
-    saturdayData,
-    fridayData,
-    thursdayData,
-    wednesdayData,
-    tuesdayData,
-    mondayData,
-    sundayData,
-  ];
-
-  const heatmapSeries = dataDays.map((data, index) => {
-    return {
-      name: days[index],
-      data: tagData(data),
-    };
-  });
-
-  const dailyPieSeries = {
-    Monday: sum(mondayData),
-    Tuesday: sum(tuesdayData),
-    Wednesday: sum(wednesdayData),
-    Thursday: sum(thursdayData),
-    Friday: sum(fridayData),
-    Saturday: sum(saturdayData),
-    Sunday: sum(sundayData),
-  };
-
-  const hourlyColumnSeries = computeHourlySeries(localHeatmapData);
-
-  return {
-    heatmapSeries,
-    dailyPieSeries,
-    hourlyColumnSeries,
-  };
-}
-
-function computeHourlySeries(localHeatmapData: number[]) {
-  const data = [
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-  ];
-
-  for (let i = 0; i < localHeatmapData.length; ++i) {
-    (data[i % data.length] as any) += localHeatmapData[i];
-  }
-
-  return data;
-}
-
-function sum(values: number[]) {
-  return values.reduce(
-    (runningTotal, currentNumber) => runningTotal + currentNumber,
-    0
-  );
-}
-
-const hourLabels = [
-  "12am",
-  "1am",
-  "2am",
-  "3am",
-  "4am",
-  "5am",
-  "6am",
-  "7am",
-  "8am",
-  "9am",
-  "10am",
-  "11am",
-  "12pm",
-  "1pm",
-  "2pm",
-  "3pm",
-  "4pm",
-  "5pm",
-  "6pm",
-  "7pm",
-  "8pm",
-  "9pm",
-  "10pm",
-  "11pm",
-];
-
-function tagData(data: number[]) {
-  const seriesData = [];
-  for (let i = 0; i < hourLabels.length; ++i) {
-    seriesData.push({
-      x: hourLabels[i] ?? "",
-      y: data[i] ?? 0,
-    });
-  }
-  return seriesData;
-}
-
-function random(range: Range) {
-  return Math.round(Math.random() * (range.max - range.min) + range.min);
 }
 
 interface BestDaysChartProps {
@@ -627,213 +494,4 @@ function ConsistentContentCreators(props: ConsistentContentCreatorsProps) {
     },
   ];
   return <RPTable columns={columns} rows={props.rows}></RPTable>;
-}
-
-interface TopTitlesTableProps {
-  data: TopTitleDataWithAuthor[];
-  subredditName: string;
-}
-
-function TopTitlesTable(props: TopTitlesTableProps) {
-  const columns: Column<TopTitleDataWithAuthor>[] = [
-    {
-      header: "Title",
-      transformer: (row) => row.title,
-      // <Link isExternal href={`https://reddit.com/u/${row.author}`}>
-      //   {row.author}
-      // </Link>
-    },
-    {
-      header: "Score",
-      transformer: (row) => row.score.toLocaleString(),
-    },
-    {
-      header: "Author",
-      transformer: (row) => (
-        <Link
-          as={RouterLink}
-          to={Paths.CreatorInsights + `?user=${row.author}`}
-        >
-          {row.author}
-        </Link>
-      ),
-    },
-    {
-      header: "",
-      transformer: (row) => (
-        <>
-          <IconButton
-            isExternal
-            as={Link}
-            href={`https://reddit.com${row.permalink}`}
-            variant={"ghost"}
-            aria-label={`go to u/${row.author} on Reddit`}
-            icon={<FiExternalLink />}
-          />
-          {row.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
-        </>
-      ),
-    },
-  ];
-  return (
-    <>
-      <Heading fontWeight={"medium"} fontSize={"2xl"}>
-        Top titles on r/{props.subredditName}:
-      </Heading>
-      <RPTable columns={columns} rows={props.data}></RPTable>
-    </>
-  );
-}
-
-interface TitleWordsColumnsChartProps {
-  subredditName: string;
-  data: WordFrequency[];
-  total: number;
-}
-
-function TitleWordsColumnsChart(props: TitleWordsColumnsChartProps) {
-  const series = [
-    {
-      data: props.data.map((item) =>
-        Math.round((item.frequency / props.total) * 100)
-      ),
-    },
-  ];
-  const options: ApexOptions = {
-    chart: {
-      type: "bar",
-      toolbar: {
-        show: false,
-      },
-    },
-    plotOptions: {
-      bar: {
-        borderRadius: 4,
-        horizontal: true,
-      },
-    },
-    dataLabels: {
-      enabled: false,
-    },
-    xaxis: {
-      categories: props.data.map((item) => item.word),
-    },
-  };
-
-  return (
-    <>
-      <Heading fontWeight={"medium"} fontSize={"2xl"}>
-        Most successful words on r/{props.subredditName}:
-      </Heading>
-      <ReactApexChart options={options} series={series} type="bar" />
-    </>
-  );
-}
-
-interface ContentGridProps {
-  data: TopTitleDataWithAuthor[];
-  subredditName: string;
-}
-
-function ContentGrid(props: ContentGridProps) {
-  // const [base, sm, md] = useToken("breakpoints", ["base", "sm", "md"]);
-  // console.log(`${base} ${sm} ${md}`)
-
-  const [links, setLinks] = React.useState<string[] | undefined>(undefined);
-
-  async function processLinks() {
-    const resolvedLinks = await Promise.all(
-      props.data
-        .filter((item) => item.src !== null && isImage(item.src))
-        .slice(0, 10)
-        .map(async (link) => await transformEmbedLink(link.src!))
-    );
-
-    setLinks(resolvedLinks);
-  }
-
-  React.useEffect(() => {
-    processLinks();
-  }, []);
-
-  if (links === undefined) {
-    return <Spinner size={"xl"} />;
-  }
-
-  return (
-    <ResponsiveMasonry columnsCountBreakPoints={{ 0: 1, 480: 2, 768: 3 }}>
-      <Masonry gutter="1em">
-        {props.data
-          .filter((item) => item.src !== null && isImage(item.src))
-          .slice(0, 10)
-          .map((src, index) => {
-            if (!src.src) {
-              return null;
-            }
-            return (
-              <ImageWithOverlay
-                nsfw={src.nsfw}
-                key={index}
-                borderRadius="xl"
-                src={links[index]}
-                alt={src.title}
-              />
-            );
-          })}
-      </Masonry>
-    </ResponsiveMasonry>
-  );
-}
-
-async function transformEmbedLink(link: string) {
-  if (link.startsWith("https://i.imgur.com") && link.endsWith(".gifv")) {
-    return link.replace("gifv", "mp4");
-  }
-  if (link.includes("gfycat.com")) {
-    const parts = link.split("/");
-    const id = parts[parts.length - 1];
-    const response = await runSimpleGetRequest(
-      `https://api.gfycat.com/v1/gfycats/${id}`
-    );
-    if (response.status == 200) {
-      const url = response.body?.gfyItem?.mobileUrl;
-      if (url === undefined) {
-        return link;
-      } else {
-        return url;
-      }
-    } else {
-      return link;
-    }
-  }
-  if (link.includes("redgifs.com")) {
-    const parts = link.split("/");
-    const id = parts[parts.length - 1];
-    const response = await runSimpleGetRequest(
-      `https://api.redgifs.com/v2/gifs/${id}`
-    );
-    if (response.status == 200) {
-      const url = response.body?.gif?.urls?.sd;
-      if (url === undefined) {
-        return link;
-      } else {
-        return url;
-      }
-    } else {
-      return link;
-    }
-  }
-  return link;
-}
-
-function isImage(link: string) {
-  return (
-    link.startsWith("https://i.imgur.com") ||
-    link.includes("gfycat.com") ||
-    link.includes("redgifs.com") ||
-    link.startsWith("https://preview.redd.it") ||
-    link.endsWith(".jpg") ||
-    link.endsWith(".png") ||
-    link.endsWith(".gif")
-  );
 }

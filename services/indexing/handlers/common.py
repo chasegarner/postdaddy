@@ -20,6 +20,9 @@ class SubredditInfoGetter(InfoGetter[dict[str, Any]]):
     def get_author(self, item: dict[str, Any]):
         return item["author"]
 
+    def get_subreddit(self, item: dict[str, Any]):
+        return item["subreddit"]
+
     def get_score(self, item: dict[str, Any]):
         return item["score"]
 

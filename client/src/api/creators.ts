@@ -1,4 +1,8 @@
-import { TopTitleData, WordFrequency } from "../model/insights";
+import {
+  TopTitleData,
+  TopTitleDataWithAuthor,
+  WordFrequency,
+} from "../model/insights";
 import { runGetRequest } from "../utils";
 import { AsyncApiResponse, getApiEndpoint, makeApiResponse } from "./base";
 
@@ -27,7 +31,7 @@ interface ContentTypeInfo<T> {
 export interface GetCreatorInsightsSuccessResponse {
   status: "ready";
   comments: ContentTypeInfo<CommentInfo>;
-  posts: ContentTypeInfo<TopTitleData>;
+  posts: ContentTypeInfo<TopTitleDataWithAuthor>;
 }
 
 interface GetCreatorInsightsPendingResponse {

@@ -8,6 +8,7 @@ T = TypeVar("T")
 class TitleInfo(TypedDict):
     title: str
     author: str
+    subreddit: str
     score: int
     permalink: str
     nsfw: bool
@@ -21,6 +22,10 @@ class InfoGetter(Generic[T], metaclass=abc.ABCMeta):
 
     @abc.abstractmethod
     def get_author(self, item: T) -> str:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def get_subreddit(self, item: T) -> str:
         raise NotImplementedError
 
     @abc.abstractmethod
@@ -54,6 +59,7 @@ class TopTitleBuilder(Generic[T]):
         title_info: TitleInfo = {
             "title": self._info_getter.get_title(listing),
             "author": self._info_getter.get_author(listing),
+            "subreddit": self._info_getter.get_subreddit(listing),
             "score": self._info_getter.get_score(listing),
             "permalink": self._info_getter.get_permalink(listing),
             "nsfw": self._info_getter.get_nsfw(listing),

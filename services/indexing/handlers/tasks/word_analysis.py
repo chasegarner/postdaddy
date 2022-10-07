@@ -44,7 +44,7 @@ class BaseWordAnalysisTask(
             top_words = []
             seen = 0
         else:
-            top_words = self._word_analysis.get_word_frequencies(0.01)
+            top_words = self._word_analysis.get_word_frequencies(0.02)
             seen = self._word_analysis.seen
         row: WordAnalysisRow = {
             "id": self._partition_key,
