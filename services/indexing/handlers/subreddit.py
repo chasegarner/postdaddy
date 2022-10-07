@@ -1,6 +1,5 @@
-import contextlib
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import timedelta
 import logging
 from typing import (
     Any,
@@ -10,15 +9,14 @@ from typing import (
     Type,
     TypeVar,
     TypedDict,
-    Union,
     cast,
 )
 
 from indexing.handlers import error
+from indexing.handlers.common import raw_reddit_date_getter, SubredditInfoGetter
 from indexing.handlers.operations.creator_stats import (
     CreatorInfoGetter,
 )
-from indexing.handlers.operations.top_listings import InfoGetter
 from indexing.handlers.sources import raw_subreddit
 from indexing.handlers.tasks.creator_stats import (
     BaseCreatorStatsTask,
@@ -165,24 +163,24 @@ class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]
         self._subreddit = subreddit.lower()
         self._writer = table_adapter
         self._steps = [
-            MetadataBuilderTask(subreddit),
+            MetadataBuilderTask(self._subreddit),
             SubredditHeatmapBuilderTask(
-                _make_subreddit_partition_key(subreddit),
+                _make_subreddit_partition_key(self._subreddit),
                 _BEST_TIMES_SORT_KEY,
-                _raw_reddit_date_getter,
+                raw_reddit_date_getter,
             ),
             CreatorStatsPerSubredditTask(
-                _make_subreddit_partition_key(subreddit),
+                _make_subreddit_partition_key(self._subreddit),
                 _CREATOR_STATS_SORT_KEY,
                 SubredditCreatorInfoGetter(),
             ),
             SubredditTopListingInfoTask(
-                _make_subreddit_partition_key(subreddit),
+                _make_subreddit_partition_key(self._subreddit),
                 _TOP_LISTINGS_SORT_KEY,
                 SubredditInfoGetter(),
             ),
             SubredditTitleWordFrequencyTask(
-                _make_subreddit_partition_key(subreddit),
+                _make_subreddit_partition_key(self._subreddit),
                 _TITLE_ANALYSIS_SORT_KEY,
                 lambda x: x["title"],
             ),
@@ -195,10 +193,6 @@ class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]
         self, run_info: SubredditInfo
     ) -> Optional[Iterator[dict[str, Any]]]:
         return _get_listings_wrapped(run_info, self._subreddit, "top", "year")
-
-
-def _raw_reddit_date_getter(listing: dict[str, Any]):
-    return _get_datetime_from_epoch(listing["created_utc"])
 
 
 def _get_listings_wrapped(
@@ -214,10 +208,6 @@ def _get_listings_wrapped(
         run_info.quarantined = True
     except error.SubredditError:
         run_info.other_error = True
-
-
-def _get_datetime_from_epoch(epoch: Union[int, float]):
-    return datetime.utcfromtimestamp(int(epoch))
 
 
 class SubredditMetadataRow(TypedDict):
@@ -400,38 +390,6 @@ def _find(rows: Any, sort_key: str, type: Type[T]) -> Optional[T]:
         if row["sort_key"] == sort_key:
             return cast(type, row)
     return None
-
-
-class SubredditInfoGetter(InfoGetter[dict[str, Any]]):
-    def get_title(self, item: dict[str, Any]):
-        return item["title"]
-
-    def get_author(self, item: dict[str, Any]):
-        return item["author"]
-
-    def get_score(self, item: dict[str, Any]):
-        return item["score"]
-
-    def get_source(self, item: dict[str, Any]):
-        source: Optional[str] = item.get("url_overridden_by_dest", None)
-        if (
-            source
-            and source.startswith("https://i.redd.it/")
-            and source.endswith(".gif")
-        ):
-            with contextlib.suppress(AttributeError, KeyError, IndexError):
-                source = item["preview"]["images"][0]["variants"]["mp4"]["source"][
-                    "url"
-                ]
-                if source:
-                    source = source.replace("&amp;", "&")
-        return source
-
-    def get_permalink(self, item: dict[str, Any]):
-        return item["permalink"]
-
-    def get_nsfw(self, item: dict[str, Any]):
-        return item["over_18"]
 
 
 class SubredditCreatorInfoGetter(CreatorInfoGetter[dict[str, Any]]):
