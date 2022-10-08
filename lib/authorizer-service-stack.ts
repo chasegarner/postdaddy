@@ -85,10 +85,10 @@ export class AuthorizerServiceStack extends Stack {
     }).addAlarmAction(alarmAction);
   }
 
-  makeAuthorizer() {
+  makeAuthorizer(id: string) {
     const isDev = this.stage === "dev";
 
-    return new HttpLambdaAuthorizer("RedditApiAuthorizer", this.lambda, {
+    return new HttpLambdaAuthorizer(`RedditApiAuthorizer-${id}`, this.lambda, {
       responseTypes: [HttpLambdaResponseType.SIMPLE],
       resultsCacheTtl: isDev ? Duration.seconds(0) : Duration.minutes(5),
       identitySource: [

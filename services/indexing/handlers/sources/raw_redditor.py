@@ -1,3 +1,4 @@
+from enum import Enum, auto
 from typing import Optional
 
 import requests
@@ -66,21 +67,31 @@ def _get_request(
         return page
 
 
-def does_redditor_exist(username: str):
+class AccountStatus(Enum):
+    NORMAL = auto()
+    SUSPENDED = auto()
+    NOEXIST_OR_SHADOWBANNED = auto()
+
+
+# This can also mean banned or shadowbanned.
+def get_redditor_status(username: str):
     response = _get_request(username, "submitted", "top", "year", limit=1, after=None)
     try:
         data = response.json()
     except requests.exceptions.JSONDecodeError:
         return False
-    does_not_exist = (
+    does_not_exist_or_shadowbanned = (
         response.status_code == 404
         and data["message"] == "Not Found"
         and data.get("reason", None) is None
     )
-    return not does_not_exist
-
-
-if __name__ == "__main__":
-    from pprint import pprint
-
-    pprint(does_redditor_exist("fredrickbear"))
+    if does_not_exist_or_shadowbanned:
+        return AccountStatus.NOEXIST_OR_SHADOWBANNED
+    is_suspended = (
+        response.status_code == 403
+        and data["message"] == "Forbidden"
+        and data.get("reason", None) is None
+    )
+    if is_suspended:
+        return AccountStatus.SUSPENDED
+    return AccountStatus.NORMAL

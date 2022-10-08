@@ -1,3 +1,4 @@
+import abc
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
@@ -12,7 +13,11 @@ from typing import (
     cast,
 )
 
-from indexing.handlers.common import raw_reddit_date_getter, SubredditInfoGetter
+from indexing.handlers.common import (
+    CommentInfoGetter,
+    raw_reddit_date_getter,
+    SubredditInfoGetter,
+)
 from indexing.handlers.sources import raw_redditor
 from indexing.handlers.tasks.heatmap_builder import (
     BaseHeatmapBuilderTask,
@@ -29,9 +34,12 @@ from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 T = TypeVar("T")
 
+_COMMENT_TIMES_SORT_KEY = "comment-times"
+_COMMENT_WORD_ANALYSIS_SORT_KEY = "comment-word-analysis"
 _METADATA_SORT_KEY = "metadata"
 _POST_TIMES_SORT_KEY = "post-times"
 _POST_TITLE_ANALYSIS_SORT_KEY = "post-title-analysis"
+_TOP_COMMENTS_SORT_KEY = "top-comments"
 _TOP_POSTS_SORT_KEY = "top-posts"
 COMMENTS_QUEUE_EVENT_TYPE = "redditor_comments"
 POSTS_QUEUE_EVENT_TYPE = "redditor_posts"
@@ -62,9 +70,12 @@ class RedditorHandler:
     def get_all_data(self, username: str):
         (
             metadata_row,
-            time_row,
+            post_times_row,
             top_posts_row,
-            title_analysis_row,
+            post_title_analysis_row,
+            comment_times_row,
+            comment_word_analysis_row,
+            top_comments_row,
         ) = self._get_all_data_rows(username.lower())
 
         if incomplete_status := self._index_if_necessary(username, metadata_row):
@@ -75,9 +86,12 @@ class RedditorHandler:
 
         if (
             metadata_row is None
-            or time_row is None
+            or post_times_row is None
             or top_posts_row is None
-            or title_analysis_row is None
+            or post_title_analysis_row is None
+            or comment_times_row is None
+            or comment_word_analysis_row is None
+            or top_comments_row is None
         ):
             return {"status": "pending"}
 
@@ -85,18 +99,18 @@ class RedditorHandler:
             "status": index_status,
             "comments": {
                 "by_subreddit": None,
-                "time": [0],
-                "words": None,
-                "top": None,
-                "total": 0,
+                "time": comment_times_row["heatmap_data"],
+                "words": comment_word_analysis_row["top_words"],
+                "top": top_comments_row["top_titles"],
+                "total": comment_word_analysis_row["seen"],
                 "last_updated": None,
             },
             "posts": {
                 "by_subreddit": None,
-                "time": time_row["heatmap_data"],
-                "words": title_analysis_row["top_words"],
+                "time": post_times_row["heatmap_data"],
+                "words": post_title_analysis_row["top_words"],
                 "top": top_posts_row["top_titles"],
-                "total": title_analysis_row["seen"],
+                "total": post_title_analysis_row["seen"],
                 "last_updated": metadata_row["last_updated"],
             },
         }
@@ -107,8 +121,11 @@ class RedditorHandler:
         metadata_row: Optional[RedditorMetadataRow],
     ):
         if not metadata_row:
-            if not raw_redditor.does_redditor_exist(username):
+            status = raw_redditor.get_redditor_status(username)
+            if status == raw_redditor.AccountStatus.NOEXIST_OR_SHADOWBANNED:
                 return {"status": "failed", "reason": "no_exist"}
+            elif status == raw_redditor.AccountStatus.SUSPENDED:
+                return {"status": "failed", "reason": "suspended"}
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
             self._request_indexing(username, first_index=True)
@@ -117,6 +134,11 @@ class RedditorHandler:
         if last_updated := metadata_row["last_updated"]:
             last_updated = get_datetime_from_iso_string(last_updated)
             if now() > (last_updated + timedelta(days=30)):
+                status = raw_redditor.get_redditor_status(username)
+                if status == raw_redditor.AccountStatus.NOEXIST_OR_SHADOWBANNED:
+                    return {"status": "failed", "reason": "no_exist"}
+                elif status == raw_redditor.AccountStatus.SUSPENDED:
+                    return {"status": "failed", "reason": "suspended"}
                 self._request_indexing(username)
 
     def _get_all_data_rows(self, username: str):
@@ -138,17 +160,42 @@ class RedditorHandler:
                     "id": _make_redditor_partition_key(username),
                     "sort_key": _POST_TITLE_ANALYSIS_SORT_KEY,
                 },
+                {
+                    "id": _make_redditor_partition_key(username),
+                    "sort_key": _COMMENT_TIMES_SORT_KEY,
+                },
+                {
+                    "id": _make_redditor_partition_key(username),
+                    "sort_key": _COMMENT_WORD_ANALYSIS_SORT_KEY,
+                },
+                {
+                    "id": _make_redditor_partition_key(username),
+                    "sort_key": _TOP_COMMENTS_SORT_KEY,
+                },
             ]
         )
 
         raw_metadata_row = _find(results, _METADATA_SORT_KEY, RedditorMetadataRow)
-        raw_time_row = _find(results, _POST_TIMES_SORT_KEY, HeatmapDataRow)
+        raw_post_times_row = _find(results, _POST_TIMES_SORT_KEY, HeatmapDataRow)
         top_posts_row = _find(results, _TOP_POSTS_SORT_KEY, TopListingsRow)
         title_analysis_row = _find(
             results, _POST_TITLE_ANALYSIS_SORT_KEY, WordAnalysisRow
         )
+        comment_times_row = _find(results, _COMMENT_TIMES_SORT_KEY, HeatmapDataRow)
+        comment_word_analysis_row = _find(
+            results, _COMMENT_WORD_ANALYSIS_SORT_KEY, WordAnalysisRow
+        )
+        top_comments_row = _find(results, _TOP_COMMENTS_SORT_KEY, TopListingsRow)
 
-        return raw_metadata_row, raw_time_row, top_posts_row, title_analysis_row
+        return (
+            raw_metadata_row,
+            raw_post_times_row,
+            top_posts_row,
+            title_analysis_row,
+            comment_times_row,
+            comment_word_analysis_row,
+            top_comments_row,
+        )
 
     def _request_indexing(self, username: str, *, first_index: bool = False):
         self._queue_adapter.enqueue(
@@ -186,7 +233,21 @@ class RedditorCommentIndexer(IndexRunner[DynamoAdapter, dict[str, Any], Redditor
     def __init__(self, username: str, table_adapter: DynamoAdapter):
         self._username = username.lower()
         self._writer = table_adapter
-        self._steps = []
+        partition_key = _make_redditor_partition_key(self._username)
+        self._steps = [
+            CommentsMetadataBuilderTask(self._username),
+            RedditorHeatmapBuilderTask(
+                partition_key, _COMMENT_TIMES_SORT_KEY, raw_reddit_date_getter
+            ),
+            RedditorTopListingInfoTask(
+                partition_key, _TOP_COMMENTS_SORT_KEY, CommentInfoGetter()
+            ),
+            RedditorTitleWordFrequencyTask(
+                partition_key,
+                _COMMENT_WORD_ANALYSIS_SORT_KEY,
+                lambda x: x["body"],
+            ),
+        ]
 
     def get_initial_run_info(self):
         return RedditorInfo(False)
@@ -203,7 +264,7 @@ class RedditorPostIndexer(IndexRunner[DynamoAdapter, dict[str, Any], RedditorInf
         self._writer = table_adapter
         partition_key = _make_redditor_partition_key(self._username)
         self._steps = [
-            MetadataBuilderTask(self._username),
+            PostsMetadataBuilderTask(self._username),
             RedditorHeatmapBuilderTask(
                 partition_key, _POST_TIMES_SORT_KEY, raw_reddit_date_getter
             ),
@@ -226,12 +287,18 @@ class RedditorPostIndexer(IndexRunner[DynamoAdapter, dict[str, Any], RedditorInf
         return raw_redditor.get_posts(self._username, "top", "year")
 
 
-class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], RedditorInfo]):
+class MetadataBuilderTask(
+    IndexingTask[DynamoAdapter, dict[str, Any], RedditorInfo], metaclass=abc.ABCMeta
+):
     def __init__(self, username: str):
         self._username = username
         self._failed = False
         self._display_name = username
         self._stats_gathered = False
+
+    @abc.abstractproperty
+    def _row_name(self) -> str:
+        raise NotImplementedError
 
     @property
     def _partition_key(self):
@@ -250,19 +317,13 @@ class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], RedditorIn
             metadata_row: RedditorMetadataRow = {
                 "id": self._partition_key,
                 "sort_key": _METADATA_SORT_KEY,
-                "comments_loaded": True,
+                "comments_loaded": False,
                 "posts_loaded": False,
                 "last_updated": None,
                 "display_name": self._display_name,
                 "index_version": 1,
             }
             adapter.write(metadata_row)
-        else:
-            adapter.update(
-                {"name": "id", "value": self._partition_key},
-                {"name": "sort_key", "value": _METADATA_SORT_KEY},
-                values_to_update={"loading": True},
-            )
 
     def index(self, item: dict[str, Any], position: int):
         if not self._stats_gathered:
@@ -270,19 +331,30 @@ class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], RedditorIn
             self._stats_gathered = True
 
     def write_index(self, adapter: DynamoAdapter, run_info: RedditorInfo):
-        metadata_row: RedditorMetadataRow = {
-            "id": self._partition_key,
-            "sort_key": _METADATA_SORT_KEY,
-            "comments_loaded": True,
-            "posts_loaded": False,
-            "last_updated": get_iso_time_string(),
-            "display_name": self._display_name,
-            "index_version": 1,
-        }
-        adapter.write(metadata_row)
+        adapter.write(
+            {
+                "id": self._partition_key,
+                "sort_key": _METADATA_SORT_KEY,
+                self._row_name: True,
+                "last_updated": get_iso_time_string(),
+                "display_name": self._display_name,
+            }
+        )
 
     def fail(self):
         self._failed = True
+
+
+class CommentsMetadataBuilderTask(MetadataBuilderTask):
+    @property
+    def _row_name(self):
+        return "comments_loaded"
+
+
+class PostsMetadataBuilderTask(MetadataBuilderTask):
+    @property
+    def _row_name(self):
+        return "posts_loaded"
 
 
 class RedditorHeatmapBuilderTask(BaseHeatmapBuilderTask[dict[str, Any], RedditorInfo]):

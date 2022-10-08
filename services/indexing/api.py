@@ -78,7 +78,7 @@ def get_user_data(context: RequestContext, user: User):
     return _redditor_handler.get_all_data(request["user"])
 
 
-@router.route("/reddit/data/subreddit/times", method=HttpMethod.GET)
+@router.route("/public/reddit/data/subreddit/times", method=HttpMethod.GET)
 def get_subreddit_times(context: RequestContext):
     request = trycast(SubredditDataRequest, context.query_params)
     if request is None:

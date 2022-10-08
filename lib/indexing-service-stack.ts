@@ -85,6 +85,12 @@ export class IndexingServiceStack extends Stack {
       path: "/reddit/data/{proxy+}",
       integration: lambdaIntegration,
       methods: [HttpMethod.GET],
+    });
+
+    props.mainApi.addRoutes({
+      path: "/public/reddit/data/{proxy+}",
+      integration: lambdaIntegration,
+      methods: [HttpMethod.GET],
       authorizer: new HttpNoneAuthorizer(),
     });
 

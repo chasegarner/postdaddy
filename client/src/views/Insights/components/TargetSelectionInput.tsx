@@ -12,6 +12,7 @@ import {
 import React from "react";
 
 interface Props {
+  targetName: string;
   value: string;
   onChange: (newValue: string) => void;
   onSubmit: (currentValue: string) => void;
@@ -54,7 +55,7 @@ export function TargetSelectionInput(props: Props) {
             colorScheme="blue"
             onClick={() => props.onSubmit(props.value)}
           >
-            Analyze Subreddit
+            Analyze {props.targetName}
           </Button>
         </GridItem>
       </Grid>

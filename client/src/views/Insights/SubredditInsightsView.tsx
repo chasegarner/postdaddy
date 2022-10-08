@@ -242,6 +242,7 @@ export function SubredditInsightsView() {
       />
       <Divider mt={4} mb={6}></Divider>
       <TargetSelectionInput
+        targetName="Subreddit"
         value={formSubredditValue}
         onChange={(newValue) => setFormSubredditValue(newValue)}
         onSubmit={(newValue) => {

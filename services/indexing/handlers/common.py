@@ -13,10 +13,7 @@ def _get_datetime_from_epoch(epoch: Union[int, float]):
     return datetime.utcfromtimestamp(int(epoch))
 
 
-class SubredditInfoGetter(InfoGetter[dict[str, Any]]):
-    def get_title(self, item: dict[str, Any]):
-        return item["title"]
-
+class BaseInfoGetter(InfoGetter[dict[str, Any]]):
     def get_author(self, item: dict[str, Any]):
         return item["author"]
 
@@ -46,3 +43,13 @@ class SubredditInfoGetter(InfoGetter[dict[str, Any]]):
 
     def get_nsfw(self, item: dict[str, Any]):
         return item["over_18"]
+
+
+class SubredditInfoGetter(BaseInfoGetter):
+    def get_title(self, item: dict[str, Any]):
+        return item["title"]
+
+
+class CommentInfoGetter(BaseInfoGetter):
+    def get_title(self, item: dict[str, Any]):
+        return item["body"]

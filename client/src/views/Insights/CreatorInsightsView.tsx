@@ -135,14 +135,20 @@ export function CreatorInsightsView() {
   // let charts: React.ReactElement | null;
   // let topCreators: React.ReactElement | null;
   let postAnalysis: React.ReactElement | null;
+  let commentAnalysis: React.ReactElement | null;
   let postGallery: React.ReactElement | null;
 
   if (
     creatorInsightsResponse !== undefined &&
     creatorInsightsResponse.status === "ready"
   ) {
-    const series = generateSeries(
+    const postSeries = generateSeries(
       creatorInsightsResponse.posts.time,
+      settings.timezone,
+      settings.use_24_hour_time
+    );
+    const commentSeries = generateSeries(
+      creatorInsightsResponse.comments.time,
       settings.timezone,
       settings.use_24_hour_time
     );
@@ -186,12 +192,34 @@ export function CreatorInsightsView() {
     //     </GridItem>
     //   </Grid>
     // );
+    commentAnalysis = (
+      <>
+        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          Times when {`u/${redditUser}`} comments:
+        </Heading>
+        <BestTimesHeatmap series={commentSeries.heatmapSeries} />
+        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          Most used words in comments:
+        </Heading>
+        <WordFrequencyChart
+          data={creatorInsightsResponse.comments.words}
+          total={creatorInsightsResponse.comments.total}
+        />
+        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          Top comments:
+        </Heading>
+        <TopTitlesTable
+          variant="creator"
+          data={creatorInsightsResponse.comments.top}
+        />
+      </>
+    );
     postAnalysis = (
       <>
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Times when {`u/${redditUser}`} posts:
         </Heading>
-        <BestTimesHeatmap series={series.heatmapSeries} />
+        <BestTimesHeatmap series={postSeries.heatmapSeries} />
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Most used words in post titles:
         </Heading>
@@ -216,6 +244,7 @@ export function CreatorInsightsView() {
   } else {
     // charts = null;
     // topCreators = null;
+    commentAnalysis = null;
     postAnalysis = null;
     postGallery = null;
   }
@@ -228,6 +257,7 @@ export function CreatorInsightsView() {
       />
       <Divider mt={4} mb={6}></Divider>
       <TargetSelectionInput
+        targetName="Creator"
         value={formRedditUser}
         onChange={(newValue) => setFormRedditUser(newValue)}
         onSubmit={(newValue) => {
@@ -264,7 +294,7 @@ export function CreatorInsightsView() {
         <TabPanels>
           <TabPanel>1 for {redditUser}</TabPanel>
           <TabPanel>{postAnalysis}</TabPanel>
-          <TabPanel>3 for {redditUser}</TabPanel>
+          <TabPanel>{commentAnalysis}</TabPanel>
           <TabPanel>{postGallery}</TabPanel>
         </TabPanels>
       </Tabs>
