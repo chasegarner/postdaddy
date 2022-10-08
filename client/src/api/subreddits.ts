@@ -36,11 +36,13 @@ export async function getSubredditTimes(
 export interface HighestScoringCreatorData {
   author: string;
   score: number;
+  nsfw: boolean;
 }
 
 export interface MostConsistentCreatorData {
   author: string;
   total_posts: number;
+  nsfw: boolean;
 }
 
 export interface GetSubredditInsightsSuccessResponse {

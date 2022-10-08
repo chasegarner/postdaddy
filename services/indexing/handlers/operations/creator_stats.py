@@ -12,16 +12,19 @@ class CreatorStats(TypedDict):
     post_ranks: list[int]
     has_assigned_flair: bool
     verified: bool
+    nsfw: bool
 
 
 class TopCreatorData(TypedDict):
     author: str
     score: int
+    nsfw: bool
 
 
 class ConsistentCreatorData(TypedDict):
     author: str
     total_posts: int
+    nsfw: bool
 
 
 class CreatorInfoGetter(Generic[T], metaclass=abc.ABCMeta):
@@ -35,6 +38,10 @@ class CreatorInfoGetter(Generic[T], metaclass=abc.ABCMeta):
 
     @abc.abstractmethod
     def get_flair_text(self, item: T) -> Optional[str]:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def get_nsfw(self, item: T) -> bool:
         raise NotImplementedError
 
 
@@ -56,10 +63,7 @@ class CreatorStatisticsPerSubreddit(Generic[T]):
     @property
     def creators_by_score(self) -> list[TopCreatorData]:
         return [
-            {
-                "author": x["author"],
-                "score": x["total_score"],
-            }
+            {"author": x["author"], "score": x["total_score"], "nsfw": x["nsfw"]}
             for x in sorted(
                 self._raw_stats.values(),
                 key=lambda item: item["total_score"],
@@ -71,7 +75,7 @@ class CreatorStatisticsPerSubreddit(Generic[T]):
     @property
     def creators_by_frequency(self) -> list[ConsistentCreatorData]:
         return [
-            {"author": x["author"], "total_posts": x["total_posts"]}
+            {"author": x["author"], "total_posts": x["total_posts"], "nsfw": x["nsfw"]}
             for x in sorted(
                 self._raw_stats.values(),
                 key=lambda item: item["total_posts"],
@@ -90,6 +94,7 @@ class CreatorStatisticsPerSubreddit(Generic[T]):
                 "post_ranks": [],
                 "verified": False,
                 "has_assigned_flair": False,
+                "nsfw": False,
             }
         stats = self._raw_stats[author]
         stats["total_score"] += self._info_getter.get_score(post)
@@ -102,6 +107,8 @@ class CreatorStatisticsPerSubreddit(Generic[T]):
             if _is_likely_verification_flair(user_flair):
                 self._users_with_verified_count += 1
                 stats["verified"] = True
+        if self._info_getter.get_nsfw(post):
+            stats["nsfw"] = True
 
 
 def _is_likely_verification_flair(flair_text: str):

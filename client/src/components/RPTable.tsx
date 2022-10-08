@@ -39,6 +39,7 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
               <Th
                 bgColor={"inherit"}
                 key={index}
+                maxW={column.maxWidth}
                 {...props.tableColumnHeaderProps}
               >
                 {column.header}
@@ -63,7 +64,11 @@ function renderRows<RowType>(rows: RowType[], columns: Column<RowType>[]) {
         ] as unknown as string;
         const element = column.transformer?.(row) ?? cell;
         return (
-          <Td whiteSpace="nowrap" key={index}>
+          <Td
+            maxW={column.maxWidth}
+            whiteSpace={column.whiteSpace ?? "nowrap"}
+            key={index}
+          >
             {element}
           </Td>
         );
@@ -93,6 +98,8 @@ export interface Column<RowType> {
   header: string | JSX.Element;
   accessor?: string;
   transformer?: (row: RowType) => string | JSX.Element | null;
+  maxWidth?: TableColumnHeaderProps["maxW"];
+  whiteSpace?: TableColumnHeaderProps["whiteSpace"];
 }
 
 export default RPTable;

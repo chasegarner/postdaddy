@@ -401,3 +401,6 @@ class SubredditCreatorInfoGetter(CreatorInfoGetter[dict[str, Any]]):
 
     def get_flair_text(self, item: dict[str, Any]):
         return item.get("author_flair_text")
+
+    def get_nsfw(self, item: dict[str, Any]):
+        return item["over_18"]

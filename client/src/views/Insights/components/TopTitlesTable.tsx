@@ -1,10 +1,18 @@
-import { Badge, IconButton, Link } from "@chakra-ui/react";
+import {
+  Badge,
+  HStack,
+  IconButton,
+  Link,
+  Text,
+  Tooltip,
+} from "@chakra-ui/react";
 import React from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { FiExternalLink } from "react-icons/fi";
+import { FiCopy, FiExternalLink } from "react-icons/fi";
 import RPTable, { Column } from "../../../components/RPTable";
 import { TopTitleDataWithAuthor } from "../../../model/insights";
 import { Paths } from "../../../routes";
+import { FaRegCopy } from "react-icons/fa";
 
 type Variant = "subreddit" | "creator";
 
@@ -18,7 +26,9 @@ export function TopTitlesTable(props: Props) {
   const columns: Column<TopTitleDataWithAuthor>[] = [
     {
       header: "Title",
-      transformer: (row) => row.title,
+      transformer: (row) => <TitleComponent text={row.title} />,
+      maxWidth: "md",
+      whiteSpace: "normal",
     },
     {
       header: "Score",
@@ -60,5 +70,39 @@ export function TopTitlesTable(props: Props) {
       ),
     },
   ];
-  return <RPTable columns={columns} rows={props.data}></RPTable>;
+  return (
+    <RPTable
+      columns={columns}
+      rows={props.data}
+      tableProps={{ whiteSpace: "normal" }}
+    ></RPTable>
+  );
+}
+
+interface TitleComponentProps {
+  text: string;
+}
+
+function TitleComponent(props: TitleComponentProps) {
+  const [buttonsVisible, setButtonsVisible] = React.useState(false);
+  return (
+    <HStack
+      spacing={1}
+      onMouseOver={() => setButtonsVisible(true)}
+      onMouseOut={() => setButtonsVisible(false)}
+    >
+      <Text fontWeight="medium">{props.text}</Text>
+      {buttonsVisible && (
+        <Tooltip placement="top" hasArrow label="Copy title">
+          <IconButton
+            variant={"ghost"}
+            size="xs"
+            icon={<FaRegCopy />}
+            aria-label="Copy title"
+            onClick={() => navigator.clipboard.writeText(props.text)}
+          />
+        </Tooltip>
+      )}
+    </HStack>
+  );
 }

@@ -14,6 +14,7 @@ import {
   TabPanel,
   TabPanels,
   Tabs,
+  Text,
   useInterval,
 } from "@chakra-ui/react";
 import { ApexOptions } from "apexcharts";
@@ -177,7 +178,7 @@ export function SubredditInsightsView() {
       </>
     );
     topCreators = (
-      <Grid templateColumns={"1fr 1fr"} gap={"5"}>
+      <Grid templateColumns={"1fr 1fr"} rowGap={"1"} columnGap={"5"}>
         <GridItem>
           <Heading fontWeight={"medium"} fontSize={"2xl"}>
             Top creators on r/{currentSubreddit}:
@@ -434,25 +435,28 @@ function TopContentCreators(props: TopContentCreatorProps) {
           as={RouterLink}
           to={Paths.CreatorInsights + `?user=${row.author}`}
         >
-          {row.author}
+          <Text>{row.author}</Text>
         </Link>
       ),
     },
     {
-      header: "Total Score",
+      header: "Total Score (past year)",
       transformer: (row) => row.score.toLocaleString(),
     },
     {
       header: "",
       transformer: (row) => (
-        <IconButton
-          isExternal
-          as={Link}
-          href={`https://reddit.com/u/${row.author}`}
-          variant={"ghost"}
-          aria-label={`go to u/${row.author} on Reddit`}
-          icon={<FiExternalLink />}
-        />
+        <>
+          <IconButton
+            isExternal
+            as={Link}
+            href={`https://reddit.com/u/${row.author}`}
+            variant={"ghost"}
+            aria-label={`go to u/${row.author} on Reddit`}
+            icon={<FiExternalLink />}
+          />
+          {row.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
+        </>
       ),
     },
   ];
@@ -472,7 +476,7 @@ function ConsistentContentCreators(props: ConsistentContentCreatorsProps) {
           as={RouterLink}
           to={Paths.CreatorInsights + `?user=${row.author}`}
         >
-          {row.author}
+          <Text>{row.author}</Text>
         </Link>
       ),
     },
@@ -483,14 +487,17 @@ function ConsistentContentCreators(props: ConsistentContentCreatorsProps) {
     {
       header: "",
       transformer: (row) => (
-        <IconButton
-          isExternal
-          as={Link}
-          href={`https://reddit.com/u/${row.author}`}
-          variant={"ghost"}
-          aria-label={`go to u/${row.author} on Reddit`}
-          icon={<FiExternalLink />}
-        />
+        <>
+          <IconButton
+            isExternal
+            as={Link}
+            href={`https://reddit.com/u/${row.author}`}
+            variant={"ghost"}
+            aria-label={`go to u/${row.author} on Reddit`}
+            icon={<FiExternalLink />}
+          />
+          {row.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
+        </>
       ),
     },
   ];
