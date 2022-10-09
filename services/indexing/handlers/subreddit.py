@@ -26,6 +26,7 @@ from indexing.handlers.tasks.heatmap_builder import (
     BaseHeatmapBuilderTask,
     HeatmapDataRow,
 )
+from indexing.handlers.tasks.ngram_builder import BaseNGramTask, NGramsRow
 from indexing.handlers.tasks.top_listings import BaseTopListingInfoTask, TopListingsRow
 from indexing.handlers.tasks.word_analysis import BaseWordAnalysisTask, WordAnalysisRow
 from indexing.runner import IndexRunner
@@ -44,6 +45,7 @@ _BEST_TIMES_SORT_KEY = "best-times"
 _CREATOR_STATS_SORT_KEY = "creator-stats"
 _METADATA_SORT_KEY = "metadata"
 _TITLE_ANALYSIS_SORT_KEY = "title-analysis"
+_TITLE_NGRAMS_SORT_KEY = "ngrams"
 _TOP_LISTINGS_SORT_KEY = "top-listings"
 SUBREDDIT_QUEUE_EVENT_TYPE = "subreddit"
 
@@ -158,6 +160,12 @@ class CreatorStatsPerSubredditTask(BaseCreatorStatsTask[dict[str, Any], Subreddi
         return "Subreddit creator stats builder task"
 
 
+class SubredditTitleNGramTask(BaseNGramTask[dict[str, Any], SubredditInfo]):
+    @property
+    def name(self):
+        return "Subreddit title phrases task"
+
+
 class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]):
     def __init__(self, subreddit: str, table_adapter: DynamoAdapter):
         self._subreddit = subreddit.lower()
@@ -182,6 +190,11 @@ class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]
             SubredditTitleWordFrequencyTask(
                 _make_subreddit_partition_key(self._subreddit),
                 _TITLE_ANALYSIS_SORT_KEY,
+                lambda x: x["title"],
+            ),
+            SubredditTitleNGramTask(
+                _make_subreddit_partition_key(self._subreddit),
+                _TITLE_NGRAMS_SORT_KEY,
                 lambda x: x["title"],
             ),
         ]
@@ -235,6 +248,7 @@ class SubredditHandler:
             creator_stats_row,
             title_analysis_stats_row,
             top_listings_stats_row,
+            title_ngrams_row,
         ) = self._get_all_data_rows(subreddit_name.lower())
 
         if incomplete_status := self._index_if_necessary(subreddit_name, metadata_row):
@@ -245,6 +259,7 @@ class SubredditHandler:
             or creator_stats_row is None
             or title_analysis_stats_row is None
             or top_listings_stats_row is None
+            or title_ngrams_row is None
         ):
             return {"status": "pending"}
 
@@ -264,6 +279,13 @@ class SubredditHandler:
                 "top": top_listings_stats_row["top_titles"],
                 "words": title_analysis_stats_row["top_words"],
                 "total": title_analysis_stats_row["seen"],
+                "phrases": {
+                    "2": title_ngrams_row["two_grams"],
+                    "3": title_ngrams_row["three_grams"],
+                    "4": title_ngrams_row["four_grams"],
+                    "5": title_ngrams_row["five_grams"],
+                    "6": title_ngrams_row["six_grams"],
+                },
             },
         }
 
@@ -336,6 +358,10 @@ class SubredditHandler:
                     "id": _make_subreddit_partition_key(subreddit_name),
                     "sort_key": _TOP_LISTINGS_SORT_KEY,
                 },
+                {
+                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "sort_key": _TITLE_NGRAMS_SORT_KEY,
+                },
             ]
         )
 
@@ -348,6 +374,7 @@ class SubredditHandler:
             results, _TITLE_ANALYSIS_SORT_KEY, WordAnalysisRow
         )
         top_listings_stats_row = _find(results, _TOP_LISTINGS_SORT_KEY, TopListingsRow)
+        title_ngrams_row = _find(results, _TITLE_NGRAMS_SORT_KEY, NGramsRow)
 
         return (
             raw_metadata_row,
@@ -355,6 +382,7 @@ class SubredditHandler:
             raw_creator_stats_row,
             title_analysis_stats_row,
             top_listings_stats_row,
+            title_ngrams_row,
         )
 
     def _get_public_data_rows(self, subreddit_name: str):
