@@ -15,12 +15,9 @@ import {
   TabPanels,
   Tabs,
   Text,
-  useColorMode,
   useInterval,
 } from "@chakra-ui/react";
-import { ApexOptions } from "apexcharts";
 import React from "react";
-import ReactApexChart from "react-apexcharts";
 import { FiExternalLink } from "react-icons/fi";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -32,16 +29,16 @@ import {
 import RPTable, { Column } from "../../components/RPTable";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import { runSimpleGetRequest } from "../../utils";
 import { TargetSelectionInput } from "./components/TargetSelectionInput";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { Link as RouterLink } from "react-router-dom";
 import { Paths } from "../../routes";
-import { TopTitleDataWithAuthor, WordFrequency } from "../../model/insights";
 import { ContentGallery } from "./components/ContentGallery";
 import { WordFrequencyChart } from "./components/WordFrequencyChart";
-import { generateSeries, hourLabels } from "./series";
+import { generateSeries } from "./series";
 import { TopTitlesTable } from "./components/TopTitlesTable";
+import { BestHoursBarChart } from "./components/BestHoursChart";
+import { BestDaysPieChart } from "./components/BestDaysChart";
 
 function getLastView(): View {
   return (localStorage.getItem("last-subreddit-view") as View) ?? "times";
@@ -168,14 +165,17 @@ export function SubredditInsightsView() {
           Best time to post on r/{currentSubreddit} by day and hour:
         </Heading>
         <BestTimesHeatmap series={series.heatmapSeries} />
+        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          Best day to post on r/{subredditName} by day of the week:
+        </Heading>
         <BestDaysPieChart
           series={series.dailyPieSeries}
           subredditName={currentSubreddit}
         />
-        <BestHoursColumnChart
-          subredditName={currentSubreddit}
-          series={series.hourlyColumnSeries}
-        />
+        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          Best hours to post on r/{subredditName}:
+        </Heading>
+        <BestHoursBarChart series={series.hourlyColumnSeries} />
       </>
     );
     topCreators = (
@@ -303,148 +303,6 @@ function Loader(props: LoaderProps) {
     <Center height="32">
       <Spinner size={"xl"} />
     </Center>
-  );
-}
-
-interface BestDaysChartProps {
-  subredditName: string;
-  series: {
-    Monday: number;
-    Tuesday: number;
-    Wednesday: number;
-    Thursday: number;
-    Friday: number;
-    Saturday: number;
-    Sunday: number;
-  };
-}
-
-function BestDaysPieChart(props: BestDaysChartProps) {
-  const { colorMode, toggleColorMode } = useColorMode();
-
-  const theme: ApexTheme = {
-    mode: colorMode === "dark" ? "dark" : "light",
-  };
-
-  const series = [
-    props.series.Monday,
-    props.series.Tuesday,
-    props.series.Wednesday,
-    props.series.Thursday,
-    props.series.Friday,
-    props.series.Saturday,
-    props.series.Sunday,
-  ];
-  const options: ApexOptions = {
-    chart: {
-      width: "100%",
-      type: "pie",
-      background: "rgba(0, 0, 0, 0.0)",
-    },
-    labels: [
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-      "Sunday",
-    ],
-    plotOptions: {
-      pie: {
-        dataLabels: {
-          offset: -5,
-        },
-      },
-    },
-    dataLabels: {
-      // @ts-ignore
-      formatter(val: number, opts: any) {
-        const name = opts.w.globals.labels[opts.seriesIndex];
-        return [name, val.toFixed(1) + "%"];
-      },
-    },
-    theme,
-    legend: {
-      show: false,
-    },
-  };
-  return (
-    <>
-      <Heading fontWeight={"medium"} fontSize={"2xl"}>
-        Best day to post on r/{props.subredditName} by day of the week:
-      </Heading>
-      <ReactApexChart
-        options={options}
-        series={series}
-        type="pie"
-        height={350}
-      />
-    </>
-  );
-}
-
-interface BestHoursColumnChartProps {
-  subredditName: string;
-  series: number[];
-}
-
-function BestHoursColumnChart(props: BestHoursColumnChartProps) {
-  const { colorMode, toggleColorMode } = useColorMode();
-
-  const theme: ApexTheme = {
-    mode: colorMode === "dark" ? "dark" : "light",
-  };
-
-  const series = [
-    {
-      data: props.series,
-    },
-  ];
-  const options: ApexOptions = {
-    chart: {
-      type: "bar",
-      background: "rgba(0, 0, 0, 0.0)",
-      toolbar: {
-        show: false,
-      },
-    },
-    plotOptions: {
-      bar: {
-        borderRadius: 4,
-        horizontal: true,
-      },
-    },
-    dataLabels: {
-      enabled: false,
-    },
-    theme,
-    xaxis: {
-      categories: hourLabels,
-    },
-    tooltip: {
-      y: {
-        title: {
-          formatter: function () {
-            return "";
-          },
-        },
-      },
-    },
-  };
-
-  return (
-    <>
-      <Heading fontWeight={"medium"} fontSize={"2xl"}>
-        Best hours to post on r/{props.subredditName}:
-      </Heading>
-      <ReactApexChart
-        options={options}
-        series={series}
-        type="bar"
-        height={600}
-      />
-    </>
   );
 }
 

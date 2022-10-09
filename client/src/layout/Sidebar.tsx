@@ -111,8 +111,8 @@ export const Sidebar = (props: SidebarProps) => {
             </SidebarLink>
           </SidebarGroup>
           <SidebarGroup
-            id="sidebar-tools"
-            label="Tools"
+            id="sidebar-analytics"
+            label="Research & Analytics"
             isCollapsable
             startOpen
           >
@@ -130,6 +130,13 @@ export const Sidebar = (props: SidebarProps) => {
             >
               Creator Insights
             </SidebarLink>
+          </SidebarGroup>
+          <SidebarGroup
+            id="sidebar-tools"
+            label="Tools"
+            isCollapsable
+            startOpen
+          >
             <SidebarLink
               onClick={() => props.clickAction?.()}
               location={Paths.ImportPosts}
