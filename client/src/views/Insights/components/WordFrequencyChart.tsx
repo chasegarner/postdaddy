@@ -2,6 +2,7 @@ import React from "react";
 import { ApexOptions } from "apexcharts";
 import { WordFrequency } from "../../../model/insights";
 import ReactApexChart from "react-apexcharts";
+import { useColorMode } from "@chakra-ui/react";
 
 interface Props {
   data: WordFrequency[];
@@ -9,6 +10,11 @@ interface Props {
 }
 
 export function WordFrequencyChart(props: Props) {
+  const { colorMode, toggleColorMode } = useColorMode();
+
+  const theme: ApexTheme = {
+    mode: colorMode === "dark" ? "dark" : "light",
+  };
   const series = [
     {
       data: props.data.map((item) =>
@@ -19,6 +25,7 @@ export function WordFrequencyChart(props: Props) {
   const options: ApexOptions = {
     chart: {
       type: "bar",
+      background: "rgba(0, 0, 0, 0.0)",
       toolbar: {
         show: false,
       },
@@ -32,8 +39,18 @@ export function WordFrequencyChart(props: Props) {
     dataLabels: {
       enabled: false,
     },
+    theme,
     xaxis: {
       categories: props.data.map((item) => item.word),
+    },
+    tooltip: {
+      y: {
+        title: {
+          formatter: function () {
+            return "";
+          },
+        },
+      },
     },
   };
 

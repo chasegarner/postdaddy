@@ -15,6 +15,7 @@ import {
   TabPanels,
   Tabs,
   Text,
+  useColorMode,
   useInterval,
 } from "@chakra-ui/react";
 import { ApexOptions } from "apexcharts";
@@ -319,6 +320,12 @@ interface BestDaysChartProps {
 }
 
 function BestDaysPieChart(props: BestDaysChartProps) {
+  const { colorMode, toggleColorMode } = useColorMode();
+
+  const theme: ApexTheme = {
+    mode: colorMode === "dark" ? "dark" : "light",
+  };
+
   const series = [
     props.series.Monday,
     props.series.Tuesday,
@@ -332,6 +339,7 @@ function BestDaysPieChart(props: BestDaysChartProps) {
     chart: {
       width: "100%",
       type: "pie",
+      background: "rgba(0, 0, 0, 0.0)",
     },
     labels: [
       "Monday",
@@ -356,6 +364,7 @@ function BestDaysPieChart(props: BestDaysChartProps) {
         return [name, val.toFixed(1) + "%"];
       },
     },
+    theme,
     legend: {
       show: false,
     },
@@ -381,6 +390,12 @@ interface BestHoursColumnChartProps {
 }
 
 function BestHoursColumnChart(props: BestHoursColumnChartProps) {
+  const { colorMode, toggleColorMode } = useColorMode();
+
+  const theme: ApexTheme = {
+    mode: colorMode === "dark" ? "dark" : "light",
+  };
+
   const series = [
     {
       data: props.series,
@@ -389,6 +404,7 @@ function BestHoursColumnChart(props: BestHoursColumnChartProps) {
   const options: ApexOptions = {
     chart: {
       type: "bar",
+      background: "rgba(0, 0, 0, 0.0)",
       toolbar: {
         show: false,
       },
@@ -402,8 +418,18 @@ function BestHoursColumnChart(props: BestHoursColumnChartProps) {
     dataLabels: {
       enabled: false,
     },
+    theme,
     xaxis: {
       categories: hourLabels,
+    },
+    tooltip: {
+      y: {
+        title: {
+          formatter: function () {
+            return "";
+          },
+        },
+      },
     },
   };
 
