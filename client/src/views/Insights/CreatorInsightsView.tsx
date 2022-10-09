@@ -58,14 +58,8 @@ export function CreatorInsightsView() {
   const settings = userInfo.state.userInfo.settings;
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const [formRedditUser, setFormRedditUser] = React.useState(
-    getLastRedditUser()
-  );
   const [redditUser, setRedditUser] = React.useState(getLastRedditUser());
   const [view, setView] = React.useState<View>(getLastView());
-  const [creatorInsightsResponse, setCreatorInsightsResponse] = React.useState<
-    GetCreatorInsightsResponse | undefined
-  >();
 
   React.useEffect(() => {
     if (searchParams.get(userQueryParamName) === null) {
@@ -92,19 +86,9 @@ export function CreatorInsightsView() {
     setLastView(view ?? "subreddits");
   }, [view]);
 
-  async function loadUserData() {
-    const subredditToLoad = redditUser;
-    if (!subredditToLoad) {
-      return;
-    }
-    const [success, response] = await getCreatorData(subredditToLoad);
-    if (success) {
-      setCreatorInsightsResponse(response);
-      if (response.status === "ready") {
-        setLastRedditUser(subredditToLoad);
-      }
-    }
-  }
+  const currentCreator = searchParams.get("user") ?? getLastRedditUser();
+  const currentView = searchParams.get("view") ?? "times";
+  const tabIndex = (tabsToViews as any)[view] ?? 0;
 
   function handleTabChange(index: number) {
     if (index === 0) {
@@ -119,7 +103,25 @@ export function CreatorInsightsView() {
     setSearchParams(searchParams);
   }
 
-  const tabIndex = (tabsToViews as any)[view] ?? 0;
+  const [formRedditUser, setFormRedditUser] = React.useState(currentCreator);
+  const [creatorInsightsResponse, setCreatorInsightsResponse] = React.useState<
+    GetCreatorInsightsResponse | undefined
+  >();
+
+  async function loadUserData() {
+    const userToLoad = searchParams.get("user");
+    if (!userToLoad) {
+      return;
+    }
+    const [success, response] = await getCreatorData(userToLoad);
+    if (success) {
+      setCreatorInsightsResponse(response);
+      if (response.status === "ready") {
+        setLastRedditUser(currentCreator);
+      }
+    }
+  }
+
   const userIsInvalid =
     creatorInsightsResponse !== undefined &&
     creatorInsightsResponse.status === "failed";

@@ -13,7 +13,9 @@ export function ContentGallery(props: Props) {
   // const [base, sm, md] = useToken("breakpoints", ["base", "sm", "md"]);
   // console.log(`${base} ${sm} ${md}`)
 
-  const [links, setLinks] = React.useState<string[] | undefined>(undefined);
+  const [links, setLinks] = React.useState<(string | undefined)[] | undefined>(
+    undefined
+  );
 
   async function processLinks() {
     const resolvedLinks = await Promise.all(
@@ -38,10 +40,13 @@ export function ContentGallery(props: Props) {
     <ResponsiveMasonry columnsCountBreakPoints={{ 0: 1, 480: 2, 768: 3 }}>
       <Masonry gutter="1em">
         {props.data
-          .filter((item) => item.src !== null && isImage(item.src))
+          .filter((item, index) => item.src !== null && isImage(item.src))
           .slice(0, 10)
           .map((src, index) => {
             if (!src.src) {
+              return null;
+            }
+            if (links[index] === undefined) {
               return null;
             }
             return (
@@ -82,14 +87,14 @@ async function transformEmbedLink(link: string) {
       `https://api.gfycat.com/v1/gfycats/${id}`
     );
     if (response.status == 200) {
-      const url = response.body?.gfyItem?.mobileUrl;
+      const url: string | undefined = response.body?.gfyItem?.mobileUrl;
       if (url === undefined) {
         return link;
       } else {
         return url;
       }
     } else {
-      return link;
+      return undefined;
     }
   }
   if (link.includes("redgifs.com")) {
@@ -99,14 +104,14 @@ async function transformEmbedLink(link: string) {
       `https://api.redgifs.com/v2/gifs/${id}`
     );
     if (response.status == 200) {
-      const url = response.body?.gif?.urls?.sd;
+      const url: string | undefined = response.body?.gif?.urls?.sd;
       if (url === undefined) {
         return link;
       } else {
         return url;
       }
     } else {
-      return link;
+      return undefined;
     }
   }
   return link;
