@@ -231,6 +231,7 @@ export class ApplicationStage extends Stage {
       authorizerServiceStack,
       userPoolId: userPoolStack.userPool.userPoolId,
       mainApi: postSchedulerService.api,
+      indexBotSecret: tableStack.indexBotSecret,
     });
   }
 }

@@ -30,6 +30,12 @@ _AUTOCOMPLETE_SORT_KEY = "ac"
 SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE = "sr-ac"
 
 
+class IndexBotSecret(TypedDict):
+    refresh_token: str
+    client_secret: str
+    client_id: str
+
+
 class _AutoCompleteResult(TypedDict):
     name: str
     subs: int
@@ -121,12 +127,15 @@ class AutocompleteDataBuilderTask(
 class SubredditAutocompleteIndexer(
     IndexRunner[DynamoAdapter, SubredditAutocompleteV1Entry, AutocompleteInfo]
 ):
-    def __init__(self, query: str, table_adapter: DynamoAdapter):
+    def __init__(
+        self, query: str, table_adapter: DynamoAdapter, secret: IndexBotSecret
+    ):
         self._query = query.lower()
         self._writer = table_adapter
         self._steps = [
             AutocompleteDataBuilderTask(self._query),
         ]
+        self._secret = secret
 
     def get_initial_run_info(self):
         return AutocompleteInfo(False)
@@ -134,17 +143,24 @@ class SubredditAutocompleteIndexer(
     def get_data_source(
         self, run_info: AutocompleteInfo
     ) -> Optional[Iterator[SubredditAutocompleteV1Entry]]:
-        return _get_listings(self._query)
-
-
-def _get_listings(query: str) -> Optional[Iterator[SubredditAutocompleteV1Entry]]:
-    return get_subreddit_autocomplete_data(query)
+        return get_subreddit_autocomplete_data(
+            self._query,
+            self._secret["refresh_token"],
+            self._secret["client_id"],
+            self._secret["client_secret"],
+        )
 
 
 class SubredditAutocompleteHandler:
-    def __init__(self, table_adapter: DynamoAdapter, queue_adapter: SqsAdapter):
+    def __init__(
+        self,
+        table_adapter: DynamoAdapter,
+        queue_adapter: SqsAdapter,
+        secret: Optional[IndexBotSecret],
+    ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
+        self._has_secret = secret is not None
 
     def get_all_data(self, subreddit_name: str):
         data_row = self._get_all_data_rows(subreddit_name.lower())
@@ -165,16 +181,20 @@ class SubredditAutocompleteHandler:
         if not data_row:
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
-            self._request_indexing(query, first_index=True)
-            return {"status": "pending"}
+            if self._has_secret:
+                self._request_indexing(query, first_index=True)
+                return {"status": "pending"}
+            else:
+                return {"status": "unavailable"}
 
         # If last_updated is non-null in metadata_row, it means a full index has been completed
         if not data_row["last_updated"]:
             return {"status": "pending"}
 
-        last_updated = get_datetime_from_iso_string(data_row["last_updated"])
-        if now() > (last_updated + timedelta(days=3)):
-            self._request_indexing(query)
+        if self._has_secret:
+            last_updated = get_datetime_from_iso_string(data_row["last_updated"])
+            if now() > (last_updated + timedelta(days=3)):
+                self._request_indexing(query)
 
     def _get_all_data_rows(self, subreddit_name: str):
         result = self._table_adapter.read(

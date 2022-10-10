@@ -15,8 +15,8 @@ import {
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
-import { ARecord, IHostedZone, RecordTarget } from "aws-cdk-lib/aws-route53";
-import { ApiGatewayv2DomainProperties } from "aws-cdk-lib/aws-route53-targets";
+import { IHostedZone } from "aws-cdk-lib/aws-route53";
+import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import path = require("path");
@@ -30,6 +30,7 @@ interface IndexingServiceStackProps extends StackProps {
   authorizerServiceStack: AuthorizerServiceStack;
   userPoolId: string;
   mainApi: HttpApi;
+  indexBotSecret: ISecret;
 }
 
 export class IndexingServiceStack extends Stack {
@@ -71,6 +72,7 @@ export class IndexingServiceStack extends Stack {
           INDEX_TABLE_NAME: indexTable.tableName,
           EVENT_QUEUE_URL: indexRequestQueue.queueUrl,
           USER_POOL_ID: props.userPoolId,
+          INDEX_BOT_SECRET_NAME: props.indexBotSecret.secretName,
         },
         timeout: Duration.seconds(20),
       }
@@ -103,6 +105,8 @@ export class IndexingServiceStack extends Stack {
 
     indexRequestQueue.grantSendMessages(apiLambda);
 
+    props.indexBotSecret.grantRead(apiLambda);
+
     const indexingLambda = new DockerImageFunction(this, "IndexingLambda", {
       memorySize: 1024,
       code: DockerImageCode.fromImageAsset(
@@ -115,6 +119,7 @@ export class IndexingServiceStack extends Stack {
       environment: {
         STAGE: props.stage,
         INDEX_TABLE_NAME: indexTable.tableName,
+        INDEX_BOT_SECRET_NAME: props.indexBotSecret.secretName,
       },
       timeout: Duration.minutes(5),
       reservedConcurrentExecutions: 2,
@@ -126,6 +131,7 @@ export class IndexingServiceStack extends Stack {
     });
     indexingLambda.addEventSource(sqsEventSource);
     indexRequestQueue.grantConsumeMessages(indexingLambda);
+    props.indexBotSecret.grantRead(indexingLambda);
 
     indexTable.grant(
       indexingLambda,

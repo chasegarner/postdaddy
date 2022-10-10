@@ -4,7 +4,7 @@ from typing import TypedDict
 
 from trycast import trycast  # type: ignore
 
-from indexing.handlers.autocomplete import SubredditAutocompleteHandler
+from indexing.handlers.autocomplete import IndexBotSecret, SubredditAutocompleteHandler
 from indexing.handlers.redditor import RedditorHandler
 from indexing.handlers.subreddit import SubredditHandler
 from shared.dynamo import DynamoAdapter
@@ -16,6 +16,7 @@ from shared.routing import (
     RequestContext,
     success,
 )
+from shared.secret import get_optional_typed_secret
 from shared.sqs import SqsAdapter
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import get_authorized_user, User
@@ -27,6 +28,7 @@ _IS_DEV = _STAGE != "prod"
 _USER_POOL_ID = require("USER_POOL_ID")
 _INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
+_INDEX_BOT_SECRET_NAME = require("INDEX_BOT_SECRET_NAME")
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
@@ -37,12 +39,13 @@ def _build_user(context: RequestContext):
 
 
 router = PrincipalRouter[User](_build_user, development=_IS_DEV)
+_index_bot_secret = get_optional_typed_secret(_INDEX_BOT_SECRET_NAME, IndexBotSecret)
 _index_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
 _event_queue_adapter = SqsAdapter(_EVENT_QUEUE_URL)
 _redditor_handler = RedditorHandler(_index_table_adapter, _event_queue_adapter)
 _subreddit_handler = SubredditHandler(_index_table_adapter, _event_queue_adapter)
 _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
-    _index_table_adapter, _event_queue_adapter
+    _index_table_adapter, _event_queue_adapter, _index_bot_secret
 )
 
 
@@ -99,4 +102,6 @@ def get_subreddit_autocompletions(context: RequestContext):
     data = _subreddit_autocomplete_handler.get_all_data(request["name"].lower())
     if data["status"] == "pending":
         return respond(HTTPStatus.ACCEPTED, data)
+    elif data["status"] == "unavailable":
+        return respond(HTTPStatus.SERVICE_UNAVAILABLE, data)
     return success(data)

@@ -29,6 +29,7 @@ export class TableStack extends Stack {
   standardAlertSnsTopic: Topic;
   alarmTopic: ITopic;
   stripeSecret: ISecret;
+  indexBotSecret: ISecret;
   constructor(scope: Construct, id: string, props: TableStackProps) {
     super(scope, id, props);
 
@@ -214,6 +215,12 @@ export class TableStack extends Stack {
       this,
       "StripeKeysRef",
       "StripeKeys"
+    );
+
+    this.indexBotSecret = Secret.fromSecretNameV2(
+      this,
+      "IndexBotSecretRef",
+      "IndexBot"
     );
   }
 }

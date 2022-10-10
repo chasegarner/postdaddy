@@ -3,6 +3,7 @@ import logging
 from typing import Any
 
 from indexing.handlers.autocomplete import (
+    IndexBotSecret,
     SubredditAutocompleteIndexer,
     SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE,
 )
@@ -14,10 +15,12 @@ from indexing.handlers.redditor import (
 )
 from indexing.handlers.subreddit import SubredditIndexer, SUBREDDIT_QUEUE_EVENT_TYPE
 from shared.dynamo import DynamoAdapter
+from shared.secret import get_optional_typed_secret
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import require
 
 
+_INDEX_BOT_SECRET_NAME = require("INDEX_BOT_SECRET_NAME")
 _INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
 
 
@@ -25,6 +28,7 @@ logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
 _index_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
+_index_bot_secret = get_optional_typed_secret(_INDEX_BOT_SECRET_NAME, IndexBotSecret)
 
 
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
@@ -59,9 +63,11 @@ def _handle_index_event(index_event: dict[str, Any]):  # RawIndexEvent):
             is_first_index=first_index
         )
     elif event_type == SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE:
-        SubredditAutocompleteIndexer(index_event["name"], _index_table_adapter).run(
-            is_first_index=first_index
-        )
+        if not _index_bot_secret:
+            return
+        SubredditAutocompleteIndexer(
+            index_event["name"], _index_table_adapter, _index_bot_secret
+        ).run(is_first_index=first_index)
 
 
 def _generate_batch_item_failures(failed_ids: list[str]):
