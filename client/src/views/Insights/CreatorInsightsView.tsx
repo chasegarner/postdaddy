@@ -77,7 +77,6 @@ export function CreatorInsightsView() {
   }, [searchParams]);
 
   React.useEffect(() => {
-    setFormRedditUser(redditUser);
     setCreatorInsightsResponse(undefined);
     loadUserData();
   }, [redditUser]);
@@ -103,7 +102,6 @@ export function CreatorInsightsView() {
     setSearchParams(searchParams);
   }
 
-  const [formRedditUser, setFormRedditUser] = React.useState(currentCreator);
   const [creatorInsightsResponse, setCreatorInsightsResponse] = React.useState<
     GetCreatorInsightsResponse | undefined
   >();
@@ -260,9 +258,9 @@ export function CreatorInsightsView() {
       <Divider mt={4} mb={6}></Divider>
       <TargetSelectionInput
         targetName="Creator"
-        value={formRedditUser}
-        onChange={(newValue) => setFormRedditUser(newValue)}
+        initialValue={currentCreator}
         onSubmit={(newValue) => {
+          setCreatorInsightsResponse(undefined);
           searchParams.set(userQueryParamName, newValue);
           setSearchParams(searchParams);
         }}

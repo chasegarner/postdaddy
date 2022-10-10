@@ -90,7 +90,6 @@ export function SubredditInsightsView() {
   }, [searchParams]);
 
   React.useEffect(() => {
-    setFormSubredditValue(subredditName);
     setSubredditStatisticsResponse(undefined);
     loadHeatmapData();
   }, [subredditName]);
@@ -118,8 +117,6 @@ export function SubredditInsightsView() {
     setSearchParams(searchParams);
   }
 
-  const [formSubredditValue, setFormSubredditValue] =
-    React.useState(currentSubreddit);
   const [subredditStatisticsResponse, setSubredditStatisticsResponse] =
     React.useState<GetSubredditInsightsResponse | undefined>();
 
@@ -245,9 +242,9 @@ export function SubredditInsightsView() {
       <Divider mt={4} mb={6}></Divider>
       <TargetSelectionInput
         targetName="Subreddit"
-        value={formSubredditValue}
-        onChange={(newValue) => setFormSubredditValue(newValue)}
+        initialValue={subredditName}
         onSubmit={(newValue) => {
+          setSubredditStatisticsResponse(undefined);
           searchParams.set("name", newValue);
           setSearchParams(searchParams);
         }}

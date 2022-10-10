@@ -13,8 +13,7 @@ import React from "react";
 
 interface Props {
   targetName: string;
-  value: string;
-  onChange: (newValue: string) => void;
+  initialValue: string;
   onSubmit: (currentValue: string) => void;
   isInvalid: boolean;
   isLoading: boolean;
@@ -23,6 +22,8 @@ interface Props {
 }
 
 export function TargetSelectionInput(props: Props) {
+  const [value, setValue] = React.useState(props.initialValue);
+
   return (
     <FormControl isInvalid={props.isInvalid}>
       <Grid
@@ -37,11 +38,11 @@ export function TargetSelectionInput(props: Props) {
             )}
             <Input
               isReadOnly={props.isLoading}
-              value={props.value}
-              onChange={(e) => props.onChange(e.target.value)}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
-                  props.onSubmit(props.value);
+                  props.onSubmit(value);
                 }
               }}
             ></Input>
@@ -53,7 +54,7 @@ export function TargetSelectionInput(props: Props) {
             loadingText={"Analyzing..."}
             width={"100%"}
             colorScheme="blue"
-            onClick={() => props.onSubmit(props.value)}
+            onClick={() => props.onSubmit(value)}
           >
             Analyze {props.targetName}
           </Button>
