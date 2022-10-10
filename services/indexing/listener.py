@@ -2,6 +2,10 @@ import json
 import logging
 from typing import Any
 
+from indexing.handlers.autocomplete import (
+    SubredditAutocompleteIndexer,
+    SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE,
+)
 from indexing.handlers.redditor import (
     COMMENTS_QUEUE_EVENT_TYPE,
     POSTS_QUEUE_EVENT_TYPE,
@@ -52,6 +56,10 @@ def _handle_index_event(index_event: dict[str, Any]):  # RawIndexEvent):
         )
     elif event_type == POSTS_QUEUE_EVENT_TYPE:
         RedditorPostIndexer(index_event["name"], _index_table_adapter).run(
+            is_first_index=first_index
+        )
+    elif event_type == SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE:
+        SubredditAutocompleteIndexer(index_event["name"], _index_table_adapter).run(
             is_first_index=first_index
         )
 

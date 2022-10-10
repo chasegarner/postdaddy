@@ -4,6 +4,7 @@ from typing import TypedDict
 
 from trycast import trycast  # type: ignore
 
+from indexing.handlers.autocomplete import SubredditAutocompleteHandler
 from indexing.handlers.redditor import RedditorHandler
 from indexing.handlers.subreddit import SubredditHandler
 from shared.dynamo import DynamoAdapter
@@ -11,6 +12,7 @@ from shared.routing import (
     ErrorResponse,
     HttpMethod,
     PrincipalRouter,
+    respond,
     RequestContext,
     success,
 )
@@ -39,6 +41,9 @@ _index_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
 _event_queue_adapter = SqsAdapter(_EVENT_QUEUE_URL)
 _redditor_handler = RedditorHandler(_index_table_adapter, _event_queue_adapter)
 _subreddit_handler = SubredditHandler(_index_table_adapter, _event_queue_adapter)
+_subreddit_autocomplete_handler = SubredditAutocompleteHandler(
+    _index_table_adapter, _event_queue_adapter
+)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
@@ -84,3 +89,14 @@ def get_subreddit_times(context: RequestContext):
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
     return _subreddit_handler.get_time_data(request["name"].lower())
+
+
+@router.route("/public/reddit/data/subreddit/autocomplete", method=HttpMethod.GET)
+def get_subreddit_autocompletions(context: RequestContext):
+    request = trycast(SubredditDataRequest, context.query_params)
+    if request is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
+    data = _subreddit_autocomplete_handler.get_all_data(request["name"].lower())
+    if data["status"] == "pending":
+        return respond(HTTPStatus.ACCEPTED, data)
+    return success(data)

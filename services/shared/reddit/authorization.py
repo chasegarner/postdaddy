@@ -210,7 +210,7 @@ def _revoke_token(token: str, reddit_secret: RedditSecret):
         return
 
 
-def _update_access_token(
+def get_new_access_token(
     refresh_token: str, reddit_secret: RedditSecret
 ) -> AccessTokenPayload:
     body = f"grant_type=refresh_token&refresh_token={refresh_token}"
@@ -312,7 +312,7 @@ class RedditConnectionsAccessor:
         if int(time()) < current_record["access_token_expiry"]:
             return current_record["access_token"]
 
-        payload = _update_access_token(current_record["refresh_token"], reddit_secret)
+        payload = get_new_access_token(current_record["refresh_token"], reddit_secret)
 
         self._update_connection(principal_id, account_name, payload)
 
