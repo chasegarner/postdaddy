@@ -86,3 +86,45 @@ export async function getSubredditData(
   );
   return makeApiResponse(response);
 }
+
+export interface SubredditItem {
+  name: string;
+  icon: string | null;
+  subs: number;
+}
+
+interface GetSubredditAutoCompletionsSuccessResponse {
+  status: "ready";
+  autocomplete: SubredditItem[];
+}
+
+interface GetSubredditAutoCompletionsPendingResponse {
+  status: "pending";
+}
+
+interface GetSubredditAutoCompletionsUnavailableResponse {
+  status: "unavailable";
+}
+
+interface GetSubredditAutoCompletionsFailedResponse {
+  status: "failed";
+  reason: string;
+}
+
+export type GetSubredditAutoCompletionsResponse =
+  | GetSubredditAutoCompletionsSuccessResponse
+  | GetSubredditAutoCompletionsPendingResponse
+  | GetSubredditAutoCompletionsUnavailableResponse
+  | GetSubredditAutoCompletionsFailedResponse;
+
+export async function getSubredditAutoCompletions(
+  query: string
+): AsyncApiResponse<GetSubredditAutoCompletionsResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("public/reddit/data/subreddit/autocomplete"),
+    {
+      name: query,
+    }
+  );
+  return makeApiResponse(response);
+}

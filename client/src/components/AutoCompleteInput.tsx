@@ -1,33 +1,36 @@
 import React from "react";
 import Downshift from "downshift";
-import { Box, Input, List, ListItem } from "@chakra-ui/react";
+import { Box, Input, InputProps, List, ListItem } from "@chakra-ui/react";
+
+interface BaseInputProps
+  extends Omit<InputProps, "value" | "isReadOnly" | "onChange" | "onKeyDown"> {}
 
 interface Props<T> {
   items: T[] | undefined;
-  initialValue: T | null;
+  value: InputProps["value"];
   stringBuilder: (item: T | null) => string;
   itemBuilder: (item: T) => React.ReactElement | null;
   keyGetter: (item: T) => string;
-  onSelection: (item: T) => void;
-  onClear: () => void;
-  filterResults?: (items: T, inputValue: string | null) => T;
+  onChange?: (newValue: string) => void;
+  onSelect?: (item: T) => void;
+  onKeyDown?: InputProps["onKeyDown"];
+  inputProps?: BaseInputProps;
+  loadingView: React.ReactElement;
+  isReadOnly: InputProps["isReadOnly"];
 }
 
 export function AutoCompleteInput<T>(props: Props<T>) {
-  const [value, setValue] = React.useState(props.initialValue);
-
   return (
     <Downshift
-      selectedItem={value}
       itemToString={props.stringBuilder}
-      onChange={(item: T | null) => {
+      onChange={(item: T | null, helpers) => {
         if (item === null) {
-          setValue(null);
-          props.onClear();
+          props.onChange?.("");
         } else {
-          setValue(item);
-          props.onSelection(item);
+          props.onChange?.(props.stringBuilder(item));
+          props.onSelect?.(item);
         }
+        helpers.closeMenu();
       }}
     >
       {({
@@ -35,37 +38,51 @@ export function AutoCompleteInput<T>(props: Props<T>) {
         getItemProps,
         getMenuProps,
         isOpen,
-        inputValue,
         getRootProps,
         openMenu,
       }) => {
-        const defaultFilter = () => true;
         return (
-          <Box {...getRootProps}>
+          <Box width={"100%"} {...getRootProps()}>
             <Input
               {...getInputProps()}
+              value={props.value}
+              onChange={(e) => props.onChange?.(e.target.value)}
               as="input"
               size={"md"}
-              onKeyDown={() => openMenu}
+              onKeyDown={(e) => {
+                if (props.isReadOnly) {
+                  return;
+                }
+                openMenu();
+                props.onKeyDown?.(e);
+              }}
+              isReadOnly={props.isReadOnly}
+              {...props.inputProps}
             />
+            {isOpen && props.items === undefined && props.loadingView}
             {isOpen && props.items !== undefined && (
-              <List {...getMenuProps()}>
-                {props.items
-                  .filter(
-                    (item) =>
-                      props.filterResults?.(item, inputValue) ?? defaultFilter
-                  )
-                  .map((item, index) => (
-                    <ListItem
-                      {...getItemProps({
-                        key: props.keyGetter(item),
-                        index,
-                        item,
-                      })}
-                    >
-                      {props.itemBuilder(item)}
-                    </ListItem>
-                  ))}
+              <List
+                width={"lg"}
+                position={"fixed"}
+                zIndex={100}
+                {...getMenuProps()}
+              >
+                {props.items.map((item, index) => (
+                  <ListItem
+                    _hover={{
+                      backgroundColor: "blue.200",
+                    }}
+                    backgroundColor={"bg-surface"}
+                    {...getItemProps({
+                      key: props.keyGetter(item),
+                      index,
+                      item,
+                    })}
+                    cursor="pointer"
+                  >
+                    {props.itemBuilder(item)}
+                  </ListItem>
+                ))}
               </List>
             )}
           </Box>
