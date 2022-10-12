@@ -162,10 +162,12 @@ class SubredditAutocompleteHandler:
         self._queue_adapter = queue_adapter
         self._has_secret = secret is not None
 
-    def get_all_data(self, subreddit_name: str):
-        data_row = self._get_all_data_rows(subreddit_name.lower())
+    def get_all_data(self, query: str):
+        sanitized_query = _sanitize_subreddit_query(query)
 
-        if incomplete_status := self._index_if_necessary(subreddit_name, data_row):
+        data_row = self._get_all_data_rows(sanitized_query)
+
+        if incomplete_status := self._index_if_necessary(sanitized_query, data_row):
             return incomplete_status
 
         if data_row is None:
@@ -196,9 +198,9 @@ class SubredditAutocompleteHandler:
             if now() > (last_updated + timedelta(days=3)):
                 self._request_indexing(query)
 
-    def _get_all_data_rows(self, subreddit_name: str):
+    def _get_all_data_rows(self, query: str):
         result = self._table_adapter.read(
-            {"name": "id", "value": _make_autocomplete_partition_key(subreddit_name)},
+            {"name": "id", "value": _make_autocomplete_partition_key(query)},
             {"name": "sort_key", "value": _AUTOCOMPLETE_SORT_KEY},
         )
         return cast(Optional[AutocompleteDataRow], result)
@@ -211,3 +213,11 @@ class SubredditAutocompleteHandler:
                 "first_index": first_index,
             }
         )
+
+
+_PUNCTUATION = r"""!"#$%&()*+,./:;<=>?@[\]^`{|}~- """
+
+
+def _sanitize_subreddit_query(query: str):
+    ascii_only = query.encode("ascii", "ignore").decode("ascii").lower()
+    return ascii_only.translate(str.maketrans("", "", _PUNCTUATION))[:20]
