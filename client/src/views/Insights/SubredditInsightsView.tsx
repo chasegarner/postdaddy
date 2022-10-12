@@ -39,6 +39,7 @@ import { generateSeries } from "./series";
 import { TopTitlesTable } from "./components/TopTitlesTable";
 import { BestHoursBarChart } from "./components/BestHoursChart";
 import { BestDaysPieChart } from "./components/BestDaysChart";
+import { SubredditSelectionInput } from "./components/SubredditSelectionInput";
 
 function getLastView(): View {
   return (localStorage.getItem("last-subreddit-view") as View) ?? "times";
@@ -202,14 +203,14 @@ export function SubredditInsightsView() {
     titleAnalysis = (
       <>
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
-          Most successful words on r/{subredditName}:
+          Most frequent title words in top posts for r/{subredditName}:
         </Heading>
         <WordFrequencyChart
           data={subredditStatisticsResponse.title.words}
           total={subredditStatisticsResponse.title.total}
         />
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
-          Top titles on r/{subredditName}:
+          Top post titles on r/{subredditName}:
         </Heading>
         <TopTitlesTable
           variant="subreddit"
@@ -240,8 +241,7 @@ export function SubredditInsightsView() {
         description="Discover the best times to post for the highest possible engagement."
       />
       <Divider mt={4} mb={6}></Divider>
-      <TargetSelectionInput
-        targetName="Subreddit"
+      <SubredditSelectionInput
         initialValue={subredditName}
         onSubmit={(newValue) => {
           setSubredditStatisticsResponse(undefined);

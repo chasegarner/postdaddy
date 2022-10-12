@@ -4,50 +4,20 @@ import {
   FormErrorMessage,
   Grid,
   GridItem,
-  Input,
-  InputGroup,
-  InputLeftAddon,
-  Spinner,
-  Text,
   useBreakpointValue,
-  useInterval,
 } from "@chakra-ui/react";
 import React from "react";
-import {
-  getSubredditAutoCompletions,
-  SubredditItem,
-} from "../../../api/subreddits";
-import { AutoCompleteInput } from "../../../components/AutoCompleteInput";
 
 interface Props {
   targetName: string;
-  initialValue: string;
-  onSubmit: (currentValue: string) => void;
+  onSubmit: () => void;
   isInvalid: boolean;
   isLoading: boolean;
   errorMessage?: string;
-  inputDisplayPrefix?: string;
+  children: React.ReactElement;
 }
 
 export function TargetSelectionInput(props: Props) {
-  const [value, setValue] = React.useState(props.initialValue);
-  const [suggestions, setSuggestions] = React.useState<
-    SubredditItem[] | undefined
-  >([]);
-
-  async function loadNewSuggestions(query: string) {
-    const [success, response] = await getSubredditAutoCompletions(query);
-    if (success) {
-      if (response.status === "ready") {
-        setSuggestions(response.autocomplete);
-      } else if (response.status === "pending") {
-        setSuggestions(undefined);
-      } else if (response.status === "unavailable") {
-        setSuggestions([]);
-      }
-    }
-  }
-
   return (
     <FormControl isInvalid={props.isInvalid}>
       <Grid
@@ -55,42 +25,14 @@ export function TargetSelectionInput(props: Props) {
         gap={"5"}
         mb="3"
       >
-        <GridItem>
-          <AutoCompleteInput
-            leftAddonText={props.inputDisplayPrefix}
-            loadingView={
-              <ReloadWaitingComponent
-                callback={loadNewSuggestions}
-                query={value}
-              />
-            }
-            stringBuilder={(item) => item?.name ?? ""}
-            keyGetter={(item) => item.name.toLowerCase()}
-            itemBuilder={(item) => <Text>{item.name}</Text>}
-            items={suggestions}
-            value={value}
-            isReadOnly={props.isLoading}
-            onChange={(e) => {
-              setValue(e);
-              loadNewSuggestions(e);
-            }}
-            onSelect={(item) => {
-              props.onSubmit(item.name);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                props.onSubmit(value);
-              }
-            }}
-          ></AutoCompleteInput>
-        </GridItem>
+        <GridItem>{props.children}</GridItem>
         <GridItem>
           <Button
             isLoading={props.isLoading}
             loadingText={"Analyzing..."}
             width={"100%"}
             colorScheme="blue"
-            onClick={() => props.onSubmit(value)}
+            onClick={() => props.onSubmit()}
           >
             Analyze {props.targetName}
           </Button>
@@ -101,17 +43,4 @@ export function TargetSelectionInput(props: Props) {
       </FormErrorMessage>
     </FormControl>
   );
-}
-
-interface ReloadWaitingProps {
-  callback: (query: string) => Promise<void>;
-  query: string;
-}
-
-function ReloadWaitingComponent(props: ReloadWaitingProps) {
-  const interval = useInterval(
-    async () => await props.callback(props.query),
-    50
-  );
-  return <Spinner />;
 }

@@ -18,6 +18,7 @@ import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { ContentGallery } from "./components/ContentGallery";
+import { CreatorSelectionInput } from "./components/CreatorSelectionInput";
 import { TargetSelectionInput } from "./components/TargetSelectionInput";
 import { TopTitlesTable } from "./components/TopTitlesTable";
 import { WordFrequencyChart } from "./components/WordFrequencyChart";
@@ -256,14 +257,13 @@ export function CreatorInsightsView() {
         description="Get inspired by the best Reddit creators."
       />
       <Divider mt={4} mb={6}></Divider>
-      <TargetSelectionInput
-        targetName="Creator"
-        initialValue={currentCreator}
-        onSubmit={(newValue) => {
+      <CreatorSelectionInput
+        onSubmit={(value) => {
           setCreatorInsightsResponse(undefined);
-          searchParams.set(userQueryParamName, newValue);
+          searchParams.set(userQueryParamName, value);
           setSearchParams(searchParams);
         }}
+        initialValue={currentCreator}
         isInvalid={userIsInvalid}
         isLoading={
           creatorInsightsResponse === undefined ||
