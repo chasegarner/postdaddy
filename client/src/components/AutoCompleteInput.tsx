@@ -1,6 +1,14 @@
 import React from "react";
 import Downshift from "downshift";
-import { Box, Input, InputProps, List, ListItem } from "@chakra-ui/react";
+import {
+  Box,
+  Input,
+  InputGroup,
+  InputLeftAddon,
+  InputProps,
+  List,
+  ListItem,
+} from "@chakra-ui/react";
 
 interface BaseInputProps
   extends Omit<InputProps, "value" | "isReadOnly" | "onChange" | "onKeyDown"> {}
@@ -17,6 +25,7 @@ interface Props<T> {
   inputProps?: BaseInputProps;
   loadingView: React.ReactElement;
   isReadOnly: InputProps["isReadOnly"];
+  leftAddonText?: string;
 }
 
 export function AutoCompleteInput<T>(props: Props<T>) {
@@ -40,51 +49,107 @@ export function AutoCompleteInput<T>(props: Props<T>) {
         isOpen,
         getRootProps,
         openMenu,
+        closeMenu,
+        highlightedIndex,
+        clearSelection,
       }) => {
         return (
-          <Box width={"100%"} {...getRootProps()}>
-            <Input
-              {...getInputProps()}
-              value={props.value}
-              onChange={(e) => props.onChange?.(e.target.value)}
-              as="input"
-              size={"md"}
-              onKeyDown={(e) => {
-                if (props.isReadOnly) {
-                  return;
-                }
-                openMenu();
-                props.onKeyDown?.(e);
-              }}
-              isReadOnly={props.isReadOnly}
-              {...props.inputProps}
-            />
-            {isOpen && props.items === undefined && props.loadingView}
-            {isOpen && props.items !== undefined && (
-              <List
-                width={"lg"}
-                position={"fixed"}
-                zIndex={100}
-                {...getMenuProps()}
+          <Box {...getRootProps()}>
+            <InputGroup>
+              {props.leftAddonText && (
+                <InputLeftAddon>{props.leftAddonText}</InputLeftAddon>
+              )}
+              <Box
+                position={"relative"}
+                width="100%"
+                display={"flex"}
+                flexDirection="column"
               >
-                {props.items.map((item, index) => (
-                  <ListItem
-                    _hover={{
-                      backgroundColor: "blue.200",
-                    }}
-                    backgroundColor={"bg-surface"}
-                    {...getItemProps({
-                      key: props.keyGetter(item),
-                      index,
-                      item,
-                    })}
-                    cursor="pointer"
-                  >
-                    {props.itemBuilder(item)}
-                  </ListItem>
-                ))}
-              </List>
-            )}
+                <Input
+                  autoCorrect="false"
+                  spellCheck="false"
+                  autoCapitalize="false"
+                  autoComplete="false"
+                  flexGrow={1}
+                  {...getInputProps()}
+                  value={props.value}
+                  onChange={(e) => props.onChange?.(e.target.value)}
+                  as="input"
+                  size={"md"}
+                  onKeyDown={(e) => {
+                    if (props.isReadOnly) {
+                      return;
+                    }
+                    if (e.key === "Enter") {
+                      closeMenu();
+                    } else if (e.key.length === 1) {
+                      clearSelection();
+                      openMenu();
+                    }
+                    props.onKeyDown?.(e);
+                    getInputProps().onKeyDown?.(e);
+                  }}
+                  isReadOnly={props.isReadOnly}
+                  {...props.inputProps}
+                />
+                {isOpen && props.items !== undefined && (
+                  <Box flexGrow={1}>
+                    <List
+                      mt={2}
+                      position="absolute"
+                      zIndex={100}
+                      borderRadius="lg"
+                      backgroundColor={"bg-surface"}
+                      width="100%"
+                      {...getMenuProps()}
+                    >
+                      {props.items.map((item, index) => (
+                        <ListItem
+                          width={"inherit"}
+                          py={2}
+                          px={3}
+                          {...getItemProps({
+                            key: props.keyGetter(item),
+                            index,
+                            item,
+                          })}
+                          cursor="pointer"
+                          backgroundColor={
+                            index === highlightedIndex
+                              ? "blue.200"
+                              : "bg-surface"
+                          }
+                          _first={{
+                            borderTopRadius: "lg",
+                          }}
+                          _last={{
+                            borderBottomRadius: "lg",
+                          }}
+                        >
+                          {props.itemBuilder(item)}
+                        </ListItem>
+                      ))}
+                    </List>
+                  </Box>
+                )}
+                {isOpen && props.items === undefined && (
+                  <Box flexGrow={1}>
+                    <Box
+                      py={2}
+                      px={3}
+                      mt={2}
+                      position="absolute"
+                      zIndex={100}
+                      borderRadius="lg"
+                      backgroundColor={"bg-surface"}
+                      width="100%"
+                    >
+                      {props.loadingView}
+                    </Box>
+                  </Box>
+                )}
+              </Box>
+            </InputGroup>
           </Box>
         );
       }}

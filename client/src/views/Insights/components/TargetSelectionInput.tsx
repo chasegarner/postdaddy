@@ -56,41 +56,33 @@ export function TargetSelectionInput(props: Props) {
         mb="3"
       >
         <GridItem>
-          <InputGroup>
-            {props.inputDisplayPrefix && (
-              <InputLeftAddon>{props.inputDisplayPrefix}</InputLeftAddon>
-            )}
-            <AutoCompleteInput
-              loadingView={
-                <ReloadWaitingComponent
-                  callback={loadNewSuggestions}
-                  query={value}
-                />
+          <AutoCompleteInput
+            leftAddonText={props.inputDisplayPrefix}
+            loadingView={
+              <ReloadWaitingComponent
+                callback={loadNewSuggestions}
+                query={value}
+              />
+            }
+            stringBuilder={(item) => item?.name ?? ""}
+            keyGetter={(item) => item.name.toLowerCase()}
+            itemBuilder={(item) => <Text>{item.name}</Text>}
+            items={suggestions}
+            value={value}
+            isReadOnly={props.isLoading}
+            onChange={(e) => {
+              setValue(e);
+              loadNewSuggestions(e);
+            }}
+            onSelect={(item) => {
+              props.onSubmit(item.name);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                props.onSubmit(value);
               }
-              stringBuilder={(item) => item?.name ?? ""}
-              keyGetter={(item) => item.name.toLowerCase()}
-              itemBuilder={(item) => (
-                <Text py={2} px={3}>
-                  {item.name}
-                </Text>
-              )}
-              items={suggestions}
-              value={value}
-              isReadOnly={props.isLoading}
-              onChange={(e) => {
-                setValue(e);
-                loadNewSuggestions(e);
-              }}
-              onSelect={(item) => {
-                props.onSubmit(item.name);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  props.onSubmit(value);
-                }
-              }}
-            ></AutoCompleteInput>
-          </InputGroup>
+            }}
+          ></AutoCompleteInput>
         </GridItem>
         <GridItem>
           <Button
