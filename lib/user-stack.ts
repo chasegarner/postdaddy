@@ -5,7 +5,6 @@ import {
   OAuthScope,
   UserPool,
   UserPoolClientIdentityProvider,
-  VerificationEmailStyle,
 } from "aws-cdk-lib/aws-cognito";
 import {
   AwsCustomResource,
@@ -15,6 +14,7 @@ import {
 import { Construct } from "constructs";
 
 interface UserPoolStackProps extends StackProps {
+  stage: string;
   webDomainName: string;
 }
 
@@ -45,7 +45,8 @@ export class UserPoolStack extends Stack {
       customAttributes: {
         spoofer: new BooleanAttribute({ mutable: true }),
       },
-      removalPolicy: RemovalPolicy.DESTROY, // TODO: Change this for production
+      removalPolicy:
+        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
     });
     this.userPool.addDomain("CDomain", {
       cognitoDomain: {

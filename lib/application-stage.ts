@@ -64,6 +64,7 @@ export class ApplicationStage extends Stage {
     const userPoolStack = new UserPoolStack(this, "UserPool", {
       webDomainName,
       env: props.env,
+      stage: props.stageName,
     });
 
     const tableStack = new TableStack(this, "Tables", {
