@@ -21,7 +21,7 @@ export function Cta() {
               Ready for more views?
             </Heading>
             <Text color="muted" maxW="2xl" textAlign="center" fontSize="xl">
-              Try Agent risk-free to start automating your business and start
+              Try PostWiz risk-free to start automating your business and start
               gaining more karma, views, and followers.
             </Text>
             <UnorderedList>

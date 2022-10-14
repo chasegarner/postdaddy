@@ -57,12 +57,12 @@ class EmailSender:
                 Destination={"ToAddresses": [to]},
                 Message={
                     "Subject": {
-                        "Data": f"{subject} - Agent for Reddit",
+                        "Data": f"{subject} - PostWiz for Reddit",
                         "Charset": "utf-8",
                     },
                     "Body": {
                         "Text": {
-                            "Data": f"Hello Agent user!\n\n{body}\n\n-The Agent for Reddit team",
+                            "Data": f"Hello PostWiz user!\n\n{body}\n\n-The PostWiz for Reddit team",
                             "Charset": "utf-8",
                         }
                     },

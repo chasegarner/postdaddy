@@ -11,7 +11,7 @@ export const Footer = () => (
         py={{ base: "12", md: "16" }}
       >
         <Stack spacing={{ base: "6", md: "8" }} align="start">
-          <Text fontSize={"2xl"}>Agent</Text>
+          <Text fontSize={"2xl"}>PostWiz</Text>
           <Text color="on-accent-muted">
             Your personal assistant for Reddit.
           </Text>

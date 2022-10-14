@@ -1,5 +1,5 @@
 # AutoResponder will have to be context-agnostic
-# It will also have to only be enabled in a single Agent account to prevent
+# It will also have to only be enabled in a single PostWiz account to prevent
 # race conditions where double messages might be sent.
 
 from typing import Iterator, Literal, Optional, Union, cast

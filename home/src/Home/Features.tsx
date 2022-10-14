@@ -36,13 +36,13 @@ const features = [
   {
     name: "Curate with a Modern UI",
     description:
-      "Other Reddit tools are cluttered and confusing. Agent is powerful without feeling overwhelming.",
+      "Other Reddit tools are cluttered and confusing. PostWiz is powerful without feeling overwhelming.",
     icon: FiTool,
   },
   {
     name: "Use on Desktop or Mobile",
     description:
-      "Agent is optimized for all platforms so you can schedule in the office or on the go.",
+      "PostWiz is optimized for all platforms so you can schedule in the office or on the go.",
     icon: FaExpandAlt,
   },
   {

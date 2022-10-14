@@ -45,7 +45,7 @@ export const SubscriptionSelectView = () => {
   return (
     <Box as="section" bg={mode("gray.50", "gray.800")} py="20">
       <Heading as="h1" size="xl" fontWeight="bold" textAlign={{ sm: "center" }}>
-        Save time with Agent!
+        Save time with Pios!
       </Heading>
       <Text
         mt="4"
@@ -54,8 +54,9 @@ export const SubscriptionSelectView = () => {
         color={mode("gray.600", "gray.400")}
         textAlign={{ sm: "center" }}
       >
-        Plus Agent today and get introductory pricing locked in for the lifetime
-        of your subscription! For a limited time, get our unlimited plans
+        Subscribe to PostWiz today and get introductory pricing locked in for
+        the lifetime of your subscription! For a limited time, get our unlimited
+        plans
       </Text>
       <DurationSwitcher
         onSwitch={(value) => setMonthly(value === "monthly")}

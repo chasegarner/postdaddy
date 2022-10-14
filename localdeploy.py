@@ -4,7 +4,7 @@ import pathlib
 import subprocess
 
 
-APP_NAME = "agent"
+APP_NAME = "postwiz"
 DEPENDENCIES = ["node", "docker", "awslocal", "cdk", "cdklocal"]
 
 

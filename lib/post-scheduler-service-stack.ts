@@ -144,7 +144,7 @@ export class PostSchedulerServiceStack extends Stack {
 
     const debugOrigins =
       props.stage !== "prod"
-        ? ["http://agent.internal:8080", "http://app.agent.internal:8081"]
+        ? ["http://postwiz.internal:8080", "http://app.postwiz.internal:8081"]
         : [];
 
     this.api = new HttpApi(this, "RedditPostSchedulerHttpApi", {
@@ -180,7 +180,7 @@ export class PostSchedulerServiceStack extends Stack {
     });
 
     if (props.stage === "localstack") {
-      Tags.of(this.api).add("_custom_id_", "agent");
+      Tags.of(this.api).add("_custom_id_", "postwiz");
     }
 
     this.api.addRoutes({

@@ -155,7 +155,7 @@ export function SubscriptionPaymentViewInner(props: Props2) {
       elements,
       confirmParams: {
         // Make sure to change this to your payment completion page
-        return_url: "http://app.agent.internal:8081",
+        return_url: "http://app.postwiz.internal:8081",
       },
     });
 
@@ -184,7 +184,7 @@ export function SubscriptionPaymentViewInner(props: Props2) {
   return (
     <Box as="section" bg={mode("gray.50", "gray.800")} py="20">
       <NiceBanner icon={FiThumbsUp} title="Good timing!">
-        You're saving X percent on Agent!
+        You're saving X percent on PostWiz!
       </NiceBanner>
       <form id="payment-form" onSubmit={handleSubmit}>
         <PaymentElement id="payment-element" />

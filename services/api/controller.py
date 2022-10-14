@@ -356,11 +356,11 @@ class Controller(metaclass=abc.ABCMeta):
                 try:
                     new_row["errors"] = {
                         **new_row["errors"],
-                        "account": "Reddit account not connected to Agent",
+                        "account": "Reddit account not connected to PostWiz",
                     }
                 except KeyError:
                     new_row["errors"] = {
-                        "account": "Reddit account not connected to Agent"
+                        "account": "Reddit account not connected to PostWiz"
                     }
             else:
                 # TODO: Creating a new validator every time is so fucking inefficient
@@ -415,7 +415,7 @@ class Controller(metaclass=abc.ABCMeta):
                 continue
             if not self.can_access_reddit_account(principal, post["account"]):
                 errors[post["csv_index"]] = [
-                    f"Agent account has no access to Reddit account \"{post['account']}\"."
+                    f"PostWiz account has no access to Reddit account \"{post['account']}\"."
                 ]
                 continue
             if not self.can_schedule_post(principal, post["scheduled_date"]):

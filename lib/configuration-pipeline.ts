@@ -44,7 +44,7 @@ export class ConfigurationPipelineStack extends Stack {
       configuration: {
         ConnectionArn:
           "arn:aws:codestar-connections:us-west-2:030855387310:connection/fad90231-da08-46ac-b470-3b52f5061efc",
-        FullRepositoryId: "chasegarner/agent-configuration",
+        FullRepositoryId: "chasegarner/postwiz-configuration",
         BranchName: "master",
         DetectChanges: true,
       },

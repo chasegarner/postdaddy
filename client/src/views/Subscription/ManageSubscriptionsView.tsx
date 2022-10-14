@@ -41,7 +41,7 @@ export function ManageSubscriptionsView() {
       </Text>
       <OptionCard
         title="Change Subscription"
-        description="Upgrade or downgrade your personal Agent subscription."
+        description="Upgrade or downgrade your personal PostWiz subscription."
       />
       <OptionCard
         title="Update Payment Method"
@@ -65,7 +65,7 @@ export function ManageSubscriptionsView() {
       />
       <OptionCard
         title="Cancel Subscription"
-        description="Cancel your current Agent subscription."
+        description="Cancel your current PostWiz subscription."
       />
       {/* <OptionCard title="Create Business Subscription" description="Create a new business subscription to create a team."/> */}
     </Stack>

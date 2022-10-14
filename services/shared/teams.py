@@ -797,11 +797,11 @@ def _send_email_to_invitee(
         return False
     # Ensure that the invite still exists
     # Resolve the name of the team and/or user that sent the invitation
-    # Send email. Different template based on whether they're an existing user or never used Agent
+    # Send email. Different template based on whether they're an existing user or never used PostWiz
     context.email_sender.send_email(
         invite.invitee_email_address,
         f"Invite to join team {invite.requesting_team_name}",
-        f'You\'ve been invited by {invite.requestor_name} to join team "{invite.requesting_team_name}" in Agent for Reddit! You can accept or deny this request on your team memberships page: ...',
+        f'You\'ve been invited by {invite.requestor_name} to join team "{invite.requesting_team_name}" in PostWiz for Reddit! You can accept or deny this request on your team memberships page: ...',
     )
     return True
 

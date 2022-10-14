@@ -24,7 +24,7 @@ export function buildOptions(): ActionOption[] {
       implemented: true,
     },
     {
-      name: "Delete Agent account",
+      name: "Delete PostWiz account",
       description:
         "Deletes your account, all content, any teams you own, all scheduled posts, and all data associated with your account.",
       actionLabel: "Delete account",

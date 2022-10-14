@@ -3,5 +3,5 @@
   "auth_endpoint": "https://auth.of-tools-beta.xyz/v1",
   "payment_endpoint": "https://payments.of-tools-beta.xyz/v1",
   "stripe_publishable_key": "pk_test_51KNMYgCmjpxNSDINVJ1uwyfggajBCcSgROFgYG7kIEbP5OrAx1P8AH0IVQ2K3AEB16EgGM9RUDtIHg5A9juruFkb00vLcVUx8S",
-  "domain": "agent.internal:8081"
+  "domain": "postwiz.internal:8081"
 }

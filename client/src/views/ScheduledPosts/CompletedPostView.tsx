@@ -160,7 +160,7 @@ function getDeletionDetail(status: PostStatus) {
     case "deleted-by-autodelete":
       return "Post was deleted via autodeletion";
     case "deleted-on-app":
-      return "Post was deleted manually on Agent";
+      return "Post was deleted manually through PostWiz";
     default:
       return "";
   }
