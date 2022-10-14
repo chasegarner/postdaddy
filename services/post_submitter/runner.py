@@ -36,6 +36,7 @@ _reddit_secret = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
 _accessor = RedditConnectionsAccessor(
     accounts_table_name=REDDIT_ACCOUNTS_TABLE_NAME,
     base_api_endpoint=BASE_API_ENDPOINT,
+    reddit_secret=_reddit_secret,
 )
 _scheduler = PostScheduler(POST_TABLE_NAME)
 

@@ -55,13 +55,14 @@ _cursor_enc_key = get_secret(_CURSOR_ENC_KEY_NAME)["key"]
 _event_queue = SqsAdapter(_EVENT_QUEUE_URL)
 _event_manager = EventManager(_event_queue, DynamoAdapter(_EVENT_TABLE_NAME))
 _post_scheduler = PostScheduler(_POST_TABLE_NAME, _cursor_enc_key)
+_reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
 _reddit_connections_accessor = RedditConnectionsAccessor(
     accounts_table_name=_REDDIT_ACCOUNTS_TABLE_NAME,
     base_api_endpoint=_BASE_API_ENDPOINT,
     authorization_table_name=PENDING_AUTHORIZATIONS_TABLE_NAME,
+    reddit_secret=_reddit_secret,
 )
 _reddit_post_importer = RedditPostImporter(_IMPORT_REDDIT_POST_TABLE_NAME)
-_reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
 _settings_accessor = SettingsAccessor(_REDDIT_ACCOUNTS_TABLE_NAME)
 _subscription_manager = SubscriptionManager(_SUBSCRIPTION_TABLE_NAME)
 _team_manager = TeamManager(

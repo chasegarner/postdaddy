@@ -54,6 +54,7 @@ import {
 } from "../../model/validation";
 import { TagCheckbox } from "../../components/TagCheckbox";
 import { getApiEndpoint } from "../../api/base";
+import { getSubredditLinkFlair, LinkFlair } from "../../api/subreddits";
 
 type PostType = "text" | "link" | "image";
 
@@ -84,6 +85,7 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
   const [validationRules, setValidationRules] = React.useState<
     RedditPostValidationRules | undefined
   >(undefined);
+  const [linkFlair, setLinkFlair] = React.useState<LinkFlair[] | undefined>();
   const [subredditError, setSubredditError] = React.useState<
     SubredditAccessError | undefined
   >(undefined);
@@ -123,6 +125,16 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
         subreddit,
       }
     );
+
+    const [success, flairResponse] = await getSubredditLinkFlair(
+      account,
+      subreddit
+    );
+
+    if (success) {
+      setLinkFlair(flairResponse.flair);
+    }
+
     setLastSubreddit(subreddit);
     setSubredditLoading(false);
 
@@ -513,10 +525,19 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
             <FormControl>
               <FormLabel>Flair</FormLabel>
               <Select
-                placeholder="(not yet implemented)"
                 backgroundColor="bg-surface"
-                isDisabled={true}
-              />
+                isDisabled={linkFlair === undefined || linkFlair.length === 0}
+              >
+                <option>(none)</option>
+                {linkFlair &&
+                  linkFlair.map((item) => {
+                    return (
+                      <option key={item.id}>
+                        {item.t === "t" ? item.v : item.f}
+                      </option>
+                    );
+                  })}
+              </Select>
             </FormControl>
           </Stack>
           <Flex direction={"column"}>

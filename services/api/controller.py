@@ -30,6 +30,7 @@ from shared.reddit.authorization import (
     RedditConnectionsAccessor,
     RedditSecret,
 )
+from shared.reddit.flair import FlairGetter
 from shared.reddit.validator import ContentValidator
 
 # TODO: controller has no business importing from the routing library
@@ -241,7 +242,7 @@ class Controller(metaclass=abc.ABCMeta):
                 False,
             )
         url = self._reddit_accessor.initiate_account_connection(
-            principal.entity_id, principal.user_id, self._reddit_secret
+            principal.entity_id, principal.user_id
         )
         return url
 
@@ -258,7 +259,6 @@ class Controller(metaclass=abc.ABCMeta):
         return self._reddit_accessor.create_connection(
             principal.entity_id,
             principal.user_id,
-            self._reddit_secret,
             authorization_response,
         )
 
@@ -269,7 +269,7 @@ class Controller(metaclass=abc.ABCMeta):
         self, principal: Principal, account_username: str
     ):
         return self._reddit_accessor.delete_connection(
-            principal.entity_id, account_username, self._reddit_secret
+            principal.entity_id, account_username
         )
 
     def get_current_month_post_stats(self, principal: Principal):
@@ -312,6 +312,23 @@ class Controller(metaclass=abc.ABCMeta):
         return ContentValidator(self._reddit_secret, token).provide_rules(
             subreddit_name, reddit_account_name
         )
+
+    def get_subreddit_link_flair(
+        self,
+        principal: Principal,
+        subreddit_name: str,
+        reddit_account_name: Optional[str],
+    ):
+        flair_getter = FlairGetter(self._reddit_accessor)
+        result = flair_getter.get_flair_for_subreddit(
+            principal.entity_id, subreddit_name, reddit_account_name
+        )
+        if result is None:
+            raise ErrorResponse(
+                HTTPStatus.FORBIDDEN,
+                "You must connect at least one Reddit account to do this",
+            )
+        return result
 
     def import_posts(
         self, principal: Principal, import_id: str, entries: list[StandalonePostStub]

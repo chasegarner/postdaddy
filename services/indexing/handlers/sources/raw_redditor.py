@@ -3,6 +3,8 @@ from typing import Optional
 
 import requests
 
+from shared.reddit import INDEXER_APP_USER_AGENT
+
 
 def get_posts(username: str, category: str, timeframe: str):
     return _get(username, "submitted", category, timeframe)
@@ -61,7 +63,7 @@ def _get_request(
 
     with requests.get(
         f"https://www.reddit.com/user/{username}/{type}/.json?t={timeframe}&limit={limit}&sort={category}{after_param}",
-        headers={"User-Agent": "web:agent-for-reddit-stats:v0.1.0 (by /u/chasegarner)"},
+        headers={"User-Agent": INDEXER_APP_USER_AGENT},
         allow_redirects=False,
     ) as page:
         return page

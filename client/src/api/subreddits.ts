@@ -1,6 +1,11 @@
 import { TopTitleDataWithAuthor, WordFrequency } from "../model/insights";
 import { runGetRequest } from "../utils";
-import { AsyncApiResponse, getApiEndpoint, makeApiResponse } from "./base";
+import {
+  AsyncApiResponse,
+  GenericSuccessResponse,
+  getApiEndpoint,
+  makeApiResponse,
+} from "./base";
 
 interface GetSubredditTimesSuccessResponse {
   status: "ready";
@@ -124,6 +129,45 @@ export async function getSubredditAutoCompletions(
     getApiEndpoint("public/reddit/data/subreddit/autocomplete"),
     {
       name: query,
+    }
+  );
+  return makeApiResponse(response);
+}
+
+interface TextFlair {
+  id: string;
+  bg: string;
+  c: "l" | "d";
+  t: "t";
+  v: string;
+  m: boolean;
+}
+
+interface RichTextFlair {
+  id: string;
+  bg: string;
+  c: "l" | "d";
+  t: "rt";
+  v: string[];
+  m: boolean;
+  f: string;
+}
+
+export type LinkFlair = TextFlair | RichTextFlair;
+
+interface GetSubredditLinkFlairResponse extends GenericSuccessResponse {
+  flair: LinkFlair[];
+}
+
+export async function getSubredditLinkFlair(
+  account: string,
+  subreddit: string
+): AsyncApiResponse<GetSubredditLinkFlairResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("reddit/subreddit/link-flair"),
+    {
+      account,
+      subreddit,
     }
   );
   return makeApiResponse(response);

@@ -1,5 +1,6 @@
 import praw
 
+from shared.reddit import MAIN_APP_USER_AGENT
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 
 
@@ -7,7 +8,7 @@ def get_praw(secret: RedditSecret, refresh_token: str):
     return praw.Reddit(
         client_id=secret["client_id"],
         client_secret=secret["client_secret"],
-        user_agent="web:scheduled-poster:v0.1.0 (by /u/chasegarner)",
+        user_agent=MAIN_APP_USER_AGENT,
         refresh_token=refresh_token,
     )
 

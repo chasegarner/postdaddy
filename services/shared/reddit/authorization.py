@@ -1,12 +1,14 @@
 import base64
 import logging
-import requests
 from time import time
 from typing import Literal, Optional, TypedDict, Union, cast
 import uuid
 
+import requests
+
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.error import PreconditionError, ResourceNotFoundError
+from shared.reddit import MAIN_APP_USER_AGENT
 from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 
@@ -140,7 +142,7 @@ def _get_reddit_account_info(auth_token: str) -> RedditIdentityResponse:
     with requests.get(
         "https://oauth.reddit.com/api/v1/me",
         headers={
-            "User-Agent": "web:scheduled-poster:v0.1.0 (by /u/chasegarner)",
+            "User-Agent": MAIN_APP_USER_AGENT,
             "Authorization": f"bearer {auth_token}",
         },
     ) as response:
@@ -190,7 +192,7 @@ def _get_access_token(
         REDDIT_ACCESS_TOKEN_ENDPOINT,
         body,
         headers={
-            "User-Agent": "web:scheduled-poster:v0.1.0 (by /u/chasegarner)",
+            "User-Agent": MAIN_APP_USER_AGENT,
             "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
         },
     ) as token_response:
@@ -203,7 +205,7 @@ def _revoke_token(token: str, reddit_secret: RedditSecret):
         REDDIT_REVOKE_TOKEN_ENDPOINT,
         body,
         headers={
-            "User-Agent": "web:scheduled-poster:v0.1.0 (by /u/chasegarner)",
+            "User-Agent": MAIN_APP_USER_AGENT,
             "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
         },
     ):
@@ -218,7 +220,7 @@ def get_new_access_token(
         REDDIT_ACCESS_TOKEN_ENDPOINT,
         body,
         headers={
-            "User-Agent": "web:scheduled-poster:v0.1.0 (by /u/chasegarner)",
+            "User-Agent": MAIN_APP_USER_AGENT,
             "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
         },
     ) as token_response:
@@ -240,15 +242,15 @@ class RedditConnectionsAccessor:
         *,
         accounts_table_name: str,
         base_api_endpoint: str,
+        reddit_secret: RedditSecret,
         authorization_table_name: Optional[str] = None,
     ):
         self._adapter = DynamoAdapter(accounts_table_name)
         self._base_api_endpoint = base_api_endpoint
         self._authorization_table_name = authorization_table_name
+        self._reddit_secret = reddit_secret
 
-    def initiate_account_connection(
-        self, principal_id: str, user_id: str, reddit_secret: RedditSecret
-    ):
+    def initiate_account_connection(self, principal_id: str, user_id: str):
         if not self._authorization_table_name:
             raise PreconditionError(
                 "Reddit accessor is missing table information to connect an account"
@@ -256,18 +258,17 @@ class RedditConnectionsAccessor:
         authorization_id = TemporaryAuthorizationAdapter(
             self._authorization_table_name
         ).write_record(principal_id, user_id)
-        return f"https://www.reddit.com/api/v1/authorize?client_id={reddit_secret['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._base_api_endpoint)}&duration=permanent&scope={SCOPES}"
+        return f"https://www.reddit.com/api/v1/authorize?client_id={self._reddit_secret['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._base_api_endpoint)}&duration=permanent&scope={SCOPES}"
 
     def create_connection(
         self,
         principal_id: str,
         user_id: str,
-        reddit_secret: RedditSecret,
         authorization_response: AuthorizationResponse,
     ):
         if code := authorization_response.get("code"):
             access_token_payload = _get_access_token(
-                code, self._base_api_endpoint, reddit_secret
+                code, self._base_api_endpoint, self._reddit_secret
             )
             account_info = _get_reddit_account_info(
                 access_token_payload["access_token"]
@@ -288,7 +289,7 @@ class RedditConnectionsAccessor:
         standardized_username = display_username.lower()
 
         # This will revoke the existing access token, if one exists
-        self.delete_connection(principal_id, standardized_username, reddit_secret)
+        self.delete_connection(principal_id, standardized_username)
 
         record = _make_registration_record(
             principal_id,
@@ -299,9 +300,7 @@ class RedditConnectionsAccessor:
         )
         self._adapter.write(record)
 
-    def get_access_token(
-        self, principal_id: str, account_name: str, reddit_secret: RedditSecret
-    ):
+    def _get_access_token(self, principal_id: str, account_name: str):
         current_record = self._get_connection_record(principal_id, account_name)
 
         if not current_record:
@@ -312,11 +311,29 @@ class RedditConnectionsAccessor:
         if int(time()) < current_record["access_token_expiry"]:
             return current_record["access_token"]
 
-        payload = get_new_access_token(current_record["refresh_token"], reddit_secret)
+        payload = get_new_access_token(
+            current_record["refresh_token"], self._reddit_secret
+        )
 
         self._update_connection(principal_id, account_name, payload)
 
         return payload["access_token"]
+
+    def get_authorized_session(self, principal_id: str, account_name: str):
+        session = requests.Session()
+        session.headers.update(
+            {
+                "Authorization": f"bearer {self._get_access_token(principal_id, account_name)}",
+                "User-Agent": MAIN_APP_USER_AGENT,
+            }
+        )
+        return session
+
+    def get_non_specific_authorized_session(self, principal_id: str):
+        accounts = self._get_connection_records(principal_id)
+        if not accounts:
+            return
+        return self.get_authorized_session(principal_id, accounts[0]["account_name"])
 
     def get_refresh_token(self, principal_id: str, account_name: str):
         current_record = self._get_connection_record(principal_id, account_name)
@@ -334,14 +351,12 @@ class RedditConnectionsAccessor:
             return
         return accounts[0]["refresh_token"]
 
-    def delete_connection(
-        self, principal_id: str, account_name: str, reddit_secret: RedditSecret
-    ):
+    def delete_connection(self, principal_id: str, account_name: str):
         if not (record := self._get_connection_record(principal_id, account_name)):
             return
 
         self._adapter.delete(**_make_keys(principal_id, account_name))
-        _revoke_token(record["refresh_token"], reddit_secret)
+        _revoke_token(record["refresh_token"], self._reddit_secret)
 
     def get_accounts(self, principal_id: str) -> list[RedditAccountInfo]:
         account_rows = self._get_connection_records(principal_id)

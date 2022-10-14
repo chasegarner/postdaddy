@@ -3,6 +3,7 @@ from typing import Any, Optional
 import requests
 
 from indexing.handlers import error
+from shared.reddit import INDEXER_APP_USER_AGENT
 
 
 def get_listings(subreddit: str, category: str, timeframe: str):
@@ -44,7 +45,7 @@ def _get_request(
 
     with requests.get(
         f"https://www.reddit.com/r/{subreddit}/{category}/.json?t={timeframe}&limit={limit}{after_param}",
-        headers={"User-Agent": "web:agent-for-reddit-stats:v0.1.0 (by /u/chasegarner)"},
+        headers={"User-Agent": INDEXER_APP_USER_AGENT},
         allow_redirects=False,
     ) as page:
         return page

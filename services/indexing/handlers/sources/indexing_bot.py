@@ -3,6 +3,7 @@ from typing import Iterator, Optional, TypedDict
 
 import requests
 
+from shared.reddit import MAIN_APP_USER_AGENT, make_reddit_api_url
 from shared.reddit.authorization import get_new_access_token
 
 
@@ -64,7 +65,7 @@ def _get_autocomplete_subreddit_v1(
 ) -> RedditAutocompleteV1Response:
     headers = {
         "Authorization": f"bearer {access_token}",
-        "User-Agent": "web:agent-for-reddit:v0.1.0 (by /u/chasegarner)",
+        "User-Agent": MAIN_APP_USER_AGENT,
     }
     params = {
         "include_over_18": True,
@@ -72,7 +73,7 @@ def _get_autocomplete_subreddit_v1(
         "query": query[:24] if len(query) > 25 else query,
     }
     with requests.get(
-        "https://oauth.reddit.com/api/subreddit_autocomplete",
+        make_reddit_api_url("api/subreddit_autocomplete"),
         params=params,
         headers=headers,
     ) as response:
