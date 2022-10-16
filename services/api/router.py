@@ -62,7 +62,9 @@ _reddit_connections_accessor = RedditConnectionsAccessor(
     authorization_table_name=PENDING_AUTHORIZATIONS_TABLE_NAME,
     reddit_secret=_reddit_secret,
 )
-_reddit_post_importer = RedditPostImporter(_IMPORT_REDDIT_POST_TABLE_NAME)
+_reddit_post_importer = RedditPostImporter(
+    DynamoAdapter(_IMPORT_REDDIT_POST_TABLE_NAME)
+)
 _settings_accessor = SettingsAccessor(_REDDIT_ACCOUNTS_TABLE_NAME)
 _subscription_manager = SubscriptionManager(_SUBSCRIPTION_TABLE_NAME)
 _team_manager = TeamManager(

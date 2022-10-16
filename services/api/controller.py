@@ -333,7 +333,7 @@ class Controller(metaclass=abc.ABCMeta):
     def import_posts(
         self, principal: Principal, import_id: str, entries: list[StandalonePostStub]
     ):
-        self._importer.write_temporary_posts(
+        self._importer.write_pending_posts(
             principal.entity_id,
             principal.context_id,
             import_id,
@@ -378,17 +378,17 @@ class Controller(metaclass=abc.ABCMeta):
         self,
         principal: Principal,
     ) -> list[str]:
-        return self._importer.get_active_imports(
+        return self._importer.get_all_active_import_sessions(
             principal.entity_id, principal.context_id
         )
 
     def get_import_record(self, principal: Principal, file_checksum: str):
-        return self._importer.get_upload_record(
+        return self._importer.get_import_session(
             principal.entity_id, principal.context_id, file_checksum
         )
 
     def get_imported_posts(self, principal: Principal, import_session_id: str):
-        return self._importer.get_imported_posts(
+        return self._importer.get_imported_posts_from_session(
             principal.entity_id, principal.context_id, import_session_id
         )
 
@@ -397,9 +397,10 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         errors: dict[str, list[str]] = {}
         posts_to_add = set(accepted_posts)
-        all_posts = self._importer.get_imported_posts(
+        all_posts = self._importer.get_imported_posts_from_session(
             principal.entity_id, principal.context_id, import_id
         )
+        # TODO: Posts should be validated again
         for post in all_posts:
             if post["csv_index"] not in posts_to_add:  # type: ignore
                 continue
@@ -428,7 +429,7 @@ class Controller(metaclass=abc.ABCMeta):
             ).as_dict()
             self._post_scheduler.schedule_post(full_post)
 
-        self._importer.complete_accepted_posts(
+        self._importer.complete_import_session(
             principal.entity_id, principal.context_id, import_id
         )
 
