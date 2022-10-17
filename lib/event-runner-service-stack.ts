@@ -16,6 +16,8 @@ import { Construct } from "constructs";
 import * as path from "path";
 
 interface EventRunnerServiceStackProps extends StackProps {
+  eventQueue: Queue;
+  eventDql: Queue;
   stage: string;
   redditAccountsTable: Table;
   redditSecretName: string;
@@ -32,23 +34,12 @@ interface EventRunnerServiceStackProps extends StackProps {
 }
 
 export class EventRunnerServiceStack extends Stack {
-  queue: Queue;
   constructor(
     scope: Construct,
     id: string,
     props: EventRunnerServiceStackProps
   ) {
     super(scope, id, props);
-
-    // TODO: Process 50 events at a time
-    const eventsDlq = new Queue(this, "EventsDLQ");
-    this.queue = new Queue(this, "EventsQueue", {
-      visibilityTimeout: Duration.minutes(15),
-      deadLetterQueue: {
-        queue: eventsDlq,
-        maxReceiveCount: 1,
-      },
-    });
 
     const lambda = new DockerImageFunction(this, "EventRunnerService", {
       memorySize: 1024,
@@ -71,7 +62,7 @@ export class EventRunnerServiceStack extends Stack {
         BASE_API_ENDPOINT: props.baseApiEndpoint,
         USER_POOL_ID: props.userPoolId,
         TEAM_TABLE_NAME: props.teamTable.tableName,
-        EVENT_QUEUE_URL: this.queue.queueUrl,
+        EVENT_QUEUE_URL: props.eventQueue.queueUrl,
         STANDARD_TOPIC_ARN: props.standardTopic.topicArn,
         ALARM_TOPIC_ARN: props.alarmTopic.topicArn,
       },
@@ -143,13 +134,13 @@ export class EventRunnerServiceStack extends Stack {
       })
     );
 
-    const sqsEventSource = new SqsEventSource(this.queue, {
+    const sqsEventSource = new SqsEventSource(props.eventQueue, {
       reportBatchItemFailures: true,
     });
     lambda.addEventSource(sqsEventSource);
 
-    this.queue.grantConsumeMessages(lambda);
-    this.queue.grantSendMessages(lambda);
+    props.eventQueue.grantConsumeMessages(lambda);
+    props.eventQueue.grantSendMessages(lambda);
 
     const applicationSecret = Secret.fromSecretNameV2(
       this,
@@ -185,7 +176,7 @@ export class EventRunnerServiceStack extends Stack {
     }).addAlarmAction(alarmAction);
 
     new Alarm(this, "EventRunnerFailureDlqAlarm", {
-      metric: eventsDlq.metricApproximateNumberOfMessagesVisible({
+      metric: props.eventDql.metricApproximateNumberOfMessagesVisible({
         statistic: "sum",
         period: Duration.minutes(5),
       }),

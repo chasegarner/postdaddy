@@ -1,4 +1,4 @@
-import { RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import {
   AttributeType,
   BillingMode,
@@ -7,6 +7,7 @@ import {
 } from "aws-cdk-lib/aws-dynamodb";
 import { ISecret, Secret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
+import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 
 interface TableStackProps extends StackProps {
@@ -30,6 +31,8 @@ export class TableStack extends Stack {
   alarmTopic: ITopic;
   stripeSecret: ISecret;
   indexBotSecret: ISecret;
+  eventQueue: Queue;
+  eventDlq: Queue;
   constructor(scope: Construct, id: string, props: TableStackProps) {
     super(scope, id, props);
 
@@ -222,5 +225,15 @@ export class TableStack extends Stack {
       "IndexBotSecretRef",
       "IndexBot"
     );
+
+    this.eventDlq = new Queue(this, "EventsDLQ");
+    this.eventQueue = new Queue(this, "EventsQueue", {
+      // Should be six times the timeout of the processing lambda according to AWS documentation
+      visibilityTimeout: Duration.minutes(15 * 6),
+      deadLetterQueue: {
+        queue: this.eventDlq,
+        maxReceiveCount: 3,
+      },
+    });
   }
 }

@@ -3,10 +3,12 @@ import { Construct } from "constructs";
 import { ApplicationConfigStack } from "./application-config-stack";
 import { AuthenticationServiceStack } from "./authentication-service-stack";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
+import { BaseApiStack } from "./base-api-stack";
 import { CertificateStack } from "./certificate-stack";
 import { ConfigurationPipelineStack } from "./configuration-pipeline";
 import { EventLoaderServiceStack } from "./event-loader-service-stack";
 import { EventRunnerServiceStack } from "./event-runner-service-stack";
+import { FeedbackServiceStack } from "./feedback-service-stack";
 import { HomepageAppStack } from "./homepage-app-stack";
 import { IndexingServiceStack } from "./indexing-service-stack";
 import { PaymentServiceStack } from "./payment-service-stack";
@@ -127,60 +129,68 @@ export class ApplicationStage extends Stage {
       stripeSecret: tableStack.stripeSecret,
     });
 
-    const eventRunnerService = new EventRunnerServiceStack(
-      this,
-      "EventRunnerService",
-      {
-        stage: props.stageName,
-        redditAccountsTable: tableStack.redditAccountsTable,
-        redditSecretName,
-        autoResponderTable: tableStack.autoResponderTable,
-        webDomainName,
-        baseApiEndpoint,
-        standardTopic: tableStack.standardAlertSnsTopic,
-        alarmTopic: tableStack.alarmTopic,
-        postTable: tableStack.postTable,
-        teamTable: tableStack.teamTable,
-        userPoolArn: userPoolStack.userPool.userPoolArn,
-        userPoolId: userPoolStack.userPool.userPoolId,
-        eventTable: tableStack.scheduledEventsTable,
-      }
-    );
+    new EventRunnerServiceStack(this, "EventRunnerService", {
+      eventQueue: tableStack.eventQueue,
+      eventDql: tableStack.eventDlq,
+      stage: props.stageName,
+      redditAccountsTable: tableStack.redditAccountsTable,
+      redditSecretName,
+      autoResponderTable: tableStack.autoResponderTable,
+      webDomainName,
+      baseApiEndpoint,
+      standardTopic: tableStack.standardAlertSnsTopic,
+      alarmTopic: tableStack.alarmTopic,
+      postTable: tableStack.postTable,
+      teamTable: tableStack.teamTable,
+      userPoolArn: userPoolStack.userPool.userPoolArn,
+      userPoolId: userPoolStack.userPool.userPoolId,
+      eventTable: tableStack.scheduledEventsTable,
+    });
 
     new EventLoaderServiceStack(this, "EventLoaderService", {
       stage: props.stageName,
       eventTable: tableStack.scheduledEventsTable,
       eventTableFireIndexName: tableStack.fireDateIndexName,
-      eventQueue: eventRunnerService.queue,
+      eventQueue: tableStack.eventQueue,
       alarmTopic: tableStack.alarmTopic,
     });
 
-    const postSchedulerService = new PostSchedulerServiceStack(
-      this,
-      "PostSchedulerService",
-      {
-        webDomainName,
-        baseApiEndpoint,
-        userPoolArn: userPoolStack.userPool.userPoolArn,
-        certificate: certificateStack.localCertificate,
-        stage: props.stageName,
-        authorizerServiceStack,
-        alarmTopic: tableStack.alarmTopic,
-        hostedZone: certificateStack.hostedZone,
-        subscriptionsTable: tableStack.subscriptionsTable,
-        usageTable: tableStack.usageTable,
-        redditSecretName,
-        cursorEncSecretName,
-        userPoolId: userPoolStack.userPool.userPoolId,
-        pendingAuthorizationsTable: tableStack.pendingAuthorizationsTable,
-        postTable: tableStack.postTable,
-        redditAccountsTable: tableStack.redditAccountsTable,
-        importRedditPostTable: tableStack.importRedditPostTable,
-        eventQueue: eventRunnerService.queue,
-        teamTable: tableStack.teamTable,
-        eventTable: tableStack.scheduledEventsTable,
-      }
-    );
+    const baseApiStack = new BaseApiStack(this, "BaseApiStack", {
+      webDomainName,
+      certificate: certificateStack.localCertificate,
+      stage: props.stageName,
+      authorizerServiceStack,
+      hostedZone: certificateStack.hostedZone,
+    });
+
+    new PostSchedulerServiceStack(this, "PostSchedulerService", {
+      api: baseApiStack.api,
+      webDomainName,
+      baseApiEndpoint,
+      userPoolArn: userPoolStack.userPool.userPoolArn,
+      stage: props.stageName,
+      alarmTopic: tableStack.alarmTopic,
+      subscriptionsTable: tableStack.subscriptionsTable,
+      usageTable: tableStack.usageTable,
+      redditSecretName,
+      cursorEncSecretName,
+      userPoolId: userPoolStack.userPool.userPoolId,
+      pendingAuthorizationsTable: tableStack.pendingAuthorizationsTable,
+      postTable: tableStack.postTable,
+      redditAccountsTable: tableStack.redditAccountsTable,
+      importRedditPostTable: tableStack.importRedditPostTable,
+      eventQueue: tableStack.eventQueue,
+      teamTable: tableStack.teamTable,
+      eventTable: tableStack.scheduledEventsTable,
+    });
+
+    new FeedbackServiceStack(this, "FeedbackService", {
+      api: baseApiStack.api,
+      userPoolArn: userPoolStack.userPool.userPoolArn,
+      stage: props.stageName,
+      alarmTopic: tableStack.alarmTopic,
+      userPoolId: userPoolStack.userPool.userPoolId,
+    });
 
     new UsageTrackerServiceStack(this, "UsageTrackerService", {
       stage: props.stageName,
@@ -231,7 +241,7 @@ export class ApplicationStage extends Stage {
       hostedZone: certificateStack.hostedZone,
       authorizerServiceStack,
       userPoolId: userPoolStack.userPool.userPoolId,
-      mainApi: postSchedulerService.api,
+      mainApi: baseApiStack.api,
       indexBotSecret: tableStack.indexBotSecret,
     });
   }
