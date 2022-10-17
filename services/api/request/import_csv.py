@@ -11,10 +11,9 @@ from marshmallow import (
     ValidationError as MValidationError,
     validates_schema,
 )
-import pytz
 
 from . import shared as shared_fields
-from shared.error import ValidationError
+from shared.error import PreconditionError, ValidationError
 from shared.model import (
     DeletionOptions,
     PostableItemParameters,
@@ -58,7 +57,7 @@ class CsvEntry(_OptionalCsvEntryFields):
     nsfw: bool
     spoiler: bool
     oc: bool
-    post_at: Optional[datetime]  # TODO: Honor user's timezone setting
+    post_at: Union[str, datetime]
 
 
 class _GetCsvImportResultsSchema(Schema):
@@ -95,6 +94,26 @@ KNOWN_KEYS = frozenset(
 )
 
 
+SPECIAL_DATE_VALUES = frozenset(
+    ["best", "best_2nd", "best_3rd", "best_morning", "best_afternoon", "best_night"]
+)
+
+
+class PostAtField(fields.DateTime):
+    def _deserialize(
+        self,
+        value: Any,
+        attr: Optional[str],
+        data: Optional[Mapping[str, Any]],
+        **kwargs: Any,
+    ):
+        if isinstance(value, str):
+            cleaned_string = value.strip().lower()
+            if cleaned_string in SPECIAL_DATE_VALUES:
+                return cleaned_string
+        return super()._deserialize(value, attr, data, **kwargs)  # type: ignore
+
+
 class _CsvEntrySchema(Schema):
     title = shared_fields.title_field()
     content = shared_fields.content_field()
@@ -108,7 +127,7 @@ class _CsvEntrySchema(Schema):
     oc = shared_fields.generic_boolean_field(required=False)
     delete_after = shared_fields.deletion_inverval_in_hours_field(required=False)
     deletion_threshold = shared_fields.deletion_karma_threshold_field(required=False)
-    post_at = fields.DateTime(required=True)  # TODO??
+    post_at = PostAtField(required=True)
     flair = fields.String(required=False)  # TODO
 
     @pre_load
@@ -150,9 +169,7 @@ class _CsvEntrySchema(Schema):
                 "Post may contain text content or a link, but not both", "link"
             )
         post_at = data.get("post_at")
-        if not isinstance(post_at, datetime):
-            data["post_at"] = None
-        else:
+        if isinstance(post_at, datetime):
             shared_fields.validate_scheduled_date(post_at)
         return data
 
@@ -187,19 +204,19 @@ def validate_check_if_import_exists(context: RequestContext):
         raise ValidationError(e.messages)  # type: ignore
 
 
-def validate_import_csv_data(csv_data: str, timezone: str):
-    csv_data = _normalize_headers(csv_data)
+def validate_import_csv_data(csv_data: str):
+    csv_data = _clean_csv_headers(csv_data)
     reader = csv.DictReader(csv_data.splitlines())
-    return list(_validate_import_csv_data(reader, timezone))
+    return list(_validate_import_csv_data(reader))
 
 
-def _normalize_headers(csv_data: str):
+def _clean_csv_headers(csv_data: str):
     headers, sep, body = csv_data.partition("\n")
     headers = headers.split(",")
-    return f"{','.join([header.lower() for header in headers])}{sep}{body}"
+    return f"{','.join([header.lower().strip() for header in headers])}{sep}{body}"
 
 
-def _validate_import_csv_data(reader: Any, timezone: str):  # csv.DictReader[str]):
+def _validate_import_csv_data(reader: Any):  # csv.DictReader[str]
     schema = _CsvEntrySchema(unknown=EXCLUDE)
     # TODO: Need to check for bad fields here
     # TODO: Maybe add the row number here?
@@ -207,7 +224,7 @@ def _validate_import_csv_data(reader: Any, timezone: str):  # csv.DictReader[str
         if index == 0:
             _validate_csv_fields(row)
         logger.warn(f"Looking at row: {row}")
-        yield _validate_csv_row(index + 1, row, schema, timezone)
+        yield _validate_csv_row(index + 1, row, schema)
 
 
 def _validate_csv_fields(entry: Mapping[str, Any]):
@@ -226,7 +243,7 @@ def _validate_csv_fields(entry: Mapping[str, Any]):
 
 
 def _validate_csv_row(
-    index: int, row: dict[str, str], schema: _CsvEntrySchema, timezone: str
+    index: int, row: dict[str, str], schema: _CsvEntrySchema
 ) -> StandalonePostStub:
     try:
         casted_row = cast(
@@ -234,17 +251,21 @@ def _validate_csv_row(
             schema.load(row),
         )
     except MValidationError as e:
-        messages = cast(Any, e.messages)  # type: ignore
+        try:
+            messages = e.messages_dict
+        except TypeError:
+            logger.exception("Expected messages to be a dict, got %s", e.messages)  # type: ignore
+            raise PreconditionError("Errors should be in a dict format")
         valid_data = cast(Any, e.valid_data)
         # Apply the validated data, keeping raw fields only of bad data
         raw_row = cast(CsvEntry, {**row, **valid_data})
-        return _build_stub(raw_row, index, timezone, messages)
+        return _build_stub(raw_row, index, messages)
     else:
-        return _build_stub(casted_row, index, timezone)
+        return _build_stub(casted_row, index)
 
 
 def _build_stub(
-    row: CsvEntry, index: int, timezone: str, errors: Optional[Any] = None
+    row: CsvEntry, index: int, errors: Optional[dict[str, list[str]]] = None
 ) -> StandalonePostStub:
     content = StandalonePostContent(
         title=row["title"],
@@ -266,9 +287,9 @@ def _build_stub(
 
     parameters = PostableItemParameters(
         row["account"],
-        get_iso_time_string(_offset_date_for_timezone(row["post_at"], timezone))
+        get_iso_time_string(row["post_at"])
         if isinstance(row["post_at"], datetime)
-        else "",
+        else row["post_at"],
         deletion_options,
     )
 
@@ -297,13 +318,13 @@ def _delete_fields_if_empty_string(data: dict[str, Any], fields: list[str]):
             del data[field]
 
 
-def _offset_date_for_timezone(date: datetime, timezone: str):
-    user_zone = pytz.timezone(timezone)
-    try:
-        localmoment = user_zone.localize(date, is_dst=None)
-        return localmoment.astimezone(pytz.utc)
-    except pytz.exceptions.NonExistentTimeError:
-        raise
+# def _offset_date_for_timezone(date: datetime, timezone: str):
+#     user_zone = pytz.timezone(timezone)
+#     try:
+#         localmoment = user_zone.localize(date, is_dst=None)
+#         return localmoment.astimezone(pytz.utc)
+#     except pytz.exceptions.NonExistentTimeError:
+#         raise
 
 
 class InvalidCsvHeaderError(Exception):

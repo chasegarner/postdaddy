@@ -1,3 +1,4 @@
+import hashlib
 from http import HTTPStatus
 import logging
 
@@ -56,27 +57,10 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
 
     controller = get_controller(principal)
 
-    settings = controller.get_base_settings(principal)
-    timezone = settings["timezone"]
-
-    if timezone is None:
-        try:
-            timezone = context.query_params["localzone"]
-        except KeyError:
-            raise ErrorResponse(
-                HTTPStatus.BAD_REQUEST, "Timezone not found in the request"
-            )
-        try:
-            pytz.timezone(timezone)
-        except pytz.UnknownTimeZoneError:
-            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid local zone")
-
-    import hashlib
-
-    sum = hashlib.sha256(context.body.encode("utf-8")).hexdigest()
+    sum = hashlib.md5(context.body.encode("utf-8")).hexdigest()
 
     try:
-        import_results = import_csv.validate_import_csv_data(context.body, timezone)
+        import_results = import_csv.validate_import_csv_data(context.body)
     except import_csv.InvalidCsvHeaderError as e:
         raise ErrorResponse(
             HTTPStatus.BAD_REQUEST,
@@ -104,8 +88,23 @@ def accept_imported_posts(context: RequestContext, principal: Principal):
 
     controller = get_controller(principal)
 
+    settings = controller.get_base_settings(principal)
+    timezone = settings["timezone"]
+
+    if timezone is None:
+        try:
+            timezone = context.query_params["localzone"]
+        except KeyError:
+            raise ErrorResponse(
+                HTTPStatus.BAD_REQUEST, "Timezone not found in the request"
+            )
+        try:
+            pytz.timezone(timezone)
+        except pytz.UnknownTimeZoneError:
+            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid local zone")
+
     errors = controller.accept_imported_posts(
-        principal, request["import_id"], request["posts_to_accept"]
+        principal, request["import_id"], request["posts_to_accept"], timezone
     )
 
     if errors:

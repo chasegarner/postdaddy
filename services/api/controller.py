@@ -1,5 +1,3 @@
-# TODO: Rename to identity?
-
 import abc
 from http import HTTPStatus
 import logging
@@ -343,35 +341,37 @@ class Controller(metaclass=abc.ABCMeta):
     def _validate_imported_posts(
         self, principal: Principal, entries: list[StandalonePostStub]
     ):
+        validators: dict[str, ContentValidator] = {}
         for row in entries:
             new_row = row.as_import_dict()
-            if row.errors is not None:
-                # If we already have errors in a post, don't bother attempting to perform semantic validation
-                yield new_row
-                continue
             try:
                 token = self._get_reddit_refresh_token(principal, new_row["account"])
             except ResourceNotFoundError:
-                # TODO: This will replace any other error on the account field. This entire approach is janky as fuck and needs cleanup.
-                try:
-                    new_row["errors"] = {
-                        **new_row["errors"],
-                        "account": "Reddit account not connected to PostWiz",
-                    }
-                except KeyError:
-                    new_row["errors"] = {
-                        "account": "Reddit account not connected to PostWiz"
-                    }
-            else:
-                # TODO: Creating a new validator every time is so fucking inefficient
-                errors = ContentValidator(self._reddit_secret, token).get_post_errors(
-                    new_row
+                new_row["errors"] = _append_error(
+                    new_row.get("errors"),
+                    "account",
+                    "Reddit account not linked with PostWiz",
                 )
-                if errors:
-                    try:
-                        new_row["errors"] = {**new_row["errors"], **errors}
-                    except KeyError:
-                        new_row["errors"] = errors
+                token = None
+
+            if row.errors is not None or token is None:
+                # If we already have errors in a post, don't bother attempting to perform semantic validation
+                yield new_row
+                continue
+
+            try:
+                validator = validators[token]
+            except KeyError:
+                validator = ContentValidator(self._reddit_secret, token)
+                validators[token] = validator
+
+            errors = validator.get_post_errors(new_row)
+            if errors:
+                for field_name, field_errors in errors.items():
+                    new_row["errors"] = _extend_errors(
+                        new_row.get("errors"), field_name, field_errors
+                    )
+
             yield new_row
 
     def get_open_import_sessions(
@@ -393,7 +393,11 @@ class Controller(metaclass=abc.ABCMeta):
         )
 
     def accept_imported_posts(
-        self, principal: Principal, import_id: str, accepted_posts: list[str]
+        self,
+        principal: Principal,
+        import_id: str,
+        accepted_posts: list[str],
+        timezone: str,
     ):
         errors: dict[str, list[str]] = {}
         posts_to_add = set(accepted_posts)
@@ -401,6 +405,7 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id, principal.context_id, import_id
         )
         # TODO: Posts should be validated again
+        # TODO: Calculate the post times for special values, re-add timezone to all normal times
         for post in all_posts:
             if post["csv_index"] not in posts_to_add:  # type: ignore
                 continue
@@ -549,6 +554,32 @@ class UserController(Controller):
     @property
     def email_updater(self):
         return self._email_updater
+
+
+def _append_error(
+    errors: Optional[dict[str, list[str]]], row_name: str, value_to_append: str
+) -> dict[str, list[str]]:
+    if not errors:
+        return {row_name: [value_to_append]}
+    if row_name in errors:
+        errors[row_name].append(value_to_append)
+    else:
+        errors[row_name] = [value_to_append]
+
+    return errors
+
+
+def _extend_errors(
+    errors: Optional[dict[str, list[str]]], row_name: str, values_to_append: list[str]
+) -> dict[str, list[str]]:
+    if not errors:
+        return {row_name: values_to_append}
+    if row_name in errors:
+        errors[row_name].extend(values_to_append)
+    else:
+        errors[row_name] = values_to_append
+
+    return errors
 
 
 class TeamController(Controller):

@@ -154,7 +154,7 @@ class DynamoAdapter:
         ob = trycast(type_, data)
         if ob is None:
             raise ShapeError(
-                f"Object retrieved from Dynamo does not match expected shape of '{type_.__name__}'; received [{data}]"
+                f"Object retrieved from Dynamo does not match expected shape of '{type_.__name__}'; received <{data}>"
             )
         return ob
 

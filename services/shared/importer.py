@@ -1,5 +1,6 @@
 from datetime import timedelta
-from typing import Any, Optional, TypedDict, cast
+from decimal import Decimal
+from typing import Any, Optional, TypeVar, TypedDict, Union, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.model import DynamoStandalonePostPartialImport
@@ -20,7 +21,7 @@ class _SessionRecord(_ImportTableKeys):
     # session_key: session_<file_checksum>
     upload_date: str
     completed_date: Optional[str]
-    ttl: Optional[int]
+    ttl: Optional[Union[int, Decimal]]
 
 
 class DynamoStandalonePostPendingImport(
@@ -28,6 +29,9 @@ class DynamoStandalonePostPendingImport(
 ):
     # session_key: post_<file-checksum>_<post-id>
     ttl: int
+
+
+T = TypeVar("T")
 
 
 class RedditPostImporter:
@@ -63,6 +67,15 @@ class RedditPostImporter:
         ).begins_with(_SESSION_KEY_NAME, f"post_{import_session_id}_")
         posts = list(self._handle.query_all(query))
         return _remove_table_keys_from_post_stubs(posts)
+
+    def get_pending_post(
+        self, principal_id: str, context_id: str, import_session_id: str, index: int
+    ):
+        keys: _ImportTableKeys = {
+            _PRINCIPAL_ID_NAME: _build_principal_id_string(principal_id, context_id),
+            _SESSION_KEY_NAME: _build_pending_post_key(import_session_id, index),
+        }
+        return self._handle.read_typed(keys, DynamoStandalonePostPendingImport)
 
     def write_pending_posts(
         self,
@@ -137,7 +150,9 @@ def _add_table_keys_to_post_stubs(
         post = cast(DynamoStandalonePostPendingImport, post)
         post[_PRINCIPAL_ID_NAME] = _build_principal_id_string(principal_id, context_id)
         post["ttl"] = ttl_date
-        post[_SESSION_KEY_NAME] = f"post_{import_session_id}_{post['csv_index']}"
+        post[_SESSION_KEY_NAME] = _build_pending_post_key(
+            import_session_id, post["csv_index"]
+        )
     new_posts = cast(list[DynamoStandalonePostPendingImport], posts)
     return new_posts
 
@@ -172,3 +187,7 @@ def _build_import_session_key(import_session_id: str) -> DynamoKey:
 
 def _build_import_session_string(import_session_id: str):
     return f"{_IMPORT_SESSION_KEY_PREFIX}{import_session_id}"
+
+
+def _build_pending_post_key(import_session_id: str, index: int):
+    return f"post_{import_session_id}_{index}"

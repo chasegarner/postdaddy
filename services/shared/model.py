@@ -1,7 +1,7 @@
 import abc
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Literal, Optional, TypedDict, Union
+from typing import Literal, Optional, TypedDict, Union
 import uuid
 
 import shortuuid
@@ -106,7 +106,7 @@ class DynamoContentPost(_DynamoPostBase, _DynamoPostParameters):
 
 
 class _DynamoStandalonePostPartialImportOptionalFields(TypedDict, total=False):
-    errors: Any
+    errors: dict[str, list[str]]
 
 
 class DynamoStandalonePostPartialImport(
@@ -314,7 +314,7 @@ class StandalonePostStub:
     content: StandalonePostContent
     post_parameters: PostableItemParameters
     csv_index: Optional[int] = None
-    errors: Optional[Any] = None
+    errors: Optional[dict[str, list[str]]] = None
 
     def as_import_dict(self) -> DynamoStandalonePostPartialImport:
         rv: DynamoStandalonePostPartialImport = {
