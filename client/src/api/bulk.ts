@@ -24,17 +24,29 @@ export interface NotACsvError {
   type: "badcsv";
 }
 
-export type ServerError = CsvUploadError | BaseError | NotACsvError;
+export interface BadTokenError {
+  type: "bad-token";
+}
+
+export type ServerError =
+  | CsvUploadError
+  | BaseError
+  | NotACsvError
+  | BadTokenError;
 
 export async function uploadAndImportPosts(
-  file: string
+  file: string,
+  token: string
 ): AsyncApiResponse<UploadBulkPostsResponse, ServerError> {
   const data = new FormData();
   data.append("file", file);
   const response = await runPostRequest(
     getApiEndpoint("reddit/posts/import"),
     data,
-    { localzone: Intl.DateTimeFormat().resolvedOptions().timeZone }
+    {
+      token: token,
+      localzone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    }
   );
 
   return makeApiResponse(response);

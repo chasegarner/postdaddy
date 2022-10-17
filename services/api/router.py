@@ -51,10 +51,10 @@ _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 logger = logging.getLogger(__name__)
 
 _user_pool = UserPool(_USER_POOL_ID)
-_cursor_enc_key = get_secret(_CURSOR_ENC_KEY_NAME)["key"]
+_enc_key = get_secret(_CURSOR_ENC_KEY_NAME)["key"].encode("ascii")
 _event_queue = SqsAdapter(_EVENT_QUEUE_URL)
 _event_manager = EventManager(_event_queue, DynamoAdapter(_EVENT_TABLE_NAME))
-_post_scheduler = PostScheduler(_POST_TABLE_NAME, _cursor_enc_key)
+_post_scheduler = PostScheduler(_POST_TABLE_NAME, _enc_key)
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
 _reddit_connections_accessor = RedditConnectionsAccessor(
     accounts_table_name=_REDDIT_ACCOUNTS_TABLE_NAME,
@@ -86,6 +86,10 @@ def get_controller(principal: Principal):
     if principal.entity_id.startswith("t"):
         return team_controller
     return user_controller
+
+
+def get_enc_key():
+    return _enc_key
 
 
 def _build_authorized_user(context: RequestContext):

@@ -4,8 +4,9 @@ import logging
 
 import pytz
 
-from api.router import get_controller, router
+from api.router import get_controller, get_enc_key, router
 from api.request import import_csv
+from shared.simple_enc import decrypt_and_ub64_str, encrypt_and_b64_str
 from shared.principal import Principal
 from shared.routing import (
     ErrorResponse,
@@ -47,17 +48,42 @@ def check_if_import_exists(context: RequestContext, principal: Principal):
             },
         )
 
-    return respond(HTTPStatus.NOT_FOUND)
+    token = f"{principal.entity_id}_{request['checksum']}"
+
+    return respond(
+        HTTPStatus.NOT_FOUND,
+        {"status": "not-found", "token": encrypt_and_b64_str(token, get_enc_key())},
+    )
 
 
 @router.authorized_route("/reddit/posts/import", method=HttpMethod.POST)
 def import_posts_from_csv(context: RequestContext, principal: Principal):
     # TODO: Rate-limit this call, especially because it can be abused.
+
+    token = context.query_params.get("token")
+
+    if not token:
+        raise ErrorResponse(HTTPStatus.FORBIDDEN, "Missing upload token")
+
+    result = decrypt_and_ub64_str(token, get_enc_key())
+
+    parts = result.split("_")
+
+    if len(parts) != 2:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, {"type": "bad-token"})
+
+    if parts[0] != principal.entity_id:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, {"type": "bad-token"})
+
     logger.warn(context.body)
 
     controller = get_controller(principal)
 
+    # TODO: Sum must match expected sum
     sum = hashlib.md5(context.body.encode("utf-8")).hexdigest()
+
+    if parts[1] != sum:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, {"type": "bad-token"})
 
     try:
         import_results = import_csv.validate_import_csv_data(context.body)

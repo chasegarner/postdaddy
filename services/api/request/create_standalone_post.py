@@ -102,7 +102,7 @@ class _CreateStandalonePostRequestSchema(Schema):
 
     @validates("scheduled_date")
     def validate_scheduled_date(self, scheduled_date: datetime):
-        shared_fields.validate_scheduled_date(scheduled_date)
+        shared_fields.validate_scheduled_date(scheduled_date, "scheduled_date")
 
 
 # @beartype

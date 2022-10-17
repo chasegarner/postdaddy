@@ -4,6 +4,7 @@ import { ErrorCode } from "react-dropzone";
 import { runPutRequest } from "../utils";
 import { PostStub } from "../model/posts";
 import { useToast } from "@chakra-ui/react";
+import { md5 } from "hash-wasm";
 import {
   getPendingPosts,
   ServerError,
@@ -35,6 +36,7 @@ enum FileUploadedStatus {
 interface FileUploadInfo {
   status: FileUploadedStatus;
   checksum: string;
+  token?: string;
 }
 
 export function CsvDropzone(props: CsvDropzoneProps) {
@@ -62,7 +64,10 @@ export function CsvDropzone(props: CsvDropzoneProps) {
         console.log(checksum);
 
         if (status.status === FileUploadedStatus.NeverUploaded) {
-          const [success, response] = await uploadAndImportPosts(contents);
+          const [success, response] = await uploadAndImportPosts(
+            contents,
+            status.token ?? ""
+          );
 
           if (!success) {
             setUploading(false);
@@ -122,6 +127,7 @@ async function checkIfPostsAlreadyUploaded(
     return {
       status: FileUploadedStatus.NeverUploaded,
       checksum,
+      token: existenceResponse.body["token"],
     };
   } else if (existenceResponse.status === 200) {
     if (existenceResponse.body["completed_date"]) {
@@ -144,10 +150,8 @@ async function checkIfPostsAlreadyUploaded(
 }
 
 async function getFileChecksum(fileData: string) {
-  // const fileData = await file.arrayBuffer();
   const data = new TextEncoder().encode(fileData);
-  const checksumBytes = await crypto.subtle.digest("SHA-256", data);
-  return convertBufferToHexString(checksumBytes);
+  return await md5(data);
 }
 
 function convertBufferToHexString(buffer: ArrayBuffer) {

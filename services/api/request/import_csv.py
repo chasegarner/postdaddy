@@ -170,7 +170,7 @@ class _CsvEntrySchema(Schema):
             )
         post_at = data.get("post_at")
         if isinstance(post_at, datetime):
-            shared_fields.validate_scheduled_date(post_at)
+            shared_fields.validate_scheduled_date(post_at, "scheduled_date")
         return data
 
 

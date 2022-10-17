@@ -35,11 +35,11 @@ class PostScheduler:
     def __init__(
         self,
         table_name: str,
-        enc_key: Optional[str] = None,
+        enc_key: Optional[bytes] = None,
         engine: type[DynamoAdapter] = DynamoAdapter,
     ):
         self._engine = engine(table_name)
-        self._enc_key = enc_key.encode("ascii") if enc_key else None
+        self._enc_key = enc_key if enc_key else None
 
     def schedule_post(self, post: DynamoStandalonePost):
         self._engine.write(post)

@@ -125,19 +125,23 @@ def _ensure_scheme(url: str):
     return url
 
 
-def validate_scheduled_date(scheduled_date: datetime):
+def validate_scheduled_date(scheduled_date: datetime, field_name: str):
     # Validate that the time is not in the past or within 10 minutes
     # TODO: For CSV import, honor the user's timezone setting
     # scheduled_date = scheduled_date.replace(tzinfo=timezone.utc)
     if not is_in_future_with_minute_offset(scheduled_date, 10):
         raise MValidationError(
-            "Posts must be scheduled more than 10 minutes in advance"
+            "Posts must be scheduled more than 10 minutes in advance", field_name
         )
 
     # Validate that seconds are unused
     if scheduled_date.second != 0:
-        raise MValidationError("Posts cannot be scheduled with seconds granularity")
+        raise MValidationError(
+            "Posts cannot be scheduled with seconds granularity", field_name
+        )
 
     # Validate the time is on a 5 minute boundary
     if scheduled_date.minute % 5 != 0:
-        raise MValidationError("Scheduled date must be on a 5 minute boundary")
+        raise MValidationError(
+            "Scheduled date must be on a 5 minute boundary", field_name
+        )

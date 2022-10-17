@@ -41,8 +41,11 @@ export function BulkImportHomeView(props: Props) {
             )}).`;
           }
         } else if (error.type === "badcsv") {
-          (title = "Invalid CSV file"),
-            (description = `Uploaded file "${filename}" is not a valid CSV file.`);
+          title = "Invalid CSV file";
+          description = `Uploaded file "${filename}" is not a valid CSV file.`;
+        } else if (error.type === "bad-token") {
+          title = "Problem with upload";
+          description = "Uploaded data could not be verified.";
         } else {
           title = "Unknown error";
           description = "An unknown error occurred";

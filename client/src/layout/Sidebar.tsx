@@ -141,7 +141,6 @@ export const Sidebar = (props: SidebarProps) => {
               onClick={() => props.clickAction?.()}
               location={Paths.ImportPosts}
               icon={BsCloudUploadFill}
-              isDisabled={true}
             >
               Bulk Scheduler
             </SidebarLink>
