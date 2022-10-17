@@ -36,7 +36,12 @@ export type ServerError =
 
 export async function uploadAndImportPosts(
   file: string,
-  token: string
+  token: string,
+  onProgress: (
+    percent: number | undefined,
+    loaded: number,
+    total: number | undefined
+  ) => void
 ): AsyncApiResponse<UploadBulkPostsResponse, ServerError> {
   const data = new FormData();
   data.append("file", file);
@@ -46,7 +51,9 @@ export async function uploadAndImportPosts(
     {
       token: token,
       localzone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    }
+    },
+    false,
+    onProgress
   );
 
   return makeApiResponse(response);

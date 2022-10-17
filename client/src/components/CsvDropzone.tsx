@@ -3,7 +3,7 @@ import { Dropzone, DropzoneProps } from "./Dropzone";
 import { ErrorCode } from "react-dropzone";
 import { runPutRequest } from "../utils";
 import { PostStub } from "../model/posts";
-import { useToast } from "@chakra-ui/react";
+import { Stack, Text, useToast } from "@chakra-ui/react";
 import { md5 } from "hash-wasm";
 import {
   getPendingPosts,
@@ -39,8 +39,17 @@ interface FileUploadInfo {
   token?: string;
 }
 
+interface UploadInfo {
+  percent: string | undefined;
+  fileSize: number | undefined;
+  bytesUploaded: number;
+}
+
 export function CsvDropzone(props: CsvDropzoneProps) {
   const [uploading, setUploading] = React.useState<boolean>(false);
+  const [progress, setProgress] = React.useState<UploadInfo | undefined>(
+    undefined
+  );
 
   const toast = useToast();
 
@@ -48,6 +57,19 @@ export function CsvDropzone(props: CsvDropzoneProps) {
     <Dropzone
       description="CSV file up to 2MB"
       loading={uploading}
+      loadingChildren={
+        <Stack spacing={1} align={"center"}>
+          <Text fontSize={"sm"} fontWeight={"medium"}>
+            {progress ? `Uploading: ${progress.percent}%` : "Loading..."}
+          </Text>
+          {progress && (
+            <Text fontSize="xs" color="muted">
+              {progress?.bytesUploaded.toLocaleString()} /{" "}
+              {progress?.fileSize?.toLocaleString()} bytes
+            </Text>
+          )}
+        </Stack>
+      }
       maxSizeInMegabytes={2}
       acceptedMimeTypes={{ "text/csv": [".csv"] }}
       onFileDrop={async (file, clearData) => {
@@ -66,13 +88,20 @@ export function CsvDropzone(props: CsvDropzoneProps) {
         if (status.status === FileUploadedStatus.NeverUploaded) {
           const [success, response] = await uploadAndImportPosts(
             contents,
-            status.token ?? ""
+            status.token ?? "",
+            (percent, loaded, total) =>
+              setProgress({
+                percent: percent?.toFixed(0) ?? undefined,
+                fileSize: total,
+                bytesUploaded: loaded,
+              })
           );
 
           if (!success) {
             setUploading(false);
             props.onUploadFailure(response, file.name);
             clearData();
+            setProgress(undefined);
             return;
           }
 

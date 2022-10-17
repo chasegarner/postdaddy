@@ -4,6 +4,8 @@ import { getApiEndpoint, getAuthEndpoint } from "./api/base";
 import { logout } from "./api/logout";
 import { addSpoofHeadersToRequest } from "./team";
 
+const FIFTEEN_SECONDS = 15000;
+
 export interface NoDataError {
   status: "no-response";
   timeout: boolean;
@@ -29,7 +31,10 @@ export async function runGetRequest(
   url: string,
   queryArgs?: Record<string, string>
 ) {
-  return await runRequest(() => makeGetRequest(url, queryArgs));
+  return await runRequest(
+    () => makeGetRequest(url, queryArgs),
+    FIFTEEN_SECONDS
+  );
 }
 
 export async function runSimpleGetRequest(
@@ -54,10 +59,29 @@ export async function runPostRequest(
   url: string,
   body?: string | object | FormData,
   queryArgs?: Record<string, string>,
-  includeSpoofHeaders: boolean = true
+  includeSpoofHeaders: boolean = true,
+  progressCallback?: (
+    percent: number | undefined,
+    loaded: number,
+    total: number | undefined
+  ) => void
 ) {
-  return await runRequest(() =>
-    makePostRequest(url, body, queryArgs, includeSpoofHeaders)
+  return await runRequest(
+    () => {
+      const request = makePostRequest(
+        url,
+        body,
+        queryArgs,
+        includeSpoofHeaders
+      );
+      if (progressCallback) {
+        request.on("progress", function (e) {
+          progressCallback(e.percent, e.loaded, e.total);
+        });
+      }
+      return request;
+    },
+    progressCallback ? undefined : FIFTEEN_SECONDS
   );
 }
 
@@ -79,7 +103,10 @@ export async function runPutRequest(
   body?: string | object | FormData,
   queryArgs?: Record<string, string>
 ) {
-  return await runRequest(() => makePutRequest(url, body, queryArgs));
+  return await runRequest(
+    () => makePutRequest(url, body, queryArgs),
+    FIFTEEN_SECONDS
+  );
 }
 
 function makeDeleteRequest(url: string, body: string | object) {
@@ -87,7 +114,7 @@ function makeDeleteRequest(url: string, body: string | object) {
 }
 
 export async function runDeleteRequest(url: string, body: string | object) {
-  return await runRequest(() => makeDeleteRequest(url, body));
+  return await runRequest(() => makeDeleteRequest(url, body), FIFTEEN_SECONDS);
 }
 
 function makeBaseRequest(
@@ -148,11 +175,12 @@ function storeCredentialsIfLocalhost(result: request.Response) {
 }
 
 export async function runRequest(
-  requestMaker: () => request.SuperAgentRequest
+  requestMaker: () => request.SuperAgentRequest,
+  timeout: number | undefined
 ) {
   try {
     return await requestMaker().timeout({
-      response: 15000,
+      response: timeout,
     });
   } catch (e: any) {
     if ("response" in e && "status" in e) {
