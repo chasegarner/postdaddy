@@ -1,6 +1,17 @@
-import { Box, HStack, Text, Tooltip } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  ButtonGroup,
+  HStack,
+  IconButton,
+  Stack,
+  Text,
+  Tooltip,
+} from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
+import { FaFileImport, FaTrashRestore, FaUndo } from "react-icons/fa";
+import { FiEdit, FiTrash2 } from "react-icons/fi";
 import { HelpCircle } from "../../components/HelpCircle";
 import RPTable, { Column } from "../../components/RPTable";
 import { useUserInfo } from "../../context/UserInfoContext";
@@ -8,6 +19,7 @@ import { PostStub } from "../../model/posts";
 
 interface Props {
   postData: PostStub[] | undefined;
+  onCancel: () => void;
 }
 
 export function BulkImportConfirmView(props: Props) {
@@ -17,6 +29,10 @@ export function BulkImportConfirmView(props: Props) {
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
 
   const columns: Column<PostStub>[] = [
+    {
+      header: "#",
+      transformer: (row) => `${row.csv_index}`,
+    },
     {
       header: "Title",
       isValid: (data) => data.errors?.title === undefined,
@@ -108,12 +124,38 @@ export function BulkImportConfirmView(props: Props) {
         );
       },
     },
+    {
+      header: "",
+      transformer: (data, index) => (
+        <ButtonGroup>
+          <IconButton aria-label={`Edit row ${index + 1}`} icon={<FiEdit />} />
+          <IconButton
+            aria-label={`Delete row ${index + 1}`}
+            icon={<FiTrash2 />}
+          />
+          <IconButton
+            aria-label={`Restore row ${index + 1}`}
+            icon={<FaTrashRestore />}
+          />
+        </ButtonGroup>
+      ),
+    },
   ];
 
   return (
-    <Box overflowX="auto">
-      <RPTable columns={columns} rows={props.postData}></RPTable>
-    </Box>
+    <Stack>
+      <Box overflowX="auto">
+        <RPTable columns={columns} rows={props.postData}></RPTable>
+      </Box>
+      <Stack pt={4} direction={{ base: "column", md: "row-reverse" }}>
+        <Button colorScheme={"blue"} leftIcon={<FaFileImport />}>
+          Import Posts
+        </Button>
+        <Button leftIcon={<FaUndo />} onClick={() => props.onCancel()}>
+          Cancel Import
+        </Button>
+      </Stack>
+    </Stack>
   );
 }
 

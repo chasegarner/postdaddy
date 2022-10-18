@@ -65,8 +65,8 @@ function renderRows<RowType>(rows: RowType[], columns: Column<RowType>[]) {
         ] as unknown as string;
         const isValid = column.isValid?.(row) ?? true;
         const element = isValid
-          ? column.transformer?.(row) ?? cell
-          : column.invalidTransformer?.(row) ?? (
+          ? column.transformer?.(row, index) ?? cell
+          : column.invalidTransformer?.(row, index) ?? (
               <Text fontWeight={"semibold"} color={"red.500"}>
                 {cell}
               </Text>
@@ -105,11 +105,14 @@ function renderSkeletonRows<RowType>(
 export interface Column<RowType> {
   header: string | JSX.Element;
   accessor?: string;
-  transformer?: (row: RowType) => string | JSX.Element | null;
+  transformer?: (row: RowType, index: number) => string | JSX.Element | null;
   maxWidth?: TableColumnHeaderProps["maxW"];
   whiteSpace?: TableColumnHeaderProps["whiteSpace"];
   isValid?: (row: RowType) => boolean;
-  invalidTransformer?: (row: RowType) => string | JSX.Element | null;
+  invalidTransformer?: (
+    row: RowType,
+    index: number
+  ) => string | JSX.Element | null;
 }
 
 export default RPTable;

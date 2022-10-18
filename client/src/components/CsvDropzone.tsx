@@ -2,18 +2,13 @@ import React from "react";
 import { Dropzone, DropzoneProps } from "./Dropzone";
 import { ErrorCode } from "react-dropzone";
 import { runPutRequest } from "../utils";
-import { PostStub } from "../model/posts";
 import { Stack, Text, useToast } from "@chakra-ui/react";
 import { md5 } from "hash-wasm";
-import {
-  getPendingPosts,
-  ServerError,
-  uploadAndImportPosts,
-} from "../api/bulk";
+import { ServerError, uploadAndImportPosts } from "../api/bulk";
 import { getApiEndpoint } from "../api/base";
 
 interface CsvDropzoneProps {
-  onUploadComplete: (postData: PostStub[]) => void;
+  onUploadComplete: (sessionId: string) => void;
   onUploadFailure: (error: ServerError | string, filename: string) => void;
   onDeleteClick: () => void;
   dropzoneProps?: Omit<
@@ -108,20 +103,8 @@ export function CsvDropzone(props: CsvDropzoneProps) {
           checksum = response.import_id;
         }
 
-        const [success, response] = await getPendingPosts(checksum);
-
-        // ONFAIL:
-        //   setUploading(false);
-        //   props.onUploadFailure();
-        //   clearData();
-        //   return;
-
+        props.onUploadComplete(checksum);
         setUploading(false);
-        if (success) {
-          props.onUploadComplete(response);
-        }
-
-        // clearData();
       }}
       onClear={async () => {
         props.onDeleteClick();

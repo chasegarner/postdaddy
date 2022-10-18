@@ -26,6 +26,8 @@ def get_imported_posts(context: RequestContext, principal: Principal):
 
     if import_id := request.get("import_id"):
         result = controller.get_imported_posts(principal, import_id)
+        if not result:
+            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Import session does not exist")
     else:
         result = controller.get_open_import_sessions(principal)
 

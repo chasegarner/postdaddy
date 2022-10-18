@@ -39,7 +39,7 @@ export const Layout = (props: Props) => {
         )}
         <Stack overflowY={"scroll"} flex="1">
           {userInfo.state.userInfo.spoofed && <SpooferBanner />}
-          <Container py="8">
+          <Container maxW={"8xl"} py="8">
             <Stack>
               {userInfo.state.userInfo.emailVerified === false && (
                 <VerifyEmailBanner />
