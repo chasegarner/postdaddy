@@ -1,6 +1,6 @@
 import Cookies from "js-cookie";
 import request from "superagent";
-import { getApiEndpoint, getAuthEndpoint } from "./api/base";
+import { getAuthEndpoint } from "./api/base";
 import { logout } from "./api/logout";
 import { addSpoofHeadersToRequest } from "./team";
 

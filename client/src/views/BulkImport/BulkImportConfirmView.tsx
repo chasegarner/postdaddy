@@ -1,6 +1,7 @@
-import { Box } from "@chakra-ui/react";
+import { Box, HStack, Text, Tooltip } from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
+import { HelpCircle } from "../../components/HelpCircle";
 import RPTable, { Column } from "../../components/RPTable";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { PostStub } from "../../model/posts";
@@ -18,26 +19,68 @@ export function BulkImportConfirmView(props: Props) {
   const columns: Column<PostStub>[] = [
     {
       header: "Title",
+      isValid: (data) => data.errors?.title === undefined,
       transformer: (data) => {
-        return (
-          <>
-            {data.contents.title}
-            {data.errors?.title && data.contents.title}
-          </>
-        );
+        return <Text fontWeight={"medium"}>{data.contents.title}</Text>;
       },
+      invalidTransformer: (data) => (
+        <>
+          <Text fontWeight={"semibold"} color={"red.500"}>
+            {substituteEmptyStringIfNecessary(data.contents.title)}
+          </Text>
+          <HelpCircle helpContent={data.errors!.title!.join("; ")} />
+        </>
+      ),
     },
     {
       header: "Content",
+      isValid: (data) =>
+        data.errors?.link === undefined && data.errors?.content === undefined,
       transformer: (data) => {
         return data.contents.link || data.contents.content;
       },
+      invalidTransformer: (data) => (
+        <>
+          <Text fontWeight={"semibold"} color={"red.500"}>
+            {data.contents.link || data.contents.content}
+          </Text>
+          <HelpCircle
+            helpContent={(data.errors!.link || data.errors!.content)!.join(
+              "; "
+            )}
+          />
+        </>
+      ),
     },
     {
       header: "Subreddit",
+      isValid: (data) => data.errors?.subreddit === undefined,
       transformer: (data) => {
         return `r/${data.contents.subreddit}`;
       },
+      invalidTransformer: (data) => (
+        <>
+          <Text fontWeight={"semibold"} color={"red.500"}>
+            r/{data.contents.subreddit}
+          </Text>
+          <HelpCircle helpContent={data.errors!.subreddit!.join("; ")} />
+        </>
+      ),
+    },
+    {
+      header: "Account",
+      isValid: (data) => data.errors?.account === undefined,
+      transformer: (data) => {
+        return data.account;
+      },
+      invalidTransformer: (data) => (
+        <HStack>
+          <Text fontWeight={"semibold"} color={"red.500"}>
+            {substituteEmptyStringIfNecessary(data.account)}
+          </Text>
+          <HelpCircle helpContent={data.errors!.account!.join("; ")} />
+        </HStack>
+      ),
     },
     {
       header: "Scheduled Date",
@@ -72,4 +115,11 @@ export function BulkImportConfirmView(props: Props) {
       <RPTable columns={columns} rows={props.postData}></RPTable>
     </Box>
   );
+}
+
+function substituteEmptyStringIfNecessary(value: string) {
+  if (value.trim() === "") {
+    return <Text as="i">{"(empty)"}</Text>;
+  }
+  return value;
 }

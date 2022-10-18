@@ -6,6 +6,7 @@ import {
   TableProps,
   Tbody,
   Td,
+  Text,
   Th,
   Thead,
   Tr,
@@ -62,7 +63,14 @@ function renderRows<RowType>(rows: RowType[], columns: Column<RowType>[]) {
         const cell = row[
           column.accessor as keyof typeof row
         ] as unknown as string;
-        const element = column.transformer?.(row) ?? cell;
+        const isValid = column.isValid?.(row) ?? true;
+        const element = isValid
+          ? column.transformer?.(row) ?? cell
+          : column.invalidTransformer?.(row) ?? (
+              <Text fontWeight={"semibold"} color={"red.500"}>
+                {cell}
+              </Text>
+            );
         return (
           <Td
             maxW={column.maxWidth}
@@ -100,6 +108,8 @@ export interface Column<RowType> {
   transformer?: (row: RowType) => string | JSX.Element | null;
   maxWidth?: TableColumnHeaderProps["maxW"];
   whiteSpace?: TableColumnHeaderProps["whiteSpace"];
+  isValid?: (row: RowType) => boolean;
+  invalidTransformer?: (row: RowType) => string | JSX.Element | null;
 }
 
 export default RPTable;

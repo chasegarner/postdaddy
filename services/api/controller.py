@@ -17,6 +17,7 @@ from shared.error import (
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
 from shared.model import (
+    DynamoStandalonePostPartialImport,
     LifecycleStatus,
     StandalonePost,
     StandalonePostStub,
@@ -335,28 +336,44 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id,
             principal.context_id,
             import_id,
-            [post for post in self._validate_imported_posts(principal, entries)],
+            [post.as_import_dict() for post in entries],
         )
 
     def _validate_imported_posts(
-        self, principal: Principal, entries: list[StandalonePostStub]
+        self, principal: Principal, entries: list[DynamoStandalonePostPartialImport]
     ):
         validators: dict[str, ContentValidator] = {}
         for row in entries:
-            new_row = row.as_import_dict()
+            non_dynamic_errors = row.get("errors")
+            if non_dynamic_errors is None:
+                had_non_dynamic_errors = False
+            else:
+                had_non_dynamic_errors = (
+                    "title" in non_dynamic_errors
+                    or "content" in non_dynamic_errors
+                    or "link" in non_dynamic_errors
+                    or "subreddit" in non_dynamic_errors
+                    or "account" in non_dynamic_errors
+                    or "flair" in non_dynamic_errors
+                )
+
+                if non_dynamic_errors.get("account"):
+                    yield row
+                    continue
+
             try:
-                token = self._get_reddit_refresh_token(principal, new_row["account"])
+                token = self._get_reddit_refresh_token(principal, row["account"])
             except ResourceNotFoundError:
-                new_row["errors"] = _append_error(
-                    new_row.get("errors"),
+                row["errors"] = _append_error(
+                    row.get("errors"),
                     "account",
                     "Reddit account not linked with PostWiz",
                 )
                 token = None
 
-            if row.errors is not None or token is None:
+            if had_non_dynamic_errors or token is None:
                 # If we already have errors in a post, don't bother attempting to perform semantic validation
-                yield new_row
+                yield row
                 continue
 
             try:
@@ -365,14 +382,14 @@ class Controller(metaclass=abc.ABCMeta):
                 validator = ContentValidator(self._reddit_secret, token)
                 validators[token] = validator
 
-            errors = validator.get_post_errors(new_row)
+            errors = validator.get_post_errors(row)
             if errors:
                 for field_name, field_errors in errors.items():
-                    new_row["errors"] = _extend_errors(
-                        new_row.get("errors"), field_name, field_errors
+                    row["errors"] = _extend_errors(
+                        row.get("errors"), field_name, field_errors
                     )
 
-            yield new_row
+            yield row
 
     def get_open_import_sessions(
         self,
@@ -388,9 +405,10 @@ class Controller(metaclass=abc.ABCMeta):
         )
 
     def get_imported_posts(self, principal: Principal, import_session_id: str):
-        return self._importer.get_imported_posts_from_session(
+        posts = self._importer.get_imported_posts_from_session(
             principal.entity_id, principal.context_id, import_session_id
         )
+        return [post for post in self._validate_imported_posts(principal, posts)]
 
     def accept_imported_posts(
         self,

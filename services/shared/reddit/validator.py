@@ -215,37 +215,43 @@ class ContentValidator:
             raise ValidationError(errors)
 
     def get_post_errors(self, post: UserEditableFieldsDynamoStandalonePost):
-        rules = self.provide_rules(post["contents"]["subreddit"], post["account"])
+        subreddit_name = post["contents"]["subreddit"]
+        rules = self.provide_rules(subreddit_name, post["account"])
         if "reason" in rules:
-            # TODO
-            return
+            rules = cast(SubredditAccessError, rules)
+            return {"subreddit": [rules["reason"].title()]}
 
         subreddit_rules = rules["subreddit"]
 
-        return self._validate_post(post, subreddit_rules)
+        return self._validate_post(post, subreddit_name, subreddit_rules)
 
     def _validate_post(
         self,
         post: UserEditableFieldsDynamoStandalonePost,
+        subreddit_name: str,
         subreddit_rules: _SubredditSpecificRules,
     ):
         errors: dict[str, list[str]] = {}
-        title_errors = list(_validate_title(post["contents"]["title"], subreddit_rules))
+        title_errors = list(
+            _validate_title(post["contents"]["title"], subreddit_name, subreddit_rules)
+        )
 
         if title_errors:
             errors["title"] = title_errors
 
         if text_content := post["contents"]["content"]:
-            text_errors = list(_validate_text(text_content, subreddit_rules))
+            text_errors = list(
+                _validate_text(text_content, subreddit_name, subreddit_rules)
+            )
             if text_errors:
                 errors["content"] = text_errors
 
         if link := post["contents"]["link"]:
-            link_errors = list(_validate_link(link, subreddit_rules))
+            link_errors = list(_validate_link(link, subreddit_name, subreddit_rules))
             if link_errors:
                 errors["link"] = link_errors
 
-        return {**_validate_metadata(post, subreddit_rules), **errors}
+        return {**_validate_metadata(post, subreddit_name, subreddit_rules), **errors}
 
     def provide_rules(
         self, subreddit_name: str, username: Optional[str]
@@ -321,74 +327,88 @@ def _get_text_body_mode(original: Literal["none", "notAllowed", "required"]):
     return "optional"
 
 
-def _validate_title(title: str, rules: _SubredditSpecificRules):
-    if len(title) < (rules.get("title_min_length") or 2):
-        yield "Title is too short for subreddit"
+def _validate_title(title: str, subreddit_name: str, rules: _SubredditSpecificRules):
+    title_min_length = rules.get("title_min_length") or 2
+    if len(title) < title_min_length:
+        yield f"Title is too short for subreddit r/{subreddit_name}; minimum length is {title_min_length}"
 
-    if len(title) > (rules.get("title_max_length") or 300):
-        yield "Title is too long for subreddit"
+    title_max_length = rules.get("title_max_length") or 300
+    if len(title) > title_max_length:
+        yield f"Title is too long for subreddit r/{subreddit_name}; maximum length is {title_max_length}"
 
     if not _contains_none(title, rules["title_blacklist"]):
-        yield "Title contains a disallowed word for the subreddit"
+        yield f"Title contains a disallowed word for the subreddit r/{subreddit_name}"
 
     if not _contains_all(title, rules["title_required_words"]):
-        yield "Title is missing a required word for the subreddit"
+        yield f"Title is missing a required word for the subreddit r/{subreddit_name}"
 
     if not _matches_all_regexes(title, rules["title_regex_requirements"]):
-        yield "Title does not meet requirements for subreddit; must match regular expressions"
+        yield f"Title does not meet requirements for subreddit r/{subreddit_name}; must match regular expressions"
 
 
-def _validate_text(text: str, rules: _SubredditSpecificRules):
+def _validate_text(text: str, subreddit_name: str, rules: _SubredditSpecificRules):
     if not rules["text_enabled"]:
-        yield "Subreddit does not allow text submissions"
+        yield f"Subreddit r/{subreddit_name} does not allow text submissions"
 
     if rules["text_body_mode"] == "required" and text.strip() == "":
-        yield "Subreddit requires body text"
+        yield f"Subreddit r/{subreddit_name} requires body text"
 
     if rules["text_body_mode"] == "title_only" and text.strip() != "":
-        yield "Subreddit does not allow body content in submissions"
+        yield f"Subreddit r/{subreddit_name} does not allow body text in submissions"
 
-    if len(text) < (rules.get("text_body_min_length") or 0):
-        yield "Content body is too short for subreddit"
+    body_min_length = rules.get("text_body_min_length") or 0
+    if len(text) < body_min_length:
+        yield f"Content body is too short for subreddit r/{subreddit_name}; minimum length is {body_min_length}"
 
-    if len(text) > (rules.get("text_body_max_length") or 40_000):
-        yield "Content body is too long for subreddit"
+    body_max_length = rules.get("text_body_max_length") or 40_000
+    if len(text) > body_max_length:
+        yield f"Content body is too long for subreddit r/{subreddit_name}; maximum length is {body_max_length}"
 
     if not _contains_none(text, rules["text_body_blacklist"]):
-        yield "Content body contains a disallowed word for the subreddit"
+        yield f"Content body contains a disallowed word for the subreddit r/{subreddit_name}"
 
     if not _contains_all(text, rules["text_body_required_words"]):
-        yield "Content body is missing a required word for the subreddit"
+        yield f"Content body is missing a required word for the subreddit r/{subreddit_name}"
 
     if not _matches_all_regexes(text, rules["text_regex_requirements"]):
-        yield "Content body does not meet requirements for subreddit; must match regular expressions"
+        yield f"Content body does not meet requirements for subreddit r/{subreddit_name}; must match regular expressions"
 
 
-def _validate_link(link: str, rules: _SubredditSpecificRules):
+def _validate_link(link: str, subreddit_name: str, rules: _SubredditSpecificRules):
     if not rules["links_enabled"]:
-        yield "Subreddit does not allow link submissions"
+        yield f"Subreddit r/{subreddit_name} does not allow link submissions"
 
     cleaned_link = _transform_url(link)
 
     if rules["link_whitelist"] and cleaned_link not in rules["link_whitelist"]:
-        yield "Link not a whitelisted domain for subreddit"
+        yield f"Link not a whitelisted domain for subreddit r/{subreddit_name}"
 
     if cleaned_link in rules["link_blacklist"]:
-        yield "Link is a blacklisted domain for subreddit"
+        yield f"Link is a blacklisted domain for subreddit r/{subreddit_name}"
 
 
 def _validate_metadata(
-    post: UserEditableFieldsDynamoStandalonePost, rules: _SubredditSpecificRules
+    post: UserEditableFieldsDynamoStandalonePost,
+    subreddit_name: str,
+    rules: _SubredditSpecificRules,
 ):
     errors: dict[str, list[str]] = {}
     if not rules["original_content_enabled"] and post["contents"]["original_content"]:
-        errors["oc"] = ["Cannot use the original content flag in this subreddit"]
+        errors["oc"] = [
+            f"Cannot use the original content flag in subreddit r/{subreddit_name}"
+        ]
     if rules["original_content_required"] and not post["contents"]["original_content"]:
-        errors["oc"] = ["Must use the original content flag in this subreddit"]
+        errors["oc"] = [
+            f"Must use the original content flag in subreddit r/{subreddit_name}"
+        ]
     if not rules["flair_enabled"] and post["contents"]["flair"]:
-        errors["flair"] = ["Self-applied flair is not allowed in this subreddit"]
+        errors["flair"] = [
+            f"User-selected flair is not allowed in subreddit r/{subreddit_name}"
+        ]
     if not rules["spoilers_enabled"] and post["contents"]["spoilers"]:
-        errors["spoiler"] = ["Spoilers flag is not allowed in this subreddit"]
+        errors["spoiler"] = [
+            f"Spoilers flag is not allowed in subreddit r/{subreddit_name}"
+        ]
     return errors
 
 
