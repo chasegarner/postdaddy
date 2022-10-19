@@ -229,7 +229,7 @@ export class TableStack extends Stack {
     this.eventDlq = new Queue(this, "EventsDLQ");
     this.eventQueue = new Queue(this, "EventsQueue", {
       // Should be six times the timeout of the processing lambda according to AWS documentation
-      visibilityTimeout: Duration.minutes(15 * 6),
+      visibilityTimeout: Duration.seconds(20 * 6),
       deadLetterQueue: {
         queue: this.eventDlq,
         maxReceiveCount: 3,

@@ -128,6 +128,7 @@ function TeamDetails(props: TeamDetailsProps) {
                       updatedName
                     );
                     if (success) {
+                      setUpdatedName(updatedName);
                       await reloadUserInfo(userInfo.dispatch);
                     } else {
                       showApiError(

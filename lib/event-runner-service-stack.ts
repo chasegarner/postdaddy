@@ -65,8 +65,9 @@ export class EventRunnerServiceStack extends Stack {
         EVENT_QUEUE_URL: props.eventQueue.queueUrl,
         STANDARD_TOPIC_ARN: props.standardTopic.topicArn,
         ALARM_TOPIC_ARN: props.alarmTopic.topicArn,
+        EVENT_TABLE_NAME: props.eventTable.tableName,
       },
-      timeout: Duration.minutes(15),
+      timeout: Duration.seconds(20),
     });
 
     props.standardTopic.grantPublish(lambda);
@@ -136,6 +137,7 @@ export class EventRunnerServiceStack extends Stack {
 
     const sqsEventSource = new SqsEventSource(props.eventQueue, {
       reportBatchItemFailures: true,
+      batchSize: 5,
     });
     lambda.addEventSource(sqsEventSource);
 

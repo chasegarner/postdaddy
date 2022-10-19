@@ -39,12 +39,14 @@ export function EditableField(props: Props) {
           isLoading={loading}
           {...getSubmitButtonProps()}
         />
-        <IconButton
-          aria-label="cancel edit"
-          icon={<CloseIcon />}
-          isDisabled={loading}
-          {...getCancelButtonProps()}
-        />
+        {!loading && (
+          <IconButton
+            aria-label="cancel edit"
+            icon={<CloseIcon />}
+            isDisabled={loading}
+            {...getCancelButtonProps()}
+          />
+        )}
       </ButtonGroup>
     ) : (
       <IconButton
