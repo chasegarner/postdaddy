@@ -36,8 +36,13 @@ class AcceptCsvImportResultsRequest(TypedDict):
     posts_to_accept: list[str]
 
 
-class CheckForImportRequest(TypedDict):
+class AuthorizeUploadRequest(TypedDict):
     checksum: str
+    filename: str
+
+
+class DeleteImportSessionRequest(TypedDict):
+    import_id: str
 
 
 class _OptionalCsvEntryFields(TypedDict, total=False):
@@ -70,8 +75,13 @@ class _AcceptCsvImportResultsSchema(Schema):
     posts_to_accept = fields.List(fields.UUID(), required=True)
 
 
-class _CheckForImportSchema(Schema):
+class _AuthorizeUploadRequest(Schema):
     checksum = fields.String(required=True)
+    filename = fields.String(required=True)
+
+
+class _DeleteOpenSessionSchema(Schema):
+    import_id = fields.String(required=True)
 
 
 KNOWN_KEYS = frozenset(
@@ -194,11 +204,21 @@ def validate_accept_csv_import_results_request(context: RequestContext):
         raise ValidationError(e.messages)  # type: ignore
 
 
-def validate_check_if_import_exists(context: RequestContext):
+def validate_authorize_upload_request(context: RequestContext):
     try:
         return cast(
-            CheckForImportRequest,
-            _CheckForImportSchema().load(context.body),
+            AuthorizeUploadRequest,
+            _AuthorizeUploadRequest().load(context.body),
+        )
+    except MValidationError as e:
+        raise ValidationError(e.messages)  # type: ignore
+
+
+def validate_delete_open_session_request(context: RequestContext):
+    try:
+        return cast(
+            DeleteImportSessionRequest,
+            _DeleteOpenSessionSchema().load(context.body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)  # type: ignore

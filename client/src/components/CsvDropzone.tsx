@@ -1,24 +1,28 @@
 import React from "react";
 import { Dropzone, DropzoneProps } from "./Dropzone";
 import { ErrorCode } from "react-dropzone";
-import { runPutRequest } from "../utils";
 import { Stack, Text, useToast } from "@chakra-ui/react";
 import { md5 } from "hash-wasm";
-import { ServerError, uploadAndImportPosts } from "../api/bulk";
-import { getApiEndpoint } from "../api/base";
+import {
+  getUploadAuthorizationToken,
+  ServerError,
+  uploadAndImportPosts,
+} from "../api/bulk";
 
 interface CsvDropzoneProps {
   onUploadComplete: (sessionId: string) => void;
   onUploadFailure: (error: ServerError | string, filename: string) => void;
   onDeleteClick: () => void;
-  dropzoneProps?: Omit<
-    DropzoneProps,
-    | "onClear"
-    | "onFileDrop"
-    | "maxSizeInMegabytes"
-    | "acceptedMimeTypes"
-    | "loading"
-    | "onFileRejected"
+  dropzoneProps?: Partial<
+    Omit<
+      DropzoneProps,
+      | "onClear"
+      | "onFileDrop"
+      | "maxSizeInMegabytes"
+      | "acceptedMimeTypes"
+      | "loading"
+      | "onFileRejected"
+    >
   >;
 }
 
@@ -70,40 +74,39 @@ export function CsvDropzone(props: CsvDropzoneProps) {
       onFileDrop={async (file, clearData) => {
         const contents = (await file.text()).trim();
 
-        const local_checksum = await getFileChecksum(contents);
-        console.log(local_checksum);
+        const localChecksum = await getFileChecksum(contents);
 
         setUploading(true);
+        const [getTokenSuccess, tokenResponse] =
+          await getUploadAuthorizationToken(file.name, localChecksum);
 
-        const status = await checkIfPostsAlreadyUploaded(local_checksum);
-        let checksum = status.checksum;
-
-        console.log(checksum);
-
-        if (status.status === FileUploadedStatus.NeverUploaded) {
-          const [success, response] = await uploadAndImportPosts(
-            contents,
-            status.token ?? "",
-            (percent, loaded, total) =>
-              setProgress({
-                percent: percent?.toFixed(0) ?? undefined,
-                fileSize: total,
-                bytesUploaded: loaded,
-              })
-          );
-
-          if (!success) {
-            setUploading(false);
-            props.onUploadFailure(response, file.name);
-            clearData();
-            setProgress(undefined);
-            return;
-          }
-
-          checksum = response.import_id;
+        if (!getTokenSuccess) {
+          setUploading(false);
+          clearData();
+          props.onUploadFailure(tokenResponse, file.name);
+          return;
         }
 
-        props.onUploadComplete(checksum);
+        const [uploadSuccess, uploadResponse] = await uploadAndImportPosts(
+          contents,
+          tokenResponse.token,
+          (percent, loaded, total) =>
+            setProgress({
+              percent: percent?.toFixed(0) ?? undefined,
+              fileSize: total,
+              bytesUploaded: loaded,
+            })
+        );
+
+        if (!uploadSuccess) {
+          setUploading(false);
+          props.onUploadFailure(uploadResponse, file.name);
+          clearData();
+          setProgress(undefined);
+          return;
+        }
+
+        props.onUploadComplete(uploadResponse.import_id);
         setUploading(false);
       }}
       onClear={async () => {
@@ -125,40 +128,6 @@ export function CsvDropzone(props: CsvDropzoneProps) {
       {...props.dropzoneProps}
     ></Dropzone>
   );
-}
-
-async function checkIfPostsAlreadyUploaded(
-  checksum: string
-): Promise<FileUploadInfo> {
-  const existenceResponse = await runPutRequest(
-    getApiEndpoint("reddit/posts/import"),
-    { checksum }
-  );
-
-  if (existenceResponse.status === 404) {
-    return {
-      status: FileUploadedStatus.NeverUploaded,
-      checksum,
-      token: existenceResponse.body["token"],
-    };
-  } else if (existenceResponse.status === 200) {
-    if (existenceResponse.body["completed_date"]) {
-      return {
-        status: FileUploadedStatus.UploadedAndCompleted,
-        checksum,
-      };
-      // Warn user that file was previously uploaded and at least some posts were accepted
-      // If good, skip to load posts
-    } else {
-      // Skip to load posts
-      return {
-        status: FileUploadedStatus.Uploaded,
-        checksum,
-      };
-    }
-  } else {
-    throw Error("File upload check failed");
-  }
 }
 
 async function getFileChecksum(fileData: string) {

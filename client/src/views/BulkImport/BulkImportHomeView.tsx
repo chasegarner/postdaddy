@@ -1,10 +1,16 @@
 import {
   Box,
+  Center,
   Code,
   Grid,
   GridItem,
   Heading,
+  HStack,
   Icon,
+  IconButton,
+  Link,
+  Skeleton,
+  Spinner,
   Stack,
   Tab,
   TabList,
@@ -16,16 +22,22 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FaCheck } from "react-icons/fa";
-import { FiX } from "react-icons/fi";
-import { ServerError } from "../../api/bulk";
+import { FiTrash2, FiX } from "react-icons/fi";
+import { useSearchParams } from "react-router-dom";
+import {
+  BulkImportSession,
+  deleteImportSession,
+  getOpenImportSessions,
+  ServerError,
+} from "../../api/bulk";
 import { Card } from "../../components/Card";
 import { CsvDropzone } from "../../components/CsvDropzone";
 import RPTable, { Column } from "../../components/RPTable";
 import {
   generateNotification,
   NotificationType,
+  showApiError,
 } from "../../context/NotificationContext";
-import { PostStub } from "../../model/posts";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 
 interface Props {
@@ -34,13 +46,31 @@ interface Props {
 
 export function BulkImportHomeView(props: Props) {
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [openImportSessions, setOpenImportSessions] = React.useState<
+    BulkImportSession[] | undefined | "failed"
+  >();
+
+  React.useEffect(() => {
+    getSessions();
+  }, []);
+
+  async function getSessions() {
+    const [success, response] = await getOpenImportSessions();
+    if (success) {
+      setOpenImportSessions(response.sessions);
+    } else {
+      setOpenImportSessions("failed");
+    }
+  }
+
   return (
     <Stack spacing={6}>
-      <Grid templateColumns={"5fr 3fr"} gap={"12"}>
+      <Grid autoRows={"1fr"} templateColumns={"5fr 3fr"} gap={"10"}>
         <GridItem>
-          <Stack spacing={4}>
+          <Stack height={"100%"} spacing={4}>
             <Heading size={"xs"}>Upload Posts</Heading>
-            <Card>
+            <Card height={"100%"}>
               <CsvDropzone
                 onUploadComplete={(postData) =>
                   props.onImportUploaded(postData)
@@ -93,14 +123,61 @@ export function BulkImportHomeView(props: Props) {
                   );
                 }}
                 onDeleteClick={() => console.log()}
+                dropzoneProps={{ centerProps: { height: "100%" } }}
               />
             </Card>
           </Stack>
         </GridItem>
         <GridItem>
-          <Stack as="section" spacing="4">
+          <Stack as="section" height={"100%"} spacing="4">
             <HeadingGroup title="Import History" size="xs" />
-            <Card>Something will go here</Card>
+            <Card height={"100%"}>
+              <Stack>
+                <Text fontWeight={"medium"}>Incomplete Imports</Text>
+                {openImportSessions === undefined && (
+                  <Stack pt={2} spacing={4}>
+                    <Skeleton height={6} />
+                    <Skeleton height={6} />
+                    <Skeleton height={6} />
+                  </Stack>
+                )}
+                {openImportSessions !== "failed" &&
+                  openImportSessions !== undefined &&
+                  openImportSessions.map((session) => (
+                    <HStack>
+                      <Link
+                        onClick={() => {
+                          searchParams.set("session", session.import_id);
+                          setSearchParams(searchParams);
+                        }}
+                        key={session.import_id}
+                      >
+                        {session.from_filename} - {session.upload_date}
+                      </Link>
+                      <IconButton
+                        variant={"ghost"}
+                        icon={<FiTrash2 />}
+                        size={"xs"}
+                        aria-label={`Delete import ${session.from_filename}`}
+                        onClick={async () => {
+                          const [success, response] = await deleteImportSession(
+                            session.import_id
+                          );
+                          if (success) {
+                            await getSessions();
+                          } else {
+                            showApiError(
+                              toast,
+                              "Failed to delete import session.",
+                              response
+                            );
+                          }
+                        }}
+                      />
+                    </HStack>
+                  ))}
+              </Stack>
+            </Card>
           </Stack>
         </GridItem>
       </Grid>
@@ -115,10 +192,12 @@ export function BulkImportHomeView(props: Props) {
                 </TabList>
                 <TabPanels>
                   <TabPanel>
-                    <RPTable
-                      columns={instructionColumns}
-                      rows={instructionRows}
-                    />
+                    <Box overflowX="auto">
+                      <RPTable
+                        columns={instructionColumns}
+                        rows={instructionRows}
+                      />
+                    </Box>
                   </TabPanel>
                 </TabPanels>
               </Tabs>

@@ -1,4 +1,9 @@
-import { runGetRequest, runPostRequest } from "../utils";
+import {
+  runDeleteRequest,
+  runGetRequest,
+  runPostRequest,
+  runPutRequest,
+} from "../utils";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
@@ -34,6 +39,21 @@ export type ServerError =
   | NotACsvError
   | BadTokenError;
 
+export interface BulkImportSession {
+  import_id: string;
+  upload_date: string;
+  from_filename: string;
+}
+
+interface GetOpenImportSessionResponse extends GenericSuccessResponse {
+  sessions: BulkImportSession[];
+}
+
+export async function getOpenImportSessions(): AsyncApiResponse<GetOpenImportSessionResponse> {
+  const response = await runGetRequest(getApiEndpoint("reddit/posts/import"));
+  return makeApiResponse(response);
+}
+
 export async function uploadAndImportPosts(
   file: string,
   token: string,
@@ -66,5 +86,36 @@ export async function getPendingPosts(
   const response = await runGetRequest(getApiEndpoint("reddit/posts/import"), {
     import_id: importId,
   });
+  return makeApiResponse(response);
+}
+
+interface UploadAuthorizationTokenReponse extends GenericSuccessResponse {
+  token: string;
+}
+
+export async function getUploadAuthorizationToken(
+  filename: string,
+  checksum: string
+): AsyncApiResponse<UploadAuthorizationTokenReponse, ServerError> {
+  const response = await runPutRequest(getApiEndpoint("reddit/posts/import"), {
+    filename,
+    checksum,
+  });
+  return makeApiResponse(response);
+}
+
+interface DeleteImportSessionResponse extends GenericSuccessResponse {
+  deleted: string;
+}
+
+export async function deleteImportSession(
+  importId: string
+): AsyncApiResponse<DeleteImportSessionResponse> {
+  const response = await runDeleteRequest(
+    getApiEndpoint("reddit/posts/import"),
+    {
+      import_id: importId,
+    }
+  );
   return makeApiResponse(response);
 }

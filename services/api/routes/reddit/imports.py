@@ -13,7 +13,9 @@ from shared.routing import (
     HttpMethod,
     RequestContext,
     respond,
+    success,
 )
+from shared.util import make_short_uuid
 
 
 logger = logging.getLogger(__name__)
@@ -29,32 +31,20 @@ def get_imported_posts(context: RequestContext, principal: Principal):
         if not result:
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Import session does not exist")
     else:
-        result = controller.get_open_import_sessions(principal)
+        sessions = controller.get_open_import_sessions(principal)
+        return success({"sessions": sessions})
 
     return respond(HTTPStatus.OK, result)
 
 
 @router.authorized_route("/reddit/posts/import", method=HttpMethod.PUT)
-def check_if_import_exists(context: RequestContext, principal: Principal):
-    request = import_csv.validate_check_if_import_exists(context)
-    controller = get_controller(principal)
+def authorize_upload(context: RequestContext, principal: Principal):
+    request = import_csv.validate_authorize_upload_request(context)
 
-    record = controller.get_import_record(principal, request["checksum"])
+    token = f"{principal.entity_id}_{request['filename']}_{request['checksum']}"
 
-    if record:
-        return respond(
-            HTTPStatus.OK,
-            {
-                "upload_date": record["upload_date"],
-                "completed_date": record["completed_date"],
-            },
-        )
-
-    token = f"{principal.entity_id}_{request['checksum']}"
-
-    return respond(
-        HTTPStatus.NOT_FOUND,
-        {"status": "not-found", "token": encrypt_and_b64_str(token, get_enc_key())},
+    return success(
+        {"token": encrypt_and_b64_str(token, get_enc_key())},
     )
 
 
@@ -71,7 +61,7 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
 
     parts = result.split("_")
 
-    if len(parts) != 2:
+    if len(parts) != 3:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, {"type": "bad-token"})
 
     if parts[0] != principal.entity_id:
@@ -84,7 +74,7 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
     # TODO: Sum must match expected sum
     sum = hashlib.md5(context.body.encode("utf-8")).hexdigest()
 
-    if parts[1] != sum:
+    if parts[2] != sum:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, {"type": "bad-token"})
 
     try:
@@ -102,12 +92,26 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
             },
         )
 
-    controller.import_posts(principal, sum, import_results)
+    import_id = make_short_uuid()
+
+    controller.import_posts(principal, import_id, parts[1], import_results)
 
     return respond(
         HTTPStatus.OK,
-        {"import_id": sum},
+        {"import_id": import_id},
     )
+
+
+@router.authorized_route("/reddit/posts/import", method=HttpMethod.DELETE)
+def delete_import_session(context: RequestContext, principal: Principal):
+    request = import_csv.validate_delete_open_session_request(context)
+
+    controller = get_controller(principal)
+    deleted_session = controller.delete_open_import_session(
+        principal, request["import_id"]
+    )
+
+    return success({"deleted": deleted_session})
 
 
 @router.authorized_route("/reddit/posts/import/accept", method=HttpMethod.POST)

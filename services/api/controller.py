@@ -330,12 +330,17 @@ class Controller(metaclass=abc.ABCMeta):
         return result
 
     def import_posts(
-        self, principal: Principal, import_id: str, entries: list[StandalonePostStub]
+        self,
+        principal: Principal,
+        import_id: str,
+        filename: str,
+        entries: list[StandalonePostStub],
     ):
         self._importer.write_pending_posts(
             principal.entity_id,
             principal.context_id,
             import_id,
+            filename,
             [post.as_import_dict() for post in entries],
         )
 
@@ -394,7 +399,7 @@ class Controller(metaclass=abc.ABCMeta):
     def get_open_import_sessions(
         self,
         principal: Principal,
-    ) -> list[str]:
+    ):
         return self._importer.get_all_active_import_sessions(
             principal.entity_id, principal.context_id
         )
@@ -409,6 +414,12 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id, principal.context_id, import_session_id
         )
         return [post for post in self._validate_imported_posts(principal, posts)]
+
+    def delete_open_import_session(self, principal: Principal, import_id: str):
+        self._importer.delete_import_session(
+            principal.entity_id, principal.context_id, import_id
+        )
+        return import_id
 
     def accept_imported_posts(
         self,

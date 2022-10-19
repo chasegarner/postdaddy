@@ -3,8 +3,10 @@ import decimal
 from hashlib import md5
 import os
 from typing import Any, Optional, Union
+import uuid
 
 from dateutil.relativedelta import relativedelta
+import shortuuid
 
 
 def now(zone_aware: bool = True):
@@ -21,8 +23,12 @@ def get_iso_time_string(date: Optional[datetime] = None):
     return date.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def get_iso_time_string_from_epoch(epoch: Union[int, float]):
-    return get_iso_time_string(datetime.fromtimestamp(int(epoch)))
+def get_iso_time_string_from_epoch(epoch: Union[int, float, decimal.Decimal]):
+    return get_iso_time_string(get_datetime_from_epoch(epoch))
+
+
+def get_datetime_from_epoch(epoch: Union[int, float, decimal.Decimal]):
+    return datetime.fromtimestamp(int(epoch))
 
 
 def get_datetime_from_iso_string(iso_string: str):
@@ -138,3 +144,8 @@ def convert_simple_date_to_datetime(
 ):
     year, month, day = date_string.split("-")
     return datetime(int(year), int(month), int(day), tzinfo=timezone)
+
+
+def make_short_uuid() -> str:
+    long_uuid = uuid.uuid4()
+    return shortuuid.encode(long_uuid)  # type: ignore

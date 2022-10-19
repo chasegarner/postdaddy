@@ -1,10 +1,8 @@
-from datetime import timedelta
-from decimal import Decimal
-from typing import Any, Optional, TypeVar, TypedDict, Union, cast
+from typing import Any, Optional, TypeVar, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.model import DynamoStandalonePostPartialImport
-from shared.util import get_datetime_from_iso_string, get_iso_time_string
+from shared.util import get_iso_time_string
 
 
 _PRINCIPAL_ID_NAME = "principal_id"
@@ -21,32 +19,58 @@ class _SessionRecord(_ImportTableKeys):
     # session_key: session_<file_checksum>
     upload_date: str
     completed_date: Optional[str]
-    ttl: Optional[Union[int, Decimal]]
+    filename: str
+    uploaded_by: str
+    last_edited_by: Optional[str]
+    last_modified_date: str
+
+
+class _UserVisibleSessionRecord(TypedDict):
+    import_id: str
+    from_filename: str
+    upload_date: str
+    # uploaded_by: str
+    # last_edited_by: str
+    last_modified: str
 
 
 class DynamoStandalonePostPendingImport(
     _ImportTableKeys, DynamoStandalonePostPartialImport
 ):
     # session_key: post_<file-checksum>_<post-id>
-    ttl: int
+    pass
 
 
 T = TypeVar("T")
+
+
+# TODO: Set a maximum limit of open import sessions
 
 
 class RedditPostImporter:
     def __init__(self, post_table_adapter: DynamoAdapter):
         self._handle = post_table_adapter
 
-    def get_all_active_import_sessions(self, principal_id: str, context_id: str):
+    def get_all_active_import_sessions(
+        self, principal_id: str, context_id: str
+    ) -> list[_UserVisibleSessionRecord]:
         query = QueryArgsBuilder(
             _build_principal_id_key(principal_id, context_id)
         ).begins_with(_SESSION_KEY_NAME, _IMPORT_SESSION_KEY_PREFIX)
         active_imports = list(self._handle.query_all(query))
         active_imports = cast(list[_SessionRecord], active_imports)
         return [
-            key[_SESSION_KEY_NAME].split("_")[-1]
-            for key in active_imports
+            {
+                "import_id": key[_SESSION_KEY_NAME].split("_")[-1],
+                "from_filename": key["filename"],
+                "upload_date": key["upload_date"],
+                "last_modified": key["last_modified_date"],
+            }
+            for key in sorted(
+                active_imports,
+                key=lambda item: item["last_modified_date"],
+                reverse=True,
+            )
             if key["completed_date"] is None
         ]
 
@@ -62,11 +86,19 @@ class RedditPostImporter:
     def get_imported_posts_from_session(
         self, principal_id: str, context_id: str, import_session_id: str
     ):
+        posts = self._get_imported_posts_from_session(
+            principal_id, context_id, import_session_id
+        )
+        return _remove_table_keys_from_post_stubs(posts)
+
+    def _get_imported_posts_from_session(
+        self, principal_id: str, context_id: str, import_session_id: str
+    ):
         query = QueryArgsBuilder(
             _build_principal_id_key(principal_id, context_id)
         ).begins_with(_SESSION_KEY_NAME, f"post_{import_session_id}_")
         posts = list(self._handle.query_all(query))
-        return _remove_table_keys_from_post_stubs(posts)
+        return cast(list[DynamoStandalonePostPendingImport], posts)
 
     def get_pending_post(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
@@ -82,19 +114,17 @@ class RedditPostImporter:
         principal_id: str,
         context_id: str,
         import_session_id: str,
+        filename: str,
         posts: list[DynamoStandalonePostPartialImport],
     ):
         # This entry point assumes that posts have been validated syntactically and semantically in the pipeline.
         upload_date = get_iso_time_string()
-        ttl_date = int(
-            (get_datetime_from_iso_string(upload_date) + timedelta(hours=6)).timestamp()
-        )
 
         self._write_session_record(
-            principal_id, context_id, import_session_id, upload_date, ttl_date
+            principal_id, context_id, import_session_id, filename, upload_date
         )
         temp_posts = _add_table_keys_to_post_stubs(
-            principal_id, context_id, import_session_id, posts, ttl_date
+            principal_id, context_id, import_session_id, posts
         )
         self._write_pending_posts(temp_posts)
 
@@ -107,17 +137,41 @@ class RedditPostImporter:
         principal_id: str,
         context_id: str,
         import_session_id: str,
+        filename: str,
         upload_date: str,
-        ttl_date: int,
     ):
         record: _SessionRecord = {
             _PRINCIPAL_ID_NAME: _build_principal_id_string(principal_id, context_id),
             _SESSION_KEY_NAME: _build_import_session_string(import_session_id),
             "upload_date": upload_date,
             "completed_date": None,
-            "ttl": ttl_date,
+            "uploaded_by": principal_id,
+            "last_modified_date": upload_date,
+            "last_edited_by": None,
+            "filename": filename,
         }
         self._handle.write(record)
+
+    def delete_import_session(
+        self, principal_id: str, context_id: str, import_session_id: str
+    ):
+        # TODO: Make sure that the session isn't completed before deleting!
+        self._handle.delete(
+            _build_principal_id_key(principal_id, context_id),
+            _build_import_session_key(import_session_id),
+        )
+        posts = self._get_imported_posts_from_session(
+            principal_id, context_id, import_session_id
+        )
+        self._handle.batch_delete(
+            [
+                {
+                    "principal_id": post["principal_id"],
+                    "session_key": post["session_key"],
+                }
+                for post in posts
+            ]
+        )
 
     def complete_import_session(
         self,
@@ -135,7 +189,7 @@ class RedditPostImporter:
         self._handle.update(
             _build_principal_id_key(principal_id, context_id),
             _build_import_session_key(import_session_id),
-            {"completed_date": get_iso_time_string(), "ttl": None},
+            {"completed_date": get_iso_time_string()},
         )
 
 
@@ -144,12 +198,10 @@ def _add_table_keys_to_post_stubs(
     context_id: str,
     import_session_id: str,
     posts: list[DynamoStandalonePostPartialImport],
-    ttl_date: int,
 ) -> list[DynamoStandalonePostPendingImport]:
     for post in posts:
         post = cast(DynamoStandalonePostPendingImport, post)
         post[_PRINCIPAL_ID_NAME] = _build_principal_id_string(principal_id, context_id)
-        post["ttl"] = ttl_date
         post[_SESSION_KEY_NAME] = _build_pending_post_key(
             import_session_id, post["csv_index"]
         )
@@ -160,7 +212,6 @@ def _add_table_keys_to_post_stubs(
 def _remove_table_keys_from_post_stubs(posts: Any):
     posts = cast(list[dict[str, Any]], posts)
     for post in posts:
-        del post["ttl"]
         del post[_SESSION_KEY_NAME]
         del post[_PRINCIPAL_ID_NAME]
 
