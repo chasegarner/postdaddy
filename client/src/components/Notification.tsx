@@ -28,7 +28,7 @@ interface Props {
   secondaryButton?: typeof Button;
   hasClose?: boolean;
   onClose?: () => void;
-  id: ToastId;
+  id?: ToastId;
 }
 
 export const Notification = (props: Props) => {
