@@ -259,13 +259,24 @@ class TeamManager:
             return None
         return TeamMetadata(data["name"], data["description"])
 
-    def update_team_metadata(self, user_id: str, team_id: str, metadata: TeamMetadata):
+    def update_team_metadata(
+        self,
+        user_id: str,
+        team_id: str,
+        name: Optional[str],
+        description: Optional[str],
+    ):
         if not self.is_user_team_admin(user_id, team_id):
             raise PermissionsError("User doesn't have permission to edit this team")
+        updates: dict[str, str] = {}
+        if name:
+            updates["name"] = name
+        if description:
+            updates["description"] = description
         self._adapter.update(
             {"name": "team_context_id", "value": team_id},
             {"name": "sort_key", "value": METADATA_ROW_KEY},
-            {"name": metadata.name, "description": metadata.description},
+            updates,
         )
 
     def get_team_users(self, team_id: str, accessor: str):

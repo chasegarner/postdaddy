@@ -147,14 +147,21 @@ export function BulkImportConfirmView(props: Props) {
       <Box overflowX="auto">
         <RPTable columns={columns} rows={props.postData}></RPTable>
       </Box>
-      <Stack pt={4} direction={{ base: "column", md: "row-reverse" }}>
-        <Button colorScheme={"blue"} leftIcon={<FaFileImport />}>
-          Import Posts
-        </Button>
-        <Button leftIcon={<FaUndo />} onClick={() => props.onCancel()}>
-          Cancel Import
-        </Button>
-      </Stack>
+      <HStack pt={4} justify={"space-between"}>
+        <Stack>
+          <Button leftIcon={<FaUndo />} onClick={() => props.onCancel()}>
+            Save and Exit
+          </Button>
+        </Stack>
+        <Stack direction={{ base: "column", md: "row-reverse" }}>
+          <Button colorScheme={"blue"} leftIcon={<FaFileImport />}>
+            Import Posts
+          </Button>
+          <Button colorScheme="red" leftIcon={<FiTrash2 />}>
+            Cancel Import
+          </Button>
+        </Stack>
+      </HStack>
     </Stack>
   );
 }

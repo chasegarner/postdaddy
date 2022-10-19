@@ -20,8 +20,13 @@ class _DeleteTeamRequest(TypedDict):
     team_id: str
 
 
-class _UpdateTeamRequest(_CreateTeamRequest, _DeleteTeamRequest):
-    pass
+class _UpdateTeamRequestBase(TypedDict, total=False):
+    name: str
+    description: str
+
+
+class _UpdateTeamRequest(_UpdateTeamRequestBase):
+    team_id: str
 
 
 class _InviteUsersRequest(_DeleteTeamRequest):
@@ -54,8 +59,9 @@ class _DeleteTeamSchema(Schema):
     team_id = fields.String(required=True)
 
 
-class _UpdateTeamSchema(_CreateTeamSchema, _DeleteTeamSchema):
-    pass
+class _UpdateTeamSchema(_DeleteTeamSchema):
+    name = fields.String(required=False, validate=validate.Length(min=4, max=100))
+    description = fields.String(required=False, validate=validate.Length(max=255))
 
 
 class _InviteUsersSchema(_DeleteTeamSchema):

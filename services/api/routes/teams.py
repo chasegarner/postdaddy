@@ -19,10 +19,10 @@ def create_team(context: RequestContext, principal: Principal):
 @router.authorized_route("/team", method=HttpMethod.PUT)
 def update_team(context: RequestContext, principal: Principal):
     request = teams_request.validate_update_team_request(context)
-    team_info = user_controller.update_team(
-        principal, request["team_id"], request["name"], request["description"]
+    user_controller.update_team(
+        principal, request["team_id"], request.get("name"), request.get("description")
     )
-    return respond(HTTPStatus.OK, team_info)
+    return success()
 
 
 @router.authorized_route("/team", method=HttpMethod.DELETE)

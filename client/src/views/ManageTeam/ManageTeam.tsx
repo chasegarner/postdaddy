@@ -59,6 +59,7 @@ import {
   deleteUsersFromTeam,
   getUsers,
   inviteUsers,
+  updateTeam,
   User,
 } from "../../api/team";
 import { Team } from "../../model/app-context";
@@ -87,7 +88,7 @@ export function ManageTeam() {
         <TeamMembers team={team} />
         <TeamRedditAccounts />
         <TeamSubscription />
-        <TeamDangerZone />
+        {/* <TeamDangerZone /> */}
       </Stack>
     </Flex>
   );
@@ -98,10 +99,15 @@ interface TeamDetailsProps {
 }
 
 function TeamDetails(props: TeamDetailsProps) {
+  const toast = useToast();
+  const userInfo = useUserInfo();
   const [updatedName, setUpdatedName] = React.useState(props.team.name);
+  const [updatedDescription, setUpdatedDescription] = React.useState(
+    props.team.description
+  );
   return (
     <Stack as="section" spacing="6">
-      <HeadingGroup title="Team Details" description="..." size={"xs"} />
+      <HeadingGroup title="Team Details" size={"xs"} />
       <Card>
         <Stack spacing="5" divider={<StackDivider />}>
           <FormControl id="name">
@@ -109,14 +115,56 @@ function TeamDetails(props: TeamDetailsProps) {
               <GridItem>
                 <Text fontSize={"sm"} color="emphasized" fontWeight="medium">
                   Name
-                </Text>{" "}
+                </Text>
               </GridItem>
               <GridItem>
                 <EditableField
                   type="text"
                   value={updatedName}
                   onChange={(e) => setUpdatedName(e)}
-                  onSubmit={async (updatedName) => console.log("Clicked")}
+                  onSubmit={async (updatedName) => {
+                    const [success, response] = await updateTeam(
+                      props.team.id,
+                      updatedName
+                    );
+                    if (success) {
+                      await reloadUserInfo(userInfo.dispatch);
+                    } else {
+                      showApiError(
+                        toast,
+                        "Failed to update team name.",
+                        response
+                      );
+                    }
+                  }}
+                />
+              </GridItem>
+              <GridItem>
+                <Text fontSize={"sm"} color="emphasized" fontWeight="medium">
+                  Description
+                </Text>
+              </GridItem>
+              <GridItem>
+                <EditableField
+                  type="text"
+                  value={updatedDescription}
+                  onChange={(e) => setUpdatedDescription(e)}
+                  onSubmit={async (updatedDescription) => {
+                    const [success, response] = await updateTeam(
+                      props.team.id,
+                      undefined,
+                      updatedDescription
+                    );
+                    if (success) {
+                      await reloadUserInfo(userInfo.dispatch);
+                    } else {
+                      showApiError(
+                        toast,
+                        "Failed to update team description.",
+                        response
+                      );
+                    }
+                  }}
                 />
               </GridItem>
             </Grid>
@@ -230,6 +278,7 @@ function TeamMembers(props: TeamMembersProps) {
                         },
                         toast
                       );
+                      await getUsers1();
                     } else {
                       showApiError(toast, "User not removed", response);
                     }
@@ -239,6 +288,7 @@ function TeamMembers(props: TeamMembersProps) {
                     ? "Remove user from team"
                     : "Revoke invite"}
                 </MenuItem>
+                {/* TODO: "Resend Invite" option */}
               </MenuList>
             </Menu>
           );
@@ -250,7 +300,7 @@ function TeamMembers(props: TeamMembersProps) {
   return (
     <>
       <Stack as="section" spacing="6">
-        <HeadingGroup title="Team Members" description="..." size={"xs"} />
+        <HeadingGroup title="Team Members" size={"xs"} />
         <Box
           bg="bg-surface"
           boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
@@ -290,6 +340,7 @@ function TeamMembers(props: TeamMembersProps) {
         team={props.team}
         isOpen={disclosure.isOpen}
         onClose={disclosure.onClose}
+        onSuccess={async () => await getUsers1()}
       />
     </>
   );
@@ -299,6 +350,7 @@ interface InviteUserDialogProps {
   team: Team;
   isOpen: boolean;
   onClose: () => void;
+  onSuccess: () => void;
 }
 
 function InviteUserDialog(props: InviteUserDialogProps) {
@@ -315,6 +367,16 @@ function InviteUserDialog(props: InviteUserDialogProps) {
   const initialFocusRef = React.useRef(null);
   const toast = useToast();
   const userInfo = useUserInfo();
+
+  function updateEmails() {
+    const email = formik.values.email.toLocaleLowerCase();
+    if (emails.includes(email)) {
+      return;
+    }
+    setEmails([...emails, formik.values.email.toLocaleLowerCase()]);
+    formik.setFieldValue("email", "");
+  }
+
   return (
     <>
       <DialogBox
@@ -342,12 +404,13 @@ function InviteUserDialog(props: InviteUserDialogProps) {
             reloadUserInfo(userInfo.dispatch);
             formik.resetForm();
             setEmails([]);
+            props.onSuccess();
             props.onClose();
           } else {
             showApiError(toast, "Could not invite users", response);
           }
         }}
-        title={`Invite users to ${props.team.name}`}
+        title={`Invite users to "${props.team.name}"`}
         isOpen={props.isOpen}
         onClose={() => {
           props.onClose();
@@ -377,23 +440,18 @@ function InviteUserDialog(props: InviteUserDialogProps) {
                 isDisabled={isLoading}
                 ref={initialFocusRef}
                 autoComplete="off"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    updateEmails();
+                  }
+                }}
                 {...formik.getFieldProps("email")}
               ></Input>
               <IconButton
                 aria-label="add email"
                 icon={<FiPlus />}
                 isDisabled={!formik.isValid}
-                onClick={() => {
-                  const email = formik.values.email.toLocaleLowerCase();
-                  if (emails.includes(email)) {
-                    return;
-                  }
-                  setEmails([
-                    ...emails,
-                    formik.values.email.toLocaleLowerCase(),
-                  ]);
-                  formik.setFieldValue("email", "");
-                }}
+                onClick={updateEmails}
               />
             </HStack>
             <FormErrorMessage>

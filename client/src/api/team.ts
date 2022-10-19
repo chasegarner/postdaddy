@@ -78,6 +78,19 @@ export async function addTeam(
   return makeApiResponse(response);
 }
 
+export async function updateTeam(
+  teamId: string,
+  name?: string,
+  description?: string
+) {
+  const response = await runPutRequest(getApiEndpoint("team"), {
+    team_id: teamId,
+    name,
+    description,
+  });
+  return makeApiResponse(response);
+}
+
 export async function deleteTeam(
   teamId: string
 ): AsyncApiResponse<DeleteTeamResponse> {

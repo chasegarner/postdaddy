@@ -509,20 +509,6 @@ class Controller(metaclass=abc.ABCMeta):
             ],
         }
 
-    # TODO: This should probably only be in UserController
-    def get_users_in_team(self, principal: Principal, team_id: str):
-        records = self._team_manager.get_team_users(team_id, principal.entity_id)
-        return [
-            {
-                "name": record.name if not record.pending else "",
-                "email": record.email,
-                "image": get_gravitar(record.email),
-                "confirmed": not record.pending,
-                "role": record.role,
-            }
-            for record in records
-        ]
-
 
 class UserController(Controller):
     def can_access_reddit_account(self, principal: Principal, account_name: str):
@@ -543,11 +529,28 @@ class UserController(Controller):
         )
 
     def update_team(
-        self, principal: Principal, team_id: str, name: str, description: str
+        self,
+        principal: Principal,
+        team_id: str,
+        name: Optional[str],
+        description: Optional[str],
     ):
         self._team_manager.update_team_metadata(
-            principal.user_id, team_id, TeamMetadata(name, description)
+            principal.user_id, team_id, name, description
         )
+
+    def get_users_in_team(self, principal: Principal, team_id: str):
+        records = self._team_manager.get_team_users(team_id, principal.user_id)
+        return [
+            {
+                "name": record.name if not record.pending else "",
+                "email": record.email,
+                "image": get_gravitar(record.email),
+                "confirmed": not record.pending,
+                "role": record.role,
+            }
+            for record in records
+        ]
 
     def delete_team(self, principal: Principal, team_id: str):
         return self._team_manager.delete_team(principal.user_id, team_id)

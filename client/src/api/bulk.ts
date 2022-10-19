@@ -72,7 +72,7 @@ export async function uploadAndImportPosts(
       token: token,
       localzone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     },
-    false,
+    true,
     onProgress
   );
 

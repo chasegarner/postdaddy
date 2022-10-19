@@ -65,7 +65,10 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, {"type": "bad-token"})
 
     if parts[0] != principal.entity_id:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, {"type": "bad-token"})
+        raise ErrorResponse(
+            HTTPStatus.BAD_REQUEST,
+            {"type": "bad-token", "reason": f"{parts[0]} != {principal.entity_id}"},
+        )
 
     logger.warn(context.body)
 

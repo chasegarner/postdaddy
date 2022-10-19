@@ -1,6 +1,5 @@
 import {
   Box,
-  Center,
   Code,
   Grid,
   GridItem,
@@ -10,7 +9,6 @@ import {
   IconButton,
   Link,
   Skeleton,
-  Spinner,
   Stack,
   Tab,
   TabList,
@@ -66,7 +64,7 @@ export function BulkImportHomeView(props: Props) {
 
   return (
     <Stack spacing={6}>
-      <Grid autoRows={"1fr"} templateColumns={"5fr 3fr"} gap={"10"}>
+      <Grid autoRows={"1fr"} templateColumns={"3fr 2fr"} gap={"10"}>
         <GridItem>
           <Stack height={"100%"} spacing={4}>
             <Heading size={"xs"}>Upload Posts</Heading>
@@ -164,6 +162,15 @@ export function BulkImportHomeView(props: Props) {
                             session.import_id
                           );
                           if (success) {
+                            generateNotification(
+                              {
+                                title: "Incomplete import removed.",
+                                description: `Removed import successfully.`,
+                                type: NotificationType.Success,
+                                hasClose: true,
+                              },
+                              toast
+                            );
                             await getSessions();
                           } else {
                             showApiError(
