@@ -71,7 +71,6 @@ const settings: Setting<Settings>[] = [
         value: "dark",
       },
     ],
-    beta: true,
   },
   {
     displayName: "Use 24 hour time",

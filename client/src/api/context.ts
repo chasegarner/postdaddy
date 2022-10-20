@@ -28,6 +28,10 @@ export interface ApplicationContextResponse {
     };
     reddit_account_connection_limit: number | null;
     post_failure_count: string;
+    canceled: boolean;
+    next_renew_date: string;
+    current_price: string;
+    period: string | null;
   };
 }
 

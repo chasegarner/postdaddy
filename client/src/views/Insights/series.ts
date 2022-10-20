@@ -1,3 +1,5 @@
+import { DateTime } from "luxon";
+
 const offset = (arr: any[], offset: number) => [
   ...arr.slice(offset),
   ...arr.slice(0, offset),
@@ -8,7 +10,12 @@ export function generateSeries(
   userTimezone: string | null,
   use24HourTime: boolean
 ) {
-  const utcOffset = 7;
+  const now = DateTime.now();
+  const offsetNow = now.setZone(userTimezone ?? undefined);
+
+  const utcOffset = -(offsetNow.offset / 60);
+  console.log(utcOffset);
+
   const localHeatmapData = offset(utcHeatmapData, utcOffset);
   const days = [
     "Saturday",

@@ -37,6 +37,10 @@ interface LoadUserInfoAction {
     limit: number;
     scheduled: number;
   };
+  subscriptionCanceled: boolean;
+  nextRenewDate: string;
+  currentPrice: string;
+  period: string;
 }
 
 interface ReloadPageAction {
@@ -69,6 +73,10 @@ export interface UserState {
     planType?: PlanType;
     redditAccounts?: RedditAccount[];
     postFailureCount?: string;
+    subscriptionCanceled?: boolean;
+    nextRenewDate?: string;
+    currentPrice?: string;
+    period?: string;
   };
   ready: boolean;
 }
@@ -106,6 +114,10 @@ function userInfoReducer(state: UserState, action: Action): UserState {
             redditAccountConnectionLimit: action.redditAccountConnectionLimit,
             monthlyPostStats: action.monthlyPostStats,
           },
+          subscriptionCanceled: action.subscriptionCanceled,
+          nextRenewDate: action.nextRenewDate,
+          currentPrice: action.currentPrice,
+          period: action.period,
         },
         ready: true,
       };
@@ -192,6 +204,10 @@ export async function reloadUserInfo(
     monthlyPostStats: data.current_plan_info.monthly_post_stats,
     postFailureCount: data.current_plan_info.post_failure_count,
     settings: data.settings,
+    subscriptionCanceled: data.current_plan_info.canceled,
+    nextRenewDate: data.current_plan_info.next_renew_date,
+    currentPrice: data.current_plan_info.current_price,
+    period: data.current_plan_info.period ?? "",
   };
   dispatch(loadAction);
 

@@ -6,7 +6,7 @@ import DialogBox from "./DialogBox";
 interface ModalOptions {
   title: string;
   children: React.ReactNode;
-  action: () => void;
+  action: (close: () => void, setLoading: (loading: boolean) => void) => void;
   actionButtonText: string;
 }
 
@@ -44,21 +44,25 @@ export const useActionModal = () => {
 
 export function ActionDialog(props: Props) {
   const disclosure = useDisclosure();
+  const [loading, setLoading] = React.useState(false);
 
   React.useEffect(() => {
     disclosure.onOpen();
   }, []);
 
+  function closeIt() {
+    disclosure.onClose();
+    props.closeMe();
+  }
+
   return (
     <DialogBox
       title={props.title}
       isOpen={disclosure.isOpen}
-      onClose={() => {
-        disclosure.onClose();
-        props.closeMe();
-      }}
+      onClose={closeIt}
       shouldRemoveClose={true}
-      okButtonAction={props.action}
+      okButtonAction={() => props.action(closeIt, setLoading)}
+      awaiting={loading}
     >
       {props.children}
     </DialogBox>

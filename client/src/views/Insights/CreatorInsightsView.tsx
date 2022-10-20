@@ -14,6 +14,7 @@ import {
 import React from "react";
 import { useSearchParams } from "react-router-dom";
 import { getCreatorData, GetCreatorInsightsResponse } from "../../api/creators";
+import { Card } from "../../components/Card";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
@@ -27,13 +28,13 @@ import { generateSeries } from "./series";
 const userQueryParamName = "user";
 const viewQueryParamName = "view";
 
-type View = "subreddits" | "posts" | "comments" | "gallery";
+type View = "posts" | "comments" | "gallery";
 
 const tabsToViews: Record<View, number> = {
-  subreddits: 0,
-  posts: 1,
-  comments: 2,
-  gallery: 3,
+  // subreddits: 0,
+  posts: 0,
+  comments: 1,
+  gallery: 2,
 };
 
 function getLastRedditUser() {
@@ -83,7 +84,7 @@ export function CreatorInsightsView() {
   }, [redditUser]);
 
   React.useEffect(() => {
-    setLastView(view ?? "subreddits");
+    setLastView(view ?? "posts");
   }, [view]);
 
   const currentCreator = searchParams.get("user") ?? getLastRedditUser();
@@ -91,13 +92,14 @@ export function CreatorInsightsView() {
   const tabIndex = (tabsToViews as any)[view] ?? 0;
 
   function handleTabChange(index: number) {
+    // if (index === 0) {
+    //   searchParams.set(viewQueryParamName, "subreddits");
+    // } else
     if (index === 0) {
-      searchParams.set(viewQueryParamName, "subreddits");
-    } else if (index === 1) {
       searchParams.set(viewQueryParamName, "posts");
-    } else if (index === 2) {
+    } else if (index === 1) {
       searchParams.set(viewQueryParamName, "comments");
-    } else if (index == 3) {
+    } else if (index == 2) {
       searchParams.set(viewQueryParamName, "gallery");
     }
     setSearchParams(searchParams);
@@ -153,59 +155,23 @@ export function CreatorInsightsView() {
       settings.timezone,
       settings.use_24_hour_time
     );
-    // charts = (
-    //   <>
-    //     <Heading fontWeight={"medium"} fontSize={"2xl"}>
-    //       Best time to post on r/{currentSubreddit} by day and hour:
-    //     </Heading>
-    //     <BestTimesHeatmap series={series.heatmapSeries} />
-    //     <BestDaysPieChart
-    //       series={series.dailyPieSeries}
-    //       subredditName={currentSubreddit}
-    //     />
-    //     <BestHoursColumnChart
-    //       subredditName={currentSubreddit}
-    //       series={series.hourlyColumnSeries}
-    //     />
-    //   </>
-    // );
-    // topCreators = (
-    //   <Grid templateColumns={"1fr 1fr"} gap={"5"}>
-    //     <GridItem>
-    //       <Heading fontWeight={"medium"} fontSize={"2xl"}>
-    //         Top creators on r/{currentSubreddit}:
-    //       </Heading>
-    //     </GridItem>
-    //     <GridItem>
-    //       <Heading fontWeight={"medium"} fontSize={"2xl"}>
-    //         Most frequent creators on r/{currentSubreddit}:
-    //       </Heading>
-    //     </GridItem>
-    //     <GridItem>
-    //       <TopContentCreators
-    //         rows={subredditStatisticsResponse.creator.highest_scoring}
-    //       />
-    //     </GridItem>
-    //     <GridItem>
-    //       <ConsistentContentCreators
-    //         rows={subredditStatisticsResponse.creator.most_consistent}
-    //       />
-    //     </GridItem>
-    //   </Grid>
-    // );
     commentAnalysis = (
       <>
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Times when {`u/${redditUser}`} comments:
         </Heading>
-        <BestTimesHeatmap series={commentSeries.heatmapSeries} />
+        <Card>
+          <BestTimesHeatmap series={commentSeries.heatmapSeries} />
+        </Card>
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Most used words in comments:
         </Heading>
-        <WordFrequencyChart
-          data={creatorInsightsResponse.comments.words}
-          total={creatorInsightsResponse.comments.total}
-        />
+        <Card>
+          <WordFrequencyChart
+            data={creatorInsightsResponse.comments.words}
+            total={creatorInsightsResponse.comments.total}
+          />
+        </Card>
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Top comments:
         </Heading>
@@ -220,7 +186,9 @@ export function CreatorInsightsView() {
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Times when {`u/${redditUser}`} posts:
         </Heading>
-        <BestTimesHeatmap series={postSeries.heatmapSeries} />
+        <Card>
+          <BestTimesHeatmap series={postSeries.heatmapSeries} />
+        </Card>
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Most used words in post titles:
         </Heading>
@@ -231,10 +199,12 @@ export function CreatorInsightsView() {
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Top post titles:
         </Heading>
-        <TopTitlesTable
-          variant="creator"
-          data={creatorInsightsResponse.posts.top}
-        />
+        <Card>
+          <TopTitlesTable
+            variant="creator"
+            data={creatorInsightsResponse.posts.top}
+          />
+        </Card>
       </>
     );
     postGallery = (
@@ -282,7 +252,7 @@ export function CreatorInsightsView() {
         isManual
       >
         <TabList>
-          <Tab>Subreddit Stats</Tab>
+          {/* <Tab>Subreddit Stats</Tab> */}
           <Tab>Post Stats</Tab>
           <Tab>Comment Stats</Tab>
           <Tab>Post Gallery</Tab>
@@ -292,7 +262,7 @@ export function CreatorInsightsView() {
           <Loader reload={loadUserData} />
         )}
         <TabPanels>
-          <TabPanel>1 for {redditUser}</TabPanel>
+          {/* <TabPanel>1 for {redditUser}</TabPanel> */}
           <TabPanel>{postAnalysis}</TabPanel>
           <TabPanel>{commentAnalysis}</TabPanel>
           <TabPanel>{postGallery}</TabPanel>

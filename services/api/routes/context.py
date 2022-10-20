@@ -34,8 +34,9 @@ def get_context(context: RequestContext, principal: Principal):
             "reddit_account_connection_limit": subscription.reddit_account_connection_limit,
             "post_failure_count": controller.get_failed_post_count(principal),
             "canceled": subscription.is_canceled(),
-            "next_renew_date": "",
-            "current_price": "",
+            "next_renew_date": subscription.expiry_date,
+            "current_price": subscription.price,
+            "period": subscription.period,
         },
     }
     if principal.user.can_spoof():

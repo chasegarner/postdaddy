@@ -6,6 +6,7 @@ import {
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";
+import { DateTime } from "luxon";
 import React from "react";
 import { FaChevronRight } from "react-icons/fa";
 import {
@@ -15,29 +16,38 @@ import {
 } from "../../api/subscriptions";
 import { useActionModal } from "../../components/ActionDialog";
 import { useStripeContext } from "../../context/StripeContext";
+import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
 
 export function ManageSubscriptionsView() {
   const { showModal } = useActionModal();
+
+  const userInfo = useUserInfo();
+  const subscriptionInfo = userInfo.state.currentPlan;
+
+  const nextSubDate = DateTime.fromISO(subscriptionInfo.nextRenewDate!)
+    .setLocale(navigator.language)
+    .setZone(userInfo.state.userInfo.settings?.timezone ?? undefined)
+    .toLocaleString({
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      hour12: !userInfo.state.userInfo.settings?.use_24_hour_time,
+    });
 
   const stripeContext = useStripeContext();
 
   return (
     <Stack spacing={3}>
-      <Button
-        onClick={() =>
-          showModal({
-            title: "Cancel Subscription?",
-            children: <Text>This will downgrade you!</Text>,
-            action: () => {
-              undoCancelSubscription();
-            },
-            actionButtonText: "Cancel Subscription",
-          })
-        }
-      />
       <Text>
-        You're currently subscribed to the [] plan for [] a month/year. The next
-        renewal date is [].
+        You're currently subscribed to the {subscriptionInfo.planType} plan for{" "}
+        {subscriptionInfo.currentPrice}/{subscriptionInfo.period}.{" "}
+        {subscriptionInfo.subscriptionCanceled
+          ? `Your subscription will end on ${nextSubDate} if your subscription is not resumed.`
+          : `The next
+        renewal date is ${nextSubDate}.`}
       </Text>
       <OptionCard
         title="Change Subscription"
@@ -63,10 +73,53 @@ export function ManageSubscriptionsView() {
           }
         }}
       />
-      <OptionCard
-        title="Cancel Subscription"
-        description="Cancel your current PostWiz subscription."
-      />
+      {!subscriptionInfo.subscriptionCanceled && (
+        <OptionCard
+          title="Cancel Subscription"
+          description="Cancel your current PostWiz subscription."
+          onClick={() =>
+            showModal({
+              title: "Cancel Subscription?",
+              children: (
+                <Text>You will lose access to features on {nextSubDate}.</Text>
+              ),
+              action: async (close, setLoading) => {
+                setLoading(true);
+                await cancelSubscription();
+                await reloadUserInfo(userInfo.dispatch);
+                setLoading(false);
+                close();
+              },
+              actionButtonText: "Cancel Subscription",
+            })
+          }
+        />
+      )}
+      {subscriptionInfo.subscriptionCanceled && (
+        <OptionCard
+          title="Undo Cancel Subscription"
+          description="Change your mind about canceling? Resume your current PostWiz subscription."
+          onClick={() =>
+            showModal({
+              title: "Resume Subscription?",
+              children: (
+                <Text>
+                  If resumed, your subscription will be auto-renewed on{" "}
+                  {nextSubDate}.
+                </Text>
+              ),
+              action: async (close, setLoading) => {
+                setLoading(true);
+                await undoCancelSubscription();
+                await reloadUserInfo(userInfo.dispatch);
+                setLoading(false);
+                close();
+              },
+              actionButtonText: "Cancel Subscription",
+            })
+          }
+        />
+      )}
       {/* <OptionCard title="Create Business Subscription" description="Create a new business subscription to create a team."/> */}
     </Stack>
   );

@@ -2,7 +2,6 @@ import {
   Badge,
   Center,
   Divider,
-  Flex,
   Grid,
   GridItem,
   Heading,
@@ -29,7 +28,6 @@ import {
 import RPTable, { Column } from "../../components/RPTable";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import { TargetSelectionInput } from "./components/TargetSelectionInput";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { Link as RouterLink } from "react-router-dom";
 import { Paths } from "../../routes";
@@ -40,6 +38,7 @@ import { TopTitlesTable } from "./components/TopTitlesTable";
 import { BestHoursBarChart } from "./components/BestHoursChart";
 import { BestDaysPieChart } from "./components/BestDaysChart";
 import { SubredditSelectionInput } from "./components/SubredditSelectionInput";
+import { Card } from "../../components/Card";
 
 function getLastView(): View {
   return (localStorage.getItem("last-subreddit-view") as View) ?? "times";
@@ -162,18 +161,34 @@ export function SubredditInsightsView() {
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Best time to post on r/{currentSubreddit} by day and hour:
         </Heading>
-        <BestTimesHeatmap series={series.heatmapSeries} />
-        <Heading fontWeight={"medium"} fontSize={"2xl"}>
-          Best day to post on r/{subredditName} by day of the week:
-        </Heading>
-        <BestDaysPieChart
-          series={series.dailyPieSeries}
-          subredditName={currentSubreddit}
-        />
+        <Card>
+          <BestTimesHeatmap series={series.heatmapSeries} />
+        </Card>
+        <Grid autoRows={"1fr"} templateColumns={"1fr 1fr"} gap={"10"}>
+          <GridItem>
+            <Heading fontWeight={"medium"} fontSize={"2xl"}>
+              Best day to post on r/{subredditName} by day of the week:
+            </Heading>
+            <Card>
+              <BestDaysPieChart
+                series={series.dailyPieSeries}
+                subredditName={currentSubreddit}
+              />
+            </Card>
+          </GridItem>
+          <GridItem>
+            <Heading fontWeight={"medium"} fontSize={"2xl"}>
+              Best upcoming times to post on r/{subredditName}:
+            </Heading>
+            <Card>...</Card>
+          </GridItem>
+        </Grid>
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Best hours to post on r/{subredditName}:
         </Heading>
-        <BestHoursBarChart series={series.hourlyColumnSeries} />
+        <Card>
+          <BestHoursBarChart series={series.hourlyColumnSeries} />
+        </Card>
       </>
     );
     topCreators = (
@@ -205,10 +220,12 @@ export function SubredditInsightsView() {
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Most frequent title words in top posts for r/{subredditName}:
         </Heading>
-        <WordFrequencyChart
-          data={subredditStatisticsResponse.title.words}
-          total={subredditStatisticsResponse.title.total}
-        />
+        <Card>
+          <WordFrequencyChart
+            data={subredditStatisticsResponse.title.words}
+            total={subredditStatisticsResponse.title.total}
+          />
+        </Card>
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Top post titles on r/{subredditName}:
         </Heading>
@@ -274,7 +291,7 @@ export function SubredditInsightsView() {
           <Tab>Top Creators</Tab>
           <Tab>Title Analysis</Tab>
           <Tab>Content Inspiration</Tab>
-          <Tab>Similar Subreddits</Tab>
+          {/* <Tab>Similar Subreddits</Tab> */}
         </TabList>
 
         <TabPanels>

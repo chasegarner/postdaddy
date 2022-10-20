@@ -83,20 +83,36 @@ class Subscription:
         expiry_date: str,
         personal: bool,
         canceled: bool,
+        period: Optional[SubscriptionPeriod],
+        amount: Optional[int],
     ):
         self._owner = principal_id
         self._type = type_
         self._expiry_date = expiry_date
         self._personal = personal
         self._canceled = canceled
+        self._period = period
+        self._amount = amount or 0
 
     @property
     def type(self):
         return self._type
 
     @property
+    def price(self):
+        return f"${(self._amount // 100):.2f}"
+
+    @property
     def reddit_account_connection_limit(self):
         return _SUBSCRIPTION_PROPERTIES[self._type]["reddit_account_connection_limit"]
+
+    @property
+    def expiry_date(self):
+        return self._expiry_date
+
+    @property
+    def period(self):
+        return self._period
 
     # @property
     # def properties(self):
@@ -244,22 +260,6 @@ class SubscriptionManager:
             {"card_info": card_info},
         )
 
-    # def update_personal_subscription(
-    #     self,
-    #     principal_id: str,
-    #     type: PersonalSubscriptionTypes,
-    #     duration: SubscriptionPeriod,
-    # ):
-    #     if self._get_subscription_row(principal_id) is None:
-    #         raise RuntimeError(
-    #             "Attempting to update a subscription instead of writing a new one"
-    #         )
-    #     self._data_handle.update(
-    #         {"name": "id", "value": principal_id},
-    #         {"name": "composite_key", "value": _PERSONAL_IDENTIFIER},
-    #         {"expiry_date": _compute_expiry_date_string(duration), "type": type.name},
-    #     )
-
     def get_subscription(self, principal_id: str):
         is_team = principal_id.startswith("t")
         subscription_row = self._get_subscription_row(principal_id)
@@ -272,6 +272,8 @@ class SubscriptionManager:
                 expiry_date="",
                 personal=not is_team,
                 canceled=False,
+                period=None,
+                amount=None,
             )
 
         return Subscription(
@@ -280,6 +282,8 @@ class SubscriptionManager:
             expiry_date=subscription_row["expiry_date"],
             personal=not is_team,
             canceled=subscription_row["canceled"],
+            period=subscription_row["period"],
+            amount=subscription_row["amount"],
         )
 
     def _get_subscription_row(self, principal_id: str):

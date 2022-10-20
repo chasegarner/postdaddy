@@ -17,9 +17,9 @@ export function WordFrequencyChart(props: Props) {
   };
   const series = [
     {
-      data: props.data.map((item) =>
-        Math.round((item.frequency / props.total) * 100)
-      ),
+      data: props.data
+        .slice(0, 20)
+        .map((item) => Math.round((item.frequency / props.total) * 100)),
     },
   ];
   const options: ApexOptions = {
@@ -41,7 +41,7 @@ export function WordFrequencyChart(props: Props) {
     },
     theme,
     xaxis: {
-      categories: props.data.map((item) => item.word),
+      categories: props.data.slice(0, 20).map((item) => item.word),
     },
     tooltip: {
       y: {
