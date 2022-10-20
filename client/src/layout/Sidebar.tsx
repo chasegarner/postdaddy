@@ -174,18 +174,20 @@ export const Sidebar = (props: SidebarProps) => {
               Contact Support
             </SidebarLink>
           </SidebarGroup>
-          <Button
-            as={Link}
-            to={Paths.Subscription}
-            size={"md"}
-            leftIcon={<FaArrowUp />}
-            width={"100%"}
-            variant="solid"
-            onClick={() => props.clickAction?.()}
-            colorScheme="purple"
-          >
-            Upgrade Plan
-          </Button>
+          {userInfo.state.currentPlan.planType === "none" && (
+            <Button
+              as={Link}
+              to={Paths.Subscription}
+              size={"md"}
+              leftIcon={<FaArrowUp />}
+              width={"100%"}
+              variant="solid"
+              onClick={() => props.clickAction?.()}
+              colorScheme="purple"
+            >
+              Upgrade Plan
+            </Button>
+          )}
         </Stack>
         {false && <UsageBox />}
         <Stack spacing={{ base: "5", sm: "6" }}>

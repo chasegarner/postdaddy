@@ -230,7 +230,7 @@ const instructionRows: InstructionRow[] = [
     columnName: "title",
     description: "The title of the post.",
     required: true,
-    example: "Look at this cute pupper! :D",
+    example: "Look at this cute doggo!",
   },
   {
     columnName: "content",

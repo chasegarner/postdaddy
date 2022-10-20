@@ -105,7 +105,10 @@ export const AccountSwitcher = (props: Props) => {
           <MenuItem as={Link} to={Paths.RedditAccounts} rounded="md">
             {accountsMaxed ? "Manage Reddit accounts" : "Add a Reddit account"}
           </MenuItem>
-          <MenuItem rounded="md">Create a team</MenuItem>
+          {/* TODO: This should do more than redirecting to the Teams pane */}
+          <MenuItem as={Link} to={Paths.Teams} rounded="md">
+            Create a team
+          </MenuItem>
           <MenuItem as={Link} to={Paths.Subscription}>
             {hasBestSubscription(userInfo.state)
               ? "Manage subscription"

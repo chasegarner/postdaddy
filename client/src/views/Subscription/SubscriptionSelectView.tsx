@@ -6,6 +6,7 @@ import {
   Spinner,
   Text,
   useColorModeValue as mode,
+  useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { NiceBanner } from "../../components/NiceBanner";
@@ -14,8 +15,10 @@ import { PricingCard } from "./PricingCard";
 import { FaStar } from "react-icons/fa";
 import { Prices, SubscriptionPrices } from "../../model/subscriptions";
 import { getSubscriptionPrices } from "../../api/subscriptions";
+import { showApiError } from "../../context/NotificationContext";
 
 export const SubscriptionSelectView = () => {
+  const toast = useToast();
   const [prices, setPrices] = React.useState<SubscriptionPrices | undefined>();
   const [monthly, setMonthly] = React.useState(true);
 
@@ -24,7 +27,8 @@ export const SubscriptionSelectView = () => {
     if (success) {
       setPrices(data.subscriptions);
     } else {
-      alert("OH NO!!");
+      setPrices(undefined);
+      showApiError(toast, "Failed to load subscription prices", data);
     }
   }
 
