@@ -1,6 +1,5 @@
 import {
   FormControl,
-  FormErrorMessage,
   FormLabel,
   Input,
   Stack,
@@ -10,12 +9,8 @@ import React from "react";
 import DialogBox from "./DialogBox";
 import * as Yup from "yup";
 import { useFormik } from "formik";
-import { reloadUserInfo, useUserInfo } from "../context/UserInfoContext";
-import {
-  generateNotification,
-  NotificationType,
-  showApiError,
-} from "../context/NotificationContext";
+import { useUserInfo } from "../context/UserInfoContext";
+import { showApiError } from "../context/NotificationContext";
 import { attemptSpoof } from "../team";
 
 interface Props {
@@ -33,12 +28,26 @@ export function Spoofer(props: Props) {
   const formik = useFormik({
     initialValues: { email: "" },
     validationSchema: SpooferSchema,
-    onSubmit: async (values) => console.log(values),
-    validateOnMount: true,
+    onSubmit: async (values) => {},
+    validateOnMount: false,
   });
 
   const initialFocusRef = React.useRef(null);
   const [isLoading, setIsLoading] = React.useState(false);
+
+  async function spoofUser() {
+    setIsLoading(true);
+    const [success, response] = await attemptSpoof(
+      formik.values.email,
+      userInfo
+    );
+    setIsLoading(false);
+    if (success) {
+      exitDialog();
+    } else {
+      showApiError(toast, "Could not spoof user.", response);
+    }
+  }
 
   function exitDialog() {
     props.onClose();
@@ -50,39 +59,35 @@ export function Spoofer(props: Props) {
       title="Spoof a user"
       isOpen={props.isOpen}
       onClose={exitDialog}
-      okButtonAction={async () => {
-        setIsLoading(true);
-        const [success, response] = await attemptSpoof(
-          formik.values.email,
-          userInfo
-        );
-        setIsLoading(false);
-        if (success) {
-          exitDialog();
-        } else {
-          showApiError(toast, "Could not spoof user.", response);
-        }
+      okButtonTitle="Spoof User"
+      okButtonAction={spoofUser}
+      okButtonProps={{
+        isDisabled: formik.values.email.trim() === "",
       }}
+      cancelButtonProps={{ variant: "outline" }}
+      shouldRemoveClose={true}
       awaiting={isLoading}
       modalProps={{
         initialFocusRef: initialFocusRef,
       }}
     >
       <Stack spacing={4}>
-        <FormControl
-          isInvalid={
-            formik.touched.email === true && formik.errors.email !== undefined
-          }
-        >
+        <FormControl>
           <FormLabel>Customer Email Address</FormLabel>
           <Input
             isDisabled={isLoading}
             ref={initialFocusRef}
             type="search"
             autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                spoofUser();
+              }
+            }}
             {...formik.getFieldProps("email")}
           ></Input>
-          <FormErrorMessage>{formik.errors.email}</FormErrorMessage>
         </FormControl>
       </Stack>
     </DialogBox>

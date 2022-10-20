@@ -1,5 +1,6 @@
 import {
   Box,
+  BoxProps,
   Button,
   CloseButton,
   Container,
@@ -18,18 +19,11 @@ interface Props {
   title: string;
   children: React.ReactNode;
   icon: IconType;
-  action?: () => void;
-  actionButtonText?: string;
-  closable?: boolean;
+  boxProps?: BoxProps;
 }
 
 export const NiceBanner = (props: Props) => {
-  const [open, setOpen] = React.useState(true);
   const isMobile = useBreakpointValue({ base: true, md: false });
-
-  if (!open) {
-    return null;
-  }
 
   return (
     <Box
@@ -38,16 +32,8 @@ export const NiceBanner = (props: Props) => {
       px={{ base: "4", md: "3" }}
       py={{ base: "4", md: "2.5" }}
       borderRadius="xl"
+      {...props.boxProps}
     >
-      {props.closable && (
-        <CloseButton
-          display={{ sm: "none" }}
-          position="absolute"
-          right="2"
-          top="2"
-          onClick={() => setOpen(false)}
-        />
-      )}
       <Stack
         direction={{ base: "column", sm: "row" }}
         justify="space-between"
@@ -68,23 +54,6 @@ export const NiceBanner = (props: Props) => {
             <Text fontWeight="medium">{props.title}</Text>
             <Text color="on-accent-muted">{props.children}</Text>
           </Stack>
-        </Stack>
-        <Stack
-          direction={{ base: "column", sm: "row" }}
-          spacing={{ base: "3", sm: "2" }}
-          align={{ base: "stretch", sm: "center" }}
-        >
-          {props.action !== undefined && (
-            <Button variant="primary-on-accent" width="full">
-              {props.actionButtonText ?? "More info"}
-            </Button>
-          )}
-          {props.closable && (
-            <CloseButton
-              display={{ base: "none", sm: "inline-flex" }}
-              onClick={() => setOpen(false)}
-            />
-          )}
         </Stack>
       </Stack>
     </Box>

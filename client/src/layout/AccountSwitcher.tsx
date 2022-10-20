@@ -5,18 +5,14 @@ import {
   MenuItemOption,
   MenuList,
   MenuOptionGroup,
-  Portal,
   Text,
   useColorModeValue,
-  useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { Link } from "react-router-dom";
-import { Spoofer } from "../components/Spoofer";
 import {
   hasBestSubscription,
   hasUserMaxxedRedditConnections,
-  reloadUserInfo,
   useUserInfo,
 } from "../context/UserInfoContext";
 import { Team } from "../model/app-context";
@@ -24,11 +20,14 @@ import { Paths } from "../routes";
 import { attemptSwitchTeam, getActiveTeam } from "../team";
 import { AccountSwitcherButton } from "./AccountSwitcherButton";
 
-export const AccountSwitcher = () => {
-  const spooferDisclosure = useDisclosure();
+interface Props {
+  closeSidebar: () => void;
+  openSpooferWindow: () => void;
+}
+
+export const AccountSwitcher = (props: Props) => {
   const userInfo = useUserInfo();
   const { accountsMaxed } = hasUserMaxxedRedditConnections(userInfo.state);
-  const showSpoofer = userInfo.state.userInfo.spoofer;
 
   const currentTeam = getActiveTeam(userInfo);
   const currentTeamName =
@@ -113,8 +112,19 @@ export const AccountSwitcher = () => {
               : "Upgrade account"}
           </MenuItem>
           <MenuDivider />
-          {showSpoofer && (
-            <MenuItem onClick={spooferDisclosure.onOpen}>Spoofer</MenuItem>
+          {userInfo.state.userInfo.spoofer && (
+            <>
+              <MenuItem
+                command="⇧⌃P"
+                onClick={() => {
+                  props.openSpooferWindow();
+                  props.closeSidebar();
+                }}
+              >
+                Spoof account...
+              </MenuItem>
+              <MenuDivider />
+            </>
           )}
           <MenuItem isDisabled={true}>{`Build Version: ${
             process.env["GIT_VERSION"] as string
@@ -125,14 +135,6 @@ export const AccountSwitcher = () => {
         </MenuItem> */}
         </MenuList>
       </Menu>
-      {showSpoofer && (
-        <Portal>
-          <Spoofer
-            isOpen={spooferDisclosure.isOpen}
-            onClose={spooferDisclosure.onClose}
-          ></Spoofer>
-        </Portal>
-      )}
     </>
   );
 };

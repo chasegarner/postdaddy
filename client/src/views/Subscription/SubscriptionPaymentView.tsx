@@ -1,7 +1,9 @@
 import {
   Box,
+  Button,
   Center,
   Spinner,
+  Stack,
   useColorModeValue as mode,
 } from "@chakra-ui/react";
 import * as React from "react";
@@ -17,7 +19,7 @@ import { Appearance, StripeElementsOptions } from "@stripe/stripe-js";
 import { PaymentPeriod, SubscriptionTier } from "../../model/subscriptions";
 import { getPaymentIntent } from "../../api/subscriptions";
 import { useStripeContext } from "../../context/StripeContext";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 interface Props {
   selectedTier: SubscriptionTier;
@@ -72,12 +74,12 @@ export function SubscriptionPaymentView(props: Props) {
     stripeContext.state.stripe === null ||
     stripeContext.state.stripe === undefined
   ) {
-    return <>Stripe is null or undefined :(</>;
+    return null;
   }
 
   if (clientSecret === undefined) {
     return (
-      <Center>
+      <Center height={"90vh"}>
         <Spinner size={"xl"} />
       </Center>
     );
@@ -102,16 +104,12 @@ export function SubscriptionPaymentViewInner(props: Props2) {
   const elements = useElements();
 
   const [message, setMessage] = React.useState<string | undefined>();
-  const [isLoading, setIsLoading] = React.useState(false);
+  const [loading, setLoading] = React.useState(false);
 
   React.useEffect(() => {
     if (!stripe) {
       return;
     }
-
-    // const clientSecret = new URLSearchParams(window.location.search).get(
-    //   "payment_intent_client_secret"
-    // );
 
     if (!props.clientSecret) {
       return;
@@ -149,7 +147,7 @@ export function SubscriptionPaymentViewInner(props: Props2) {
       return;
     }
 
-    setIsLoading(true);
+    setLoading(true);
 
     const { error } = await stripe.confirmPayment({
       elements,
@@ -170,7 +168,7 @@ export function SubscriptionPaymentViewInner(props: Props2) {
       setMessage("An unexpected error occurred.");
     }
 
-    setIsLoading(false);
+    setLoading(false);
   };
 
   if (!stripe || !elements) {
@@ -182,23 +180,19 @@ export function SubscriptionPaymentViewInner(props: Props2) {
   }
 
   return (
-    <Box as="section" bg={mode("gray.50", "gray.800")} py="20">
-      <NiceBanner icon={FiThumbsUp} title="Good timing!">
+    <Box as="section" bg={mode("gray.50", "gray.800")} pt="10">
+      <NiceBanner boxProps={{ mb: 6 }} icon={FiThumbsUp} title="Good timing!">
         You're saving X percent on PostWiz!
       </NiceBanner>
       <form id="payment-form" onSubmit={handleSubmit}>
-        <PaymentElement id="payment-element" />
-        <button id="submit">
-          <span id="button-text">
-            {isLoading ? (
-              <div className="spinner" id="spinner"></div>
-            ) : (
-              "Pay now"
-            )}
-          </span>
-        </button>
-        {/* Show any error or success messages */}
-        {message && <div id="payment-message">{message}</div>}
+        <Stack spacing={6}>
+          <PaymentElement id="payment-element" />
+          <Button colorScheme={"blue"} id="submit" isLoading={loading}>
+            Pay now
+          </Button>
+          {/* Show any error or success messages */}
+          {message && <div id="payment-message">{message}</div>}
+        </Stack>
       </form>
     </Box>
   );

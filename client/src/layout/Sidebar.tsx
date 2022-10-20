@@ -35,6 +35,7 @@ import { isTeamAdmin, isTeamSelected } from "../team";
 interface SidebarProps {
   setLoggedIn: (newValue: boolean) => void;
   clickAction?: () => void;
+  openSpooferWindow: () => void;
 }
 
 export const Sidebar = (props: SidebarProps) => {
@@ -218,7 +219,10 @@ export const Sidebar = (props: SidebarProps) => {
               Logout
             </SidebarLink>
           </Stack>
-          <AccountSwitcher></AccountSwitcher>
+          <AccountSwitcher
+            closeSidebar={() => props.clickAction?.()}
+            openSpooferWindow={props.openSpooferWindow}
+          />
         </Stack>
       </Stack>
       <SupportDialog
