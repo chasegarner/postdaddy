@@ -6,8 +6,8 @@ from shared.principal import Principal
 from shared.routing import HttpMethod, RequestContext, respond, success
 
 
-@require_verified_email
 @router.authorized_route("/team", method=HttpMethod.POST)
+@require_verified_email
 def create_team(context: RequestContext, principal: Principal):
     request = teams_request.validate_create_team_request(context)
     team_id = user_controller.create_team(
@@ -32,8 +32,8 @@ def delete_team(context: RequestContext, principal: Principal):
     return success({"deleted": deleted_team_id})
 
 
-@require_verified_email
 @router.authorized_route("/teams/invite", method=HttpMethod.POST)
+@require_verified_email
 def invite_users_to_team(context: RequestContext, principal: Principal):
     request = teams_request.validate_invite_users_request(context)
     invited_users = user_controller.invite_users_to_team(
@@ -63,8 +63,8 @@ def delete_users_from_team(context: RequestContext, principal: Principal):
     return success({"deleted": deleted_users})
 
 
-@require_verified_email
 @router.authorized_route("/teams/invite", method=HttpMethod.PUT)
+@require_verified_email
 def accept_or_deny_invite(context: RequestContext, principal: Principal):
     request = teams_request.validate_accept_deny_invite_request(context)
     team_id = request["team_id"]
@@ -78,8 +78,8 @@ def accept_or_deny_invite(context: RequestContext, principal: Principal):
     return success()
 
 
-@require_verified_email
 @router.authorized_route("/teams/invite", method=HttpMethod.GET)
+@require_verified_email
 def get_team_invites_for_user(context: RequestContext, principal: Principal):
     return respond(HTTPStatus.NOT_IMPLEMENTED)
 

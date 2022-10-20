@@ -38,8 +38,8 @@ def _build_user_from_reddit_response(context: RequestContext):
     return Principal(user_info["principal_id"], user, "dummy")
 
 
-@require_verified_email
 @router.authorized_route("/reddit/connect-account", method=HttpMethod.POST)
+@require_verified_email
 def stage_reddit_connection(context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     redirect_url = controller.initiate_connect_reddit_account(principal)

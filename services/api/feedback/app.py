@@ -78,8 +78,8 @@ def require_verified_email(function_to_wrap: Callable[[Any, User], dict[str, Any
     return wrapper
 
 
-@require_verified_email
 @router.authorized_route("/support/request", method=HttpMethod.POST)
+@require_verified_email
 def submit_report_request(context: RequestContext, user: User):
     contents = trycast(SupportPayload, context.body)
 

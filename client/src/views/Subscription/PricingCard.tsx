@@ -184,52 +184,56 @@ export const PricingCard = (props: PricingCardProps) => {
   const navigate = useNavigate();
 
   return (
-    <PricingWrapper highlight={popular} {...rest}>
+    <PricingWrapper height={"100%"} highlight={popular} {...rest}>
       {popular && <PopularBadge>Most Popular</PopularBadge>}
 
-      <Flex direction="column" justify="center">
-        <Text align="center" fontSize="2xl" fontWeight="bold">
-          {name}
-        </Text>
-        <Text
-          align="center"
-          mt="2"
-          color={mode("gray.600", "gray.400")}
-          maxW="16rem"
-          mx="auto"
+      <Stack height={"100%"} justify={"space-between"}>
+        <Box mb="6">
+          <Flex direction="column" justify="center">
+            <Text align="center" fontSize="2xl" fontWeight="bold">
+              {name}
+            </Text>
+            <Text
+              align="center"
+              mt="2"
+              color={mode("gray.600", "gray.400")}
+              maxW="16rem"
+              mx="auto"
+            >
+              {description}
+            </Text>
+            <PriceDisplay
+              monthly={monthly}
+              currency="$"
+              price={price}
+              salePrice={salePrice}
+            />
+          </Flex>
+
+          <List stylePosition="outside" mt="8" spacing={4}>
+            {features.map((feature, idx) => (
+              <PricingDetail key={idx}>{feature}</PricingDetail>
+            ))}
+          </List>
+        </Box>
+
+        <Button
+          minH="3.5rem"
+          rounded="lg"
+          fontWeight="bold"
+          colorScheme={popular ? "blue" : "gray"}
+          mt="8"
+          w="100%"
+          onClick={() => {
+            navigate(
+              Paths.CreateNewSubscription +
+                `?tier=${tier}&period=${monthly ? "monthly" : "annual"}`
+            );
+          }}
         >
-          {description}
-        </Text>
-        <PriceDisplay
-          monthly={monthly}
-          currency="$"
-          price={price}
-          salePrice={salePrice}
-        />
-      </Flex>
-
-      <List stylePosition="outside" mt="8" spacing={4}>
-        {features.map((feature, idx) => (
-          <PricingDetail key={idx}>{feature}</PricingDetail>
-        ))}
-      </List>
-
-      <Button
-        minH="3.5rem"
-        rounded="lg"
-        fontWeight="bold"
-        colorScheme={popular ? "blue" : "gray"}
-        mt="8"
-        w="100%"
-        onClick={() => {
-          navigate(
-            Paths.CreateNewSubscription +
-              `?tier=${tier}&period=${monthly ? "monthly" : "annual"}`
-          );
-        }}
-      >
-        Get Started
-      </Button>
+          Get Started
+        </Button>
+      </Stack>
     </PricingWrapper>
   );
 };

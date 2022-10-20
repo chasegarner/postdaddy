@@ -42,7 +42,7 @@ export function AutoResponderView() {
 
   return (
     <>
-      <Flex direction="column" align="stretch" px={10} py={2}>
+      <>
         <Stack
           direction={{ base: "column", md: "row" }}
           alignItems={{ base: "flex-start", md: "flex-end" }}
@@ -58,7 +58,7 @@ export function AutoResponderView() {
         <Box as="section" py="4">
           <AccountsTable onEditOpen={configureAutoResponder.onOpen} />
         </Box>
-      </Flex>
+      </>
       <DialogBox
         title="Edit AutoResponder Settings"
         isOpen={configureAutoResponder.isOpen}

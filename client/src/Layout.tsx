@@ -38,11 +38,11 @@ export const Layout = (props: Props) => {
           <Navbar setLoggedIn={props.setLoggedIn} />
         )}
         <Stack overflowY={"scroll"} flex="1">
-          {userInfo.state.userInfo.spoofed && <SpooferBanner />}
+          {userInfo.state.userInfo.spoofed && <SpooferBanner py="8" />}
           <Container maxW={"8xl"} py="8">
-            <Stack>
+            <Flex direction="column" align="stretch" px={10} pb={2}>
               {userInfo.state.userInfo.emailVerified === false && (
-                <VerifyEmailBanner />
+                <VerifyEmailBanner mb="6" />
               )}
               {userInfo.state.ready === false && (
                 <Center height={{ base: "50vh", lg: "90vh" }}>
@@ -50,7 +50,7 @@ export const Layout = (props: Props) => {
                 </Center>
               )}
               {userInfo.state.ready !== false && <Outlet />}
-            </Stack>
+            </Flex>
           </Container>
         </Stack>
       </Flex>

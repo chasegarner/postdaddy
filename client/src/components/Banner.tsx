@@ -18,7 +18,7 @@ import { FiInfo } from "react-icons/fi";
 
 interface Props {
   title: string;
-  description: string;
+  description: string | React.ReactElement;
   allowClose: boolean;
   buttonTitle?: string;
   status: AlertProps["status"];
@@ -44,7 +44,7 @@ export function Banner(props: Props) {
           <AlertDescription>{props.description}</AlertDescription>
         </Stack>
       </HStack>
-      <Button onClick={props.buttonOnClick} variant="ghost">
+      <Button onClick={props.buttonOnClick} variant="outline">
         {props.buttonTitle}
       </Button>
     </Alert>

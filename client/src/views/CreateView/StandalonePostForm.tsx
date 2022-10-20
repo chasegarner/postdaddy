@@ -166,7 +166,7 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
   }, []);
 
   return (
-    <Flex direction="column" align="stretch" px={10} py={2}>
+    <>
       {userInfo.state.currentPlan.redditAccounts?.length === 0 &&
         userInfo.state.userInfo.emailVerified && (
           <Banner
@@ -741,7 +741,7 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
           </Stack>
         </Stack>
       </form>
-    </Flex>
+    </>
   );
 }
 

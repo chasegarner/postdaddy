@@ -52,7 +52,7 @@ export function BulkImportView() {
   }, [params]);
 
   return (
-    <Flex direction="column" align="stretch" px={10} py={2}>
+    <>
       <Stack
         direction={{ base: "column", md: "row" }}
         alignItems={{ base: "flex-start", md: "flex-end" }}
@@ -91,6 +91,6 @@ export function BulkImportView() {
           )}
         </Box>
       </Box>
-    </Flex>
+    </>
   );
 }

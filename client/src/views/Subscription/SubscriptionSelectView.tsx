@@ -45,7 +45,7 @@ export const SubscriptionSelectView = () => {
   return (
     <Box as="section" bg={mode("gray.50", "gray.800")} py="20">
       <Heading as="h1" size="xl" fontWeight="bold" textAlign={{ sm: "center" }}>
-        Save time with Pios!
+        Save time with PostWiz!
       </Heading>
       <Text
         mt="4"
@@ -73,6 +73,7 @@ export const SubscriptionSelectView = () => {
         mt={6}
         columns={{ base: 1, lg: 4 }}
         spacing={{ base: "12", lg: "8" }}
+        autoRows={"1fr"}
       >
         <PricingCard
           name="Personal"

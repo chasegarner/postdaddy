@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  Button,
-  ButtonGroup,
-  Divider,
-  Flex,
-  Heading,
-  HStack,
-  Text,
-} from "@chakra-ui/react";
+import { Divider, Heading } from "@chakra-ui/react";
 import { Header } from "./ContentHeader";
 import { Stats } from "./Stats";
 import { CompletedContentTable, ScheduledContentTable } from "./Tables";
@@ -19,7 +11,7 @@ interface Props {
 
 export function ContentOverview() {
   return (
-    <Flex direction="column" align="stretch" px={10} py={2}>
+    <>
       <Header></Header>
       <Divider mb={6} />
       <Stats></Stats>
@@ -27,6 +19,6 @@ export function ContentOverview() {
       <ScheduledContentTable></ScheduledContentTable>
       <Heading size={"sm"}>Completed Posts</Heading>
       <CompletedContentTable></CompletedContentTable>
-    </Flex>
+    </>
   );
 }

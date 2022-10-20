@@ -31,9 +31,6 @@ export function ConfirmEmailView() {
         }
       );
 
-      // TODO?: 404s are ignored altogether. This works in all cases except for when an email
-      // change hits the TTL. In this case, a user gets no feedback on why something happened.
-
       if (response.status === 200) {
         generateNotification(
           {
@@ -54,6 +51,18 @@ export function ConfirmEmailView() {
             hasClose: false,
           },
           toast
+        );
+      } else if (response.status === 404) {
+        generateNotification(
+          {
+            title: "Email Verification Failed",
+            description:
+              "The request may be expired or invalid, or the confirmation link may intended for a different account.",
+            type: NotificationType.Error,
+            hasClose: true,
+          },
+          toast,
+          false
         );
       }
     }

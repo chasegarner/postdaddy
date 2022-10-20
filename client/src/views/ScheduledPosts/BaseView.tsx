@@ -153,7 +153,7 @@ export function BaseView(props: Props) {
   }
 
   return (
-    <Flex direction="column" align="stretch" px={10} py={2}>
+    <>
       <Stack
         direction={{ base: "column", md: "row" }}
         alignItems={{ base: "flex-start", md: "flex-end" }}
@@ -239,7 +239,7 @@ export function BaseView(props: Props) {
           </Box>
         </Box>
       </Box>
-    </Flex>
+    </>
   );
 }
 

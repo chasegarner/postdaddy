@@ -56,7 +56,7 @@ const UserSettings = () => {
   }, [tabIndex, location]);
 
   return (
-    <Flex direction="column" align="stretch" px={10} pb={2}>
+    <>
       <Stack
         direction={{ base: "column", md: "row" }}
         alignItems={{ base: "flex-start", md: "flex-end" }}
@@ -104,7 +104,7 @@ const UserSettings = () => {
         </TabPanels>
       </Tabs>
       <Stack spacing="12"></Stack>
-    </Flex>
+    </>
   );
 };
 

@@ -240,8 +240,8 @@ export const AccountsTable = (props: Props) => {
               reloadUserInfo(userData.dispatch);
               generateNotification(
                 {
-                  title: "Post Deleted",
-                  description: "Post deleted successfully.",
+                  title: "Reddit Account Unlinked",
+                  description: `Removed Reddit account "${selectedAccount}" successfully.`,
                   type: NotificationType.Informational,
                   hasClose: true,
                 },

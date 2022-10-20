@@ -235,7 +235,7 @@ export function SubredditInsightsView() {
     subredditStatisticsResponse.status === "failed";
 
   return (
-    <Flex direction="column" align="stretch" px={10} pb={2}>
+    <>
       <HeadingGroup
         title="Subreddit Insights"
         description="Discover the best times to post for the highest possible engagement."
@@ -284,7 +284,7 @@ export function SubredditInsightsView() {
           <TabPanel>{contentInspiration}</TabPanel>
         </TabPanels>
       </Tabs>
-    </Flex>
+    </>
   );
 }
 

@@ -77,7 +77,7 @@ export function ManageTeam() {
   }
 
   return (
-    <Flex direction="column" align="stretch" px={10} pb={2}>
+    <>
       <HeadingGroup
         title={`Team: ${team.name}`}
         description={"Manage this team."}
@@ -90,7 +90,7 @@ export function ManageTeam() {
         <TeamSubscription />
         {/* <TeamDangerZone /> */}
       </Stack>
-    </Flex>
+    </>
   );
 }
 

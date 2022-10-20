@@ -251,7 +251,7 @@ export function CreatorInsightsView() {
   }
 
   return (
-    <Flex direction="column" align="stretch" px={10} pb={2}>
+    <>
       <HeadingGroup
         title="Creator Insights"
         description="Get inspired by the best Reddit creators."
@@ -298,7 +298,7 @@ export function CreatorInsightsView() {
           <TabPanel>{postGallery}</TabPanel>
         </TabPanels>
       </Tabs>
-    </Flex>
+    </>
   );
 }
 

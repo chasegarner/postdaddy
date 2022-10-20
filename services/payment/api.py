@@ -91,8 +91,8 @@ def get_prices(context: RequestContext):
     return success(cast(dict[str, Any], {"subscriptions": price_info}))
 
 
-# @require_verified_email?
 @router.authorized_route("/subscription/initiate", method=HttpMethod.POST)
+# @require_verified_email
 def initiate_subscription(context: RequestContext, user: User):
     # if user has personal subscription
     # disallow this

@@ -1,5 +1,6 @@
 import {
   Box,
+  BoxProps,
   Button,
   CloseButton,
   Container,
@@ -14,7 +15,9 @@ import { FiInfo } from "react-icons/fi";
 import { reloadUserInfo, useUserInfo } from "../context/UserInfoContext";
 import { clearAllSpoofing } from "../team";
 
-export const SpooferBanner = () => {
+interface Props extends BoxProps {}
+
+export const SpooferBanner = (props: Props) => {
   const isMobile = useBreakpointValue({ base: true, md: false });
   const userInfo = useUserInfo();
 
@@ -30,7 +33,7 @@ export const SpooferBanner = () => {
   const identity = nameOfUser ? `${nameOfUser} (${email})` : email;
 
   return (
-    <Box bg="yellow.500" color="on-accent" width={"100%"}>
+    <Box bg="yellow.500" color="on-accent" width={"100%"} {...props}>
       <Container py={{ base: "4", md: "2.5" }} position="relative">
         <CloseButton
           display={{ sm: "none" }}

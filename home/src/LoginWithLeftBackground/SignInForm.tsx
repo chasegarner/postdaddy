@@ -35,6 +35,8 @@ export const SignInForm = (props: StackProps) => {
   const [loginErrorMessage, setLoginErrorMessage] = React.useState<
     LoginStatus | undefined
   >(undefined);
+  const navigate = useNavigate();
+  const breakpointSize = useBreakpointValue({ base: "xs", md: "sm" });
 
   const signInEvent = () => {
     setLoginErrorMessage(undefined);
@@ -52,10 +54,6 @@ export const SignInForm = (props: StackProps) => {
     );
     setSignUpLoading.on();
   };
-
-  const navigate = useNavigate();
-
-  const breakpointSize = useBreakpointValue({ base: "xs", md: "sm" });
 
   if (loginSuccess) {
     return <LoadingView />;

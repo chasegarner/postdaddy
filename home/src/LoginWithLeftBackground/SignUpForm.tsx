@@ -65,9 +65,7 @@ export const SignUpForm = (props: StackProps) => {
       <Stack spacing="6">
         {isMobile && <LogoIcon />}
         <Stack spacing={{ base: "2", md: "3" }} textAlign="center">
-          <Heading size={useBreakpointValue({ base: "xs", md: "sm" })}>
-            {"Sign up for an account"}
-          </Heading>
+          <Heading size={breakpointSize}>{"Sign up for an account"}</Heading>
           <HStack spacing="1" justify="center">
             <Text color="muted">{"Already have an account?"}</Text>
             <Button as={Link} to="/login" variant="link" colorScheme="blue">

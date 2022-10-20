@@ -1,4 +1,4 @@
-import { useToast } from "@chakra-ui/react";
+import { StackProps, Text, useToast } from "@chakra-ui/react";
 import React from "react";
 import { resendVerificationEmail } from "../api/verify";
 import {
@@ -6,15 +6,27 @@ import {
   NotificationType,
   showApiError,
 } from "../context/NotificationContext";
+import { useUserInfo } from "../context/UserInfoContext";
 import { Banner } from "./Banner";
 
-export function VerifyEmailBanner() {
+interface Props extends StackProps {}
+
+export function VerifyEmailBanner(props: Props) {
   const toast = useToast();
+  const userInfo = useUserInfo();
   return (
     <Banner
       title="Confirm your email address"
       status="warning"
-      description="You must confirm your email address to schedule a post."
+      description={
+        <>
+          You must confirm{" "}
+          <Text display={"inline"} fontWeight={"semibold"}>
+            {userInfo.state.userInfo.email}
+          </Text>{" "}
+          to schedule a post. Check your email for the confirmation link.
+        </>
+      }
       allowClose={false}
       buttonTitle={"Resend Confirmation Email"}
       buttonOnClick={async () => {
@@ -33,6 +45,7 @@ export function VerifyEmailBanner() {
           showApiError(toast, "Failed to resend verification email", response);
         }
       }}
+      hstackProps={props}
     />
   );
 }
