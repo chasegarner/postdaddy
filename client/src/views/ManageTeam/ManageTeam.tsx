@@ -230,10 +230,20 @@ function TeamMembers(props: TeamMembersProps) {
           return (
             <HStack spacing="3">
               <Avatar src={user.image} name={user.email} boxSize="10" />
-              <Box>
-                <Text fontWeight="medium">{user.name}</Text>
-                <Text color="muted">{user.email}</Text>
-              </Box>
+              {user.confirmed && (
+                <Box>
+                  <Text fontWeight="medium">{user.name}</Text>
+                  <Text color="muted">{user.email}</Text>
+                </Box>
+              )}
+              {!user.confirmed && (
+                <Box>
+                  <Text fontWeight="medium">{user.email}</Text>
+                  <Text as="i" color="muted">
+                    Pending Invite
+                  </Text>
+                </Box>
+              )}
             </HStack>
           );
         },

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from http import HTTPStatus
 import logging
-from typing import Any, Mapping, Optional, cast
+from typing import Any, Mapping, Optional, TypedDict, cast
 
 import boto3
 from botocore import exceptions
@@ -16,6 +16,22 @@ from shared.routing import ErrorResponse
 logger = logging.getLogger(__name__)
 
 SPOOFER_ATTRIBUTE_NAME = "custom:spoofer"
+
+
+class _KnownUserAttributesBase(
+    TypedDict(
+        "_DifficultAttributeNames",
+        {"custom:spoofer": str},
+    ),
+    total=False,
+):
+    name: str
+    email_verified: str
+
+
+class KnownUserAttributes(_KnownUserAttributesBase):
+    email: str
+    sub: str
 
 
 class UserPool:
@@ -81,19 +97,24 @@ class UserPool:
             Permanent=True,
         )
 
-    def get_user_info(self, auth_token: str):
+    def get_user_info(self, auth_token: str) -> KnownUserAttributes:
         try:
             response = self._client.get_user(AccessToken=auth_token)
         except Exception as e:
             logger.exception("Failed to lookup user")
             raise e
         attributes = response["UserAttributes"]
-        return {item["Name"]: item.get("Value", "") for item in attributes}
+        return cast(
+            KnownUserAttributes,
+            {item["Name"]: item.get("Value", "") for item in attributes},
+        )
 
-    def get_user_info_via_username(self, email_address: str):
+    def get_user_info_via_username(
+        self, sub_or_email_address: str
+    ) -> KnownUserAttributes:
         try:
             response = self._client.admin_get_user(
-                UserPoolId=self._user_pool_id, Username=email_address
+                UserPoolId=self._user_pool_id, Username=sub_or_email_address
             )
         except self._client.exceptions.UserNotFoundException:
             raise ResourceNotFoundError("User does not exist")
@@ -101,7 +122,10 @@ class UserPool:
             logger.exception("Failed to lookup user")
             raise e
         attributes = response["UserAttributes"]
-        return {item["Name"]: item.get("Value", "") for item in attributes}
+        return cast(
+            KnownUserAttributes,
+            {item["Name"]: item.get("Value", "") for item in attributes},
+        )
 
     def is_email_available(self, email_address: str):
         response = self._client.list_users(
@@ -189,7 +213,7 @@ def get_spoofed_user(pool: UserPool, spoofed_email_address: str):
 def _build_user(
     cookies: Mapping[str, str],
     pool: UserPool,
-    flattened_attributes: dict[str, str],
+    flattened_attributes: KnownUserAttributes,
     spoofed: bool,
 ):
     try:

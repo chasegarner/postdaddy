@@ -91,6 +91,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
                 'Handler(s) cannot be found for payload type "%s". This may be due to an oversight or an internal error in the dynamic dispatch.',
                 body["event_type"],
             )
+            # TODO: This should be a metric rather than a failure
             failures.append(record["messageId"])
             continue
 

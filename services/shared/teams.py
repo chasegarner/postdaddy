@@ -15,6 +15,9 @@ from shared.user import UserPool
 from shared.util import get_iso_time_string
 
 
+# TODO: Limit how many teams a user can join to 10.
+
+
 METADATA_ROW_KEY = "METADATA"
 MEMBERSHIP_CONTROL_ROW_KEY = "MEMBERSHIP"
 
@@ -300,7 +303,7 @@ class TeamManager:
         else:
             info = {"name": "", "email": row["sort_key"]}
         return TeamUser(
-            info["name"],
+            info.get("name", ""),
             info["email"],
             row["sort_key"],
             row["pending"],
@@ -310,6 +313,7 @@ class TeamManager:
 
     def invite_users_to_team(
         self,
+        principal_id: str,
         email_addresses: list[str],
         team_id: str,
         contexts: list[str],
@@ -341,6 +345,23 @@ class TeamManager:
         # The email should be delayed a few minutes to ensure that the adder didn't make a mistake or a typo.
         # On email confirmation, an event should be posted that allows invites to be linked to an account via user uuid
         # self._event_manager.send_event()
+
+        for invite in invites:
+            if "invited_by" not in invite:
+                continue
+            else:
+                invite = cast(TeamMembershipRow, invite)
+            payload: InviteEventPayload = {
+                "app_user_id_or_email": invite["sort_key"],
+                "team_id": invite["team_context_id"].split("_")[-1],
+                "inviter_email": invite["invited_by"],
+            }
+            unsafe_payload = cast(Any, payload)
+            self._event_manager.run_event(
+                principal_id,
+                {"event_type": EventType.SEND_INVITE, "payload": unsafe_payload},
+            )
+
         return sorted(succeeded_invite_emails)
 
     def _make_team_invites(
@@ -443,7 +464,6 @@ class TeamManager:
         return {"invites": invites, "teams": [team for team in teams.values()]}
 
     def get_invite(self, user_id_or_email_address: str, team_id: str) -> Invite:
-        # TODO: This is far from finished
         intermediate = self._get_user_team_record(user_id_or_email_address, team_id)
         if not intermediate:
             raise ResourceNotFoundError("Invite does not exist")
@@ -452,12 +472,7 @@ class TeamManager:
         metadata = self.get_team_metadata(team_id)
         if not metadata:
             raise PreconditionError("Invite found, but no team exists")
-        return Invite(
-            intermediate["invited_by"],
-            metadata.name,
-            user_id_or_email_address,
-            intermediate["date_invited"],
-        )
+        return self._populate_invite(intermediate)
 
     def _get_membership_records(self, uid_or_email_address: str):
         query = QueryArgsBuilder(
@@ -478,12 +493,19 @@ class TeamManager:
         metadata = self.get_team_metadata(team_id)
         name = metadata.name if metadata else "(error)"
         requestor = self._user_pool.get_user_info_via_username(invite["invited_by"][1:])
+        if "@" not in invite["sort_key"]:
+            target_user = self._user_pool.get_user_info_via_username(
+                invite["sort_key"][1:]
+            )
+            email_address = target_user["email"]
+        else:
+            email_address = invite["sort_key"]
         return Invite(
             team_id,
             name,
-            invite["sort_key"],
+            email_address,
             invite["date_invited"],
-            requestor["name"],
+            requestor.get("name"),
             requestor["email"],
         )
 
@@ -806,9 +828,6 @@ def _send_email_to_invitee(
     )
     if not invite:
         return False
-    # Ensure that the invite still exists
-    # Resolve the name of the team and/or user that sent the invitation
-    # Send email. Different template based on whether they're an existing user or never used PostWiz
     context.email_sender.send_email(
         invite.invitee_email_address,
         f"Invite to join team {invite.requesting_team_name}",

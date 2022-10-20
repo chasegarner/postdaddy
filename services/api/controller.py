@@ -563,7 +563,7 @@ class UserController(Controller):
         contexts: list[str],
     ):
         return self._team_manager.invite_users_to_team(
-            email_addresses, team_id, contexts, principal.user_id
+            principal.entity_id, email_addresses, team_id, contexts, principal.user_id
         )
 
     def delete_users_from_team(
