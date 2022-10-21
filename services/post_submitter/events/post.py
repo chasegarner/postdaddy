@@ -55,6 +55,7 @@ _KNOWN_REDDIT_ERRORS = _RETRYABLE_REDDIT_ERRORS.union(_NONRETRYABLE_REDDIT_ERROR
 logger = logging.getLogger(__name__)
 
 
+# TODO: Add metrics
 def post_to_reddit(
     client: praw.Reddit,
     body: SqsStandalonePostPayload,
@@ -93,9 +94,18 @@ def post_to_reddit(
             else:
                 # Unknown error type
                 raise NonRetryableError(str(e), send_to_dlq=True)
+    except pc_exceptions.ResponseException as e:
+        logger.exception(
+            "PRAW got an exception, this is probably because of a token problem"
+        )
+        scheduler.mark_post_as_failed(
+            body["principal_id"],
+            body["sort_key"],
+            f"Bad token; please relink Reddit account \"{body['account']}\" and reschedule the post",
+        )
+        return
     except (
         exceptions.ClientException,
-        pc_exceptions.ResponseException,
         pc_exceptions.PrawcoreException,
         TypeError,
         ValueError,
