@@ -1,5 +1,6 @@
 import {
   Button,
+  ButtonGroup,
   ButtonProps,
   CloseButtonProps,
   Modal,
@@ -52,26 +53,27 @@ export function DialogBox(props: Props) {
         )}
         <ModalBody>{props.children}</ModalBody>
         <ModalFooter>
-          <Button
-            colorScheme="blue"
-            mr={3}
-            isLoading={props.awaiting}
-            loadingText={okButtonText}
-            onClick={props.okButtonAction ?? props.onClose}
-            {...props.okButtonProps}
-          >
-            {okButtonText}
-          </Button>
-          {!props.shouldRemoveCancel && (
+          <ButtonGroup spacing={3}>
+            {!props.shouldRemoveCancel && (
+              <Button
+                variant="outline"
+                isDisabled={props.awaiting}
+                onClick={props.cancelButtonAction ?? props.onClose}
+                {...props.cancelButtonProps}
+              >
+                {props.cancelButtonTitle ?? "Cancel"}
+              </Button>
+            )}
             <Button
-              variant="ghost"
-              isDisabled={props.awaiting}
-              onClick={props.cancelButtonAction ?? props.onClose}
-              {...props.cancelButtonProps}
+              colorScheme="blue"
+              isLoading={props.awaiting}
+              loadingText={okButtonText}
+              onClick={props.okButtonAction ?? props.onClose}
+              {...props.okButtonProps}
             >
-              {props.cancelButtonTitle ?? "Cancel"}
+              {okButtonText}
             </Button>
-          )}
+          </ButtonGroup>
         </ModalFooter>
       </ModalContent>
     </Modal>

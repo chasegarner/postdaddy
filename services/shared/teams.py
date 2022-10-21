@@ -10,7 +10,12 @@ from shared.email import EmailVerifiedEventPayload
 from shared.events.context import RunnerContext
 from shared.events.model import EventCore, EventType
 from shared.event_manager import EventManager
-from shared.error import PermissionsError, PreconditionError, ResourceNotFoundError
+from shared.error import (
+    InvalidInputError,
+    PermissionsError,
+    PreconditionError,
+    ResourceNotFoundError,
+)
 from shared.user import UserPool
 from shared.util import get_iso_time_string
 
@@ -212,7 +217,7 @@ class TeamManager:
         # This operation could be more efficient, however, it should get called so
         # infrequently that it doesn't matter as much.
         # This should also be a transaction...
-        if not self._is_user_team_owner(initiator, team_id):
+        if not self._is_user_team_owner(user_id=initiator, team_id=team_id):
             raise PermissionsError("User doesn't have permission to edit this team")
         contexts = self._get_contexts_for_team(team_id)
         for context in contexts:
@@ -391,7 +396,9 @@ class TeamManager:
     ):
         # If the email address is already registered, link it to Cognito so that it can follow a potential email address change
         user_id = self._get_user_uuid_if_applicable(email_address)
-        if self._get_user_team_record(user_id if user_id else email_address, team_id):
+        if self._get_user_team_record(
+            user_id=user_id if user_id else email_address, team_id=team_id
+        ):
             return
         succeeded_invite_emails.append(email_address)
         yield _build_team_membership_row(
@@ -464,7 +471,9 @@ class TeamManager:
         return {"invites": invites, "teams": [team for team in teams.values()]}
 
     def get_invite(self, user_id_or_email_address: str, team_id: str) -> Invite:
-        intermediate = self._get_user_team_record(user_id_or_email_address, team_id)
+        intermediate = self._get_user_team_record(
+            user_id=user_id_or_email_address, team_id=team_id
+        )
         if not intermediate:
             raise ResourceNotFoundError("Invite does not exist")
         if not intermediate["pending"]:
@@ -526,8 +535,44 @@ class TeamManager:
             name, team_context_id.split("_")[-1], context_membership["permissions"]
         )
 
+    def promote_user_to_admin(
+        self, *, team_id: str, promoter_id: str, promotee_id: str
+    ):
+        if promoter_id == promotee_id:
+            raise InvalidInputError(
+                "A user cannot promote themself to an administrator"
+            )
+        if not self._is_user_team_owner(user_id=promoter_id, team_id=team_id):
+            raise PermissionsError(
+                "Only the team owner is allowed to promote users to administrators"
+            )
+        self._adapter.update(
+            {
+                "name": "team_context_id",
+                "value": _make_membership_row_partition_key(team_id),
+            },
+            {"name": "sort_key", "value": promotee_id},
+            {"role": UserTeamRole.ADMINISTRATOR},
+        )
+
+    def demote_user_to_member(self, *, team_id: str, demoter_id: str, demotee_id: str):
+        if demoter_id == demotee_id:
+            raise InvalidInputError("An user cannot demote themself to a member")
+        if not self._is_user_team_owner(user_id=demoter_id, team_id=team_id):
+            raise PermissionsError(
+                "Only the team owner is allowed to demote administrators to members"
+            )
+        self._adapter.update(
+            {
+                "name": "team_context_id",
+                "value": _make_membership_row_partition_key(team_id),
+            },
+            {"name": "sort_key", "value": demotee_id},
+            {"role": UserTeamRole.MEMBER},
+        )
+
     def is_user_team_admin(self, user_id: str, team_id: str):
-        user_membership = self._get_user_team_record(user_id, team_id)
+        user_membership = self._get_user_team_record(user_id=user_id, team_id=team_id)
         return (
             user_membership
             and user_membership["pending"] is False
@@ -535,15 +580,15 @@ class TeamManager:
             in [UserTeamRole.ADMINISTRATOR, UserTeamRole.OWNER]
         )
 
-    def _is_user_team_owner(self, user_id: str, team_id: str):
-        user_membership = self._get_user_team_record(user_id, team_id)
+    def _is_user_team_owner(self, *, user_id: str, team_id: str):
+        user_membership = self._get_user_team_record(user_id=user_id, team_id=team_id)
         return (
             user_membership
             and user_membership["pending"] is False
             and user_membership["role"] == UserTeamRole.OWNER
         )
 
-    def _get_user_team_record(self, user_id: str, team_id: str):
+    def _get_user_team_record(self, *, user_id: str, team_id: str):
         result = self._adapter.read(
             {
                 "name": "team_context_id",
@@ -576,7 +621,7 @@ class TeamManager:
         self._adapter.query_batch_delete(args, "team_context_id")
 
     def leave_team(self, user_id: str, team_id: str):
-        membership = self._get_user_team_record(user_id, team_id)
+        membership = self._get_user_team_record(user_id=user_id, team_id=team_id)
         if not membership:
             logger.error(
                 "Attempt to leave team failed; user %s, team %s", user_id, team_id
@@ -600,7 +645,7 @@ class TeamManager:
         )
 
     def is_user_in_team(self, user_id: str, team_id: str):
-        result = self._get_user_team_record(user_id, team_id)
+        result = self._get_user_team_record(user_id=user_id, team_id=team_id)
         return result is not None and result["pending"] == False
 
     def create_context(

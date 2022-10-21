@@ -62,6 +62,7 @@ export function ActionDialog(props: Props) {
       onClose={closeIt}
       shouldRemoveClose={true}
       okButtonAction={() => props.action(closeIt, setLoading)}
+      okButtonTitle={props.actionButtonText}
       awaiting={loading}
     >
       {props.children}

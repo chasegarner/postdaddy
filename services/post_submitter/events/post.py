@@ -64,6 +64,7 @@ def post_to_reddit(
     formatted_post = _format_post_for_praw(body, subreddit)
 
     try:
+        logger.warn("Submitting post via PRAW: %s", formatted_post)
         submission = subreddit.submit(**formatted_post)  # type: ignore
     except pc_exceptions.ServerError:
         logger.error(
@@ -94,12 +95,19 @@ def post_to_reddit(
                 raise NonRetryableError(str(e), send_to_dlq=True)
     except (
         exceptions.ClientException,
+        pc_exceptions.ResponseException,
         pc_exceptions.PrawcoreException,
         TypeError,
         ValueError,
     ) as e:
         # These are most likely application-level failures (ie: my problem)
-        logger.error(f"An application level error occurred; {body['id']}")
+        logger.exception(f"An application level error occurred; {body['id']}")
+        try:
+            logger.error("Response is %s", e.response.text)  # type: ignore
+        except:
+            pass
+        logger.error("SQS formatted post: %s", body)
+        logger.error("PRAW formatted post: %s", formatted_post)
         scheduler.mark_post_as_failed(
             body["principal_id"],
             body["sort_key"],

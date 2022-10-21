@@ -50,6 +50,10 @@ class _LeaveTeamRequest(_DeleteTeamRequest):
     pass
 
 
+class _PremoteDemoteUserRequest(_DeleteTeamRequest):
+    user_id: str
+
+
 class _CreateTeamSchema(Schema):
     name = fields.String(required=True, validate=validate.Length(min=4, max=100))
     description = fields.String(required=True, validate=validate.Length(max=255))
@@ -83,6 +87,10 @@ class _DeleteTeamUsersSchema(_DeleteTeamSchema):
 
 class _LeaveTeamSchema(_DeleteTeamSchema):
     pass
+
+
+class _PromoteDemoteUserSchema(_DeleteTeamSchema):
+    user_id = fields.String(required=True)
 
 
 def validate_create_team_request(context: RequestContext):
@@ -160,6 +168,15 @@ def validate_leave_team_request(context: RequestContext):
         return cast(
             _LeaveTeamRequest,
             _LeaveTeamSchema().load(context.body),
+        )
+    except MValidationError as e:
+        raise ValidationError(e.messages)  # type: ignore
+
+
+def validate_promote_demote_user_request(context: RequestContext):
+    try:
+        return cast(
+            _PremoteDemoteUserRequest, _PromoteDemoteUserSchema().load(context.body)
         )
     except MValidationError as e:
         raise ValidationError(e.messages)  # type: ignore

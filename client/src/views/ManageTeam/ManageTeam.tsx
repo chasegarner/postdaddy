@@ -57,12 +57,15 @@ import {
 import { EditableField } from "../../components/EditableField";
 import {
   deleteUsersFromTeam,
+  demoteUser,
   getUsers,
   inviteUsers,
+  promoteUser,
   updateTeam,
   User,
 } from "../../api/team";
 import { Team } from "../../model/app-context";
+import { useActionModal } from "../../components/ActionDialog";
 
 export function ManageTeam() {
   const userInfo = useUserInfo();
@@ -210,6 +213,7 @@ function TeamMembers(props: TeamMembersProps) {
   const disclosure = useDisclosure();
   const [users, setUsers] = React.useState<User[] | undefined>(undefined);
   const toast = useToast();
+  const { showModal } = useActionModal();
 
   async function getUsers1() {
     const [success, users] = await getUsers(props.team.id);
@@ -259,6 +263,8 @@ function TeamMembers(props: TeamMembersProps) {
             return null;
           }
           const name = user.name === "" ? user.email : user.name;
+          const nameAndEmail =
+            user.name !== "" ? `${user.name} (${user.email})` : user.email;
           return (
             <Menu>
               <MenuButton
@@ -268,11 +274,98 @@ function TeamMembers(props: TeamMembersProps) {
                 variant="outline"
               />
               <MenuList>
-                <MenuItem>
-                  {user.role === "administrator"
-                    ? "Remove as admin"
-                    : "Promote to admin"}
-                </MenuItem>
+                {user.role === "member" && (
+                  <MenuItem
+                    onClick={() =>
+                      showModal({
+                        title: "Promote user to administrator?",
+                        actionButtonText: `Promote "${name}"`,
+                        children: (
+                          <>
+                            <Text as="b">{nameAndEmail}</Text> will be
+                            immediately promoted to an administrator of team{" "}
+                            <Text as="b">{props.team.name}</Text>.
+                          </>
+                        ),
+                        action: async (close, setLoading) => {
+                          setLoading(true);
+                          const [success, response] = await promoteUser(
+                            user.id,
+                            props.team.id
+                          );
+                          if (success) {
+                            await getUsers1();
+                            close();
+                            generateNotification(
+                              {
+                                title: "User Successfully Promoted",
+                                description: `User "${name}" is now an administrator.`,
+                                type: NotificationType.Success,
+                                hasClose: true,
+                              },
+                              toast
+                            );
+                          } else {
+                            showApiError(
+                              toast,
+                              "Failed to promote user to administrator.",
+                              response
+                            );
+                          }
+                          setLoading(false);
+                        },
+                      })
+                    }
+                  >
+                    Promote to admin
+                  </MenuItem>
+                )}
+                {user.role === "administrator" && (
+                  <MenuItem
+                    onClick={() =>
+                      showModal({
+                        title: "Demote user to member?",
+                        actionButtonText: `Demote "${name}"`,
+                        children: (
+                          <>
+                            Administrator privileges will be immediately revoked
+                            from <Text as="b">{nameAndEmail}</Text> for{" "}
+                            <Text as="b">{props.team.name}</Text>.
+                          </>
+                        ),
+                        action: async (close, setLoading) => {
+                          setLoading(true);
+                          const [success, response] = await demoteUser(
+                            user.id,
+                            props.team.id
+                          );
+                          if (success) {
+                            await getUsers1();
+                            close();
+                            generateNotification(
+                              {
+                                title: "User Successfully Demoted",
+                                description: `User "${name}" is no longer an administrator.`,
+                                type: NotificationType.Success,
+                                hasClose: true,
+                              },
+                              toast
+                            );
+                          } else {
+                            showApiError(
+                              toast,
+                              "Failed to promote user to administrator.",
+                              response
+                            );
+                          }
+                          setLoading(false);
+                        },
+                      })
+                    }
+                  >
+                    Revoke admin privileges
+                  </MenuItem>
+                )}
                 <MenuItem
                   onClick={async () => {
                     const [success, response] = await deleteUsersFromTeam(

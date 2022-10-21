@@ -443,9 +443,9 @@ class Controller(metaclass=abc.ABCMeta):
                     "Cannot import a post that contains errors."
                 ]
                 continue
-            if not is_in_future_with_minute_offset_iso(post["scheduled_date"], 10):
+            if not is_in_future_with_minute_offset_iso(post["scheduled_date"], 2):
                 errors[post["csv_index"]] = [
-                    "Posts must be scheduled in the future, no more than 10 minutes in advance."
+                    "Posts must be scheduled in the future, no more than 2 minutes in advance."
                 ]
                 continue
             if not self.can_access_reddit_account(principal, post["account"]):
@@ -545,9 +545,10 @@ class UserController(Controller):
             {
                 "name": record.name if not record.pending else "",
                 "email": record.email,
-                "image": get_gravitar(record.email),
+                "image": get_gravitar(record.email) if not record.pending else "",
                 "confirmed": not record.pending,
                 "role": record.role,
+                "id": record.id,
             }
             for record in records
         ]
@@ -571,6 +572,20 @@ class UserController(Controller):
     ):
         return self._team_manager.delete_users_from_team(
             emails, team_id, principal.user_id
+        )
+
+    def promote_user_to_admin(
+        self, principal: Principal, team_id: str, promotee_user_id: str
+    ):
+        return self._team_manager.promote_user_to_admin(
+            team_id=team_id, promoter_id=principal.user_id, promotee_id=promotee_user_id
+        )
+
+    def demote_user_to_member(
+        self, principal: Principal, team_id: str, demotee_user_id: str
+    ):
+        return self._team_manager.demote_user_to_member(
+            team_id=team_id, demoter_id=principal.user_id, demotee_id=demotee_user_id
         )
 
     def accept_team_invite(self, principal: Principal, team_id: str):

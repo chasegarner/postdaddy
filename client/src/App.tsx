@@ -16,7 +16,7 @@ import { BulkImportView } from "./views/BulkImport/BulkImportView";
 import { AutoResponderView } from "./views/AutoResponder/AutoResponderView";
 import { ManageTeam } from "./views/ManageTeam/ManageTeam";
 import { NotFoundView } from "./components/NotFoundView";
-import { useColorMode } from "@chakra-ui/react";
+import { Center, Code, Heading, useColorMode } from "@chakra-ui/react";
 import { logout } from "./api/logout";
 import { loadStripeContext, useStripeContext } from "./context/StripeContext";
 import { HighLevelSubscriptionPaymentView } from "./views/Subscription/SubscriptionPaymentView";
@@ -27,6 +27,8 @@ export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
     undefined
   );
+  const [problem, setProblem] = React.useState<any | undefined>();
+
   const userInfo = useUserInfo();
   const stripeInfo = useStripeContext();
   const { colorMode, toggleColorMode } = useColorMode();
@@ -67,9 +69,10 @@ export const App = () => {
   }, [userInfo.state]);
 
   async function getContextOnInitialPageLoad() {
-    const [success] = await reloadUserInfo(userInfo.dispatch);
+    const [success, response] = await reloadUserInfo(userInfo.dispatch);
     if (!success) {
-      logout();
+      // logout();
+      setProblem(response);
     } else {
       setLoggedIn(true);
     }
@@ -77,6 +80,15 @@ export const App = () => {
 
   async function prepareStripe() {
     loadStripeContext(stripeInfo.dispatch);
+  }
+
+  if (problem) {
+    return (
+      <Center height={"90vh"}>
+        <Heading>Error</Heading>
+        <Code>{JSON.stringify(problem)}</Code>
+      </Center>
+    );
   }
 
   if (loggedIn === undefined || loggedIn == false) {

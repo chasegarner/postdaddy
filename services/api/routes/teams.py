@@ -54,6 +54,24 @@ def update_team_users(context: RequestContext, principal: Principal):
     return respond(HTTPStatus.NOT_IMPLEMENTED)
 
 
+@router.authorized_route("/team/user/promote", method=HttpMethod.PUT)
+def promote_team_user(context: RequestContext, principal: Principal):
+    request = teams_request.validate_promote_demote_user_request(context)
+    user_controller.promote_user_to_admin(
+        principal, request["team_id"], request["user_id"]
+    )
+    return success({"promoted": request["user_id"]})
+
+
+@router.authorized_route("/team/user/demote", method=HttpMethod.PUT)
+def demote_team_user(context: RequestContext, principal: Principal):
+    request = teams_request.validate_promote_demote_user_request(context)
+    user_controller.demote_user_to_member(
+        principal, request["team_id"], request["user_id"]
+    )
+    return success({"demoted": request["user_id"]})
+
+
 @router.authorized_route("/team/users", method=HttpMethod.DELETE)
 def delete_users_from_team(context: RequestContext, principal: Principal):
     request = teams_request.validate_delete_team_users_request(context)

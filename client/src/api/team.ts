@@ -18,6 +18,7 @@ export interface User {
   image: string;
   confirmed: boolean;
   role: TeamRole;
+  id: string;
 }
 
 interface CreateTeamResponse extends GenericSuccessResponse {
@@ -116,6 +117,36 @@ export async function leaveTeam(
 ): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runDeleteRequest(getApiEndpoint("team/membership"), {
     team_id: teamId,
+  });
+  return makeApiResponse(response);
+}
+
+interface PromoteUserResponse extends GenericSuccessResponse {
+  promoted: string;
+}
+
+export async function promoteUser(
+  userId: string,
+  teamId: string
+): AsyncApiResponse<PromoteUserResponse> {
+  const response = await runPutRequest(getApiEndpoint("team/user/promote"), {
+    team_id: teamId,
+    user_id: userId,
+  });
+  return makeApiResponse(response);
+}
+
+interface DemoteUserResponse extends GenericSuccessResponse {
+  demoted: string;
+}
+
+export async function demoteUser(
+  userId: string,
+  teamId: string
+): AsyncApiResponse<DemoteUserResponse> {
+  const response = await runPutRequest(getApiEndpoint("team/user/demote"), {
+    team_id: teamId,
+    user_id: userId,
   });
   return makeApiResponse(response);
 }
