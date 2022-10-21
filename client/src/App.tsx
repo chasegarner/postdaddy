@@ -16,12 +16,20 @@ import { BulkImportView } from "./views/BulkImport/BulkImportView";
 import { AutoResponderView } from "./views/AutoResponder/AutoResponderView";
 import { ManageTeam } from "./views/ManageTeam/ManageTeam";
 import { NotFoundView } from "./components/NotFoundView";
-import { Center, Code, Heading, useColorMode } from "@chakra-ui/react";
+import {
+  Button,
+  Center,
+  Code,
+  Heading,
+  Stack,
+  useColorMode,
+} from "@chakra-ui/react";
 import { logout } from "./api/logout";
 import { loadStripeContext, useStripeContext } from "./context/StripeContext";
 import { HighLevelSubscriptionPaymentView } from "./views/Subscription/SubscriptionPaymentView";
 import { SubredditInsightsView } from "./views/Insights/SubredditInsightsView";
 import { CreatorInsightsView } from "./views/Insights/CreatorInsightsView";
+import { clearAllSpoofing } from "./team";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -71,8 +79,14 @@ export const App = () => {
   async function getContextOnInitialPageLoad() {
     const [success, response] = await reloadUserInfo(userInfo.dispatch);
     if (!success) {
-      // logout();
-      setProblem(response);
+      clearAllSpoofing();
+      const [success, response] = await reloadUserInfo(userInfo.dispatch);
+      if (success) {
+        setLoggedIn(true);
+      } else {
+        // logout();
+        setProblem(response);
+      }
     } else {
       setLoggedIn(true);
     }
@@ -85,8 +99,13 @@ export const App = () => {
   if (problem) {
     return (
       <Center height={"90vh"}>
-        <Heading>Error</Heading>
-        <Code>{JSON.stringify(problem)}</Code>
+        <Stack>
+          <Heading size={"md"}>Error</Heading>
+          <Code>{JSON.stringify(problem)}</Code>
+          <Button colorScheme={"red"} onClick={() => logout()}>
+            Logout
+          </Button>
+        </Stack>
       </Center>
     );
   }
