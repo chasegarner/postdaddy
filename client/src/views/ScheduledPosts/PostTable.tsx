@@ -5,7 +5,7 @@ import { PostRow } from "../../model/posts";
 type DateMode = "date" | "time" | "none";
 
 interface Props {
-  posts?: PostRow[];
+  posts?: PostRow[] | "error";
   columns: Column<PostRow>[];
   alternateContent?: React.ReactNode;
 }

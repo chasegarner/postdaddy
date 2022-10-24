@@ -1,13 +1,45 @@
 import collections
+from itertools import islice
+import re
 from typing import Optional, TypedDict
 
 
+_STOP_WORDS = frozenset(
+    [
+        "in",
+        "the",
+        "of",
+        "my",
+        "had",
+        "a",
+        "an",
+        "on",
+        "with",
+        "for",
+        "this",
+        "that",
+        "there",
+        "be",
+        "is",
+        "was",
+        "and",
+        "or",
+        "but",
+        "got",
+        "at",
+        "if",
+        "to",
+        "one",
+        "as",
+        "from",
+    ]
+)
 _PUNCTUATION = r"""!"#$%&()*+,./:;<=>?@[\]^_`{|}~…"""
 
 # Added because subs like GoneWild include a gender notation
 # Not the most robust way to handle this, but there's not much of a reason
 # anyone would use "m" or "f" in the middle of a title
-_NON_WORDS = frozenset(["", "m", "f"])
+_NON_WORDS = frozenset(["", "m", "f", "-"])
 
 
 class NGram(TypedDict):
@@ -42,12 +74,22 @@ def _split_and_sanitize(words: str, stop_id: int):
     words = words.lower()
     words = words.replace("&amp;", "and")
     words = words.replace("…", ".")
-    words = words.replace("!", f" #{stop_id}-{substop}# ")
-    substop += 1
-    words = words.replace(".", f" -{stop_id}-{substop}- ")
-    substop += 1
-    words = words.replace("?", f" -{stop_id}-{substop}- ")
-    words = words.replace("’", "'")
+
+    def replace_instance(m: re.Match[str]):
+        nonlocal substop
+        replacement = f" #{stop_id}-{substop}# "
+        substop += 1
+        return replacement
+
+    words = re.sub(r"!", replace_instance, words)
+    # words = words.replace("!", f" #{stop_id}-{substop}# ")
+    # substop += 1
+    words = re.sub(r"\.", replace_instance, words)
+    # words = words.replace(".", f" #{stop_id}-{substop}# ")
+    # substop += 1
+    words = re.sub(r"\?", replace_instance, words)
+    # words = words.replace("?", f" #{stop_id}-{substop}# ")
+    # words = words.replace("’", "'")
     words = _remove_non_ascii(words)
     return [x for x in _remove_punctuation(words.split()) if x not in _NON_WORDS]
 
@@ -61,10 +103,17 @@ def _remove_punctuation(words: list[str]):
 
 
 def _get_ngrams(text: list[str], n: int, limit: int) -> list[NGram]:
-    common_ngrams = collections.Counter(_make_ngrams(text, n)).most_common(limit)
-    return [
-        {"phrase": " ".join(words), "count": count} for words, count in common_ngrams
-    ]
+    common_ngrams = collections.Counter(_make_ngrams(text, n)).most_common(limit + 20)
+    return list(
+        islice(
+            (
+                {"phrase": " ".join(words), "count": count}
+                for words, count in common_ngrams
+                if count > 2 and len(_STOP_WORDS.intersection(words)) != len(set(words))
+            ),
+            limit,
+        )
+    )
 
 
 def _make_ngrams(text: list[str], n: int):

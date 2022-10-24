@@ -50,6 +50,18 @@ export interface MostConsistentCreatorData {
   nsfw: boolean;
 }
 
+export interface PhraseData {
+  phrase: string;
+  count: number;
+}
+
+export interface Phrases {
+  2: PhraseData[];
+  3: PhraseData[];
+  4: PhraseData[];
+  5: PhraseData[];
+}
+
 export interface GetSubredditInsightsSuccessResponse {
   status: "ready";
   time: {
@@ -63,6 +75,7 @@ export interface GetSubredditInsightsSuccessResponse {
     top: TopTitleDataWithAuthor[];
     words: WordFrequency[];
     total: number;
+    phrases: Phrases;
   };
 }
 

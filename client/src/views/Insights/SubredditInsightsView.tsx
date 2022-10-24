@@ -8,6 +8,7 @@ import {
   IconButton,
   Link,
   Spinner,
+  Stack,
   Tab,
   TabList,
   TabPanel,
@@ -39,6 +40,7 @@ import { BestHoursBarChart } from "./components/BestHoursChart";
 import { BestDaysPieChart } from "./components/BestDaysChart";
 import { SubredditSelectionInput } from "./components/SubredditSelectionInput";
 import { Card } from "../../components/Card";
+import { NGramTable } from "./components/NGramTable";
 
 function getLastView(): View {
   return (localStorage.getItem("last-subreddit-view") as View) ?? "times";
@@ -226,6 +228,15 @@ export function SubredditInsightsView() {
             total={subredditStatisticsResponse.title.total}
           />
         </Card>
+        <Heading fontWeight={"medium"} fontSize="2xl">
+          Top phrases on r/{subredditName}:
+        </Heading>
+        <Stack direction={"row"}>
+          <NGramTable data={subredditStatisticsResponse.title.phrases[2]} />
+          <NGramTable data={subredditStatisticsResponse.title.phrases[3]} />
+          <NGramTable data={subredditStatisticsResponse.title.phrases[4]} />
+          <NGramTable data={subredditStatisticsResponse.title.phrases[5]} />
+        </Stack>
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Top post titles on r/{subredditName}:
         </Heading>

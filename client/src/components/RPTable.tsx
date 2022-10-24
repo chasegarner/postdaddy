@@ -1,4 +1,5 @@
 import {
+  Center,
   Skeleton,
   Table,
   TableColumnHeaderProps,
@@ -14,10 +15,11 @@ import {
 import React from "react";
 
 interface Props<RowType> {
-  rows?: RowType[];
+  rows?: RowType[] | "error";
   columns: Column<RowType>[];
   loadingRowCount?: number;
   noDataContent?: React.ReactNode;
+  errorView?: React.ReactNode;
   tableHeadProps?: TableHeadProps;
   tableColumnHeaderProps?: TableColumnHeaderProps;
   tableProps?: TableProps;
@@ -25,9 +27,20 @@ interface Props<RowType> {
 
 // TODO: Empty table view, error table view
 export const RPTable = <RowType,>(props: Props<RowType>) => {
-  const innerContent = props.rows
-    ? renderRows(props.rows, props.columns)
-    : renderSkeletonRows(props.loadingRowCount ?? 5, props.columns);
+  const innerContent =
+    props.rows === "error" ? (
+      props.errorView ? (
+        props.errorView
+      ) : (
+        <Center width={"100%"}>
+          <Text>Failed to load table data. Please try again later.</Text>
+        </Center>
+      )
+    ) : props.rows ? (
+      renderRows(props.rows, props.columns)
+    ) : (
+      renderSkeletonRows(props.loadingRowCount ?? 5, props.columns)
+    );
 
   const tableHasNoRows = props.rows && props.rows.length === 0;
 
@@ -48,8 +61,9 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
             ))}
           </Tr>
         </Thead>
-        <Tbody>{innerContent}</Tbody>
+        {props.rows !== "error" && <Tbody>{innerContent}</Tbody>}
       </Table>
+      {props.rows === "error" && innerContent}
       {tableHasNoRows && (props.noDataContent ?? null)}
     </>
   );
@@ -58,7 +72,7 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
 function renderRows<RowType>(rows: RowType[], columns: Column<RowType>[]) {
   return rows.map((row, index) => (
     <Tr key={index}>
-      {columns.map((column, index) => {
+      {columns.map((column, colIndex) => {
         // TODO: Cast is a workaround for React 18
         const cell = row[
           column.accessor as keyof typeof row
