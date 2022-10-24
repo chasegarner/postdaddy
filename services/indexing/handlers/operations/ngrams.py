@@ -1,7 +1,8 @@
 import collections
 from itertools import islice
 import re
-from typing import Optional, TypedDict
+from typing import Generator, Optional, TypedDict
+import unicodedata
 
 
 _STOP_WORDS = frozenset(
@@ -10,6 +11,7 @@ _STOP_WORDS = frozenset(
         "the",
         "of",
         "my",
+        "has",
         "had",
         "a",
         "an",
@@ -32,6 +34,11 @@ _STOP_WORDS = frozenset(
         "one",
         "as",
         "from",
+        "into",
+        "it",
+        "so",
+        "i",
+        "am",
     ]
 )
 _PUNCTUATION = r"""!"#$%&()*+,./:;<=>?@[\]^_`{|}~…"""
@@ -47,7 +54,9 @@ class NGram(TypedDict):
     count: int
 
 
-# TODO: If n-gram phrases are all stop words, omit them.
+# TODO: If a phrase is a part of a larger phrase, remove it from the lower
+# list. For example, in r/JamesBond, remove "view to a kill" and "a view to a"
+# but leave "a view to a kill"
 
 
 class NGramGenerator:
@@ -82,16 +91,18 @@ def _split_and_sanitize(words: str, stop_id: int):
         return replacement
 
     words = re.sub(r"!", replace_instance, words)
-    # words = words.replace("!", f" #{stop_id}-{substop}# ")
-    # substop += 1
     words = re.sub(r"\.", replace_instance, words)
-    # words = words.replace(".", f" #{stop_id}-{substop}# ")
-    # substop += 1
     words = re.sub(r"\?", replace_instance, words)
-    # words = words.replace("?", f" #{stop_id}-{substop}# ")
-    # words = words.replace("’", "'")
+
+    words = _remove_accents(words)
     words = _remove_non_ascii(words)
+
     return [x for x in _remove_punctuation(words.split()) if x not in _NON_WORDS]
+
+
+def _remove_accents(words: str):
+    nfkd_form = unicodedata.normalize("NFKD", words)
+    return "".join([c for c in nfkd_form if not unicodedata.combining(c)])
 
 
 def _remove_non_ascii(words: str):
@@ -104,16 +115,12 @@ def _remove_punctuation(words: list[str]):
 
 def _get_ngrams(text: list[str], n: int, limit: int) -> list[NGram]:
     common_ngrams = collections.Counter(_make_ngrams(text, n)).most_common(limit + 20)
-    return list(
-        islice(
-            (
-                {"phrase": " ".join(words), "count": count}
-                for words, count in common_ngrams
-                if count > 2 and len(_STOP_WORDS.intersection(words)) != len(set(words))
-            ),
-            limit,
-        )
+    filtered_ngrams: Generator[NGram, None, None] = (
+        {"phrase": " ".join(words), "count": count}
+        for words, count in common_ngrams
+        if count > 2 and len(_STOP_WORDS.intersection(words)) != len(set(words))
     )
+    return list(islice(filtered_ngrams, limit))
 
 
 def _make_ngrams(text: list[str], n: int):

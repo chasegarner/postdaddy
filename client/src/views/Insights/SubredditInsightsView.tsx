@@ -288,36 +288,45 @@ export function SubredditInsightsView() {
       />
       {(subredditStatisticsResponse === undefined ||
         subredditStatisticsResponse.status === "pending") && (
-        <Loader reload={loadHeatmapData} />
+        <Loader
+          reload={loadHeatmapData}
+          subredditName={currentSubreddit}
+          firstTime={subredditStatisticsResponse?.status === "pending"}
+        />
       )}
-      <Tabs
-        isFitted
-        size={"lg"}
-        index={tabIndex}
-        onChange={handleTabChange}
-        isManual
-      >
-        <TabList>
-          <Tab>When to Post</Tab>
-          <Tab>Top Creators</Tab>
-          <Tab>Title Analysis</Tab>
-          <Tab>Content Inspiration</Tab>
-          {/* <Tab>Similar Subreddits</Tab> */}
-        </TabList>
+      {subredditStatisticsResponse?.status === "ready" && (
+        <Tabs
+          mt="3"
+          isFitted
+          size={"lg"}
+          index={tabIndex}
+          onChange={handleTabChange}
+          isManual
+        >
+          <TabList>
+            <Tab>When to Post</Tab>
+            <Tab>Top Creators</Tab>
+            <Tab>Title Analysis</Tab>
+            <Tab>Content Inspiration</Tab>
+            {/* <Tab>Similar Subreddits</Tab> */}
+          </TabList>
 
-        <TabPanels>
-          <TabPanel>{charts}</TabPanel>
-          <TabPanel>{topCreators}</TabPanel>
-          <TabPanel>{titleAnalysis}</TabPanel>
-          <TabPanel>{contentInspiration}</TabPanel>
-        </TabPanels>
-      </Tabs>
+          <TabPanels>
+            <TabPanel>{charts}</TabPanel>
+            <TabPanel>{topCreators}</TabPanel>
+            <TabPanel>{titleAnalysis}</TabPanel>
+            <TabPanel>{contentInspiration}</TabPanel>
+          </TabPanels>
+        </Tabs>
+      )}
     </>
   );
 }
 
 interface LoaderProps {
   reload: () => void;
+  subredditName: string;
+  firstTime: boolean;
 }
 
 function Loader(props: LoaderProps) {
@@ -326,7 +335,27 @@ function Loader(props: LoaderProps) {
   }, 3000);
   return (
     <Center height="32">
-      <Spinner size={"xl"} />
+      <Stack spacing={8} align={"center"}>
+        {!props.firstTime && (
+          <Text>
+            Loading insights for{" "}
+            <Text as="b" fontWeight={"semibold"}>
+              r/{props.subredditName}
+            </Text>
+            ...
+          </Text>
+        )}
+        {props.firstTime && (
+          <Text>
+            PostWiz is analyzing{" "}
+            <Text as="b" fontWeight={"semibold"}>
+              r/{props.subredditName}
+            </Text>{" "}
+            for the first time. This may take up to 30 seconds.
+          </Text>
+        )}
+        <Spinner size={"xl"} />
+      </Stack>
     </Center>
   );
 }

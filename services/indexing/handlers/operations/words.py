@@ -48,6 +48,7 @@ class WordAnalysis:
 
 
 def _sanitize_title(title: str):
+    title = title.replace("&amp;", "and")
     return title.encode("ascii", "ignore").decode("ascii").lower()
 
 
