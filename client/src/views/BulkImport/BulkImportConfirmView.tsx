@@ -168,15 +168,24 @@ export function BulkImportConfirmView(props: Props) {
       header: "",
       transformer: (data, index) => (
         <ButtonGroup>
-          <IconButton aria-label={`Edit row ${index + 1}`} icon={<FiEdit />} />
-          <IconButton
-            aria-label={`Delete row ${index + 1}`}
-            icon={<FiTrash2 />}
-          />
-          <IconButton
-            aria-label={`Restore row ${index + 1}`}
-            icon={<FaTrashRestore />}
-          />
+          {!data.marked_as_deleted && (
+            <>
+              <IconButton
+                aria-label={`Edit row ${index + 1}`}
+                icon={<FiEdit />}
+              />
+              <IconButton
+                aria-label={`Delete row ${index + 1}`}
+                icon={<FiTrash2 />}
+              />
+            </>
+          )}
+          {data.marked_as_deleted && (
+            <IconButton
+              aria-label={`Restore row ${index + 1}`}
+              icon={<FaTrashRestore />}
+            />
+          )}
         </ButtonGroup>
       ),
     },
@@ -190,12 +199,16 @@ export function BulkImportConfirmView(props: Props) {
     );
   }
 
-  const validCount = postData.filter(
+  const nonDeletedPosts = postData.filter(
+    (post) => post.marked_as_deleted === false
+  );
+
+  const validCount = nonDeletedPosts.filter(
     (item) => item.errors === undefined
   ).length;
-  const allValid = validCount === postData.length;
+  const allValid = validCount === nonDeletedPosts.length;
   const canSubmit = validCount > 0;
-  const postsModifiedCount = postData.filter(
+  const postsModifiedCount = nonDeletedPosts.filter(
     (post) => post.edited_after_upload === true
   ).length;
 

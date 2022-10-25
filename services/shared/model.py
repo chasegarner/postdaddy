@@ -115,6 +115,7 @@ class DynamoStandalonePostPartialImport(
 ):
     csv_index: int
     edited_after_upload: bool
+    marked_as_deleted: bool
 
 
 class DynamoContentEntry(TypedDict):
@@ -317,6 +318,7 @@ class StandalonePostStub:
     csv_index: Optional[int] = None
     errors: Optional[dict[str, list[str]]] = None
     edited_after_upload: Optional[bool] = None
+    marked_as_deleted: Optional[bool] = None
 
     def as_import_dict(self) -> DynamoStandalonePostPartialImport:
         rv: DynamoStandalonePostPartialImport = {
@@ -331,6 +333,7 @@ class StandalonePostStub:
             "account": self.post_parameters.account,
             "contents": self.content.as_dict(),
             "edited_after_upload": self.edited_after_upload or False,
+            "marked_as_deleted": self.marked_as_deleted or False,
         }
         if self.errors:
             rv["errors"] = self.errors
@@ -358,6 +361,7 @@ class StandalonePostStub:
             csv_index=dynamo_dict["csv_index"],
             errors=None,
             edited_after_upload=dynamo_dict["edited_after_upload"],
+            marked_as_deleted=dynamo_dict["marked_as_deleted"],
         )
 
 

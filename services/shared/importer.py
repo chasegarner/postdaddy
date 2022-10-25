@@ -103,7 +103,7 @@ class RedditPostImporter:
     ):
         keys: _ImportTableKeys = {
             _PRINCIPAL_ID_NAME: _build_principal_id_string(principal_id, context_id),
-            _SESSION_KEY_NAME: _build_pending_post_key(import_session_id, index),
+            _SESSION_KEY_NAME: _build_pending_post_string(import_session_id, index),
         }
         return self._handle.read_typed(keys, DynamoStandalonePostPendingImport)
 
@@ -171,6 +171,28 @@ class RedditPostImporter:
             ]
         )
 
+    def mark_post_as_deleted(
+        self, principal_id: str, context_id: str, import_session_id: str, index: int
+    ):
+        # TODO: Make sure strict update actually works
+        self._handle.update(
+            _build_principal_id_key(principal_id, context_id),
+            _build_pending_post_key(import_session_id, index),
+            {"marked_as_deleted": True},
+            strict_update=True,
+        )
+
+    def mark_post_as_restored(
+        self, principal_id: str, context_id: str, import_session_id: str, index: int
+    ):
+        # TODO: Make sure strict update actually works
+        self._handle.update(
+            _build_principal_id_key(principal_id, context_id),
+            _build_pending_post_key(import_session_id, index),
+            {"marked_as_deleted": False},
+            strict_update=True,
+        )
+
     def complete_import_session(
         self,
         principal_id: str,
@@ -200,7 +222,7 @@ def _add_table_keys_to_post_stubs(
     for post in posts:
         post = cast(DynamoStandalonePostPendingImport, post)
         post[_PRINCIPAL_ID_NAME] = _build_principal_id_string(principal_id, context_id)
-        post[_SESSION_KEY_NAME] = _build_pending_post_key(
+        post[_SESSION_KEY_NAME] = _build_pending_post_string(
             import_session_id, post["csv_index"]
         )
     new_posts = cast(list[DynamoStandalonePostPendingImport], posts)
@@ -238,7 +260,14 @@ def _build_import_session_string(import_session_id: str):
     return f"{_IMPORT_SESSION_KEY_PREFIX}{import_session_id}"
 
 
-def _build_pending_post_key(import_session_id: str, index: int):
+def _build_pending_post_key(import_session_id: str, index: int) -> DynamoKey:
+    return {
+        "name": _SESSION_KEY_NAME,
+        "value": _build_pending_post_string(import_session_id, index),
+    }
+
+
+def _build_pending_post_string(import_session_id: str, index: int):
     return f"post_{import_session_id}_{index}"
 
 

@@ -438,6 +438,8 @@ class Controller(metaclass=abc.ABCMeta):
         for post in all_posts:
             if post["csv_index"] not in posts_to_add:  # type: ignore
                 continue
+            if post["marked_as_deleted"]:
+                continue
             if post.get("errors"):
                 errors[post["csv_index"]] = [
                     "Cannot import a post that contains errors."

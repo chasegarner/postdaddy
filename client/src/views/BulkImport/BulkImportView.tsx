@@ -22,9 +22,11 @@ export function BulkImportView() {
           title="Bulk Scheduler"
           description="Import posts in bulk with a spreadsheet."
         />
-        <Button size={"sm"} leftIcon={<FiDownload />}>
-          Download Template
-        </Button>
+        {!importId && (
+          <Button size={"sm"} leftIcon={<FiDownload />}>
+            Download Template
+          </Button>
+        )}
       </Stack>
       <Divider mb={4} />
       <Box as="section" py="4">

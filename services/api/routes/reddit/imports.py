@@ -11,6 +11,7 @@ from shared.principal import Principal
 from shared.routing import (
     ErrorResponse,
     HttpMethod,
+    not_implemented,
     RequestContext,
     respond,
     success,
@@ -150,5 +151,11 @@ def accept_imported_posts(context: RequestContext, principal: Principal):
     return respond(HTTPStatus.OK)
 
 
+@router.authorized_route("/reddit/posts/import/delete", method=HttpMethod.PUT)
 def mark_pending_import_as_deleted(context: RequestContext, principal: Principal):
-    pass
+    return not_implemented()
+
+
+@router.authorized_route("/reddit/posts/import/restore", method=HttpMethod.PUT)
+def mark_pending_import_as_restored(context: RequestContext, principal: Principal):
+    return not_implemented()
