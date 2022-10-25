@@ -1,4 +1,5 @@
 import {
+  BackgroundProps,
   Center,
   Skeleton,
   Table,
@@ -11,6 +12,7 @@ import {
   Th,
   Thead,
   Tr,
+  useColorModeValue,
 } from "@chakra-ui/react";
 import React from "react";
 
@@ -27,6 +29,10 @@ interface Props<RowType> {
 
 // TODO: Empty table view, error table view
 export const RPTable = <RowType,>(props: Props<RowType>) => {
+  const errorBackgroundColor: BackgroundProps["bgColor"] = useColorModeValue(
+    "red.100",
+    "red.900"
+  );
   const innerContent =
     props.rows === "error" ? (
       props.errorView ? (
@@ -37,7 +43,7 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
         </Center>
       )
     ) : props.rows ? (
-      renderRows(props.rows, props.columns)
+      renderRows(props.rows, props.columns, errorBackgroundColor)
     ) : (
       renderSkeletonRows(props.loadingRowCount ?? 5, props.columns)
     );
@@ -69,34 +75,50 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
   );
 };
 
-function renderRows<RowType>(rows: RowType[], columns: Column<RowType>[]) {
-  return rows.map((row, index) => (
-    <Tr key={index}>
-      {columns.map((column, colIndex) => {
-        // TODO: Cast is a workaround for React 18
-        const cell = row[
-          column.accessor as keyof typeof row
-        ] as unknown as string;
-        const isValid = column.isValid?.(row) ?? true;
-        const element = isValid
-          ? column.transformer?.(row, index) ?? cell
-          : column.invalidTransformer?.(row, index) ?? (
-              <Text fontWeight={"semibold"} color={"red.500"}>
-                {cell}
-              </Text>
-            );
-        return (
-          <Td
-            maxW={column.maxWidth}
-            whiteSpace={column.whiteSpace ?? "nowrap"}
-            key={index}
-          >
-            {element}
-          </Td>
-        );
-      })}
-    </Tr>
-  ));
+function renderRows<RowType>(
+  rows: RowType[],
+  columns: Column<RowType>[],
+  errorBackgroundColor: BackgroundProps["bgColor"]
+) {
+  const tableRowInfo: [JSX.Element[], boolean][] = rows.map((row, index) => {
+    let rowValid = true;
+    const tableData = columns.map((column, colIndex) => {
+      // TODO: Cast is a workaround for React 18
+      const cell = row[
+        column.accessor as keyof typeof row
+      ] as unknown as string;
+      const isValid = column.isValid?.(row) ?? true;
+      const element = isValid
+        ? column.transformer?.(row, index) ?? cell
+        : column.invalidTransformer?.(row, index) ?? (
+            <Text fontWeight={"semibold"} color={"red.500"}>
+              {cell}
+            </Text>
+          );
+      if (!isValid) {
+        rowValid = false;
+      }
+      return (
+        <Td
+          maxW={column.maxWidth}
+          whiteSpace={column.whiteSpace ?? "nowrap"}
+          key={index}
+        >
+          {element}
+        </Td>
+      );
+    });
+    return [tableData, rowValid];
+  });
+
+  return tableRowInfo.map((contents, index) => {
+    const [tableData, isValid] = contents;
+    return (
+      <Tr bgColor={!isValid ? errorBackgroundColor : "inherit"} key={index}>
+        {tableData}
+      </Tr>
+    );
+  });
 }
 
 function renderSkeletonRows<RowType>(
