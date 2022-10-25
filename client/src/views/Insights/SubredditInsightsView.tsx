@@ -335,7 +335,8 @@ function Loader(props: LoaderProps) {
   }, 3000);
   return (
     <Center height="32">
-      <Stack spacing={8} align={"center"}>
+      <Stack spacing={8} mt={8} align={"center"}>
+        <Spinner size={"xl"} />
         {!props.firstTime && (
           <Text>
             Loading insights for{" "}
@@ -354,7 +355,6 @@ function Loader(props: LoaderProps) {
             for the first time. This may take up to 30 seconds.
           </Text>
         )}
-        <Spinner size={"xl"} />
       </Stack>
     </Center>
   );

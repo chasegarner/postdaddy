@@ -11,6 +11,7 @@ _STOP_WORDS = frozenset(
         "the",
         "of",
         "my",
+        "have",
         "has",
         "had",
         "a",
@@ -24,6 +25,7 @@ _STOP_WORDS = frozenset(
         "be",
         "is",
         "was",
+        "were",
         "and",
         "or",
         "but",
@@ -39,6 +41,11 @@ _STOP_WORDS = frozenset(
         "so",
         "i",
         "am",
+        "by",
+        "out",
+        "what",
+        "how",
+        "me",
     ]
 )
 _PUNCTUATION = r"""!"#$%&()*+,./:;<=>?@[\]^_`{|}~…"""
