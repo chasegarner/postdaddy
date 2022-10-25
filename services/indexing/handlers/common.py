@@ -47,9 +47,13 @@ class BaseInfoGetter(InfoGetter[dict[str, Any]]):
 
 class SubredditInfoGetter(BaseInfoGetter):
     def get_title(self, item: dict[str, Any]):
-        return item["title"]
+        title: str = item["title"]
+        title = title.replace("&amp;", "&")
+        return title
 
 
 class CommentInfoGetter(BaseInfoGetter):
     def get_title(self, item: dict[str, Any]):
-        return item["body"]
+        title: str = item["body"]
+        title = title.replace("&amp;", "&")
+        return title
