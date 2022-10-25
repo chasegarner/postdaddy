@@ -60,12 +60,7 @@ class RedditPostImporter:
         active_imports = list(self._handle.query_all(query))
         active_imports = cast(list[_SessionRecord], active_imports)
         return [
-            {
-                "import_id": key[_SESSION_KEY_NAME].split("_")[-1],
-                "from_filename": key["filename"],
-                "upload_date": key["upload_date"],
-                "last_modified": key["last_modified_date"],
-            }
+            _make_user_facing_session_data(key)
             for key in sorted(
                 active_imports,
                 key=lambda item: item["last_modified_date"],
@@ -81,7 +76,10 @@ class RedditPostImporter:
             _PRINCIPAL_ID_NAME: _build_principal_id_string(principal_id, context_id),
             _SESSION_KEY_NAME: f"{_IMPORT_SESSION_KEY_PREFIX}{import_session_id}",
         }
-        return self._handle.read_typed(keys, _SessionRecord)
+        record = self._handle.read_typed(keys, _SessionRecord)
+        if not record:
+            return None
+        return _make_user_facing_session_data(record)
 
     def get_imported_posts_from_session(
         self, principal_id: str, context_id: str, import_session_id: str
@@ -129,9 +127,7 @@ class RedditPostImporter:
         self._write_pending_posts(temp_posts)
 
     def _write_pending_posts(self, posts: list[DynamoStandalonePostPendingImport]):
-        casted_posts = cast(
-            list[dict[str, Any]], [post for post in posts if post.get("errors") is None]
-        )
+        casted_posts = cast(list[dict[str, Any]], posts)
         self._handle.batch_write(casted_posts)
 
     def _write_session_record(
@@ -244,3 +240,12 @@ def _build_import_session_string(import_session_id: str):
 
 def _build_pending_post_key(import_session_id: str, index: int):
     return f"post_{import_session_id}_{index}"
+
+
+def _make_user_facing_session_data(record: _SessionRecord) -> _UserVisibleSessionRecord:
+    return {
+        "import_id": record[_SESSION_KEY_NAME].split("_")[-1],
+        "from_filename": record["filename"],
+        "upload_date": record["upload_date"],
+        "last_modified": record["last_modified_date"],
+    }

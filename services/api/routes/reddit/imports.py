@@ -148,3 +148,7 @@ def accept_imported_posts(context: RequestContext, principal: Principal):
         return respond(HTTPStatus.OK, {"errors": errors})
 
     return respond(HTTPStatus.OK)
+
+
+def mark_pending_import_as_deleted(context: RequestContext, principal: Principal):
+    pass

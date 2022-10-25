@@ -29,7 +29,7 @@ export function BulkImportView() {
       <Divider mb={4} />
       <Box as="section" py="4">
         <Box maxW={{ base: "xl", md: "7xl" }} mx="auto">
-          {importId === undefined && (
+          {importId === null && (
             <BulkImportHomeView
               onImportUploaded={(sessionId) => {
                 params.set("session", sessionId);
@@ -42,7 +42,7 @@ export function BulkImportView() {
           {importId && (
             <BulkImportConfirmView
               importId={importId}
-              onCancel={() => {
+              returnHome={() => {
                 params.delete("session");
                 setParams(params);
               }}

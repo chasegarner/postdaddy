@@ -2,6 +2,7 @@ import {
   Box,
   Button,
   ButtonGroup,
+  Center,
   HStack,
   IconButton,
   Spinner,
@@ -13,7 +14,11 @@ import { DateTime } from "luxon";
 import React from "react";
 import { FaFileImport, FaTrashRestore, FaUndo } from "react-icons/fa";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
-import { GetImportedPostsResponse, getPendingPosts } from "../../api/bulk";
+import {
+  deleteImportSession,
+  GetImportedPostsResponse,
+  getPendingPosts,
+} from "../../api/bulk";
 import { useActionModal } from "../../components/ActionDialog";
 import { HelpCircle } from "../../components/HelpCircle";
 import RPTable, { Column } from "../../components/RPTable";
@@ -23,7 +28,7 @@ import { PostStub } from "../../model/posts";
 
 interface Props {
   importId: string;
-  onCancel: () => void;
+  returnHome: () => void;
 }
 
 export function BulkImportConfirmView(props: Props) {
@@ -46,8 +51,17 @@ export function BulkImportConfirmView(props: Props) {
       setImportSessionResponse(response);
     } else {
       showApiError(toast, "Failed to load imported posts.", response);
-      props.onCancel();
+      props.returnHome();
     }
+  }
+
+  async function deleteSession(importId: string) {
+    setImportSessionResponse(undefined);
+    const [success, response] = await deleteImportSession(importId);
+    if (!success) {
+      showApiError(toast, "Failed to delete import session.", response);
+    }
+    props.returnHome();
   }
 
   React.useEffect(() => {
@@ -169,7 +183,11 @@ export function BulkImportConfirmView(props: Props) {
   ];
 
   if (!postData) {
-    return <Spinner></Spinner>;
+    return (
+      <Center height="10vh">
+        <Spinner size={"xl"} />
+      </Center>
+    );
   }
 
   const validCount = postData.filter(
@@ -177,6 +195,9 @@ export function BulkImportConfirmView(props: Props) {
   ).length;
   const allValid = validCount === postData.length;
   const canSubmit = validCount > 0;
+  const postsModifiedCount = postData.filter(
+    (post) => post.edited_after_upload === true
+  ).length;
 
   return (
     <Stack>
@@ -185,7 +206,7 @@ export function BulkImportConfirmView(props: Props) {
       </Box>
       <HStack pt={4} justify={"space-between"}>
         <Stack>
-          <Button leftIcon={<FaUndo />} onClick={() => props.onCancel()}>
+          <Button leftIcon={<FaUndo />} onClick={() => props.returnHome()}>
             Save and Exit
           </Button>
         </Stack>
@@ -220,35 +241,45 @@ export function BulkImportConfirmView(props: Props) {
           <Button
             colorScheme="red"
             leftIcon={<FiTrash2 />}
-            onClick={() =>
-              showModal({
-                title: "Cancel Import Session?",
-                children: (
-                  <Stack>
-                    <Text>Cancel the current import session?</Text>
-                    <Text>
-                      X posts have been modified since the source file{" "}
-                      {`{props.session.from_filename}`} was uploaded. Any
-                      changes you've made to imported posts will be deleted.
-                    </Text>
-                    <Text>
-                      Alternatively, you can save any changes you've made and
-                      return to this screen via the main Bulk Scheduler view
-                      later.
-                    </Text>
-                  </Stack>
-                ),
-                actionButtonText: "Cancel and Delete Imports",
-                actionButtonProps: {
-                  colorScheme: "red",
-                  leftIcon: <FiTrash2 />,
-                },
-                cancelButtonText: "Don't Cancel Imports",
-                action: async (close, setLoading) => {
-                  close();
-                },
-              })
-            }
+            onClick={() => {
+              if (postsModifiedCount > 0) {
+                showModal({
+                  title: "Cancel Import Session?",
+                  children: (
+                    <Stack>
+                      <Text>Cancel the current import session?</Text>
+                      <Text>
+                        {postsModifiedCount}{" "}
+                        {postsModifiedCount === 1 ? "post" : "posts"} have been
+                        modified since the source file "
+                        {importSessionResponse.session.from_filename}" was
+                        uploaded. Any changes you've made to imported posts will
+                        be deleted.
+                      </Text>
+                      <Text>
+                        Alternatively, you can save any changes you've made and
+                        return to this screen via the main Bulk Scheduler view
+                        later.
+                      </Text>
+                    </Stack>
+                  ),
+                  actionButtonText: "Cancel and Delete Imports",
+                  actionButtonProps: {
+                    colorScheme: "red",
+                    leftIcon: <FiTrash2 />,
+                  },
+                  cancelButtonText: "Don't Cancel Imports",
+                  action: async (close, setLoading) => {
+                    await deleteSession(
+                      importSessionResponse.session.import_id
+                    );
+                    close();
+                  },
+                });
+              } else {
+                deleteSession(importSessionResponse.session.import_id);
+              }
+            }}
           >
             Cancel Import
           </Button>
