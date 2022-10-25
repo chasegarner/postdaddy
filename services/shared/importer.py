@@ -22,7 +22,7 @@ class _SessionRecord(_ImportTableKeys):
     filename: str
     uploaded_by: str
     last_edited_by: Optional[str]
-    last_modified_date: str
+    last_modified_date: str  # This isn't optional because open import sessions are sorted by this field
 
 
 class _UserVisibleSessionRecord(TypedDict):
@@ -129,7 +129,9 @@ class RedditPostImporter:
         self._write_pending_posts(temp_posts)
 
     def _write_pending_posts(self, posts: list[DynamoStandalonePostPendingImport]):
-        casted_posts = cast(list[dict[str, Any]], posts)
+        casted_posts = cast(
+            list[dict[str, Any]], [post for post in posts if post.get("errors") is None]
+        )
         self._handle.batch_write(casted_posts)
 
     def _write_session_record(

@@ -4,29 +4,55 @@ import {
   ButtonGroup,
   HStack,
   IconButton,
+  Spinner,
   Stack,
   Text,
-  Tooltip,
+  useToast,
 } from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
 import { FaFileImport, FaTrashRestore, FaUndo } from "react-icons/fa";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
+import { GetImportedPostsResponse, getPendingPosts } from "../../api/bulk";
+import { useActionModal } from "../../components/ActionDialog";
 import { HelpCircle } from "../../components/HelpCircle";
 import RPTable, { Column } from "../../components/RPTable";
+import { showApiError } from "../../context/NotificationContext";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { PostStub } from "../../model/posts";
 
 interface Props {
-  postData: PostStub[] | undefined;
+  importId: string;
   onCancel: () => void;
 }
 
 export function BulkImportConfirmView(props: Props) {
+  const toast = useToast();
   const userInfo = useUserInfo();
   const use12Hour =
     userInfo.state.userInfo.settings?.use_24_hour_time === false;
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
+  const { showModal } = useActionModal();
+
+  const [importSessionResponse, setImportSessionResponse] = React.useState<
+    GetImportedPostsResponse | undefined
+  >(undefined);
+
+  const postData = importSessionResponse?.posts;
+
+  async function loadPosts() {
+    const [success, response] = await getPendingPosts(props.importId);
+    if (success) {
+      setImportSessionResponse(response);
+    } else {
+      showApiError(toast, "Failed to load imported posts.", response);
+      props.onCancel();
+    }
+  }
+
+  React.useEffect(() => {
+    loadPosts();
+  }, []);
 
   const columns: Column<PostStub>[] = [
     {
@@ -142,10 +168,20 @@ export function BulkImportConfirmView(props: Props) {
     },
   ];
 
+  if (!postData) {
+    return <Spinner></Spinner>;
+  }
+
+  const validCount = postData.filter(
+    (item) => item.errors === undefined
+  ).length;
+  const allValid = validCount === postData.length;
+  const canSubmit = validCount > 0;
+
   return (
     <Stack>
       <Box overflowX="auto">
-        <RPTable columns={columns} rows={props.postData}></RPTable>
+        <RPTable columns={columns} rows={postData}></RPTable>
       </Box>
       <HStack pt={4} justify={"space-between"}>
         <Stack>
@@ -154,10 +190,66 @@ export function BulkImportConfirmView(props: Props) {
           </Button>
         </Stack>
         <Stack direction={{ base: "column", md: "row-reverse" }}>
-          <Button colorScheme={"blue"} leftIcon={<FaFileImport />}>
-            Import Posts
+          <Button
+            colorScheme={allValid ? "blue" : "yellow"}
+            leftIcon={<FaFileImport />}
+            isDisabled={!canSubmit}
+            onClick={() =>
+              showModal({
+                title: "Import X posts?",
+                children: (
+                  <Stack>
+                    <Text>X posts will be scheduled immediately.</Text>
+                    {!allValid && (
+                      <Text>X posts have errors and will be ignored.</Text>
+                    )}
+                  </Stack>
+                ),
+                actionButtonText: "Import X Posts",
+                actionButtonProps: {
+                  leftIcon: <FaFileImport />,
+                },
+                action: async (close, setLoading) => {
+                  close();
+                },
+              })
+            }
+          >
+            {allValid ? "Import Posts" : `Import ${validCount} Valid Posts`}
           </Button>
-          <Button colorScheme="red" leftIcon={<FiTrash2 />}>
+          <Button
+            colorScheme="red"
+            leftIcon={<FiTrash2 />}
+            onClick={() =>
+              showModal({
+                title: "Cancel Import Session?",
+                children: (
+                  <Stack>
+                    <Text>Cancel the current import session?</Text>
+                    <Text>
+                      X posts have been modified since the source file{" "}
+                      {`{props.session.from_filename}`} was uploaded. Any
+                      changes you've made to imported posts will be deleted.
+                    </Text>
+                    <Text>
+                      Alternatively, you can save any changes you've made and
+                      return to this screen via the main Bulk Scheduler view
+                      later.
+                    </Text>
+                  </Stack>
+                ),
+                actionButtonText: "Cancel and Delete Imports",
+                actionButtonProps: {
+                  colorScheme: "red",
+                  leftIcon: <FiTrash2 />,
+                },
+                cancelButtonText: "Don't Cancel Imports",
+                action: async (close, setLoading) => {
+                  close();
+                },
+              })
+            }
+          >
             Cancel Import
           </Button>
         </Stack>

@@ -1,3 +1,4 @@
+import { PostStub } from "../model/posts";
 import {
   runDeleteRequest,
   runGetRequest,
@@ -43,6 +44,7 @@ export interface BulkImportSession {
   import_id: string;
   upload_date: string;
   from_filename: string;
+  last_modified: string;
 }
 
 interface GetOpenImportSessionResponse extends GenericSuccessResponse {
@@ -79,10 +81,15 @@ export async function uploadAndImportPosts(
   return makeApiResponse(response);
 }
 
+export interface GetImportedPostsResponse extends GenericSuccessResponse {
+  session: BulkImportSession;
+  posts: PostStub[];
+}
+
 // TODO: Add typing for returned items
 export async function getPendingPosts(
   importId: string
-): AsyncApiResponse<any[]> {
+): AsyncApiResponse<GetImportedPostsResponse> {
   const response = await runGetRequest(getApiEndpoint("reddit/posts/import"), {
     import_id: importId,
   });

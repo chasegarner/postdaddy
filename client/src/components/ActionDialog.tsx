@@ -1,4 +1,4 @@
-import { useDisclosure } from "@chakra-ui/react";
+import { ButtonProps, useDisclosure } from "@chakra-ui/react";
 import React from "react";
 import { actionStackStore } from "../utilities/ActionStack/action-stack.store";
 import DialogBox from "./DialogBox";
@@ -8,6 +8,9 @@ interface ModalOptions {
   children: React.ReactNode;
   action: (close: () => void, setLoading: (loading: boolean) => void) => void;
   actionButtonText: string;
+  actionButtonProps?: Partial<ButtonProps>;
+  cancelButtonText?: string;
+  cancelButtonProps?: Partial<ButtonProps>;
 }
 
 interface Props extends ModalOptions {
@@ -63,7 +66,11 @@ export function ActionDialog(props: Props) {
       shouldRemoveClose={true}
       okButtonAction={() => props.action(closeIt, setLoading)}
       okButtonTitle={props.actionButtonText}
+      okButtonProps={props.actionButtonProps}
+      cancelButtonTitle={props.cancelButtonText}
+      cancelButtonProps={props.cancelButtonProps}
       awaiting={loading}
+      modalProps={{ size: "2xl" }}
     >
       {props.children}
     </DialogBox>

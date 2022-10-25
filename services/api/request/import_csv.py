@@ -313,7 +313,13 @@ def _build_stub(
         deletion_options,
     )
 
-    return StandalonePostStub(content, parameters, index, errors)
+    return StandalonePostStub(
+        content=content,
+        post_parameters=parameters,
+        csv_index=index,
+        errors=errors,
+        edited_after_upload=False,
+    )
 
 
 def _convert_friendly_interval_to_hours(interval_str: str):

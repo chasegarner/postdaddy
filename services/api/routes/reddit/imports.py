@@ -34,7 +34,9 @@ def get_imported_posts(context: RequestContext, principal: Principal):
         sessions = controller.get_open_import_sessions(principal)
         return success({"sessions": sessions})
 
-    return respond(HTTPStatus.OK, result)
+    return success(
+        {"session": controller.get_import_record(principal, import_id), "posts": result}
+    )
 
 
 @router.authorized_route("/reddit/posts/import", method=HttpMethod.PUT)

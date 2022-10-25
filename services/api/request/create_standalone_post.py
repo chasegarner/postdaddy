@@ -148,7 +148,7 @@ def create_standalone_post_from_request(the_post: CreatePostRequest):
         deletion_options,
     )
 
-    return StandalonePostStub(content, parameters)
+    return StandalonePostStub(content=content, post_parameters=parameters)
 
 
 class LoadError(ValueError):

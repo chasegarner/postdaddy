@@ -114,6 +114,7 @@ class DynamoStandalonePostPartialImport(
     _DynamoStandalonePostPartialImportOptionalFields,
 ):
     csv_index: int
+    edited_after_upload: bool
 
 
 class DynamoContentEntry(TypedDict):
@@ -315,6 +316,7 @@ class StandalonePostStub:
     post_parameters: PostableItemParameters
     csv_index: Optional[int] = None
     errors: Optional[dict[str, list[str]]] = None
+    edited_after_upload: Optional[bool] = None
 
     def as_import_dict(self) -> DynamoStandalonePostPartialImport:
         rv: DynamoStandalonePostPartialImport = {
@@ -328,6 +330,7 @@ class StandalonePostStub:
             "scheduled_date": self.post_parameters.scheduled_date,
             "account": self.post_parameters.account,
             "contents": self.content.as_dict(),
+            "edited_after_upload": self.edited_after_upload or False,
         }
         if self.errors:
             rv["errors"] = self.errors
@@ -349,7 +352,13 @@ class StandalonePostStub:
             dynamo_dict["account"], dynamo_dict["scheduled_date"], deletion_options
         )
 
-        return cls(content, params, dynamo_dict["csv_index"])
+        return cls(
+            content=content,
+            post_parameters=params,
+            csv_index=dynamo_dict["csv_index"],
+            errors=None,
+            edited_after_upload=dynamo_dict["edited_after_upload"],
+        )
 
 
 @dataclass

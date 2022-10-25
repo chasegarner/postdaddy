@@ -76,6 +76,7 @@ export interface PostStub {
   account: string;
   scheduled_date: string;
   csv_index: number;
+  edited_after_upload: boolean;
   contents: {
     title: string;
     content: string | null;

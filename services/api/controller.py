@@ -404,9 +404,9 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id, principal.context_id
         )
 
-    def get_import_record(self, principal: Principal, file_checksum: str):
+    def get_import_record(self, principal: Principal, import_session_id: str):
         return self._importer.get_import_session(
-            principal.entity_id, principal.context_id, file_checksum
+            principal.entity_id, principal.context_id, import_session_id
         )
 
     def get_imported_posts(self, principal: Principal, import_session_id: str):
