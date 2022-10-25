@@ -1,6 +1,7 @@
-import { Box, Img, Stack } from "@chakra-ui/react";
+import { Box, HStack, Img, Stack, Text } from "@chakra-ui/react";
 import * as React from "react";
 import { ContentPreview, ContentType } from "../../components/ContentPreview";
+import { HelpCircle } from "../../components/HelpCircle";
 
 interface Props {
   title: string;
@@ -10,11 +11,22 @@ interface Props {
   accountName?: string;
   subreddit?: string;
   nsfw: boolean;
+  titleError?: string;
+  contentError?: string;
 }
 
 export const PostPreview = (props: Props) => {
-  const { title, link, excerpt, showPreview, accountName, subreddit, nsfw } =
-    props;
+  const {
+    title,
+    link,
+    excerpt,
+    showPreview,
+    accountName,
+    subreddit,
+    nsfw,
+    titleError,
+    contentError,
+  } = props;
   return (
     <Stack overflow={"hidden"} direction="row" spacing="4" align="center">
       {showPreview && (
@@ -34,26 +46,34 @@ export const PostPreview = (props: Props) => {
         </Box>
       )}
       <Box>
-        <Box
-          fontSize="sm"
-          fontWeight="medium"
-          maxW={"xs"}
-          overflow={"hidden"}
-          textOverflow={"ellipsis"}
-        >
-          {title}
-        </Box>
-        <Box
-          fontSize="sm"
-          color="gray.500"
-          maxW={"xs"}
-          overflow={"hidden"}
-          textOverflow={"ellipsis"}
-        >
-          {subreddit && accountName
-            ? `r/${subreddit} as ${accountName}`
-            : link ?? excerpt ?? "(title only)"}
-        </Box>
+        <HStack>
+          <Text
+            fontSize="sm"
+            color={titleError ? "red.500" : "inherit"}
+            fontWeight={titleError ? "bold" : "medium"}
+            maxW={"xs"}
+            overflow={"hidden"}
+            textOverflow={"ellipsis"}
+          >
+            {title}
+          </Text>
+          {titleError && <HelpCircle helpContent={titleError} />}
+        </HStack>
+        <HStack>
+          <Text
+            fontSize="sm"
+            color={contentError ? "red.500" : "gray.500"}
+            maxW={"xs"}
+            overflow={"hidden"}
+            textOverflow={"ellipsis"}
+            fontWeight={contentError ? "medium" : "normal"}
+          >
+            {subreddit && accountName
+              ? `r/${subreddit} as ${accountName}`
+              : link ?? excerpt ?? "(title only)"}
+          </Text>
+          {contentError && <HelpCircle helpContent={contentError} />}
+        </HStack>
       </Box>
     </Stack>
   );

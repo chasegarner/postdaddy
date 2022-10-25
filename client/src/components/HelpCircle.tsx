@@ -1,6 +1,6 @@
 import { Icon, Tooltip } from "@chakra-ui/react";
 import React from "react";
-import { FiHelpCircle } from "react-icons/fi";
+import { FiAlertTriangle } from "react-icons/fi";
 
 interface Props {
   helpContent: string;
@@ -10,7 +10,7 @@ export function HelpCircle(props: Props) {
   return (
     <Tooltip hasArrow label={props.helpContent}>
       <span>
-        <Icon as={FiHelpCircle}></Icon>
+        <Icon strokeWidth={"3"} as={FiAlertTriangle}></Icon>
       </span>
     </Tooltip>
   );

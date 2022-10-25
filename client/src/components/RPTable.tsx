@@ -102,13 +102,15 @@ function renderRows<RowType>(
           column.accessor as keyof typeof row
         ] as unknown as string;
         const isValid = column.isValid?.(row) ?? true;
-        const element = isValid
-          ? column.transformer?.(row, index) ?? cell
-          : column.invalidTransformer?.(row, index) ?? (
-              <Text fontWeight={"semibold"} color={"red.500"}>
-                {cell}
-              </Text>
-            );
+
+        let element: JSX.Element | string | null;
+
+        if (!isValid && column.invalidTransformer) {
+          element = column.invalidTransformer(row, index);
+        } else {
+          element = column.transformer?.(row, index) ?? cell;
+        }
+
         if (!isValid) {
           rowValid = false;
         }

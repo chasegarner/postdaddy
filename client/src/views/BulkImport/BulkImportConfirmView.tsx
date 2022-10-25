@@ -25,6 +25,7 @@ import RPTable, { Column, FloatingColumn } from "../../components/RPTable";
 import { showApiError } from "../../context/NotificationContext";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { PostStub } from "../../model/posts";
+import { PostPreview } from "../ScheduledPosts/PostPreview";
 
 interface Props {
   importId: string;
@@ -112,31 +113,22 @@ export function BulkImportConfirmView(props: Props) {
       transformer: (row) => `${row.csv_index}`,
     },
     {
-      header: "Title",
+      header: "Content",
       isValid: (data) => data.errors?.title === undefined,
       transformer: (data) => {
-        return <Text fontWeight={"medium"}>{data.contents.title}</Text>;
+        const title =
+          data.contents.title.trim() === "" ? "(empty)" : data.contents.title;
+        return (
+          <PostPreview
+            title={title}
+            link={data.contents.link}
+            excerpt={data.contents.content}
+            showPreview={true}
+            nsfw={data.contents.nsfw}
+            titleError={data.errors?.title?.join("; ")}
+          />
+        );
       },
-      invalidTransformer: (data) => (
-        <InvalidFieldComponent
-          content={data.contents.title}
-          errors={data.errors!.title!}
-        />
-      ),
-    },
-    {
-      header: "Content",
-      isValid: (data) =>
-        data.errors?.link === undefined && data.errors?.content === undefined,
-      transformer: (data) => {
-        return data.contents.link || data.contents.content;
-      },
-      invalidTransformer: (data) => (
-        <InvalidFieldComponent
-          content={data.contents.link || data.contents.content || undefined}
-          errors={data.errors!.link || data.errors!.content}
-        />
-      ),
     },
     {
       header: "Subreddit",
