@@ -88,6 +88,7 @@ export interface PostStub {
     original_content: boolean;
     nsfw: boolean;
     send_replies_to_inbox: boolean;
+    comment: string | null;
   };
   deletion_options: {
     interval_in_hours: number;
@@ -106,7 +107,7 @@ export interface PostStub {
     send_replies?: string[];
     delete_after?: string[];
     deletion_threshold?: string[];
-    post_at?: string[];
     scheduled_date?: string[];
+    comment?: string[];
   };
 }

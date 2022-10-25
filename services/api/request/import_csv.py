@@ -62,7 +62,7 @@ class CsvEntry(_OptionalCsvEntryFields):
     nsfw: bool
     spoiler: bool
     oc: bool
-    post_at: Union[str, datetime]
+    scheduled_date: Union[str, datetime]
 
 
 class _GetCsvImportResultsSchema(Schema):
@@ -137,7 +137,7 @@ class _CsvEntrySchema(Schema):
     oc = shared_fields.generic_boolean_field(required=False)
     delete_after = shared_fields.deletion_inverval_in_hours_field(required=False)
     deletion_threshold = shared_fields.deletion_karma_threshold_field(required=False)
-    post_at = PostAtField(required=True)
+    scheduled_date = PostAtField(required=True)
     flair = fields.String(required=False)  # TODO
 
     @pre_load
@@ -169,6 +169,11 @@ class _CsvEntrySchema(Schema):
                 str(data["delete_after"])
             )
 
+        # TODO: This is the only case where I rename the external name to match the internal one
+        # I probably don't need to do this.
+        data["scheduled_date"] = data["post_at"]
+        del data["post_at"]
+
         return data
 
     @validates_schema
@@ -178,9 +183,9 @@ class _CsvEntrySchema(Schema):
             raise MValidationError(
                 "Post may contain text content or a link, but not both", "link"
             )
-        post_at = data.get("post_at")
-        if isinstance(post_at, datetime):
-            shared_fields.validate_scheduled_date(post_at, "scheduled_date")
+        scheduled_date = data.get("scheduled_date")
+        if isinstance(scheduled_date, datetime):
+            shared_fields.validate_scheduled_date(scheduled_date, "scheduled_date")
         return data
 
 
@@ -307,9 +312,9 @@ def _build_stub(
 
     parameters = PostableItemParameters(
         row["account"],
-        get_iso_time_string(row["post_at"])
-        if isinstance(row["post_at"], datetime)
-        else row["post_at"],
+        get_iso_time_string(row["scheduled_date"])
+        if isinstance(row["scheduled_date"], datetime)
+        else row["scheduled_date"],
         deletion_options,
     )
 

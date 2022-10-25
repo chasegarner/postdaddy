@@ -79,17 +79,32 @@ export function BulkImportConfirmView(props: Props) {
         minute: "numeric",
         hour12: use12Hour,
       });
-    return (
-      <>
-        {display}
-        {stub.errors?.post_at && stub.errors.post_at}
-      </>
-    );
+    return display;
   }
 
   React.useEffect(() => {
     loadPosts();
   }, []);
+
+  if (!postData) {
+    return (
+      <Center height="10vh">
+        <Spinner size={"xl"} />
+      </Center>
+    );
+  }
+
+  const usingFlair =
+    postData.find((post) => post.contents.flair !== null) !== undefined;
+  const usingDeletions =
+    postData.find((post) => post.deletion_options != null) !== undefined;
+  const usingComments =
+    postData.find((post) => post.contents.comment != null) !== undefined;
+  const usingOc =
+    postData.find((post) => post.contents.original_content === true) !==
+    undefined;
+  const usingSpoilers =
+    postData.find((post) => post.contents.spoilers === true) !== undefined;
 
   const columns: Column<PostStub>[] = [
     {
@@ -161,7 +176,126 @@ export function BulkImportConfirmView(props: Props) {
         />
       ),
     },
+    {
+      header: "Send Replies",
+      isValid: (data) => data.errors?.send_replies === undefined,
+      transformer: (data) => {
+        return `${data.contents.send_replies_to_inbox}`;
+      },
+      invalidTransformer: (data) => (
+        <InvalidFieldComponent
+          content={`${data.contents.send_replies_to_inbox}`}
+          errors={data.errors!.send_replies!}
+        />
+      ),
+    },
+    {
+      header: "NSFW",
+      isValid: (data) => data.errors?.nsfw === undefined,
+      transformer: (data) => {
+        return `${data.contents.nsfw}`;
+      },
+      invalidTransformer: (data) => (
+        <InvalidFieldComponent
+          content={`${data.contents.nsfw}`}
+          errors={data.errors!.nsfw!}
+        />
+      ),
+    },
   ];
+
+  if (usingSpoilers) {
+    columns.push({
+      header: "Spoilers",
+      isValid: (data) => data.errors?.spoiler === undefined,
+      transformer: (data) => {
+        return `${data.contents.spoilers}`;
+      },
+      invalidTransformer: (data) => (
+        <InvalidFieldComponent
+          content={`${data.contents.spoilers}`}
+          errors={data.errors!.spoiler!}
+        />
+      ),
+    });
+  }
+
+  if (usingOc) {
+    columns.push({
+      header: "OC",
+      isValid: (data) => data.errors?.oc === undefined,
+      transformer: (data) => {
+        return `${data.contents.original_content}`;
+      },
+      invalidTransformer: (data) => (
+        <InvalidFieldComponent
+          content={`${data.contents.original_content}`}
+          errors={data.errors!.oc!}
+        />
+      ),
+    });
+  }
+
+  if (usingFlair) {
+    columns.push({
+      header: "Flair",
+      isValid: (data) => data.errors?.account === undefined,
+      transformer: (data) => {
+        return data.contents.flair;
+      },
+      invalidTransformer: (data) => (
+        <InvalidFieldComponent
+          content={data.contents.flair}
+          errors={data.errors!.flair!}
+        />
+      ),
+    });
+  }
+
+  if (usingComments) {
+    columns.push({
+      header: "Comment",
+      isValid: (data) => data.errors?.comment === undefined,
+      transformer: (data) => {
+        return data.contents.comment ?? "-";
+      },
+      invalidTransformer: (data) => (
+        <InvalidFieldComponent
+          content={data.contents.comment}
+          errors={data.errors!.comment!}
+        />
+      ),
+    });
+  }
+
+  if (usingDeletions) {
+    columns.push({
+      header: "Delete After",
+      isValid: (data) => data.errors?.delete_after === undefined,
+      transformer: (data) => {
+        return `${data.deletion_options?.interval_in_hours ?? "-"}`;
+      },
+      invalidTransformer: (data) => (
+        <InvalidFieldComponent
+          content={`${data.deletion_options!.interval_in_hours!}`}
+          errors={data.errors!.delete_after!}
+        />
+      ),
+    });
+    columns.push({
+      header: "Delete Threshold",
+      isValid: (data) => data.errors?.deletion_threshold === undefined,
+      transformer: (data) => {
+        return `${data.deletion_options?.karma_threshold ?? "-"}`;
+      },
+      invalidTransformer: (data) => (
+        <InvalidFieldComponent
+          content={`${data.deletion_options!.karma_threshold!}`}
+          errors={data.errors!.deletion_threshold!}
+        />
+      ),
+    });
+  }
 
   const rightFloatingColumn: FloatingColumn<PostStub> = {
     builder: (row) => (
@@ -187,14 +321,6 @@ export function BulkImportConfirmView(props: Props) {
       </ButtonGroup>
     ),
   };
-
-  if (!postData) {
-    return (
-      <Center height="10vh">
-        <Spinner size={"xl"} />
-      </Center>
-    );
-  }
 
   const nonDeletedPosts = postData.filter(
     (post) => post.marked_as_deleted === false
