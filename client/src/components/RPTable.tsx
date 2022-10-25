@@ -1,5 +1,6 @@
 import {
   BackgroundProps,
+  Box,
   Center,
   Skeleton,
   Table,
@@ -19,6 +20,7 @@ import React from "react";
 interface Props<RowType> {
   rows?: RowType[] | "error";
   columns: Column<RowType>[];
+  rightFloatColumn?: FloatingColumn<RowType>;
   loadingRowCount?: number;
   noDataContent?: React.ReactNode;
   errorView?: React.ReactNode;
@@ -43,7 +45,12 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
         </Center>
       )
     ) : props.rows ? (
-      renderRows(props.rows, props.columns, errorBackgroundColor)
+      renderRows(
+        props.rows,
+        props.columns,
+        errorBackgroundColor,
+        props.rightFloatColumn
+      )
     ) : (
       renderSkeletonRows(props.loadingRowCount ?? 5, props.columns)
     );
@@ -52,7 +59,7 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
 
   return (
     <>
-      <Table {...props.tableProps}>
+      <Table position="relative" {...props.tableProps}>
         <Thead {...props.tableHeadProps}>
           <Tr>
             {props.columns.map((column, index) => (
@@ -65,9 +72,14 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
                 {column.header}
               </Th>
             ))}
+            {props.rightFloatColumn && (
+              <Th bgColor={"inherit"} {...props.tableColumnHeaderProps} />
+            )}
           </Tr>
         </Thead>
-        {props.rows !== "error" && <Tbody>{innerContent}</Tbody>}
+        {props.rows !== "error" && (
+          <Tbody bgColor={"inherit"}>{innerContent}</Tbody>
+        )}
       </Table>
       {props.rows === "error" && innerContent}
       {tableHasNoRows && (props.noDataContent ?? null)}
@@ -78,44 +90,52 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
 function renderRows<RowType>(
   rows: RowType[],
   columns: Column<RowType>[],
-  errorBackgroundColor: BackgroundProps["bgColor"]
+  errorBackgroundColor: BackgroundProps["bgColor"],
+  rightFloat?: FloatingColumn<RowType>
 ) {
-  const tableRowInfo: [JSX.Element[], boolean][] = rows.map((row, index) => {
-    let rowValid = true;
-    const tableData = columns.map((column, colIndex) => {
-      // TODO: Cast is a workaround for React 18
-      const cell = row[
-        column.accessor as keyof typeof row
-      ] as unknown as string;
-      const isValid = column.isValid?.(row) ?? true;
-      const element = isValid
-        ? column.transformer?.(row, index) ?? cell
-        : column.invalidTransformer?.(row, index) ?? (
-            <Text fontWeight={"semibold"} color={"red.500"}>
-              {cell}
-            </Text>
-          );
-      if (!isValid) {
-        rowValid = false;
-      }
-      return (
-        <Td
-          maxW={column.maxWidth}
-          whiteSpace={column.whiteSpace ?? "nowrap"}
-          key={index}
-        >
-          {element}
-        </Td>
-      );
-    });
-    return [tableData, rowValid];
-  });
+  const tableRowInfo: [JSX.Element[], RowType, boolean][] = rows.map(
+    (row, index) => {
+      let rowValid = true;
+      const tableData = columns.map((column, colIndex) => {
+        // TODO: Cast is a workaround for React 18
+        const cell = row[
+          column.accessor as keyof typeof row
+        ] as unknown as string;
+        const isValid = column.isValid?.(row) ?? true;
+        const element = isValid
+          ? column.transformer?.(row, index) ?? cell
+          : column.invalidTransformer?.(row, index) ?? (
+              <Text fontWeight={"semibold"} color={"red.500"}>
+                {cell}
+              </Text>
+            );
+        if (!isValid) {
+          rowValid = false;
+        }
+        return (
+          <Td
+            maxW={column.maxWidth}
+            whiteSpace={column.whiteSpace ?? "nowrap"}
+            key={index}
+          >
+            {element}
+          </Td>
+        );
+      });
+      return [tableData, row, rowValid];
+    }
+  );
 
   return tableRowInfo.map((contents, index) => {
-    const [tableData, isValid] = contents;
+    const [tableData, row, isValid] = contents;
     return (
       <Tr bgColor={!isValid ? errorBackgroundColor : "inherit"} key={index}>
         {tableData}
+        {rightFloat && (
+          <Td bgColor={"inherit"} position={"sticky"} right={0}>
+            {rightFloat.builder(row)}
+          </Td>
+        )}
       </Tr>
     );
   });
@@ -149,6 +169,10 @@ export interface Column<RowType> {
     row: RowType,
     index: number
   ) => string | JSX.Element | null;
+}
+
+export interface FloatingColumn<RowType> {
+  builder: (row: RowType) => string | JSX.Element | null;
 }
 
 export default RPTable;

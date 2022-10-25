@@ -21,7 +21,7 @@ import {
 } from "../../api/bulk";
 import { useActionModal } from "../../components/ActionDialog";
 import { HelpCircle } from "../../components/HelpCircle";
-import RPTable, { Column } from "../../components/RPTable";
+import RPTable, { Column, FloatingColumn } from "../../components/RPTable";
 import { showApiError } from "../../context/NotificationContext";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { PostStub } from "../../model/posts";
@@ -164,32 +164,32 @@ export function BulkImportConfirmView(props: Props) {
         );
       },
     },
-    {
-      header: "",
-      transformer: (data, index) => (
-        <ButtonGroup>
-          {!data.marked_as_deleted && (
-            <>
-              <IconButton
-                aria-label={`Edit row ${index + 1}`}
-                icon={<FiEdit />}
-              />
-              <IconButton
-                aria-label={`Delete row ${index + 1}`}
-                icon={<FiTrash2 />}
-              />
-            </>
-          )}
-          {data.marked_as_deleted && (
-            <IconButton
-              aria-label={`Restore row ${index + 1}`}
-              icon={<FaTrashRestore />}
-            />
-          )}
-        </ButtonGroup>
-      ),
-    },
   ];
+
+  const rightFloatingColumn: FloatingColumn<PostStub> = {
+    builder: (row) => (
+      <ButtonGroup>
+        {!row.marked_as_deleted && (
+          <>
+            <IconButton
+              aria-label={`Edit row ${row.csv_index}`}
+              icon={<FiEdit />}
+            />
+            <IconButton
+              aria-label={`Delete row ${row.csv_index}`}
+              icon={<FiTrash2 />}
+            />
+          </>
+        )}
+        {row.marked_as_deleted && (
+          <IconButton
+            aria-label={`Restore row ${row.csv_index}`}
+            icon={<FaTrashRestore />}
+          />
+        )}
+      </ButtonGroup>
+    ),
+  };
 
   if (!postData) {
     return (
@@ -215,7 +215,11 @@ export function BulkImportConfirmView(props: Props) {
   return (
     <Stack>
       <Box overflowX="auto">
-        <RPTable columns={columns} rows={postData}></RPTable>
+        <RPTable
+          columns={columns}
+          rows={postData}
+          rightFloatColumn={rightFloatingColumn}
+        ></RPTable>
       </Box>
       <HStack pt={4} justify={"space-between"}>
         <Stack>
