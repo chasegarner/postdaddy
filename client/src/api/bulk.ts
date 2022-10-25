@@ -1,4 +1,5 @@
 import { PostStub } from "../model/posts";
+import { CreateStandalonePostState } from "../model/standalone";
 import {
   runDeleteRequest,
   runGetRequest,
@@ -122,6 +123,26 @@ export async function deleteImportSession(
     getApiEndpoint("reddit/posts/import"),
     {
       import_id: importId,
+    }
+  );
+  return makeApiResponse(response);
+}
+
+interface UpdatePendingPostResponse extends GenericSuccessResponse {
+  updated: PostStub;
+}
+
+export async function updatePendingPost(
+  importId: string,
+  index: string,
+  post: CreateStandalonePostState
+): AsyncApiResponse<UpdatePendingPostResponse> {
+  const response = await runPutRequest(
+    getApiEndpoint("reddit/posts/import/update"),
+    {
+      import_id: importId,
+      index: index,
+      post: {},
     }
   );
   return makeApiResponse(response);

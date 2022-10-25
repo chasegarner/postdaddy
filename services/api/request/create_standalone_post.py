@@ -55,6 +55,12 @@ class CreatePostRequest(_CreatePostRequestOptional):
     content: _CreatePostRequestPayload
 
 
+class UpdatePendingImportRequest(TypedDict):
+    post: CreatePostRequest
+    import_id: str
+    index: int
+
+
 class InnerStandalonePostRequestSchema(Schema):
     title = shared_fields.title_field()
     content = shared_fields.content_field()
@@ -105,11 +111,28 @@ class _CreateStandalonePostRequestSchema(Schema):
         shared_fields.validate_scheduled_date(scheduled_date, "scheduled_date")
 
 
+class _UpdatePendingPostRequest(Schema):
+    post = fields.Nested(_CreateStandalonePostRequestSchema, required=True)
+    import_id = fields.String(required=True)
+    index = fields.Integer(required=True)
+
+
 # @beartype
 def validate_standalone_post_request(context: RequestContext):
     try:
         validated_body = cast(
             CreatePostRequest, _CreateStandalonePostRequestSchema().load(context.body)
+        )
+    except MValidationError as e:
+        raise ValidationError(e.messages)  # type: ignore
+
+    return validated_body
+
+
+def validate_update_pending_post_request(context: RequestContext):
+    try:
+        validated_body = cast(
+            UpdatePendingImportRequest, _UpdatePendingPostRequest().load(context.body)
         )
     except MValidationError as e:
         raise ValidationError(e.messages)  # type: ignore
@@ -149,6 +172,15 @@ def create_standalone_post_from_request(the_post: CreatePostRequest):
     )
 
     return StandalonePostStub(content=content, post_parameters=parameters)
+
+
+def create_standalone_post_from_pending_import_request(
+    update_request: CreatePostRequest, original_stub: StandalonePostStub
+):
+    updated_post = create_standalone_post_from_request(update_request)
+    updated_post.csv_index = original_stub.csv_index
+    updated_post.edited_after_upload = True
+    return updated_post
 
 
 class LoadError(ValueError):

@@ -409,11 +409,40 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id, principal.context_id, import_session_id
         )
 
+    def get_imported_post(
+        self, principal: Principal, import_session_id: str, index: int
+    ):
+        dynamo_post = self._importer.get_pending_post(
+            principal.entity_id, principal.context_id, import_session_id, index
+        )
+        if not dynamo_post:
+            return None
+        return StandalonePostStub.from_import_dict(dynamo_post)
+
     def get_imported_posts(self, principal: Principal, import_session_id: str):
         posts = self._importer.get_imported_posts_from_session(
             principal.entity_id, principal.context_id, import_session_id
         )
         return [post for post in self._validate_imported_posts(principal, posts)]
+
+    def update_imported_post(
+        self,
+        principal: Principal,
+        import_session_id: str,
+        index: int,
+        post: StandalonePostStub,
+    ):
+        raw_post = post.as_import_dict()
+        token = self._get_reddit_refresh_token(principal, raw_post["account"])
+        ContentValidator(self._reddit_secret, token).validate_post(raw_post)
+        self._importer.update_post(
+            principal.entity_id,
+            principal.context_id,
+            import_session_id,
+            index,
+            raw_post,
+        )
+        return raw_post
 
     def delete_open_import_session(self, principal: Principal, import_id: str):
         self._importer.delete_import_session(

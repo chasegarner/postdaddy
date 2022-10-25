@@ -5,7 +5,7 @@ import logging
 import pytz
 
 from api.router import get_controller, get_enc_key, router
-from api.request import import_csv
+from api.request import create_standalone_post, import_csv
 from shared.simple_enc import decrypt_and_ub64_str, encrypt_and_b64_str
 from shared.principal import Principal
 from shared.routing import (
@@ -159,3 +159,31 @@ def mark_pending_import_as_deleted(context: RequestContext, principal: Principal
 @router.authorized_route("/reddit/posts/import/restore", method=HttpMethod.PUT)
 def mark_pending_import_as_restored(context: RequestContext, principal: Principal):
     return not_implemented()
+
+
+@router.authorized_route("/reddit/posts/import/update", method=HttpMethod.PUT)
+def update_pending_post(context: RequestContext, principal: Principal):
+    request = create_standalone_post.validate_update_pending_post_request(context)
+
+    controller = get_controller(principal)
+    existing_post = controller.get_imported_post(
+        principal, request["import_id"], request["index"]
+    )
+
+    if not existing_post:
+        raise ErrorResponse(HTTPStatus.NOT_FOUND, "Post does not exist.")
+
+    try:
+        post_stub = (
+            create_standalone_post.create_standalone_post_from_pending_import_request(
+                request["post"], existing_post
+            )
+        )
+    except create_standalone_post.LoadError as e:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, e.errors)
+
+    updated_post = controller.update_imported_post(
+        principal, request["import_id"], request["index"], post_stub
+    )
+
+    return success({"updated": updated_post})

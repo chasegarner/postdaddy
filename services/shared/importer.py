@@ -193,6 +193,20 @@ class RedditPostImporter:
             strict_update=True,
         )
 
+    def update_post(
+        self,
+        principal_id: str,
+        context_id: str,
+        import_session_id: str,
+        index: int,
+        new_post: DynamoStandalonePostPartialImport,
+    ):
+        self._handle.update(
+            _build_principal_id_key(principal_id, context_id),
+            _build_pending_post_key(import_session_id, index),
+            {**new_post, "edited_after_upload": True},
+        )
+
     def complete_import_session(
         self,
         principal_id: str,
