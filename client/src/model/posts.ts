@@ -107,5 +107,6 @@ export interface PostStub {
     delete_after?: string[];
     deletion_threshold?: string[];
     post_at?: string[];
+    scheduled_date?: string[];
   };
 }

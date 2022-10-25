@@ -64,6 +64,29 @@ export function BulkImportConfirmView(props: Props) {
     props.returnHome();
   }
 
+  function transformDate(stub: PostStub) {
+    const date = stub.scheduled_date;
+    const userLang = navigator.language;
+    const display = DateTime.fromISO(date)
+      .setLocale(userLang)
+      .setZone(timezone)
+      .toLocaleString({
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "numeric",
+        minute: "numeric",
+        hour12: use12Hour,
+      });
+    return (
+      <>
+        {display}
+        {stub.errors?.post_at && stub.errors.post_at}
+      </>
+    );
+  }
+
   React.useEffect(() => {
     loadPosts();
   }, []);
@@ -80,12 +103,10 @@ export function BulkImportConfirmView(props: Props) {
         return <Text fontWeight={"medium"}>{data.contents.title}</Text>;
       },
       invalidTransformer: (data) => (
-        <>
-          <Text fontWeight={"semibold"} color={"red.500"}>
-            {substituteEmptyStringIfNecessary(data.contents.title)}
-          </Text>
-          <HelpCircle helpContent={data.errors!.title!.join("; ")} />
-        </>
+        <InvalidFieldComponent
+          content={data.contents.title}
+          errors={data.errors!.title!}
+        />
       ),
     },
     {
@@ -96,16 +117,10 @@ export function BulkImportConfirmView(props: Props) {
         return data.contents.link || data.contents.content;
       },
       invalidTransformer: (data) => (
-        <>
-          <Text fontWeight={"semibold"} color={"red.500"}>
-            {data.contents.link || data.contents.content}
-          </Text>
-          <HelpCircle
-            helpContent={(data.errors!.link || data.errors!.content)!.join(
-              "; "
-            )}
-          />
-        </>
+        <InvalidFieldComponent
+          content={data.contents.link || data.contents.content || undefined}
+          errors={data.errors!.link || data.errors!.content}
+        />
       ),
     },
     {
@@ -115,12 +130,10 @@ export function BulkImportConfirmView(props: Props) {
         return `r/${data.contents.subreddit}`;
       },
       invalidTransformer: (data) => (
-        <>
-          <Text fontWeight={"semibold"} color={"red.500"}>
-            r/{data.contents.subreddit}
-          </Text>
-          <HelpCircle helpContent={data.errors!.subreddit!.join("; ")} />
-        </>
+        <InvalidFieldComponent
+          content={`r/${data.contents.subreddit}`}
+          errors={data.errors!.subreddit!}
+        />
       ),
     },
     {
@@ -130,39 +143,23 @@ export function BulkImportConfirmView(props: Props) {
         return data.account;
       },
       invalidTransformer: (data) => (
-        <HStack>
-          <Text fontWeight={"semibold"} color={"red.500"}>
-            {substituteEmptyStringIfNecessary(data.account)}
-          </Text>
-          <HelpCircle helpContent={data.errors!.account!.join("; ")} />
-        </HStack>
+        <InvalidFieldComponent
+          content={data.account}
+          errors={data.errors!.account!}
+        />
       ),
     },
     {
       header: "Scheduled Date",
       accessor: "scheduled_date",
-      transformer: (data) => {
-        const date = data.scheduled_date;
-        const userLang = navigator.language;
-        const display = DateTime.fromISO(date)
-          .setLocale(userLang)
-          .setZone(timezone)
-          .toLocaleString({
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-            hour: "numeric",
-            minute: "numeric",
-            hour12: use12Hour,
-          });
-        return (
-          <>
-            {display}
-            {data.errors?.post_at && data.errors.post_at}
-          </>
-        );
-      },
+      transformer: (data) => transformDate(data),
+      isValid: (data) => data.errors?.scheduled_date === undefined,
+      invalidTransformer: (data, index) => (
+        <InvalidFieldComponent
+          content={transformDate(data)}
+          errors={data.errors!.scheduled_date!}
+        />
+      ),
     },
   ];
 
@@ -206,6 +203,7 @@ export function BulkImportConfirmView(props: Props) {
   const validCount = nonDeletedPosts.filter(
     (item) => item.errors === undefined
   ).length;
+  const invalidCount = nonDeletedPosts.length - validCount;
   const allValid = validCount === nonDeletedPosts.length;
   const canSubmit = validCount > 0;
   const postsModifiedCount = nonDeletedPosts.filter(
@@ -234,16 +232,26 @@ export function BulkImportConfirmView(props: Props) {
             isDisabled={!canSubmit}
             onClick={() =>
               showModal({
-                title: "Import X posts?",
+                title: `Import ${validCount} posts?`,
                 children: (
                   <Stack>
-                    <Text>X posts will be scheduled immediately.</Text>
+                    <Text>
+                      {`${validCount} ${validCount === 1 ? "post" : "posts"}`}{" "}
+                      will be scheduled immediately.
+                    </Text>
                     {!allValid && (
-                      <Text>X posts have errors and will be ignored.</Text>
+                      <Text>
+                        {`${invalidCount} ${
+                          invalidCount === 1 ? "post has" : "posts have"
+                        }`}{" "}
+                        errors and will be ignored.
+                      </Text>
                     )}
                   </Stack>
                 ),
-                actionButtonText: "Import X Posts",
+                actionButtonText: `Import ${validCount} ${
+                  validCount === 1 ? "Post" : "Posts"
+                }`,
                 actionButtonProps: {
                   leftIcon: <FaFileImport />,
                 },
@@ -311,4 +319,29 @@ function substituteEmptyStringIfNecessary(value: string) {
     return <Text as="i">{"(empty)"}</Text>;
   }
   return value;
+}
+
+interface InvalidFieldProps {
+  content: JSX.Element | string | null | undefined;
+  errors: string[] | undefined;
+}
+
+function InvalidFieldComponent(props: InvalidFieldProps) {
+  if (
+    props.content === undefined ||
+    props.errors === undefined ||
+    props.content === null
+  ) {
+    return null;
+  }
+  return (
+    <HStack spacing={3}>
+      <Text fontWeight={"bold"} color={"red.500"}>
+        {typeof props.content === "string" &&
+          substituteEmptyStringIfNecessary(props.content)}
+        {typeof props.content !== "string" && props.content}
+      </Text>
+      <HelpCircle helpContent={props.errors.join("; ")} />
+    </HStack>
+  );
 }
