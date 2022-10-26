@@ -2,10 +2,7 @@ import { Stack } from "@chakra-ui/react";
 import React from "react";
 import * as Yup from "yup";
 import DialogBox from "../../components/DialogBox";
-import {
-  CreateStandalonePostSchema,
-  createStandalonePostSchema,
-} from "../../model/standalone";
+import { CreateStandalonePostSchema } from "../../model/standalone";
 import { FormRedditAccountSelect } from "./controls/FormRedditAccountSelect";
 import { CreatePostViewBase } from "./CreatePostViewBase";
 
@@ -18,25 +15,19 @@ export function UpdatePostDialog<T extends CreateStandalonePostSchema>(
 ) {
   return (
     <DialogBox
-      title="LOLS"
+      title="Edit Imported Post"
       isOpen={true}
       onClose={() => {}}
       modalProps={{ size: "3xl" }}
     >
       <CreatePostViewBase initialValues={props.initialValues}>
-        {(
-          formik,
-          onContextChange,
-          subredditLoading,
-          validationRules,
-          timezone
-        ) => {
+        {(managed) => {
           return (
             <Stack>
               <FormRedditAccountSelect
-                formik={formik}
-                changeContext={onContextChange}
-                subredditLoading={subredditLoading}
+                formik={managed.formik}
+                changeContext={managed.onContextChange}
+                subredditLoading={managed.subredditLoading}
               />
             </Stack>
           );

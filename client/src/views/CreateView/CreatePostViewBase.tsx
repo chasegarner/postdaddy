@@ -17,22 +17,26 @@ import {
 import { getApiEndpoint } from "../../api/base";
 import { getSubredditLinkFlair, LinkFlair } from "../../api/subreddits";
 
+interface ManagedState<T extends CreateStandalonePostSchema> {
+  formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
+  onContextChange: (
+    account: string,
+    subreddit: string,
+    formikInstance: ReturnType<typeof useFormik<Yup.InferType<T>>>
+  ) => void;
+  subredditLoading: boolean;
+  validationRules: RedditPostValidationRules | undefined;
+  timezone: string | undefined;
+  subredditError: SubredditAccessError | undefined;
+  clearSubredditError: () => void;
+  lastSubreddit: string;
+  use24HourTime: boolean;
+  linkFlair: LinkFlair[] | undefined;
+}
+
 interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   initialValues: Yup.InferType<T>;
-  children: (
-    formik: ReturnType<typeof useFormik<Yup.InferType<T>>>,
-    onContextChange: (
-      account: string,
-      subreddit: string,
-      formikInstance: ReturnType<typeof useFormik<Yup.InferType<T>>>
-    ) => void,
-    subredditLoading: boolean,
-    validationRules: RedditPostValidationRules | undefined,
-    timezone: string | undefined,
-    subredditError: SubredditAccessError | undefined,
-    clearSubredditError: () => void,
-    lastSubreddit: string
-  ) => JSX.Element;
+  children: (state: ManagedState<T>) => JSX.Element;
 }
 
 // TODO: Shallow comparison on difference between initialValues and current values
@@ -42,7 +46,6 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
   props: StandalonePostFormProps<T>
 ) {
   const userInfo = useUserInfo();
-  const navigate = useNavigate();
   const [validationRules, setValidationRules] = React.useState<
     RedditPostValidationRules | undefined
   >(undefined);
@@ -51,13 +54,11 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
     SubredditAccessError | undefined
   >(undefined);
   const [subredditLoading, setSubredditLoading] = React.useState(false);
-
   const [lastSubreddit, setLastSubreddit] = React.useState("");
 
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
-
-  const fromDate = nowWithTimezoneOffset(timezone);
-  const toDate = fromDate.plus({ year: 5 });
+  const use24HourTime =
+    userInfo.state.userInfo.settings?.use_24_hour_time ?? false;
 
   const schema = createStandalonePostSchema(timezone, validationRules);
 
@@ -126,16 +127,18 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
     );
   }, []);
 
-  return props.children(
+  return props.children({
     formik,
     onContextChange,
     subredditLoading,
     validationRules,
     timezone,
     subredditError,
-    () => setSubredditError(undefined),
-    lastSubreddit
-  );
+    clearSubredditError: () => setSubredditError(undefined),
+    lastSubreddit,
+    use24HourTime,
+    linkFlair,
+  });
 }
 
 function updateFormWithNewRules(
