@@ -147,3 +147,39 @@ export async function updatePendingPost(
   );
   return makeApiResponse(response);
 }
+
+interface DeletePendingPostResponse extends GenericSuccessResponse {
+  deleted: number;
+}
+
+export async function deletePendingPost(
+  importId: string,
+  index: number
+): AsyncApiResponse<DeletePendingPostResponse> {
+  const response = await runPutRequest(
+    getApiEndpoint("reddit/posts/import/delete"),
+    {
+      import_id: importId,
+      index: index,
+    }
+  );
+  return makeApiResponse(response);
+}
+
+interface RestorePendingPostResponse extends GenericSuccessResponse {
+  restored: number;
+}
+
+export async function restorePendingPost(
+  importId: string,
+  index: number
+): AsyncApiResponse<RestorePendingPostResponse> {
+  const response = await runPutRequest(
+    getApiEndpoint("reddit/posts/import/restore"),
+    {
+      import_id: importId,
+      index: index,
+    }
+  );
+  return makeApiResponse(response);
+}

@@ -65,6 +65,11 @@ class CsvEntry(_OptionalCsvEntryFields):
     scheduled_date: Union[str, datetime]
 
 
+class _DeleteRestorePendingPostRequest(TypedDict):
+    import_id: str
+    index: int
+
+
 class _GetCsvImportResultsSchema(Schema):
     import_id = fields.String(required=False)
 
@@ -82,6 +87,11 @@ class _AuthorizeUploadRequest(Schema):
 
 class _DeleteOpenSessionSchema(Schema):
     import_id = fields.String(required=True)
+
+
+class _DeleteRestorePendingPostSchema(Schema):
+    import_id = fields.String(required=True)
+    index = fields.Integer(required=True)
 
 
 KNOWN_KEYS = frozenset(
@@ -224,6 +234,16 @@ def validate_delete_open_session_request(context: RequestContext):
         return cast(
             DeleteImportSessionRequest,
             _DeleteOpenSessionSchema().load(context.body),
+        )
+    except MValidationError as e:
+        raise ValidationError(e.messages)  # type: ignore
+
+
+def validate_delete_restore_pending_post_request(context: RequestContext):
+    try:
+        return cast(
+            _DeleteRestorePendingPostRequest,
+            _DeleteRestorePendingPostSchema().load(context.body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)  # type: ignore

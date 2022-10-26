@@ -444,6 +444,16 @@ class Controller(metaclass=abc.ABCMeta):
         )
         return raw_post
 
+    def delete_imported_post(self, principal: Principal, import_id: str, index: int):
+        self._importer.mark_post_as_deleted(
+            principal.entity_id, principal.context_id, import_id, index
+        )
+
+    def restore_imported_post(self, principal: Principal, import_id: str, index: int):
+        self._importer.mark_post_as_restored(
+            principal.entity_id, principal.context_id, import_id, index
+        )
+
     def delete_open_import_session(self, principal: Principal, import_id: str):
         self._importer.delete_import_session(
             principal.entity_id, principal.context_id, import_id

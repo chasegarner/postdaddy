@@ -11,7 +11,6 @@ from shared.principal import Principal
 from shared.routing import (
     ErrorResponse,
     HttpMethod,
-    not_implemented,
     RequestContext,
     respond,
     success,
@@ -44,7 +43,7 @@ def get_imported_posts(context: RequestContext, principal: Principal):
 def authorize_upload(context: RequestContext, principal: Principal):
     request = import_csv.validate_authorize_upload_request(context)
 
-    token = f"{principal.entity_id}_{request['filename']}_{request['checksum']}"
+    token = f"{principal.entity_id}///{request['filename']}///{request['checksum']}"
 
     return success(
         {"token": encrypt_and_b64_str(token, get_enc_key())},
@@ -60,9 +59,11 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
     if not token:
         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Missing upload token")
 
+    # TODO: What if the token is complete nonsense?
     result = decrypt_and_ub64_str(token, get_enc_key())
 
-    parts = result.split("_")
+    # Using / because it's forbidden in filenames on all platforms
+    parts = result.split("///")
 
     if len(parts) != 3:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, {"type": "bad-token"})
@@ -153,12 +154,22 @@ def accept_imported_posts(context: RequestContext, principal: Principal):
 
 @router.authorized_route("/reddit/posts/import/delete", method=HttpMethod.PUT)
 def mark_pending_import_as_deleted(context: RequestContext, principal: Principal):
-    return not_implemented()
+    request = import_csv.validate_delete_restore_pending_post_request(context)
+    controller = get_controller(principal)
+
+    controller.delete_imported_post(principal, request["import_id"], request["index"])
+
+    return success({"deleted": request["index"]})
 
 
 @router.authorized_route("/reddit/posts/import/restore", method=HttpMethod.PUT)
 def mark_pending_import_as_restored(context: RequestContext, principal: Principal):
-    return not_implemented()
+    request = import_csv.validate_delete_restore_pending_post_request(context)
+    controller = get_controller(principal)
+
+    controller.restore_imported_post(principal, request["import_id"], request["index"])
+
+    return success({"restored": request["index"]})
 
 
 @router.authorized_route("/reddit/posts/import/update", method=HttpMethod.PUT)

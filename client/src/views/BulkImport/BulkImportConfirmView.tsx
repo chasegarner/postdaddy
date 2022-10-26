@@ -10,12 +10,14 @@ import {
   Text,
   useToast,
 } from "@chakra-ui/react";
+import update from "immutability-helper";
 import { DateTime } from "luxon";
 import React from "react";
 import { FaFileImport, FaTrashRestore, FaUndo } from "react-icons/fa";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
 import {
   deleteImportSession,
+  deletePendingPost,
   GetImportedPostsResponse,
   getPendingPosts,
 } from "../../api/bulk";
@@ -301,6 +303,33 @@ export function BulkImportConfirmView(props: Props) {
             <IconButton
               aria-label={`Delete row ${row.csv_index}`}
               icon={<FiTrash2 />}
+              onClick={async () => {
+                setImportSessionResponse(
+                  update(importSessionResponse, {
+                    posts: {
+                      [row.csv_index - 1]: {
+                        $set: { ...row, marked_as_deleted: true },
+                      },
+                    },
+                  })
+                );
+                const [success, response] = await deletePendingPost(
+                  importSessionResponse.session.import_id,
+                  row.csv_index
+                );
+                if (!success) {
+                  showApiError(toast, "Failed to delete rows.", response);
+                  setImportSessionResponse(
+                    update(importSessionResponse, {
+                      posts: {
+                        [row.csv_index - 1]: {
+                          $set: { ...row, marked_as_deleted: false },
+                        },
+                      },
+                    })
+                  );
+                }
+              }}
             />
           </>
         )}
@@ -333,7 +362,7 @@ export function BulkImportConfirmView(props: Props) {
       <Box overflowX="auto">
         <RPTable
           columns={columns}
-          rows={postData}
+          rows={postData.filter((row) => row.marked_as_deleted === false)}
           rightFloatColumn={rightFloatingColumn}
         ></RPTable>
       </Box>
