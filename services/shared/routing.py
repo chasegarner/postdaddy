@@ -408,7 +408,7 @@ def load_cookies(
 def parse_cookies(cookies: list[str]):
     cookies_dict: dict[str, str] = {}
     for cookie in cookies:
-        name, value = cookie.split("=")
+        name, value = cookie.split("=", 1)
         cookies_dict[name] = value
     return cookies_dict
 
