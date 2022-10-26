@@ -27,7 +27,10 @@ import RPTable, { Column, FloatingColumn } from "../../components/RPTable";
 import { showApiError } from "../../context/NotificationContext";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { PostStub } from "../../model/posts";
+import { UpdatePostDialogContents } from "../CreateView/UpdatePostDialog";
 import { PostPreview } from "../ScheduledPosts/PostPreview";
+import * as Yup from "yup";
+import { CreateStandalonePostSchema } from "../../model/standalone";
 
 interface Props {
   importId: string;
@@ -300,6 +303,18 @@ export function BulkImportConfirmView(props: Props) {
             <IconButton
               aria-label={`Edit row ${row.csv_index}`}
               icon={<FiEdit />}
+              onClick={() =>
+                showModal({
+                  title: "Edit Imported Post",
+                  children: (
+                    <UpdatePostDialogContents
+                      initialValues={convertPostStubToYupFormat(row)}
+                    />
+                  ),
+                  actionButtonText: "Update Post",
+                  action: () => {},
+                })
+              }
             />
             <IconButton
               aria-label={`Delete row ${row.csv_index}`}
@@ -493,4 +508,31 @@ function InvalidFieldComponent(props: InvalidFieldProps) {
       <HelpCircle helpContent={props.errors.join("; ")} />
     </HStack>
   );
+}
+
+function convertPostStubToYupFormat(
+  stub: PostStub
+): Yup.InferType<CreateStandalonePostSchema> {
+  return {
+    title: stub.contents.title,
+    content: "",
+    link: "",
+    imageLink: "",
+    subreddit: stub.contents.subreddit,
+    nsfw: stub.contents.nsfw,
+    originalContent: stub.contents.original_content,
+    spoilers: stub.contents.spoilers,
+    repliesToInbox: stub.contents.send_replies_to_inbox,
+    hour: 0,
+    minute: 0,
+    day: new Date(),
+    type: "link",
+    account: stub.account,
+    autodeletionKarmaThreshold: stub.deletion_options?.karma_threshold,
+    autodeletionIntervalInHours: stub.deletion_options?.interval_in_hours,
+    postDeletionEnabled: true,
+    postDeletionKarmaThresholdEnabled: true,
+    addComment: true,
+    comment: stub.contents.comment,
+  };
 }

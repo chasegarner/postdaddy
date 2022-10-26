@@ -1,5 +1,4 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
 import "react-day-picker/dist/style.css";
 import { useFormik } from "formik";
 import { useUserInfo } from "../../context/UserInfoContext";
@@ -8,7 +7,6 @@ import {
   CreateStandalonePostSchema,
 } from "../../model/standalone";
 import * as Yup from "yup";
-import { nowWithTimezoneOffset } from "../../utilities/date";
 import { runGetRequest } from "../../utils";
 import {
   RedditPostValidationRules,
