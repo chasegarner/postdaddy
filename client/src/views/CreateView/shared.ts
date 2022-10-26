@@ -1,4 +1,5 @@
 import { useToast } from "@chakra-ui/react";
+import { useFormik } from "formik";
 import { DateTime } from "luxon";
 import { Response } from "superagent";
 import { getApiEndpoint } from "../../api/base";
@@ -6,10 +7,14 @@ import {
   generateNotification,
   NotificationType,
 } from "../../context/NotificationContext";
-import { CreateStandalonePostState } from "../../model/standalone";
+import {
+  CreateStandalonePostSchema,
+  CreateStandalonePostState,
+} from "../../model/standalone";
 import { RedditPostValidationRules } from "../../model/validation";
 import { Paths } from "../../routes";
 import { NoDataError, runPostRequest, runPutRequest } from "../../utils";
+import * as Yup from "yup";
 
 // TODO: Some things in here are verified by the rules and others are not. Should probably be one way or the other.
 // I've put them in here so I don't have to nuke the contents of the content box in the form if it's a title only
@@ -177,3 +182,7 @@ export function getPathFromSearch(pathId: string) {
       return Paths.ScheduledPosts;
   }
 }
+
+export type FormikType = ReturnType<
+  typeof useFormik<Yup.InferType<CreateStandalonePostSchema>>
+>;

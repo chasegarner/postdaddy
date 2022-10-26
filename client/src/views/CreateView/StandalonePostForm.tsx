@@ -8,18 +8,12 @@ import {
   FormErrorMessage,
   FormHelperText,
   FormLabel,
-  Input,
-  InputGroup,
-  InputLeftAddon,
-  InputRightAddon,
-  InputRightElement,
   NumberDecrementStepper,
   NumberIncrementStepper,
   NumberInput,
   NumberInputField,
   NumberInputStepper,
   Select,
-  Spinner,
   Stack,
   Switch,
   Textarea,
@@ -28,13 +22,12 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import "react-day-picker/dist/style.css";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import { RedditAccountSelect } from "../../components/RedditSelect";
 import {
   RadioButton,
   RadioButtonGroup,
 } from "../../components/RadioButtonGroup";
 import DatePickerInput from "../../components/DatePickerInput";
-import { Formik, useFormik } from "formik";
+import { useFormik } from "formik";
 import { FiFileText, FiImage, FiLink } from "react-icons/fi";
 import { ImgurDropzone } from "../../components/ImgurDropzone";
 import { TimeSelect } from "../../components/TimeSelect";
@@ -52,9 +45,16 @@ import {
   RedditPostValidationRules,
   SubredditAccessError,
 } from "../../model/validation";
-import { TagCheckbox } from "../../components/TagCheckbox";
 import { getApiEndpoint } from "../../api/base";
 import { getSubredditLinkFlair, LinkFlair } from "../../api/subreddits";
+import { FormRedditAccountSelect } from "./controls/FormRedditAccountSelect";
+import { FormSubredditSelect } from "./controls/FormSubredditSelect";
+import { FormTitleInput } from "./controls/FormTitleInput";
+import { FormTextBodyInput } from "./controls/FormTextBodyInput";
+import { FormLinkInput } from "./controls/FormLinkInput";
+import { FormImageInput } from "./controls/FormImageInput";
+import { FormDateInput } from "./controls/FormDateInput";
+import { FormTimeInput } from "./controls/FormTimeInput";
 
 type PostType = "text" | "link" | "image";
 
@@ -94,9 +94,8 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
   const [lastSubreddit, setLastSubreddit] = React.useState("");
 
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
-
-  const fromDate = nowWithTimezoneOffset(timezone);
-  const toDate = fromDate.plus({ year: 5 });
+  const use24HourTime =
+    userInfo.state.userInfo.settings?.use_24_hour_time ?? false;
 
   const schema = createStandalonePostSchema(timezone, validationRules);
 
@@ -251,207 +250,45 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
       <Divider mt={4} mb={6}></Divider>
       <form onSubmit={formik.handleSubmit}>
         <Stack spacing={"4"} direction={"column"}>
-          <FormControl>
-            <FormLabel htmlFor="account">Reddit Account</FormLabel>
-            <RedditAccountSelect
-              onChangeCallback={(account) => {
-                formik.setFieldValue("account", account, true);
-                onContextChange(account, formik.values.subreddit, formik);
-              }}
-              value={formik.values.account}
-              showAddNewAccount={true}
-              selectProps={{
-                // ...formik.getFieldProps("account"),
-                // id: "account",
-                placeholder: "Select Reddit account",
-                backgroundColor: "bg-surface",
-                isDisabled: subredditLoading,
-                isInvalid:
-                  formik.touched.account && formik.errors.account !== undefined,
-              }}
-            />
-          </FormControl>
-          <FormControl
-            isInvalid={
-              formik.touched.subreddit === true &&
-              (formik.errors.subreddit !== undefined ||
-                subredditError !== undefined)
-            }
-            isDisabled={subredditLoading} // TODO: isReadOnly doesn't work for some reason
-          >
-            <FormLabel htmlFor="subreddit">Subreddit</FormLabel>
-            <InputGroup>
-              <InputLeftAddon>r/</InputLeftAddon>
-              <Input
-                id="subreddit"
-                isRequired={true}
-                {...formik.getFieldProps("subreddit")}
-                onBlur={(event) => {
-                  if (event.target.value.trim() !== lastSubreddit) {
-                    onContextChange(
-                      formik.values.account,
-                      event.target.value,
-                      formik
-                    );
-                  }
-                  formik.getFieldProps("subreddit").onBlur(event);
-                }}
-                onChange={(event) => {
-                  setSubredditError(undefined);
-                  formik.getFieldProps("subreddit").onChange(event);
-                }}
-              />
-              {subredditLoading && <InputRightElement children={<Spinner />} />}
-            </InputGroup>
-            <FormErrorMessage>
-              {/*@ts-ignore*/}
-              {formik.errors.subreddit ||
-                (subredditError !== undefined
-                  ? subredditErrorToSupport[subredditError.reason]
-                  : undefined)}
-            </FormErrorMessage>
-          </FormControl>
-          <FormControl
-            isInvalid={
-              formik.touched.title === true && formik.errors.title !== undefined
-            }
-          >
-            <FormLabel htmlFor="title">Post Title</FormLabel>
-            <InputGroup>
-              <Input
-                id="title"
-                isRequired={true}
-                {...formik.getFieldProps("title")}
-              />
-              <InputRightAddon>
-                {formik.values.title.trim().length}/300
-              </InputRightAddon>
-            </InputGroup>
-            <FormErrorMessage>
-              {/*@ts-ignore*/}
-              {formik.errors.title}
-            </FormErrorMessage>
-          </FormControl>
+          <FormRedditAccountSelect
+            formik={formik}
+            changeContext={onContextChange}
+            subredditLoading={subredditLoading}
+          />
+          <FormSubredditSelect
+            formik={formik}
+            subredditLoading={subredditLoading}
+            subredditError={subredditError}
+            changeContext={onContextChange}
+            lastSubreddit={lastSubreddit}
+            clearSubredditError={() => setSubredditError(undefined)}
+          />
+          <FormTitleInput formik={formik} />
           <Flex display={showIf(formik.values.type, "text")}>
-            <FormControl
-              isInvalid={
-                formik.touched.content === true &&
-                formik.errors.content !== undefined
-              }
-            >
-              <FormLabel htmlFor="content">Post Content</FormLabel>
-              <Textarea
-                id="content"
-                backgroundColor={"bg-surface"}
-                isDisabled={
-                  validationRules?.subreddit.text_body_mode === "title_only"
-                }
-                {...formik.getFieldProps("content")}
-              ></Textarea>
-              <FormErrorMessage>
-                {/*@ts-ignore*/}
-                {formik.errors.content}
-              </FormErrorMessage>
-            </FormControl>
+            <FormTextBodyInput
+              formik={formik}
+              validationRules={validationRules}
+            />
           </Flex>
           <Flex display={showIf(formik.values.type, "link")}>
-            <FormControl
-              isInvalid={
-                formik.touched.link === true && formik.errors.link !== undefined
-              }
-            >
-              <FormLabel htmlFor="link">Post Link</FormLabel>
-              <InputGroup>
-                <Input
-                  id="link"
-                  isRequired={true}
-                  {...formik.getFieldProps("link")}
-                />
-              </InputGroup>
-              <FormErrorMessage>
-                {/*@ts-ignore*/}
-                {formik.errors.link}
-              </FormErrorMessage>
-            </FormControl>
+            <FormLinkInput formik={formik} />
           </Flex>
           <Flex
             direction={"column"}
             display={showIf(formik.values.type, "image")}
           >
-            <FormControl>
-              <FormLabel htmlFor="link">Image Upload</FormLabel>
-              <ImgurDropzone
-                onUploadComplete={(link) => {
-                  formik.setFieldValue("imageLink", link, true);
-                }}
-                onUploadFailure={() => alert("Upload failed. Try again later.")}
-                onDeleteClick={() =>
-                  formik.setFieldValue("imageLink", "", true)
-                }
-              />
-              <FormHelperText>
-                Images are anonymously uploaded to imgur.
-              </FormHelperText>
-            </FormControl>
+            <FormImageInput formik={formik} />
           </Flex>
           <Stack
             direction={{ base: "column", md: "row" }}
             spacing={{ base: "4", md: "8" }}
           >
-            <FormControl
-              isInvalid={
-                formik.touched.day === true && formik.errors.day !== undefined
-              }
-            >
-              <FormLabel>Post Date</FormLabel>
-              {/* <Stack dir="row"> */}
-              <DatePickerInput
-                id="day"
-                onDateChange={(day) => {
-                  formik.setFieldValue("day", day, true);
-                  formik.setFieldTouched("day", true, false);
-                }}
-                value={formik.values.day}
-                fromDate={fromDate.toJSDate()}
-                toDate={toDate.toJSDate()}
-              />
-              {/* <IconButton aria-label="Magic scheduler" icon={<FaMagic/>}></IconButton>
-                    </Stack> */}
-              <FormErrorMessage>
-                {/*@ts-ignore*/}
-                {formik.errors.day}
-              </FormErrorMessage>
-            </FormControl>
-            <FormControl
-              isInvalid={
-                (formik.touched.hour && formik.errors.hour !== undefined) ||
-                (formik.touched.minute && formik.errors.minute !== undefined)
-              }
-            >
-              <FormLabel>Time</FormLabel>
-              <TimeSelect
-                twentyFourHour={
-                  userInfo.state.userInfo.settings?.use_24_hour_time ?? false
-                }
-                hour={formik.values.hour}
-                minute={formik.values.minute}
-                onTimeChange={async (hour, minute) => {
-                  await formik.setFieldValue("hour", hour, true);
-                  await formik.setFieldValue("minute", minute, true);
-                  formik.setFieldTouched("hour", true, false);
-                  formik.setFieldTouched("minute", true, false);
-                }}
-              ></TimeSelect>
-              <FormHelperText>
-                Using timezone{" "}
-                {userInfo.state.userInfo.settings?.timezone ??
-                  Intl.DateTimeFormat().resolvedOptions().timeZone}
-              </FormHelperText>
-              <FormErrorMessage>
-                {/*@ts-ignore*/}
-                {formik.errors.hour ?? formik.errors.minute}
-              </FormErrorMessage>
-            </FormControl>
+            <FormDateInput formik={formik} timezone={timezone} />
+            <FormTimeInput
+              formik={formik}
+              timezone={timezone}
+              use24HourTime={use24HourTime}
+            />
           </Stack>
           <Stack
             direction={{ base: "column", md: "row" }}

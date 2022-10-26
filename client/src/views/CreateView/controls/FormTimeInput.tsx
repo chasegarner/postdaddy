@@ -1,0 +1,47 @@
+import {
+  FormControl,
+  FormErrorMessage,
+  FormHelperText,
+  FormLabel,
+} from "@chakra-ui/react";
+import React from "react";
+import { TimeSelect } from "../../../components/TimeSelect";
+import { FormikType } from "../shared";
+
+interface Props {
+  formik: FormikType;
+  timezone: string | undefined;
+  use24HourTime: boolean;
+}
+
+export function FormTimeInput(props: Props) {
+  return (
+    <FormControl
+      isInvalid={
+        (props.formik.touched.hour && props.formik.errors.hour !== undefined) ||
+        (props.formik.touched.minute &&
+          props.formik.errors.minute !== undefined)
+      }
+    >
+      <FormLabel>Time</FormLabel>
+      <TimeSelect
+        twentyFourHour={props.use24HourTime}
+        hour={props.formik.values.hour}
+        minute={props.formik.values.minute}
+        onTimeChange={async (hour, minute) => {
+          await props.formik.setFieldValue("hour", hour, true);
+          await props.formik.setFieldValue("minute", minute, true);
+          props.formik.setFieldTouched("hour", true, false);
+          props.formik.setFieldTouched("minute", true, false);
+        }}
+      ></TimeSelect>
+      <FormHelperText>
+        Using timezone{" "}
+        {props.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
+      </FormHelperText>
+      <FormErrorMessage>
+        {(props.formik.errors.hour ?? props.formik.errors.minute) as string}
+      </FormErrorMessage>
+    </FormControl>
+  );
+}

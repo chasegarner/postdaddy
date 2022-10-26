@@ -1,4 +1,4 @@
-import { ButtonProps, useDisclosure } from "@chakra-ui/react";
+import { ButtonProps, ModalProps, useDisclosure } from "@chakra-ui/react";
 import React from "react";
 import { actionStackStore } from "../utilities/ActionStack/action-stack.store";
 import DialogBox from "./DialogBox";
@@ -11,6 +11,7 @@ interface ModalOptions {
   actionButtonProps?: Partial<ButtonProps>;
   cancelButtonText?: string;
   cancelButtonProps?: Partial<ButtonProps>;
+  modalProps?: ModalProps;
 }
 
 interface Props extends ModalOptions {
@@ -23,13 +24,13 @@ export const useActionModal = () => {
   function showModal(options: ModalOptions) {
     const thisKey = key;
     const modal = (
-      <ActionDialog
+      <ManagedDialog
         {...options}
         closeMe={() => actionStackStore.closeItem(thisKey)}
         key={key}
       >
         {options.children}
-      </ActionDialog>
+      </ManagedDialog>
     );
     actionStackStore.push({
       element: modal,
@@ -45,7 +46,7 @@ export const useActionModal = () => {
   };
 };
 
-export function ActionDialog(props: Props) {
+export function ManagedDialog(props: Props) {
   const disclosure = useDisclosure();
   const [loading, setLoading] = React.useState(false);
 
@@ -70,7 +71,7 @@ export function ActionDialog(props: Props) {
       cancelButtonTitle={props.cancelButtonText}
       cancelButtonProps={props.cancelButtonProps}
       awaiting={loading}
-      modalProps={{ size: "2xl" }}
+      modalProps={{ size: "2xl", ...props.modalProps }}
     >
       {props.children}
     </DialogBox>
