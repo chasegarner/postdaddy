@@ -461,7 +461,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
   const formik = useFormik({
     initialValues: emptyTeamState,
     validationSchema: InviteSchema,
-    onSubmit: async (values) => console.log(values),
+    onSubmit: async (values) => {},
     validateOnMount: true,
   });
 

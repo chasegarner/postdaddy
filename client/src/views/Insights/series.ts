@@ -14,7 +14,6 @@ export function generateSeries(
   const offsetNow = now.setZone(userTimezone ?? undefined);
 
   const utcOffset = -(offsetNow.offset / 60);
-  console.log(utcOffset);
 
   const localHeatmapData = offset(utcHeatmapData, utcOffset);
   const days = [

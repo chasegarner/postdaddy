@@ -12,6 +12,8 @@ interface Props {
   formik: FormikType;
 }
 
+// TODO: This should use validation rules, since some subreddits have domain black/whitelists
+
 export function FormLinkInput(props: Props) {
   return (
     <FormControl

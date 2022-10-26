@@ -8,7 +8,6 @@ import { getPathFromSearch, submitForm } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 
 export function CreatePostView() {
-  console.log("Rendering CreatePostView");
   const userInfo = useUserInfo();
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
   const [searchParams, setSearchParams] = useSearchParams();

@@ -23,7 +23,7 @@ export function ChangePasswordDialog(props: Props) {
     <Formik
       initialValues={initialState}
       validationSchema={PasswordChangeSchema}
-      onSubmit={async (values) => console.log(values)}
+      onSubmit={async (values) => {}}
     >
       {(formik) => (
         <DialogBox

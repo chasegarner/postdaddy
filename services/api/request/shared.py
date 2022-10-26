@@ -36,11 +36,12 @@ def content_field():
         validate=validate.Length(
             max=_CONTENT_SIZE_LIMIT, error="Post content cannot exceed {max} characters"
         ),
+        allow_none=True,
     )
 
 
 def link_field():
-    return fields.Url(schemes=["http", "https"])
+    return fields.Url(schemes=["http", "https"], allow_none=True)
 
 
 def subreddit_field():
@@ -82,7 +83,9 @@ def deletion_karma_threshold_field(required: bool = True):
 
 
 def post_comment_field():
-    return fields.String(validate=validate.Length(min=5, max=10_000), required=False)
+    return fields.String(
+        validate=validate.Length(min=5, max=10_000), required=False, allow_none=True
+    )
 
 
 def clean_data(data: dict[str, Any]):

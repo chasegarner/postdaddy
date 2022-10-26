@@ -26,6 +26,7 @@ class _InternalContentMixin(TypedDict, total=False):
     content: str
     link: str
     comment: str
+    flair: str
 
 
 class _CreatePostRequestPayload(_InternalContentMixin):
@@ -71,6 +72,8 @@ class InnerStandalonePostRequestSchema(Schema):
     spoilers = shared_fields.generic_boolean_field()
     original_content = shared_fields.generic_boolean_field()
     comment = shared_fields.post_comment_field()
+    # TODO: Flesh this out more
+    flair = fields.String(required=False, allow_none=True)
 
     @pre_load
     def clean_data(

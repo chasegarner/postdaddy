@@ -308,7 +308,7 @@ export function BulkImportConfirmView(props: Props) {
                   title: "Edit Imported Post",
                   children: (
                     <UpdatePostDialogContents
-                      initialValues={convertPostStubToYupFormat(row)}
+                      initialValues={convertPostStubToYupFormat(row, timezone)}
                     />
                   ),
                   actionButtonText: "Update Post",
@@ -511,28 +511,39 @@ function InvalidFieldComponent(props: InvalidFieldProps) {
 }
 
 function convertPostStubToYupFormat(
-  stub: PostStub
+  stub: PostStub,
+  timezone: string | undefined
 ): Yup.InferType<CreateStandalonePostSchema> {
+  const date = stub.scheduled_date;
+  const userLang = navigator.language;
+  const display = DateTime.fromISO(date).setLocale(userLang).setZone(timezone);
+
+  const hour = display.get("hour");
+  const minute = display.get("minute");
+
+  const day = display.set({ hour: 0, minute: 0 }).toJSDate();
+
   return {
     title: stub.contents.title,
-    content: "",
-    link: "",
-    imageLink: "",
+    content: stub.contents.content,
+    link: stub.contents.link,
+    imageLink: undefined,
     subreddit: stub.contents.subreddit,
     nsfw: stub.contents.nsfw,
     originalContent: stub.contents.original_content,
     spoilers: stub.contents.spoilers,
     repliesToInbox: stub.contents.send_replies_to_inbox,
-    hour: 0,
-    minute: 0,
-    day: new Date(),
-    type: "link",
+    hour,
+    minute,
+    day,
+    type: stub.contents.link !== null ? "link" : "text",
     account: stub.account,
     autodeletionKarmaThreshold: stub.deletion_options?.karma_threshold,
     autodeletionIntervalInHours: stub.deletion_options?.interval_in_hours,
-    postDeletionEnabled: true,
-    postDeletionKarmaThresholdEnabled: true,
-    addComment: true,
+    postDeletionEnabled: stub.deletion_options !== null,
+    postDeletionKarmaThresholdEnabled:
+      typeof stub.deletion_options?.karma_threshold === "number",
+    addComment: stub.contents.comment !== null,
     comment: stub.contents.comment,
   };
 }

@@ -1,11 +1,10 @@
 import { useToast } from "@chakra-ui/react";
 import { useFormik } from "formik";
 import { DateTime } from "luxon";
-import { Response } from "superagent";
-import { getApiEndpoint } from "../../api/base";
 import {
   generateNotification,
   NotificationType,
+  showApiError,
 } from "../../context/NotificationContext";
 import {
   CreateStandalonePostSchema,
@@ -13,8 +12,13 @@ import {
 } from "../../model/standalone";
 import { RedditPostValidationRules } from "../../model/validation";
 import { Paths } from "../../routes";
-import { NoDataError, runPostRequest, runPutRequest } from "../../utils";
 import * as Yup from "yup";
+import {
+  createStandalonePost,
+  CreateStandalonePostPayload,
+  editStandalonePost,
+} from "../../api/post";
+import { DeletionOptions } from "../../model/posts";
 
 // TODO: Some things in here are verified by the rules and others are not. Should probably be one way or the other.
 // I've put them in here so I don't have to nuke the contents of the content box in the form if it's a title only
@@ -27,33 +31,27 @@ export async function submitForm(
   timezone: string | undefined,
   toast: ReturnType<typeof useToast>
 ) {
-  // TODO: This is all the legacy way of handling calls and types...
-  let response: Response | NoDataError;
-  const payload = buildPayload(state, validationRules, timezone);
-  try {
-    if (id !== undefined) {
-      response = await runPutRequest(getApiEndpoint("reddit/posts"), payload, {
-        id: id,
-      });
-    } else {
-      response = await runPostRequest(getApiEndpoint("reddit/posts"), payload);
-    }
-    if (response.status === "no-response") {
-      return false;
-    }
-  } catch (error) {
-    let errorReason: string;
-    if (error instanceof Error) {
-      errorReason = error.message;
-    } else if (typeof error === "string") {
-      errorReason = error;
-    } else {
-      errorReason = "An error occurred";
-    }
-    dispatchError(errorReason, toast);
-    return false;
+  if (id === undefined) {
+    return createPost(state, validationRules, timezone, toast);
+  } else {
+    return editPost(state, validationRules, id, timezone, toast);
   }
-  if (response.statusCode == 200) {
+}
+
+export async function createPost(
+  state: CreateStandalonePostState,
+  validationRules: RedditPostValidationRules,
+  timezone: string | undefined,
+  toast: ReturnType<typeof useToast>
+) {
+  const payload = buildCreatePostRequestFromFormState(
+    state,
+    validationRules,
+    timezone
+  );
+  const [success, response] = await createStandalonePost(payload);
+
+  if (success) {
     generateNotification(
       {
         title: "Post Scheduled",
@@ -65,73 +63,86 @@ export async function submitForm(
     );
     return true;
   } else {
-    dispatchError(response.body["error"], toast);
+    showApiError(toast, "Failed to schedule post.", response);
     return false;
   }
 }
 
-function dispatchError(
-  errorReason: string,
+export async function editPost(
+  state: CreateStandalonePostState,
+  validationRules: RedditPostValidationRules,
+  id: string,
+  timezone: string | undefined,
   toast: ReturnType<typeof useToast>
 ) {
-  console.log("Failed");
-  generateNotification(
-    {
-      title: "Oops",
-      description: JSON.stringify(errorReason),
-      type: NotificationType.Error,
-      hasClose: true,
-    },
-    toast
+  const payload = buildCreatePostRequestFromFormState(
+    state,
+    validationRules,
+    timezone
   );
+  const [success, response] = await editStandalonePost(id, payload);
+
+  if (success) {
+    generateNotification(
+      {
+        title: "Post Updated",
+        description: "The operation completed successfully.",
+        type: NotificationType.Informational,
+        hasClose: true,
+      },
+      toast
+    );
+    return true;
+  } else {
+    showApiError(toast, "Failed to update post.", response);
+    return false;
+  }
 }
 
-function buildPayload(
+function buildCreatePostRequestFromFormState(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules,
   timezone: string | undefined
-) {
-  const payload: any = {
-    title: state.title,
-  };
-
+): CreateStandalonePostPayload {
+  let link: string | null = null;
+  let content: string | null = null;
   switch (state.type) {
     case "link":
-      payload["link"] = state.link;
+      link = state.link;
       break;
     case "image":
-      payload["link"] = state.imageLink;
+      link = state.imageLink;
     case "text":
       if (validationRules.subreddit.text_body_mode !== "title_only") {
-        payload["content"] = state.content;
+        content = state.content;
       }
       break;
   }
 
-  payload["subreddit"] = state.subreddit;
-  payload["nsfw"] = state.nsfw;
+  const spoilers = validationRules.subreddit.spoilers_enabled
+    ? state.spoilers
+    : false;
 
-  if (validationRules.subreddit.spoilers_enabled) {
-    payload["spoilers"] = state.spoilers;
-  } else {
-    payload["spoilers"] = false;
-  }
-
+  let originalContent: boolean;
   if (validationRules.subreddit.original_content_required) {
-    payload["original_content"] = true;
+    originalContent = true;
   } else if (validationRules.subreddit.original_content_enabled) {
-    payload["original_content"] = state.originalContent;
+    originalContent = state.originalContent;
   } else {
-    payload["original_content"] = false;
+    originalContent = false;
   }
 
-  payload["send_replies_to_inbox"] = state.repliesToInbox;
-
-  if (state.addComment) {
-    payload["comment"] = state.comment;
+  let deletionOptions: DeletionOptions | undefined = undefined;
+  if (state.postDeletionEnabled) {
+    deletionOptions = {
+      interval_in_hours: state.autodeletionIntervalInHours,
+      karma_threshold: state.postDeletionKarmaThresholdEnabled
+        ? state.autodeletionKarmaThreshold
+        : null,
+    };
   }
 
-  const rv: any = {
+  return {
     account: state.account,
     scheduled_date: makeDateFromData(
       state.day,
@@ -139,19 +150,20 @@ function buildPayload(
       state.minute,
       timezone
     ),
-    content: payload,
+    content: {
+      title: state.title,
+      content,
+      link,
+      subreddit: state.subreddit,
+      nsfw: state.nsfw,
+      spoilers: spoilers,
+      original_content: originalContent,
+      send_replies_to_inbox: state.repliesToInbox,
+      comment: state.addComment ? state.comment : null,
+      flair: null,
+    },
+    deletion_options: deletionOptions,
   };
-
-  if (state.postDeletionEnabled) {
-    rv.deletion_options = {
-      interval_in_hours: state.autodeletionIntervalInHours,
-    };
-    if (state.postDeletionKarmaThresholdEnabled) {
-      rv.deletion_options.karma_threshold = state.autodeletionKarmaThreshold;
-    }
-  }
-
-  return rv;
 }
 
 function makeDateFromData(

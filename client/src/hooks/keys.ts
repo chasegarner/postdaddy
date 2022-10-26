@@ -21,10 +21,7 @@ export const useKeyPress = (
   // handle what happens on key press
   const handleKeyPress = useCallback(
     (event: KeyboardEvent) => {
-      const isMacBrowser = /Mac|iPod|iPhone|iPad/.test(navigator.platform);
-      // check if one of the key is part of the ones we want
       if (event.key === shortcut.key) {
-        console.log(event.metaKey);
         if (shortcut.modifier === "ctrl" && event.ctrlKey) {
           callbackRef.current(event);
         }

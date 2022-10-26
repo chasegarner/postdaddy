@@ -14,10 +14,15 @@ interface Metadata {
   last_updated_by: string;
 }
 
-interface PostContent extends ContentBase {
+export interface DeletionOptions {
+  interval_in_hours: number;
+  karma_threshold: number | null;
+}
+
+export interface PostContent extends ContentBase {
   title: string;
   subreddit: string;
-  flair: string;
+  flair: string | null;
   original_content: boolean;
   send_replies_to_inbox: boolean;
   spoilers: boolean;
@@ -45,10 +50,7 @@ export interface PostRow extends Metadata {
   url: string | null;
   account: string;
   failure_reason: string | null;
-  deletion_options: {
-    interval_in_hours: number;
-    karma_threshold: number | null;
-  } | null;
+  deletion_options: DeletionOptions | null;
 }
 
 export interface PostData {

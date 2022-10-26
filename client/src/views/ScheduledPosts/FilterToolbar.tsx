@@ -96,8 +96,6 @@ export function FilterToolbar(props: Props) {
               } else if (newValue === "last30d") {
                 range = getWithinOffsetDateRange(DateTime.utc(), -30);
               }
-              console.log(`Range Start: ${range?.start}`);
-              console.log(`Range End: ${range?.end}`);
               props.onDateRangeChange(range);
             }}
           >

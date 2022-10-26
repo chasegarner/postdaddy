@@ -317,7 +317,7 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
   const formik = useFormik({
     initialValues: props.initialValues,
     validationSchema: TeamSchema,
-    onSubmit: async (values) => console.log(values),
+    onSubmit: async (values) => {},
     validateOnMount: true,
   });
 

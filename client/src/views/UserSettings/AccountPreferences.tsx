@@ -198,11 +198,6 @@ const PreferencesCard = () => {
                       setting: setting.internalName,
                       newValue: event.target.value,
                     });
-                    console.log(
-                      `This: ${
-                        setting.options[event.target.selectedIndex]?.value
-                      }`
-                    );
                     const [result, response] = await updateSettings(
                       {
                         [setting.internalName]:

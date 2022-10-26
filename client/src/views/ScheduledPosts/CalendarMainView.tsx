@@ -49,12 +49,10 @@ export function CalendarMainView(props: Props) {
     props.posts === undefined
       ? []
       : props.posts.map((post) => {
-          console.log(timezone);
           const date = DateTime.fromISO(post.scheduled_date)
             .setZone(timezone)
             .setZone("local", { keepLocalTime: true })
             .toJSDate();
-          console.log(date);
           return {
             date: date,
             row: post,

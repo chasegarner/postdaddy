@@ -137,8 +137,6 @@ export function BaseView(props: Props) {
   }
 
   function updateDateRange(range: DateRange | undefined) {
-    console.log("Start: ", range?.start);
-    console.log("End: ", range?.end);
     setDateRange(range);
     setLoadTrigger("uninitialized");
   }

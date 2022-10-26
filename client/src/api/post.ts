@@ -1,11 +1,53 @@
-import { PostRow } from "../model/posts";
-import { runDeleteRequest, runGetRequest } from "../utils";
+import { DeletionOptions, PostContent, PostRow } from "../model/posts";
+import {
+  runDeleteRequest,
+  runGetRequest,
+  runPostRequest,
+  runPutRequest,
+} from "../utils";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
   getApiEndpoint,
   makeApiResponse,
 } from "./base";
+
+export interface CreateStandalonePostPayload {
+  account: string;
+  scheduled_date: string;
+  content: PostContent;
+  deletion_options: DeletionOptions | undefined;
+}
+
+interface CreateStandalonePostResponse extends GenericSuccessResponse {
+  created: string;
+}
+
+export async function createStandalonePost(
+  payload: CreateStandalonePostPayload
+): AsyncApiResponse<CreateStandalonePostResponse> {
+  const response = await runPostRequest(
+    getApiEndpoint("reddit/posts"),
+    payload
+  );
+  return makeApiResponse(response);
+}
+
+interface EditStandalonePostResponse extends GenericSuccessResponse {
+  updated: string;
+}
+
+export async function editStandalonePost(
+  id: string,
+  payload: CreateStandalonePostPayload
+): AsyncApiResponse<EditStandalonePostResponse> {
+  const response = await runPutRequest(
+    getApiEndpoint("reddit/posts"),
+    payload,
+    { id }
+  );
+  return makeApiResponse(response);
+}
 
 interface DeleteScheduledPostResponse extends GenericSuccessResponse {
   deleted: string;

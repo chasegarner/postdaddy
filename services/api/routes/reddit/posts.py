@@ -88,7 +88,7 @@ def schedule_new_post(context: RequestContext, principal: Principal):
 
     post = controller.schedule_standalone_post(principal, post_stub)
 
-    return respond(HTTPStatus.OK, {"created": encode_post_id(post)})
+    return success({"created": encode_post_id(post)})
 
 
 @router.authorized_route("/reddit/posts", method=HttpMethod.PUT)
@@ -114,7 +114,7 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
         full_post_id.split("_")[-1],
     )
 
-    return respond(HTTPStatus.OK, {"updated": encode_post_id(post)})
+    return success({"updated": encode_post_id(post)})
 
 
 @router.authorized_route("/reddit/posts", method=HttpMethod.DELETE)

@@ -120,7 +120,7 @@ export function BulkImportHomeView(props: Props) {
                     false
                   );
                 }}
-                onDeleteClick={() => console.log()}
+                onDeleteClick={() => {}}
                 dropzoneProps={{ centerProps: { height: "100%" } }}
               />
             </Card>

@@ -2,8 +2,10 @@ import { Stack } from "@chakra-ui/react";
 import React from "react";
 import * as Yup from "yup";
 import { CreateStandalonePostSchema } from "../../model/standalone";
+import { FormLinkInput } from "./controls/FormLinkInput";
 import { FormRedditAccountSelect } from "./controls/FormRedditAccountSelect";
 import { FormSubredditSelect } from "./controls/FormSubredditSelect";
+import { FormTextBodyInput } from "./controls/FormTextBodyInput";
 import { FormTitleInput } from "./controls/FormTitleInput";
 import { CreatePostViewBase } from "./CreatePostViewBase";
 
@@ -33,6 +35,15 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
               lastSubreddit={managed.lastSubreddit}
             />
             <FormTitleInput formik={managed.formik} />
+            {managed.formik.values.type === "text" && (
+              <FormTextBodyInput
+                formik={managed.formik}
+                validationRules={managed.validationRules}
+              />
+            )}
+            {managed.formik.values.type === "link" && (
+              <FormLinkInput formik={managed.formik} />
+            )}
           </Stack>
         );
       }}
