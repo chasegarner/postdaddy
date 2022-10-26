@@ -32,16 +32,17 @@ interface ManagedState<T extends CreateStandalonePostSchema> {
   linkFlair: LinkFlair[] | undefined;
 }
 
-interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
+interface Props<T extends CreateStandalonePostSchema> {
   initialValues: Yup.InferType<T>;
   children: (state: ManagedState<T>) => JSX.Element;
+  startTouched?: boolean;
 }
 
 // TODO: Shallow comparison on difference between initialValues and current values
 // to disable submit button.
 
 export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
-  props: StandalonePostFormProps<T>
+  props: Props<T>
 ) {
   const userInfo = useUserInfo();
   const [validationRules, setValidationRules] = React.useState<
@@ -65,6 +66,8 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
     validationSchema: schema,
     onSubmit: async (values) => {},
     validateOnMount: true,
+    initialTouched:
+      props.startTouched === true ? markAllAsTouched(schema.fields) : {},
   });
 
   async function onContextChange(
@@ -164,4 +167,12 @@ function updateFormWithNewRules(
   if (!newRules.subreddit.text_enabled && formik.values.type === "text") {
     formik.setFieldValue("type", "link");
   }
+}
+
+function markAllAsTouched(obj: object) {
+  const touched: any = {};
+  for (const k in obj) {
+    touched[k] = true;
+  }
+  return touched;
 }

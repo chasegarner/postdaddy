@@ -313,6 +313,7 @@ export function BulkImportConfirmView(props: Props) {
                   ),
                   actionButtonText: "Update Post",
                   action: () => {},
+                  modalProps: { size: "4xl" },
                 })
               }
             />
@@ -525,8 +526,8 @@ function convertPostStubToYupFormat(
 
   return {
     title: stub.contents.title,
-    content: stub.contents.content,
-    link: stub.contents.link,
+    content: stub.contents.content ?? "",
+    link: stub.contents.link ?? "",
     imageLink: undefined,
     subreddit: stub.contents.subreddit,
     nsfw: stub.contents.nsfw,
@@ -538,12 +539,12 @@ function convertPostStubToYupFormat(
     day,
     type: stub.contents.link !== null ? "link" : "text",
     account: stub.account,
-    autodeletionKarmaThreshold: stub.deletion_options?.karma_threshold,
-    autodeletionIntervalInHours: stub.deletion_options?.interval_in_hours,
+    autodeletionKarmaThreshold: stub.deletion_options?.karma_threshold ?? 10,
+    autodeletionIntervalInHours: stub.deletion_options?.interval_in_hours ?? 24,
     postDeletionEnabled: stub.deletion_options !== null,
     postDeletionKarmaThresholdEnabled:
       typeof stub.deletion_options?.karma_threshold === "number",
     addComment: stub.contents.comment !== null,
-    comment: stub.contents.comment,
+    comment: stub.contents.comment ?? "",
   };
 }

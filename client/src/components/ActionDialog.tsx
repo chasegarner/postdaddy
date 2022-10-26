@@ -11,7 +11,7 @@ interface ModalOptions {
   actionButtonProps?: Partial<ButtonProps>;
   cancelButtonText?: string;
   cancelButtonProps?: Partial<ButtonProps>;
-  modalProps?: ModalProps;
+  modalProps?: Partial<ModalProps>;
 }
 
 interface Props extends ModalOptions {
