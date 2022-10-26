@@ -27,7 +27,10 @@ import RPTable, { Column, FloatingColumn } from "../../components/RPTable";
 import { showApiError } from "../../context/NotificationContext";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { PostStub } from "../../model/posts";
-import { UpdatePostDialogContents } from "../CreateView/UpdatePostDialog";
+import {
+  UpdatePostDialogContents,
+  UpdatePostDialogContentsProps,
+} from "../CreateView/UpdatePostDialog";
 import { PostPreview } from "../ScheduledPosts/PostPreview";
 import * as Yup from "yup";
 import { CreateStandalonePostSchema } from "../../model/standalone";
@@ -43,7 +46,7 @@ export function BulkImportConfirmView(props: Props) {
   const use12Hour =
     userInfo.state.userInfo.settings?.use_24_hour_time === false;
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
-  const { showModal } = useActionModal();
+  const { showModal, pushModal } = useActionModal();
 
   const [importSessionResponse, setImportSessionResponse] = React.useState<
     GetImportedPostsResponse | undefined
@@ -303,19 +306,11 @@ export function BulkImportConfirmView(props: Props) {
             <IconButton
               aria-label={`Edit row ${row.csv_index}`}
               icon={<FiEdit />}
-              onClick={() =>
-                showModal({
-                  title: "Edit Imported Post",
-                  children: (
-                    <UpdatePostDialogContents
-                      initialValues={convertPostStubToYupFormat(row, timezone)}
-                    />
-                  ),
-                  actionButtonText: "Update Post",
-                  action: () => {},
-                  modalProps: { size: "4xl" },
-                })
-              }
+              onClick={() => {
+                const ownProps: UpdatePostDialogContentsProps<CreateStandalonePostSchema> =
+                  { initialValues: convertPostStubToYupFormat(row, timezone) };
+                return pushModal(UpdatePostDialogContents, ownProps);
+              }}
             />
             <IconButton
               aria-label={`Delete row ${row.csv_index}`}

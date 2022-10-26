@@ -41,10 +41,66 @@ export const useActionModal = () => {
     key += 1;
   }
 
+  function pushModal<OwnProps>(
+    modal: (props: ManagableDialogProps & OwnProps) => JSX.Element,
+    ownProps: OwnProps
+  ) {
+    const thisKey = key;
+    actionStackStore.push({
+      element: (
+        <ManagedDialogShim key={thisKey}>
+          {(managed) => {
+            const managedProps: ManagableDialogProps = {
+              isOpen: managed.isOpen,
+              onClose: managed.onClose,
+            };
+            return modal({
+              ...managedProps,
+              ...ownProps,
+            });
+          }}
+        </ManagedDialogShim>
+      ),
+      id: thisKey,
+      closeRequested: false,
+    });
+
+    key += 1;
+  }
+
   return {
     showModal,
+    pushModal,
   };
 };
+
+export interface ManagableDialogProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+interface ManagedDialogShimProps {
+  key: number;
+  children: (state: ManagableDialogProps) => JSX.Element;
+}
+
+export function ManagedDialogShim(props: ManagedDialogShimProps) {
+  const disclosure = useDisclosure();
+
+  React.useEffect(() => {
+    disclosure.onOpen();
+  }, []);
+
+  function closeIt() {
+    disclosure.onClose();
+    actionStackStore.closeItem(props.key);
+  }
+
+  return props.children({
+    isOpen: disclosure.isOpen,
+    onClose: closeIt,
+  });
+}
 
 export function ManagedDialog(props: Props) {
   const disclosure = useDisclosure();
