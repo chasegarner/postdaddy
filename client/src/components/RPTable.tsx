@@ -1,6 +1,5 @@
 import {
   BackgroundProps,
-  Box,
   Center,
   Skeleton,
   Table,
@@ -20,6 +19,7 @@ import React from "react";
 interface Props<RowType> {
   rows?: RowType[] | "error";
   columns: Column<RowType>[];
+  leftFloatColumn?: FloatingColumn<RowType>;
   rightFloatColumn?: FloatingColumn<RowType>;
   loadingRowCount?: number;
   noDataContent?: React.ReactNode;
@@ -49,6 +49,7 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
         props.rows,
         props.columns,
         errorBackgroundColor,
+        props.leftFloatColumn,
         props.rightFloatColumn
       )
     ) : (
@@ -60,8 +61,18 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
   return (
     <>
       <Table position="relative" {...props.tableProps}>
-        <Thead {...props.tableHeadProps}>
-          <Tr>
+        <Thead bgColor={"inherit"} {...props.tableHeadProps}>
+          <Tr bgColor={"inherit"}>
+            {props.leftFloatColumn && (
+              <Th
+                position={"sticky"}
+                left={0}
+                bgColor={"inherit"}
+                {...props.tableColumnHeaderProps}
+              >
+                {props.leftFloatColumn.header}
+              </Th>
+            )}
             {props.columns.map((column, index) => (
               <Th
                 bgColor={"inherit"}
@@ -73,7 +84,14 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
               </Th>
             ))}
             {props.rightFloatColumn && (
-              <Th bgColor={"inherit"} {...props.tableColumnHeaderProps} />
+              <Th
+                position={"sticky"}
+                right={0}
+                bgColor={"inherit"}
+                {...props.tableColumnHeaderProps}
+              >
+                {props.rightFloatColumn.header}
+              </Th>
             )}
           </Tr>
         </Thead>
@@ -91,6 +109,7 @@ function renderRows<RowType>(
   rows: RowType[],
   columns: Column<RowType>[],
   errorBackgroundColor: BackgroundProps["bgColor"],
+  leftFloat?: FloatingColumn<RowType>,
   rightFloat?: FloatingColumn<RowType>
 ) {
   const tableRowInfo: [JSX.Element[], RowType, boolean][] = rows.map(
@@ -132,6 +151,11 @@ function renderRows<RowType>(
     const [tableData, row, isValid] = contents;
     return (
       <Tr bgColor={!isValid ? errorBackgroundColor : "inherit"} key={index}>
+        {leftFloat && (
+          <Td bgColor={"inherit"} position={"sticky"} left={0}>
+            {leftFloat.builder(row)}
+          </Td>
+        )}
         {tableData}
         {rightFloat && (
           <Td bgColor={"inherit"} position={"sticky"} right={0}>
@@ -174,6 +198,7 @@ export interface Column<RowType> {
 }
 
 export interface FloatingColumn<RowType> {
+  header?: string;
   builder: (row: RowType) => string | JSX.Element | null;
 }
 

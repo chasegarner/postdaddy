@@ -111,10 +111,6 @@ export function BulkImportConfirmView(props: Props) {
 
   const columns: Column<PostStub>[] = [
     {
-      header: "#",
-      transformer: (row) => `${row.csv_index}`,
-    },
-    {
       header: "Content",
       isValid: (data) => data.errors?.title === undefined,
       transformer: (data) => {
@@ -291,6 +287,11 @@ export function BulkImportConfirmView(props: Props) {
     });
   }
 
+  const leftFloatingColumn: FloatingColumn<PostStub> = {
+    header: "#",
+    builder: (row) => `${row.csv_index}`,
+  };
+
   const rightFloatingColumn: FloatingColumn<PostStub> = {
     builder: (row) => (
       <ButtonGroup>
@@ -363,6 +364,7 @@ export function BulkImportConfirmView(props: Props) {
         <RPTable
           columns={columns}
           rows={postData.filter((row) => row.marked_as_deleted === false)}
+          leftFloatColumn={leftFloatingColumn}
           rightFloatColumn={rightFloatingColumn}
         ></RPTable>
       </Box>
