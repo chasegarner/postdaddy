@@ -5,7 +5,7 @@ import { useUserInfo } from "../../context/UserInfoContext";
 import { Paths } from "../../routes";
 import { fromMonthDay, nowWithTimezoneOffset } from "../../utilities/date";
 import { getPathFromSearch, submitForm } from "./shared";
-import StandalonePostForm from "./StandalonePostForm";
+import { StandalonePostForm } from "./StandalonePostForm";
 
 export function CreatePostView() {
   console.log("Rendering CreatePostView");

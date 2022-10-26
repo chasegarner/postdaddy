@@ -16,9 +16,8 @@ import { getPost } from "../../api/post";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { Paths } from "../../routes";
-import { runGetRequest } from "../../utils";
 import { getPathFromSearch, submitForm } from "./shared";
-import StandalonePostForm from "./StandalonePostForm";
+import { StandalonePostForm } from "./StandalonePostForm";
 
 export function EditPostView() {
   const params = useParams<{ postId: string }>();

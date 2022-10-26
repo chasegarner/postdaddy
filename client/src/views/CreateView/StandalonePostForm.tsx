@@ -1,36 +1,9 @@
-import {
-  Button,
-  Checkbox,
-  CheckboxGroup,
-  Divider,
-  Flex,
-  FormControl,
-  FormErrorMessage,
-  FormHelperText,
-  FormLabel,
-  NumberDecrementStepper,
-  NumberIncrementStepper,
-  NumberInput,
-  NumberInputField,
-  NumberInputStepper,
-  Select,
-  Stack,
-  Switch,
-  Textarea,
-} from "@chakra-ui/react";
+import { Button, Divider, Flex, Stack } from "@chakra-ui/react";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import "react-day-picker/dist/style.css";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import {
-  RadioButton,
-  RadioButtonGroup,
-} from "../../components/RadioButtonGroup";
-import DatePickerInput from "../../components/DatePickerInput";
 import { useFormik } from "formik";
-import { FiFileText, FiImage, FiLink } from "react-icons/fi";
-import { ImgurDropzone } from "../../components/ImgurDropzone";
-import { TimeSelect } from "../../components/TimeSelect";
 import { useUserInfo } from "../../context/UserInfoContext";
 import {
   createStandalonePostSchema,
@@ -39,7 +12,6 @@ import {
 import * as Yup from "yup";
 import { Paths } from "../../routes";
 import { Banner } from "../../components/Banner";
-import { nowWithTimezoneOffset } from "../../utilities/date";
 import { runGetRequest } from "../../utils";
 import {
   RedditPostValidationRules,
@@ -55,6 +27,13 @@ import { FormLinkInput } from "./controls/FormLinkInput";
 import { FormImageInput } from "./controls/FormImageInput";
 import { FormDateInput } from "./controls/FormDateInput";
 import { FormTimeInput } from "./controls/FormTimeInput";
+import { FormPostTags } from "./controls/FormPostTags";
+import { FormPostFlair } from "./controls/FormPostFlair";
+import { FormPostDeletionOptions } from "./controls/FormPostDeletionOptions";
+import { FormAutoCommentInput } from "./controls/FormAutoCommentInput";
+import { FormMoreOptions } from "./controls/FormMoreOptions";
+import { FormikType } from "./shared";
+import { FormPostTypeRadio } from "./controls/FormPostTypeRadio";
 
 type PostType = "text" | "link" | "image";
 
@@ -76,7 +55,7 @@ interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
 // TODO: Shallow comparison on difference between initialValues and current values
 // to disable submit button.
 
-function StandalonePostForm<T extends CreateStandalonePostSchema>(
+export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   props: StandalonePostFormProps<T>
 ) {
   const userInfo = useUserInfo();
@@ -199,52 +178,10 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
       >
         <HeadingGroup title={props.title} description={props.description} />
         {props.showPostType && (
-          <RadioButtonGroup
-            id="type"
-            defaultValue="link"
-            size={"md"}
-            {...formik.getFieldProps("type")}
-            onChange={(updatedValue) => {
-              if (
-                (updatedValue === "text" &&
-                  (validationRules?.subreddit.text_enabled ?? true)) ||
-                (updatedValue === "image" &&
-                  (validationRules?.subreddit.images_enabled ?? true)) ||
-                (updatedValue === "link" &&
-                  (validationRules?.subreddit.links_enabled ?? true))
-              ) {
-                formik.setFieldValue("type", updatedValue, true);
-              }
-            }}
-          >
-            <RadioButton
-              isDisabled={
-                validationRules?.subreddit.text_enabled === false ?? false
-              }
-              leftIcon={<FiFileText />}
-              value="text"
-            >
-              Text
-            </RadioButton>
-            <RadioButton
-              isDisabled={
-                validationRules?.subreddit.links_enabled === false ?? false
-              }
-              leftIcon={<FiLink />}
-              value="link"
-            >
-              Link
-            </RadioButton>
-            <RadioButton
-              isDisabled={
-                validationRules?.subreddit.images_enabled === false ?? false
-              }
-              leftIcon={<FiImage />}
-              value="image"
-            >
-              Image
-            </RadioButton>
-          </RadioButtonGroup>
+          <FormPostTypeRadio
+            formik={formik}
+            validationRules={validationRules}
+          />
         )}
       </Stack>
       <Divider mt={4} mb={6}></Divider>
@@ -294,236 +231,17 @@ function StandalonePostForm<T extends CreateStandalonePostSchema>(
             direction={{ base: "column", md: "row" }}
             spacing={{ base: "4", md: "8" }}
           >
-            <FormControl>
-              <FormLabel>Post Tags</FormLabel>
-              <CheckboxGroup>
-                <Stack
-                  borderWidth="1px"
-                  backgroundColor="bg-surface"
-                  padding={4}
-                  spacing={"5"}
-                  borderRadius="lg"
-                  direction={{ base: "row" }}
-                >
-                  <Stack
-                    spacing={"5"}
-                    direction={{ base: "column", md: "row" }}
-                  >
-                    <Checkbox
-                      size={"md"}
-                      isChecked={formik.values.nsfw}
-                      onChange={(event) =>
-                        formik.setFieldValue("nsfw", event.target.checked)
-                      }
-                    >
-                      NSFW
-                    </Checkbox>
-                    <Checkbox
-                      size={"md"}
-                      isChecked={formik.values.spoilers}
-                      isDisabled={
-                        validationRules?.subreddit.spoilers_enabled === false ??
-                        false
-                      }
-                      onChange={(event) =>
-                        formik.setFieldValue("spoilers", event.target.checked)
-                      }
-                    >
-                      Spoilers
-                    </Checkbox>
-                  </Stack>
-                  <Stack
-                    spacing={"5"}
-                    direction={{ base: "column", md: "row" }}
-                  >
-                    <Checkbox
-                      size={"md"}
-                      isChecked={formik.values.originalContent}
-                      isDisabled={
-                        (validationRules?.subreddit.original_content_enabled ===
-                          false ||
-                          validationRules?.subreddit
-                            .original_content_required === true) ??
-                        false
-                      }
-                      onChange={(event) =>
-                        formik.setFieldValue(
-                          "originalContent",
-                          event.target.checked
-                        )
-                      }
-                    >
-                      OC
-                    </Checkbox>
-                  </Stack>
-                </Stack>
-              </CheckboxGroup>
-            </FormControl>
-            <FormControl>
-              <FormLabel>Flair</FormLabel>
-              <Select
-                backgroundColor="bg-surface"
-                isDisabled={linkFlair === undefined || linkFlair.length === 0}
-              >
-                <option>(none)</option>
-                {linkFlair &&
-                  linkFlair.map((item) => {
-                    return (
-                      <option key={item.id}>
-                        {item.t === "t" ? item.v : item.f}
-                      </option>
-                    );
-                  })}
-              </Select>
-            </FormControl>
+            <FormPostTags formik={formik} validationRules={validationRules} />
+            <FormPostFlair formik={formik} linkFlair={linkFlair} />
           </Stack>
-          <Flex direction={"column"}>
-            <FormLabel>More Options</FormLabel>
-            <Stack
-              borderWidth="1px"
-              backgroundColor="bg-surface"
-              padding={4}
-              spacing={"5"}
-              borderRadius="lg"
-              direction={{ base: "row" }}
-            >
-              <FormControl display="flex" alignItems="center">
-                <FormLabel htmlFor="send-replies-to-inbox" mb="0">
-                  Send Replies to Inbox
-                </FormLabel>
-                <Switch
-                  id="send-replies-to-inbox"
-                  size={"md"}
-                  isChecked={formik.values.repliesToInbox}
-                  {...formik.getFieldProps("repliesToInbox")}
-                />
-              </FormControl>
-              <FormControl display="flex" alignItems="center">
-                <FormLabel htmlFor="add-a-comment" mb="0">
-                  Add a Comment
-                </FormLabel>
-                <Switch
-                  id="add-a-comment"
-                  size={"md"}
-                  isChecked={formik.values.addComment}
-                  {...formik.getFieldProps("addComment")}
-                />
-              </FormControl>
-              <FormControl display="flex" alignItems="center">
-                <FormLabel htmlFor="enable-post-deletion" mb="0">
-                  Enable Post Deletion
-                </FormLabel>
-                <Switch
-                  id="enable-post-deletion"
-                  size={"md"}
-                  isChecked={formik.values.postDeletionEnabled}
-                  {...formik.getFieldProps("postDeletionEnabled")}
-                />
-              </FormControl>
-            </Stack>
-          </Flex>
+          <FormMoreOptions formik={formik} />
           {formik.values.addComment && (
             <Flex>
-              <FormControl
-                isInvalid={
-                  formik.touched.comment === true &&
-                  formik.errors.comment !== undefined
-                }
-              >
-                <FormLabel htmlFor="comment">Comment</FormLabel>
-                <Textarea
-                  id="comment"
-                  backgroundColor={"bg-surface"}
-                  {...formik.getFieldProps("comment")}
-                ></Textarea>
-                <FormErrorMessage>
-                  {/*@ts-ignore*/}
-                  {formik.errors.comment}
-                </FormErrorMessage>
-              </FormControl>
+              <FormAutoCommentInput formik={formik} />
             </Flex>
           )}
           {formik.values.postDeletionEnabled && (
-            <Flex direction={"column"}>
-              <FormLabel>Auto-Deletion Options</FormLabel>
-              <Stack
-                borderWidth="1px"
-                backgroundColor="bg-surface"
-                padding={4}
-                spacing={"5"}
-                borderRadius="lg"
-                direction={{ base: "row" }}
-              >
-                Hours Until Deletion
-                <FormControl display="flex" alignItems="center">
-                  <FormLabel
-                    whiteSpace={"nowrap"}
-                    htmlFor="autodeletion-interval-in-hours"
-                    mb="0"
-                  >
-                    Delete post in hours:
-                  </FormLabel>
-                  <NumberInput
-                    id="autodeletion-interval-in-hours"
-                    min={1}
-                    max={96}
-                    {...formik.getFieldProps("autodeletionIntervalInHours")}
-                    onChange={async (strVal, intVal) =>
-                      await formik.setFieldValue(
-                        "autodeletionIntervalInHours",
-                        intVal,
-                        false
-                      )
-                    }
-                  >
-                    <NumberInputField />
-                    <NumberInputStepper>
-                      <NumberIncrementStepper />
-                      <NumberDecrementStepper />
-                    </NumberInputStepper>
-                  </NumberInput>
-                </FormControl>
-                <FormControl display="flex" alignItems="center">
-                  <FormLabel
-                    whiteSpace={"nowrap"}
-                    htmlFor="autodeletion-karma-threshold"
-                    mb="0"
-                  >
-                    If score is below:
-                  </FormLabel>
-                  <NumberInput
-                    id="autodeletion-karma-threshold"
-                    isDisabled={
-                      formik.values.postDeletionKarmaThresholdEnabled !== true
-                    }
-                    min={1}
-                    {...formik.getFieldProps("autodeletionKarmaThreshold")}
-                    onChange={async (strVal, intVal) =>
-                      await formik.setFieldValue(
-                        "autodeletionKarmaThreshold",
-                        intVal,
-                        false
-                      )
-                    }
-                  >
-                    <NumberInputField />
-                    <NumberInputStepper>
-                      <NumberIncrementStepper />
-                      <NumberDecrementStepper />
-                    </NumberInputStepper>
-                  </NumberInput>
-                  <Switch
-                    ml={4}
-                    id="enable-score-threshold"
-                    size={"md"}
-                    isChecked={formik.values.postDeletionKarmaThresholdEnabled}
-                    {...formik.getFieldProps(
-                      "postDeletionKarmaThresholdEnabled"
-                    )}
-                  />
-                </FormControl>
-              </Stack>
-            </Flex>
+            <FormPostDeletionOptions formik={formik} />
           )}
           <Stack pt={4} direction={{ base: "column", md: "row-reverse" }}>
             <Button
@@ -586,11 +304,9 @@ function showIf<T>(state: T, value: T) {
   return state === value ? "flex" : "none";
 }
 
-export default StandalonePostForm;
-
 function updateFormWithNewRules(
   newRules: RedditPostValidationRules,
-  formik: any
+  formik: FormikType
 ) {
   if (!newRules.subreddit.original_content_enabled) {
     formik.setFieldValue("originalContent", false);
@@ -614,11 +330,3 @@ function updateFormWithNewRules(
     formik.setFieldValue("type", "link");
   }
 }
-
-const subredditErrorToSupport: Record<SubredditAccessError["reason"], string> =
-  {
-    banned: "This subreddit has been banned.",
-    private: "This subreddit is private or quarantined.",
-    noexist: "This subreddit does not exist.",
-    user: "Cannot post to another user's personal subreddit.",
-  };
