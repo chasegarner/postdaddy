@@ -43,6 +43,7 @@ def get_imported_posts(context: RequestContext, principal: Principal):
 def authorize_upload(context: RequestContext, principal: Principal):
     request = import_csv.validate_authorize_upload_request(context)
 
+    # TODO: Token should also include expiry time
     token = f"{principal.entity_id}///{request['filename']}///{request['checksum']}"
 
     return success(
@@ -78,7 +79,6 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
 
     controller = get_controller(principal)
 
-    # TODO: Sum must match expected sum
     sum = hashlib.md5(context.body.encode("utf-8")).hexdigest()
 
     if parts[2] != sum:
