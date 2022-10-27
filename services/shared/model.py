@@ -6,8 +6,6 @@ import uuid
 
 import shortuuid
 
-from .error import PreconditionError
-
 
 class LifecycleStatus(str, Enum):
     SCHEDULED = "scheduled"
@@ -341,11 +339,6 @@ class StandalonePostStub:
 
     @classmethod
     def from_import_dict(cls, dynamo_dict: DynamoStandalonePostPartialImport):
-        if dynamo_dict.get("errors") is not None:
-            raise PreconditionError(
-                "We shouldn't get here since partial imports with errors shouldn't be converted to completed posts."
-            )
-
         content = StandalonePostContent(**dynamo_dict["contents"])
         if dynamo_dict["deletion_options"] is None:
             deletion_options = None

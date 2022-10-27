@@ -1,5 +1,4 @@
 import { PostStub } from "../model/posts";
-import { CreateStandalonePostState } from "../model/standalone";
 import {
   runDeleteRequest,
   runGetRequest,
@@ -12,6 +11,7 @@ import {
   getApiEndpoint,
   makeApiResponse,
 } from "./base";
+import { CreateStandalonePostPayload } from "./post";
 
 interface UploadBulkPostsResponse extends GenericSuccessResponse {
   import_id: string;
@@ -134,15 +134,15 @@ interface UpdatePendingPostResponse extends GenericSuccessResponse {
 
 export async function updatePendingPost(
   importId: string,
-  index: string,
-  post: CreateStandalonePostState
+  index: number,
+  post: CreateStandalonePostPayload
 ): AsyncApiResponse<UpdatePendingPostResponse> {
   const response = await runPutRequest(
     getApiEndpoint("reddit/posts/import/update"),
     {
       import_id: importId,
       index: index,
-      post: {},
+      post: post,
     }
   );
   return makeApiResponse(response);

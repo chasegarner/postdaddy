@@ -99,7 +99,7 @@ export async function editPost(
   }
 }
 
-function buildCreatePostRequestFromFormState(
+export function buildCreatePostRequestFromFormState(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules,
   timezone: string | undefined

@@ -79,6 +79,7 @@ def deletion_karma_threshold_field(required: bool = True):
         validate=validate.Range(
             min=1, error="{min} karma is the minimum allowed for auto-deletion"
         ),
+        allow_none=True,
     )
 
 
@@ -94,7 +95,8 @@ def clean_data(data: dict[str, Any]):
     with contextlib.suppress(KeyError):
         data["account"] = _clean_account_name(data["account"])
     with contextlib.suppress(KeyError):
-        data["link"] = _ensure_scheme(data["link"])
+        if data["link"]:
+            data["link"] = _ensure_scheme(data["link"])
     return data
 
 

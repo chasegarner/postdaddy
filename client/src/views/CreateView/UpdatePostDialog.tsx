@@ -1,9 +1,16 @@
-import { Stack } from "@chakra-ui/react";
+import { Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import * as Yup from "yup";
+import { updatePendingPost } from "../../api/bulk";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import DialogBox from "../../components/DialogBox";
-import { CreateStandalonePostSchema } from "../../model/standalone";
+import { showApiError } from "../../context/NotificationContext";
+import { PostStub } from "../../model/posts";
+import {
+  CreateStandalonePostSchema,
+  CreateStandalonePostState,
+} from "../../model/standalone";
+import { RedditPostValidationRules } from "../../model/validation";
 import { FormAutoCommentInput } from "./controls/FormAutoCommentInput";
 import { FormDateInput } from "./controls/FormDateInput";
 import { FormLinkInput } from "./controls/FormLinkInput";
@@ -17,11 +24,15 @@ import { FormTextBodyInput } from "./controls/FormTextBodyInput";
 import { FormTimeInput } from "./controls/FormTimeInput";
 import { FormTitleInput } from "./controls/FormTitleInput";
 import { CreatePostViewBase } from "./CreatePostViewBase";
+import { buildCreatePostRequestFromFormState } from "./shared";
 
 export interface UpdatePostDialogContentsProps<
   T extends CreateStandalonePostSchema
 > {
   initialValues: Yup.InferType<T>;
+  importId: string;
+  index: number;
+  updateRow: (newRow: PostStub, index: number) => void;
 }
 
 type Props<T extends CreateStandalonePostSchema> =
@@ -30,6 +41,38 @@ type Props<T extends CreateStandalonePostSchema> =
 export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
   props: Props<T>
 ) {
+  const toast = useToast();
+  const [loading, setLoading] = React.useState(false);
+
+  async function updatePost(
+    state: CreateStandalonePostState,
+    validationRules: RedditPostValidationRules,
+    timezone: string | undefined
+  ) {
+    setLoading(true);
+
+    const payload = buildCreatePostRequestFromFormState(
+      state,
+      validationRules,
+      timezone
+    );
+
+    const [success, response] = await updatePendingPost(
+      props.importId,
+      props.index,
+      payload
+    );
+
+    if (success) {
+      props.updateRow(response.updated, props.index);
+      props.onClose();
+    } else {
+      showApiError(toast, "Failed to update pending post.", response);
+    }
+
+    setLoading(false);
+  }
+
   return (
     <CreatePostViewBase initialValues={props.initialValues} startTouched={true}>
       {(managed) => {
@@ -39,6 +82,14 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
             isOpen={props.isOpen}
             onClose={props.onClose}
             okButtonTitle="Update Post"
+            okButtonAction={() =>
+              updatePost(
+                managed.formik.values,
+                managed.validationRules!,
+                managed.timezone
+              )
+            }
+            awaiting={loading}
           >
             <Stack>
               <FormRedditAccountSelect

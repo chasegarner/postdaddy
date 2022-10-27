@@ -101,11 +101,16 @@ class RedditPostImporter:
     def get_pending_post(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
     ):
-        keys: _ImportTableKeys = {
-            _PRINCIPAL_ID_NAME: _build_principal_id_string(principal_id, context_id),
-            _SESSION_KEY_NAME: _build_pending_post_string(import_session_id, index),
-        }
-        return self._handle.read_typed(keys, DynamoStandalonePostPendingImport)
+        # keys: _ImportTableKeys = {
+        #     _PRINCIPAL_ID_NAME: _build_principal_id_string(principal_id, context_id),
+        #     _SESSION_KEY_NAME: _build_pending_post_string(import_session_id, index),
+        # }
+        # return self._handle.read_typed(keys, DynamoStandalonePostPendingImport)
+        result = self._handle.read(
+            _build_principal_id_key(principal_id, context_id),
+            _build_pending_post_key(import_session_id, index),
+        )
+        return cast(Optional[DynamoStandalonePostPendingImport], result)
 
     def write_pending_posts(
         self,
@@ -201,11 +206,10 @@ class RedditPostImporter:
         index: int,
         new_post: DynamoStandalonePostPartialImport,
     ):
-        self._handle.update(
-            _build_principal_id_key(principal_id, context_id),
-            _build_pending_post_key(import_session_id, index),
-            {**new_post, "edited_after_upload": True},
-        )
+        post = _add_table_keys_to_post_stubs(
+            principal_id, context_id, import_session_id, [new_post]
+        )[0]
+        self._handle.write(post)
 
     def complete_import_session(
         self,

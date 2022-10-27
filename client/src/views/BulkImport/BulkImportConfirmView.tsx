@@ -298,6 +298,18 @@ export function BulkImportConfirmView(props: Props) {
     builder: (row) => `${row.csv_index}`,
   };
 
+  function updateRow(postStub: PostStub, index: number) {
+    setImportSessionResponse(
+      update(importSessionResponse, {
+        posts: {
+          [index - 1]: {
+            $set: postStub,
+          },
+        },
+      })
+    );
+  }
+
   const rightFloatingColumn: FloatingColumn<PostStub> = {
     builder: (row) => (
       <ButtonGroup>
@@ -308,7 +320,12 @@ export function BulkImportConfirmView(props: Props) {
               icon={<FiEdit />}
               onClick={() => {
                 const ownProps: UpdatePostDialogContentsProps<CreateStandalonePostSchema> =
-                  { initialValues: convertPostStubToYupFormat(row, timezone) };
+                  {
+                    initialValues: convertPostStubToYupFormat(row, timezone),
+                    importId: props.importId,
+                    index: row.csv_index,
+                    updateRow,
+                  };
                 return pushModal(UpdatePostDialogContents, ownProps);
               }}
             />
