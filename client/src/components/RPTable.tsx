@@ -3,6 +3,7 @@ import {
   Center,
   Skeleton,
   Table,
+  TableCellProps,
   TableColumnHeaderProps,
   TableHeadProps,
   TableProps,
@@ -135,6 +136,7 @@ function renderRows<RowType>(
         }
         return (
           <Td
+            textAlign={column.align ?? "inherit"}
             maxW={column.maxWidth}
             whiteSpace={column.whiteSpace ?? "nowrap"}
             key={index}
@@ -186,6 +188,7 @@ function renderSkeletonRows<RowType>(
 
 export interface Column<RowType> {
   header: string | JSX.Element;
+  align?: TableCellProps["textAlign"];
   accessor?: string;
   transformer?: (row: RowType, index: number) => string | JSX.Element | null;
   maxWidth?: TableColumnHeaderProps["maxW"];

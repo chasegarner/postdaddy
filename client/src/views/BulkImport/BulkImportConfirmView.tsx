@@ -4,6 +4,7 @@ import {
   ButtonGroup,
   Center,
   HStack,
+  Icon,
   IconButton,
   Spinner,
   Stack,
@@ -13,8 +14,16 @@ import {
 import update from "immutability-helper";
 import { DateTime } from "luxon";
 import React from "react";
-import { FaFileImport, FaTrashRestore, FaUndo } from "react-icons/fa";
-import { FiEdit, FiTrash2 } from "react-icons/fi";
+import {
+  FaArrowLeft,
+  FaCheck,
+  FaFileImport,
+  FaMinus,
+  FaTimes,
+  FaTrashRestore,
+  FaUndo,
+} from "react-icons/fa";
+import { FiEdit, FiTrash2, FiX } from "react-icons/fi";
 import {
   deleteImportSession,
   deletePendingPost,
@@ -176,7 +185,7 @@ export function BulkImportConfirmView(props: Props) {
       header: "Send Replies",
       isValid: (data) => data.errors?.send_replies === undefined,
       transformer: (data) => {
-        return `${data.contents.send_replies_to_inbox}`;
+        return <BooleanDisplay value={data.contents.send_replies_to_inbox} />;
       },
       invalidTransformer: (data) => (
         <InvalidFieldComponent
@@ -184,12 +193,13 @@ export function BulkImportConfirmView(props: Props) {
           errors={data.errors!.send_replies!}
         />
       ),
+      align: "center",
     },
     {
       header: "NSFW",
       isValid: (data) => data.errors?.nsfw === undefined,
       transformer: (data) => {
-        return `${data.contents.nsfw}`;
+        return <BooleanDisplay value={data.contents.nsfw} />;
       },
       invalidTransformer: (data) => (
         <InvalidFieldComponent
@@ -197,6 +207,7 @@ export function BulkImportConfirmView(props: Props) {
           errors={data.errors!.nsfw!}
         />
       ),
+      align: "center",
     },
   ];
 
@@ -205,7 +216,7 @@ export function BulkImportConfirmView(props: Props) {
       header: "Spoilers",
       isValid: (data) => data.errors?.spoiler === undefined,
       transformer: (data) => {
-        return `${data.contents.spoilers}`;
+        return <BooleanDisplay value={data.contents.spoilers} />;
       },
       invalidTransformer: (data) => (
         <InvalidFieldComponent
@@ -213,6 +224,7 @@ export function BulkImportConfirmView(props: Props) {
           errors={data.errors!.spoiler!}
         />
       ),
+      align: "center",
     });
   }
 
@@ -229,6 +241,7 @@ export function BulkImportConfirmView(props: Props) {
           errors={data.errors!.oc!}
         />
       ),
+      align: "center",
     });
   }
 
@@ -251,9 +264,10 @@ export function BulkImportConfirmView(props: Props) {
   if (usingComments) {
     columns.push({
       header: "Comment",
+      maxWidth: "sm",
       isValid: (data) => data.errors?.comment === undefined,
       transformer: (data) => {
-        return data.contents.comment ?? "-";
+        return data.contents.comment ?? <Icon as={FaMinus} />;
       },
       invalidTransformer: (data) => (
         <InvalidFieldComponent
@@ -269,7 +283,9 @@ export function BulkImportConfirmView(props: Props) {
       header: "Delete After",
       isValid: (data) => data.errors?.delete_after === undefined,
       transformer: (data) => {
-        return `${data.deletion_options?.interval_in_hours ?? "-"}`;
+        return (
+          <BasicTimeDisplay hours={data.deletion_options?.interval_in_hours} />
+        );
       },
       invalidTransformer: (data) => (
         <InvalidFieldComponent
@@ -279,10 +295,15 @@ export function BulkImportConfirmView(props: Props) {
       ),
     });
     columns.push({
-      header: "Delete Threshold",
+      header: "Delete If Less Than",
       isValid: (data) => data.errors?.deletion_threshold === undefined,
       transformer: (data) => {
-        return `${data.deletion_options?.karma_threshold ?? "-"}`;
+        const threshold = data.deletion_options?.karma_threshold;
+        return typeof threshold === "string" ? (
+          `${threshold} point${threshold === 1 ? "" : "s"}`
+        ) : (
+          <Icon as={FaMinus} />
+        );
       },
       invalidTransformer: (data) => (
         <InvalidFieldComponent
@@ -398,7 +419,7 @@ export function BulkImportConfirmView(props: Props) {
       </Box>
       <HStack pt={4} justify={"space-between"}>
         <Stack>
-          <Button leftIcon={<FaUndo />} onClick={() => props.returnHome()}>
+          <Button leftIcon={<FaArrowLeft />} onClick={() => props.returnHome()}>
             Save and Exit
           </Button>
         </Stack>
@@ -452,8 +473,8 @@ export function BulkImportConfirmView(props: Props) {
                       <Text>Cancel the current import session?</Text>
                       <Text>
                         {postsModifiedCount}{" "}
-                        {postsModifiedCount === 1 ? "post" : "posts"} have been
-                        modified since the source file "
+                        {postsModifiedCount === 1 ? "post has" : "posts have"}{" "}
+                        been modified since the source file "
                         {importSessionResponse.session.from_filename}" was
                         uploaded. Any changes you've made to imported posts will
                         be deleted.
@@ -520,6 +541,45 @@ function InvalidFieldComponent(props: InvalidFieldProps) {
       </Text>
       <HelpCircle helpContent={props.errors.join("; ")} />
     </HStack>
+  );
+}
+
+interface BooleanDisplayProps {
+  value: boolean | undefined;
+}
+
+function BooleanDisplay(props: BooleanDisplayProps) {
+  if (props.value) {
+    return <Icon as={FaCheck} />;
+  } else if (props.value === false) {
+    return <Icon as={FaTimes} />;
+  }
+  return <Icon as={FaMinus} />;
+}
+
+interface BasicTimeDisplayProps {
+  hours: number | undefined;
+}
+
+function BasicTimeDisplay(props: BasicTimeDisplayProps) {
+  if (props.hours === undefined) {
+    return <Icon as={FaMinus} />;
+  }
+
+  if (props.hours < 24) {
+    return <>{`${props.hours} hour${props.hours === 1 ? "" : "s"}`}</>;
+  }
+  const days = Math.floor(props.hours / 24);
+  const hours = props.hours % 24;
+
+  if (hours === 0) {
+    return <>{`${days} day${days === 1 ? "" : "s"}`}</>;
+  }
+
+  return (
+    <>{`${days} day${days === 1 ? "" : "s"}, ${hours} hour${
+      hours === 1 ? "" : "s"
+    }`}</>
   );
 }
 
