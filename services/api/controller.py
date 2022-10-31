@@ -48,7 +48,7 @@ from shared.util import (
     get_datetime_from_iso_string,
     get_gravitar,
     get_iso_time_string,
-    is_in_future_with_minute_offset_iso,
+    is_in_future_with_minute_offset_iso_as_local,
 )
 
 
@@ -345,7 +345,10 @@ class Controller(metaclass=abc.ABCMeta):
         )
 
     def _validate_imported_posts(
-        self, principal: Principal, entries: list[DynamoStandalonePostPartialImport]
+        self,
+        principal: Principal,
+        entries: list[DynamoStandalonePostPartialImport],
+        target_timezone: str,
     ):
         validators: dict[str, ContentValidator] = {}
         for row in entries:
@@ -365,6 +368,20 @@ class Controller(metaclass=abc.ABCMeta):
                 if non_dynamic_errors.get("account"):
                     yield row
                     continue
+
+            try:
+                if not is_in_future_with_minute_offset_iso_as_local(
+                    row["scheduled_date"], target_timezone, 2
+                ):
+                    row["errors"] = _append_error(
+                        row.get("errors"),
+                        "scheduled_date",
+                        "Posts must be scheduled in the future, no more than 2 minutes in advance.",
+                    )
+            except:
+                row["errors"] = _append_error(
+                    row.get("errors"), "scheduled_date", "Error in date format"
+                )
 
             try:
                 token = self._get_reddit_refresh_token(principal, row["account"])
@@ -423,11 +440,16 @@ class Controller(metaclass=abc.ABCMeta):
             return None
         return StandalonePostStub.from_import_dict(dynamo_post)
 
-    def get_imported_posts(self, principal: Principal, import_session_id: str):
+    def get_imported_posts(
+        self, principal: Principal, import_session_id: str, target_timezone: str
+    ):
         posts = self._importer.get_imported_posts_from_session(
             principal.entity_id, principal.context_id, import_session_id
         )
-        return [post for post in self._validate_imported_posts(principal, posts)]
+        return [
+            post
+            for post in self._validate_imported_posts(principal, posts, target_timezone)
+        ]
 
     def update_imported_post(
         self,
@@ -468,34 +490,29 @@ class Controller(metaclass=abc.ABCMeta):
         self,
         principal: Principal,
         import_id: str,
-        accepted_posts: list[str],
-        timezone: str,
+        target_timezone: str,
     ):
-        errors: dict[str, list[str]] = {}
-        posts_to_add = set(accepted_posts)
+        accepted: list[int] = []
+        errors: dict[int, list[str]] = {}
         all_posts = self._importer.get_imported_posts_from_session(
             principal.entity_id, principal.context_id, import_id
         )
-        # TODO: Posts should be validated again
-        # TODO: Calculate the post times for special values, re-add timezone to all normal times
+        all_posts = self._validate_imported_posts(
+            principal,
+            [
+                post
+                for post in all_posts
+                if not post["marked_as_deleted"] and not post["marked_as_scheduled"]
+            ],
+            target_timezone,
+        )
         for post in all_posts:
-            if post["csv_index"] not in posts_to_add:  # type: ignore
-                continue
-            if post["marked_as_deleted"]:
-                continue
+            post["scheduled_date"] = self._compute_scheduled_date_for_import(
+                post["scheduled_date"], target_timezone
+            )
             if post.get("errors"):
                 errors[post["csv_index"]] = [
                     "Cannot import a post that contains errors."
-                ]
-                continue
-            if not is_in_future_with_minute_offset_iso(post["scheduled_date"], 2):
-                errors[post["csv_index"]] = [
-                    "Posts must be scheduled in the future, no more than 2 minutes in advance."
-                ]
-                continue
-            if not self.can_access_reddit_account(principal, post["account"]):
-                errors[post["csv_index"]] = [
-                    f"PostWiz account has no access to Reddit account \"{post['account']}\"."
                 ]
                 continue
             if not self.can_schedule_post(principal, post["scheduled_date"]):
@@ -506,13 +523,25 @@ class Controller(metaclass=abc.ABCMeta):
             full_post = self._create_standalone_post_from_request(
                 principal, StandalonePostStub.from_import_dict(post)
             ).as_dict()
+
             self._post_scheduler.schedule_post(full_post)
+            self._importer.mark_post_as_scheduled(
+                principal.entity_id, principal.context_id, import_id, post["csv_index"]
+            )
+            accepted.append(post["csv_index"])
 
-        self._importer.complete_import_session(
-            principal.entity_id, principal.context_id, import_id
-        )
+        if not errors:
+            self._importer.complete_import_session(
+                principal.entity_id, principal.context_id, import_id
+            )
 
-        return errors
+        return accepted, errors
+
+    def _compute_scheduled_date_for_import(
+        self, scheduled_date_template: str, target_timezone: str
+    ):
+        # TODO: Calculate the post times for special values, re-add timezone to all normal times
+        return scheduled_date_template
 
     def request_delete_all_scheduled_posts(self, principal: Principal):
         run_delete_all_scheduled_posts_event(

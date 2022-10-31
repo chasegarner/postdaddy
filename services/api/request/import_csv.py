@@ -29,9 +29,14 @@ logger = logging.getLogger(__name__)
 
 class GetCsvImportResultsRequest(TypedDict, total=False):
     import_id: str
+    localzone: str
 
 
-class AcceptCsvImportResultsRequest(TypedDict):
+class _AcceptCsvImportResultsRequestBase(TypedDict, total=False):
+    localzone: str
+
+
+class AcceptCsvImportResultsRequest(_AcceptCsvImportResultsRequestBase):
     import_id: str
     posts_to_accept: list[str]
 
@@ -72,12 +77,14 @@ class _DeleteRestorePendingPostRequest(TypedDict):
 
 class _GetCsvImportResultsSchema(Schema):
     import_id = fields.String(required=False)
+    localzone = fields.String(required=False)
 
 
 class _AcceptCsvImportResultsSchema(Schema):
     # TODO: fields.UUID converts to a UUID object, this isn't what I want
     import_id = fields.String(required=True)
     posts_to_accept = fields.List(fields.UUID(), required=True)
+    localzone = fields.String(required=False)
 
 
 class _AuthorizeUploadRequest(Schema):
@@ -195,7 +202,11 @@ class _CsvEntrySchema(Schema):
             )
         scheduled_date = data.get("scheduled_date")
         if isinstance(scheduled_date, datetime):
-            shared_fields.validate_scheduled_date(scheduled_date, "scheduled_date")
+            # Because the timezone is fluid until the user opts to import posts, we don't want to validate
+            # the post time against UTC here.
+            shared_fields.validate_scheduled_date(
+                scheduled_date, "scheduled_date", validate_in_future=False
+            )
         return data
 
 

@@ -57,6 +57,9 @@ export function BulkImportConfirmView(props: Props) {
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
   const { showModal, pushModal } = useActionModal();
 
+  const normalizedTimezone =
+    timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+
   const [importSessionResponse, setImportSessionResponse] = React.useState<
     GetImportedPostsResponse | undefined
   >(undefined);
@@ -64,7 +67,10 @@ export function BulkImportConfirmView(props: Props) {
   const postData = importSessionResponse?.posts;
 
   async function loadPosts() {
-    const [success, response] = await getPendingPosts(props.importId);
+    const [success, response] = await getPendingPosts(
+      props.importId,
+      normalizedTimezone
+    );
     if (success) {
       setImportSessionResponse(response);
     } else {
@@ -85,18 +91,16 @@ export function BulkImportConfirmView(props: Props) {
   function transformDate(stub: PostStub) {
     const date = stub.scheduled_date;
     const userLang = navigator.language;
-    const display = DateTime.fromISO(date)
-      .setLocale(userLang)
-      .setZone(timezone)
-      .toLocaleString({
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        hour: "numeric",
-        minute: "numeric",
-        hour12: use12Hour,
-      });
+    const display = DateTime.fromISO(date).setLocale(userLang).toLocaleString({
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      hour12: use12Hour,
+      timeZone: "utc",
+    });
     return display;
   }
 

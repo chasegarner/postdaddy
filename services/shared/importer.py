@@ -200,6 +200,18 @@ class RedditPostImporter:
             strict_update=True,
         )
 
+    def mark_post_as_scheduled(
+        self, principal_id: str, context_id: str, import_session_id: str, index: int
+    ):
+        # TODO: Make sure that the session isn't already completed
+        # TODO: Make sure strict update actually works
+        self._handle.update(
+            _build_principal_id_key(principal_id, context_id),
+            _build_pending_post_key(import_session_id, index),
+            {"marked_as_scheduled": True},
+            strict_update=True,
+        )
+
     def update_post(
         self,
         principal_id: str,

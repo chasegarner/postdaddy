@@ -27,7 +27,23 @@ def get_imported_posts(context: RequestContext, principal: Principal):
     controller = get_controller(principal)
 
     if import_id := request.get("import_id"):
-        result = controller.get_imported_posts(principal, import_id)
+
+        settings = controller.get_base_settings(principal)
+        timezone = settings["timezone"]
+
+        if timezone is None:
+            try:
+                timezone = request["localzone"]
+            except KeyError:
+                raise ErrorResponse(
+                    HTTPStatus.BAD_REQUEST, "Timezone not found in the request"
+                )
+            try:
+                pytz.timezone(timezone)
+            except pytz.UnknownTimeZoneError:
+                raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid local zone")
+
+        result = controller.get_imported_posts(principal, import_id, timezone)
         if not result:
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Import session does not exist")
     else:
@@ -132,7 +148,7 @@ def accept_imported_posts(context: RequestContext, principal: Principal):
 
     if timezone is None:
         try:
-            timezone = context.query_params["localzone"]
+            timezone = request["localzone"]
         except KeyError:
             raise ErrorResponse(
                 HTTPStatus.BAD_REQUEST, "Timezone not found in the request"
@@ -142,12 +158,14 @@ def accept_imported_posts(context: RequestContext, principal: Principal):
         except pytz.UnknownTimeZoneError:
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid local zone")
 
-    errors = controller.accept_imported_posts(
-        principal, request["import_id"], request["posts_to_accept"], timezone
+    accepted, errors = controller.accept_imported_posts(
+        principal, request["import_id"], timezone
     )
 
     if errors:
-        return respond(HTTPStatus.OK, {"errors": errors})
+        return respond(
+            HTTPStatus.MULTI_STATUS, {"accepted": accepted, "errors": errors}
+        )
 
     return respond(HTTPStatus.OK)
 

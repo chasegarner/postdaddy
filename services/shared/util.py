@@ -4,6 +4,7 @@ from hashlib import md5
 import os
 from typing import Any, Optional, Union
 import uuid
+from zoneinfo import ZoneInfo
 
 from dateutil.relativedelta import relativedelta
 import shortuuid
@@ -98,6 +99,12 @@ def is_in_future_with_minute_offset(date: datetime, offset: int = 0):
 
 def is_in_future_with_minute_offset_iso(date: str, offset: int = 0):
     return is_in_future_with_minute_offset(get_datetime_from_iso_string(date), offset)
+
+
+def is_in_future_with_minute_offset_iso_as_local(date: str, zone: str, offset: int = 0):
+    dt = get_datetime_from_iso_string(date)
+    dt2 = dt.replace(tzinfo=ZoneInfo(zone))
+    return is_in_future_with_minute_offset(dt2, offset)
 
 
 def round_to_next_x_minute_interval(dt: datetime, interval_in_minutes: int = 5):

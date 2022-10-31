@@ -89,10 +89,12 @@ export interface GetImportedPostsResponse extends GenericSuccessResponse {
 
 // TODO: Add typing for returned items
 export async function getPendingPosts(
-  importId: string
+  importId: string,
+  localzone: string
 ): AsyncApiResponse<GetImportedPostsResponse> {
   const response = await runGetRequest(getApiEndpoint("reddit/posts/import"), {
     import_id: importId,
+    localzone,
   });
   return makeApiResponse(response);
 }
@@ -182,4 +184,23 @@ export async function restorePendingPost(
     }
   );
   return makeApiResponse(response);
+}
+
+interface ConfirmImportedPostsResponse extends GenericSuccessResponse {
+  accepted: number[];
+  errors: Record<number, string[]>;
+}
+
+export async function confirmPendingPosts(
+  importId: string,
+  localzone: string
+): AsyncApiResponse<ConfirmImportedPostsResponse> {
+  const response = await runPostRequest(
+    getApiEndpoint("reddit/posts/import/restore"),
+    {
+      import_id: importId,
+      localzone,
+    }
+  );
+  return makeApiResponse(response, new Set([200, 207]));
 }
