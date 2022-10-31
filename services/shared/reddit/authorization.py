@@ -1,4 +1,5 @@
 import base64
+from dataclasses import dataclass
 import logging
 from time import time
 from typing import Literal, Optional, TypedDict, Union, cast
@@ -61,6 +62,12 @@ class RedditIdentityResponse(TypedDict):
     is_suspended: bool
     verified: bool
     name: str
+
+
+@dataclass
+class RefreshToken:
+    token: str
+    account_name: str
 
 
 class TemporaryAuthorizationAdapter:
@@ -343,7 +350,9 @@ class RedditConnectionsAccessor:
                 "Connection not found for user/team and account combination"
             )
 
-        return current_record["refresh_token"]
+        return RefreshToken(
+            current_record["refresh_token"], current_record["account_name"]
+        )
 
     def get_non_specific_refresh_token(self, principal_id: str):
         accounts = self._get_connection_records(principal_id)

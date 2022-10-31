@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from enum import Enum
 import re
 from typing import Literal, Optional, TypedDict, Union, cast
@@ -35,6 +36,7 @@ class SubredditAccessError(TypedDict):
 
 
 class _SubredditSpecificRules(TypedDict):
+    display_name: str
     title_blacklist: list[str]
     title_required_words: list[str]
     title_min_length: Optional[int]
@@ -200,6 +202,12 @@ class PostRequirements(TypedDict):
     title_text_min_length: Optional[int]
 
 
+@dataclass
+class PostErrors:
+    subreddit_name: str
+    errors: dict[str, list[str]]
+
+
 class ContentValidator:
     def __init__(self, reddit_secret: RedditSecret, user_refresh_token: str):
         self._reddit_client = get_praw(reddit_secret, user_refresh_token)
@@ -212,18 +220,21 @@ class ContentValidator:
     def validate_post(self, post: UserEditableFieldsDynamoStandalonePost):
         errors = self.get_post_errors(post)
         if errors:
-            raise ValidationError(errors)
+            raise ValidationError(errors.errors)
 
     def get_post_errors(self, post: UserEditableFieldsDynamoStandalonePost):
         subreddit_name = post["contents"]["subreddit"]
         rules = self.provide_rules(subreddit_name, post["account"])
         if "reason" in rules:
             rules = cast(SubredditAccessError, rules)
-            return {"subreddit": [rules["reason"].title()]}
+            return PostErrors(subreddit_name, {"subreddit": [rules["reason"].title()]})
 
         subreddit_rules = rules["subreddit"]
 
-        return self._validate_post(post, subreddit_name, subreddit_rules)
+        return PostErrors(
+            rules["subreddit"]["display_name"],
+            self._validate_post(post, subreddit_name, subreddit_rules),
+        )
 
     def _validate_post(
         self,
@@ -267,6 +278,7 @@ class ContentValidator:
 
         rules: ClientSideValidationRules = {
             "subreddit": {
+                "display_name": subreddit.display_name,
                 "title_blacklist": requirements["title_blacklisted_strings"],
                 "title_required_words": requirements["title_required_strings"],
                 "title_min_length": requirements["title_text_min_length"],

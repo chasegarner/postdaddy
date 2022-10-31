@@ -21,4 +21,4 @@ def get_praw_via_accessor(
     account_name: str,
 ):
     refresh_token = accessor.get_refresh_token(principal_id, account_name)
-    return get_praw(reddit_secret, refresh_token)
+    return get_praw(reddit_secret, refresh_token.token)

@@ -113,7 +113,7 @@ class Controller(metaclass=abc.ABCMeta):
         full_post = self._create_standalone_post_from_request(
             principal, post_stub
         ).as_dict()
-        token = self._get_reddit_refresh_token(principal, full_post["account"])
+        token = self._get_reddit_refresh_token(principal, full_post["account"]).token
         ContentValidator(self._reddit_secret, token).validate_post(full_post)
         return full_post
 
@@ -161,7 +161,7 @@ class Controller(metaclass=abc.ABCMeta):
         full_post = self._create_standalone_post_from_request(
             principal, post_stub, post_id
         ).as_dict()
-        token = self._get_reddit_refresh_token(principal, full_post["account"])
+        token = self._get_reddit_refresh_token(principal, full_post["account"]).token
         ContentValidator(self._reddit_secret, token).validate_post(full_post)
         self._post_scheduler.update_post_as_user(full_post)
         return full_post
@@ -300,7 +300,7 @@ class Controller(metaclass=abc.ABCMeta):
         reddit_account_name: Optional[str],
     ):
         if reddit_account_name:
-            token = self._get_reddit_refresh_token(principal, reddit_account_name)
+            token = self._get_reddit_refresh_token(principal, reddit_account_name).token
         else:
             token = self._get_nonspecific_reddit_refresh_token(principal)
             if not token:
@@ -375,6 +375,8 @@ class Controller(metaclass=abc.ABCMeta):
                     "Reddit account not linked with PostWiz",
                 )
                 token = None
+            else:
+                row["account"] = token.account_name
 
             if had_non_dynamic_errors or token is None:
                 # If we already have errors in a post, don't bother attempting to perform semantic validation
@@ -382,17 +384,19 @@ class Controller(metaclass=abc.ABCMeta):
                 continue
 
             try:
-                validator = validators[token]
+                validator = validators[token.token]
             except KeyError:
-                validator = ContentValidator(self._reddit_secret, token)
-                validators[token] = validator
+                validator = ContentValidator(self._reddit_secret, token.token)
+                validators[token.token] = validator
 
-            errors = validator.get_post_errors(row)
+            post_errors = validator.get_post_errors(row)
+            errors = post_errors.errors
             if errors:
                 for field_name, field_errors in errors.items():
                     row["errors"] = _extend_errors(
                         row.get("errors"), field_name, field_errors
                     )
+            row["contents"]["subreddit"] = post_errors.subreddit_name
 
             yield row
 
@@ -433,7 +437,7 @@ class Controller(metaclass=abc.ABCMeta):
         post: StandalonePostStub,
     ):
         raw_post = post.as_import_dict()
-        token = self._get_reddit_refresh_token(principal, raw_post["account"])
+        token = self._get_reddit_refresh_token(principal, raw_post["account"]).token
         ContentValidator(self._reddit_secret, token).validate_post(raw_post)
         self._importer.update_post(
             principal.entity_id,
