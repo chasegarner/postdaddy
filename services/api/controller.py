@@ -6,6 +6,7 @@ from typing import (
     Literal,
     Optional,
 )
+from zoneinfo import ZoneInfo
 
 from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.email import EmailUpdater
@@ -541,7 +542,9 @@ class Controller(metaclass=abc.ABCMeta):
         self, scheduled_date_template: str, target_timezone: str
     ):
         # TODO: Calculate the post times for special values, re-add timezone to all normal times
-        return scheduled_date_template
+        dt = get_datetime_from_iso_string(scheduled_date_template)
+        dt = dt.replace(tzinfo=ZoneInfo(target_timezone)).astimezone(ZoneInfo("UTC"))
+        return get_iso_time_string(dt)
 
     def request_delete_all_scheduled_posts(self, principal: Principal):
         run_delete_all_scheduled_posts_event(

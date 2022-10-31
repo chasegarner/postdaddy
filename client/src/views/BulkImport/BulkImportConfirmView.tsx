@@ -25,6 +25,7 @@ import {
 } from "react-icons/fa";
 import { FiEdit, FiTrash2, FiX } from "react-icons/fi";
 import {
+  confirmPendingPosts,
   deleteImportSession,
   deletePendingPost,
   GetImportedPostsResponse,
@@ -303,7 +304,7 @@ export function BulkImportConfirmView(props: Props) {
       isValid: (data) => data.errors?.deletion_threshold === undefined,
       transformer: (data) => {
         const threshold = data.deletion_options?.karma_threshold;
-        return typeof threshold === "string" ? (
+        return typeof threshold === "number" ? (
           `${threshold} point${threshold === 1 ? "" : "s"}`
         ) : (
           <Icon as={FaMinus} />
@@ -458,6 +459,16 @@ export function BulkImportConfirmView(props: Props) {
                   leftIcon: <FaFileImport />,
                 },
                 action: async (close, setLoading) => {
+                  setLoading(true);
+                  const [success, response] = await confirmPendingPosts(
+                    props.importId,
+                    normalizedTimezone
+                  );
+                  if (!success) {
+                    showApiError(toast, "Failed to schedule posts.", response);
+                  } else {
+                    props.returnHome();
+                  }
                   close();
                 },
               })

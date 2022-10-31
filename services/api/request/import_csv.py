@@ -38,7 +38,6 @@ class _AcceptCsvImportResultsRequestBase(TypedDict, total=False):
 
 class AcceptCsvImportResultsRequest(_AcceptCsvImportResultsRequestBase):
     import_id: str
-    posts_to_accept: list[str]
 
 
 class AuthorizeUploadRequest(TypedDict):
@@ -81,9 +80,7 @@ class _GetCsvImportResultsSchema(Schema):
 
 
 class _AcceptCsvImportResultsSchema(Schema):
-    # TODO: fields.UUID converts to a UUID object, this isn't what I want
     import_id = fields.String(required=True)
-    posts_to_accept = fields.List(fields.UUID(), required=True)
     localzone = fields.String(required=False)
 
 

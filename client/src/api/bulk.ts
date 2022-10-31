@@ -194,9 +194,9 @@ interface ConfirmImportedPostsResponse extends GenericSuccessResponse {
 export async function confirmPendingPosts(
   importId: string,
   localzone: string
-): AsyncApiResponse<ConfirmImportedPostsResponse> {
+): AsyncApiResponse<ConfirmImportedPostsResponse | GenericSuccessResponse> {
   const response = await runPostRequest(
-    getApiEndpoint("reddit/posts/import/restore"),
+    getApiEndpoint("reddit/posts/import/accept"),
     {
       import_id: importId,
       localzone,
