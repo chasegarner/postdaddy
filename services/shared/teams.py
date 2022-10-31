@@ -6,8 +6,6 @@ from typing_extensions import TypedDict
 from uuid import uuid4
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.email import EmailVerifiedEventPayload
-from shared.events.context import RunnerContext
 from shared.events.model import EventCore, EventType
 from shared.event_manager import EventManager
 from shared.error import (
@@ -168,10 +166,23 @@ class InviteEvent(EventCore[InviteEventPayload, Literal[EventType.SEND_INVITE]])
 
 class DeleteTeamEventPayload(TypedDict):
     initiator: str
+    contexts: list[str]
 
 
 class DeleteTeamEvent(
     EventCore[DeleteTeamEventPayload, Literal[EventType.DELETE_TEAM]]
+):
+    pass
+
+
+# TODO: This isn't hooked up yet. When DeleteTeam is run, this event should be ignored.
+class DeleteContextEventPayload(TypedDict):
+    context_id: str
+    initiator: str
+
+
+class DeleteContextEvent(
+    EventCore[DeleteContextEventPayload, Literal[EventType.DELETE_TEAM]]
 ):
     pass
 
@@ -219,7 +230,7 @@ class TeamManager:
         # This should also be a transaction...
         if not self._is_user_team_owner(user_id=initiator, team_id=team_id):
             raise PermissionsError("User doesn't have permission to edit this team")
-        contexts = self._get_contexts_for_team(team_id)
+        contexts = self.get_contexts_for_team(team_id)
         for context in contexts:
             self.delete_context(team_id, context)
         self._delete_team_metadata_row(team_id)
@@ -235,9 +246,9 @@ class TeamManager:
         # self._event_queue.enqueue(delete_event)
         delete_event: DeleteTeamEvent = {
             "event_type": EventType.DELETE_TEAM,
-            "payload": {"initiator": initiator},
+            "payload": {"initiator": initiator, "contexts": contexts},
         }
-        self._event_manager.run_event(initiator, delete_event)
+        self._event_manager.run_event(team_id, delete_event)
         return team_id
 
     def _delete_team_metadata_row(self, team_id: str):
@@ -329,7 +340,7 @@ class TeamManager:
                 "User doesn't have permission to invite users to this team"
             )
 
-        all_team_contexts = set(self._get_contexts_for_team(team_id))
+        all_team_contexts = set(self.get_contexts_for_team(team_id))
         for context in contexts:
             if context not in all_team_contexts:
                 raise ResourceNotFoundError("Specified context(s) don't exist")
@@ -670,7 +681,7 @@ class TeamManager:
             return None
         return ContextMetadata(data["name"], data["description"])
 
-    def _get_contexts_for_team(self, team_id: str):
+    def get_contexts_for_team(self, team_id: str):
         results = list(
             self._adapter.query_all(
                 QueryArgsBuilder(
@@ -837,48 +848,6 @@ def _build_reddit_context_row(
 
 def _build_reddit_account_key(account_name: str):
     return f"account_{account_name}"
-
-
-def register_event_types():
-    return {
-        EventType.CONFIRM_EMAIL: _convert_email_invites_to_uuid_invites,
-        EventType.SEND_INVITE: _send_email_to_invitee,
-    }
-
-
-def _convert_email_invites_to_uuid_invites(
-    context: RunnerContext,
-    principal_id: str,
-    confirm_email_record: EmailVerifiedEventPayload,
-):
-    manager = TeamManager(
-        context.team_table_name,
-        UserPool(context.user_pool_id),
-        context.event_manager,
-    )
-    manager.link_invites_to_account(confirm_email_record["email_address"])
-    return True
-
-
-def _send_email_to_invitee(
-    context: RunnerContext, principal_id: str, invite_event: InviteEventPayload
-):
-    manager = TeamManager(
-        context.team_table_name,
-        UserPool(context.user_pool_id),
-        context.event_manager,
-    )
-    invite = manager.get_invite(
-        invite_event["app_user_id_or_email"], invite_event["team_id"]
-    )
-    if not invite:
-        return False
-    context.email_sender.send_email(
-        invite.invitee_email_address,
-        f"Invite to join team {invite.requesting_team_name}",
-        f'You\'ve been invited by {invite.requestor_name} to join team "{invite.requesting_team_name}" in PostWiz for Reddit! You can accept or deny this request on your team memberships page: ...',
-    )
-    return True
 
 
 def _make_membership_row_partition_key(team_id: str):

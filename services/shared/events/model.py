@@ -19,6 +19,7 @@ class EventType(str, Enum):
     DELETE_ACCOUNT = "delete-account"
     CONFIRM_EMAIL = "confirm-email"
     SEND_INVITE = "send-invite"
+    DELETE_CONTEXT = "delete-context"
     DELETE_TEAM = "delete-team"
     # Recurring, tapers off
     AUTORESPONDER = "autoresponder"

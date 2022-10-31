@@ -31,6 +31,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   userPoolId: string;
   teamTable: Table;
   eventTable: Table;
+  importRedditPostTable: Table;
 }
 
 export class EventRunnerServiceStack extends Stack {
@@ -66,6 +67,7 @@ export class EventRunnerServiceStack extends Stack {
         STANDARD_TOPIC_ARN: props.standardTopic.topicArn,
         ALARM_TOPIC_ARN: props.alarmTopic.topicArn,
         EVENT_TABLE_NAME: props.eventTable.tableName,
+        IMPORT_REDDIT_POST_TABLE_NAME: props.importRedditPostTable.tableName,
       },
       timeout: Duration.seconds(20),
     });
@@ -113,6 +115,14 @@ export class EventRunnerServiceStack extends Stack {
     );
 
     props.eventTable.grant(lambda, "dynamodb:PutItem", "dynamodb:UpdateItem");
+
+    props.importRedditPostTable.grant(
+      lambda,
+      "dynamodb:BatchWriteItem",
+      "dynamodb:DeleteItem",
+      "dynamodb:GetItem",
+      "dynamodb:Query"
+    );
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "RunnerServicePolicy", {

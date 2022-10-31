@@ -145,6 +145,7 @@ export class ApplicationStage extends Stage {
       userPoolArn: userPoolStack.userPool.userPoolArn,
       userPoolId: userPoolStack.userPool.userPoolId,
       eventTable: tableStack.scheduledEventsTable,
+      importRedditPostTable: tableStack.importRedditPostTable,
     });
 
     new EventLoaderServiceStack(this, "EventLoaderService", {

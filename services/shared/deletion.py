@@ -1,13 +1,8 @@
-import logging
 from typing import Literal, Union
 from typing_extensions import TypedDict
 
-from shared.events.context import RunnerContext
+from shared.event_manager import EventManager
 from shared.events.model import EventCore, EventType
-from shared.scheduler import PostScheduler
-
-
-logger = logging.getLogger(__name__)
 
 
 class DeleteAllScheduledPostsEventPayload(TypedDict):
@@ -35,35 +30,11 @@ class DeleteAccountEvent(
 DeleteEventType = Union[DeleteAllScheduledPostsEvent, DeleteAccountEvent]
 
 
-def make_delete_scheduled_posts_event(
-    principal_id: str, context: str, user_id: str
-) -> DeleteAllScheduledPostsEvent:
-    return {
+def run_delete_all_scheduled_posts_event(
+    principal_id: str, context: str, user_id: str, event_manager: EventManager
+):
+    payload: DeleteAllScheduledPostsEvent = {
         "event_type": EventType.DELETE_SCHEDULED_POSTS,
         "payload": {"initiated_by": user_id},
     }
-
-
-def run_delete_scheduled_posts_event(
-    context: RunnerContext, principal_id: str, event: DeleteAllScheduledPostsEvent
-):
-    logger.warn("Delete all scheduled post event received")
-    logger.warn(event)
-    if False:
-        PostScheduler(context.post_table_name).delete_all_scheduled_posts(
-            event["principal_id"], event["context"]
-        )
-    return True
-
-
-def run_delete_account_event(
-    context: RunnerContext, principal_id: str, event: DeleteAccountEvent
-):
-    return True
-
-
-def register_event_types():
-    return {
-        EventType.DELETE_SCHEDULED_POSTS: run_delete_scheduled_posts_event,
-        EventType.DELETE_ACCOUNT: run_delete_account_event,
-    }
+    event_manager.run_event(principal_id, payload)

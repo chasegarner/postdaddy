@@ -1,0 +1,36 @@
+from shared.email import EmailVerifiedEventPayload
+from shared.events.context import RunnerContext
+from shared.events.model import EventType
+from shared.teams import InviteEventPayload
+
+
+def register_event_types():
+    return {
+        EventType.CONFIRM_EMAIL: _convert_email_invites_to_uuid_invites,
+        EventType.SEND_INVITE: _send_email_to_invitee,
+    }
+
+
+def _convert_email_invites_to_uuid_invites(
+    context: RunnerContext,
+    principal_id: str,
+    confirm_email_record: EmailVerifiedEventPayload,
+):
+    context.team_manager.link_invites_to_account(confirm_email_record["email_address"])
+    return True
+
+
+def _send_email_to_invitee(
+    context: RunnerContext, principal_id: str, invite_event: InviteEventPayload
+):
+    invite = context.team_manager.get_invite(
+        invite_event["app_user_id_or_email"], invite_event["team_id"]
+    )
+    if not invite:
+        return False
+    context.email_sender.send_email(
+        invite.invitee_email_address,
+        f"Invite to join team {invite.requesting_team_name}",
+        f'You\'ve been invited by {invite.requestor_name} to join team "{invite.requesting_team_name}" in PostWiz for Reddit! You can accept or deny this request on your team memberships page: ...',
+    )
+    return True

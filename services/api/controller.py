@@ -7,7 +7,7 @@ from typing import (
     Optional,
 )
 
-from shared.deletion import make_delete_scheduled_posts_event
+from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.email import EmailUpdater
 from shared.error import (
     LimitError,
@@ -511,10 +511,12 @@ class Controller(metaclass=abc.ABCMeta):
         return errors
 
     def request_delete_all_scheduled_posts(self, principal: Principal):
-        payload = make_delete_scheduled_posts_event(
-            principal.entity_id, principal.context_id, principal.user_id
+        run_delete_all_scheduled_posts_event(
+            principal.entity_id,
+            principal.context_id,
+            principal.user_id,
+            self._event_manager,
         )
-        self._event_manager.run_event(principal.entity_id, payload)
 
     def get_memberships_and_invites(
         self, principal: Principal, override_id: Optional[str]

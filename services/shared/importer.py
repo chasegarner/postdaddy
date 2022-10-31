@@ -179,6 +179,7 @@ class RedditPostImporter:
     def mark_post_as_deleted(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
     ):
+        # TODO: Make sure that the session isn't already completed
         # TODO: Make sure strict update actually works
         self._handle.update(
             _build_principal_id_key(principal_id, context_id),
@@ -190,6 +191,7 @@ class RedditPostImporter:
     def mark_post_as_restored(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
     ):
+        # TODO: Make sure that the session isn't already completed
         # TODO: Make sure strict update actually works
         self._handle.update(
             _build_principal_id_key(principal_id, context_id),
@@ -217,6 +219,7 @@ class RedditPostImporter:
         context_id: str,
         import_session_id: str,
     ):
+        # TODO: Ensure that the session is not already completed, except when deleting on team/user deletes
         # Completing the session record is good enough. The TTL on the associated temporary items will eventually
         # clear them out automatically.
         self._complete_session_record(principal_id, context_id, import_session_id)

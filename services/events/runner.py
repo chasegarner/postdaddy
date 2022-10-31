@@ -3,7 +3,7 @@ import json
 import logging
 from typing import Any, Callable, Optional, cast
 
-from shared import autoresponder, deletion, teams
+from events.handlers import autoresponder, deletion, importer, teams
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailSender
 from shared.event_manager import EventManager
@@ -44,6 +44,7 @@ EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 _STANDARD_TOPIC_ARN = require("STANDARD_TOPIC_ARN")
 _ALARM_TOPIC_ARN = require("ALARM_TOPIC_ARN")
+_IMPORT_REDDIT_POST_TABLE_NAME = require("IMPORT_REDDIT_POST_TABLE_NAME")
 
 
 logging.getLogger().setLevel(logging.INFO)
@@ -63,6 +64,7 @@ _runner_context = RunnerContext(
     USER_POOL_ID,
     EmailSender(DOMAIN_NAME),
     EventManager(SqsAdapter(EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)),
+    _IMPORT_REDDIT_POST_TABLE_NAME,
 )
 _notification_sender = NotificationSender(
     standard_topic=_STANDARD_TOPIC_ARN, urgent_topic=_ALARM_TOPIC_ARN
@@ -72,6 +74,7 @@ _all_event_handlers: dict[AllEventTypes, EventHandler] = {
     **autoresponder.register_event_types(),
     **deletion.register_event_types(),
     **teams.register_event_types(),
+    **importer.register_event_types(),
 }
 _next_runtime_handlers: dict[AllEventTypes, NextEventTimeHandler] = {}
 
