@@ -141,7 +141,6 @@ function renderRows<RowType, ErrorType = void>(
         }
 
         const tdKey = `data-${index}-${colIndex}-${keyGetter(row)}`;
-        console.log(`Rendering ${tdKey}`);
         return (
           <Td
             textAlign={column.align ?? "inherit"}

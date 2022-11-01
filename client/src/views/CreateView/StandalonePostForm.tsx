@@ -53,7 +53,10 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   const [submitting, setSubmitting] = React.useState(false);
 
   return (
-    <CreatePostViewBase initialValues={props.initialValues}>
+    <CreatePostViewBase
+      initialValues={props.initialValues}
+      formAutoRespondsToValidationRules={true}
+    >
       {(managed) => {
         return (
           <>
@@ -96,6 +99,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
                 <FormPostTypeRadio
                   formik={managed.formik}
                   validationRules={managed.validationRules}
+                  reactive={true}
                 />
               )}
             </Stack>
@@ -120,6 +124,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
                   <FormTextBodyInput
                     formik={managed.formik}
                     validationRules={managed.validationRules}
+                    reactive={true}
                   />
                 </Flex>
                 <Flex display={showIf(managed.formik.values.type, "link")}>
@@ -152,6 +157,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
                   <FormPostTags
                     formik={managed.formik}
                     validationRules={managed.validationRules}
+                    reactive={true}
                   />
                   <FormPostFlair
                     formik={managed.formik}

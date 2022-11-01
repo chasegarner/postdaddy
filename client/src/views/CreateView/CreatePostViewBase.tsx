@@ -35,6 +35,7 @@ interface ManagedState<T extends CreateStandalonePostSchema> {
 interface Props<T extends CreateStandalonePostSchema> {
   initialValues: Yup.InferType<T>;
   children: (state: ManagedState<T>) => JSX.Element;
+  formAutoRespondsToValidationRules: boolean;
   startTouched?: boolean;
 }
 
@@ -60,6 +61,11 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
     userInfo.state.userInfo.settings?.use_24_hour_time ?? false;
 
   const schema = createStandalonePostSchema(timezone, validationRules);
+
+  React.useEffect(() => {
+    console.log("Validation rules changed");
+    formik.validateForm();
+  }, [validationRules]);
 
   const formik = useFormik({
     initialValues: props.initialValues,
@@ -89,6 +95,7 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
       }
     );
 
+    // TODO: Await this and the last call at the same time
     const [success, flairResponse] = await getSubredditLinkFlair(
       account,
       subreddit
@@ -109,7 +116,9 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
         const newRules: RedditPostValidationRules = response.body;
         setValidationRules(newRules);
         setSubredditError(undefined);
-        updateFormWithNewRules(newRules, formikInstance);
+        if (props.formAutoRespondsToValidationRules) {
+          updateFormWithNewRules(newRules, formikInstance);
+        }
       }
     } else {
       setValidationRules(undefined);

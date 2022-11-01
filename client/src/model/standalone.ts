@@ -28,6 +28,65 @@ Yup.addMethod(
 
 Yup.addMethod(
   Yup.StringSchema,
+  "isAllowed",
+  function isAllowed(test: boolean, errorMessage: string) {
+    return this.test(
+      "isAllowed",
+      errorMessage,
+      (value, context) => test === true
+    );
+  }
+);
+
+Yup.addMethod(
+  Yup.StringSchema,
+  "requiredConditionally",
+  function requiredConditionally(test: boolean, errorMessage: string) {
+    return this.test(
+      "requiredConditionally",
+      errorMessage,
+      (value, context) =>
+        (test === true &&
+          value !== null &&
+          value !== undefined &&
+          value !== "") ||
+        test === false
+    );
+  }
+);
+
+Yup.addMethod(
+  Yup.StringSchema,
+  "mustBeEmptyIf",
+  function mustBeEmptyIf(test: boolean, errorMessage: string) {
+    return this.test(
+      "mustBeEmptyIf",
+      errorMessage,
+      (value, context) =>
+        (test === true &&
+          (value === null || value === undefined || value === "")) ||
+        test === false
+    );
+  }
+);
+
+Yup.addMethod(
+  Yup.BooleanSchema,
+  "isInvalidIf",
+  function isInvalidIf(
+    test: (value: boolean) => boolean,
+    errorMessage: string
+  ) {
+    return this.test(
+      "isInvalidIf",
+      errorMessage,
+      (value, context) => !(test(value) === true)
+    );
+  }
+);
+
+Yup.addMethod(
+  Yup.StringSchema,
   "containsNone",
   function containsNone(requiredWords: string[]) {
     return this.test(
@@ -190,8 +249,15 @@ export const createStandalonePostSchema = (
         is: "link",
         then: (schema) =>
           schema
+            .isAllowed(
+              rules?.subreddit.links_enabled ?? true,
+              "Link posts are not allowed on this subreddit."
+            )
             .matches(urlRegex, "Links must be a valid URL")
-            .required("Link posts must specify a link.")
+            .requiredConditionally(
+              rules?.subreddit.links_enabled ?? true,
+              "Link posts must specify a link."
+            )
             .urlStartsWithOneOf(rules?.subreddit.link_whitelist ?? [])
             .excludeUrls(rules?.subreddit.link_blacklist ?? []),
       }),
@@ -205,8 +271,26 @@ export const createStandalonePostSchema = (
       .max(61, "Subreddit names cannot be longer than 61 characters.")
       .required("Subreddit is required."),
     nsfw: Yup.boolean().required(),
-    spoilers: Yup.boolean().required(),
-    originalContent: Yup.boolean().required(),
+    spoilers: Yup.boolean()
+      .required()
+      .isInvalidIf(
+        (value) =>
+          rules?.subreddit.spoilers_enabled === false && value === true,
+        "The Spoilers tag is not enabled for this subreddit."
+      ),
+    originalContent: Yup.boolean()
+      .required()
+      .isInvalidIf(
+        (value) =>
+          rules?.subreddit.original_content_enabled === false && value === true,
+        "The Original Content tag is not enabled for this subreddit."
+      )
+      .isInvalidIf(
+        (value) =>
+          rules?.subreddit.original_content_required === true &&
+          value === false,
+        "The Original Content tag is required for this subreddit."
+      ),
     repliesToInbox: Yup.boolean().required(),
     account: Yup.string().required(),
     day: Yup.date()
@@ -244,6 +328,18 @@ export const createStandalonePostSchema = (
         is: "text",
         then: (schema) =>
           schema
+            .isAllowed(
+              rules?.subreddit.text_enabled ?? true,
+              "Text posts are not allowed on this subreddit."
+            )
+            .mustBeEmptyIf(
+              rules?.subreddit.text_body_mode === "title_only",
+              "Body content is not allowed on this subreddit."
+            )
+            .requiredConditionally(
+              rules?.subreddit.text_body_mode === "required",
+              "Body content is required on this subreddit."
+            )
             .min(
               textMinLength,
               `Content must be ${textMinLength} characters minimum.`

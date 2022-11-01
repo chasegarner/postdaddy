@@ -4,6 +4,7 @@ import {
   FormControl,
   FormLabel,
   Stack,
+  Tooltip,
 } from "@chakra-ui/react";
 import React from "react";
 import { RedditPostValidationRules } from "../../../model/validation";
@@ -12,6 +13,7 @@ import { FormikType } from "../shared";
 interface Props {
   formik: FormikType;
   validationRules: RedditPostValidationRules | undefined;
+  reactive: boolean;
 }
 
 export function FormPostTags(props: Props) {
@@ -28,49 +30,82 @@ export function FormPostTags(props: Props) {
           direction={{ base: "row" }}
         >
           <Stack spacing={"5"} direction={{ base: "column", md: "row" }}>
-            <Checkbox
-              size={"md"}
-              isChecked={props.formik.values.nsfw}
-              onChange={(event) =>
-                props.formik.setFieldValue("nsfw", event.target.checked)
-              }
-            >
-              NSFW
-            </Checkbox>
-            <Checkbox
-              size={"md"}
-              isChecked={props.formik.values.spoilers}
+            <Tooltip hasArrow isDisabled>
+              <span>
+                <Checkbox
+                  size={"md"}
+                  isChecked={props.formik.values.nsfw}
+                  onChange={(event) =>
+                    props.formik.setFieldValue("nsfw", event.target.checked)
+                  }
+                >
+                  NSFW
+                </Checkbox>
+              </span>
+            </Tooltip>
+            <Tooltip
+              hasArrow
+              label={props.formik.errors.spoilers}
               isDisabled={
-                props.validationRules?.subreddit.spoilers_enabled === false ??
-                false
-              }
-              onChange={(event) =>
-                props.formik.setFieldValue("spoilers", event.target.checked)
+                props.reactive || props.formik.errors.spoilers === undefined
               }
             >
-              Spoilers
-            </Checkbox>
+              <span>
+                <Checkbox
+                  size={"md"}
+                  isChecked={props.formik.values.spoilers}
+                  isInvalid={
+                    !props.reactive &&
+                    props.formik.errors.spoilers !== undefined
+                  }
+                  isDisabled={
+                    props.reactive &&
+                    props.validationRules?.subreddit.spoilers_enabled === false
+                  }
+                  onChange={(event) =>
+                    props.formik.setFieldValue("spoilers", event.target.checked)
+                  }
+                >
+                  Spoilers
+                </Checkbox>
+              </span>
+            </Tooltip>
           </Stack>
           <Stack spacing={"5"} direction={{ base: "column", md: "row" }}>
-            <Checkbox
-              size={"md"}
-              isChecked={props.formik.values.originalContent}
+            <Tooltip
+              hasArrow
+              label={props.formik.errors.originalContent}
               isDisabled={
-                (props.validationRules?.subreddit.original_content_enabled ===
-                  false ||
-                  props.validationRules?.subreddit.original_content_required ===
-                    true) ??
-                false
-              }
-              onChange={(event) =>
-                props.formik.setFieldValue(
-                  "originalContent",
-                  event.target.checked
-                )
+                props.reactive ||
+                props.formik.errors.originalContent === undefined
               }
             >
-              OC
-            </Checkbox>
+              <span>
+                <Checkbox
+                  size={"md"}
+                  isInvalid={
+                    !props.reactive &&
+                    props.formik.errors.originalContent !== undefined
+                  }
+                  isChecked={props.formik.values.originalContent}
+                  isDisabled={
+                    props.reactive &&
+                    (props.validationRules?.subreddit
+                      .original_content_enabled === false ||
+                      props.validationRules?.subreddit
+                        .original_content_required === true)
+                  }
+                  onChange={(event) =>
+                    props.formik.setFieldValue(
+                      "originalContent",
+                      event.target.checked
+                    )
+                  }
+                >
+                  OC
+                </Checkbox>
+              </span>
+            </Tooltip>
           </Stack>
         </Stack>
       </CheckboxGroup>

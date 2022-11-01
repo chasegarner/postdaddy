@@ -18,6 +18,7 @@ import { FormMoreOptions } from "./controls/FormMoreOptions";
 import { FormPostDeletionOptions } from "./controls/FormPostDeletionOptions";
 import { FormPostFlair } from "./controls/FormPostFlair";
 import { FormPostTags } from "./controls/FormPostTags";
+import { FormPostTypeRadio } from "./controls/FormPostTypeRadio";
 import { FormRedditAccountSelect } from "./controls/FormRedditAccountSelect";
 import { FormSubredditSelect } from "./controls/FormSubredditSelect";
 import { FormTextBodyInput } from "./controls/FormTextBodyInput";
@@ -73,7 +74,11 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
   }
 
   return (
-    <CreatePostViewBase initialValues={props.initialValues} startTouched={true}>
+    <CreatePostViewBase
+      initialValues={props.initialValues}
+      startTouched={true}
+      formAutoRespondsToValidationRules={false}
+    >
       {(managed) => {
         return (
           <DialogBox
@@ -110,10 +115,16 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
                 lastSubreddit={managed.lastSubreddit}
               />
               <FormTitleInput formik={managed.formik} />
+              <FormPostTypeRadio
+                formik={managed.formik}
+                validationRules={managed.validationRules}
+                reactive={false}
+              />
               {managed.formik.values.type === "text" && (
                 <FormTextBodyInput
                   formik={managed.formik}
                   validationRules={managed.validationRules}
+                  reactive={false}
                 />
               )}
               {managed.formik.values.type === "link" && (
@@ -137,6 +148,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
               <FormPostTags
                 formik={managed.formik}
                 validationRules={managed.validationRules}
+                reactive={false}
               />
               <FormMoreOptions formik={managed.formik} />
               {managed.formik.values.addComment && (

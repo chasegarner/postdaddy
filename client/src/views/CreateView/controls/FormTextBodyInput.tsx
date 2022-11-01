@@ -11,6 +11,7 @@ import { FormikType } from "../shared";
 interface Props {
   formik: FormikType;
   validationRules: RedditPostValidationRules | undefined;
+  reactive: boolean;
 }
 
 export function FormTextBodyInput(props: Props) {
@@ -26,6 +27,7 @@ export function FormTextBodyInput(props: Props) {
         id="content"
         backgroundColor={"bg-surface"}
         isDisabled={
+          props.reactive &&
           props.validationRules?.subreddit.text_body_mode === "title_only"
         }
         {...props.formik.getFieldProps("content")}

@@ -10,6 +10,7 @@ import { FormikType } from "../shared";
 interface Props {
   formik: FormikType;
   validationRules: RedditPostValidationRules | undefined;
+  reactive: boolean;
 }
 
 export function FormPostTypeRadio(props: Props) {
@@ -21,6 +22,7 @@ export function FormPostTypeRadio(props: Props) {
       {...props.formik.getFieldProps("type")}
       onChange={(updatedValue) => {
         if (
+          !props.reactive ||
           (updatedValue === "text" &&
             (props.validationRules?.subreddit.text_enabled ?? true)) ||
           (updatedValue === "image" &&
@@ -34,7 +36,8 @@ export function FormPostTypeRadio(props: Props) {
     >
       <RadioButton
         isDisabled={
-          props.validationRules?.subreddit.text_enabled === false ?? false
+          props.reactive &&
+          props.validationRules?.subreddit.text_enabled === false
         }
         leftIcon={<FiFileText />}
         value="text"
@@ -43,7 +46,8 @@ export function FormPostTypeRadio(props: Props) {
       </RadioButton>
       <RadioButton
         isDisabled={
-          props.validationRules?.subreddit.links_enabled === false ?? false
+          props.reactive &&
+          props.validationRules?.subreddit.links_enabled === false
         }
         leftIcon={<FiLink />}
         value="link"
@@ -52,7 +56,8 @@ export function FormPostTypeRadio(props: Props) {
       </RadioButton>
       <RadioButton
         isDisabled={
-          props.validationRules?.subreddit.images_enabled === false ?? false
+          props.reactive &&
+          props.validationRules?.subreddit.images_enabled === false
         }
         leftIcon={<FiImage />}
         value="image"
