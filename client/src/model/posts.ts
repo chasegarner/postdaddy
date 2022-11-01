@@ -80,6 +80,7 @@ export interface PostStub {
   csv_index: number;
   edited_after_upload: boolean;
   marked_as_deleted: boolean;
+  marked_as_scheduled: boolean;
   contents: {
     title: string;
     content: string | null;

@@ -179,7 +179,7 @@ class RedditPostImporter:
     def mark_post_as_deleted(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
     ):
-        # TODO: Make sure that the session isn't already completed
+        # TODO: Make sure that the session isn't already completed/post isn't already scheduled
         # TODO: Make sure strict update actually works
         self._handle.update(
             _build_principal_id_key(principal_id, context_id),
@@ -187,11 +187,12 @@ class RedditPostImporter:
             {"marked_as_deleted": True},
             strict_update=True,
         )
+        # TODO: Update the last updated time and user
 
     def mark_post_as_restored(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
     ):
-        # TODO: Make sure that the session isn't already completed
+        # TODO: Make sure that the session isn't already completed/post isn't already scheduled
         # TODO: Make sure strict update actually works
         self._handle.update(
             _build_principal_id_key(principal_id, context_id),
@@ -199,6 +200,7 @@ class RedditPostImporter:
             {"marked_as_deleted": False},
             strict_update=True,
         )
+        # TODO: Update the last updated time and user
 
     def mark_post_as_scheduled(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
@@ -211,6 +213,7 @@ class RedditPostImporter:
             {"marked_as_scheduled": True},
             strict_update=True,
         )
+        # TODO: Update the last updated time and user
 
     def update_post(
         self,
@@ -220,10 +223,12 @@ class RedditPostImporter:
         index: int,
         new_post: DynamoStandalonePostPartialImport,
     ):
+        # TODO: Make sure post isn't already scheduled
         post = _add_table_keys_to_post_stubs(
             principal_id, context_id, import_session_id, [new_post]
         )[0]
         self._handle.write(post)
+        # TODO: Update the last updated time and user
 
     def complete_import_session(
         self,
@@ -235,6 +240,7 @@ class RedditPostImporter:
         # Completing the session record is good enough. The TTL on the associated temporary items will eventually
         # clear them out automatically.
         self._complete_session_record(principal_id, context_id, import_session_id)
+        # TODO: Update the last updated time and user
 
     def _complete_session_record(
         self, principal_id: str, context_id: str, import_session_id: str

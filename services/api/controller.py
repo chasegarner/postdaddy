@@ -353,6 +353,12 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         validators: dict[str, ContentValidator] = {}
         for row in entries:
+
+            # This is here for partially completed import cases
+            if row["marked_as_scheduled"]:
+                yield row
+                continue
+
             non_dynamic_errors = row.get("errors")
             if non_dynamic_errors is None:
                 had_non_dynamic_errors = False

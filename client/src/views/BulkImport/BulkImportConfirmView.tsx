@@ -3,12 +3,14 @@ import {
   Button,
   ButtonGroup,
   Center,
+  Flex,
   HStack,
   Icon,
   IconButton,
   Spinner,
   Stack,
   Text,
+  Tooltip,
   useToast,
 } from "@chakra-ui/react";
 import update from "immutability-helper";
@@ -338,72 +340,88 @@ export function BulkImportConfirmView(props: Props) {
 
   const rightFloatingColumn: FloatingColumn<PostStub> = {
     builder: (row) => (
-      <ButtonGroup>
-        {!row.marked_as_deleted && (
-          <>
-            <IconButton
-              aria-label={`Edit row ${row.csv_index}`}
-              icon={<FiEdit />}
-              onClick={() => {
-                const ownProps: UpdatePostDialogContentsProps<CreateStandalonePostSchema> =
-                  {
-                    initialValues: convertPostStubToYupFormat(row, timezone),
-                    importId: props.importId,
-                    index: row.csv_index,
-                    updateRow,
-                  };
-                return pushModal(UpdatePostDialogContents, ownProps);
-              }}
-            />
-            <IconButton
-              aria-label={`Delete row ${row.csv_index}`}
-              icon={<FiTrash2 />}
-              onClick={async () => {
-                setImportSessionResponse(
-                  update(importSessionResponse, {
-                    posts: {
-                      [row.csv_index - 1]: {
-                        $set: { ...row, marked_as_deleted: true },
-                      },
-                    },
-                  })
-                );
-                const [success, response] = await deletePendingPost(
-                  importSessionResponse.session.import_id,
-                  row.csv_index
-                );
-                if (!success) {
-                  showApiError(toast, "Failed to delete rows.", response);
+      <>
+        <ButtonGroup>
+          {row.marked_as_scheduled && (
+            <Stack pl={8} justify={"center"} align={"center"}>
+              <Tooltip label="Previously imported.">
+                <span>
+                  <Icon
+                    boxSize={5}
+                    flexGrow={1}
+                    color="green.500"
+                    as={FaCheck}
+                  />
+                </span>
+              </Tooltip>
+            </Stack>
+          )}
+          {!row.marked_as_deleted && !row.marked_as_scheduled && (
+            <>
+              <IconButton
+                aria-label={`Edit row ${row.csv_index}`}
+                icon={<FiEdit />}
+                onClick={() => {
+                  const ownProps: UpdatePostDialogContentsProps<CreateStandalonePostSchema> =
+                    {
+                      initialValues: convertPostStubToYupFormat(row, timezone),
+                      importId: props.importId,
+                      index: row.csv_index,
+                      updateRow,
+                    };
+                  return pushModal(UpdatePostDialogContents, ownProps);
+                }}
+              />
+              <IconButton
+                aria-label={`Delete row ${row.csv_index}`}
+                icon={<FiTrash2 />}
+                onClick={async () => {
                   setImportSessionResponse(
                     update(importSessionResponse, {
                       posts: {
                         [row.csv_index - 1]: {
-                          $set: { ...row, marked_as_deleted: false },
+                          $set: { ...row, marked_as_deleted: true },
                         },
                       },
                     })
                   );
-                }
-              }}
+                  const [success, response] = await deletePendingPost(
+                    importSessionResponse.session.import_id,
+                    row.csv_index
+                  );
+                  if (!success) {
+                    showApiError(toast, "Failed to delete rows.", response);
+                    setImportSessionResponse(
+                      update(importSessionResponse, {
+                        posts: {
+                          [row.csv_index - 1]: {
+                            $set: { ...row, marked_as_deleted: false },
+                          },
+                        },
+                      })
+                    );
+                  }
+                }}
+              />
+            </>
+          )}
+          {row.marked_as_deleted && (
+            <IconButton
+              aria-label={`Restore row ${row.csv_index}`}
+              icon={<FaTrashRestore />}
             />
-          </>
-        )}
-        {row.marked_as_deleted && (
-          <IconButton
-            aria-label={`Restore row ${row.csv_index}`}
-            icon={<FaTrashRestore />}
-          />
-        )}
-      </ButtonGroup>
+          )}
+        </ButtonGroup>
+      </>
     ),
   };
 
   const nonDeletedPosts = postData.filter(
-    (post) => post.marked_as_deleted === false
+    (post) => post.marked_as_deleted === false && !post.marked_as_scheduled
   );
 
   const validCount = nonDeletedPosts.filter(
-    (item) => item.errors === undefined
+    (item) => item.errors === undefined && !item.marked_as_scheduled
   ).length;
   const invalidCount = nonDeletedPosts.length - validCount;
   const allValid = validCount === nonDeletedPosts.length;
@@ -425,7 +443,7 @@ export function BulkImportConfirmView(props: Props) {
       <HStack pt={4} justify={"space-between"}>
         <Stack>
           <Button leftIcon={<FaArrowLeft />} onClick={() => props.returnHome()}>
-            Save and Exit
+            Finish later
           </Button>
         </Stack>
         <Stack direction={{ base: "column", md: "row-reverse" }}>
