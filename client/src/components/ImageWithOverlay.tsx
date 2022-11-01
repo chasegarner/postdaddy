@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  Box,
-  ButtonGroup,
-  Flex,
-  Icon,
-  IconButton,
-  Image,
-  ImageProps,
-} from "@chakra-ui/react";
+import { Box, Flex, Icon, Image, ImageProps } from "@chakra-ui/react";
 import HoverVideoPlayer from "react-hover-video-player";
 import { FaPlay } from "react-icons/fa";
 

@@ -143,10 +143,10 @@ export function BulkImportConfirmView() {
   const usingSpoilers =
     postData.find((post) => post.contents.spoilers === true) !== undefined;
 
-  const columns: Column<PostStub>[] = [
+  const columns: Column<PostStub, string[]>[] = [
     {
       header: "Content",
-      isValid: (data) => data.errors?.title === undefined,
+      errors: (data) => data.errors?.title,
       transformer: (data) => {
         const title =
           data.contents.title.trim() === "" ? "(empty)" : data.contents.title;
@@ -167,66 +167,60 @@ export function BulkImportConfirmView() {
     },
     {
       header: "Subreddit",
-      isValid: (data) => data.errors?.subreddit === undefined,
+      errors: (data) => data.errors?.subreddit,
       transformer: (data) => {
         return `r/${data.contents.subreddit}`;
       },
-      invalidTransformer: (data) => (
+      errorTransformer: (data, errors) => (
         <InvalidFieldComponent
           content={`r/${data.contents.subreddit}`}
-          errors={data.errors!.subreddit!}
+          errors={errors}
         />
       ),
     },
     {
       header: "Account",
-      isValid: (data) => data.errors?.account === undefined,
+      errors: (data) => data.errors?.account,
       transformer: (data) => {
         return data.account;
       },
-      invalidTransformer: (data) => (
-        <InvalidFieldComponent
-          content={data.account}
-          errors={data.errors!.account!}
-        />
+      errorTransformer: (data, errors) => (
+        <InvalidFieldComponent content={data.account} errors={errors} />
       ),
     },
     {
       header: "Scheduled Date",
       accessor: "scheduled_date",
       transformer: (data) => transformDate(data),
-      isValid: (data) => data.errors?.scheduled_date === undefined,
-      invalidTransformer: (data, index) => (
-        <InvalidFieldComponent
-          content={transformDate(data)}
-          errors={data.errors!.scheduled_date!}
-        />
+      errors: (data) => data.errors?.scheduled_date,
+      errorTransformer: (data, errors) => (
+        <InvalidFieldComponent content={transformDate(data)} errors={errors} />
       ),
     },
     {
       header: "Send Replies",
-      isValid: (data) => data.errors?.send_replies === undefined,
+      errors: (data) => data.errors?.send_replies,
       transformer: (data) => {
         return <BooleanDisplay value={data.contents.send_replies_to_inbox} />;
       },
-      invalidTransformer: (data) => (
+      errorTransformer: (data, errors) => (
         <InvalidFieldComponent
           content={`${data.contents.send_replies_to_inbox}`}
-          errors={data.errors!.send_replies!}
+          errors={errors}
         />
       ),
       align: "center",
     },
     {
       header: "NSFW",
-      isValid: (data) => data.errors?.nsfw === undefined,
+      errors: (data) => data.errors?.nsfw,
       transformer: (data) => {
         return <BooleanDisplay value={data.contents.nsfw} />;
       },
-      invalidTransformer: (data) => (
+      errorTransformer: (data, errors) => (
         <InvalidFieldComponent
           content={`${data.contents.nsfw}`}
-          errors={data.errors!.nsfw!}
+          errors={errors}
         />
       ),
       align: "center",
@@ -236,14 +230,14 @@ export function BulkImportConfirmView() {
   if (usingSpoilers) {
     columns.push({
       header: "Spoilers",
-      isValid: (data) => data.errors?.spoiler === undefined,
+      errors: (data) => data.errors?.spoiler,
       transformer: (data) => {
         return <BooleanDisplay value={data.contents.spoilers} />;
       },
-      invalidTransformer: (data) => (
+      errorTransformer: (data, errors) => (
         <InvalidFieldComponent
           content={`${data.contents.spoilers}`}
-          errors={data.errors!.spoiler!}
+          errors={errors}
         />
       ),
       align: "center",
@@ -253,14 +247,14 @@ export function BulkImportConfirmView() {
   if (usingOc) {
     columns.push({
       header: "OC",
-      isValid: (data) => data.errors?.oc === undefined,
+      errors: (data) => data.errors?.oc,
       transformer: (data) => {
         return `${data.contents.original_content}`;
       },
-      invalidTransformer: (data) => (
+      errorTransformer: (data, errors) => (
         <InvalidFieldComponent
           content={`${data.contents.original_content}`}
-          errors={data.errors!.oc!}
+          errors={errors}
         />
       ),
       align: "center",
@@ -270,15 +264,12 @@ export function BulkImportConfirmView() {
   if (usingFlair) {
     columns.push({
       header: "Flair",
-      isValid: (data) => data.errors?.account === undefined,
+      errors: (data) => data.errors?.account,
       transformer: (data) => {
         return data.contents.flair;
       },
-      invalidTransformer: (data) => (
-        <InvalidFieldComponent
-          content={data.contents.flair}
-          errors={data.errors!.flair!}
-        />
+      errorTransformer: (data, errors) => (
+        <InvalidFieldComponent content={data.contents.flair} errors={errors} />
       ),
     });
   }
@@ -287,14 +278,14 @@ export function BulkImportConfirmView() {
     columns.push({
       header: "Comment",
       maxWidth: "sm",
-      isValid: (data) => data.errors?.comment === undefined,
+      errors: (data) => data.errors?.comment,
       transformer: (data) => {
         return data.contents.comment ?? <Icon as={FaMinus} />;
       },
-      invalidTransformer: (data) => (
+      errorTransformer: (data, errors) => (
         <InvalidFieldComponent
           content={data.contents.comment}
-          errors={data.errors!.comment!}
+          errors={errors}
         />
       ),
     });
@@ -303,22 +294,22 @@ export function BulkImportConfirmView() {
   if (usingDeletions) {
     columns.push({
       header: "Delete After",
-      isValid: (data) => data.errors?.delete_after === undefined,
+      errors: (data) => data.errors?.delete_after,
       transformer: (data) => {
         return (
           <BasicTimeDisplay hours={data.deletion_options?.interval_in_hours} />
         );
       },
-      invalidTransformer: (data) => (
+      errorTransformer: (data, errors) => (
         <InvalidFieldComponent
           content={`${data.deletion_options!.interval_in_hours!}`}
-          errors={data.errors!.delete_after!}
+          errors={errors}
         />
       ),
     });
     columns.push({
       header: "Delete If Less Than",
-      isValid: (data) => data.errors?.deletion_threshold === undefined,
+      errors: (data) => data.errors?.deletion_threshold,
       transformer: (data) => {
         const threshold = data.deletion_options?.karma_threshold;
         return typeof threshold === "number" ? (
@@ -327,10 +318,10 @@ export function BulkImportConfirmView() {
           <Icon as={FaMinus} />
         );
       },
-      invalidTransformer: (data) => (
+      errorTransformer: (data, errors) => (
         <InvalidFieldComponent
           content={`${data.deletion_options!.karma_threshold!}`}
-          errors={data.errors!.deletion_threshold!}
+          errors={errors}
         />
       ),
     });

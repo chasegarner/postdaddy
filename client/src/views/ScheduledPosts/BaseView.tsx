@@ -204,9 +204,13 @@ export function BaseView(props: Props) {
               description={`The post titled "${queuedForDeletion?.contents.title}" will be deleted from the queue. This action cannot be undone.`}
               isOpen={isOpen}
               okAction={async () => {
+                // TODO: This design is bad.
+                if (queuedForDeletion === undefined) {
+                  return;
+                }
                 setAwaitingDeletion(true);
                 const [success, response] = await deletePost(
-                  queuedForDeletion!.id
+                  queuedForDeletion.id
                 );
                 if (success) {
                   setIsOpen(false);

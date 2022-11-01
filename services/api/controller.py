@@ -514,14 +514,14 @@ class Controller(metaclass=abc.ABCMeta):
             target_timezone,
         )
         for post in all_posts:
-            post["scheduled_date"] = self._compute_scheduled_date_for_import(
-                post["scheduled_date"], target_timezone
-            )
             if post.get("errors"):
                 errors[post["csv_index"]] = [
                     "Cannot import a post that contains errors."
                 ]
                 continue
+            post["scheduled_date"] = self._compute_scheduled_date_for_import(
+                post["scheduled_date"], target_timezone
+            )
             if not self.can_schedule_post(principal, post["scheduled_date"]):
                 errors[post["csv_index"]] = [
                     "Could not schedule post. Exceeds the post limit of your subscription."

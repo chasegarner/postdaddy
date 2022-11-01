@@ -268,6 +268,7 @@ const TeamsTable = () => {
         }
         actionName={`Delete "${selectedTeam?.name}"`}
         isOpen={isDeleteDialogOpen}
+        // TODO: ConfirmDialog is designed poorly since it could potentially be opened when the state value is undefined.
         okAction={async () => {
           setIsDeleting(true);
           const [success, response] = await deleteTeam(selectedTeam!.id);

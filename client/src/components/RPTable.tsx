@@ -17,10 +17,10 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 
-interface Props<RowType> {
+interface Props<RowType, ErrorType = void> {
   keyGetter: (row: RowType) => string;
   rows?: RowType[] | "error";
-  columns: Column<RowType>[];
+  columns: Column<RowType, ErrorType>[];
   leftFloatColumn?: FloatingColumn<RowType>;
   rightFloatColumn?: FloatingColumn<RowType>;
   loadingRowCount?: number;
@@ -32,7 +32,9 @@ interface Props<RowType> {
 }
 
 // TODO: Empty table view, error table view
-export const RPTable = <RowType,>(props: Props<RowType>) => {
+export const RPTable = <RowType, ErrorType = void>(
+  props: Props<RowType, ErrorType>
+) => {
   const errorBackgroundColor: BackgroundProps["bgColor"] = useColorModeValue(
     "red.100",
     "red.900"
@@ -108,9 +110,9 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
   );
 };
 
-function renderRows<RowType>(
+function renderRows<RowType, ErrorType = void>(
   rows: RowType[],
-  columns: Column<RowType>[],
+  columns: Column<RowType, ErrorType>[],
   keyGetter: (row: RowType) => string,
   errorBackgroundColor: BackgroundProps["bgColor"],
   leftFloat?: FloatingColumn<RowType>,
@@ -124,17 +126,17 @@ function renderRows<RowType>(
         const cell = row[
           column.accessor as keyof typeof row
         ] as unknown as string;
-        const isValid = column.isValid?.(row) ?? true;
+        const errors = column.errors?.(row);
 
         let element: JSX.Element | string | null;
 
-        if (!isValid && column.invalidTransformer) {
-          element = column.invalidTransformer(row, index);
+        if (errors && column.errorTransformer) {
+          element = column.errorTransformer(row, errors, index);
         } else {
           element = column.transformer?.(row, index) ?? cell;
         }
 
-        if (!isValid) {
+        if (errors) {
           rowValid = false;
         }
 
@@ -179,9 +181,9 @@ function renderRows<RowType>(
   });
 }
 
-function renderSkeletonRows<RowType>(
+function renderSkeletonRows<RowType, ErrorType = void>(
   rowCount: number,
-  columns: Column<RowType>[]
+  columns: Column<RowType, ErrorType>[]
 ) {
   return [...Array(rowCount)].map((_, index) => (
     <Tr key={`skeleton-row-${index}`}>
@@ -196,16 +198,17 @@ function renderSkeletonRows<RowType>(
   ));
 }
 
-export interface Column<RowType> {
+export interface Column<RowType, ErrorType = void> {
   header: string | JSX.Element;
   align?: TableCellProps["textAlign"];
   accessor?: string;
   transformer?: (row: RowType, index: number) => string | JSX.Element | null;
   maxWidth?: TableColumnHeaderProps["maxW"];
   whiteSpace?: TableColumnHeaderProps["whiteSpace"];
-  isValid?: (row: RowType) => boolean;
-  invalidTransformer?: (
+  errors?: (row: RowType) => ErrorType | undefined;
+  errorTransformer?: (
     row: RowType,
+    errors: ErrorType,
     index: number
   ) => string | JSX.Element | null;
   fullWidth?: boolean;
