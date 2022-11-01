@@ -18,6 +18,7 @@ import {
 import React from "react";
 
 interface Props<RowType> {
+  keyGetter: (row: RowType) => string;
   rows?: RowType[] | "error";
   columns: Column<RowType>[];
   leftFloatColumn?: FloatingColumn<RowType>;
@@ -49,6 +50,7 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
       renderRows(
         props.rows,
         props.columns,
+        props.keyGetter,
         errorBackgroundColor,
         props.leftFloatColumn,
         props.rightFloatColumn
@@ -77,7 +79,7 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
             {props.columns.map((column, index) => (
               <Th
                 bgColor={"inherit"}
-                key={index}
+                key={`column-${column.header}`}
                 maxW={column.maxWidth}
                 {...props.tableColumnHeaderProps}
               >
@@ -109,6 +111,7 @@ export const RPTable = <RowType,>(props: Props<RowType>) => {
 function renderRows<RowType>(
   rows: RowType[],
   columns: Column<RowType>[],
+  keyGetter: (row: RowType) => string,
   errorBackgroundColor: BackgroundProps["bgColor"],
   leftFloat?: FloatingColumn<RowType>,
   rightFloat?: FloatingColumn<RowType>
@@ -134,12 +137,15 @@ function renderRows<RowType>(
         if (!isValid) {
           rowValid = false;
         }
+
+        const tdKey = `data-${index}-${colIndex}-${keyGetter(row)}`;
+        console.log(`Rendering ${tdKey}`);
         return (
           <Td
             textAlign={column.align ?? "inherit"}
             maxW={column.maxWidth}
             whiteSpace={column.whiteSpace ?? "nowrap"}
-            key={index}
+            key={tdKey}
             maxWidth={column.fullWidth ? "99%" : "inherit"}
           >
             {element}
@@ -153,7 +159,10 @@ function renderRows<RowType>(
   return tableRowInfo.map((contents, index) => {
     const [tableData, row, isValid] = contents;
     return (
-      <Tr bgColor={!isValid ? errorBackgroundColor : "inherit"} key={index}>
+      <Tr
+        bgColor={!isValid ? errorBackgroundColor : "inherit"}
+        key={`row-${index}-${keyGetter(row)}`}
+      >
         {leftFloat && (
           <Td bgColor={"inherit"} position={"sticky"} left={0}>
             {leftFloat.builder(row)}
@@ -175,10 +184,10 @@ function renderSkeletonRows<RowType>(
   columns: Column<RowType>[]
 ) {
   return [...Array(rowCount)].map((_, index) => (
-    <Tr key={index}>
+    <Tr key={`skeleton-row-${index}`}>
       {columns.map((column, index) => {
         return (
-          <Td whiteSpace="nowrap" key={index}>
+          <Td whiteSpace="nowrap" key={`skeleton-data-${index}`}>
             <Skeleton>{"Loading..."}</Skeleton>
           </Td>
         );

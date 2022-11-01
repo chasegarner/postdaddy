@@ -224,6 +224,7 @@ const TeamsTable = () => {
                   setIsDeleteDialogOpen(true);
                   setSelectedTeam(accountName);
                 })}
+                keyGetter={(row) => row.id}
                 loadingRowCount={3}
               ></RPTable>
             </Box>
@@ -530,6 +531,7 @@ const InvitesTable = () => {
               <RPTable
                 rows={userData.state.userInfo.invites}
                 columns={buildColumns2()}
+                keyGetter={(row) => row.id}
                 loadingRowCount={3}
               ></RPTable>
             </Box>

@@ -376,7 +376,10 @@ export function BulkImportConfirmView() {
                 onClick={() => {
                   const ownProps: UpdatePostDialogContentsProps<CreateStandalonePostSchema> =
                     {
-                      initialValues: convertPostStubToYupFormat(row, timezone),
+                      initialValues: convertPostStubToYupFormat(
+                        row,
+                        normalizedTimezone
+                      ),
                       importId: importId,
                       index: row.csv_index,
                       updateRow,
@@ -448,6 +451,7 @@ export function BulkImportConfirmView() {
         <RPTable
           columns={columns}
           rows={postData.filter((row) => row.marked_as_deleted === false)}
+          keyGetter={(row) => row.id}
           leftFloatColumn={leftFloatingColumn}
           rightFloatColumn={rightFloatingColumn}
         ></RPTable>
@@ -630,11 +634,15 @@ function BasicTimeDisplay(props: BasicTimeDisplayProps) {
 
 function convertPostStubToYupFormat(
   stub: PostStub,
-  timezone: string | undefined
+  timezone: string
 ): Yup.InferType<CreateStandalonePostSchema> {
   const date = stub.scheduled_date;
   const userLang = navigator.language;
-  const display = DateTime.fromISO(date).setLocale(userLang).setZone(timezone);
+  const display = DateTime.fromISO(date, {
+    zone: "UTC",
+  }).setZone(timezone, {
+    keepLocalTime: true,
+  });
 
   const hour = display.get("hour");
   const minute = display.get("minute");

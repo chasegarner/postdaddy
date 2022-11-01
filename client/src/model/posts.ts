@@ -81,6 +81,7 @@ export interface PostStub {
   edited_after_upload: boolean;
   marked_as_deleted: boolean;
   marked_as_scheduled: boolean;
+  id: string;
   contents: {
     title: string;
     content: string | null;

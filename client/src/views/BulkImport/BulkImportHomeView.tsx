@@ -166,7 +166,7 @@ export function BulkImportHomeView() {
                       {openImportSessions !== "failed" &&
                         openImportSessions !== undefined &&
                         openImportSessions.map((session) => (
-                          <HStack>
+                          <HStack key={session.import_id}>
                             <Link
                               onClick={() => {
                                 navigate(
@@ -174,7 +174,6 @@ export function BulkImportHomeView() {
                                     `?session=${session.import_id}`
                                 );
                               }}
-                              key={session.import_id}
                             >
                               {session.from_filename} - {session.upload_date}
                             </Link>
@@ -228,6 +227,7 @@ export function BulkImportHomeView() {
                             <RPTable
                               columns={instructionColumns}
                               rows={instructionRows}
+                              keyGetter={(row) => row.columnName}
                             />
                           </Box>
                         </TabPanel>

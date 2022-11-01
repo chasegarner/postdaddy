@@ -398,7 +398,13 @@ function TopContentCreators(props: TopContentCreatorProps) {
       ),
     },
   ];
-  return <RPTable columns={columns} rows={props.rows}></RPTable>;
+  return (
+    <RPTable
+      columns={columns}
+      rows={props.rows}
+      keyGetter={(row) => row.author}
+    />
+  );
 }
 
 interface ConsistentContentCreatorsProps {
@@ -439,5 +445,11 @@ function ConsistentContentCreators(props: ConsistentContentCreatorsProps) {
       ),
     },
   ];
-  return <RPTable columns={columns} rows={props.rows}></RPTable>;
+  return (
+    <RPTable
+      columns={columns}
+      rows={props.rows}
+      keyGetter={(row) => row.author}
+    />
+  );
 }

@@ -21,6 +21,7 @@ interface ScheduleInfo {
   account: string;
   date: DateTime;
   scheduledBy: string;
+  id: string;
 }
 
 interface CompletedInfo {
@@ -29,10 +30,12 @@ interface CompletedInfo {
   account: string;
   scheduledBy: string;
   postedContext: any;
+  id: string;
 }
 
 const testRows: ScheduleInfo[] = [
   {
+    id: "1",
     title: "Boobies 4 U",
     subreddit: "r/smalltitties",
     account: "u/liltitgirl",
@@ -43,6 +46,7 @@ const testRows: ScheduleInfo[] = [
 
 const completedTestRows: CompletedInfo[] = [
   {
+    id: "2",
     title: "Boobies 4 U",
     subreddit: "r/smalltitties",
     account: "u/liltitgirl",
@@ -65,6 +69,7 @@ export const ScheduledContentTable = () => {
             <RPTable
               rows={testRows}
               columns={columns}
+              keyGetter={(row) => row.id}
               loadingRowCount={3}
             ></RPTable>
           </Box>
@@ -146,6 +151,7 @@ export const CompletedContentTable = () => {
             <RPTable
               rows={completedTestRows}
               columns={completedColumns}
+              keyGetter={(row) => row.id}
               loadingRowCount={3}
             ></RPTable>
           </Box>

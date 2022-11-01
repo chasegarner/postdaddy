@@ -184,6 +184,7 @@ def create_standalone_post_from_pending_import_request(
     updated_post.errors = None
     updated_post.csv_index = original_stub.csv_index
     updated_post.edited_after_upload = True
+    updated_post.id = original_stub.id
     return updated_post
 
 

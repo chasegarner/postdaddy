@@ -46,15 +46,14 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
 
   async function updatePost(
     state: CreateStandalonePostState,
-    validationRules: RedditPostValidationRules,
-    timezone: string | undefined
+    validationRules: RedditPostValidationRules
   ) {
     setLoading(true);
 
     const payload = buildCreatePostRequestFromFormState(
       state,
       validationRules,
-      timezone
+      "UTC"
     );
 
     const [success, response] = await updatePendingPost(
@@ -83,11 +82,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
             onClose={props.onClose}
             okButtonTitle="Update Post"
             okButtonAction={() =>
-              updatePost(
-                managed.formik.values,
-                managed.validationRules!,
-                managed.timezone
-              )
+              updatePost(managed.formik.values, managed.validationRules!)
             }
             awaiting={loading}
             modalProps={{ size: "3xl" }}

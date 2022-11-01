@@ -415,6 +415,7 @@ function TeamMembers(props: TeamMembersProps) {
               <RPTable
                 rows={users}
                 columns={buildColumns()}
+                keyGetter={(row) => row.id}
                 loadingRowCount={3}
               ></RPTable>
             </Box>

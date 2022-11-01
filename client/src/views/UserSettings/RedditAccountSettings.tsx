@@ -175,6 +175,7 @@ export const AccountsTable = (props: Props) => {
               <RPTable
                 rows={props.accounts}
                 columns={buildColumns()}
+                keyGetter={(row) => row.username}
                 loadingRowCount={3}
               ></RPTable>
             </Box>

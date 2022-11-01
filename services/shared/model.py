@@ -115,6 +115,7 @@ class DynamoStandalonePostPartialImport(
     edited_after_upload: bool
     marked_as_deleted: bool
     marked_as_scheduled: bool
+    id: str
 
 
 class DynamoContentEntry(TypedDict):
@@ -317,6 +318,7 @@ class StandalonePostStub:
     csv_index: Optional[int] = None
     errors: Optional[dict[str, list[str]]] = None
     edited_after_upload: Optional[bool] = None
+    id: Optional[str] = None
 
     def as_import_dict(self) -> DynamoStandalonePostPartialImport:
         rv: DynamoStandalonePostPartialImport = {
@@ -333,6 +335,7 @@ class StandalonePostStub:
             "edited_after_upload": self.edited_after_upload or False,
             "marked_as_deleted": False,
             "marked_as_scheduled": False,
+            "id": self.id or make_short_uuid(),
         }
         if self.errors:
             rv["errors"] = self.errors
@@ -355,6 +358,7 @@ class StandalonePostStub:
             csv_index=dynamo_dict["csv_index"],
             errors=None,
             edited_after_upload=dynamo_dict["edited_after_upload"],
+            id=dynamo_dict["id"],
         )
 
 
@@ -515,6 +519,11 @@ SqsPostMessageTypes = Union[SqsStandalonePostPayload, SqsPostDeletionPayload]
 
 def generate_id():
     return str(uuid.uuid4())
+
+
+def make_short_uuid() -> str:
+    long_uuid = uuid.uuid4()
+    return shortuuid.encode(long_uuid)  # type: ignore
 
 
 def encode_post_id(post: DynamoStandalonePost):

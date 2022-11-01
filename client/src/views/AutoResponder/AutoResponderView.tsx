@@ -132,6 +132,7 @@ const AccountsTable = (props: AccountsTableProps) => {
                 () => undefined,
                 timezone
               )}
+              keyGetter={(row) => row.account}
               loadingRowCount={3}
             ></RPTable>
           </Box>

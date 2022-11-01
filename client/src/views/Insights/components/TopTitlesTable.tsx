@@ -74,6 +74,7 @@ export function TopTitlesTable(props: Props) {
     <RPTable
       columns={columns}
       rows={props.data}
+      keyGetter={(row) => row.permalink}
       tableProps={{ whiteSpace: "normal" }}
     ></RPTable>
   );

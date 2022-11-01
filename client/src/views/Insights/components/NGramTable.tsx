@@ -27,6 +27,7 @@ export function NGramTable(props: Props) {
     <RPTable
       columns={columns}
       rows={props.data}
+      keyGetter={(row) => row.phrase}
       tableProps={{ maxWidth: "10%", whiteSpace: "normal" }}
     ></RPTable>
   );

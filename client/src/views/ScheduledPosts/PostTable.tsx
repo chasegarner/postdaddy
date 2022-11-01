@@ -13,6 +13,7 @@ interface Props {
 export function PostTable(props: Props) {
   return (
     <RPTable
+      keyGetter={(row) => row.id}
       rows={props.posts}
       columns={props.columns}
       loadingRowCount={7}

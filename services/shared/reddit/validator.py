@@ -219,7 +219,7 @@ class ContentValidator:
 
     def validate_post(self, post: UserEditableFieldsDynamoStandalonePost):
         errors = self.get_post_errors(post)
-        if errors:
+        if errors.errors:
             raise ValidationError(errors.errors)
 
     def get_post_errors(self, post: UserEditableFieldsDynamoStandalonePost):

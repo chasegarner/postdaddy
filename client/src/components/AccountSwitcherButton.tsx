@@ -12,14 +12,14 @@ import { HiSelector } from "react-icons/hi";
 import { useUserInfo } from "../context/UserInfoContext";
 import { Team } from "../model/app-context";
 
-interface Props extends FlexProps {
+interface Props {
   hasTeams: boolean;
   selectedTeam?: Team;
 }
 
 export const AccountSwitcherButton = (props: Props) => {
   const userInfo = useUserInfo();
-  const buttonProps = useMenuButton(props);
+  const buttonProps = useMenuButton();
   const hasEnteredName = userInfo.state.userInfo.name !== undefined;
   const nameOfUser =
     userInfo.state.userInfo.name ?? userInfo.state.userInfo.email;
