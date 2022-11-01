@@ -158,6 +158,9 @@ export function BulkImportConfirmView() {
             showPreview={true}
             nsfw={data.contents.nsfw}
             titleError={data.errors?.title?.join("; ")}
+            contentError={
+              data.errors?.content?.join("; ") || data.errors?.link?.join("; ")
+            }
           />
         );
       },

@@ -81,9 +81,17 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
             isOpen={props.isOpen}
             onClose={props.onClose}
             okButtonTitle="Update Post"
-            okButtonAction={() =>
-              updatePost(managed.formik.values, managed.validationRules!)
-            }
+            okButtonAction={async () => {
+              if (managed.validationRules === undefined) {
+                return;
+              }
+              await updatePost(managed.formik.values, managed.validationRules);
+            }}
+            okButtonProps={{
+              isDisabled:
+                !managed.formik.isValid ||
+                managed.validationRules === undefined,
+            }}
             awaiting={loading}
             modalProps={{ size: "3xl" }}
           >

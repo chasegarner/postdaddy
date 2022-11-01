@@ -38,7 +38,7 @@ export async function submitForm(
   }
 }
 
-export async function createPost(
+async function createPost(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules,
   timezone: string | undefined,
@@ -68,7 +68,7 @@ export async function createPost(
   }
 }
 
-export async function editPost(
+async function editPost(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules,
   id: string,
