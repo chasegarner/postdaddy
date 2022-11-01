@@ -12,13 +12,13 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { Outlet } from "react-router-dom";
-import { Spoofer } from "./components/Spoofer";
-import { SpooferBanner } from "./components/SpooferBanner";
-import { VerifyEmailBanner } from "./components/VerifyEmailBanner";
-import { useUserInfo } from "./context/UserInfoContext";
-import { useKeyPress } from "./hooks/keys";
-import { Navbar } from "./layout/Navbar";
-import { Sidebar } from "./layout/Sidebar";
+import { Spoofer } from "../components/Spoofer";
+import { SpooferBanner } from "../components/SpooferBanner";
+import { VerifyEmailBanner } from "../components/VerifyEmailBanner";
+import { useUserInfo } from "../context/UserInfoContext";
+import { useKeyPress } from "../hooks/keys";
+import { Navbar } from "./Navbar";
+import { Sidebar } from "./Sidebar";
 
 interface Props {
   setLoggedIn: (newValue: boolean) => void;

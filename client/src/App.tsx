@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { Layout } from "./Layout";
+import { Layout } from "./layout/DefaultLayout";
 import { CreatePostView } from "./views/CreateView/CreatePostView";
 import { ScheduledPostView } from "./views/ScheduledPosts/ScheduledPostView";
 import { reloadUserInfo, useUserInfo } from "./context/UserInfoContext";
@@ -12,7 +12,6 @@ import { CompletedPostView } from "./views/ScheduledPosts/CompletedPostView";
 import { ConfirmEmailView } from "./views/ConfirmEmailView";
 import { LoadingView } from "./views/LoadingView";
 import { FailedPostsView } from "./views/ScheduledPosts/FailedPostsView";
-import { BulkImportView } from "./views/BulkImport/BulkImportView";
 import { AutoResponderView } from "./views/AutoResponder/AutoResponderView";
 import { ManageTeam } from "./views/ManageTeam/ManageTeam";
 import { NotFoundView } from "./components/NotFoundView";
@@ -30,6 +29,9 @@ import { HighLevelSubscriptionPaymentView } from "./views/Subscription/Subscript
 import { SubredditInsightsView } from "./views/Insights/SubredditInsightsView";
 import { CreatorInsightsView } from "./views/Insights/CreatorInsightsView";
 import { clearAllSpoofing } from "./team";
+import { BulkImportHomeView } from "./views/BulkImport/BulkImportHomeView";
+import { ProcessLayout } from "./layout/ProcessLayout";
+import { BulkImportConfirmView } from "./views/BulkImport/BulkImportConfirmView";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -124,7 +126,11 @@ export const App = () => {
         <Route path={Paths.CompletedPosts} element={<CompletedPostView />} />
         <Route path={Paths.FailedPosts} element={<FailedPostsView />} />
         <Route path={Paths.Calendar} element={<CalendarView />} />
-        <Route path={Paths.ImportPosts} element={<BulkImportView />} />
+        <Route path={Paths.ImportPosts} element={<BulkImportHomeView />} />
+        <Route
+          path={Paths.ImportPostsConfirm}
+          element={<BulkImportConfirmView />}
+        />
         <Route path={Paths.AutoResponder} element={<AutoResponderView />} />
         <Route
           path={Paths.SubredditInsights}
@@ -146,6 +152,12 @@ export const App = () => {
         />
         <Route path="*" element={<NotFoundView />} />
       </Route>
+      {/* <Route path="/" element={<ProcessLayout />}>
+        <Route
+          path={Paths.ImportPostsConfirm}
+          element={<BulkImportConfirmView />}
+        />
+      </Route> */}
       <Route path={Paths.ConfirmEmail} element={<ConfirmEmailView />} />
     </Routes>
   );

@@ -90,6 +90,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
               )
             }
             awaiting={loading}
+            modalProps={{ size: "3xl" }}
           >
             <Stack>
               <FormRedditAccountSelect

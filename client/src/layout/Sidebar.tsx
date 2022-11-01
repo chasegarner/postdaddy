@@ -24,7 +24,7 @@ import { FiLogOut, FiSettings, FiUsers } from "react-icons/fi";
 import { Link, useLocation } from "react-router-dom";
 import { SupportDialog } from "../FeedbackDialog";
 import { SidebarLink } from "../components/SidebarLink";
-import { AccountSwitcher } from "./AccountSwitcher";
+import { AccountSwitcher } from "../components/AccountSwitcher";
 import { Paths } from "../routes";
 import { SidebarGroup } from "./SidebarGroup";
 import { UsageBox } from "../components/UsageBox";

@@ -23,9 +23,8 @@ import {
   FaMinus,
   FaTimes,
   FaTrashRestore,
-  FaUndo,
 } from "react-icons/fa";
-import { FiEdit, FiTrash2, FiX } from "react-icons/fi";
+import { FiEdit, FiTrash2 } from "react-icons/fi";
 import {
   confirmPendingPosts,
   deleteImportSession,
@@ -46,19 +45,24 @@ import {
 import { PostPreview } from "../ScheduledPosts/PostPreview";
 import * as Yup from "yup";
 import { CreateStandalonePostSchema } from "../../model/standalone";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Paths } from "../../routes";
 
-interface Props {
-  importId: string;
-  returnHome: () => void;
-}
-
-export function BulkImportConfirmView(props: Props) {
+export function BulkImportConfirmView() {
   const toast = useToast();
   const userInfo = useUserInfo();
   const use12Hour =
     userInfo.state.userInfo.settings?.use_24_hour_time === false;
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
   const { showModal, pushModal } = useActionModal();
+  const navigate = useNavigate();
+
+  const [params, setParams] = useSearchParams();
+  const importId = params.get("session");
+
+  function returnHome() {
+    navigate(Paths.ImportPosts);
+  }
 
   const normalizedTimezone =
     timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -69,16 +73,24 @@ export function BulkImportConfirmView(props: Props) {
 
   const postData = importSessionResponse?.posts;
 
+  if (importId === null) {
+    return null;
+  }
+
   async function loadPosts() {
+    if (importId == null) {
+      returnHome();
+      return;
+    }
     const [success, response] = await getPendingPosts(
-      props.importId,
+      importId,
       normalizedTimezone
     );
     if (success) {
       setImportSessionResponse(response);
     } else {
       showApiError(toast, "Failed to load imported posts.", response);
-      props.returnHome();
+      returnHome();
     }
   }
 
@@ -88,7 +100,7 @@ export function BulkImportConfirmView(props: Props) {
     if (!success) {
       showApiError(toast, "Failed to delete import session.", response);
     }
-    props.returnHome();
+    returnHome();
   }
 
   function transformDate(stub: PostStub) {
@@ -365,7 +377,7 @@ export function BulkImportConfirmView(props: Props) {
                   const ownProps: UpdatePostDialogContentsProps<CreateStandalonePostSchema> =
                     {
                       initialValues: convertPostStubToYupFormat(row, timezone),
-                      importId: props.importId,
+                      importId: importId,
                       index: row.csv_index,
                       updateRow,
                     };
@@ -442,7 +454,7 @@ export function BulkImportConfirmView(props: Props) {
       </Box>
       <HStack pt={4} justify={"space-between"}>
         <Stack>
-          <Button leftIcon={<FaArrowLeft />} onClick={() => props.returnHome()}>
+          <Button leftIcon={<FaArrowLeft />} onClick={() => returnHome()}>
             Finish later
           </Button>
         </Stack>
@@ -479,13 +491,13 @@ export function BulkImportConfirmView(props: Props) {
                 action: async (close, setLoading) => {
                   setLoading(true);
                   const [success, response] = await confirmPendingPosts(
-                    props.importId,
+                    importId,
                     normalizedTimezone
                   );
                   if (!success) {
                     showApiError(toast, "Failed to schedule posts.", response);
                   } else {
-                    props.returnHome();
+                    returnHome();
                   }
                   close();
                 },

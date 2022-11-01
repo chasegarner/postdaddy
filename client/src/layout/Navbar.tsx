@@ -8,7 +8,7 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { Sidebar } from "./Sidebar";
-import { ToggleButton } from "./ToggleButton";
+import { ToggleButton } from "../components/ToggleButton";
 
 interface Props {
   setLoggedIn: (newValue: boolean) => void;

@@ -140,6 +140,7 @@ function renderRows<RowType>(
             maxW={column.maxWidth}
             whiteSpace={column.whiteSpace ?? "nowrap"}
             key={index}
+            maxWidth={column.fullWidth ? "99%" : "inherit"}
           >
             {element}
           </Td>
@@ -198,6 +199,7 @@ export interface Column<RowType> {
     row: RowType,
     index: number
   ) => string | JSX.Element | null;
+  fullWidth?: boolean;
 }
 
 export interface FloatingColumn<RowType> {
