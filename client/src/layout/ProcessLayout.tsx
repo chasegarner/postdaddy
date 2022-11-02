@@ -17,8 +17,14 @@ import { Outlet } from "react-router-dom";
 import { SpooferBanner } from "../components/SpooferBanner";
 import { VerifyEmailBanner } from "../components/VerifyEmailBanner";
 import { useUserInfo } from "../context/UserInfoContext";
+import { LoadingView } from "../views/LoadingView";
 
-interface Props {}
+interface Props {
+  title: string;
+  backButtonText: string;
+  backButtonAction: () => void;
+  children: JSX.Element;
+}
 
 export const ProcessLayout = (props: Props) => {
   const isDesktop = useBreakpointValue({ base: false, lg: true });
@@ -31,43 +37,36 @@ export const ProcessLayout = (props: Props) => {
       height={{ base: "inherit", lg: "100vh" }}
       bg="bg-canvas"
     >
-      <Stack overflowY={"scroll"} flex="1">
+      <Stack minW={0} height="100%" flex="1">
         {userInfo.state.userInfo.spoofed && <SpooferBanner />}
-        <Box>
-          <Flex direction="column" align="center" px={10}>
+        <Box flex="0 1 auto">
+          <Flex direction="column" align="center" px={4}>
             {userInfo.state.userInfo.emailVerified === false && (
               <VerifyEmailBanner mb="6" />
             )}
-            {userInfo.state.ready === false && (
-              <Center height={{ base: "50vh", lg: "90vh" }}>
-                <Spinner size={"xl"} />
-              </Center>
-            )}
+            {userInfo.state.ready === false && <LoadingView />}
             {userInfo.state.ready !== false && (
-              <Stack spacing={6} mt="6">
-                <Center>
-                  <Heading size={"md"}>Import CSV</Heading>
-                </Center>
+              <Stack spacing={6} mt="6" width={"100%"} mb={6}>
                 <HStack justify={"space-between"}>
-                  <HStack>
-                    <Button leftIcon={<FaArrowLeft />} variant="ghost">
-                      Finish later
+                  <HStack flex={1} justifySelf={"flex-start"}>
+                    <Button
+                      leftIcon={<FaArrowLeft />}
+                      variant="ghost"
+                      onClick={() => props.backButtonAction()}
+                    >
+                      {props.backButtonText}
                     </Button>
                   </HStack>
-                  <HStack>
-                    <Button colorScheme="red" leftIcon={<FiTrash2 />}>
-                      Cancel Import
-                    </Button>
-                    <Button colorScheme={"blue"} leftIcon={<FaFileImport />}>
-                      Import Posts
-                    </Button>
-                  </HStack>
+                  <Stack>
+                    <Heading size={"sm"}>{props.title}</Heading>
+                  </Stack>
+                  <HStack flex={1} justifySelf={"flex-end"}></HStack>
                 </HStack>
-                <Outlet />
               </Stack>
             )}
           </Flex>
         </Box>
+        {props.children}
       </Stack>
     </Flex>
   );

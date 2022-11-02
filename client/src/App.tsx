@@ -127,10 +127,6 @@ export const App = () => {
         <Route path={Paths.FailedPosts} element={<FailedPostsView />} />
         <Route path={Paths.Calendar} element={<CalendarView />} />
         <Route path={Paths.ImportPosts} element={<BulkImportHomeView />} />
-        <Route
-          path={Paths.ImportPostsConfirm}
-          element={<BulkImportConfirmView />}
-        />
         <Route path={Paths.AutoResponder} element={<AutoResponderView />} />
         <Route
           path={Paths.SubredditInsights}
@@ -152,12 +148,10 @@ export const App = () => {
         />
         <Route path="*" element={<NotFoundView />} />
       </Route>
-      {/* <Route path="/" element={<ProcessLayout />}>
-        <Route
-          path={Paths.ImportPostsConfirm}
-          element={<BulkImportConfirmView />}
-        />
-      </Route> */}
+      <Route
+        path={Paths.ImportPostsConfirm}
+        element={<BulkImportConfirmView />}
+      />
       <Route path={Paths.ConfirmEmail} element={<ConfirmEmailView />} />
     </Routes>
   );

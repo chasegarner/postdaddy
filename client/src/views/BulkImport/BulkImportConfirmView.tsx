@@ -3,7 +3,9 @@ import {
   Button,
   ButtonGroup,
   Center,
+  Container,
   Flex,
+  Heading,
   HStack,
   Icon,
   IconButton,
@@ -47,6 +49,8 @@ import * as Yup from "yup";
 import { CreateStandalonePostSchema } from "../../model/standalone";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Paths } from "../../routes";
+import { ProcessLayout } from "../../layout/ProcessLayout";
+import { LoadingView } from "../LoadingView";
 
 export function BulkImportConfirmView() {
   const toast = useToast();
@@ -124,11 +128,7 @@ export function BulkImportConfirmView() {
   }, []);
 
   if (!postData) {
-    return (
-      <Center height="10vh">
-        <Spinner size={"xl"} />
-      </Center>
-    );
+    return <LoadingView />;
   }
 
   const usingFlair =
@@ -439,119 +439,139 @@ export function BulkImportConfirmView() {
     (post) => post.edited_after_upload === true
   ).length;
 
-  return (
-    <Stack>
-      <Box overflowX="auto">
-        <RPTable
-          columns={columns}
-          rows={postData.filter((row) => row.marked_as_deleted === false)}
-          keyGetter={(row) => row.id}
-          leftFloatColumn={leftFloatingColumn}
-          rightFloatColumn={rightFloatingColumn}
-        ></RPTable>
-      </Box>
-      <HStack pt={4} justify={"space-between"}>
+  async function showConfirmImportDialog(importId: string) {
+    return showModal({
+      title: `Import ${validCount} posts?`,
+      children: (
         <Stack>
-          <Button leftIcon={<FaArrowLeft />} onClick={() => returnHome()}>
-            Finish later
-          </Button>
+          <Text>
+            {`${validCount} ${validCount === 1 ? "post" : "posts"}`} will be
+            scheduled immediately.
+          </Text>
+          {!allValid && (
+            <Text>
+              {`${invalidCount} ${
+                invalidCount === 1 ? "post has" : "posts have"
+              }`}{" "}
+              errors and will be ignored.
+            </Text>
+          )}
         </Stack>
-        <Stack direction={{ base: "column", md: "row-reverse" }}>
-          <Button
-            colorScheme={allValid ? "blue" : "yellow"}
-            leftIcon={<FaFileImport />}
-            isDisabled={!canSubmit}
-            onClick={() =>
-              showModal({
-                title: `Import ${validCount} posts?`,
-                children: (
-                  <Stack>
-                    <Text>
-                      {`${validCount} ${validCount === 1 ? "post" : "posts"}`}{" "}
-                      will be scheduled immediately.
-                    </Text>
-                    {!allValid && (
-                      <Text>
-                        {`${invalidCount} ${
-                          invalidCount === 1 ? "post has" : "posts have"
-                        }`}{" "}
-                        errors and will be ignored.
-                      </Text>
-                    )}
-                  </Stack>
-                ),
-                actionButtonText: `Import ${validCount} ${
-                  validCount === 1 ? "Post" : "Posts"
-                }`,
-                actionButtonProps: {
-                  leftIcon: <FaFileImport />,
-                },
-                action: async (close, setLoading) => {
-                  setLoading(true);
-                  const [success, response] = await confirmPendingPosts(
-                    importId,
-                    normalizedTimezone
-                  );
-                  if (!success) {
-                    showApiError(toast, "Failed to schedule posts.", response);
-                  } else {
-                    returnHome();
+      ),
+      actionButtonText: `Import ${validCount} ${
+        validCount === 1 ? "Post" : "Posts"
+      }`,
+      actionButtonProps: {
+        leftIcon: <FaFileImport />,
+      },
+      action: async (close, setLoading) => {
+        setLoading(true);
+        const [success, response] = await confirmPendingPosts(
+          importId,
+          normalizedTimezone
+        );
+        if (!success) {
+          showApiError(toast, "Failed to schedule posts.", response);
+        } else {
+          returnHome();
+        }
+        close();
+      },
+    });
+  }
+
+  async function showCancelImportDialog(
+    importResponse: GetImportedPostsResponse
+  ) {
+    if (postsModifiedCount > 0) {
+      showModal({
+        title: "Cancel Import Session?",
+        children: (
+          <Stack>
+            <Text>Cancel the current import session?</Text>
+            <Text>
+              {postsModifiedCount}{" "}
+              {postsModifiedCount === 1 ? "post has" : "posts have"} been
+              modified since the source file "
+              {importResponse.session.from_filename}" was uploaded. Any changes
+              you've made to imported posts will be deleted.
+            </Text>
+            <Text>
+              Alternatively, you can save any changes you've made and return to
+              this screen via the main Bulk Scheduler view later.
+            </Text>
+          </Stack>
+        ),
+        actionButtonText: "Cancel and Delete Imports",
+        actionButtonProps: {
+          colorScheme: "red",
+          leftIcon: <FiTrash2 />,
+        },
+        cancelButtonText: "Don't Cancel Imports",
+        action: async (close, setLoading) => {
+          await deleteSession(importResponse.session.import_id);
+          close();
+        },
+      });
+    } else {
+      deleteSession(importResponse.session.import_id);
+    }
+  }
+
+  return (
+    <ProcessLayout
+      title={importSessionResponse.session.from_filename}
+      backButtonText="Finish later"
+      backButtonAction={returnHome}
+    >
+      <Stack
+        minH={"0"}
+        flex="1 1 auto"
+        justify={"space-between"}
+        spacing={"20"}
+      >
+        <Container mt={8}>
+          <Stack align={"center"}>
+            <Heading size="xs">Uploaded {postData.length} post(s)</Heading>
+            <Text>You can ignore them or edit them below.</Text>
+            <HStack pt={4} justify={"space-between"}>
+              <Stack direction={{ base: "column", md: "row-reverse" }}>
+                <Button
+                  colorScheme={allValid ? "blue" : "yellow"}
+                  leftIcon={<FaFileImport />}
+                  isDisabled={!canSubmit}
+                  onClick={async () => await showConfirmImportDialog(importId)}
+                >
+                  {allValid
+                    ? "Import Posts"
+                    : `Import ${validCount} Valid Posts`}
+                </Button>
+                <Button
+                  colorScheme="red"
+                  leftIcon={<FiTrash2 />}
+                  onClick={async () =>
+                    await showCancelImportDialog(importSessionResponse)
                   }
-                  close();
-                },
-              })
-            }
-          >
-            {allValid ? "Import Posts" : `Import ${validCount} Valid Posts`}
-          </Button>
-          <Button
-            colorScheme="red"
-            leftIcon={<FiTrash2 />}
-            onClick={() => {
-              if (postsModifiedCount > 0) {
-                showModal({
-                  title: "Cancel Import Session?",
-                  children: (
-                    <Stack>
-                      <Text>Cancel the current import session?</Text>
-                      <Text>
-                        {postsModifiedCount}{" "}
-                        {postsModifiedCount === 1 ? "post has" : "posts have"}{" "}
-                        been modified since the source file "
-                        {importSessionResponse.session.from_filename}" was
-                        uploaded. Any changes you've made to imported posts will
-                        be deleted.
-                      </Text>
-                      <Text>
-                        Alternatively, you can save any changes you've made and
-                        return to this screen via the main Bulk Scheduler view
-                        later.
-                      </Text>
-                    </Stack>
-                  ),
-                  actionButtonText: "Cancel and Delete Imports",
-                  actionButtonProps: {
-                    colorScheme: "red",
-                    leftIcon: <FiTrash2 />,
-                  },
-                  cancelButtonText: "Don't Cancel Imports",
-                  action: async (close, setLoading) => {
-                    await deleteSession(
-                      importSessionResponse.session.import_id
-                    );
-                    close();
-                  },
-                });
-              } else {
-                deleteSession(importSessionResponse.session.import_id);
-              }
-            }}
-          >
-            Cancel Import
-          </Button>
-        </Stack>
-      </HStack>
-    </Stack>
+                >
+                  Cancel Import
+                </Button>
+              </Stack>
+            </HStack>
+          </Stack>
+        </Container>
+        <Flex minH={0} overflowX="auto" overflowY={"auto"}>
+          <RPTable
+            columns={columns}
+            rows={postData.filter((row) => row.marked_as_deleted === false)}
+            keyGetter={(row) => row.id}
+            leftFloatColumn={leftFloatingColumn}
+            rightFloatColumn={rightFloatingColumn}
+            stickyHeaders={true}
+            // tableProps={{height: "100%"}}
+          ></RPTable>
+        </Flex>
+      </Stack>
+    </ProcessLayout>
   );
 }
 

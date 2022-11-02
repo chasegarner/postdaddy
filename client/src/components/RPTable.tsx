@@ -29,6 +29,7 @@ interface Props<RowType, ErrorType = void> {
   tableHeadProps?: TableHeadProps;
   tableColumnHeaderProps?: TableColumnHeaderProps;
   tableProps?: TableProps;
+  stickyHeaders?: boolean;
 }
 
 // TODO: Empty table view, error table view
@@ -72,6 +73,7 @@ export const RPTable = <RowType, ErrorType = void>(
               <Th
                 position={"sticky"}
                 left={0}
+                top={props.stickyHeaders ? "0" : "inherit"}
                 bgColor={"inherit"}
                 {...props.tableColumnHeaderProps}
               >
@@ -83,6 +85,8 @@ export const RPTable = <RowType, ErrorType = void>(
                 bgColor={"inherit"}
                 key={`column-${column.header}`}
                 maxW={column.maxWidth}
+                position={props.stickyHeaders ? "sticky" : "inherit"}
+                top={props.stickyHeaders ? "0" : "inherit"}
                 {...props.tableColumnHeaderProps}
               >
                 {column.header}
@@ -91,6 +95,7 @@ export const RPTable = <RowType, ErrorType = void>(
             {props.rightFloatColumn && (
               <Th
                 position={"sticky"}
+                top={props.stickyHeaders ? "0" : "inherit"}
                 right={0}
                 bgColor={"inherit"}
                 {...props.tableColumnHeaderProps}
