@@ -91,6 +91,7 @@ export const RPTable = <RowType, ErrorType = void>(
                 bgColor={"inherit"}
                 key={`column-${column.header}`}
                 maxW={column.maxWidth}
+                minW={column.minWidth}
                 position={props.stickyHeaders ? "sticky" : "inherit"}
                 top={props.stickyHeaders ? "0" : "inherit"}
                 zIndex="1000"
@@ -168,6 +169,7 @@ function renderRows<RowType, ErrorType = void>(
           <Td
             textAlign={column.align ?? "inherit"}
             maxW={column.maxWidth}
+            minW={column.minWidth}
             whiteSpace={column.whiteSpace ?? "nowrap"}
             key={tdKey}
             maxWidth={column.fullWidth ? "99%" : "inherit"}
@@ -226,6 +228,7 @@ export interface Column<RowType, ErrorType = void> {
   accessor?: string;
   transformer?: (row: RowType, index: number) => string | JSX.Element | null;
   maxWidth?: TableColumnHeaderProps["maxW"];
+  minWidth?: TableColumnHeaderProps["minW"];
   whiteSpace?: TableColumnHeaderProps["whiteSpace"];
   errors?: (row: RowType) => ErrorType | undefined;
   errorTransformer?: (

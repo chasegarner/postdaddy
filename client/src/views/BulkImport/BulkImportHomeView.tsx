@@ -21,9 +21,13 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { FaCheck } from "react-icons/fa";
-import { FiDownload, FiTrash2, FiX } from "react-icons/fi";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { FaCheck, FaMinus, FaTimes } from "react-icons/fa";
+import { FiDownload, FiTrash2 } from "react-icons/fi";
+import {
+  useNavigate,
+  useSearchParams,
+  Link as ReactRouterLink,
+} from "react-router-dom";
 import {
   BulkImportSession,
   deleteImportSession,
@@ -168,12 +172,11 @@ export function BulkImportHomeView() {
                         openImportSessions.map((session) => (
                           <HStack key={session.import_id}>
                             <Link
-                              onClick={() => {
-                                navigate(
-                                  Paths.ImportPostsConfirm +
-                                    `?session=${session.import_id}`
-                                );
-                              }}
+                              as={ReactRouterLink}
+                              to={
+                                Paths.ImportPostsConfirm +
+                                `?session=${session.import_id}`
+                              }
                             >
                               {session.from_filename} - {session.upload_date}
                             </Link>
@@ -217,16 +220,29 @@ export function BulkImportHomeView() {
               <Card>
                 <Stack>
                   <Box>
-                    <Tabs variant={"enclosed"}>
+                    <Tabs variant={"line"}>
                       <TabList>
                         <Tab>Individual Posts</Tab>
                       </TabList>
                       <TabPanels>
                         <TabPanel>
+                          <Heading size={"xs"} mt={4} mb={5}>
+                            Required Columns
+                          </Heading>
+                          <Box mb={8} overflowX="auto">
+                            <RPTable
+                              columns={requiredFieldColumns}
+                              rows={requiredRows}
+                              keyGetter={(row) => row.columnName}
+                            />
+                          </Box>
+                          <Heading size={"xs"} mt={3} mb={5}>
+                            Optional Columns
+                          </Heading>
                           <Box overflowX="auto">
                             <RPTable
-                              columns={instructionColumns}
-                              rows={instructionRows}
+                              columns={optionalFieldColumns}
+                              rows={optionalRows}
                               keyGetter={(row) => row.columnName}
                             />
                           </Box>
@@ -247,70 +263,139 @@ export function BulkImportHomeView() {
 interface InstructionRow {
   columnName: string;
   description: string | React.ReactElement;
-  required: boolean;
   example: string;
+  default?: string;
 }
 
 // TODO: Combine content and link fields since they're mutally exclusive anyway...
 
-const instructionRows: InstructionRow[] = [
+const requiredRows: InstructionRow[] = [
   {
     columnName: "title",
-    description: "The title of the post.",
-    required: true,
+    description: "Title for the post.",
     example: "Look at this cute doggo!",
   },
   {
     columnName: "content",
     description: (
-      <Text>
-        Text content for the post. If included, don't include the{" "}
-        <Code>link</Code> field.
-      </Text>
+      <Stack spacing={4}>
+        <Text>Text content for the post.</Text>
+        <Text>
+          If included, don't put content in the <Code>link</Code> field.
+        </Text>
+      </Stack>
     ),
-    required: true,
     example: "This is my text...",
   },
   {
     columnName: "link",
     description: (
-      <Text>
-        Link for the post. If included, don't include the <Code>content</Code>{" "}
-        field.
-      </Text>
+      <Stack spacing={4}>
+        <Text>Link for the post.</Text>
+        <Text>
+          If included, don't put content in the <Code>content</Code> field.
+        </Text>
+      </Stack>
     ),
-    required: true,
     example: "https://i.imgur.com/12345",
   },
   {
     columnName: "subreddit",
-    description: "The name of the subreddit to submit the post to.",
-    required: true,
+    description: "Name of the subreddit to submit the post to.",
     example: "funny or r/funny",
   },
   {
     columnName: "account",
     description: "Name of the linked Reddit account to post with.",
-    required: true,
     example: "ExcellentBathTub or u/ExcellentBathTub",
   },
   {
     columnName: "post_at",
     description:
       "Time at which to submit the post, or a value for the magic scheduler.",
-    required: true,
     example: "TBD",
   },
 ];
 
-const instructionColumns: Column<InstructionRow>[] = [
+const optionalRows: InstructionRow[] = [
+  {
+    columnName: "flair",
+    description: "Title of the flair to assign to the post.",
+    example: "TBD",
+  },
+  {
+    columnName: "send_replies",
+    description: "Sends all post comments to the inbox.",
+    default: "true",
+    example: "TBD",
+  },
+  {
+    columnName: "nsfw",
+    description: "Marks a post as NSFW (Not Safe for Work).",
+    default: "false",
+    example: "TBD",
+  },
+  {
+    columnName: "spoiler",
+    description:
+      "Marks a post as containing a spoiler. Not available on all subreddits.",
+    default: "false",
+    example: "TBD",
+  },
+  {
+    columnName: "oc",
+    description:
+      "Marks a post as being original content. Not available on all subreddits.",
+    default: "false",
+    example: "TBD",
+  },
+  {
+    columnName: "delete_after",
+    description: (
+      <Stack spacing={4}>
+        <Text>Amount of time after which to delete a post.</Text>
+        <Text>
+          If <Code>deletion_threshold</Code> is specified, it will delete only
+          if the score is less than the amount specified in the field.
+        </Text>
+      </Stack>
+    ),
+    example: "TBD",
+  },
+  {
+    columnName: "deletion_threshold",
+    description: (
+      <Text>
+        Minimum score required to not delete the post in the duration specified
+        by <Code>delete_after</Code>.
+      </Text>
+    ),
+    example: "TBD",
+  },
+  {
+    columnName: "comment",
+    description: "First comment for the post.",
+    example: "TBD",
+  },
+  {
+    columnName: "comment_user",
+    description: (
+      <Stack spacing={4}>
+        <Text>Name of the account with which to post the comment.</Text>
+        <Text>
+          If not specified, defaults to the user selected in the{" "}
+          <Code>account</Code> field.
+        </Text>
+      </Stack>
+    ),
+    example: "TBD",
+  },
+];
+
+const requiredFieldColumns: Column<InstructionRow>[] = [
   {
     header: "Column Name",
     transformer: (row) => <Code>{row.columnName}</Code>,
-  },
-  {
-    header: "Required?",
-    transformer: (row) => <Icon as={row.required ? FaCheck : FiX} />,
   },
   {
     header: "Description",
@@ -320,10 +405,41 @@ const instructionColumns: Column<InstructionRow>[] = [
       ) : (
         row.description
       ),
+    whiteSpace: "normal",
+    minWidth: "250px",
   },
   {
     header: "Example",
     transformer: (row) => <Text>{row.example}</Text>,
+    whiteSpace: "normal",
+  },
+];
+
+const optionalFieldColumns: Column<InstructionRow>[] = [
+  {
+    header: "Column Name",
+    transformer: (row) => <Code>{row.columnName}</Code>,
+  },
+  {
+    header: "Default Value",
+    transformer: (row) =>
+      row.default ? <Code>{row.default}</Code> : <Icon as={FaMinus} />,
+  },
+  {
+    header: "Description",
+    transformer: (row) =>
+      typeof row.description === "string" ? (
+        <Text>{row.description}</Text>
+      ) : (
+        row.description
+      ),
+    whiteSpace: "normal",
+    minWidth: "250px",
+  },
+  {
+    header: "Example",
+    transformer: (row) => <Text>{row.example}</Text>,
+    whiteSpace: "normal",
   },
 ];
 

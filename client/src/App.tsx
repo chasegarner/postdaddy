@@ -32,6 +32,7 @@ import { clearAllSpoofing } from "./team";
 import { BulkImportHomeView } from "./views/BulkImport/BulkImportHomeView";
 import { ProcessLayout } from "./layout/ProcessLayout";
 import { BulkImportConfirmView } from "./views/BulkImport/BulkImportConfirmView";
+import { motion, AnimatePresence } from "framer-motion";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -117,43 +118,72 @@ export const App = () => {
   }
 
   return (
-    <Routes>
-      <Route path="/" element={<Layout setLoggedIn={setLoggedIn} />}>
-        <Route index element={<Navigate to={Paths.ScheduledPosts} replace />} />
-        <Route path={Paths.CreatePost} element={<CreatePostView />} />
-        <Route path={Paths.EditPost} element={<EditPostView />} />
-        <Route path={Paths.ScheduledPosts} element={<ScheduledPostView />} />
-        <Route path={Paths.CompletedPosts} element={<CompletedPostView />} />
-        <Route path={Paths.FailedPosts} element={<FailedPostsView />} />
-        <Route path={Paths.Calendar} element={<CalendarView />} />
-        <Route path={Paths.ImportPosts} element={<BulkImportHomeView />} />
-        <Route path={Paths.AutoResponder} element={<AutoResponderView />} />
+    <AnimatePresence exitBeforeEnter>
+      <Routes location={location} key={location.pathname}>
         <Route
-          path={Paths.SubredditInsights}
-          element={<SubredditInsightsView />}
-        />
-        <Route path={Paths.CreatorInsights} element={<CreatorInsightsView />} />
+          path="/"
+          element={
+            <motion.div
+              key={"mainLayout"}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <Layout setLoggedIn={setLoggedIn} />
+            </motion.div>
+          }
+        >
+          <Route
+            index
+            element={<Navigate to={Paths.ScheduledPosts} replace />}
+          />
+          <Route path={Paths.CreatePost} element={<CreatePostView />} />
+          <Route path={Paths.EditPost} element={<EditPostView />} />
+          <Route path={Paths.ScheduledPosts} element={<ScheduledPostView />} />
+          <Route path={Paths.CompletedPosts} element={<CompletedPostView />} />
+          <Route path={Paths.FailedPosts} element={<FailedPostsView />} />
+          <Route path={Paths.Calendar} element={<CalendarView />} />
+          <Route path={Paths.ImportPosts} element={<BulkImportHomeView />} />
+          <Route path={Paths.AutoResponder} element={<AutoResponderView />} />
+          <Route
+            path={Paths.SubredditInsights}
+            element={<SubredditInsightsView />}
+          />
+          <Route
+            path={Paths.CreatorInsights}
+            element={<CreatorInsightsView />}
+          />
+          <Route
+            path={Paths.Settings}
+            element={<Navigate to={Paths.UserPreferences} replace />}
+          />
+          <Route path={Paths.UserPreferences} element={<UserView />} />
+          <Route path={Paths.RedditAccounts} element={<UserView />} />
+          <Route path={Paths.Subscription} element={<UserView />} />
+          <Route path={Paths.Teams} element={<UserView />} />
+          <Route path={Paths.ManageTeam} element={<ManageTeam />} />
+          <Route
+            path={Paths.CreateNewSubscription}
+            element={<HighLevelSubscriptionPaymentView />}
+          />
+          <Route path="*" element={<NotFoundView />} />
+        </Route>
         <Route
-          path={Paths.Settings}
-          element={<Navigate to={Paths.UserPreferences} replace />}
+          path={Paths.ImportPostsConfirm}
+          element={
+            <motion.div
+              key={"importLayout"}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <BulkImportConfirmView />
+            </motion.div>
+          }
         />
-        <Route path={Paths.UserPreferences} element={<UserView />} />
-        <Route path={Paths.RedditAccounts} element={<UserView />} />
-        <Route path={Paths.Subscription} element={<UserView />} />
-        <Route path={Paths.Teams} element={<UserView />} />
-        <Route path={Paths.ManageTeam} element={<ManageTeam />} />
-        <Route
-          path={Paths.CreateNewSubscription}
-          element={<HighLevelSubscriptionPaymentView />}
-        />
-        <Route path="*" element={<NotFoundView />} />
-      </Route>
-      <Route
-        path={Paths.ImportPostsConfirm}
-        element={<BulkImportConfirmView />}
-      />
-      <Route path={Paths.ConfirmEmail} element={<ConfirmEmailView />} />
-    </Routes>
+        <Route path={Paths.ConfirmEmail} element={<ConfirmEmailView />} />
+      </Routes>
+    </AnimatePresence>
   );
 };
 
