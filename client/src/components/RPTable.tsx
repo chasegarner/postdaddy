@@ -75,6 +75,12 @@ export const RPTable = <RowType, ErrorType = void>(
                 left={0}
                 top={props.stickyHeaders ? "0" : "inherit"}
                 bgColor={"inherit"}
+                zIndex="1000"
+                boxShadow={
+                  props.stickyHeaders
+                    ? "inset 0 1px 0 red, inset 0 -2px 0 red"
+                    : "inherit"
+                }
                 {...props.tableColumnHeaderProps}
               >
                 {props.leftFloatColumn.header}
@@ -87,6 +93,12 @@ export const RPTable = <RowType, ErrorType = void>(
                 maxW={column.maxWidth}
                 position={props.stickyHeaders ? "sticky" : "inherit"}
                 top={props.stickyHeaders ? "0" : "inherit"}
+                zIndex="1000"
+                boxShadow={
+                  props.stickyHeaders
+                    ? "inset 0 1px 0 red, inset 0 -2px 0 red"
+                    : "inherit"
+                }
                 {...props.tableColumnHeaderProps}
               >
                 {column.header}
@@ -98,6 +110,12 @@ export const RPTable = <RowType, ErrorType = void>(
                 top={props.stickyHeaders ? "0" : "inherit"}
                 right={0}
                 bgColor={"inherit"}
+                zIndex="1000"
+                boxShadow={
+                  props.stickyHeaders
+                    ? "inset 0 1px 0 red, inset 0 -2px 0 red"
+                    : "inherit"
+                }
                 {...props.tableColumnHeaderProps}
               >
                 {props.rightFloatColumn.header}

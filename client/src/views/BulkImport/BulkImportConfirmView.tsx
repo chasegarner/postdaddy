@@ -559,7 +559,7 @@ export function BulkImportConfirmView() {
             </HStack>
           </Stack>
         </Container>
-        <Flex minH={0} overflowX="auto" overflowY={"auto"}>
+        <Flex overflowX="auto" overflowY={"auto"}>
           <RPTable
             columns={columns}
             rows={postData.filter((row) => row.marked_as_deleted === false)}

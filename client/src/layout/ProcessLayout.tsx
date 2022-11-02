@@ -1,19 +1,6 @@
-import {
-  Box,
-  Button,
-  Center,
-  Flex,
-  Heading,
-  HStack,
-  Spinner,
-  Stack,
-  Text,
-  useBreakpointValue,
-} from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, HStack, Stack } from "@chakra-ui/react";
 import * as React from "react";
-import { FaArrowLeft, FaFileImport } from "react-icons/fa";
-import { FiTrash2 } from "react-icons/fi";
-import { Outlet } from "react-router-dom";
+import { FaArrowLeft } from "react-icons/fa";
 import { SpooferBanner } from "../components/SpooferBanner";
 import { VerifyEmailBanner } from "../components/VerifyEmailBanner";
 import { useUserInfo } from "../context/UserInfoContext";
@@ -27,14 +14,12 @@ interface Props {
 }
 
 export const ProcessLayout = (props: Props) => {
-  const isDesktop = useBreakpointValue({ base: false, lg: true });
   const userInfo = useUserInfo();
-
   return (
     <Flex
       as="section"
       direction={{ base: "column", lg: "row" }}
-      height={{ base: "inherit", lg: "100vh" }}
+      height={"100vh"}
       bg="bg-canvas"
     >
       <Stack minW={0} height="100%" flex="1">
