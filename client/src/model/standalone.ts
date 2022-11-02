@@ -108,24 +108,21 @@ Yup.addMethod(
 Yup.addMethod(
   Yup.StringSchema,
   "urlStartsWithOneOf",
-  function urlStartsWithOneOf(requiredPrefixes: string[]) {
-    if (requiredPrefixes.length == 0) {
+  function urlStartsWithOneOf(approvedBaseUrls: string[]) {
+    if (approvedBaseUrls.length == 0) {
       return this;
     }
     return this.test(
       "urlStartsWithOneOf",
-      `Per subreddit rules, submissions must be from one of the following URLs: ${requiredPrefixes.join(
+      `Per subreddit rules, submissions must be from one of the following URLs: ${approvedBaseUrls.join(
         ", "
       )}`,
       (value, context) =>
-        requiredPrefixes.some((prefix: string) =>
-          (value as string)
-            .toLowerCase()
-            .trim()
-            .replace("https://", "")
-            .replace("http://", "")
-            .startsWith(prefix.toLowerCase())
-        )
+        value === undefined
+          ? true
+          : approvedBaseUrls.some((baseUrl: string) =>
+              testUrlMembership(value, baseUrl)
+            )
     );
   }
 );
@@ -133,28 +130,38 @@ Yup.addMethod(
 Yup.addMethod(
   Yup.StringSchema,
   "excludeUrls",
-  function excludeUrls(disallowedPrefixes: string[]) {
-    if (disallowedPrefixes.length == 0) {
+  function excludeUrls(disallowedBaseUrls: string[]) {
+    if (disallowedBaseUrls.length == 0) {
       return this;
     }
     return this.test(
       "excludeUrls",
-      `Per subreddit rules, submissions cannot be from the following URLs: ${disallowedPrefixes.join(
+      `Per subreddit rules, submissions cannot be from the following URLs: ${disallowedBaseUrls.join(
         ", "
       )}`,
       (value, context) =>
-        disallowedPrefixes.some(
-          (prefix: string) =>
-            !(value as string)
-              .toLowerCase()
-              .trim()
-              .replace("https://", "")
-              .replace("http://", "")
-              .startsWith(prefix.toLowerCase())
-        )
+        value === undefined
+          ? true
+          : !disallowedBaseUrls.some((baseUrl: string) =>
+              testUrlMembership(value, baseUrl)
+            )
     );
   }
 );
+
+function testUrlMembership(url: string, test: string) {
+  const sanitizedUrl = url
+    .toLowerCase()
+    .trim()
+    .replace("https://", "")
+    .replace("http://", "");
+  const urlParts = sanitizedUrl.split("/", 1);
+  const hostname = urlParts[0];
+  if (hostname) {
+    return hostname.localeCompare(test) === 0 || hostname.endsWith(`.${test}`);
+  }
+  return false;
+}
 
 Yup.addMethod(
   Yup.StringSchema,

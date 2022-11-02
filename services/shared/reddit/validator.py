@@ -393,9 +393,18 @@ def _validate_link(link: str, subreddit_name: str, rules: _SubredditSpecificRule
     cleaned_link = _transform_url(link)
 
     if rules["link_whitelist"] and cleaned_link not in rules["link_whitelist"]:
-        yield f"Link not a whitelisted domain for subreddit r/{subreddit_name}"
+        is_on_whitelist = any(
+            cleaned_link == link or cleaned_link.endswith(f".{link}")
+            for link in rules["link_whitelist"]
+        )
+        if not is_on_whitelist:
+            yield f"Link is not a whitelisted domain for subreddit r/{subreddit_name}"
 
-    if cleaned_link in rules["link_blacklist"]:
+    is_on_blacklist = any(
+        cleaned_link == link or cleaned_link.endswith(f".{link}")
+        for link in rules["link_blacklist"]
+    )
+    if is_on_blacklist:
         yield f"Link is a blacklisted domain for subreddit r/{subreddit_name}"
 
 
@@ -446,5 +455,5 @@ def _transform_url(test_url: str):
         .strip()
         .replace("https://", "")
         .replace("http://", "")
-        .split("/")[-1]
+        .split("/")[0]
     )
