@@ -530,7 +530,7 @@ export function BulkImportConfirmView() {
         justify={"space-between"}
         spacing={"20"}
       >
-        <Container mt={8}>
+        <Container flex={0} mt={8}>
           <Stack align={"center"}>
             <Heading size="xs">Uploaded {postData.length} post(s)</Heading>
             <Text>You can ignore them or edit them below.</Text>
@@ -559,7 +559,7 @@ export function BulkImportConfirmView() {
             </HStack>
           </Stack>
         </Container>
-        <Flex overflowX="auto" overflowY={"auto"}>
+        <Flex flex={1} overflowX="auto" overflowY={"auto"}>
           <RPTable
             columns={columns}
             rows={postData.filter((row) => row.marked_as_deleted === false)}
