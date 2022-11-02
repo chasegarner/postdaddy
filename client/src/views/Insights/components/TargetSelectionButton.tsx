@@ -17,7 +17,7 @@ interface Props {
   children: React.ReactElement;
 }
 
-export function TargetSelectionInput(props: Props) {
+export function TargetSelectionButton(props: Props) {
   return (
     <FormControl isInvalid={props.isInvalid}>
       <Grid

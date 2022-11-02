@@ -46,7 +46,8 @@ export function ContentGallery(props: Props) {
             if (!src.src) {
               return null;
             }
-            if (links[index] === undefined) {
+            const imgSrc = links[index];
+            if (imgSrc === undefined) {
               return null;
             }
             return (
@@ -54,7 +55,7 @@ export function ContentGallery(props: Props) {
                 nsfw={src.nsfw}
                 key={index}
                 borderRadius="xl"
-                src={links[index]}
+                src={imgSrc}
                 alt={src.title}
               />
             );

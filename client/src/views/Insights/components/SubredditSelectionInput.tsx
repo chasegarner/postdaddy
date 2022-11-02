@@ -1,11 +1,6 @@
-import { Spinner, Text, useInterval } from "@chakra-ui/react";
 import React from "react";
-import {
-  getSubredditAutoCompletions,
-  SubredditItem,
-} from "../../../api/subreddits";
-import { AutoCompleteInput } from "../../../components/AutoCompleteInput";
-import { TargetSelectionInput } from "./TargetSelectionInput";
+import { SubredditAutoCompleteInput } from "../../../components/SubredditAutocompleteInput";
+import { TargetSelectionButton } from "./TargetSelectionButton";
 
 interface Props {
   initialValue: string;
@@ -18,68 +13,24 @@ interface Props {
 
 export function SubredditSelectionInput(props: Props) {
   const [value, setValue] = React.useState(props.initialValue);
-  const [suggestions, setSuggestions] = React.useState<
-    SubredditItem[] | undefined
-  >([]);
-
-  async function loadNewSuggestions(query: string) {
-    const [success, response] = await getSubredditAutoCompletions(query);
-    if (success) {
-      if (response.status === "ready") {
-        setSuggestions(response.autocomplete);
-      } else if (response.status === "pending") {
-        setSuggestions(undefined);
-      } else if (response.status === "unavailable") {
-        setSuggestions([]);
-      }
-    }
-  }
 
   return (
-    <TargetSelectionInput
+    <TargetSelectionButton
       targetName="Subreddit"
       onSubmit={() => props.onSubmit(value)}
       isInvalid={props.isInvalid}
       isLoading={props.isLoading}
       errorMessage={props.errorMessage}
     >
-      <AutoCompleteInput
-        leftAddonText={props.inputDisplayPrefix}
-        loadingView={
-          <ReloadWaitingComponent callback={loadNewSuggestions} query={value} />
-        }
-        stringBuilder={(item) => item?.name ?? ""}
-        keyGetter={(item) => item.name.toLowerCase()}
-        itemBuilder={(item) => <Text>{item.name}</Text>}
-        items={suggestions}
-        value={value}
-        isReadOnly={props.isLoading}
-        onChange={(e) => {
-          setValue(e);
-          loadNewSuggestions(e);
+      <SubredditAutoCompleteInput
+        initialValue={props.initialValue}
+        isLoading={props.isLoading}
+        onSubmit={(value) => {
+          setValue(value);
+          props.onSubmit(value);
         }}
-        onSelect={(item) => {
-          props.onSubmit(item.name);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            props.onSubmit(value);
-          }
-        }}
-      ></AutoCompleteInput>
-    </TargetSelectionInput>
+        submitOnBlur={false}
+      />
+    </TargetSelectionButton>
   );
-}
-
-interface ReloadWaitingProps {
-  callback: (query: string) => Promise<void>;
-  query: string;
-}
-
-function ReloadWaitingComponent(props: ReloadWaitingProps) {
-  const interval = useInterval(
-    async () => await props.callback(props.query),
-    50
-  );
-  return <Spinner />;
 }

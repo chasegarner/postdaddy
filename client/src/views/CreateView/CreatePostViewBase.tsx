@@ -62,9 +62,12 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
 
   const schema = createStandalonePostSchema(timezone, validationRules);
 
+  async function revalidateForm() {
+    await formik.validateForm();
+  }
+
   React.useEffect(() => {
-    console.log("Validation rules changed");
-    formik.validateForm();
+    revalidateForm();
   }, [validationRules]);
 
   const formik = useFormik({

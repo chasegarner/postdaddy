@@ -20,6 +20,7 @@ interface Props<T> {
   itemBuilder: (item: T) => React.ReactElement | null;
   keyGetter: (item: T) => string;
   onChange?: (newValue: string) => void;
+  onBlur?: (newValue: string) => void;
   onSelect?: (item: T) => void;
   onKeyDown?: InputProps["onKeyDown"];
   inputProps?: BaseInputProps;
@@ -56,7 +57,7 @@ export function AutoCompleteInput<T>(props: Props<T>) {
         return (
           <Box {...getRootProps()}>
             <InputGroup>
-              {props.leftAddonText && (
+              {props.leftAddonText !== undefined && (
                 <InputLeftAddon>{props.leftAddonText}</InputLeftAddon>
               )}
               <Box
@@ -71,9 +72,13 @@ export function AutoCompleteInput<T>(props: Props<T>) {
                   autoCapitalize="false"
                   autoComplete="false"
                   flexGrow={1}
-                  {...getInputProps()}
+                  {...getInputProps({ onFocus: openMenu })}
                   value={props.value}
                   onChange={(e) => props.onChange?.(e.target.value)}
+                  onBlur={(e) => {
+                    props.onBlur?.(e.target.value);
+                    closeMenu();
+                  }}
                   as="input"
                   size={"md"}
                   onKeyDown={(e) => {

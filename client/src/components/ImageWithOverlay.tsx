@@ -4,22 +4,24 @@ import HoverVideoPlayer from "react-hover-video-player";
 import { FaPlay } from "react-icons/fa";
 
 interface Props extends ImageProps {
+  src: string;
   nsfw: boolean;
+  imageProps?: Omit<ImageProps, "src">;
 }
 
 export function ImageWithOverlay(props: Props) {
-  const isImage = !isVideo(props.src!);
+  const isImage = !isVideo(props.src);
   return (
     <Box position={"relative"}>
       {/* {props.nsfw && <Flex position={"absolute"} backgroundColor={"blue.900"} zIndex={100} width={"100%"} height={"100%"}></Flex>} */}
-      {isImage && <Image {...props} />}
+      {isImage && <Image {...props.imageProps} />}
       {!isImage && (
         <HoverVideoPlayer
           disableRemotePlayback={true}
           disablePictureInPicture={true}
           muted={true}
           preload="metadata"
-          videoSrc={props.src!}
+          videoSrc={props.src}
           pausedOverlay={
             <Flex
               backgroundColor={"blackAlpha.600"}

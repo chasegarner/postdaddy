@@ -1,6 +1,6 @@
 import { Input, InputGroup, InputLeftAddon } from "@chakra-ui/react";
 import React from "react";
-import { TargetSelectionInput } from "./TargetSelectionInput";
+import { TargetSelectionButton } from "./TargetSelectionButton";
 
 interface Props {
   initialValue: string;
@@ -15,7 +15,7 @@ export function CreatorSelectionInput(props: Props) {
   const [value, setValue] = React.useState(props.initialValue);
   return (
     <InputGroup>
-      <TargetSelectionInput
+      <TargetSelectionButton
         targetName="Creator"
         onSubmit={() => props.onSubmit(value)}
         isInvalid={props.isInvalid}
@@ -37,7 +37,7 @@ export function CreatorSelectionInput(props: Props) {
             }}
           ></Input>
         </InputGroup>
-      </TargetSelectionInput>
+      </TargetSelectionButton>
     </InputGroup>
   );
 }

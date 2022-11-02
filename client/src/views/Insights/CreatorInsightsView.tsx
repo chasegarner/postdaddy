@@ -20,7 +20,7 @@ import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { ContentGallery } from "./components/ContentGallery";
 import { CreatorSelectionInput } from "./components/CreatorSelectionInput";
-import { TargetSelectionInput } from "./components/TargetSelectionInput";
+import { TargetSelectionButton } from "./components/TargetSelectionButton";
 import { TopTitlesTable } from "./components/TopTitlesTable";
 import { WordFrequencyChart } from "./components/WordFrequencyChart";
 import { generateSeries } from "./series";

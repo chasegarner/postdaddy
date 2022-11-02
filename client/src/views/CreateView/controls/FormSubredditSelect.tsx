@@ -9,6 +9,7 @@ import {
   Spinner,
 } from "@chakra-ui/react";
 import React from "react";
+import { SubredditAutoCompleteInput } from "../../../components/SubredditAutocompleteInput";
 import { SubredditAccessError } from "../../../model/validation";
 import { FormikType } from "../shared";
 
@@ -36,29 +37,26 @@ export function FormSubredditSelect(props: Props) {
       isDisabled={props.subredditLoading} // TODO: isReadOnly doesn't work for some reason
     >
       <FormLabel htmlFor="subreddit">Subreddit</FormLabel>
-      <InputGroup>
-        <InputLeftAddon>r/</InputLeftAddon>
-        <Input
-          id="subreddit"
-          isRequired={true}
-          {...props.formik.getFieldProps("subreddit")}
-          onBlur={(event) => {
-            if (event.target.value.trim() !== props.lastSubreddit) {
-              props.changeContext(
-                props.formik.values.account,
-                event.target.value,
-                props.formik
-              );
-            }
-            props.formik.getFieldProps("subreddit").onBlur(event);
-          }}
-          onChange={(event) => {
-            props.clearSubredditError();
-            props.formik.getFieldProps("subreddit").onChange(event);
-          }}
-        />
-        {props.subredditLoading && <InputRightElement children={<Spinner />} />}
-      </InputGroup>
+      <SubredditAutoCompleteInput
+        isLoading={props.subredditLoading}
+        submitOnBlur={true}
+        initialValue={props.formik.values.subreddit}
+        onChange={async (value) => {
+          props.clearSubredditError();
+          await props.formik.setFieldValue("subreddit", value);
+        }}
+        onSubmit={async (value) => {
+          if (value.trim() !== props.lastSubreddit) {
+            props.changeContext(
+              props.formik.values.account,
+              value,
+              props.formik
+            );
+          }
+          await props.formik.setFieldValue("subreddit", value);
+          props.formik.setTouched({ ...props.formik.touched, subreddit: true });
+        }}
+      />
       <FormErrorMessage>
         {props.formik.errors.subreddit ||
           (props.subredditError !== undefined
