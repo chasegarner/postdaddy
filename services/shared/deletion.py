@@ -3,10 +3,12 @@ from typing_extensions import TypedDict
 
 from shared.event_manager import EventManager
 from shared.events.model import EventCore, EventType
+from shared.principal import Principal
 
 
 class DeleteAllScheduledPostsEventPayload(TypedDict):
     initiated_by: str
+    context: str
 
 
 class DeleteAllScheduledPostsEvent(
@@ -31,10 +33,10 @@ DeleteEventType = Union[DeleteAllScheduledPostsEvent, DeleteAccountEvent]
 
 
 def run_delete_all_scheduled_posts_event(
-    principal_id: str, context: str, user_id: str, event_manager: EventManager
+    principal: Principal, event_manager: EventManager
 ):
     payload: DeleteAllScheduledPostsEvent = {
         "event_type": EventType.DELETE_SCHEDULED_POSTS,
-        "payload": {"initiated_by": user_id},
+        "payload": {"initiated_by": principal.user_id, "context": principal.context_id},
     }
-    event_manager.run_event(principal_id, payload)
+    event_manager.run_event(principal.entity_id, payload)

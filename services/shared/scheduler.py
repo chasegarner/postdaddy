@@ -223,6 +223,7 @@ class PostScheduler:
         posts = self.get_posts(
             principal_id, context, "scheduled", [], [], 50, "ascending", None, True
         )
+        logger.warn("Posts to delete: %s", posts)
         self._engine.batch_delete(
             [
                 {"principal_id": post["principal_id"], "sort_key": post["sort_key"]}

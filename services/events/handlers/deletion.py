@@ -1,6 +1,6 @@
 import logging
 
-from shared.deletion import DeleteAccountEvent, DeleteAllScheduledPostsEvent
+from shared.deletion import DeleteAccountEvent, DeleteAllScheduledPostsEventPayload
 from shared.events.context import RunnerContext
 from shared.events.model import EventType
 from shared.scheduler import PostScheduler
@@ -17,14 +17,14 @@ def register_event_types():
 
 
 def run_delete_scheduled_posts_event(
-    context: RunnerContext, principal_id: str, event: DeleteAllScheduledPostsEvent
+    context: RunnerContext,
+    principal_id: str,
+    event: DeleteAllScheduledPostsEventPayload,
 ):
     logger.warn("Delete all scheduled post event received")
-    logger.warn(event)
-    if False:
-        PostScheduler(context.post_table_name).delete_all_scheduled_posts(
-            event["principal_id"], event["context"]
-        )
+    PostScheduler(context.post_table_name).delete_all_scheduled_posts(
+        principal_id, event["context"]
+    )
     return True
 
 

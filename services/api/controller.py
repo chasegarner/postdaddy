@@ -555,9 +555,7 @@ class Controller(metaclass=abc.ABCMeta):
 
     def request_delete_all_scheduled_posts(self, principal: Principal):
         run_delete_all_scheduled_posts_event(
-            principal.entity_id,
-            principal.context_id,
-            principal.user_id,
+            principal,
             self._event_manager,
         )
 
