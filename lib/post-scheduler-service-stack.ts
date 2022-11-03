@@ -40,6 +40,8 @@ interface PostSchedulerServiceStackProps extends StackProps {
   eventQueue: Queue;
   teamTable: Table;
   eventTable: Table;
+  indexingQueue: Queue;
+  indexTable: Table;
 }
 
 export class PostSchedulerServiceStack extends Stack {
@@ -84,6 +86,8 @@ export class PostSchedulerServiceStack extends Stack {
         EVENT_QUEUE_URL: props.eventQueue.queueUrl,
         TEAM_TABLE_NAME: props.teamTable.tableName,
         EVENT_TABLE_NAME: props.eventTable.tableName,
+        INDEXING_QUEUE_URL: props.indexingQueue.queueUrl,
+        INDEX_TABLE_NAME: props.indexTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -177,6 +181,9 @@ export class PostSchedulerServiceStack extends Stack {
     props.eventTable.grant(lambda, "dynamodb:PutItem");
 
     props.eventQueue.grantSendMessages(lambda);
+
+    props.indexingQueue.grantSendMessages(lambda);
+    props.indexTable.grant(lambda, "dynamodb:GetItem", "dynamodb:BatchGetItem");
 
     const alarmSnsTopic = Topic.fromTopicArn(
       this,

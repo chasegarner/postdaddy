@@ -14,6 +14,10 @@ from indexing.handlers.redditor import (
     RedditorPostIndexer,
 )
 from indexing.handlers.subreddit import SubredditIndexer, SUBREDDIT_QUEUE_EVENT_TYPE
+from indexing.handlers.subreddit_rules.indexer import SubredditRulesIndexer
+from indexing.handlers.subreddit_rules.model import (
+    SUBREDDIT_RULES_QUEUE_EVENT_TYPE,
+)
 from shared.dynamo import DynamoAdapter
 from shared.secret import get_optional_typed_secret
 from shared.types import LambdaContext, LambdaSqsEvent
@@ -66,6 +70,12 @@ def _handle_index_event(index_event: dict[str, Any]):  # RawIndexEvent):
         if not _index_bot_secret:
             return
         SubredditAutocompleteIndexer(
+            index_event["name"], _index_table_adapter, _index_bot_secret
+        ).run(is_first_index=first_index)
+    elif event_type == SUBREDDIT_RULES_QUEUE_EVENT_TYPE:
+        if not _index_bot_secret:
+            return
+        SubredditRulesIndexer(
             index_event["name"], _index_table_adapter, _index_bot_secret
         ).run(is_first_index=first_index)
 

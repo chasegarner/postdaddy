@@ -183,6 +183,8 @@ export class ApplicationStage extends Stage {
       eventQueue: tableStack.eventQueue,
       teamTable: tableStack.teamTable,
       eventTable: tableStack.scheduledEventsTable,
+      indexingQueue: tableStack.indexingQueue,
+      indexTable: tableStack.indexTable,
     });
 
     new FeedbackServiceStack(this, "FeedbackService", {
@@ -244,6 +246,8 @@ export class ApplicationStage extends Stage {
       userPoolId: userPoolStack.userPool.userPoolId,
       mainApi: baseApiStack.api,
       indexBotSecret: tableStack.indexBotSecret,
+      indexingQueue: tableStack.indexingQueue,
+      indexTable: tableStack.indexTable,
     });
   }
 }

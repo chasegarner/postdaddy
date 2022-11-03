@@ -3,11 +3,13 @@ from http import HTTPStatus
 import logging
 from typing import (
     Any,
+    cast,
     Literal,
     Optional,
 )
 from zoneinfo import ZoneInfo
 
+from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.email import EmailUpdater
 from shared.error import (
@@ -70,6 +72,7 @@ class Controller(metaclass=abc.ABCMeta):
         event_manager: EventManager,
         team_manager: TeamManager,
         email_updater: EmailUpdater,
+        rules_handler: SubredditRulesHandler,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -81,6 +84,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._event_manager = event_manager
         self._team_manager = team_manager
         self._email_updater = email_updater
+        self._rules_handler = rules_handler
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -115,7 +119,7 @@ class Controller(metaclass=abc.ABCMeta):
             principal, post_stub
         ).as_dict()
         token = self._get_reddit_refresh_token(principal, full_post["account"]).token
-        ContentValidator(self._reddit_secret, token).validate_post(full_post)
+        ContentValidator().validate_post(full_post, self._reddit_secret, token)
         return full_post
 
     def _create_standalone_post_from_request(
@@ -163,7 +167,7 @@ class Controller(metaclass=abc.ABCMeta):
             principal, post_stub, post_id
         ).as_dict()
         token = self._get_reddit_refresh_token(principal, full_post["account"]).token
-        ContentValidator(self._reddit_secret, token).validate_post(full_post)
+        ContentValidator().validate_post(full_post, self._reddit_secret, token)
         self._post_scheduler.update_post_as_user(full_post)
         return full_post
 
@@ -309,8 +313,8 @@ class Controller(metaclass=abc.ABCMeta):
                     HTTPStatus.FORBIDDEN,
                     "You must connect at least one Reddit account to do this",
                 )
-        return ContentValidator(self._reddit_secret, token).provide_rules(
-            subreddit_name, reddit_account_name
+        return ContentValidator().provide_rules(
+            subreddit_name, reddit_account_name, self._reddit_secret, token
         )
 
     def get_subreddit_link_flair(
@@ -351,7 +355,8 @@ class Controller(metaclass=abc.ABCMeta):
         entries: list[DynamoStandalonePostPartialImport],
         target_timezone: str,
     ):
-        validators: dict[str, ContentValidator] = {}
+        validator = ContentValidator(self._rules_handler)
+        validator.preload_rules(cast(Any, entries))
         for row in entries:
 
             # This is here for partially completed import cases
@@ -407,13 +412,9 @@ class Controller(metaclass=abc.ABCMeta):
                 yield row
                 continue
 
-            try:
-                validator = validators[token.token]
-            except KeyError:
-                validator = ContentValidator(self._reddit_secret, token.token)
-                validators[token.token] = validator
-
-            post_errors = validator.get_post_errors(row)
+            post_errors = validator.quick_validate(
+                row, self._reddit_secret, token.token
+            )
             errors = post_errors.errors
             if errors:
                 for field_name, field_errors in errors.items():
@@ -467,7 +468,7 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         raw_post = post.as_import_dict()
         token = self._get_reddit_refresh_token(principal, raw_post["account"]).token
-        ContentValidator(self._reddit_secret, token).validate_post(raw_post)
+        ContentValidator().validate_post(raw_post, self._reddit_secret, token)
         self._importer.update_post(
             principal.entity_id,
             principal.context_id,

@@ -1,205 +1,28 @@
 from dataclasses import dataclass
-from enum import Enum
+import logging
 import re
-from typing import Literal, Optional, TypedDict, Union, cast
+from typing import Literal, Optional, Union, cast
 
-from praw import models as praw_models
+from praw import models as praw_models, Reddit
 from prawcore import exceptions as pc_exceptions
 
-from shared.error import InvalidInputError, ValidationError
+from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
+from indexing.handlers.subreddit_rules.model import SubredditRulesDataRow
+from shared.error import InvalidInputError, PreconditionError, ValidationError
 from shared.model import UserEditableFieldsDynamoStandalonePost
 from shared.reddit.accessor import get_praw
 from shared.reddit.authorization import RedditSecret
+from shared.reddit.validator_model import (
+    ClientSideValidationRules,
+    PostRequirements,
+    SubredditAccessError,
+    SubredditErrorCode,
+    SubredditInfo,
+    SubredditSpecificRules,
+)
 
 
-class SubredditErrorCode(str, Enum):
-    BANNED = "banned"
-    PRIVATE = "private"
-    NOEXIST = "noexist"
-    USER = "user"
-
-
-class SubredditAccessError(TypedDict):
-    reason: SubredditErrorCode
-
-
-# @Enum
-# class CantPostReasons:
-#     SUBREDDIT_PRIVATE = "SUBREDDIT_PRIVATE"
-#     SUBREDDIT_USER = "SUBREDDIT_USER"
-#     BANNED_FROM_SUBREDDIT
-#     SUSPENDED_FROM_SUBREDDIT
-#     SUBREDDIT_QUARANTINED
-#     CONTENT_REQUIREMENTS_NOT_MET
-#     KARMA_LIMIT_NOT_MET
-#     SHADOWBANNED # https://github.com/skeeto/am-i-shadowbanned/blob/master/shadowbanned.js
-
-
-class _SubredditSpecificRules(TypedDict):
-    display_name: str
-    title_blacklist: list[str]
-    title_required_words: list[str]
-    title_min_length: Optional[int]
-    title_max_length: Optional[int]
-    title_regex_requirements: list[str]
-    text_enabled: bool
-    text_body_mode: Literal["required", "optional", "title_only"]
-    text_body_blacklist: list[str]
-    text_body_required_words: list[str]
-    text_body_min_length: Optional[int]
-    text_body_max_length: Optional[int]
-    text_regex_requirements: list[str]
-    links_enabled: bool
-    link_blacklist: list[str]
-    link_whitelist: list[str]
-    images_enabled: bool  # TODO
-    original_content_enabled: bool
-    original_content_required: bool
-    flair_enabled: bool
-    flair_required: bool  # TODO
-    spoilers_enabled: bool
-
-
-class _UserSubredditRules(TypedDict):
-    can_post: bool
-    reason: Optional[str]
-
-
-class ClientSideValidationRules(TypedDict):
-    subreddit: _SubredditSpecificRules
-    user: Optional[_UserSubredditRules]
-
-
-# TODO: This doesn't seem to include things like "Allow multiple images per post"
-
-# TODO: Periodically poll this response and look for new attributes
-# vars(instanceof praw.Subreddit)
-class SubredditInfo(TypedDict):
-    accept_followers: bool
-    accounts_active: int
-    accounts_active_is_fuzzed: bool
-    active_user_count: int
-    advertiser_category: str
-    all_original_content: bool
-    allow_chat_post_creation: bool
-    allow_discovery: bool
-    allow_galleries: bool
-    allow_images: bool
-    allow_polls: bool
-    allow_prediction_contributors: bool
-    allow_predictions: bool
-    allow_predictions_tournament: bool
-    allow_talks: bool
-    allow_videogifs: bool
-    allow_videos: bool
-    banner_background_color: str
-    banner_background_image: str
-    banner_img: str
-    banner_size: None
-    can_assign_link_flair: bool
-    can_assign_user_flair: bool
-    collapse_deleted_comments: bool
-    comment_score_hide_mins: int
-    community_icon: str
-    community_reviewed: bool
-    created: float
-    created_utc: float
-    description: str
-    description_html: None
-    disable_contributor_requests: bool
-    display_name: str
-    display_name_prefixed: str
-    emojis_custom_size: None
-    emojis_enabled: bool
-    free_form_reports: bool
-    has_menu_widget: bool
-    header_img: None
-    header_size: None
-    header_title: str
-    hide_ads: bool
-    icon_img: str
-    icon_size: None
-    id: str
-    is_chat_post_feature_enabled: bool
-    is_crosspostable_subreddit: bool
-    is_enrolled_in_new_modmail: None
-    key_color: str
-    lang: str
-    link_flair_enabled: bool
-    link_flair_position: str
-    mobile_banner_image: str
-    name: str
-    notification_level: None
-    original_content_tag_enabled: bool
-    over18: bool
-    prediction_leaderboard_entry_type: str
-    primary_color: str
-    public_description: str
-    public_description_html: str
-    public_traffic: bool
-    quarantine: bool
-    restrict_commenting: bool
-    restrict_posting: bool
-    should_archive_posts: bool
-    show_media: bool
-    show_media_preview: bool
-    spoilers_enabled: bool
-    submission_type: Literal["any", "self", "link"]
-    submit_link_label: str
-    submit_text: str
-    submit_text_html: None
-    submit_text_label: str
-    subreddit_type: Literal["private", "public", "restricted", "user"]
-    subscribers: int
-    suggested_comment_sort: None
-    title: str
-    url: str
-    user_can_flair_in_sr: None
-    user_flair_background_color: None
-    user_flair_css_class: None
-    user_flair_enabled_in_sr: bool
-    user_flair_position: str
-    user_flair_richtext: list[str]
-    user_flair_template_id: None
-    user_flair_text: None
-    user_flair_text_color: None
-    user_flair_type: str
-    user_has_favorited: bool
-    user_is_banned: bool
-    user_is_contributor: bool
-    user_is_moderator: bool
-    user_is_muted: bool
-    user_is_subscriber: bool
-    user_sr_flair_enabled: bool
-    user_sr_theme_enabled: bool
-    whitelist_status: None
-    wiki_enabled: None
-    wls: None
-
-
-class PostRequirements(TypedDict):
-    body_blacklisted_strings: list[str]
-    body_regexes: list[str]
-    body_required_strings: list[str]
-    body_restriction_policy: Literal["none", "notAllowed", "required"]
-    body_text_max_length: Optional[int]
-    body_text_min_length: Optional[int]
-    domain_blacklist: list[str]
-    domain_whitelist: list[str]
-    gallery_captions_requirement: Literal["none"]
-    gallery_max_items: Optional[int]
-    gallery_min_items: Optional[int]
-    gallery_urls_requirement: Literal["none"]
-    guidelines_display_policy: None
-    guidelines_text: Optional[str]
-    is_flair_required: bool
-    link_repost_age: Optional[int]
-    link_restriction_policy: Literal["none", "blacklist", "whitelist"]
-    title_blacklisted_strings: list[str]
-    title_regexes: list[str]
-    title_required_strings: list[str]
-    title_text_max_length: Optional[int]
-    title_text_min_length: Optional[int]
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -209,22 +32,88 @@ class PostErrors:
 
 
 class ContentValidator:
-    def __init__(self, reddit_secret: RedditSecret, user_refresh_token: str):
-        self._reddit_client = get_praw(reddit_secret, user_refresh_token)
+    def __init__(
+        self,
+        # reddit_secret: RedditSecret,
+        # user_refresh_token: str,
+        rules_handler: Optional[SubredditRulesHandler] = None,
+    ):
+        # self._reddit_client_get = lambda: get_praw(reddit_secret, user_refresh_token)
+        self._real_client: Optional[Reddit] = None
+        self._rules_handler = rules_handler
+        self._known_rules: dict[str, SubredditRulesDataRow] = {}
 
     # def validate_content(self, post_contents, subreddit: str):
     #     # TODO: If user is moderator, restrictions may not apply
     #     subreddit_handle: praw_models.Subreddit = self._reddit_client.subreddit(subreddit)
     #     subreddit_handle.post_requirements()
 
-    def validate_post(self, post: UserEditableFieldsDynamoStandalonePost):
-        errors = self.get_post_errors(post)
+    def validate_post(
+        self,
+        post: UserEditableFieldsDynamoStandalonePost,
+        reddit_secret: RedditSecret,
+        refresh_token: str,
+    ):
+        errors = self.get_post_errors(post, reddit_secret, refresh_token)
         if errors.errors:
             raise ValidationError(errors.errors)
 
-    def get_post_errors(self, post: UserEditableFieldsDynamoStandalonePost):
+    def preload_rules(self, posts: list[UserEditableFieldsDynamoStandalonePost]):
+        if not self._rules_handler:
+            raise PreconditionError("Shouldn't be able to get here...")
+
+        cached_rules = self._rules_handler.get_batch(
+            [name["contents"]["subreddit"] for name in posts]
+        )
+
+        self._known_rules = {**self._known_rules, **cached_rules}
+
+    def quick_validate(
+        self,
+        post: UserEditableFieldsDynamoStandalonePost,
+        reddit_secret: RedditSecret,
+        refresh_token: str,
+    ):
         subreddit_name = post["contents"]["subreddit"]
-        rules = self.provide_rules(subreddit_name, post["account"])
+        rules = self._known_rules.get(subreddit_name)
+        if rules:
+            if rules["rules"]:
+                logger.warn("Subreddit %s has cached rules", subreddit_name)
+                return PostErrors(
+                    subreddit_name,
+                    self._validate_post(post, subreddit_name, rules["rules"]),
+                )
+            elif rules["code"]:
+                if rules["code"] in [
+                    SubredditErrorCode.NOEXIST,
+                    SubredditErrorCode.BANNED,
+                ]:
+                    logger.warn("Subreddit %s has a cached terminal", subreddit_name)
+                    return PostErrors(
+                        subreddit_name, {"subreddit": [rules["code"].title()]}
+                    )
+        logger.warn(
+            "Subreddit %s has no cached rules or a non-terminal condition",
+            subreddit_name,
+        )
+        return self.get_post_errors(post, reddit_secret, refresh_token)
+
+    def get_post_errors(
+        self,
+        post: UserEditableFieldsDynamoStandalonePost,
+        reddit_secret: RedditSecret,
+        refresh_token: str,
+        allow_cached: bool = False,
+    ):
+        subreddit_name = post["contents"]["subreddit"]
+        if self._rules_handler and allow_cached:
+            rules = self._get_cached_rules(
+                subreddit_name, post["account"], reddit_secret, refresh_token
+            )
+        else:
+            rules = self.provide_rules(
+                subreddit_name, post["account"], reddit_secret, refresh_token
+            )
         if "reason" in rules:
             rules = cast(SubredditAccessError, rules)
             return PostErrors(subreddit_name, {"subreddit": [rules["reason"].title()]})
@@ -240,7 +129,7 @@ class ContentValidator:
         self,
         post: UserEditableFieldsDynamoStandalonePost,
         subreddit_name: str,
-        subreddit_rules: _SubredditSpecificRules,
+        subreddit_rules: SubredditSpecificRules,
     ):
         errors: dict[str, list[str]] = {}
         title_errors = list(
@@ -265,9 +154,15 @@ class ContentValidator:
         return {**_validate_metadata(post, subreddit_name, subreddit_rules), **errors}
 
     def provide_rules(
-        self, subreddit_name: str, username: Optional[str]
+        self,
+        subreddit_name: str,
+        username: Optional[str],
+        reddit_secret: RedditSecret,
+        refresh_token: str,
     ) -> Union[ClientSideValidationRules, SubredditAccessError]:
-        subreddit: praw_models.Subreddit = self._reddit_client.subreddit(subreddit_name)
+        subreddit: praw_models.Subreddit = get_praw(
+            reddit_secret, refresh_token
+        ).subreddit(subreddit_name)
 
         error = self._check_access_permissions(subreddit, username)
         if error:
@@ -309,6 +204,33 @@ class ContentValidator:
             rules["user"] = {"can_post": True, "reason": None}
         return rules
 
+    def _get_cached_rules(
+        self,
+        subreddit_name: str,
+        username: Optional[str],
+        reddit_secret: RedditSecret,
+        refresh_token: str,
+    ) -> Union[ClientSideValidationRules, SubredditAccessError]:
+        if not self._rules_handler:
+            raise PreconditionError("Shouldn't be able to get here...")
+        cached = self._rules_handler.get_rules(subreddit_name)
+        if cached:
+            code = cached["code"]
+            if (
+                code is not None
+                and code == SubredditErrorCode.BANNED
+                or code == SubredditErrorCode.NOEXIST
+            ):
+                logger.warn("Found nonexistent or banned subreddit")
+                return {"reason": code}
+            if cached["rules"]:
+                logger.warn("Found cached data for subreddit %s", subreddit_name)
+                return {"user": None, "subreddit": cached["rules"]}
+        logger.warn("Could not find cached data for subreddit %s", subreddit_name)
+        return self.provide_rules(
+            subreddit_name, username, reddit_secret, refresh_token
+        )
+
     def _check_access_permissions(
         self, subreddit: praw_models.Subreddit, username: Optional[str]
     ) -> Optional[SubredditAccessError]:
@@ -339,7 +261,7 @@ def _get_text_body_mode(original: Literal["none", "notAllowed", "required"]):
     return "optional"
 
 
-def _validate_title(title: str, subreddit_name: str, rules: _SubredditSpecificRules):
+def _validate_title(title: str, subreddit_name: str, rules: SubredditSpecificRules):
     title_min_length = rules.get("title_min_length") or 2
     if len(title) < title_min_length:
         yield f"Title is too short for subreddit r/{subreddit_name}; minimum length is {title_min_length}"
@@ -358,7 +280,7 @@ def _validate_title(title: str, subreddit_name: str, rules: _SubredditSpecificRu
         yield f"Title does not meet requirements for subreddit r/{subreddit_name}; must match regular expressions"
 
 
-def _validate_text(text: str, subreddit_name: str, rules: _SubredditSpecificRules):
+def _validate_text(text: str, subreddit_name: str, rules: SubredditSpecificRules):
     if not rules["text_enabled"]:
         yield f"Subreddit r/{subreddit_name} does not allow text submissions"
 
@@ -386,7 +308,7 @@ def _validate_text(text: str, subreddit_name: str, rules: _SubredditSpecificRule
         yield f"Content body does not meet requirements for subreddit r/{subreddit_name}; must match regular expressions"
 
 
-def _validate_link(link: str, subreddit_name: str, rules: _SubredditSpecificRules):
+def _validate_link(link: str, subreddit_name: str, rules: SubredditSpecificRules):
     if not rules["links_enabled"]:
         yield f"Subreddit r/{subreddit_name} does not allow link submissions"
 
@@ -411,7 +333,7 @@ def _validate_link(link: str, subreddit_name: str, rules: _SubredditSpecificRule
 def _validate_metadata(
     post: UserEditableFieldsDynamoStandalonePost,
     subreddit_name: str,
-    rules: _SubredditSpecificRules,
+    rules: SubredditSpecificRules,
 ):
     errors: dict[str, list[str]] = {}
     if not rules["original_content_enabled"] and post["contents"]["original_content"]:
@@ -434,7 +356,9 @@ def _validate_metadata(
 
 
 def _matches_all_regexes(test_string: str, regex_patterns: list[str]):
-    return all([re.match(pattern, test_string) for pattern in regex_patterns])
+    return all(
+        [re.match(re.escape(pattern), test_string) for pattern in regex_patterns]
+    )
 
 
 def _contains_all(test_string: str, words: list[str]):
@@ -446,7 +370,8 @@ def _contains_none(test_string: str, words: list[str]):
 
 
 def _test_re_word_in(test_string: str, word_to_find: str):
-    return re.search(f"\\b{word_to_find}\\b", test_string, re.IGNORECASE)
+    escaped_string = re.escape(word_to_find)
+    return re.search(f"\\b{escaped_string}\\b", test_string, re.IGNORECASE)
 
 
 def _transform_url(test_url: str):

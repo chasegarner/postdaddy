@@ -146,7 +146,8 @@ export function BulkImportConfirmView() {
   const columns: Column<PostStub, string[]>[] = [
     {
       header: "Content",
-      errors: (data) => data.errors?.title,
+      errors: (data) =>
+        data.errors?.title || data.errors?.content || data.errors?.link,
       transformer: (data) => {
         const title =
           data.contents.title.trim() === "" ? "(empty)" : data.contents.title;

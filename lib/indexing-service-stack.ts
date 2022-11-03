@@ -1,6 +1,4 @@
 import {
-  CorsHttpMethod,
-  DomainName,
   HttpApi,
   HttpMethod,
   HttpNoneAuthorizer,
@@ -30,6 +28,8 @@ interface IndexingServiceStackProps extends StackProps {
   authorizerServiceStack: AuthorizerServiceStack;
   userPoolId: string;
   mainApi: HttpApi;
+  indexTable: Table;
+  indexingQueue: Queue;
   indexBotSecret: ISecret;
 }
 
@@ -39,21 +39,6 @@ export class IndexingServiceStack extends Stack {
 
     // TODO: Alarms
     // TODO: Rate-limiting (WAF)
-    const indexTable = new Table(this, "IndexTable", {
-      partitionKey: { name: "id", type: AttributeType.STRING },
-      sortKey: { name: "sort_key", type: AttributeType.STRING },
-      billingMode: BillingMode.PAY_PER_REQUEST,
-      removalPolicy: RemovalPolicy.SNAPSHOT,
-    });
-
-    const indexRequestDLQ = new Queue(this, "IndexRequestDLQ");
-    const indexRequestQueue = new Queue(this, "IndexRequestQueue", {
-      visibilityTimeout: Duration.minutes(30),
-      deadLetterQueue: {
-        queue: indexRequestDLQ,
-        maxReceiveCount: 3,
-      },
-    });
 
     const apiLambda = new DockerImageFunction(
       this,
@@ -69,8 +54,8 @@ export class IndexingServiceStack extends Stack {
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,
-          INDEX_TABLE_NAME: indexTable.tableName,
-          EVENT_QUEUE_URL: indexRequestQueue.queueUrl,
+          INDEX_TABLE_NAME: props.indexTable.tableName,
+          EVENT_QUEUE_URL: props.indexingQueue.queueUrl,
           USER_POOL_ID: props.userPoolId,
           INDEX_BOT_SECRET_NAME: props.indexBotSecret.secretName,
         },
@@ -96,14 +81,14 @@ export class IndexingServiceStack extends Stack {
       authorizer: new HttpNoneAuthorizer(),
     });
 
-    indexTable.grant(
+    props.indexTable.grant(
       apiLambda,
       "dynamodb:Query",
       "dynamodb:GetItem",
       "dynamodb:BatchGetItem"
     );
 
-    indexRequestQueue.grantSendMessages(apiLambda);
+    props.indexingQueue.grantSendMessages(apiLambda);
 
     props.indexBotSecret.grantRead(apiLambda);
 
@@ -118,22 +103,22 @@ export class IndexingServiceStack extends Stack {
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
-        INDEX_TABLE_NAME: indexTable.tableName,
+        INDEX_TABLE_NAME: props.indexTable.tableName,
         INDEX_BOT_SECRET_NAME: props.indexBotSecret.secretName,
       },
       timeout: Duration.minutes(5),
       reservedConcurrentExecutions: 2,
     });
 
-    const sqsEventSource = new SqsEventSource(indexRequestQueue, {
+    const sqsEventSource = new SqsEventSource(props.indexingQueue, {
       reportBatchItemFailures: true,
       batchSize: 3,
     });
     indexingLambda.addEventSource(sqsEventSource);
-    indexRequestQueue.grantConsumeMessages(indexingLambda);
+    props.indexingQueue.grantConsumeMessages(indexingLambda);
     props.indexBotSecret.grantRead(indexingLambda);
 
-    indexTable.grant(
+    props.indexTable.grant(
       indexingLambda,
       "dynamodb:BatchGetItem",
       "dynamodb:Query",

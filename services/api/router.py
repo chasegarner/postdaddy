@@ -3,6 +3,7 @@ import logging
 from typing import Any, Callable
 
 from .controller import TeamController, UserController
+from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailUpdater, EmailSender
 from shared.error import PermissionsError, PreconditionError, ResourceNotFoundError
@@ -47,6 +48,8 @@ _IMPORT_REDDIT_POST_TABLE_NAME = require("IMPORT_REDDIT_POST_TABLE_NAME")
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
 _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
+_INDEXING_QUEUE_URL = require("INDEXING_QUEUE_URL")
+_INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +82,9 @@ _email_updater = EmailUpdater(
     DOMAIN_NAME,
     EmailSender(DOMAIN_NAME),
     _event_manager,
+)
+_subreddit_rules_handler = SubredditRulesHandler(
+    DynamoAdapter(_INDEX_TABLE_NAME), SqsAdapter(_INDEXING_QUEUE_URL)
 )
 
 
@@ -141,6 +147,7 @@ def _build_user_controller():
         event_manager=_event_manager,
         team_manager=_team_manager,
         email_updater=_email_updater,
+        rules_handler=_subreddit_rules_handler,
     )
 
 
@@ -156,6 +163,7 @@ def _build_team_controller():
         event_manager=_event_manager,
         team_manager=_team_manager,
         email_updater=_email_updater,
+        rules_handler=_subreddit_rules_handler,
     )
 
 

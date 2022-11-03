@@ -1,5 +1,5 @@
 import json
-from typing import Any, Union
+from typing import Any, Generator, TypeVar, Union
 from typing_extensions import TypedDict
 
 import boto3
@@ -31,3 +31,32 @@ class SqsAdapter:
             #     },
             # },
         )
+
+    def batch_enqueue(
+        self,
+        payloads: list[Union[TypedDict, dict[str, Any]]],
+        delay_in_minutes: int = 0,
+    ):
+        for chunk in chunks(payloads, 10):
+            self._sqs.send_message_batch(
+                QueueUrl=self._queue_url,
+                Entries=[
+                    {
+                        "Id": f"{index}",
+                        "MessageBody": json.dumps(
+                            item, default=default_type_error_handler
+                        ),
+                        "DelaySeconds": delay_in_minutes * 60,
+                    }
+                    for index, item in enumerate(chunk)
+                ],
+            )
+
+
+T = TypeVar("T")
+
+
+def chunks(items: list[T], size: int) -> Generator[list[T], None, None]:
+    """Yield successive n-sized chunks from lst."""
+    for i in range(0, len(items), size):
+        yield items[i : i + size]

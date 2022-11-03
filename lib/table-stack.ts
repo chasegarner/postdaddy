@@ -33,6 +33,9 @@ export class TableStack extends Stack {
   indexBotSecret: ISecret;
   eventQueue: Queue;
   eventDlq: Queue;
+  indexingQueue: Queue;
+  indexingDlq: Queue;
+  indexTable: Table;
   constructor(scope: Construct, id: string, props: TableStackProps) {
     super(scope, id, props);
 
@@ -234,6 +237,22 @@ export class TableStack extends Stack {
         queue: this.eventDlq,
         maxReceiveCount: 3,
       },
+    });
+
+    this.indexingDlq = new Queue(this, "IndexRequestDLQ");
+    this.indexingQueue = new Queue(this, "IndexRequestQueue", {
+      visibilityTimeout: Duration.minutes(30),
+      deadLetterQueue: {
+        queue: this.indexingDlq,
+        maxReceiveCount: 3,
+      },
+    });
+
+    this.indexTable = new Table(this, "IndexTable", {
+      partitionKey: { name: "id", type: AttributeType.STRING },
+      sortKey: { name: "sort_key", type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy: RemovalPolicy.SNAPSHOT,
     });
   }
 }
