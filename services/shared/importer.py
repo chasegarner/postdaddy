@@ -1,6 +1,9 @@
-from typing import Any, Optional, TypeVar, TypedDict, cast
+from decimal import Decimal
+import logging
+from typing import Any, Optional, TypeVar, TypedDict, Union, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.error import PreconditionError
 from shared.model import DynamoStandalonePostPartialImport
 from shared.util import get_iso_time_string
 
@@ -8,6 +11,9 @@ from shared.util import get_iso_time_string
 _PRINCIPAL_ID_NAME = "principal_id"
 _SESSION_KEY_NAME = "session_key"
 _IMPORT_SESSION_KEY_PREFIX = "session_"
+
+
+logger = logging.getLogger(__name__)
 
 
 class _ImportTableKeys(TypedDict):
@@ -23,6 +29,7 @@ class _SessionRecord(_ImportTableKeys):
     uploaded_by: str
     last_edited_by: Optional[str]
     last_modified_date: str  # This isn't optional because open import sessions are sorted by this field
+    post_count: Union[int, Decimal]
 
 
 class _UserVisibleSessionRecord(TypedDict):
@@ -72,14 +79,19 @@ class RedditPostImporter:
     def get_import_session(
         self, principal_id: str, context_id: str, import_session_id: str
     ):
+        record = self._get_session_record(principal_id, context_id, import_session_id)
+        if not record:
+            return None
+        return _make_user_facing_session_data(record)
+
+    def _get_session_record(
+        self, principal_id: str, context_id: str, import_session_id: str
+    ):
         keys: _ImportTableKeys = {
             _PRINCIPAL_ID_NAME: _build_principal_id_string(principal_id, context_id),
             _SESSION_KEY_NAME: f"{_IMPORT_SESSION_KEY_PREFIX}{import_session_id}",
         }
-        record = self._handle.read_typed(keys, _SessionRecord)
-        if not record:
-            return None
-        return _make_user_facing_session_data(record)
+        return self._handle.read_typed(keys, _SessionRecord)
 
     def get_imported_posts_from_session(
         self, principal_id: str, context_id: str, import_session_id: str
@@ -91,11 +103,21 @@ class RedditPostImporter:
 
     def _get_imported_posts_from_session(
         self, principal_id: str, context_id: str, import_session_id: str
-    ):
+    ) -> list[DynamoStandalonePostPendingImport]:
+        session_info = self._get_session_record(
+            principal_id, context_id, import_session_id
+        )
+        if not session_info:
+            return []
         query = QueryArgsBuilder(
             _build_principal_id_key(principal_id, context_id)
-        ).begins_with(_SESSION_KEY_NAME, f"post_{import_session_id}_")
-        posts = list(self._handle.query_all(query))
+        ).between_many(
+            _SESSION_KEY_NAME,
+            _make_ranges(int(session_info["post_count"]), 200, 1),
+            f"post_{import_session_id}_",
+        )
+        posts = list(self._handle.query_all_parallel(query))
+        logger.warn("Got %d posts", len(posts))
         return cast(list[DynamoStandalonePostPendingImport], posts)
 
     def get_pending_post(
@@ -124,7 +146,12 @@ class RedditPostImporter:
         upload_date = get_iso_time_string()
 
         self._write_session_record(
-            principal_id, context_id, import_session_id, filename, upload_date
+            principal_id,
+            context_id,
+            import_session_id,
+            len(posts),
+            filename,
+            upload_date,
         )
         temp_posts = _add_table_keys_to_post_stubs(
             principal_id, context_id, import_session_id, posts
@@ -140,6 +167,7 @@ class RedditPostImporter:
         principal_id: str,
         context_id: str,
         import_session_id: str,
+        post_count: int,
         filename: str,
         upload_date: str,
     ):
@@ -152,20 +180,20 @@ class RedditPostImporter:
             "last_modified_date": upload_date,
             "last_edited_by": None,
             "filename": filename,
+            "post_count": post_count,
         }
         self._handle.write(record)
 
     def delete_import_session(
         self, principal_id: str, context_id: str, import_session_id: str
     ):
-        # TODO: Make sure that the session isn't completed before deleting!
-        self._handle.delete(
-            _build_principal_id_key(principal_id, context_id),
-            _build_import_session_key(import_session_id),
-        )
+        logger.debug("Getting all posts from session %s", import_session_id)
         posts = self._get_imported_posts_from_session(
             principal_id, context_id, import_session_id
         )
+        logger.debug("Done getting posts from session %s", import_session_id)
+
+        logger.debug("Starting batch delete for session %s", import_session_id)
         self._handle.batch_delete(
             [
                 {
@@ -174,6 +202,15 @@ class RedditPostImporter:
                 }
                 for post in posts
             ]
+        )
+        logger.debug("Batch delete complete for session %s", import_session_id)
+
+        # TODO: Make sure that the session isn't completed before deleting!
+        # The session is deleted afterward because _get_imported_posts_from_session looks up
+        # the row
+        self._handle.delete(
+            _build_principal_id_key(principal_id, context_id),
+            _build_import_session_key(import_session_id),
         )
 
     def mark_post_as_deleted(
@@ -307,7 +344,9 @@ def _build_pending_post_key(import_session_id: str, index: int) -> DynamoKey:
 
 
 def _build_pending_post_string(import_session_id: str, index: int):
-    return f"post_{import_session_id}_{index}"
+    if index >= 10_000:
+        raise PreconditionError("Shouldn't have more than 9,999 rows")
+    return f"post_{import_session_id}_{index:04}"
 
 
 def _make_user_facing_session_data(record: _SessionRecord) -> _UserVisibleSessionRecord:
@@ -317,3 +356,22 @@ def _make_user_facing_session_data(record: _SessionRecord) -> _UserVisibleSessio
         "upload_date": record["upload_date"],
         "last_modified": record["last_modified_date"],
     }
+
+
+def _make_ranges(total: int, chunk_size: int, starts_with: int = 0):
+    chunk_count = total // chunk_size
+    remainder = total % chunk_size
+
+    chunks: list[tuple[str, str]] = []
+
+    for i in range(chunk_count):
+        min = (i * chunk_size) + starts_with
+        max = min + chunk_size - 1
+        chunks.append((f"{min:04}", f"{max:04}"))
+
+    if remainder:
+        min = (chunk_size * chunk_count) + starts_with
+        max = min + remainder - 1
+        chunks.append((f"{min:04}", f"{max:04}"))
+
+    return chunks

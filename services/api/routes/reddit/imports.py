@@ -91,8 +91,6 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
             {"type": "bad-token", "reason": f"{parts[0]} != {principal.entity_id}"},
         )
 
-    logger.warn(context.body)
-
     controller = get_controller(principal)
 
     sum = hashlib.md5(context.body.encode("utf-8")).hexdigest()
@@ -101,7 +99,7 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, {"type": "bad-token"})
 
     try:
-        import_results = import_csv.validate_import_csv_data(context.body)
+        import_results, truncated = import_csv.validate_import_csv_data(context.body)
     except import_csv.InvalidCsvHeaderError as e:
         raise ErrorResponse(
             HTTPStatus.BAD_REQUEST,
@@ -121,7 +119,7 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
 
     return respond(
         HTTPStatus.OK,
-        {"import_id": import_id},
+        {"import_id": import_id, "truncated": truncated},
     )
 
 

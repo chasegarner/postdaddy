@@ -1,4 +1,6 @@
+from concurrent import futures
 from dataclasses import dataclass, field
+import itertools
 import logging
 from typing import (
     Any,
@@ -61,6 +63,16 @@ class QueryOpArgs(TypedDict):
     ascending: bool
     filters: list[DynamoFilter]
     additional_attribute_values: dict[str, str]
+    predicate_extension: str
+
+
+class ParallelQueryOpArgs(TypedDict):
+    partition_key: DynamoKey
+    index_name: Optional[str]
+    limit: Optional[int]
+    ascending: bool
+    filters: list[DynamoFilter]
+    additional_attribute_value_ranges: list[dict[str, str]]
     predicate_extension: str
 
 
@@ -127,6 +139,29 @@ class QueryArgsBuilder:
             "predicate_extension": predicate_extension,
         }
 
+    def between_many(
+        self,
+        sort_key_name: str,
+        ranges: list[tuple[str, str]],
+        range_prefix: Optional[str] = None,
+    ) -> ParallelQueryOpArgs:
+        if range_prefix is None:
+            range_prefix = ""
+        additional_attribute_value_ranges = [
+            {":min": f"{range_prefix}{min}", ":max": f"{range_prefix}{max}"}
+            for min, max in ranges
+        ]
+        predicate_extension = f"AND {sort_key_name} BETWEEN :min AND :max"
+        return {
+            "partition_key": self.partition_key,
+            "limit": self.limit,
+            "index_name": self.index_name,
+            "filters": self.filters,
+            "ascending": self.ascending,
+            "additional_attribute_value_ranges": additional_attribute_value_ranges,
+            "predicate_extension": predicate_extension,
+        }
+
 
 T = TypeVar("T", bound=TypedDict)
 
@@ -189,6 +224,22 @@ class DynamoAdapter:
         )
         return response["Responses"][self.table_name]
 
+    def batch_read_parallel(self, keys: list[Mapping[str, Any]]):
+        with futures.ThreadPoolExecutor() as executor:
+            the_futures = [
+                executor.submit(self._batch_read_chunk, chunk)
+                for chunk in _chunk(keys, 100)
+            ]
+
+            return list(
+                itertools.chain.from_iterable(
+                    [
+                        a_future.result(10)
+                        for a_future in futures.as_completed(the_futures)
+                    ]
+                )
+            )
+
     def query(self, args: QueryOpArgs):
         kwargs = {}
         if args["limit"]:
@@ -212,6 +263,34 @@ class DynamoAdapter:
             KeyConditionExpression=f"{args['partition_key']['name']} = :partition_key {args['predicate_extension']}",
             **kwargs,
         )
+
+    def query_all_parallel(self, args: ParallelQueryOpArgs):
+        with futures.ThreadPoolExecutor() as executor:
+            the_futures = [
+                executor.submit(
+                    self.query,
+                    {
+                        "ascending": args["ascending"],
+                        "filters": args["filters"],
+                        "additional_attribute_values": query_range,
+                        "partition_key": args["partition_key"],
+                        "predicate_extension": args["predicate_extension"],
+                        "last_key": None,
+                        "index_name": args["index_name"],
+                        "limit": args["limit"],
+                    },
+                )
+                for query_range in args["additional_attribute_value_ranges"]
+            ]
+
+            return list(
+                itertools.chain.from_iterable(
+                    [
+                        a_future.result(10)["Items"]
+                        for a_future in futures.as_completed(the_futures)
+                    ]
+                )
+            )
 
     def query_all(self, args: QueryOpArgs):
         yield from self._query_all(args)

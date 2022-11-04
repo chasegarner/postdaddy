@@ -11,7 +11,7 @@ from indexing.handlers.subreddit_rules.model import SubredditRulesDataRow
 from shared.error import InvalidInputError, PreconditionError, ValidationError
 from shared.model import UserEditableFieldsDynamoStandalonePost
 from shared.reddit.accessor import get_praw
-from shared.reddit.authorization import RedditSecret
+from shared.reddit.authorization import RedditSecret, RefreshToken
 from shared.reddit.validator_model import (
     ClientSideValidationRules,
     PostRequirements,
@@ -42,6 +42,9 @@ class ContentValidator:
         self._real_client: Optional[Reddit] = None
         self._rules_handler = rules_handler
         self._known_rules: dict[str, SubredditRulesDataRow] = {}
+        self._known_rules_per_user: dict[
+            str, Union[ClientSideValidationRules, SubredditAccessError]
+        ] = {}
 
     # def validate_content(self, post_contents, subreddit: str):
     #     # TODO: If user is moderator, restrictions may not apply
@@ -72,7 +75,7 @@ class ContentValidator:
         self,
         post: UserEditableFieldsDynamoStandalonePost,
         reddit_secret: RedditSecret,
-        refresh_token: str,
+        refresh_token: RefreshToken,
     ):
         subreddit_name = post["contents"]["subreddit"]
         rules = self._known_rules.get(subreddit_name)
@@ -92,11 +95,30 @@ class ContentValidator:
                     return PostErrors(
                         subreddit_name, {"subreddit": [rules["code"].title()]}
                     )
-        logger.warn(
-            "Subreddit %s has no cached rules or a non-terminal condition",
-            subreddit_name,
-        )
-        return self.get_post_errors(post, reddit_secret, refresh_token)
+        known_rules_key = f"{refresh_token.account_name}_{subreddit_name}"
+        if user_cached := self._known_rules_per_user.get(known_rules_key):
+            logger.warn(
+                "Subreddit has a cached result for this user %s",
+                refresh_token.account_name,
+            )
+            fetched_rules = user_cached
+        else:
+            logger.warn(
+                "Subreddit %s has no cached rules or a non-terminal condition",
+                subreddit_name,
+            )
+            fetched_rules = self.provide_rules(
+                subreddit_name,
+                refresh_token.account_name,
+                reddit_secret,
+                refresh_token.token,
+            )
+
+        result = self._check_with_rules(post, subreddit_name, fetched_rules)
+
+        self._known_rules_per_user[known_rules_key] = fetched_rules
+
+        return result
 
     def get_post_errors(
         self,
@@ -114,6 +136,14 @@ class ContentValidator:
             rules = self.provide_rules(
                 subreddit_name, post["account"], reddit_secret, refresh_token
             )
+        return self._check_with_rules(post, subreddit_name, rules)
+
+    def _check_with_rules(
+        self,
+        post: UserEditableFieldsDynamoStandalonePost,
+        subreddit_name: str,
+        rules: Union[ClientSideValidationRules, SubredditAccessError],
+    ):
         if "reason" in rules:
             rules = cast(SubredditAccessError, rules)
             return PostErrors(subreddit_name, {"subreddit": [rules["reason"].title()]})

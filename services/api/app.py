@@ -12,6 +12,7 @@ if require("STAGE") == "localstack":
     boto3.setup_default_session(region_name="us-west-2")
 
 
+logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
 

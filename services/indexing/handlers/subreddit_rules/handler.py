@@ -40,7 +40,7 @@ class SubredditRulesHandler:
         sanitized_names = set(
             [_sanitize_subreddit_query(name) for name in subreddit_names]
         )
-        results = self._table_adapter.batch_read(
+        results = self._table_adapter.batch_read_parallel(
             [
                 {
                     "id": model.make_subreddit_rules_partition_key(name),

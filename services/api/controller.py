@@ -31,6 +31,7 @@ from shared.reddit.authorization import (
     AuthorizationResponse,
     RedditConnectionsAccessor,
     RedditSecret,
+    RefreshToken,
 )
 from shared.reddit.flair import FlairGetter
 from shared.reddit.validator import ContentValidator
@@ -353,10 +354,18 @@ class Controller(metaclass=abc.ABCMeta):
         self,
         principal: Principal,
         entries: list[DynamoStandalonePostPartialImport],
+        import_id: str,
         target_timezone: str,
     ):
         validator = ContentValidator(self._rules_handler)
+        logger.debug("Loading cached subreddit rules for import ID %s", import_id)
         validator.preload_rules(cast(Any, entries))
+        logger.debug(
+            "Finished loading cached subreddit rules for import ID %s", import_id
+        )
+
+        tokens: dict[str, Optional[RefreshToken]] = {}
+
         for row in entries:
 
             # This is here for partially completed import cases
@@ -396,8 +405,15 @@ class Controller(metaclass=abc.ABCMeta):
                 )
 
             try:
-                token = self._get_reddit_refresh_token(principal, row["account"])
-            except ResourceNotFoundError:
+                token = tokens[row["account"]]
+            except KeyError:
+                try:
+                    token = self._get_reddit_refresh_token(principal, row["account"])
+                except ResourceNotFoundError:
+                    token = None
+                tokens[row["account"]] = token
+
+            if not token:
                 row["errors"] = _append_error(
                     row.get("errors"),
                     "account",
@@ -412,9 +428,7 @@ class Controller(metaclass=abc.ABCMeta):
                 yield row
                 continue
 
-            post_errors = validator.quick_validate(
-                row, self._reddit_secret, token.token
-            )
+            post_errors = validator.quick_validate(row, self._reddit_secret, token)
             errors = post_errors.errors
             if errors:
                 for field_name, field_errors in errors.items():
@@ -456,7 +470,9 @@ class Controller(metaclass=abc.ABCMeta):
         )
         return [
             post
-            for post in self._validate_imported_posts(principal, posts, target_timezone)
+            for post in self._validate_imported_posts(
+                principal, posts, import_session_id, target_timezone
+            )
         ]
 
     def update_imported_post(
@@ -512,6 +528,7 @@ class Controller(metaclass=abc.ABCMeta):
                 for post in all_posts
                 if not post["marked_as_deleted"] and not post["marked_as_scheduled"]
             ],
+            import_id,
             target_timezone,
         )
         for post in all_posts:

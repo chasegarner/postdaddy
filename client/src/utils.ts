@@ -4,7 +4,7 @@ import { getAuthEndpoint } from "./api/base";
 import { logout } from "./api/logout";
 import { addSpoofHeadersToRequest } from "./team";
 
-const FIFTEEN_SECONDS = 15000;
+const STANDARD_REQUEST_TIMEOUT_IN_MS = 20000;
 
 export interface NoDataError {
   status: "no-response";
@@ -33,7 +33,7 @@ export async function runGetRequest(
 ) {
   return await runRequest(
     () => makeGetRequest(url, queryArgs),
-    FIFTEEN_SECONDS
+    STANDARD_REQUEST_TIMEOUT_IN_MS
   );
 }
 
@@ -81,7 +81,7 @@ export async function runPostRequest(
       }
       return request;
     },
-    progressCallback ? undefined : FIFTEEN_SECONDS
+    progressCallback ? undefined : STANDARD_REQUEST_TIMEOUT_IN_MS
   );
 }
 
@@ -105,7 +105,7 @@ export async function runPutRequest(
 ) {
   return await runRequest(
     () => makePutRequest(url, body, queryArgs),
-    FIFTEEN_SECONDS
+    STANDARD_REQUEST_TIMEOUT_IN_MS
   );
 }
 
@@ -114,7 +114,10 @@ function makeDeleteRequest(url: string, body: string | object) {
 }
 
 export async function runDeleteRequest(url: string, body: string | object) {
-  return await runRequest(() => makeDeleteRequest(url, body), FIFTEEN_SECONDS);
+  return await runRequest(
+    () => makeDeleteRequest(url, body),
+    STANDARD_REQUEST_TIMEOUT_IN_MS
+  );
 }
 
 function makeBaseRequest(
@@ -194,7 +197,7 @@ export async function runRequest(
         if (tokensRefreshed) {
           try {
             return await requestMaker().timeout({
-              response: 15000,
+              response: STANDARD_REQUEST_TIMEOUT_IN_MS,
             });
           } catch (e: any) {
             if ("response" in e && "status" in e) {
@@ -226,7 +229,7 @@ export async function runSimpleRequest(
 ) {
   try {
     return await requestMaker().timeout({
-      response: 15000,
+      response: STANDARD_REQUEST_TIMEOUT_IN_MS,
     });
   } catch (e: any) {
     if ("response" in e && "status" in e) {

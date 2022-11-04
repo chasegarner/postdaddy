@@ -1,7 +1,7 @@
 import csv
 from datetime import datetime
 import logging
-from typing import Any, Mapping, Optional, TypedDict, Union, cast
+from typing import Any, Callable, Mapping, Optional, TypedDict, Union, cast
 
 from marshmallow import (
     fields,
@@ -260,7 +260,13 @@ def validate_delete_restore_pending_post_request(context: RequestContext):
 def validate_import_csv_data(csv_data: str):
     csv_data = _clean_csv_headers(csv_data)
     reader = csv.DictReader(csv_data.splitlines())
-    return list(_validate_import_csv_data(reader))
+    truncated = False
+
+    def truncate():
+        nonlocal truncated
+        truncated = True
+
+    return list(_validate_import_csv_data(reader, truncate)), truncated
 
 
 def _clean_csv_headers(csv_data: str):
@@ -269,14 +275,19 @@ def _clean_csv_headers(csv_data: str):
     return f"{','.join([header.lower().strip() for header in headers])}{sep}{body}"
 
 
-def _validate_import_csv_data(reader: Any):  # csv.DictReader[str]
+def _validate_import_csv_data(
+    reader: Any, on_truncate: Callable[[], None]
+):  # csv.DictReader[str]
     schema = _CsvEntrySchema(unknown=EXCLUDE)
     # TODO: Need to check for bad fields here
     # TODO: Maybe add the row number here?
     for index, row in enumerate(reader):
         if index == 0:
             _validate_csv_fields(row)
-        logger.warn(f"Looking at row: {row}")
+        if index == 9_999:
+            on_truncate()
+            return
+        logger.debug(f"Looking at row: {row}")
         yield _validate_csv_row(index + 1, row, schema)
 
 

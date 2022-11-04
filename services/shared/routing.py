@@ -207,6 +207,7 @@ class Router:
         except KeyError:
             return respond(HTTPStatus.NOT_FOUND, body=event if event else {})
         else:
+            logger.info("Handling route: %s %s", context.method, context.path)
             response = handle_known_exceptions(
                 lambda: public_handler(context), self._is_dev
             )
@@ -241,6 +242,8 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
             handler_function = self._authenticated_routes[context.path][context.method]
         except KeyError:
             return super()._run_route(context, event=event)
+
+        logger.info("Handling route: %s %s", context.method, context.path)
 
         if isinstance(handler_function, Callable):
             response = handle_known_exceptions(
