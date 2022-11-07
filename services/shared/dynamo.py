@@ -226,19 +226,13 @@ class DynamoAdapter:
 
     def batch_read_parallel(self, keys: list[Mapping[str, Any]]):
         with futures.ThreadPoolExecutor() as executor:
-            the_futures = [
-                executor.submit(self._batch_read_chunk, chunk)
-                for chunk in _chunk(keys, 100)
-            ]
-
-            return list(
-                itertools.chain.from_iterable(
-                    [
-                        a_future.result(10)
-                        for a_future in futures.as_completed(the_futures)
-                    ]
-                )
+            results = executor.map(
+                self._batch_read_chunk,
+                [chunk for chunk in _chunk(keys, 100)],
+                timeout=10,
             )
+
+            return list(itertools.chain.from_iterable(results))
 
     def query(self, args: QueryOpArgs):
         kwargs = {}
@@ -266,9 +260,9 @@ class DynamoAdapter:
 
     def query_all_parallel(self, args: ParallelQueryOpArgs):
         with futures.ThreadPoolExecutor() as executor:
-            the_futures = [
-                executor.submit(
-                    self.query,
+            results = executor.map(
+                self.query,
+                [
                     {
                         "ascending": args["ascending"],
                         "filters": args["filters"],
@@ -278,18 +272,13 @@ class DynamoAdapter:
                         "last_key": None,
                         "index_name": args["index_name"],
                         "limit": args["limit"],
-                    },
-                )
-                for query_range in args["additional_attribute_value_ranges"]
-            ]
+                    }
+                    for query_range in args["additional_attribute_value_ranges"]
+                ],
+            )
 
             return list(
-                itertools.chain.from_iterable(
-                    [
-                        a_future.result(10)["Items"]
-                        for a_future in futures.as_completed(the_futures)
-                    ]
-                )
+                itertools.chain.from_iterable([result["Items"] for result in results])
             )
 
     def query_all(self, args: QueryOpArgs):

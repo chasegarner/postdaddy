@@ -14,6 +14,7 @@ import {
   Thead,
   Tr,
   useColorModeValue,
+  useToken,
 } from "@chakra-ui/react";
 import React from "react";
 
@@ -64,6 +65,14 @@ export const RPTable = <RowType, ErrorType = void>(
 
   const tableHasNoRows = props.rows && props.rows.length === 0;
 
+  const [gray400] = useToken(
+    // the key within the theme, in this case `theme.colors`
+    "colors",
+    // the subkey(s), resolving to `theme.colors.red.100`
+    ["gray.400"]
+    // a single fallback or fallback array matching the length of the previous arg
+  );
+
   return (
     <>
       <Table position="relative" {...props.tableProps}>
@@ -78,7 +87,7 @@ export const RPTable = <RowType, ErrorType = void>(
                 zIndex="1000"
                 boxShadow={
                   props.stickyHeaders
-                    ? "inset 0 1px 0 red, inset 0 -2px 0 red"
+                    ? `inset 0 1px 0 ${gray400}, inset 0 -1px 0 ${gray400}`
                     : "inherit"
                 }
                 {...props.tableColumnHeaderProps}
@@ -88,6 +97,7 @@ export const RPTable = <RowType, ErrorType = void>(
             )}
             {props.columns.map((column, index) => (
               <Th
+                textAlign={column.align ?? "inherit"}
                 bgColor={"inherit"}
                 key={`column-${column.header}`}
                 maxW={column.maxWidth}
@@ -97,7 +107,7 @@ export const RPTable = <RowType, ErrorType = void>(
                 zIndex="1000"
                 boxShadow={
                   props.stickyHeaders
-                    ? "inset 0 1px 0 red, inset 0 -2px 0 red"
+                    ? `inset 0 1px 0 ${gray400}, inset 0 -1px 0 ${gray400}`
                     : "inherit"
                 }
                 {...props.tableColumnHeaderProps}
@@ -114,7 +124,7 @@ export const RPTable = <RowType, ErrorType = void>(
                 zIndex="1000"
                 boxShadow={
                   props.stickyHeaders
-                    ? "inset 0 1px 0 red, inset 0 -2px 0 red"
+                    ? `inset 0 1px 0 ${gray400}, inset 0 -1px 0 ${gray400}`
                     : "inherit"
                 }
                 {...props.tableColumnHeaderProps}

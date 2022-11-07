@@ -1,16 +1,14 @@
 import {
-  Box,
   Button,
   ButtonGroup,
-  Center,
   Container,
   Flex,
   Heading,
   HStack,
   Icon,
   IconButton,
-  Spinner,
   Stack,
+  Switch,
   Text,
   Tooltip,
   useToast,
@@ -19,7 +17,12 @@ import update from "immutability-helper";
 import { DateTime } from "luxon";
 import React from "react";
 import {
-  FaArrowLeft,
+  CgChevronLeft,
+  CgChevronRight,
+  CgPushChevronLeft,
+  CgPushChevronRight,
+} from "react-icons/cg";
+import {
   FaCheck,
   FaFileImport,
   FaMinus,
@@ -60,6 +63,9 @@ export function BulkImportConfirmView() {
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
   const { showModal, pushModal } = useActionModal();
   const navigate = useNavigate();
+
+  const [pageNumber, _setPageNumber] = React.useState(0);
+  const [hideValidRows, setHideValidRows] = React.useState(false);
 
   const [params, setParams] = useSearchParams();
   const importId = params.get("session");
@@ -245,12 +251,12 @@ export function BulkImportConfirmView() {
     });
   }
 
-  if (usingOc) {
+  if (true) {
     columns.push({
       header: "OC",
       errors: (data) => data.errors?.oc,
       transformer: (data) => {
-        return `${data.contents.original_content}`;
+        return <BooleanDisplay value={data.contents.original_content} />;
       },
       errorTransformer: (data, errors) => (
         <InvalidFieldComponent
@@ -519,6 +525,33 @@ export function BulkImportConfirmView() {
     }
   }
 
+  const firstRow = pageNumber * 100;
+  const lastRow = (pageNumber + 1) * 100;
+
+  const allNonDeletedRows = postData.filter(
+    (row) => row.marked_as_deleted === false
+  );
+  const visibleRows = allNonDeletedRows.slice(firstRow, lastRow);
+
+  const visibleCount = visibleRows.length;
+  const allCount = allNonDeletedRows.length;
+
+  const reportedLastRow = Math.min(lastRow, visibleCount + firstRow);
+
+  const maxPageNumber = Math.floor((allNonDeletedRows.length - 1) / 100);
+
+  function setPageNumber(newPageNumber: number) {
+    if (newPageNumber < 0) {
+      _setPageNumber(0);
+    } else {
+      if (newPageNumber > maxPageNumber) {
+        _setPageNumber(maxPageNumber);
+      } else {
+        _setPageNumber(newPageNumber);
+      }
+    }
+  }
+
   return (
     <ProcessLayout
       title={importSessionResponse.session.from_filename}
@@ -534,7 +567,9 @@ export function BulkImportConfirmView() {
         <Container flex={0} mt={8}>
           <Stack align={"center"}>
             <Heading size="xs">Uploaded {postData.length} post(s)</Heading>
-            <Text>You can ignore them or edit them below.</Text>
+            <Text>
+              You can import all valid posts or make corrections below.
+            </Text>
             <HStack pt={4} justify={"space-between"}>
               <Stack direction={{ base: "column", md: "row-reverse" }}>
                 <Button
@@ -560,17 +595,51 @@ export function BulkImportConfirmView() {
             </HStack>
           </Stack>
         </Container>
-        <Flex flex={1} overflowX="auto" overflowY={"auto"}>
-          <RPTable
-            columns={columns}
-            rows={postData.filter((row) => row.marked_as_deleted === false)}
-            keyGetter={(row) => row.id}
-            leftFloatColumn={leftFloatingColumn}
-            rightFloatColumn={rightFloatingColumn}
-            stickyHeaders={true}
-            // tableProps={{height: "100%"}}
-          ></RPTable>
-        </Flex>
+        <Stack spacing={0} minH={"0"} flex={1}>
+          <HStack mx={6} justify={"space-between"} flex={0}>
+            <HStack></HStack>
+            <HStack>
+              <Text mr={4} fontSize={"sm"} color={"gray.500"}>
+                Showing rows {firstRow + 1}-{reportedLastRow} of {allCount}
+              </Text>
+              <IconButton
+                variant={"ghost"}
+                aria-label="First page"
+                icon={<CgPushChevronLeft />}
+                onClick={() => setPageNumber(0)}
+              />
+              <IconButton
+                variant={"ghost"}
+                aria-label="Previous page"
+                icon={<CgChevronLeft />}
+                onClick={() => setPageNumber(pageNumber - 1)}
+              />
+              <IconButton
+                variant={"ghost"}
+                aria-label="Next page"
+                icon={<CgChevronRight />}
+                onClick={() => setPageNumber(pageNumber + 1)}
+              />
+              <IconButton
+                variant={"ghost"}
+                aria-label="Last page"
+                icon={<CgPushChevronRight />}
+                onClick={() => setPageNumber(maxPageNumber)}
+              />
+            </HStack>
+          </HStack>
+          <Flex flex={1} overflowX="auto" overflowY={"auto"}>
+            <RPTable
+              columns={columns}
+              rows={visibleRows}
+              keyGetter={(row) => row.id}
+              leftFloatColumn={leftFloatingColumn}
+              rightFloatColumn={rightFloatingColumn}
+              stickyHeaders={true}
+              // tableProps={{variant: "striped"}}
+            ></RPTable>
+          </Flex>
+        </Stack>
       </Stack>
     </ProcessLayout>
   );

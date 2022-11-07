@@ -37,12 +37,11 @@ def content_field():
             max=_CONTENT_SIZE_LIMIT, error="Post content cannot exceed {max} characters"
         ),
         allow_none=True,
-        required=True,
     )
 
 
 def link_field():
-    return fields.Url(schemes=["http", "https"], allow_none=True, required=True)
+    return fields.Url(schemes=["http", "https"], allow_none=True)
 
 
 def subreddit_field():
