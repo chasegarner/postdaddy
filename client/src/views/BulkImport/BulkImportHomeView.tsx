@@ -109,7 +109,7 @@ export function BulkImportHomeView() {
                           title = error;
                           description = "";
                         } else if (error.type === "csv") {
-                          title = "Incorrect fields in CSV file";
+                          title = "Incorrect columns in CSV file";
                           if (
                             error.unknown.length > 0 &&
                             error.missing.length > 0

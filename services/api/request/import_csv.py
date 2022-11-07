@@ -50,22 +50,22 @@ class DeleteImportSessionRequest(TypedDict):
 
 
 class _OptionalCsvEntryFields(TypedDict, total=False):
-    content: str
-    link: str
     delete_after: int
     deletion_threshold: int
     flair: str
     comment: str
+    send_replies: bool
+    nsfw: bool
+    spoiler: bool
+    oc: bool
 
 
 class CsvEntry(_OptionalCsvEntryFields):
     title: str
     subreddit: str
     account: str
-    send_replies: bool
-    nsfw: bool
-    spoiler: bool
-    oc: bool
+    content: str
+    link: str
     scheduled_date: Union[str, datetime]
 
 
@@ -330,10 +330,12 @@ def _build_stub(
         content=row.get("content"),
         link=row.get("link"),
         subreddit=row["subreddit"],
-        send_replies_to_inbox=row["send_replies"],
-        spoilers=row["spoiler"],
-        nsfw=row["nsfw"],
-        original_content=row["oc"],
+        # TODO: This value should have a global default in settings
+        send_replies_to_inbox=row.get("send_replies", False),
+        spoilers=row.get("spoiler", False),
+        nsfw=row.get("nsfw", False),
+        # TODO: For some Subreddits, OC is required. This will need to be dynamically computed per subreddit?
+        original_content=row.get("oc", False),
         comment=row.get("comment"),
         flair=None,  # TODO
     )
