@@ -12,7 +12,7 @@ from marshmallow import (
     validates_schema,
 )
 
-from . import shared as shared_fields
+from . import normalize_csv, shared as shared_fields
 from shared.error import PreconditionError, ValidationError
 from shared.model import (
     DeletionOptions,
@@ -96,6 +96,9 @@ class _DeleteOpenSessionSchema(Schema):
 class _DeleteRestorePendingPostSchema(Schema):
     import_id = fields.String(required=True)
     index = fields.Integer(required=True)
+
+
+REQUIRED_COLUMNS = frozenset(["title", "subreddit", "account", "post_at"])
 
 
 KNOWN_KEYS = frozenset(
@@ -183,11 +186,6 @@ class _CsvEntrySchema(Schema):
                 str(data["delete_after"])
             )
 
-        # TODO: This is the only case where I rename the external name to match the internal one
-        # I probably don't need to do this.
-        data["scheduled_date"] = data["post_at"]
-        del data["post_at"]
-
         return data
 
     @validates_schema
@@ -270,9 +268,22 @@ def validate_import_csv_data(csv_data: str):
 
 
 def _clean_csv_headers(csv_data: str):
-    headers, sep, body = csv_data.partition("\n")
-    headers = headers.split(",")
-    return f"{','.join([header.lower().strip() for header in headers])}{sep}{body}"
+    headers_string, sep, body = csv_data.strip().partition("\n")
+    headers = headers_string.split(",")
+    normalized_headers = normalize_csv.HeaderNormalizer(
+        headers=headers,
+        alias_list=[
+            (["user"], "account"),
+            (["replies"], "send_replies"),
+            (["remove_at"], "delete_after"),
+            (["delete_threshold", "remove_min_upvotes"], "deletion_threshold"),
+            (["spoilers"], "spoiler"),
+            (["original_content"], "oc"),
+        ],
+        internal_transforms=[("post_at", "scheduled_date")],
+    ).normalize()
+    rejoined_headers = ",".join(normalized_headers)
+    return f"{rejoined_headers}{sep}{body}"
 
 
 def _validate_import_csv_data(
@@ -282,28 +293,11 @@ def _validate_import_csv_data(
     # TODO: Need to check for bad fields here
     # TODO: Maybe add the row number here?
     for index, row in enumerate(reader):
-        if index == 0:
-            _validate_csv_fields(row)
         if index == 9_999:
             on_truncate()
             return
         logger.debug(f"Looking at row: {row}")
         yield _validate_csv_row(index + 1, row, schema)
-
-
-def _validate_csv_fields(entry: Mapping[str, Any]):
-    input_file_keys = set(entry.keys())
-    unknown_keys = input_file_keys.difference(KNOWN_KEYS)
-    unknown_keys.discard(None)  # type: ignore
-    missing_keys = KNOWN_KEYS.difference(input_file_keys)
-
-    if missing_keys == KNOWN_KEYS:
-        raise NotACsvFile
-
-    if missing_keys or unknown_keys:
-        raise InvalidCsvHeaderError(
-            missing_keys, unknown_keys, missing_keys == KNOWN_KEYS
-        )
 
 
 def _validate_csv_row(
@@ -395,20 +389,3 @@ def _delete_fields_if_empty_string(data: dict[str, Any], fields: list[str]):
 #         return localmoment.astimezone(pytz.utc)
 #     except pytz.exceptions.NonExistentTimeError:
 #         raise
-
-
-class InvalidCsvHeaderError(Exception):
-    def __init__(
-        self,
-        missing_keys: Union[set[str], frozenset[str]],
-        unknown_keys: Union[set[str], frozenset[str]],
-        *args: Any,
-        **kwargs: Any,
-    ):
-        super().__init__(*args, **kwargs)
-        self.missing_keys = sorted(list(missing_keys))
-        self.unknown_keys = sorted(list(unknown_keys))
-
-
-class NotACsvFile(Exception):
-    pass

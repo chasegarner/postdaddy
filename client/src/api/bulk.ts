@@ -35,11 +35,23 @@ export interface BadTokenError {
   type: "bad-token";
 }
 
+export interface CsvFieldConflictError {
+  type: "conflict";
+  fields: string[];
+}
+
+export interface DuplicateColumnsError {
+  type: "duplicate-columns";
+  duplicates: [name: string, count: number][];
+}
+
 export type ServerError =
   | CsvUploadError
   | BaseError
   | NotACsvError
-  | BadTokenError;
+  | BadTokenError
+  | CsvFieldConflictError
+  | DuplicateColumnsError;
 
 export interface BulkImportSession {
   import_id: string;

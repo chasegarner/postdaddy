@@ -31,6 +31,7 @@ import {
 import {
   BulkImportSession,
   deleteImportSession,
+  DuplicateColumnsError,
   getOpenImportSessions,
   ServerError,
 } from "../../api/bulk";
@@ -133,6 +134,16 @@ export function BulkImportHomeView() {
                         } else if (error.type === "bad-token") {
                           title = "Problem with upload";
                           description = "Uploaded data could not be verified.";
+                        } else if (error.type === "conflict") {
+                          title = "Conflicting column headers";
+                          description = `The uploaded CSV file "${filename}" contains conflicting columns ${makeGrammaticalList(
+                            error.fields
+                          )}. Only one may be specified.`;
+                        } else if (error.type === "duplicate-columns") {
+                          title = "Duplicate column headers";
+                          description = `The uploaded CSV file "${filename}" contains duplicate columns.${makeDuplicatesString(
+                            error
+                          )}`;
                         } else {
                           title = "Unknown error";
                           description = "An unknown error occurred";
@@ -260,6 +271,14 @@ export function BulkImportHomeView() {
   );
 }
 
+function makeDuplicatesString(error: DuplicateColumnsError) {
+  let errorMessage: string = "";
+  for (const info of error.duplicates) {
+    errorMessage += ` ${info[0]} appears ${info[1]} time(s).`;
+  }
+  return errorMessage;
+}
+
 interface InstructionRow {
   columnName: string;
   description: string | React.ReactElement;
@@ -365,10 +384,15 @@ const optionalRows: InstructionRow[] = [
   {
     columnName: "deletion_threshold",
     description: (
-      <Text>
-        Minimum score required to not delete the post in the duration specified
-        by <Code>delete_after</Code>.
-      </Text>
+      <Stack spacing={4}>
+        <Text>
+          Minimum score required to not delete the post in the duration
+          specified by <Code>delete_after</Code>.
+        </Text>
+        <Text>
+          <Code>delete_after</Code> must be specified to use this field.
+        </Text>
+      </Stack>
     ),
     example: "TBD",
   },
@@ -465,7 +489,7 @@ function makeGrammaticalList(
     } else {
       result += `${quoteItems ? `"` : ""}${items[index]}${
         quoteItems ? `"` : ""
-      }, `;
+      }${items.length > 2 ? "," : ""} `;
     }
   }
 

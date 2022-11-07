@@ -5,7 +5,7 @@ import logging
 import pytz
 
 from api.router import get_controller, get_enc_key, router
-from api.request import create_standalone_post, import_csv
+from api.request import create_standalone_post, import_csv, normalize_csv
 from shared.simple_enc import decrypt_and_ub64_str, encrypt_and_b64_str
 from shared.principal import Principal
 from shared.routing import (
@@ -100,12 +100,21 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
 
     try:
         import_results, truncated = import_csv.validate_import_csv_data(context.body)
-    except import_csv.InvalidCsvHeaderError as e:
+    except normalize_csv.InvalidCsvHeaderError as e:
         raise ErrorResponse(
             HTTPStatus.BAD_REQUEST,
             {"type": "csv", "missing": e.missing_keys, "unknown": e.unknown_keys},
         )
-    except import_csv.NotACsvFile as e:
+    except normalize_csv.BadCsvSchemaError as e:
+        raise ErrorResponse(
+            HTTPStatus.BAD_REQUEST, {"type": "conflict", "fields": e.conflicts}
+        )
+    except normalize_csv.DuplicateColumnsError as e:
+        raise ErrorResponse(
+            HTTPStatus.BAD_REQUEST,
+            {"type": "duplicate-columns", "duplicates": e.duplicates},
+        )
+    except normalize_csv.NotACsvFile as e:
         raise ErrorResponse(
             HTTPStatus.BAD_REQUEST,
             {

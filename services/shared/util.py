@@ -156,3 +156,24 @@ def convert_simple_date_to_datetime(
 def make_short_uuid() -> str:
     long_uuid = uuid.uuid4()
     return shortuuid.encode(long_uuid)  # type: ignore
+
+
+def make_gramatical_list(
+    items: list[str], conjunction: str = "and", quote_items: bool = True
+):
+    if len(items) == 0:
+        return ""
+
+    if len(items) == 1:
+        return f'"{items[0]}"' if quote_items else items[0]
+
+    result = ""
+    quote_mark = '"'
+
+    for index, item in enumerate(items):
+        if index == len(items) - 1:
+            result += f'{conjunction} {quote_mark if quote_items else ""}{item}{quote_mark if quote_items else ""}'
+        else:
+            result += f'{quote_mark if quote_items else ""}{item}{quote_mark if quote_items else ""}'
+
+    return result
