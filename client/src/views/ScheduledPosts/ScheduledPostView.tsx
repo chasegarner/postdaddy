@@ -1,7 +1,7 @@
 import React from "react";
 import PostTableView from "./PostTableView";
 import { Link, useNavigate } from "react-router-dom";
-import { BaseView } from "./BaseView";
+import { BaseView } from "./NewBaseView";
 import { Button, ButtonGroup, HStack, IconButton } from "@chakra-ui/react";
 import { RiAddFill, RiArrowRightDownLine } from "react-icons/ri";
 import { Paths } from "../../routes";

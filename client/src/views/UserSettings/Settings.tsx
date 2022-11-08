@@ -1,5 +1,6 @@
 import {
   Badge,
+  Container,
   Divider,
   Flex,
   Stack,
@@ -56,7 +57,7 @@ const UserSettings = () => {
   }, [tabIndex, location]);
 
   return (
-    <>
+    <Container mt={4} maxW={"7xl"}>
       <Stack
         direction={{ base: "column", md: "row" }}
         alignItems={{ base: "flex-start", md: "flex-end" }}
@@ -104,7 +105,7 @@ const UserSettings = () => {
         </TabPanels>
       </Tabs>
       <Stack spacing="12"></Stack>
-    </>
+    </Container>
   );
 };
 

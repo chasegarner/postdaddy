@@ -1,4 +1,4 @@
-import { Button, Divider, Flex, Stack } from "@chakra-ui/react";
+import { Button, Container, Divider, Flex, Stack } from "@chakra-ui/react";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import "react-day-picker/dist/style.css";
@@ -59,7 +59,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     >
       {(managed) => {
         return (
-          <>
+          <Container mt={4} maxW={"6xl"}>
             {userInfo.state.currentPlan.redditAccounts?.length === 0 &&
               userInfo.state.userInfo.emailVerified && (
                 <Banner
@@ -226,7 +226,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
                 </Stack>
               </Stack>
             </form>
-          </>
+          </Container>
         );
       }}
     </CreatePostViewBase>

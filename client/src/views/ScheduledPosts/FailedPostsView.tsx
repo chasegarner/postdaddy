@@ -1,6 +1,6 @@
 import React from "react";
 import PostTableView from "./PostTableView";
-import { BaseView } from "./BaseView";
+import { BaseView } from "./NewBaseView";
 import { PostTable } from "./PostTable";
 import { AlternativeTableContent } from "./AlternativeTableContent";
 import { HStack, IconButton, Stack, Text } from "@chakra-ui/react";

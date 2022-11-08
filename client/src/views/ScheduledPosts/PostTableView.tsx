@@ -10,7 +10,7 @@ import {
   useBreakpointValue,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { PaginationInfo } from "./BaseView";
+import { PaginationInfo } from "./NewBaseView";
 
 export type SortOrder = "ascending" | "descending";
 

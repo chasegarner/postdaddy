@@ -50,8 +50,8 @@ export const CondensedSidebarLayout = (props: Props) => {
         <Stack overflowY={"scroll"} flex="1">
           {userInfo.state.userInfo.spoofed && <SpooferBanner />}
           <Box>
-            <Container maxW={"8xl"} py="8">
-              <Flex direction="column" align="stretch" px={10} pb={2}>
+            <Stack>
+              <Flex direction="column" align="stretch">
                 {userInfo.state.userInfo.emailVerified === false && (
                   <VerifyEmailBanner mb="6" />
                 )}
@@ -62,7 +62,7 @@ export const CondensedSidebarLayout = (props: Props) => {
                 )}
                 {userInfo.state.ready !== false && <Outlet />}
               </Flex>
-            </Container>
+            </Stack>
           </Box>
         </Stack>
       </Flex>

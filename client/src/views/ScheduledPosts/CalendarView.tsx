@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { BaseView } from "./BaseView";
+import { BaseView } from "./NewBaseView";
 import { Button, ButtonGroup } from "@chakra-ui/react";
 import { RiAddFill, RiArrowRightDownLine } from "react-icons/ri";
 import { Paths } from "../../routes";
