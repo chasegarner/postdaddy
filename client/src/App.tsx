@@ -33,6 +33,7 @@ import { BulkImportHomeView } from "./views/BulkImport/BulkImportHomeView";
 import { ProcessLayout } from "./layout/ProcessLayout";
 import { BulkImportConfirmView } from "./views/BulkImport/BulkImportConfirmView";
 import { motion, AnimatePresence } from "framer-motion";
+import { CondensedSidebarLayout } from "./layout/CondensedSidebarLayout";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -129,7 +130,7 @@ export const App = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             >
-              <Layout setLoggedIn={setLoggedIn} />
+              <CondensedSidebarLayout setLoggedIn={setLoggedIn} />
             </motion.div>
           }
         >
