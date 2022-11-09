@@ -4,6 +4,7 @@ from typing import Any, Callable
 
 from .controller import TeamController, UserController
 from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
+from shared.analytics import AnalyticsManager
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailUpdater, EmailSender
 from shared.error import PermissionsError, PreconditionError, ResourceNotFoundError
@@ -86,6 +87,7 @@ _email_updater = EmailUpdater(
 _subreddit_rules_handler = SubredditRulesHandler(
     DynamoAdapter(_INDEX_TABLE_NAME), SqsAdapter(_INDEXING_QUEUE_URL)
 )
+_analytics_manager = AnalyticsManager(DynamoAdapter(_POST_TABLE_NAME))
 
 
 def get_controller(principal: Principal):
@@ -148,6 +150,7 @@ def _build_user_controller():
         team_manager=_team_manager,
         email_updater=_email_updater,
         rules_handler=_subreddit_rules_handler,
+        analytics_manager=_analytics_manager,
     )
 
 
@@ -164,6 +167,7 @@ def _build_team_controller():
         team_manager=_team_manager,
         email_updater=_email_updater,
         rules_handler=_subreddit_rules_handler,
+        analytics_manager=_analytics_manager,
     )
 
 

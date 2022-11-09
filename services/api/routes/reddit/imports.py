@@ -2,10 +2,9 @@ import hashlib
 from http import HTTPStatus
 import logging
 
-import pytz
-
 from api.router import get_controller, get_enc_key, router
 from api.request import create_standalone_post, import_csv, normalize_csv
+from api.request.timezone import resolve_timezone
 from shared.simple_enc import decrypt_and_ub64_str, encrypt_and_b64_str
 from shared.principal import Principal
 from shared.routing import (
@@ -28,20 +27,7 @@ def get_imported_posts(context: RequestContext, principal: Principal):
 
     if import_id := request.get("import_id"):
 
-        settings = controller.get_base_settings(principal)
-        timezone = settings["timezone"]
-
-        if timezone is None:
-            try:
-                timezone = request["localzone"]
-            except KeyError:
-                raise ErrorResponse(
-                    HTTPStatus.BAD_REQUEST, "Timezone not found in the request"
-                )
-            try:
-                pytz.timezone(timezone)
-            except pytz.UnknownTimeZoneError:
-                raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid local zone")
+        timezone = resolve_timezone(request.get("localzone"), principal, controller)
 
         result = controller.get_imported_posts(principal, import_id, timezone)
         if not result:
@@ -150,20 +136,7 @@ def accept_imported_posts(context: RequestContext, principal: Principal):
 
     controller = get_controller(principal)
 
-    settings = controller.get_base_settings(principal)
-    timezone = settings["timezone"]
-
-    if timezone is None:
-        try:
-            timezone = request["localzone"]
-        except KeyError:
-            raise ErrorResponse(
-                HTTPStatus.BAD_REQUEST, "Timezone not found in the request"
-            )
-        try:
-            pytz.timezone(timezone)
-        except pytz.UnknownTimeZoneError:
-            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid local zone")
+    timezone = resolve_timezone(request.get("localzone"), principal, controller)
 
     accepted, errors = controller.accept_imported_posts(
         principal, request["import_id"], timezone

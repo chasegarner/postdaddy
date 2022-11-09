@@ -1,4 +1,5 @@
 import abc
+from datetime import datetime
 from http import HTTPStatus
 import logging
 from typing import (
@@ -10,6 +11,7 @@ from typing import (
 from zoneinfo import ZoneInfo
 
 from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
+from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
 from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.email import EmailUpdater
 from shared.error import (
@@ -74,6 +76,7 @@ class Controller(metaclass=abc.ABCMeta):
         team_manager: TeamManager,
         email_updater: EmailUpdater,
         rules_handler: SubredditRulesHandler,
+        analytics_manager: AnalyticsManager,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -86,6 +89,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._team_manager = team_manager
         self._email_updater = email_updater
         self._rules_handler = rules_handler
+        self._analytics_manager = analytics_manager
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -220,6 +224,28 @@ class Controller(metaclass=abc.ABCMeta):
                 principal.entity_id, dt
             )
             < post_limit
+        )
+
+    def get_post_analytics(
+        self,
+        principal: Principal,
+        target_timezone: str,
+        start_date: Optional[datetime],
+        end_date: Optional[datetime],
+        accounts: Optional[list[str]],
+        subreddits: Optional[list[str]],
+    ):
+        if start_date is not None and end_date is not None:
+            date_range = AnalyticsDateRange(start_date, end_date)
+        else:
+            date_range = None
+        return self._analytics_manager.get_all_analytics(
+            principal.entity_id,
+            principal.context_id,
+            ZoneInfo(target_timezone),
+            date_range,
+            accounts,
+            subreddits,
         )
 
     def can_link_reddit_account(

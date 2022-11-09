@@ -70,6 +70,13 @@ class DateRange:
 
         return dates
 
+    @classmethod
+    def from_iso_strings(cls, start_date: str, end_date: str):
+        return cls(
+            get_datetime_from_iso_string(start_date),
+            get_datetime_from_iso_string(end_date),
+        )
+
 
 class AnalyticsManager:
     def __init__(self, analytics_adapter: DynamoAdapter):
@@ -121,7 +128,7 @@ class AnalyticsManager:
             },
         )
 
-    def build_full_analytics(
+    def get_all_analytics(
         self,
         principal_id: str,
         context_id: str,
@@ -129,7 +136,7 @@ class AnalyticsManager:
         date_range: Optional[DateRange],
         accounts: Optional[list[str]],
         subreddits: Optional[list[str]],
-    ):
+    ) -> AllAnalytics:
         if accounts is None:
             accounts = []
         if subreddits is None:
@@ -144,7 +151,7 @@ class AnalyticsManager:
                 principal_id, context_id, accounts, subreddits
             )
 
-        period_analytics: BaseAnalytics = {"posts": 0, "score": 0, "comments": 0}
+        summary_analytics: BaseAnalytics = {"posts": 0, "score": 0, "comments": 0}
 
         all_daily_analytics: dict[str, BaseAnalytics] = {}
         all_subreddit_analytics: dict[str, BaseAnalytics] = {}
@@ -152,9 +159,9 @@ class AnalyticsManager:
 
         for post in posts:
             # Global Analytics
-            period_analytics["posts"] += 1
-            period_analytics["score"] += post["score"]
-            period_analytics["comments"] += post["comment_count"]
+            summary_analytics["posts"] += 1
+            summary_analytics["score"] += post["score"]
+            summary_analytics["comments"] += post["comment_count"]
 
             # Daily Analytics
             day = _get_simple_date_from_post_and_timezone(post["posted_date"], timezone)
@@ -203,6 +210,13 @@ class AnalyticsManager:
             account_analytics["score"] += post["score"]
             account_analytics["comments"] += post["comment_count"]
 
+        return {
+            "summary": summary_analytics,
+            "daily": all_daily_analytics,
+            "per_account": all_account_analytics,
+            "per_subreddit": all_subreddit_analytics,
+        }
+
     def _get_post_stats_for_all_time(
         self,
         principal_id: str,
@@ -242,7 +256,7 @@ def _make_query_args_builder(
     principal_id: str, accounts: list[str], subreddits: list[str]
 ):
     return QueryArgsBuilder(
-        {"name": "partition_key", "value": principal_id},
+        {"name": "principal_id", "value": principal_id},
         filters=[
             {
                 "condition": "OR",
@@ -251,7 +265,7 @@ def _make_query_args_builder(
             },
             {
                 "condition": "OR",
-                "property_name": "contents.subreddit",
+                "property_name": "subreddit",
                 "values": subreddits,
             },
         ],

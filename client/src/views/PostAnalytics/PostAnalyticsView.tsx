@@ -11,6 +11,7 @@ import {
 import { ApexOptions } from "apexcharts";
 import React from "react";
 import ReactApexChart from "react-apexcharts";
+import { getAllPostAnalytics } from "../../api/analytics";
 import { Card } from "../../components/Card";
 import RPTable, { Column } from "../../components/RPTable";
 import { FilterToolbar } from "../ScheduledPosts/FilterToolbar";
@@ -44,6 +45,10 @@ const cols: Column<TopPostData>[] = [
 ];
 
 export function PostAnalyticsView() {
+  React.useEffect(() => {
+    getAllPostAnalytics();
+  }, []);
+
   return (
     <Stack mt={6} align={"center"} spacing={6}>
       <Stack spacing={8} width={"8xl"}>
