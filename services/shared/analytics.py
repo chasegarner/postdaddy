@@ -4,8 +4,6 @@ from decimal import Decimal
 from enum import Enum
 from typing import cast, Optional, TypedDict, Union
 
-from praw import models as praw_models
-
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import PreconditionError
 from shared.util import (
@@ -13,6 +11,21 @@ from shared.util import (
     get_iso_time_string,
     get_iso_time_string_from_epoch,
 )
+
+
+@dataclass
+class PostStats:
+    score: int
+    comment_count: int
+
+
+@dataclass
+class PostDetails(PostStats):
+    account: str
+    title: str
+    subreddit_name: str
+    posted_utc: int
+    reddit_content_id: str
 
 
 class DeletionCause(Enum):
@@ -98,27 +111,27 @@ class AnalyticsManager:
         parent_id: str,
         parent_calendar_key: str,
         parent_composite_key: str,
-        post: praw_models.Submission,
+        post_details: PostDetails,
     ):
-        posted_date = get_iso_time_string_from_epoch(int(post.created_utc))
+        posted_date = get_iso_time_string_from_epoch(post_details.posted_utc)
         sort_key = f"analytics_{context_id}_{posted_date}_{parent_id}"
         analytics: PostAnalyticsRow = {
             "principal_id": principal_id,
             "sort_key": sort_key,
             "calendar_key": f"{parent_calendar_key}_analytics",
             "composite_key": f"{parent_composite_key}_analytics",
-            "account": post.author,
-            "post_title": post.title,
-            "subreddit": post.subreddit.display_name,
-            "score": post.score,
-            "comment_count": post.num_comments,
+            "account": post_details.account,
+            "post_title": post_details.title,
+            "subreddit": post_details.subreddit_name,
+            "score": post_details.score,
+            "comment_count": post_details.comment_count,
             "posted_date": posted_date,
             "last_refreshed": get_iso_time_string(),
             "times_refreshed": 0,
             "deleted": False,
             "deletion_cause": None,
             "fire_date": None,
-            "reddit_id": post.id,
+            "reddit_id": post_details.reddit_content_id,
         }
         self._adapter.write(analytics)
         return sort_key
@@ -128,16 +141,29 @@ class AnalyticsManager:
         principal_id: str,
         sort_key: str,
         current_times_refreshed: Union[int, Decimal],
-        post: praw_models.Submission,
+        post_stats: PostStats,
     ):
         self._adapter.update(
             {"name": "principal_id", "value": principal_id},
             {"name": "sort_key", "value": sort_key},
             {
-                "subreddit": post.subreddit.display_name,
-                "score": post.score,
-                "comment_count": post.num_comments,
+                "score": post_stats.score,
+                "comment_count": post_stats.comment_count,
                 "last_refreshed": get_iso_time_string(),
+                "times_refreshed": current_times_refreshed + 1,
+            },
+        )
+
+    def perform_no_op_increment(
+        self,
+        principal_id: str,
+        sort_key: str,
+        current_times_refreshed: Union[int, Decimal],
+    ):
+        self._adapter.update(
+            {"name": "principal_id", "value": principal_id},
+            {"name": "sort_key", "value": sort_key},
+            {
                 "times_refreshed": current_times_refreshed + 1,
             },
         )

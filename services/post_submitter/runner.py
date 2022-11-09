@@ -95,6 +95,7 @@ def _run_event(
                 with timeit() as time_results:
                     post_to_reddit(client, event_body, scheduler, analytics_manager)
                 metrics.put_metric("Duration", time_results.time, "Seconds")
+                metrics.put_metric("Success", 1)
             elif event_body["event_type"] == "deletion":
                 metrics.put_dimensions(
                     {"Operation": "DeletePostFromRedditIfApplicable"}
@@ -103,18 +104,19 @@ def _run_event(
                 with timeit() as time_results:
                     delete_if_necessary(client, event_body, analytics_manager)
                 metrics.put_metric("Duration", time_results.time, "Seconds")
+                metrics.put_metric("Success", 1)
             elif event_body["event_type"] == "update-stats":
                 metrics.put_dimensions({"Operation": "UpdatePostStats"})
                 metrics.put_metric("Count", 1)
                 with timeit() as time_results:
-                    update_post_stats(client, event_body, analytics_manager)
+                    result = update_post_stats(client, event_body, analytics_manager)
                 metrics.put_metric("Duration", time_results.time, "Seconds")
+                metrics.put_metric("Success" if result else "Failure", 1)
             else:
                 metrics.put_dimensions({"Operation": "UnknownPostSubmitterOperation"})
                 metrics.put_metric("Count", 1)
                 logger.error('Event type "%s" unrecognized')
+                metrics.put_metric("Success", 1)
         except Exception:
             metrics.put_metric("Failure", 1)
             raise
-        else:
-            metrics.put_metric("Success", 1)

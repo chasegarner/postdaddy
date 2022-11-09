@@ -6,11 +6,10 @@ from praw import exceptions
 from praw import models as praw_models
 from prawcore import exceptions as pc_exceptions
 
-from post_submitter.model import NewPostPayload
-from shared.analytics import AnalyticsManager
+from post_submitter.model import NewPostPayload, NonRetryableError
+from shared.analytics import AnalyticsManager, PostDetails
 from shared.scheduler import PostScheduler
-from shared.util import get_iso_time_string
-from post_submitter.model import NonRetryableError
+from shared.util import get_iso_time_string, now
 
 
 class _PrawSubmitOptionalArguments(TypedDict, total=False):
@@ -160,13 +159,38 @@ def post_to_reddit(
     if not post:
         raise RuntimeError("No way we can get here if the previous call succeeds")
 
+    try:
+        details = PostDetails(
+            score=submission.score,
+            comment_count=submission.num_comments,
+            account=submission.author,
+            title=submission.title,
+            subreddit_name=submission.subreddit.display_name,
+            posted_utc=submission.created_utc,
+            reddit_content_id=submission.id,
+        )
+    except Exception:
+        logger.exception(
+            "Failed to get the first stats for a post, using a fallback; event info: %s",
+            body,
+        )
+        details = PostDetails(
+            score=0,
+            comment_count=1 if comment else 0,
+            account=post["account"],
+            title=post["contents"]["title"],
+            subreddit_name=post["contents"]["subreddit"],
+            posted_utc=int(now().timestamp()),
+            reddit_content_id=submission.id,
+        )
+
     analytics_sort_key = analytics_manager.write_analytics_row_for_post(
         body["principal_id"],
         body["context_id"],
         body["id"],
         post["calendar_key"],
         post["composite_key"],
-        submission,
+        details,
     )
 
     if body["deletion_options"]:
