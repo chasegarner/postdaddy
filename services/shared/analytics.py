@@ -1,33 +1,54 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, tzinfo
 from decimal import Decimal
-from typing import Optional, TypedDict, Union
+from typing import cast, Optional, TypedDict, Union
 
 from praw import models as praw_models
 
-from shared.dynamo import DynamoAdapter
-from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
+from shared.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.error import PreconditionError
+from shared.util import (
+    get_datetime_from_iso_string,
+    get_iso_time_string,
+    get_iso_time_string_from_epoch,
+)
 
 
 class PostAnalyticsRow(TypedDict):
+    # The user or team ID
     principal_id: str
+    # Used for generating the analytics view
+    # "analytics_<context_id>_<post_date>_<post_uuid>"
     sort_key: str
+    # Used to show analytics in the "completed" view
+    # "<same as composite_key for the corresponding post>_analytics"
+    composite_key: str
+    # Used to show analytics in the "calendar" view
+    # "<same as calendar_key for the corresponding post>_analytics"
     calendar_key: str
     account: str
+    subreddit: str
     post_title: str
-    score: int
-    comment_count: int
+    score: Union[int, Decimal]
+    comment_count: Union[int, Decimal]
+    posted_date: str
     last_refreshed: str
+    times_refreshed: Union[int, Decimal]
+    deleted: bool
+    deleted_reason: Optional[str]
 
 
-class AnalyticsSummary(TypedDict):
-    post_count: Union[int, Decimal]
-    karma: Union[int, Decimal]
-    response_count: Union[int, Decimal]
+class BaseAnalytics(TypedDict):
+    posts: Union[int, Decimal]
+    score: Union[int, Decimal]
+    comments: Union[int, Decimal]
 
 
-class DailyAnalytics(TypedDict):
-    pass
+class AllAnalytics(TypedDict):
+    summary: BaseAnalytics
+    daily: dict[str, BaseAnalytics]
+    per_account: dict[str, BaseAnalytics]
+    per_subreddit: dict[str, BaseAnalytics]
 
 
 @dataclass
@@ -35,49 +56,223 @@ class DateRange:
     start_date: datetime
     end_date: datetime
 
+    def get_days_in_range(self) -> list[datetime]:
+        if self.start_date > self.end_date:
+            raise PreconditionError("Start date is greater than end date")
+
+        dates: list[datetime] = []
+
+        running_date = self.start_date
+
+        while running_date < self.end_date:
+            dates.append(running_date)
+            running_date = running_date + timedelta(days=1)
+
+        return dates
+
 
 class AnalyticsManager:
     def __init__(self, analytics_adapter: DynamoAdapter):
         self._adapter = analytics_adapter
 
     def write_analytics_row_for_post(
-        self, principal_id: str, context_id: str, post: praw_models.Submission
+        self,
+        principal_id: str,
+        context_id: str,
+        parent_calendar_key: str,
+        parent_composite_key: str,
+        post: praw_models.Submission,
     ):
-        # Should use the internal post UUID instead of the Reddit one
         posted_date = get_iso_time_string_from_epoch(int(post.created_utc))
         analytics: PostAnalyticsRow = {
             "principal_id": principal_id,
-            "sort_key": f"analytics_{post.id}",
-            "calendar_key": f"analytics_{context_id}_{posted_date}_{post.id}",
+            "sort_key": f"analytics_{context_id})_{posted_date}_{post.id}",
+            "calendar_key": f"{parent_calendar_key}_analytics",
+            "composite_key": f"{parent_composite_key}_analytics",
             "account": post.author,
             "post_title": post.title,
+            "subreddit": post.subreddit.display_name,
             "score": post.score,
             "comment_count": post.num_comments,
+            "posted_date": posted_date,
             "last_refreshed": get_iso_time_string(),
+            "times_refreshed": 0,
+            "deleted": False,
+            "deleted_reason": None,
         }
         self._adapter.write(analytics)
+
+    def update_analytics_row_for_post(
+        self,
+        principal_id: str,
+        sort_key: str,
+        times_refreshed: Union[int, Decimal],
+        post: praw_models.Submission,
+    ):
+        self._adapter.update(
+            {"name": "principal_id", "value": principal_id},
+            {"name": "sort_key", "value": sort_key},
+            {
+                "subreddit": post.subreddit.display_name,
+                "score": post.score,
+                "comment_count": post.num_comments,
+                "last_refreshed": get_iso_time_string(),
+                "times_refreshed": times_refreshed + 1,
+            },
+        )
 
     def build_full_analytics(
         self,
         principal_id: str,
         context_id: str,
-        timezone: str,
+        timezone: tzinfo,
         date_range: Optional[DateRange],
         accounts: Optional[list[str]],
         subreddits: Optional[list[str]],
     ):
-        pass
+        if accounts is None:
+            accounts = []
+        if subreddits is None:
+            subreddits = []
+
+        if date_range:
+            posts = self._get_post_stats_for_date_range(
+                principal_id, context_id, date_range, accounts, subreddits
+            )
+        else:
+            posts = self._get_post_stats_for_all_time(
+                principal_id, context_id, accounts, subreddits
+            )
+
+        period_analytics: BaseAnalytics = {"posts": 0, "score": 0, "comments": 0}
+
+        all_daily_analytics: dict[str, BaseAnalytics] = {}
+        all_subreddit_analytics: dict[str, BaseAnalytics] = {}
+        all_account_analytics: dict[str, BaseAnalytics] = {}
+
+        for post in posts:
+            # Global Analytics
+            period_analytics["posts"] += 1
+            period_analytics["score"] += post["score"]
+            period_analytics["comments"] += post["comment_count"]
+
+            # Daily Analytics
+            day = _get_simple_date_from_post_and_timezone(post["posted_date"], timezone)
+
+            try:
+                daily_analytics = all_daily_analytics[day]
+            except KeyError:
+                daily_analytics: BaseAnalytics = {"posts": 0, "score": 0, "comments": 0}
+                all_daily_analytics[day] = daily_analytics
+
+            daily_analytics["posts"] += 1
+            daily_analytics["score"] += post["score"]
+            daily_analytics["comments"] += post["comment_count"]
+
+            # Subreddit Analytics
+            subreddit = post["subreddit"]
+
+            try:
+                subreddit_analytics = all_subreddit_analytics[subreddit]
+            except KeyError:
+                subreddit_analytics: BaseAnalytics = {
+                    "posts": 0,
+                    "score": 0,
+                    "comments": 0,
+                }
+                all_subreddit_analytics[subreddit] = subreddit_analytics
+
+            subreddit_analytics["posts"] += 1
+            subreddit_analytics["score"] += post["score"]
+            subreddit_analytics["comments"] += post["comment_count"]
+
+            # Account Analytics
+            account = post["account"]
+
+            try:
+                account_analytics = all_account_analytics[account]
+            except KeyError:
+                account_analytics: BaseAnalytics = {
+                    "posts": 0,
+                    "score": 0,
+                    "comments": 0,
+                }
+                all_account_analytics[subreddit] = account_analytics
+
+            account_analytics["posts"] += 1
+            account_analytics["score"] += post["score"]
+            account_analytics["comments"] += post["comment_count"]
+
+    def _get_post_stats_for_all_time(
+        self,
+        principal_id: str,
+        context_id: str,
+        accounts: list[str],
+        subreddits: list[str],
+    ):
+        args = _make_query_args_builder(principal_id, accounts, subreddits).begins_with(
+            "sort_key", f"analytics_{context_id})_"
+        )
+        results = self._adapter.query_all(args)
+        return cast(list[PostAnalyticsRow], results)
 
     def _get_post_stats_for_date_range(
         self,
         principal_id: str,
         context_id: str,
-        timezone: str,
-        date_range: Optional[DateRange],
-        accounts: Optional[list[str]],
-        subreddits: Optional[list[str]],
+        date_range: DateRange,
+        accounts: list[str],
+        subreddits: list[str],
     ) -> list[PostAnalyticsRow]:
-        return []
+        args = _make_query_args_builder(
+            principal_id, accounts, subreddits
+        ).between_many(
+            "sort_key",
+            _make_string_ranges_for_date_range(date_range),
+            f"analytics_{context_id})_",
+        )
+        results = self._adapter.query_all_parallel(args)
+        return cast(list[PostAnalyticsRow], results)
 
     def _compute_analytics(self, rows: list[PostAnalyticsRow]):
         pass
+
+
+def _make_query_args_builder(
+    principal_id: str, accounts: list[str], subreddits: list[str]
+):
+    return QueryArgsBuilder(
+        {"name": "partition_key", "value": principal_id},
+        filters=[
+            {
+                "condition": "OR",
+                "property_name": "account",
+                "values": accounts,
+            },
+            {
+                "condition": "OR",
+                "property_name": "contents.subreddit",
+                "values": subreddits,
+            },
+        ],
+    )
+
+
+def _make_string_ranges_for_date_range(date_range: DateRange) -> list[tuple[str, str]]:
+    # DynamoDB "BETWEEN" conditions are inclusive, so we add a day and remove 1 microsecond to get
+    # the correct stamps.
+    return [
+        (
+            get_iso_time_string(day),
+            get_iso_time_string(day + timedelta(days=1, microseconds=-1)),
+        )
+        for day in date_range.get_days_in_range()
+    ]
+
+
+def _get_simple_date_from_post_and_timezone(iso_date: str, timezone: tzinfo):
+    dt = get_datetime_from_iso_string(iso_date)
+    offset_dt = dt.astimezone(timezone)
+
+    # TODO: Idk if this works
+    return f"{offset_dt.year}-{offset_dt.month:01d}-{offset_dt.day:01d}"
