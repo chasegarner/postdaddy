@@ -107,28 +107,28 @@ export function CompletedPostView() {
             header: "",
             transformer: (row) => {
               return (
-                <Tooltip
-                  hasArrow
-                  label={getDeletionDetail(row.status)}
-                  isDisabled={!row.status.startsWith("deleted")}
-                  shouldWrapChildren
-                >
-                  <IconButton
-                    isDisabled={row.status.startsWith("deleted")}
-                    variant={"ghost"}
-                    aria-label="view on Reddit"
-                    icon={<FiExternalLink />}
-                    onClick={() =>
-                      row.url &&
-                      window.open(
-                        (useOldReddit
-                          ? "https://old.reddit.com"
-                          : "https://reddit.com") + row.url,
-                        "_blank"
-                      )
-                    }
-                  />
-                </Tooltip>
+                // <Tooltip
+                //   hasArrow
+                //   label={getDeletionDetail(row.status)}
+                //   isDisabled={!row.status.startsWith("deleted")}
+                //   shouldWrapChildren
+                // >
+                <IconButton
+                  // isDisabled={row.status.startsWith("deleted")}
+                  variant={"ghost"}
+                  aria-label="view on Reddit"
+                  icon={<FiExternalLink />}
+                  onClick={() =>
+                    row.url &&
+                    window.open(
+                      (useOldReddit
+                        ? "https://old.reddit.com"
+                        : "https://reddit.com") + row.url,
+                      "_blank"
+                    )
+                  }
+                />
+                // </Tooltip>
               );
             },
           },
@@ -153,15 +153,15 @@ export function CompletedPostView() {
   );
 }
 
-function getDeletionDetail(status: PostStatus) {
-  switch (status) {
-    case "deleted":
-      return "Post was deleted via Reddit";
-    case "deleted-by-autodelete":
-      return "Post was deleted via autodeletion";
-    case "deleted-on-app":
-      return "Post was deleted manually through PostWiz";
-    default:
-      return "";
-  }
-}
+// function getDeletionDetail(status: PostStatus) {
+//   switch (status) {
+//     case "deleted":
+//       return "Post was deleted via Reddit";
+//     case "deleted-by-autodelete":
+//       return "Post was deleted via autodeletion";
+//     case "deleted-on-app":
+//       return "Post was deleted manually through PostWiz";
+//     default:
+//       return "";
+//   }
+// }

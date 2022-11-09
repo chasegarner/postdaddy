@@ -23,7 +23,6 @@ class EventType(str, Enum):
     DELETE_TEAM = "delete-team"
     # Recurring, tapers off
     AUTORESPONDER = "autoresponder"
-    UPDATE_SUBMISSION_STATS = "update-stats"
 
     # Recurring, runs forever, but may slow down for not-active users
     UPDATE_REDDIT_ACCOUNT_INFO = "update-reddit-account-info"

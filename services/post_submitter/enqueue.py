@@ -5,13 +5,13 @@ from typing import Any, Optional, cast
 import boto3
 from mypy_boto3_sqs import SQSClient
 
+from .model import ConditionalDeletePostPayload, NewPostPayload, UpdateStatsPayload
+from shared.analytics import PostAnalyticsRow
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.model import (
     DynamoPostDeletion,
     DynamoStandalonePost,
     PostStatus,
-    SqsPostDeletionPayload,
-    SqsStandalonePostPayload,
 )
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
@@ -67,6 +67,8 @@ class PostEnqueuer:
             elif item["sort_key"].startswith("deletion_"):
                 logger.warn("Encountered a post deletion item")
                 self._enqueue_post_deletion(cast(DynamoPostDeletion, item))
+            elif item["sort_key"].startswith("analytics_"):
+                self._enqueue_stats_update(cast(PostAnalyticsRow, item))
             else:
                 logger.error("Unrecognized event type")
 
@@ -127,11 +129,11 @@ class PostEnqueuer:
         )
 
     def _enqueue_post_deletion(self, deletion_item: DynamoPostDeletion):
-        message: SqsPostDeletionPayload = {
+        message: ConditionalDeletePostPayload = {
             "event_type": "deletion",
             "principal_id": deletion_item["principal_id"],
-            "target_sort_key": deletion_item["target_sort_key"],
-            "url": deletion_item["url"],
+            "analytics_sort_key": deletion_item["analytics_sort_key"],
+            "reddit_id": deletion_item["reddit_id"],
             "account": deletion_item["account"],
             "karma_threshold": deletion_item["karma_threshold"],
         }
@@ -147,13 +149,35 @@ class PostEnqueuer:
             },
         )
 
+    def _enqueue_stats_update(self, update_row: PostAnalyticsRow):
+        message: UpdateStatsPayload = {
+            "event_type": "update-stats",
+            "principal_id": update_row["principal_id"],
+            "sort_key": update_row["sort_key"],
+            "account": update_row["account"],
+            "current_times_refreshed": update_row["times_refreshed"],
+            "reddit_post_id": update_row["reddit_id"],
+        }
+        self._sqs_adapter.send_message(
+            QueueUrl=self._queue_url,
+            MessageBody=json.dumps(message, default=default_type_error_handler),
+            MessageAttributes={
+                "Version": {"StringValue": "0", "DataType": "String"},
+                "RequestedBy": {
+                    "StringValue": update_row["principal_id"],
+                    "DataType": "String",
+                },
+            },
+        )
+
 
 def _encode_v0_message(
     dynamo_formatted_post: DynamoStandalonePost,
-) -> SqsStandalonePostPayload:
+) -> NewPostPayload:
     return {
         "event_type": "post",
         "principal_id": dynamo_formatted_post["principal_id"],
+        "context_id": dynamo_formatted_post["context_id"],
         "id": dynamo_formatted_post["id"],
         "sort_key": dynamo_formatted_post["sort_key"],
         "account": dynamo_formatted_post["account"],

@@ -87,6 +87,9 @@ class PostHandler(Handler):
         if new_item["type"] == "deletion":
             return
 
+        if new_item["sort_key"].startswith("analytics_"):
+            return
+
         self._usage_manager.add_scheduled_post(
             new_item["principal_id"], new_item["scheduled_date"]
         )
@@ -96,6 +99,11 @@ class PostHandler(Handler):
         previous_item = self._cast(_get_old_image(record))
 
         if updated_item["type"] == "deletion" or previous_item["type"] == "deletion":
+            return
+
+        if updated_item["sort_key"].startswith("analytics_") or previous_item[
+            "sort_key"
+        ].startswith("analytics_"):
             return
 
         if (
@@ -119,6 +127,9 @@ class PostHandler(Handler):
         removed_item = self._cast(_get_old_image(record))
 
         if removed_item["type"] == "deletion":
+            return
+
+        if removed_item["sort_key"].startswith("analytics_"):
             return
 
         self._usage_manager.delete_scheduled_post(

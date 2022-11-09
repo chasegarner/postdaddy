@@ -153,7 +153,6 @@ class Controller(metaclass=abc.ABCMeta):
             service="reddit",
             url=None,
             failure_reason=None,
-            deletion_date=None,
             deletion_options=post_stub.post_parameters.deletion_options,
             from_csv=post_stub.csv_index is not None,
         )

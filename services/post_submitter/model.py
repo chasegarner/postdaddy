@@ -1,4 +1,41 @@
-from typing import Any
+from decimal import Decimal
+from typing import Any, Literal, Optional, TypedDict, Union
+
+from shared import model as shared_model
+
+
+class NewPostPayload(TypedDict):
+    event_type: Literal["post"]
+    principal_id: str
+    context_id: str
+    sort_key: str
+    id: str
+    account: str
+    contents: shared_model.DynamoPostContent
+    deletion_options: Optional[shared_model.RawDeletionOptions]
+
+
+class UpdateStatsPayload(TypedDict):
+    event_type: Literal["update-stats"]
+    principal_id: str
+    sort_key: str
+    account: str
+    current_times_refreshed: int | Decimal
+    reddit_post_id: str
+
+
+class ConditionalDeletePostPayload(TypedDict):
+    event_type: Literal["deletion"]
+    principal_id: str
+    analytics_sort_key: str
+    account: str
+    reddit_id: str
+    karma_threshold: Optional[int]
+
+
+SubmissionServiceMessageTypes = Union[
+    NewPostPayload, UpdateStatsPayload, ConditionalDeletePostPayload
+]
 
 
 class NonRetryableError(Exception):

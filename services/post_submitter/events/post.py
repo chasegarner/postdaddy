@@ -6,9 +6,8 @@ from praw import exceptions
 from praw import models as praw_models
 from prawcore import exceptions as pc_exceptions
 
-from shared.model import (
-    SqsStandalonePostPayload,
-)
+from post_submitter.model import NewPostPayload
+from shared.analytics import AnalyticsManager
 from shared.scheduler import PostScheduler
 from shared.util import get_iso_time_string
 from post_submitter.model import NonRetryableError
@@ -58,8 +57,9 @@ logger = logging.getLogger(__name__)
 # TODO: Add metrics
 def post_to_reddit(
     client: praw.Reddit,
-    body: SqsStandalonePostPayload,
+    body: NewPostPayload,
     scheduler: PostScheduler,
+    analytics_manager: AnalyticsManager,
 ):
     subreddit: praw_models.Subreddit = client.subreddit(body["contents"]["subreddit"])
     formatted_post = _format_post_for_praw(body, subreddit)
@@ -154,10 +154,25 @@ def post_to_reddit(
         submission.permalink,
     )
 
+    # TODO: Having to reload the entire post here just to get the new keys is wasteful
+    post = scheduler.get_post(body["principal_id"], body["sort_key"])
+
+    if not post:
+        raise RuntimeError("No way we can get here if the previous call succeeds")
+
+    analytics_sort_key = analytics_manager.write_analytics_row_for_post(
+        body["principal_id"],
+        body["context_id"],
+        body["id"],
+        post["calendar_key"],
+        post["composite_key"],
+        submission,
+    )
+
     if body["deletion_options"]:
         scheduler.schedule_post_deletion(
             body["principal_id"],
-            body["sort_key"],
+            analytics_sort_key,
             body["account"],
             submission.id,
             post_date,
@@ -167,7 +182,7 @@ def post_to_reddit(
 
 
 def _format_post_for_praw(
-    dynamo_formatted_post: SqsStandalonePostPayload, subreddit: praw_models.Subreddit
+    dynamo_formatted_post: NewPostPayload, subreddit: praw_models.Subreddit
 ):
     post_content: PrawSubmitArguments = {
         "title": dynamo_formatted_post["contents"]["title"],

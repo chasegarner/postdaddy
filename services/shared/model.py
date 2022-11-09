@@ -1,7 +1,7 @@
 import abc
 from dataclasses import dataclass
 from enum import Enum
-from typing import Literal, Optional, TypedDict, Union
+from typing import Literal, Optional, TypedDict
 
 from shared.util import make_short_uuid
 
@@ -19,9 +19,6 @@ class PostStatus(str, Enum):
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELED = "canceled"
-    DELETED = "deleted"  # TODO: Analytics should activate this status
-    DELETED_ON_APP = "deleted-on-app"
-    DELETED_BY_AUTODELETE = "deleted-by-autodelete"
 
 
 class ContentStatus(str, Enum):
@@ -47,19 +44,19 @@ class _PostContent(TypedDict):
     content: Optional[str]
 
 
-class _DeletionOptions(TypedDict):
+class RawDeletionOptions(TypedDict):
     interval_in_hours: int
     karma_threshold: Optional[int]
 
 
-class _DynamoPostContent(
+class DynamoPostContent(
     _PerSubredditPostOptions, _PostContent, _DefaultablePerSubredditPostOptions
 ):
     comment: Optional[str]
 
 
 class _DynamoPostParameters(TypedDict):
-    deletion_options: Optional[_DeletionOptions]
+    deletion_options: Optional[RawDeletionOptions]
     scheduled_date: str
     account: str
 
@@ -83,11 +80,10 @@ class _DynamoPostBase(TypedDict):
     service: Literal["reddit"]
     url: Optional[str]
     failure_reason: Optional[str]
-    deletion_date: Optional[str]
 
 
 class UserEditableFieldsDynamoStandalonePost(_DynamoPostParameters):
-    contents: _DynamoPostContent
+    contents: DynamoPostContent
 
 
 class DynamoStandalonePost(_DynamoPostBase, UserEditableFieldsDynamoStandalonePost):
@@ -138,8 +134,8 @@ class DynamoContentEntry(TypedDict):
 class DynamoPostDeletion(TypedDict):
     principal_id: str
     sort_key: str
-    target_sort_key: str
-    url: str
+    analytics_sort_key: str
+    reddit_id: str
     karma_threshold: Optional[int]
     account: str
     fire_date: str
@@ -200,7 +196,6 @@ class PostableItemMetadata:
     status: str
     service: Literal["reddit"]
     failure_reason: Optional[str]
-    deletion_date: Optional[str]
 
 
 @dataclass
@@ -238,7 +233,7 @@ class CommentOptions:
 class StandalonePostContent(
     BaseContent, DefaultablePostOptions, SubredditOptions, CommentOptions
 ):
-    def as_dict(self) -> _DynamoPostContent:
+    def as_dict(self) -> DynamoPostContent:
         return {
             "spoilers": self.spoilers,
             "original_content": self.original_content,
@@ -298,7 +293,6 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
             "url": self.url,
             "failure_reason": self.failure_reason,
             "deletion_options": None,
-            "deletion_date": self.deletion_date,
             "contents": self.contents.as_dict(),
             "from_csv": self.from_csv,
         }
@@ -480,7 +474,6 @@ class ContentPost(PostableItemMixin, BaseMetadata):
             "title": self.title,
             "post_options": opt,
             "deletion_options": None,
-            "deletion_date": self.deletion_date,
             "subreddit_options": {
                 "subreddit": self.subreddit_options.subreddit,
                 "flair": self.subreddit_options.flair,
@@ -492,28 +485,6 @@ class ContentPost(PostableItemMixin, BaseMetadata):
                 "interval_in_hours": self.deletion_options.interval_in_hours,
             }
         return rv
-
-
-class SqsStandalonePostPayload(TypedDict):
-    event_type: Literal["post"]
-    principal_id: str
-    sort_key: str
-    id: str
-    account: str
-    contents: _DynamoPostContent
-    deletion_options: Optional[_DeletionOptions]
-
-
-class SqsPostDeletionPayload(TypedDict):
-    event_type: Literal["deletion"]
-    principal_id: str
-    target_sort_key: str
-    account: str
-    url: str
-    karma_threshold: Optional[int]
-
-
-SqsPostMessageTypes = Union[SqsStandalonePostPayload, SqsPostDeletionPayload]
 
 
 def encode_post_id(post: DynamoStandalonePost):

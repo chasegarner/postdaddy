@@ -14,7 +14,6 @@ from shared.types import DateRange
 from shared.util import (
     compute_rounded_date_with_offset,
     compute_rounded_date_with_offset_iso,
-    get_iso_time_string,
     make_short_uuid,
     now,
 )
@@ -251,15 +250,6 @@ class PostScheduler:
             {"failure_reason": reason},
         )
 
-    def mark_post_as_autodeleted(self, principal_id: str, sort_key: str):
-        return self._update_post_status(
-            principal_id,
-            sort_key,
-            LifecycleStatus.COMPLETED,
-            PostStatus.DELETED_BY_AUTODELETE,
-            {"deletion_date": get_iso_time_string()},
-        )
-
     def reschedule_post(
         self, principal_id: str, sort_key: str, retry_interval_in_seconds: int
     ):
@@ -279,9 +269,9 @@ class PostScheduler:
     def schedule_post_deletion(
         self,
         principal_id: str,
-        target_sort_key: str,
+        analytics_sort_key: str,
         account: str,
-        url: str,
+        reddit_id: str,
         posted_date: str,
         interval_in_hours: int,
         karma_threshold: Optional[int],
@@ -292,9 +282,9 @@ class PostScheduler:
 
         deletion: DynamoPostDeletion = {
             "principal_id": principal_id,
-            "sort_key": f"deletion_{target_sort_key.split('_')[-1]}",
-            "target_sort_key": target_sort_key,
-            "url": url,
+            "sort_key": f"deletion_{analytics_sort_key.split('_')[-1]}",
+            "analytics_sort_key": analytics_sort_key,
+            "reddit_id": reddit_id,
             "karma_threshold": karma_threshold,
             "account": account,
             "fire_date": fire_date,
@@ -303,6 +293,7 @@ class PostScheduler:
         }
         self._engine.write(deletion)
 
+    # TODO: Unused
     def cancel_post_deletion(self, principal_id: str, post_id: str):
         sort_key = f"deletion_{post_id}"
         self._engine.delete(

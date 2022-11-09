@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 from decimal import Decimal
+from enum import Enum
 from typing import cast, Optional, TypedDict, Union
 
 from praw import models as praw_models
@@ -14,16 +15,22 @@ from shared.util import (
 )
 
 
+class DeletionCause(Enum):
+    GENERIC = "other"
+    DELETED_BY_AUTODELETE = "autodelete"
+    DELETED_IN_APP = "in-app"
+
+
 class PostAnalyticsRow(TypedDict):
     # The user or team ID
     principal_id: str
     # Used for generating the analytics view
     # "analytics_<context_id>_<post_date>_<post_uuid>"
     sort_key: str
-    # Used to show analytics in the "completed" view
+    # Used to pull in analytics with the "completed" view
     # "<same as composite_key for the corresponding post>_analytics"
     composite_key: str
-    # Used to show analytics in the "calendar" view
+    # Used to pull in analytics with the "calendar" view
     # "<same as calendar_key for the corresponding post>_analytics"
     calendar_key: str
     account: str
@@ -35,7 +42,9 @@ class PostAnalyticsRow(TypedDict):
     last_refreshed: str
     times_refreshed: Union[int, Decimal]
     deleted: bool
-    deleted_reason: Optional[str]
+    deletion_cause: Optional[DeletionCause]
+    fire_date: Optional[str]
+    reddit_id: str
 
 
 class BaseAnalytics(TypedDict):
@@ -86,14 +95,16 @@ class AnalyticsManager:
         self,
         principal_id: str,
         context_id: str,
+        parent_id: str,
         parent_calendar_key: str,
         parent_composite_key: str,
         post: praw_models.Submission,
     ):
         posted_date = get_iso_time_string_from_epoch(int(post.created_utc))
+        sort_key = f"analytics_{context_id}_{posted_date}_{parent_id}"
         analytics: PostAnalyticsRow = {
             "principal_id": principal_id,
-            "sort_key": f"analytics_{context_id})_{posted_date}_{post.id}",
+            "sort_key": sort_key,
             "calendar_key": f"{parent_calendar_key}_analytics",
             "composite_key": f"{parent_composite_key}_analytics",
             "account": post.author,
@@ -105,15 +116,18 @@ class AnalyticsManager:
             "last_refreshed": get_iso_time_string(),
             "times_refreshed": 0,
             "deleted": False,
-            "deleted_reason": None,
+            "deletion_cause": None,
+            "fire_date": None,
+            "reddit_id": post.id,
         }
         self._adapter.write(analytics)
+        return sort_key
 
     def update_analytics_row_for_post(
         self,
         principal_id: str,
         sort_key: str,
-        times_refreshed: Union[int, Decimal],
+        current_times_refreshed: Union[int, Decimal],
         post: praw_models.Submission,
     ):
         self._adapter.update(
@@ -124,7 +138,18 @@ class AnalyticsManager:
                 "score": post.score,
                 "comment_count": post.num_comments,
                 "last_refreshed": get_iso_time_string(),
-                "times_refreshed": times_refreshed + 1,
+                "times_refreshed": current_times_refreshed + 1,
+            },
+        )
+
+    def mark_as_autodeleted(self, principal_id: str, sort_key: str):
+        self._adapter.update(
+            {"name": "principal_id", "value": principal_id},
+            {"name": "sort_key", "value": sort_key},
+            {
+                "fire_date": None,
+                "deleted": True,
+                "deletion_cause": DeletionCause.DELETED_BY_AUTODELETE,
             },
         )
 
@@ -225,7 +250,7 @@ class AnalyticsManager:
         subreddits: list[str],
     ):
         args = _make_query_args_builder(principal_id, accounts, subreddits).begins_with(
-            "sort_key", f"analytics_{context_id})_"
+            "sort_key", f"analytics_{context_id}_"
         )
         results = self._adapter.query_all(args)
         return cast(list[PostAnalyticsRow], results)
@@ -243,7 +268,7 @@ class AnalyticsManager:
         ).between_many(
             "sort_key",
             _make_string_ranges_for_date_range(date_range),
-            f"analytics_{context_id})_",
+            f"analytics_{context_id}_",
         )
         results = self._adapter.query_all_parallel(args)
         return cast(list[PostAnalyticsRow], results)

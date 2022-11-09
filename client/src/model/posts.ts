@@ -36,10 +36,7 @@ export type PostStatus =
   | "pending"
   | "completed"
   | "failed"
-  | "canceled"
-  | "deleted"
-  | "deleted-on-app"
-  | "deleted-by-autodelete";
+  | "canceled";
 
 export interface PostRow extends Metadata {
   contents: PostContent;
