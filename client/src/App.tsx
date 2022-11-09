@@ -34,6 +34,7 @@ import { ProcessLayout } from "./layout/ProcessLayout";
 import { BulkImportConfirmView } from "./views/BulkImport/BulkImportConfirmView";
 import { motion, AnimatePresence } from "framer-motion";
 import { CondensedSidebarLayout } from "./layout/CondensedSidebarLayout";
+import { PostAnalyticsView } from "./views/PostAnalytics/PostAnalyticsView";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -145,6 +146,7 @@ export const App = () => {
           <Route path={Paths.FailedPosts} element={<FailedPostsView />} />
           <Route path={Paths.Calendar} element={<CalendarView />} />
           <Route path={Paths.ImportPosts} element={<BulkImportHomeView />} />
+          <Route path={Paths.PostAnalytics} element={<PostAnalyticsView />} />
           <Route path={Paths.AutoResponder} element={<AutoResponderView />} />
           <Route
             path={Paths.SubredditInsights}

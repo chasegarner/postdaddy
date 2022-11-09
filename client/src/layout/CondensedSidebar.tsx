@@ -81,6 +81,12 @@ export const CondensedSidebar = (props: SidebarProps) => {
             hoverText="Content Inspiration"
           />
           {/* <SidebarButton
+            onClick={() => props.clickAction?.()}
+            location={Paths.CreatorInsights}
+            icon={<FaList />}
+            hoverText="Subreddits and Verification"
+          /> */}
+          {/* <SidebarButton
               onClick={() => props.clickAction?.()}
               location="/support"
               icon={BsQuestionCircleFill}

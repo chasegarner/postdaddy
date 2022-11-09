@@ -17,6 +17,7 @@ interface Props {
   onClickRefresh: () => void;
   showDateRange: boolean;
   usePastDates: boolean;
+  hasRows?: boolean;
 }
 
 export function FilterToolbar(props: Props) {
@@ -116,14 +117,16 @@ export function FilterToolbar(props: Props) {
           </Select>
         </Stack>
       )}
-      <HStack>
-        <IconButton
-          aria-label="Refresh"
-          icon={<FiRefreshCw fontSize="1.25rem" />}
-          onClick={() => props.onClickRefresh()}
-          isLoading={props.rows === undefined}
-        ></IconButton>
-      </HStack>
+      {props.hasRows !== false && (
+        <HStack>
+          <IconButton
+            aria-label="Refresh"
+            icon={<FiRefreshCw fontSize="1.25rem" />}
+            onClick={() => props.onClickRefresh()}
+            isLoading={props.rows === undefined}
+          ></IconButton>
+        </HStack>
+      )}
     </HStack>
   );
 }
