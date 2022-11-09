@@ -3,7 +3,6 @@ from enum import Enum
 import logging
 from typing import Any, Literal, Optional, Union, cast
 from typing_extensions import TypedDict
-from uuid import uuid4
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.events.model import EventCore, EventType
@@ -15,7 +14,7 @@ from shared.error import (
     ResourceNotFoundError,
 )
 from shared.user import UserPool
-from shared.util import get_iso_time_string
+from shared.util import get_iso_time_string, make_short_uuid
 
 
 # TODO: Limit how many teams a user can join to 10.
@@ -766,11 +765,11 @@ class TeamManager:
 
 
 def _generate_team_id():
-    return f"t{str(uuid4())}"
+    return f"t{make_short_uuid()}"
 
 
 def _generate_context_id():
-    return f"c{str(uuid4())}"
+    return f"c{make_short_uuid()}"
 
 
 def _build_team_row(

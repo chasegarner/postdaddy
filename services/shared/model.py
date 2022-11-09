@@ -2,9 +2,8 @@ import abc
 from dataclasses import dataclass
 from enum import Enum
 from typing import Literal, Optional, TypedDict, Union
-import uuid
 
-import shortuuid
+from shared.util import make_short_uuid
 
 
 class LifecycleStatus(str, Enum):
@@ -517,27 +516,15 @@ class SqsPostDeletionPayload(TypedDict):
 SqsPostMessageTypes = Union[SqsStandalonePostPayload, SqsPostDeletionPayload]
 
 
-def generate_id():
-    return str(uuid.uuid4())
-
-
-def make_short_uuid() -> str:
-    long_uuid = uuid.uuid4()
-    return shortuuid.encode(long_uuid)  # type: ignore
-
-
 def encode_post_id(post: DynamoStandalonePost):
-    post_id = uuid.UUID(post["id"])
-    short_post_id = shortuuid.encode(post_id)  # type: ignore
     prefix = _TYPE_TO_ENCODING_PREFIX[post["type"]]
-    return f"{prefix}{short_post_id}"
+    return f"{prefix}{post['id']}"
 
 
 def decode_post_id(id: str):
     prefix, short_post_id = id[:1], id[1:]
     type_ = _ENCODING_PREFIX_TO_TYPE[prefix]
-    long_id = str(shortuuid.decode(short_post_id))  # type: ignore
-    return f"{type_}_{long_id}"
+    return f"{type_}_{short_post_id}"
 
 
 _TYPE_TO_ENCODING_PREFIX = {"standalone": "s"}

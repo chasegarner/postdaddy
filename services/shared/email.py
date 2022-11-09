@@ -2,7 +2,6 @@ import logging
 from time import time
 from typing import Literal, Optional, cast
 from typing_extensions import TypedDict
-import uuid
 
 import boto3
 from mypy_boto3_ses import SESClient
@@ -12,7 +11,11 @@ from shared.error import ConflictError, InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
 from shared.events.model import EventCore, EventType
 from shared.user import UserPool
-from shared.util import get_iso_time_string, was_at_least_x_minutes_ago_iso
+from shared.util import (
+    get_iso_time_string,
+    make_short_uuid,
+    was_at_least_x_minutes_ago_iso,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -95,7 +98,7 @@ class EmailUpdater:
     def send_confirm_email_message(self, user_id: str, email_address: str):
         record: EmailConfirmRecord = {
             "auth_id": user_id,
-            "confirmation_id": str(uuid.uuid4()),
+            "confirmation_id": make_short_uuid(),
             "time_last_sent": get_iso_time_string(),
             "email_address": email_address,
         }
@@ -136,7 +139,7 @@ class EmailUpdater:
         record: EmailChangeRecord = {
             "auth_id": user_id,
             "ttl": int(time()) + SECONDS_IN_A_DAY,
-            "confirmation_id": str(uuid.uuid4()),
+            "confirmation_id": make_short_uuid(),
             "new_email": new_email,
         }
         self._table_adapter.write(record)

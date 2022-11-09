@@ -24,7 +24,6 @@ from shared.model import (
     LifecycleStatus,
     StandalonePost,
     StandalonePostStub,
-    generate_id,
 )
 from shared.principal import Principal
 from shared.reddit.authorization import (
@@ -53,6 +52,7 @@ from shared.util import (
     get_gravitar,
     get_iso_time_string,
     is_in_future_with_minute_offset_iso_as_local,
+    make_short_uuid,
 )
 
 
@@ -133,7 +133,7 @@ class Controller(metaclass=abc.ABCMeta):
         current_date = get_iso_time_string()
         post_stub.csv_index
         return StandalonePost(
-            id=generate_id() if id_ is None else id_,
+            id=make_short_uuid() if id_ is None else id_,
             principal_id=principal.entity_id,
             context_id=principal.context_id,
             account=post_stub.post_parameters.account,

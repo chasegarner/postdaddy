@@ -3,14 +3,17 @@ from dataclasses import dataclass
 import logging
 from time import time
 from typing import Literal, Optional, TypedDict, Union, cast
-import uuid
 
 import requests
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.error import PreconditionError, ResourceNotFoundError
 from shared.reddit import MAIN_APP_USER_AGENT
-from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
+from shared.util import (
+    get_iso_time_string,
+    get_iso_time_string_from_epoch,
+    make_short_uuid,
+)
 
 
 SCOPES = "submit identity flair read edit privatemessages mysubreddits"
@@ -22,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 
 def _generate_temporary_auth_id():
-    return str(uuid.uuid4())
+    return make_short_uuid()
 
 
 def _make_redirect_url(base_api_endpoint: str):

@@ -1,6 +1,5 @@
 import logging
 from typing import Any, Literal, Optional, TypedDict, cast
-import uuid
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.error import CursorError, DisallowedOperationError, ValidationError
@@ -16,6 +15,7 @@ from shared.util import (
     compute_rounded_date_with_offset,
     compute_rounded_date_with_offset_iso,
     get_iso_time_string,
+    make_short_uuid,
     now,
 )
 
@@ -298,7 +298,7 @@ class PostScheduler:
             "karma_threshold": karma_threshold,
             "account": account,
             "fire_date": fire_date,
-            "composite_key": str(uuid.uuid4()),
+            "composite_key": make_short_uuid(),
             "type": "deletion",
         }
         self._engine.write(deletion)

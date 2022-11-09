@@ -2,9 +2,6 @@ from datetime import datetime, timedelta
 import logging
 from typing import Any, Optional, Union
 from typing_extensions import TypedDict
-import uuid
-
-import shortuuid
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.error import PreconditionError
@@ -20,7 +17,7 @@ from shared.events.model import (
     SystemEventType,
 )
 from shared.sqs import SqsAdapter
-from shared.util import get_epoch_with_offset, get_iso_time_string, now
+from shared.util import get_epoch_with_offset, get_iso_time_string, make_short_uuid, now
 
 
 _AnyDict = Union[dict[str, Any], TypedDict]
@@ -51,7 +48,7 @@ class EventManager:
             "principal_id": principal_id,
             "event_type": event["event_type"],
             "payload": event["payload"],
-            "uuid": _make_short_uuid(),
+            "uuid": make_short_uuid(),
         }
         self._queue_adapter.enqueue(raw_event)
 
@@ -97,7 +94,7 @@ class EventManager:
         # TODO: Assert cleaned_fire_date is in the future
         cleaned_fire_date = first_fire_date.replace(second=0, microsecond=0)
         iso_date = get_iso_time_string(cleaned_fire_date)
-        short_uuid = _make_short_uuid()
+        short_uuid = make_short_uuid()
         if not sort_key:
             sort_key = f"{event['event_type']}_{iso_date}_{short_uuid}"
         raw_scheduled_event: RawScheduledEvent = {
@@ -190,7 +187,7 @@ class EventManager:
     def schedule_next_event(self, event: RawScheduledEvent, offset: timedelta):
         new_date = (now() + offset).replace(second=0, microsecond=0)
         iso_date = get_iso_time_string(new_date)
-        short_uuid = _make_short_uuid()
+        short_uuid = make_short_uuid()
         if event["principal_id"] == _SYSTEM_PRINCIPAL_ID:
             sort_key = event["sort_key"]
         else:
@@ -252,11 +249,6 @@ class EventManager:
             "exception_type": None,
         }
         self._table_adapter.write(raw_scheduled_event)
-
-
-def _make_short_uuid() -> str:
-    long_uuid = uuid.uuid4()
-    return shortuuid.encode(long_uuid)  # type: ignore
 
 
 def _make_keys(pkey_value: str, skey_value: str) -> dict[str, DynamoKey]:

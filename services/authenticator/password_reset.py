@@ -1,13 +1,17 @@
 from datetime import timedelta
 import logging
 from typing import Optional, TypedDict, cast
-import uuid
 
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailSender
 from shared.error import ResourceNotFoundError
 from shared.user import UserPool
-from shared.util import get_iso_time_string, now, was_at_least_x_minutes_ago_iso
+from shared.util import (
+    get_iso_time_string,
+    make_short_uuid,
+    now,
+    was_at_least_x_minutes_ago_iso,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -84,7 +88,7 @@ class PasswordUpdater:
         )
 
     def _write_password_reset_record(self, email_address: str):
-        confirmation_id = str(uuid.uuid4())
+        confirmation_id = make_short_uuid()
         reset_record: _PasswordResetRecord = {
             "confirmation_id": confirmation_id,
             "email_address": email_address,
