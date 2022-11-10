@@ -12,7 +12,7 @@ new PipelineStack(app, "Pipeline", {
 
 const devConfig = getStageConfig("dev");
 new ApplicationStage(app, "Development", {
-  stageName: "dev",
+  stage: "dev",
   stageConfig: devConfig,
   env: { account: devConfig.account, region: devConfig.region },
 });
@@ -20,7 +20,7 @@ new ApplicationStage(app, "Development", {
 if (process.env["USE_LOCALSTACK"] === "true") {
   const localstackConfig = getStageConfig("localstack");
   new ApplicationStage(app, "LocalStack", {
-    stageName: "localstack",
+    stage: "localstack",
     stageConfig: localstackConfig,
     env: { account: localstackConfig.account, region: localstackConfig.region },
   });

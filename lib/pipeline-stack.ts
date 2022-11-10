@@ -69,7 +69,7 @@ export class PipelineStack extends Stack {
 
     const betaConfig = getStageConfig("beta");
     const beta = new ApplicationStage(this, "Beta", {
-      stageName: "beta",
+      stage: "beta",
       stageConfig: betaConfig,
       env: { account: betaConfig.account, region: betaConfig.region },
     });

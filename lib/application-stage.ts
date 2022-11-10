@@ -22,7 +22,7 @@ import { UserPoolStack } from "./user-stack";
 import { WebClientAppStack } from "./web-client-app-stack";
 
 interface ApplicationStageProps extends StageProps {
-  stageName: string;
+  stage: string;
   stageConfig: StageConfig;
 }
 
@@ -37,7 +37,7 @@ export class ApplicationStage extends Stage {
   constructor(scope: Construct, id: string, props: ApplicationStageProps) {
     super(scope, id, props);
 
-    this.stage = props.stageName;
+    this.stage = props.stage;
 
     const webDomainName = props.stageConfig.webDomainName;
     this.webDomainName = webDomainName;
@@ -58,7 +58,7 @@ export class ApplicationStage extends Stage {
     const stripePublishableKey = props.stageConfig.stripePublishableKey;
 
     const certificateStack = new CertificateStack(this, "Certificates", {
-      stage: props.stageName,
+      stage: props.stage,
       webDomainName,
       hostedZoneId: props.stageConfig.hostedZoneId,
     });
@@ -66,17 +66,17 @@ export class ApplicationStage extends Stage {
     const userPoolStack = new UserPoolStack(this, "UserPool", {
       webDomainName,
       env: props.env,
-      stage: props.stageName,
+      stage: props.stage,
     });
 
     const tableStack = new TableStack(this, "Tables", {
-      stage: props.stageName,
+      stage: props.stage,
       env: props.env,
       alarmTopicArn,
     });
 
     new AuthenticationServiceStack(this, "AuthenticationService", {
-      stage: props.stageName,
+      stage: props.stage,
       webDomainName,
       certificateStack,
       userPoolStack,
@@ -86,7 +86,7 @@ export class ApplicationStage extends Stage {
     });
 
     new HomepageAppStack(this, "HomepageApp", {
-      stage: props.stageName,
+      stage: props.stage,
       certificateStack,
       webDomainName,
       baseApiEndpoint,
@@ -112,7 +112,7 @@ export class ApplicationStage extends Stage {
       this,
       "AuthorizerService",
       {
-        stage: props.stageName,
+        stage: props.stage,
         alarmTopic: tableStack.alarmTopic,
         userPoolId: userPoolStack.userPool.userPoolId,
         env: props.env,
@@ -120,7 +120,7 @@ export class ApplicationStage extends Stage {
     );
 
     new PaymentServiceStack(this, "PaymentService", {
-      stage: props.stageName,
+      stage: props.stage,
       webDomainName,
       certificate: certificateStack.localCertificate,
       hostedZone: certificateStack.hostedZone,
@@ -132,7 +132,7 @@ export class ApplicationStage extends Stage {
     new EventRunnerServiceStack(this, "EventRunnerService", {
       eventQueue: tableStack.eventQueue,
       eventDql: tableStack.eventDlq,
-      stage: props.stageName,
+      stage: props.stage,
       redditAccountsTable: tableStack.redditAccountsTable,
       redditSecretName,
       autoResponderTable: tableStack.autoResponderTable,
@@ -149,7 +149,7 @@ export class ApplicationStage extends Stage {
     });
 
     new EventLoaderServiceStack(this, "EventLoaderService", {
-      stage: props.stageName,
+      stage: props.stage,
       eventTable: tableStack.scheduledEventsTable,
       eventTableFireIndexName: tableStack.fireDateIndexName,
       eventQueue: tableStack.eventQueue,
@@ -159,7 +159,7 @@ export class ApplicationStage extends Stage {
     const baseApiStack = new BaseApiStack(this, "BaseApiStack", {
       webDomainName,
       certificate: certificateStack.localCertificate,
-      stage: props.stageName,
+      stage: props.stage,
       authorizerServiceStack,
       hostedZone: certificateStack.hostedZone,
     });
@@ -169,7 +169,7 @@ export class ApplicationStage extends Stage {
       webDomainName,
       baseApiEndpoint,
       userPoolArn: userPoolStack.userPool.userPoolArn,
-      stage: props.stageName,
+      stage: props.stage,
       alarmTopic: tableStack.alarmTopic,
       subscriptionsTable: tableStack.subscriptionsTable,
       usageTable: tableStack.usageTable,
@@ -190,13 +190,13 @@ export class ApplicationStage extends Stage {
     new FeedbackServiceStack(this, "FeedbackService", {
       api: baseApiStack.api,
       userPoolArn: userPoolStack.userPool.userPoolArn,
-      stage: props.stageName,
+      stage: props.stage,
       alarmTopic: tableStack.alarmTopic,
       userPoolId: userPoolStack.userPool.userPoolId,
     });
 
     new UsageTrackerServiceStack(this, "UsageTrackerService", {
-      stage: props.stageName,
+      stage: props.stage,
       subscriptionsTable: tableStack.subscriptionsTable,
       redditAccountsTable: tableStack.redditAccountsTable,
       usageTable: tableStack.usageTable,
@@ -208,7 +208,7 @@ export class ApplicationStage extends Stage {
       this,
       "PostSubmissionService",
       {
-        stage: props.stageName,
+        stage: props.stage,
         redditAccountsTable: tableStack.redditAccountsTable,
         redditSecretName,
         baseApiEndpoint,
@@ -218,7 +218,7 @@ export class ApplicationStage extends Stage {
     );
 
     new PostLoaderServiceStack(this, "PostLoaderService", {
-      stage: props.stageName,
+      stage: props.stage,
       postTable: tableStack.postTable,
       fireDateIndexName: tableStack.fireDateIndexName,
       postQueue: postSubmissionServiceStack.queue,
@@ -233,12 +233,12 @@ export class ApplicationStage extends Stage {
       { stripeSecret: tableStack.stripeSecret }
     );
     new ConfigurationPipelineStack(this, "ConfigPipeline", {
-      stage: props.stageName,
+      stage: props.stage,
       appConfigStack: appConfig,
     });
 
     new IndexingServiceStack(this, "IndexingService", {
-      stage: props.stageName,
+      stage: props.stage,
       domainName: webDomainName,
       certificate: certificateStack.localCertificate,
       hostedZone: certificateStack.hostedZone,
