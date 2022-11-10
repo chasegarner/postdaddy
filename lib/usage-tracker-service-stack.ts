@@ -6,6 +6,8 @@ import {
   Architecture,
   DockerImageCode,
   DockerImageFunction,
+  FilterCriteria,
+  FilterRule,
   StartingPosition,
 } from "aws-cdk-lib/aws-lambda";
 import {
@@ -67,7 +69,7 @@ export class UsageTrackerServiceStack extends Stack {
 
     usageTrackerLambda.addEventSource(
       new DynamoEventSource(props.subscriptionsTable, {
-        startingPosition: StartingPosition.TRIM_HORIZON,
+        startingPosition: StartingPosition.LATEST,
         bisectBatchOnError: true,
         reportBatchItemFailures: true,
         maxBatchingWindow: Duration.seconds(5),
@@ -78,23 +80,82 @@ export class UsageTrackerServiceStack extends Stack {
 
     usageTrackerLambda.addEventSource(
       new DynamoEventSource(props.redditAccountsTable, {
-        startingPosition: StartingPosition.TRIM_HORIZON,
+        startingPosition: StartingPosition.LATEST,
         bisectBatchOnError: true,
         reportBatchItemFailures: true,
         maxBatchingWindow: Duration.seconds(5),
         onFailure: new SqsDlq(deadLetterQueue),
         retryAttempts: 5,
+        filters: [
+          FilterCriteria.filter({
+            eventName: FilterRule.isEqual("INSERT"),
+            dynamodb: {
+              NewImage: {
+                sort_key: {
+                  S: FilterRule.beginsWith("account_"),
+                },
+              },
+            },
+          }),
+          FilterCriteria.filter({
+            eventName: FilterRule.isEqual("REMOVE"),
+            dynamodb: {
+              OldImage: {
+                sort_key: {
+                  S: FilterRule.beginsWith("account_"),
+                },
+              },
+            },
+          }),
+        ],
       })
     );
 
     usageTrackerLambda.addEventSource(
       new DynamoEventSource(props.redditPostsTable, {
-        startingPosition: StartingPosition.TRIM_HORIZON,
+        startingPosition: StartingPosition.LATEST,
         bisectBatchOnError: true,
         reportBatchItemFailures: true,
         maxBatchingWindow: Duration.seconds(5),
         onFailure: new SqsDlq(deadLetterQueue),
         retryAttempts: 5,
+        filters: [
+          FilterCriteria.filter({
+            eventName: FilterRule.isEqual("INSERT"),
+            dynamodb: {
+              NewImage: {
+                type: {
+                  S: FilterRule.isEqual("standalone"),
+                },
+              },
+            },
+          }),
+          FilterCriteria.filter({
+            eventName: FilterRule.isEqual("MODIFY"),
+            dynamodb: {
+              OldImage: {
+                type: {
+                  S: FilterRule.isEqual("standalone"),
+                },
+              },
+              NewImage: {
+                type: {
+                  S: FilterRule.isEqual("standalone"),
+                },
+              },
+            },
+          }),
+          FilterCriteria.filter({
+            eventName: FilterRule.isEqual("REMOVE"),
+            dynamodb: {
+              OldImage: {
+                type: {
+                  S: FilterRule.isEqual("standalone"),
+                },
+              },
+            },
+          }),
+        ],
       })
     );
 

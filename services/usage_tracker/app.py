@@ -4,6 +4,7 @@ from typing import Any, Literal, Mapping, TypedDict, TypeVar, Union, cast
 
 from boto3.dynamodb.types import TypeDeserializer
 
+from shared.error import PreconditionError
 from shared.model import DynamoPostDeletion, DynamoStandalonePost, LifecycleStatus
 from shared.reddit.authorization import AccountConnectionRecord
 from shared.types import LambdaContext
@@ -84,11 +85,10 @@ class PostHandler(Handler):
     def handle_insert(self, record: DynamoRecordInfo):
         new_item = self._cast(_get_new_image(record))
 
-        if new_item["type"] == "deletion":
-            return
-
-        if new_item["sort_key"].startswith("analytics_"):
-            return
+        if new_item.get("type") != "standalone":
+            raise PreconditionError(
+                f"Unsupported event hit the stream handler; inserted item: {new_item}"
+            )
 
         self._usage_manager.add_scheduled_post(
             new_item["principal_id"], new_item["scheduled_date"]
@@ -98,13 +98,13 @@ class PostHandler(Handler):
         updated_item = self._cast(_get_new_image(record))
         previous_item = self._cast(_get_old_image(record))
 
-        if updated_item["type"] == "deletion" or previous_item["type"] == "deletion":
-            return
-
-        if updated_item["sort_key"].startswith("analytics_") or previous_item[
-            "sort_key"
-        ].startswith("analytics_"):
-            return
+        if (
+            updated_item.get("type") != "standalone"
+            and previous_item.get("type") != "standalone"
+        ):
+            raise PreconditionError(
+                f"Unsupported event hit the stream handler; updated item: {updated_item}; previous item {previous_item}"
+            )
 
         if (
             previous_item["status"] != LifecycleStatus.COMPLETED
@@ -126,33 +126,38 @@ class PostHandler(Handler):
     def handle_remove(self, record: DynamoRecordInfo):
         removed_item = self._cast(_get_old_image(record))
 
-        if removed_item["type"] == "deletion":
-            return
-
-        if removed_item["sort_key"].startswith("analytics_"):
-            return
+        if removed_item.get("type") != "standalone":
+            raise PreconditionError(
+                f"Unsupported event hit the stream handler; removed item: {removed_item}"
+            )
 
         self._usage_manager.delete_scheduled_post(
             removed_item["principal_id"], removed_item["scheduled_date"]
         )
 
     def _cast(self, item: dict[str, Any]):
-        return cast(Union[DynamoPostDeletion, DynamoStandalonePost], item)
+        return cast(DynamoStandalonePost, item)
 
 
 class RedditAccountHandler(Handler):
     def handle_insert(self, record: DynamoRecordInfo):
         new_item = self._cast(_get_new_image(record))
-        if new_item["sort_key"].startswith("account_"):
-            self._usage_manager.add_reddit_account(new_item["principal_id"])
+        if not new_item["sort_key"].startswith("account_"):
+            raise PreconditionError(
+                f"Unsupported event hit the stream handler; inserted item: {new_item}"
+            )
+        self._usage_manager.add_reddit_account(new_item["principal_id"])
 
     def handle_modify(self, record: DynamoRecordInfo):
-        return  # No action on modify
+        raise PreconditionError("Modify events are unsupported for this table")
 
     def handle_remove(self, record: DynamoRecordInfo):
         old_item = self._cast(_get_old_image(record))
-        if old_item["sort_key"].startswith("account_"):
-            self._usage_manager.delete_reddit_account(old_item["principal_id"])
+        if not old_item["sort_key"].startswith("account_"):
+            raise PreconditionError(
+                f"Unsupported event hit the stream handler; removed item: {old_item}"
+            )
+        self._usage_manager.delete_reddit_account(old_item["principal_id"])
 
     def _cast(self, record: dict[str, Any]):
         return cast(AccountConnectionRecord, record)

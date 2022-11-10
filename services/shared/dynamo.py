@@ -320,7 +320,7 @@ class DynamoAdapter:
                 break
 
         if is_parallel:
-            # This is here to ensure that query_all subdivisions are adeq
+            # TODO: Add an alarm for performance monitoring.
             with use_metrics() as metrics:
                 metrics.put_dimensions(
                     {"Operation": "DynamoQueryAllParallel", "EventType": task_name}
