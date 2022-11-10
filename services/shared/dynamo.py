@@ -18,6 +18,8 @@ from botocore.exceptions import ClientError
 import boto3
 from trycast import trycast  # type: ignore
 
+from shared.metrics import use_metrics
+
 
 logger = logging.getLogger(__name__)
 
@@ -258,10 +260,10 @@ class DynamoAdapter:
             **kwargs,
         )
 
-    def query_all_parallel(self, args: ParallelQueryOpArgs):
+    def query_all_parallel(self, args: ParallelQueryOpArgs, task_name: str):
         with futures.ThreadPoolExecutor() as executor:
             results = executor.map(
-                self.query,
+                self.query_all,
                 [
                     {
                         "ascending": args["ascending"],
@@ -275,16 +277,20 @@ class DynamoAdapter:
                     }
                     for query_range in args["additional_attribute_value_ranges"]
                 ],
+                itertools.repeat(True),
+                itertools.repeat(task_name),
+                timeout=15,
             )
 
-            return list(
-                itertools.chain.from_iterable([result["Items"] for result in results])
-            )
+            return list(itertools.chain.from_iterable([result for result in results]))
 
-    def query_all(self, args: QueryOpArgs):
-        yield from self._query_all(args)
+    def query_all(
+        self, args: QueryOpArgs, is_parallel: bool = False, task_name: str = ""
+    ):
+        yield from self._query_all(args, is_parallel, task_name)
 
-    def _query_all(self, args: QueryOpArgs):
+    def _query_all(self, args: QueryOpArgs, is_parallel: bool, task_name: str):
+        query_count = 0
         kwargs = {}
         if args["limit"]:
             kwargs["Limit"] = args["limit"]
@@ -298,6 +304,7 @@ class DynamoAdapter:
                 kwargs["FilterExpression"] = filter_string
         last_key: Optional[dict[str, str]] = None
         while True:
+            query_count += 1
             if last_key:
                 kwargs["ExclusiveStartKey"] = last_key
             current_set = self.table.query(
@@ -311,6 +318,14 @@ class DynamoAdapter:
             yield from current_set["Items"]
             if not current_set.get("LastEvaluatedKey"):
                 break
+
+        if is_parallel:
+            # This is here to ensure that query_all subdivisions are adeq
+            with use_metrics() as metrics:
+                metrics.put_dimensions(
+                    {"Operation": "DynamoQueryAllParallel", "EventType": task_name}
+                )
+                metrics.put_metric("NestingLevel", query_count)
 
     def write(self, formatted_item: Mapping[str, Any]):
         self.table.put_item(Item=formatted_item)

@@ -22,6 +22,7 @@ class UpdateStatsPayload(TypedDict):
     account: str
     current_times_refreshed: int | Decimal
     reddit_post_id: str
+    posted_date: str
 
 
 class ConditionalDeletePostPayload(TypedDict):

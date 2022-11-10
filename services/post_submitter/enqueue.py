@@ -157,6 +157,7 @@ class PostEnqueuer:
             "account": update_row["account"],
             "current_times_refreshed": update_row["times_refreshed"],
             "reddit_post_id": update_row["reddit_id"],
+            "posted_date": update_row["posted_date"],
         }
         self._sqs_adapter.send_message(
             QueueUrl=self._queue_url,

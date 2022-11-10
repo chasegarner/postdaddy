@@ -116,7 +116,9 @@ class RedditPostImporter:
             _make_ranges(int(session_info["post_count"]), 200, 1),
             f"post_{import_session_id}_",
         )
-        posts = list(self._handle.query_all_parallel(query))
+        posts = list(
+            self._handle.query_all_parallel(query, task_name="GetImportedPosts")
+        )
         logger.warn("Got %d posts", len(posts))
         return cast(list[DynamoStandalonePostPendingImport], posts)
 

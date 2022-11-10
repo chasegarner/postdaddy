@@ -26,13 +26,17 @@ def update_post_stats(
             "Failed to update post details for Reddit submission; event info: %s", body
         )
         analytics_manager.perform_no_op_increment(
-            body["principal_id"], body["sort_key"], body["current_times_refreshed"]
+            body["principal_id"],
+            body["sort_key"],
+            body["posted_date"],
+            body["current_times_refreshed"],
         )
         return False
     else:
         analytics_manager.update_analytics_row_for_post(
             body["principal_id"],
             body["sort_key"],
+            body["posted_date"],
             body["current_times_refreshed"],
             post_details,
         )

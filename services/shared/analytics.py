@@ -7,9 +7,11 @@ from typing import cast, Optional, TypedDict, Union
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import PreconditionError
 from shared.util import (
+    compute_rounded_date_with_offset,
     get_datetime_from_iso_string,
     get_iso_time_string,
     get_iso_time_string_from_epoch,
+    now,
 )
 
 
@@ -136,10 +138,18 @@ class AnalyticsManager:
         self._adapter.write(analytics)
         return sort_key
 
+    def request_update_for_post(self, principal_id: str, sort_key: str):
+        self._adapter.update(
+            {"name": "principal_id", "value": principal_id},
+            {"name": "sort_key", "value": sort_key},
+            {"fire_date": _get_nearest_five_minutes()},
+        )
+
     def update_analytics_row_for_post(
         self,
         principal_id: str,
         sort_key: str,
+        post_date: str,
         current_times_refreshed: Union[int, Decimal],
         post_stats: PostStats,
     ):
@@ -151,6 +161,7 @@ class AnalyticsManager:
                 "comment_count": post_stats.comment_count,
                 "last_refreshed": get_iso_time_string(),
                 "times_refreshed": current_times_refreshed + 1,
+                "fire_date": _get_next_fire_date(post_date),
             },
         )
 
@@ -158,13 +169,18 @@ class AnalyticsManager:
         self,
         principal_id: str,
         sort_key: str,
+        post_date: str,
         current_times_refreshed: Union[int, Decimal],
     ):
+        # TODO: A no-op increment should not be allowed to be the final run of the event
+        # If get_next_fire_date returns None, it should use a fixed value of nearest 10 minutes instead
+        # It should only retry up to 3 times though
         self._adapter.update(
             {"name": "principal_id", "value": principal_id},
             {"name": "sort_key", "value": sort_key},
             {
                 "times_refreshed": current_times_refreshed + 1,
+                "fire_date": _get_next_fire_date(post_date),
             },
         )
 
@@ -296,7 +312,7 @@ class AnalyticsManager:
             _make_string_ranges_for_date_range(date_range),
             f"analytics_{context_id}_",
         )
-        results = self._adapter.query_all_parallel(args)
+        results = self._adapter.query_all_parallel(args, task_name="GetPostAnalytics")
         return cast(list[PostAnalyticsRow], results)
 
     def _compute_analytics(self, rows: list[PostAnalyticsRow]):
@@ -341,3 +357,27 @@ def _get_simple_date_from_post_and_timezone(iso_date: str, timezone: tzinfo):
 
     # TODO: Idk if this works
     return f"{offset_dt.year}-{offset_dt.month:01d}-{offset_dt.day:01d}"
+
+
+def _get_nearest_five_minutes(dt: Optional[datetime] = None):
+    if not dt:
+        dt = now()
+    return compute_rounded_date_with_offset(dt, 60 * 5)
+
+
+def _get_next_fire_date(iso_post_date: str):
+    post_date = get_datetime_from_iso_string(iso_post_date)
+    current_date = now()
+
+    time_since_posted = current_date - post_date
+
+    if time_since_posted < timedelta(hours=6):
+        return _get_nearest_five_minutes(current_date + timedelta(minutes=5))
+    elif time_since_posted < timedelta(hours=12):
+        return _get_nearest_five_minutes(current_date + timedelta(minutes=15))
+    elif time_since_posted < timedelta(hours=24):
+        return _get_nearest_five_minutes(current_date + timedelta(hours=1))
+    elif time_since_posted < timedelta(days=7):
+        return _get_nearest_five_minutes(current_date + timedelta(days=1))
+
+    return None
