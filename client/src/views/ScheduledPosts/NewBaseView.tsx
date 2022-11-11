@@ -2,6 +2,7 @@ import React from "react";
 import {
   Box,
   Button,
+  Collapse,
   Divider,
   Flex,
   HStack,
@@ -36,6 +37,7 @@ import {
 } from "../../components/RadioButtonGroup";
 import { FaFilter, FaListUl, FaRegCalendarAlt } from "react-icons/fa";
 import DateRangePickerButton from "../../components/DateRangePickerButton";
+import { ToggleButton } from "../../components/ToggleButton";
 
 type LoadingState =
   | "uninitialized"
@@ -79,6 +81,7 @@ export function BaseView(props: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [isOpen, setIsOpen] = React.useState(false);
+  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(false);
   const [queuedForDeletion, setQueuedForDeletion] = React.useState<
     PostRow | undefined
   >(undefined);
@@ -193,24 +196,32 @@ export function BaseView(props: Props) {
                 Calendar
               </RadioButton>
             </RadioButtonGroup>
-            <Button leftIcon={<FaFilter />}>Filters</Button>
+            <ToggleButton
+              leftIcon={<FaFilter />}
+              onOn={() => setFilterToolbarOpen(true)}
+              onOff={() => setFilterToolbarOpen(false)}
+            >
+              Filters
+            </ToggleButton>
           </HStack>
         </HStack>
-        <FilterToolbar
-          selectedAccount={selectedAccount}
-          updateSelectedAccount={updateSelectedAccount}
-          selectedSubreddit={selectedSubreddit}
-          onSubredditChange={(newSubreddit) => {
-            updateSelectedSubreddit(newSubreddit);
-            setLoadTrigger("uninitialized");
-          }}
-          onDateRangeChange={updateDateRange}
-          resetTable={() => setLoadTrigger("uninitialized")}
-          rows={rows}
-          onClickRefresh={() => setLoadTrigger("uninitialized")}
-          showDateRange={props.viewMode !== "calendar"}
-          usePastDates={past}
-        />
+        <Collapse in={filterToolbarOpen} animateOpacity>
+          <FilterToolbar
+            selectedAccount={selectedAccount}
+            updateSelectedAccount={updateSelectedAccount}
+            selectedSubreddit={selectedSubreddit}
+            onSubredditChange={(newSubreddit) => {
+              updateSelectedSubreddit(newSubreddit);
+              setLoadTrigger("uninitialized");
+            }}
+            onDateRangeChange={updateDateRange}
+            resetTable={() => setLoadTrigger("uninitialized")}
+            rows={rows}
+            onClickRefresh={() => setLoadTrigger("uninitialized")}
+            showDateRange={props.viewMode !== "calendar"}
+            usePastDates={past}
+          />
+        </Collapse>
       </Stack>
       <Divider mb={6} />
       <Box as="section" py="4">
