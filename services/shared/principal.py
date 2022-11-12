@@ -12,3 +12,7 @@ class Principal:
     @property
     def user_id(self):
         return self.user.id
+
+    @property
+    def id_key(self):
+        return f"{self.entity_id}_{self.context_id}"

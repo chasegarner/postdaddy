@@ -2,6 +2,7 @@ import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import {
   AttributeType,
   BillingMode,
+  ProjectionType,
   StreamViewType,
   Table,
 } from "aws-cdk-lib/aws-dynamodb";
@@ -36,6 +37,7 @@ export class TableStack extends Stack {
   indexingQueue: Queue;
   indexingDlq: Queue;
   indexTable: Table;
+  subredditManagementTable: Table;
   constructor(scope: Construct, id: string, props: TableStackProps) {
     super(scope, id, props);
 
@@ -253,6 +255,37 @@ export class TableStack extends Stack {
       sortKey: { name: "sort_key", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy: RemovalPolicy.SNAPSHOT,
+    });
+
+    this.subredditManagementTable = new Table(
+      this,
+      "SubredditManagementTable",
+      {
+        partitionKey: { name: "id", type: AttributeType.STRING },
+        sortKey: { name: "sk", type: AttributeType.STRING },
+        billingMode: BillingMode.PAY_PER_REQUEST,
+        removalPolicy: RemovalPolicy.SNAPSHOT,
+      }
+    );
+
+    this.subredditManagementTable.addGlobalSecondaryIndex({
+      indexName: "FilterLookups",
+      partitionKey: {
+        name: "id",
+        type: AttributeType.STRING,
+      },
+      sortKey: {
+        name: "sk",
+        type: AttributeType.STRING,
+      },
+      projectionType: ProjectionType.INCLUDE,
+      nonKeyAttributes: [
+        "name",
+        "scheduled_count",
+        "completed_count",
+        "draft_count",
+        "attention_count",
+      ],
     });
   }
 }

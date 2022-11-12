@@ -44,7 +44,11 @@ export default function DateRangePickerButton(props: Props) {
   return (
     <Box>
       <Stack direction={"row"} ref={popperRef}>
-        <Button onClick={handleButtonClick} leftIcon={<FaRegCalendarAlt />}>
+        <Button
+          backgroundColor={"transparent"}
+          onClick={handleButtonClick}
+          leftIcon={<FaRegCalendarAlt />}
+        >
           <>
             {range?.from?.toISOString() ?? "(none)"}-
             {range?.to?.toISOString() ?? "(none)"}
