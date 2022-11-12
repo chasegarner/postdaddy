@@ -1,26 +1,21 @@
-from shared import dynamo
+from shared import dynamo, dynamo_filter
 
 
 def test_filter_builder():
-    attributes, expression = dynamo.build_filter_expression(
-        [
-            {
-                "condition": "OR",
-                "property_name": "account",
-                "values": ["chasegarner"],
-            },
-            {
-                "condition": "OR",
-                "property_name": "contents.subreddit",
-                "values": ["apple"],
-            },
-        ]
+    expression = dynamo_filter.build_filter_expression(
+        dynamo_filter.AndFilter(
+            [
+                dynamo_filter.EqFilter("account", "chasegarner"),
+                dynamo_filter.EqFilter("contents.subreddit", "apple"),
+            ]
+        )
     )
-    assert attributes == {
-        ":xchasegarner": "chasegarner",
-        ":xapple": "apple",
+    assert expression.attribute_names == {"#a0": "account", "#a1": "contents.subreddit"}
+    assert expression.attribute_values == {
+        ":v0": "chasegarner",
+        ":v1": "apple",
     }
-    assert expression == "(account = :xchasegarner) AND (contents.subreddit = :xapple)"
+    assert expression.expression_string == "(#a0 = :v0) AND (#a1 = :v1)"
 
 
 def test_filter_builder2():
