@@ -1,5 +1,5 @@
 from concurrent import futures
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import itertools
 import logging
 from typing import (
@@ -18,6 +18,7 @@ from botocore.exceptions import ClientError
 import boto3
 from trycast import trycast  # type: ignore
 
+from shared.dynamo_filter import build_filter_expression, DynamoDbBaseTypes, Filter
 from shared.metrics import use_metrics
 
 
@@ -44,13 +45,6 @@ class DynamoKeySet(TypedDict):
     sort_key: DynamoKey
 
 
-# TODO: This should be nestable/composable, but for now keep it simple
-class DynamoFilter(TypedDict):
-    property_name: str
-    values: list[str]
-    condition: str
-
-
 class DynamoCondition(TypedDict):
     property_name: str
     operation: str
@@ -63,8 +57,8 @@ class QueryOpArgs(TypedDict):
     last_key: Optional[Any]
     limit: Optional[int]
     ascending: bool
-    filters: list[DynamoFilter]
-    additional_attribute_values: dict[str, str]
+    filter: Optional[Filter]
+    additional_attribute_values: dict[str, DynamoDbBaseTypes]
     predicate_extension: str
 
 
@@ -73,8 +67,8 @@ class ParallelQueryOpArgs(TypedDict):
     index_name: Optional[str]
     limit: Optional[int]
     ascending: bool
-    filters: list[DynamoFilter]
-    additional_attribute_value_ranges: list[dict[str, str]]
+    filter: Optional[Filter]
+    additional_attribute_value_ranges: list[dict[str, DynamoDbBaseTypes]]
     predicate_extension: str
 
 
@@ -84,7 +78,7 @@ class QueryArgsBuilder:
     limit: Optional[int] = None
     last_key: Optional[Any] = None
     index_name: Optional[str] = None
-    filters: list[DynamoFilter] = field(default_factory=list)
+    filter: Optional[Filter] = None
     ascending: bool = True
 
     def all(self) -> QueryOpArgs:
@@ -93,49 +87,56 @@ class QueryArgsBuilder:
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filters": self.filters,
+            "filter": self.filter,
             "ascending": self.ascending,
             "additional_attribute_values": {},
             "predicate_extension": "",
         }
 
     def exact(self, sort_key_name: str, sort_key_value: str) -> QueryOpArgs:
-        additional_attribute_values = {":sort_key": sort_key_value}
+        additional_attribute_values: dict[str, DynamoDbBaseTypes] = {
+            ":sort_key": sort_key_value
+        }
         predicate_extension = f"AND {sort_key_name} = :sort_key"
         return {
             "partition_key": self.partition_key,
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filters": self.filters,
+            "filter": self.filter,
             "ascending": self.ascending,
             "additional_attribute_values": additional_attribute_values,
             "predicate_extension": predicate_extension,
         }
 
     def begins_with(self, sort_key_name: str, sort_key_begins_with: str) -> QueryOpArgs:
-        additional_attribute_values = {":sort_key": sort_key_begins_with}
+        additional_attribute_values: dict[str, DynamoDbBaseTypes] = {
+            ":sort_key": sort_key_begins_with
+        }
         predicate_extension = f"AND begins_with ( {sort_key_name}, :sort_key )"
         return {
             "partition_key": self.partition_key,
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filters": self.filters,
+            "filter": self.filter,
             "ascending": self.ascending,
             "additional_attribute_values": additional_attribute_values,
             "predicate_extension": predicate_extension,
         }
 
     def between(self, sort_key_name: str, min: str, max: str) -> QueryOpArgs:
-        additional_attribute_values = {":min": min, ":max": max}
+        additional_attribute_values: dict[str, DynamoDbBaseTypes] = {
+            ":min": min,
+            ":max": max,
+        }
         predicate_extension = f"AND {sort_key_name} BETWEEN :min AND :max"
         return {
             "partition_key": self.partition_key,
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filters": self.filters,
+            "filter": self.filter,
             "ascending": self.ascending,
             "additional_attribute_values": additional_attribute_values,
             "predicate_extension": predicate_extension,
@@ -149,7 +150,7 @@ class QueryArgsBuilder:
     ) -> ParallelQueryOpArgs:
         if range_prefix is None:
             range_prefix = ""
-        additional_attribute_value_ranges = [
+        additional_attribute_value_ranges: list[dict[str, DynamoDbBaseTypes]] = [
             {":min": f"{range_prefix}{min}", ":max": f"{range_prefix}{max}"}
             for min, max in ranges
         ]
@@ -158,7 +159,7 @@ class QueryArgsBuilder:
             "partition_key": self.partition_key,
             "limit": self.limit,
             "index_name": self.index_name,
-            "filters": self.filters,
+            "filter": self.filter,
             "ascending": self.ascending,
             "additional_attribute_value_ranges": additional_attribute_value_ranges,
             "predicate_extension": predicate_extension,
@@ -244,12 +245,13 @@ class DynamoAdapter:
             kwargs["ExclusiveStartKey"] = args["last_key"]
         if args["index_name"]:
             kwargs["IndexName"] = args["index_name"]
-        if args["filters"]:
-            attribute_values, filter_string = build_filter_expression(args["filters"])
-            if attribute_values:
-                for key, value in attribute_values.items():
-                    args["additional_attribute_values"][key] = value
-                kwargs["FilterExpression"] = filter_string
+        if args["filter"]:
+            expression = build_filter_expression(args["filter"])
+            args["additional_attribute_values"] = {
+                **args["additional_attribute_values"],
+                **expression.attribute_values,
+            }
+            kwargs["FilterExpression"] = expression.expression_string
         kwargs["ScanIndexForward"] = args["ascending"]
         return self.table.query(
             ExpressionAttributeValues={
@@ -267,7 +269,7 @@ class DynamoAdapter:
                 [
                     {
                         "ascending": args["ascending"],
-                        "filters": args["filters"],
+                        "filter": args["filter"],
                         "additional_attribute_values": query_range,
                         "partition_key": args["partition_key"],
                         "predicate_extension": args["predicate_extension"],
@@ -296,12 +298,13 @@ class DynamoAdapter:
             kwargs["Limit"] = args["limit"]
         if args["index_name"]:
             kwargs["IndexName"] = args["index_name"]
-        if args["filters"]:
-            attribute_values, filter_string = build_filter_expression(args["filters"])
-            if attribute_values:
-                for key, value in attribute_values.items():
-                    args["additional_attribute_values"][key] = value
-                kwargs["FilterExpression"] = filter_string
+        if args["filter"]:
+            expression = build_filter_expression(args["filter"])
+            args["additional_attribute_values"] = {
+                **args["additional_attribute_values"],
+                **expression.attribute_values,
+            }
+            kwargs["FilterExpression"] = expression.expression_string
         last_key: Optional[dict[str, str]] = None
         while True:
             query_count += 1
@@ -543,29 +546,6 @@ class InputError(Exception):
 
 class LogicError(Exception):
     pass
-
-
-def build_filter_expression(filters: list[DynamoFilter]):
-    attributes: dict[str, str] = {}
-
-    expression_string = " AND ".join(
-        f"({_build_single_filter_expression(filter, attributes)})"
-        for filter in filters
-        if filter["values"]
-    )
-
-    return attributes, expression_string
-
-
-def _build_single_filter_expression(filter: DynamoFilter, attributes: dict[str, str]):
-    for value in filter["values"]:
-        attributes[f":x{value}"] = value
-
-    filter_string = f" {filter['condition']} ".join(
-        [f"{filter['property_name']} = :x{item}" for item in filter["values"]]
-    )
-
-    return filter_string
 
 
 def build_condition_expression(condition: DynamoCondition):

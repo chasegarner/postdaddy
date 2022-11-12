@@ -5,7 +5,7 @@ from typing import Any, Literal, Mapping, TypedDict, TypeVar, Union, cast
 from boto3.dynamodb.types import TypeDeserializer
 
 from shared.error import PreconditionError
-from shared.model import DynamoPostDeletion, DynamoStandalonePost, LifecycleStatus
+from shared.model import DynamoStandalonePost, LifecycleStatus
 from shared.reddit.authorization import AccountConnectionRecord
 from shared.types import LambdaContext
 from shared.usage import UsageManager

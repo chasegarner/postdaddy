@@ -4,6 +4,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import cast, Optional, TypedDict, Union
 
+from shared import dynamo_filter
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import PreconditionError
 from shared.util import (
@@ -322,20 +323,33 @@ class AnalyticsManager:
 def _make_query_args_builder(
     principal_id: str, accounts: list[str], subreddits: list[str]
 ):
+    filter: Optional[dynamo_filter.Filter]
+    if accounts and subreddits:
+        filter = dynamo_filter.AndFilter(
+            [
+                dynamo_filter.OrFilter(
+                    [dynamo_filter.EqFilter("account", account) for account in accounts]
+                ),
+                dynamo_filter.OrFilter(
+                    [
+                        dynamo_filter.EqFilter("subreddit", subreddit)
+                        for subreddit in subreddits
+                    ]
+                ),
+            ]
+        )
+    elif accounts and not subreddits:
+        filter = dynamo_filter.OrFilter(
+            [dynamo_filter.EqFilter("account", account) for account in accounts]
+        )
+    elif subreddits and not accounts:
+        filter = dynamo_filter.OrFilter(
+            [dynamo_filter.EqFilter("subreddit", subreddit) for subreddit in subreddits]
+        )
+    else:
+        filter = None
     return QueryArgsBuilder(
-        {"name": "principal_id", "value": principal_id},
-        filters=[
-            {
-                "condition": "OR",
-                "property_name": "account",
-                "values": accounts,
-            },
-            {
-                "condition": "OR",
-                "property_name": "subreddit",
-                "values": subreddits,
-            },
-        ],
+        {"name": "principal_id", "value": principal_id}, filter=filter
     )
 
 

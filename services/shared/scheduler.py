@@ -1,6 +1,7 @@
 import logging
 from typing import Any, Literal, Optional, TypedDict, cast
 
+from shared import dynamo_filter
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.error import CursorError, DisallowedOperationError, ValidationError
 from shared.model import (
@@ -127,23 +128,45 @@ class PostScheduler:
     ):
         status = f"{status.lower()}_" if status else ""
         base_key = f"post_{status}{context}_"
+
+        filter: Optional[dynamo_filter.Filter]
+        if accounts and subreddits:
+            filter = dynamo_filter.AndFilter(
+                [
+                    dynamo_filter.OrFilter(
+                        [
+                            dynamo_filter.EqFilter("account", account)
+                            for account in accounts
+                        ]
+                    ),
+                    dynamo_filter.OrFilter(
+                        [
+                            dynamo_filter.EqFilter("contents.subreddit", subreddit)
+                            for subreddit in subreddits
+                        ]
+                    ),
+                ]
+            )
+        elif accounts and not subreddits:
+            filter = dynamo_filter.OrFilter(
+                [dynamo_filter.EqFilter("account", account) for account in accounts]
+            )
+        elif subreddits and not accounts:
+            filter = dynamo_filter.OrFilter(
+                [
+                    dynamo_filter.EqFilter("contents.subreddit", subreddit)
+                    for subreddit in subreddits
+                ]
+            )
+        else:
+            filter = None
+
         query_args_builder = QueryArgsBuilder(
             partition_key={"name": "principal_id", "value": principal_id},
             limit=limit,
             index_name="GroupLookupIndex" if status else "CalendarLookupIndex",
             ascending=order == "ascending",
-            filters=[
-                {
-                    "condition": "OR",
-                    "property_name": "account",
-                    "values": accounts,
-                },
-                {
-                    "condition": "OR",
-                    "property_name": "contents.subreddit",
-                    "values": subreddits,
-                },
-            ],
+            filter=filter,
         )
         if range is not None:
             query_args = query_args_builder.between(
