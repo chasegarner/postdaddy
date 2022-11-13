@@ -349,9 +349,7 @@ class RedditConnectionsAccessor:
         current_record = self._get_connection_record(principal_id, account_name)
 
         if not current_record:
-            raise ResourceNotFoundError(
-                "Connection not found for user/team and account combination"
-            )
+            return None
 
         return RefreshToken(
             current_record["refresh_token"], current_record["account_name"]

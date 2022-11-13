@@ -57,7 +57,10 @@ class ContentValidator:
         reddit_secret: RedditSecret,
         refresh_token: str,
     ):
-        errors = self.get_post_errors(post, reddit_secret, refresh_token)
+        # This version doesn't use cached rules to validate.
+        errors = self.get_post_errors(
+            post, reddit_secret, refresh_token, allow_cached=False
+        )
         if errors.errors:
             raise ValidationError(errors.errors)
 
@@ -125,6 +128,7 @@ class ContentValidator:
         post: UserEditableFieldsDynamoStandalonePost,
         reddit_secret: RedditSecret,
         refresh_token: str,
+        *,
         allow_cached: bool = False,
     ):
         subreddit_name = post["contents"]["subreddit"]

@@ -23,9 +23,9 @@ from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
 from shared.model import (
     DynamoStandalonePostPartialImport,
-    LifecycleStatus,
     StandalonePost,
     StandalonePostStub,
+    UserEditableFieldsDynamoStandalonePost,
 )
 from shared.principal import Principal
 from shared.reddit.authorization import (
@@ -55,7 +55,6 @@ from shared.util import (
     get_gravitar,
     get_iso_time_string,
     is_in_future_with_minute_offset_iso_as_local,
-    make_short_uuid,
 )
 
 
@@ -101,7 +100,7 @@ class Controller(metaclass=abc.ABCMeta):
     def schedule_standalone_post(
         self, principal: Principal, post_stub: StandalonePostStub
     ):
-        full_post = self._build_and_validate_new_post(principal, post_stub)
+        full_post = self._build_and_validate_post(principal, post_stub)
         if not self.can_access_reddit_account(
             principal, post_stub.post_parameters.account
         ):
@@ -120,61 +119,33 @@ class Controller(metaclass=abc.ABCMeta):
             )
         return full_post
 
-    def _build_and_validate_new_post(
-        self, principal: Principal, post_stub: StandalonePostStub
-    ):
-        full_post = self._create_standalone_post_from_request(
-            principal, post_stub
-        ).as_dict()
-        token = self._get_reddit_refresh_token(principal, full_post["account"]).token
-        ContentValidator().validate_post(full_post, self._reddit_secret, token)
-        return full_post
-
-    def _create_standalone_post_from_request(
+    def _build_and_validate_post(
         self,
         principal: Principal,
         post_stub: StandalonePostStub,
-        id_: Optional[str] = None,
+        existing_post_id: Optional[str] = None,
     ):
-        # TODO: Validate user is a member of the specified team, if one exists
-        current_date = get_iso_time_string()
-        post_stub.csv_index
-        return StandalonePost(
-            id=make_short_uuid() if id_ is None else id_,
-            principal_id=principal.entity_id,
-            context_id=principal.context_id,
-            account=post_stub.post_parameters.account,
-            contents=post_stub.content,
-            scheduled_date=post_stub.post_parameters.scheduled_date,
-            lifecycle_status=LifecycleStatus.SCHEDULED,
-            status="scheduled",
-            date_created=current_date,
-            created_by=principal.user_id,
-            date_updated=current_date,
-            last_updated_by=principal.user_id,
-            posted_date=None,
-            service="reddit",
-            url=None,
-            failure_reason=None,
-            deletion_options=post_stub.post_parameters.deletion_options,
-            from_csv=post_stub.csv_index is not None,
-        )
+        full_post = StandalonePost.from_stub(
+            post_stub, principal, existing_id=existing_post_id
+        ).as_dict()
+        self._validate_single_post(principal, full_post)
+        return full_post
+
+    def _validate_single_post(
+        self, principal: Principal, post: UserEditableFieldsDynamoStandalonePost
+    ):
+        token_data = self._get_reddit_refresh_token(principal, post["account"])
+        ContentValidator().validate_post(post, self._reddit_secret, token_data.token)
 
     def edit_standalone_post(
         self,
         principal: Principal,
         post_stub: StandalonePostStub,
-        post_id: str,
+        existing_post_id: str,
     ):
-        if not self.can_access_reddit_account(
-            principal, post_stub.post_parameters.account
-        ):
-            raise PermissionsError("Reddit account not recognized.")
-        full_post = self._create_standalone_post_from_request(
-            principal, post_stub, post_id
-        ).as_dict()
-        token = self._get_reddit_refresh_token(principal, full_post["account"]).token
-        ContentValidator().validate_post(full_post, self._reddit_secret, token)
+        full_post = self._build_and_validate_post(
+            principal, post_stub, existing_post_id
+        )
         self._post_scheduler.update_post_as_user(full_post)
         return full_post
 
@@ -320,9 +291,14 @@ class Controller(metaclass=abc.ABCMeta):
         return self._settings_accessor.set_settings(principal.user_id, settings)
 
     def _get_reddit_refresh_token(self, principal: Principal, reddit_account_name: str):
-        return self._reddit_accessor.get_refresh_token(
+        token_data = self._reddit_accessor.get_refresh_token(
             principal.entity_id, reddit_account_name
         )
+        if not token_data:
+            raise ResourceNotFoundError(
+                f'Reddit account "{reddit_account_name}" not linked'
+            )
+        return token_data
 
     def _get_nonspecific_reddit_refresh_token(self, principal: Principal):
         return self._reddit_accessor.get_non_specific_refresh_token(principal.entity_id)
@@ -511,8 +487,7 @@ class Controller(metaclass=abc.ABCMeta):
         post: StandalonePostStub,
     ):
         raw_post = post.as_import_dict()
-        token = self._get_reddit_refresh_token(principal, raw_post["account"]).token
-        ContentValidator().validate_post(raw_post, self._reddit_secret, token)
+        self._validate_single_post(principal, raw_post)
         self._importer.update_post(
             principal.entity_id,
             principal.context_id,
@@ -573,8 +548,8 @@ class Controller(metaclass=abc.ABCMeta):
                     "Could not schedule post. Exceeds the post limit of your subscription."
                 ]
                 continue
-            full_post = self._create_standalone_post_from_request(
-                principal, StandalonePostStub.from_import_dict(post)
+            full_post = StandalonePost.from_stub(
+                StandalonePostStub.from_import_dict(post), principal
             ).as_dict()
 
             self._post_scheduler.schedule_post(full_post)

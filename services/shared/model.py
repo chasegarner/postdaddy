@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Literal, Optional, TypedDict
 
-from shared.util import make_short_uuid
+from shared.principal import Principal
+from shared.util import get_iso_time_string, make_short_uuid
 
 
 class LifecycleStatus(str, Enum):
@@ -249,6 +250,57 @@ class StandalonePostContent(
 
 
 @dataclass
+class StandalonePostStub:
+    content: StandalonePostContent
+    post_parameters: PostableItemParameters
+    csv_index: Optional[int] = None
+    errors: Optional[dict[str, list[str]]] = None
+    edited_after_upload: Optional[bool] = None
+    id: Optional[str] = None
+
+    def as_import_dict(self) -> DynamoStandalonePostPartialImport:
+        rv: DynamoStandalonePostPartialImport = {
+            "csv_index": self.csv_index or -1,
+            "deletion_options": {
+                "interval_in_hours": self.post_parameters.deletion_options.interval_in_hours,
+                "karma_threshold": self.post_parameters.deletion_options.karma_threshold,
+            }
+            if self.post_parameters.deletion_options
+            else None,
+            "scheduled_date": self.post_parameters.scheduled_date,
+            "account": self.post_parameters.account,
+            "contents": self.content.as_dict(),
+            "edited_after_upload": self.edited_after_upload or False,
+            "marked_as_deleted": False,
+            "marked_as_scheduled": False,
+            "id": self.id or make_short_uuid(),
+        }
+        if self.errors:
+            rv["errors"] = self.errors
+        return rv
+
+    @classmethod
+    def from_import_dict(cls, dynamo_dict: DynamoStandalonePostPartialImport):
+        content = StandalonePostContent(**dynamo_dict["contents"])
+        if dynamo_dict["deletion_options"] is None:
+            deletion_options = None
+        else:
+            deletion_options = DeletionOptions(**dynamo_dict["deletion_options"])
+        params = PostableItemParameters(
+            dynamo_dict["account"], dynamo_dict["scheduled_date"], deletion_options
+        )
+
+        return cls(
+            content=content,
+            post_parameters=params,
+            csv_index=dynamo_dict["csv_index"],
+            errors=None,
+            edited_after_upload=dynamo_dict["edited_after_upload"],
+            id=dynamo_dict["id"],
+        )
+
+
+@dataclass
 class StandalonePost(PostableItemMixin, BaseMetadata):
 
     TYPE = "standalone"
@@ -303,55 +355,34 @@ class StandalonePost(PostableItemMixin, BaseMetadata):
             }
         return dict_version
 
-
-@dataclass
-class StandalonePostStub:
-    content: StandalonePostContent
-    post_parameters: PostableItemParameters
-    csv_index: Optional[int] = None
-    errors: Optional[dict[str, list[str]]] = None
-    edited_after_upload: Optional[bool] = None
-    id: Optional[str] = None
-
-    def as_import_dict(self) -> DynamoStandalonePostPartialImport:
-        rv: DynamoStandalonePostPartialImport = {
-            "csv_index": self.csv_index or -1,
-            "deletion_options": {
-                "interval_in_hours": self.post_parameters.deletion_options.interval_in_hours,
-                "karma_threshold": self.post_parameters.deletion_options.karma_threshold,
-            }
-            if self.post_parameters.deletion_options
-            else None,
-            "scheduled_date": self.post_parameters.scheduled_date,
-            "account": self.post_parameters.account,
-            "contents": self.content.as_dict(),
-            "edited_after_upload": self.edited_after_upload or False,
-            "marked_as_deleted": False,
-            "marked_as_scheduled": False,
-            "id": self.id or make_short_uuid(),
-        }
-        if self.errors:
-            rv["errors"] = self.errors
-        return rv
-
     @classmethod
-    def from_import_dict(cls, dynamo_dict: DynamoStandalonePostPartialImport):
-        content = StandalonePostContent(**dynamo_dict["contents"])
-        if dynamo_dict["deletion_options"] is None:
-            deletion_options = None
-        else:
-            deletion_options = DeletionOptions(**dynamo_dict["deletion_options"])
-        params = PostableItemParameters(
-            dynamo_dict["account"], dynamo_dict["scheduled_date"], deletion_options
-        )
-
-        return cls(
-            content=content,
-            post_parameters=params,
-            csv_index=dynamo_dict["csv_index"],
-            errors=None,
-            edited_after_upload=dynamo_dict["edited_after_upload"],
-            id=dynamo_dict["id"],
+    def from_stub(
+        cls,
+        post_stub: StandalonePostStub,
+        principal: Principal,
+        *,
+        existing_id: Optional[str] = None,
+    ):
+        current_date = get_iso_time_string()
+        return StandalonePost(
+            id=make_short_uuid() if existing_id is None else existing_id,
+            principal_id=principal.entity_id,
+            context_id=principal.context_id,
+            account=post_stub.post_parameters.account,
+            contents=post_stub.content,
+            scheduled_date=post_stub.post_parameters.scheduled_date,
+            lifecycle_status=LifecycleStatus.SCHEDULED,
+            status="scheduled",
+            date_created=current_date,
+            created_by=principal.user_id,
+            date_updated=current_date,
+            last_updated_by=principal.user_id,
+            posted_date=None,
+            service="reddit",
+            url=None,
+            failure_reason=None,
+            deletion_options=post_stub.post_parameters.deletion_options,
+            from_csv=post_stub.csv_index is not None,
         )
 
 
