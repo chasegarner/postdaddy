@@ -101,10 +101,6 @@ class Controller(metaclass=abc.ABCMeta):
         self, principal: Principal, post_stub: StandalonePostStub
     ):
         full_post = self._build_and_validate_post(principal, post_stub)
-        if not self.can_access_reddit_account(
-            principal, post_stub.post_parameters.account
-        ):
-            raise PermissionsError("Reddit account not recognized.")
         if self.can_schedule_post(principal, post_stub.post_parameters.scheduled_date):
             self._post_scheduler.schedule_post(full_post)
         else:

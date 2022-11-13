@@ -137,7 +137,7 @@ def _build_principal(context: RequestContext):
             raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
         context_id = "PERSONAL"
 
-    return Principal(assumed_entity, user, context_id)
+    return Principal(assumed_entity, context_id, user)
 
 
 def _build_user_controller():

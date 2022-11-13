@@ -35,7 +35,7 @@ def _build_user_from_reddit_response(context: RequestContext):
             HTTPStatus.NOT_FOUND, "Connection request expired or not found"
         )
     user = User.from_id(user_info["user_id"])
-    return Principal(user_info["principal_id"], user, "dummy")
+    return Principal(user_info["principal_id"], "dummy_context", user)
 
 
 @router.authorized_route("/reddit/connect-account", method=HttpMethod.POST)
