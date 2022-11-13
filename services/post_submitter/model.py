@@ -20,7 +20,7 @@ class UpdateStatsPayload(TypedDict):
     principal_id: str
     sort_key: str
     account: str
-    current_times_refreshed: int | Decimal
+    current_times_refreshed: Union[int, Decimal]
     reddit_post_id: str
     posted_date: str
 

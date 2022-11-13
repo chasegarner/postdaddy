@@ -43,6 +43,7 @@ from shared.routing import (
 )
 from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
+from shared.subreddits import SubredditManager
 from shared.subscription import (
     SubscriptionManager,
 )
@@ -77,6 +78,7 @@ class Controller(metaclass=abc.ABCMeta):
         email_updater: EmailUpdater,
         rules_handler: SubredditRulesHandler,
         analytics_manager: AnalyticsManager,
+        subreddit_manager: SubredditManager,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -90,6 +92,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._email_updater = email_updater
         self._rules_handler = rules_handler
         self._analytics_manager = analytics_manager
+        self._subreddit_manager = subreddit_manager
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -600,6 +603,29 @@ class Controller(metaclass=abc.ABCMeta):
             principal,
             self._event_manager,
         )
+
+    def get_subreddit_filter_autocompletions(self, principal: Principal):
+        pass
+
+    def get_subreddit_filter_autocompletions_for_drafts_list_view(
+        self, principal: Principal
+    ):
+        return self._subreddit_manager.get_subreddits_for_drafts(principal)
+
+    def get_subreddit_filter_autocompletions_for_scheduled_list_view(
+        self, principal: Principal
+    ):
+        return self._subreddit_manager.get_subreddits_for_scheduled_posts(principal)
+
+    def get_subreddit_filter_autocompletions_for_attention_list_view(
+        self, principal: Principal
+    ):
+        return self._subreddit_manager.get_subreddits_for_attention_posts(principal)
+
+    def get_subreddit_filter_autocompletions_for_completed_list_view(
+        self, principal: Principal
+    ):
+        return self._subreddit_manager.get_subreddits_for_completed_posts(principal)
 
     def get_memberships_and_invites(
         self, principal: Principal, override_id: Optional[str]

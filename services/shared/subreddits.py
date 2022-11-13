@@ -1,13 +1,15 @@
 from decimal import Decimal
 from enum import Enum
-from typing import cast, Literal, Optional, TypedDict
+from typing import cast, Literal, Optional, TypedDict, Union
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_filter import EqFilter, Filter as DynamoFilter, GtFilter
 from shared.principal import Principal
+from shared.util import get_iso_time_string
 
 
 class VerifiedStatus(str, Enum):
+    UNKNOWN = "unknown"
     VERIFIED = "verified"
     UNVERIFIED = "unverified"
     BANNED = "banned"
@@ -17,10 +19,10 @@ class _SubredditManagementFilterLookupsIndexRow(TypedDict):
     id: str
     sk: str
     name: str
-    scheduled_count: int | Decimal
-    completed_count: int | Decimal
-    draft_count: int | Decimal
-    attention_count: int | Decimal
+    scheduled_count: Union[int, Decimal]
+    completed_count: Union[int, Decimal]
+    draft_count: Union[int, Decimal]
+    attention_count: Union[int, Decimal]
 
 
 PostCategoryLookupKeys = Literal[
@@ -32,7 +34,7 @@ class SubredditManagementRow(_SubredditManagementFilterLookupsIndexRow):
     last_touched: str
     verified_status: VerifiedStatus
     favorited: bool
-    groups: set[str]
+    tags: set[str]
     note: str
     hidden_from_manager: bool
 
@@ -44,6 +46,41 @@ class SubredditManagementRow(_SubredditManagementFilterLookupsIndexRow):
 class SubredditManager:
     def __init__(self, adapter: DynamoAdapter):
         self._adapter = adapter
+
+    def manually_add_subreddit(self, principal: Principal, subreddit_display_name: str):
+        # TODO: This handles one at a time and doesn't scale very well
+        if self._get_row(principal, subreddit_display_name):
+            self._adapter.update(
+                _make_pid_key(principal),
+                _make_subreddit_sort_key(subreddit_display_name),
+                {"hidden_from_manager": False},
+            )
+        else:
+            self._write_empty_row_if_needed(principal, subreddit_display_name)
+
+    def _get_row(self, principal: Principal, subreddit_name: str):
+        result = self._adapter.read(
+            _make_pid_key(principal), _make_subreddit_sort_key(subreddit_name)
+        )
+        result = cast(Optional[SubredditManagementRow], result)
+        return result
+
+    def _write_empty_row_if_needed(
+        self, principal: Principal, subreddit_display_name: str
+    ):
+        self._adapter.write_strict(
+            _make_pid_key(principal),
+            _make_subreddit_sort_key(subreddit_display_name),
+            _make_empty_row(principal, subreddit_display_name),
+        )
+
+    def hide_subreddit_from_manager(self, principal: Principal, subreddit_name: str):
+        # update hidden_from_manager if row exists
+        self._adapter.update(
+            _make_pid_key(principal),
+            _make_subreddit_sort_key(subreddit_name),
+            {"hidden_from_manager": True},
+        )
 
     def get_suggested_subreddits(self, principal: Principal, limit: int = 10):
         # TODO: The most recently used subreddits
@@ -68,7 +105,7 @@ class SubredditManager:
                 "name": result["name"],
                 "favorited": result["favorited"],
                 "note": result["note"],
-                "groups": sorted(result["groups"]),
+                "tags": sorted(result["tags"]),
             }
             for result in results
         ]
@@ -120,14 +157,18 @@ class SubredditManager:
 
         return [subreddit_row["name"] for subreddit_row in results]
 
-    def increment_draft_count(self, principal: Principal, subreddit_name: str):
+    def increment_draft_count(self, principal: Principal, subreddit_display_name: str):
+        self._write_empty_row_if_needed(principal, subreddit_display_name)
         return self._increment_for_post_category(
-            principal, subreddit_name, "draft_count"
+            principal, subreddit_display_name, "draft_count"
         )
 
-    def increment_scheduled_count(self, principal: Principal, subreddit_name: str):
+    def increment_scheduled_count(
+        self, principal: Principal, subreddit_display_name: str
+    ):
+        self._write_empty_row_if_needed(principal, subreddit_display_name)
         return self._increment_for_post_category(
-            principal, subreddit_name, "scheduled_count"
+            principal, subreddit_display_name, "scheduled_count"
         )
 
     def increment_attention_count(self, principal: Principal, subreddit_name: str):
@@ -146,6 +187,8 @@ class SubredditManager:
         subreddit_name: str,
         key_name: PostCategoryLookupKeys,
     ):
+        # insert row template if not exists
+        # increment accordingly
         self._adapter.increment(
             _make_pid_key(principal), _make_subreddit_sort_key(subreddit_name), key_name
         )
@@ -182,8 +225,35 @@ class SubredditManager:
 
 
 def _make_pid_key(principal: Principal) -> DynamoKey:
-    return {"name": "id", "value": principal.id_key}
+    return {"name": "id", "value": _make_pid_string(principal)}
+
+
+def _make_pid_string(principal: Principal) -> str:
+    return principal.id_key
 
 
 def _make_subreddit_sort_key(subreddit_name: str) -> DynamoKey:
-    return {"name": "sk", "value": f"sr_{subreddit_name.lower()}"}
+    return {"name": "sk", "value": _make_subreddit_sort_key_string(subreddit_name)}
+
+
+def _make_subreddit_sort_key_string(subreddit_name: str):
+    return f"sr_{subreddit_name.lower()}"
+
+
+def _make_empty_row(principal: Principal, subreddit_display_name: str):
+    row: SubredditManagementRow = {
+        "id": _make_pid_string(principal),
+        "sk": _make_subreddit_sort_key_string(subreddit_display_name),
+        "name": subreddit_display_name,
+        "scheduled_count": 0,
+        "completed_count": 0,
+        "draft_count": 0,
+        "attention_count": 0,
+        "last_touched": get_iso_time_string(),
+        "verified_status": VerifiedStatus.UNKNOWN,
+        "favorited": False,
+        "tags": set(),
+        "note": "",
+        "hidden_from_manager": False,
+    }
+    return row

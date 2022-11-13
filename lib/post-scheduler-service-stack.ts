@@ -42,6 +42,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
   eventTable: Table;
   indexingQueue: Queue;
   indexTable: Table;
+  subredditManagementTable: Table;
 }
 
 export class PostSchedulerServiceStack extends Stack {
@@ -88,6 +89,8 @@ export class PostSchedulerServiceStack extends Stack {
         EVENT_TABLE_NAME: props.eventTable.tableName,
         INDEXING_QUEUE_URL: props.indexingQueue.queueUrl,
         INDEX_TABLE_NAME: props.indexTable.tableName,
+        SUBREDDIT_MANAGEMENT_TABLE_NAME:
+          props.subredditManagementTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -179,6 +182,14 @@ export class PostSchedulerServiceStack extends Stack {
     );
 
     props.eventTable.grant(lambda, "dynamodb:PutItem");
+
+    props.subredditManagementTable.grant(
+      lambda,
+      "dynamodb:Query",
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem"
+    );
 
     props.eventQueue.grantSendMessages(lambda);
 

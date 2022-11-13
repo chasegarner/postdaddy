@@ -20,6 +20,7 @@ from shared.scheduler import PostScheduler
 from shared.secret import get_secret, get_typed_secret
 from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
+from shared.subreddits import SubredditManager
 from shared.subscription import SubscriptionManager
 from shared.teams import TeamManager
 from shared.usage import UsageManager
@@ -51,6 +52,7 @@ _TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
 _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 _INDEXING_QUEUE_URL = require("INDEXING_QUEUE_URL")
 _INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
+_SUBREDDIT_MANAGEMENT_TABLE_NAME = require("SUBREDDIT_MANAGEMENT_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -88,6 +90,7 @@ _subreddit_rules_handler = SubredditRulesHandler(
     DynamoAdapter(_INDEX_TABLE_NAME), SqsAdapter(_INDEXING_QUEUE_URL)
 )
 _analytics_manager = AnalyticsManager(DynamoAdapter(_POST_TABLE_NAME))
+_subreddit_manager = SubredditManager(DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME))
 
 
 def get_controller(principal: Principal):
@@ -151,6 +154,7 @@ def _build_user_controller():
         email_updater=_email_updater,
         rules_handler=_subreddit_rules_handler,
         analytics_manager=_analytics_manager,
+        subreddit_manager=_subreddit_manager,
     )
 
 
@@ -168,6 +172,7 @@ def _build_team_controller():
         email_updater=_email_updater,
         rules_handler=_subreddit_rules_handler,
         analytics_manager=_analytics_manager,
+        subreddit_manager=_subreddit_manager,
     )
 
 
