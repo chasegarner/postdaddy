@@ -32,7 +32,7 @@ import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { Link as RouterLink } from "react-router-dom";
 import { Paths } from "../../routes";
-import { ContentGallery } from "./components/ContentGallery";
+import { ContentGallery } from "../Inspiration/ContentGallery";
 import { WordFrequencyChart } from "./components/WordFrequencyChart";
 import { generateSeries } from "./series";
 import { TopTitlesTable } from "./components/TopTitlesTable";

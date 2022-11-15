@@ -257,6 +257,14 @@ export class TableStack extends Stack {
       removalPolicy: RemovalPolicy.SNAPSHOT,
     });
 
+    this.indexTable.addLocalSecondaryIndex({
+      indexName: "Secondary",
+      sortKey: {
+        name: "sk2",
+        type: AttributeType.STRING,
+      },
+    });
+
     this.subredditManagementTable = new Table(
       this,
       "SubredditManagementTable",

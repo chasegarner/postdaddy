@@ -35,6 +35,7 @@ import { BulkImportConfirmView } from "./views/BulkImport/BulkImportConfirmView"
 import { motion, AnimatePresence } from "framer-motion";
 import { CondensedSidebarLayout } from "./layout/CondensedSidebarLayout";
 import { PostAnalyticsView } from "./views/PostAnalytics/PostAnalyticsView";
+import { ContentInspirationView } from "./views/Inspiration/ContentInspirationView";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -155,6 +156,10 @@ export const App = () => {
           <Route
             path={Paths.CreatorInsights}
             element={<CreatorInsightsView />}
+          />
+          <Route
+            path={Paths.Inspiration}
+            element={<ContentInspirationView />}
           />
           <Route
             path={Paths.Settings}

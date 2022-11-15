@@ -18,7 +18,7 @@ import { Card } from "../../components/Card";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
-import { ContentGallery } from "./components/ContentGallery";
+import { ContentGallery } from "../Inspiration/ContentGallery";
 import { CreatorSelectionInput } from "./components/CreatorSelectionInput";
 import { TargetSelectionButton } from "./components/TargetSelectionButton";
 import { TopTitlesTable } from "./components/TopTitlesTable";

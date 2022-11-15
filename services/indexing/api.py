@@ -4,14 +4,16 @@ from typing import TypedDict
 
 from trycast import trycast  # type: ignore
 
-from indexing.handlers.autocomplete import IndexBotSecret, SubredditAutocompleteHandler
+from indexing.handlers.autocomplete import SubredditAutocompleteHandler
 from indexing.handlers.redditor import RedditorHandler
 from indexing.handlers.subreddit import SubredditHandler
 from shared.dynamo import DynamoAdapter
+from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.routing import (
     ErrorResponse,
     HttpMethod,
     PrincipalRouter,
+    not_implemented,
     respond,
     RequestContext,
     success,
@@ -39,7 +41,9 @@ def _build_user(context: RequestContext):
 
 
 router = PrincipalRouter[User](_build_user, development=_IS_DEV)
-_index_bot_secret = get_optional_typed_secret(_INDEX_BOT_SECRET_NAME, IndexBotSecret)
+_index_bot_secret = get_optional_typed_secret(
+    _INDEX_BOT_SECRET_NAME, ScriptAppRedditSecret
+)
 _index_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
 _event_queue_adapter = SqsAdapter(_EVENT_QUEUE_URL)
 _redditor_handler = RedditorHandler(_index_table_adapter, _event_queue_adapter)
@@ -72,6 +76,28 @@ def get_subreddit_data(context: RequestContext, user: User):
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
     return _subreddit_handler.get_all_data(request["name"].lower())
+
+
+class _InspirationPageBase(TypedDict, total=False):
+    size: int
+    page: int
+
+
+class InspirationPage(_InspirationPageBase):
+    name: str
+
+
+@router.authorized_route("/reddit/data/subreddit/inspiration", method=HttpMethod.GET)
+def get_subreddit_inspiration_data(context: RequestContext, user: User):
+    request = trycast(InspirationPage, context.query_params)
+    if request is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad page request")
+    # return _subreddit_handler.get_paginated_media_posts(
+    #     request["name"].lower(),
+    #     page_size=request.get("size"),
+    #     page_number=request.get("page")
+    # )
+    return not_implemented()
 
 
 class RedditorDataRequest(TypedDict):

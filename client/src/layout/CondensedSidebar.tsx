@@ -76,7 +76,7 @@ export const CondensedSidebar = (props: SidebarProps) => {
           />
           <SidebarButton
             onClick={() => props.clickAction?.()}
-            location={Paths.CreatorInsights}
+            location={Paths.Inspiration}
             icon={<RiLayoutMasonryFill />}
             hoverText="Content Inspiration"
           />

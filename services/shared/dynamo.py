@@ -11,6 +11,7 @@ from typing import (
     Type,
     TypeVar,
     TypedDict,
+    Union,
     cast,
 )
 
@@ -183,7 +184,9 @@ class DynamoAdapter:
         key = _build_keys(partition_key, sort_key)
         return self.table.get_item(Key=key).get("Item")
 
-    def read_typed(self, keys: TypedDict, type_: Type[T]) -> Optional[T]:
+    def read_typed(
+        self, keys: Union[TypedDict, dict[str, str]], type_: Type[T]
+    ) -> Optional[T]:
         keys_u = cast(dict[str, Any], keys)
         data = self.table.get_item(Key=keys_u).get("Item")
         if data is None:

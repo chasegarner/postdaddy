@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import logging
 from time import time
 from typing import Literal, Optional, TypedDict, Union, cast
+from urllib.parse import quote_plus
 
 import requests
 
@@ -148,6 +149,11 @@ class RedditSecret(TypedDict):
     client_secret: str
 
 
+class ScriptAppRedditSecret(RedditSecret):
+    username: str
+    password: str
+
+
 def _get_reddit_account_info(auth_token: str) -> RedditIdentityResponse:
     with requests.get(
         "https://oauth.reddit.com/api/v1/me",
@@ -223,18 +229,51 @@ def _revoke_token(token: str, reddit_secret: RedditSecret):
 
 
 def get_new_access_token(
-    refresh_token: str, reddit_secret: RedditSecret
+    refresh_token: str, reddit_secret: RedditSecret, user_agent: Optional[str] = None
 ) -> AccessTokenPayload:
+    if not user_agent:
+        user_agent = MAIN_APP_USER_AGENT
     body = f"grant_type=refresh_token&refresh_token={refresh_token}"
     with requests.post(
         REDDIT_ACCESS_TOKEN_ENDPOINT,
         body,
         headers={
-            "User-Agent": MAIN_APP_USER_AGENT,
+            "User-Agent": user_agent,
             "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
         },
     ) as token_response:
-        return token_response.json()
+        response_data = token_response.json()
+    if "error" in response_data:
+        raise PermissionError(
+            f"Failed to get an access token from a refresh token: {response_data}"
+        )
+    return response_data
+
+
+def get_new_access_token_with_password(
+    reddit_secret: ScriptAppRedditSecret, user_agent: Optional[str] = None
+) -> AccessTokenPayload:
+    encoded_username = quote_plus(reddit_secret["username"])
+    encoded_password = quote_plus(reddit_secret["password"])
+    if not user_agent:
+        user_agent = MAIN_APP_USER_AGENT
+    body = (
+        f"grant_type=password&username={encoded_username}&password={encoded_password}"
+    )
+    with requests.post(
+        REDDIT_ACCESS_TOKEN_ENDPOINT,
+        body,
+        headers={
+            "User-Agent": user_agent,
+            "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
+        },
+    ) as token_response:
+        response_data = token_response.json()
+    if "error" in response_data:
+        raise PermissionError(
+            f"Failed to get an access token from a refresh token: {response_data}"
+        )
+    return response_data
 
 
 def _get_encoded_http_auth_credentials(reddit_secret: RedditSecret):

@@ -4,7 +4,10 @@ from typing import Iterator, Optional, TypedDict
 import requests
 
 from shared.reddit import MAIN_APP_USER_AGENT, make_reddit_api_url
-from shared.reddit.authorization import get_new_access_token
+from shared.reddit.authorization import (
+    ScriptAppRedditSecret,
+    get_new_access_token_with_password,
+)
 
 
 class _TempToken(TypedDict):
@@ -38,23 +41,21 @@ class RedditAutocompleteV1Response(TypedDict):
 
 
 def get_subreddit_autocomplete_data(
-    query: str, refresh_token: str, client_id: str, client_secret: str
+    query: str, secret: ScriptAppRedditSecret
 ) -> Iterator[SubredditAutocompleteV1Entry]:
-    access_token = _get_token(refresh_token, client_id, client_secret)
+    access_token = _get_token(secret)
     entries = _get_autocomplete_subreddit_v1(query, access_token)
     return iter(entries["subreddits"])
 
 
-def _get_token(refresh_token: str, client_id: str, client_secret: str):
+def _get_token(secret: ScriptAppRedditSecret):
     global _last_access_token
     token_valid = (
         _last_access_token["expiry"] is not None
         and int(time()) < _last_access_token["expiry"]
     )
     if _last_access_token["token"] is None or not token_valid:
-        token_payload = get_new_access_token(
-            refresh_token, {"client_id": client_id, "client_secret": client_secret}
-        )
+        token_payload = get_new_access_token_with_password(secret)
         _last_access_token["token"] = token_payload["access_token"]
         _last_access_token["expiry"] = int(time()) + token_payload["expires_in"] - 60
     return _last_access_token["token"]

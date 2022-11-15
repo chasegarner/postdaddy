@@ -17,6 +17,7 @@ from indexing.handlers.sources.indexing_bot import (
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
 from shared.dynamo import DynamoAdapter
+from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
@@ -28,12 +29,6 @@ T = TypeVar("T")
 
 _AUTOCOMPLETE_SORT_KEY = "ac"
 SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE = "sr-ac"
-
-
-class IndexBotSecret(TypedDict):
-    refresh_token: str
-    client_secret: str
-    client_id: str
 
 
 class _AutoCompleteResult(TypedDict):
@@ -128,7 +123,7 @@ class SubredditAutocompleteIndexer(
     IndexRunner[DynamoAdapter, SubredditAutocompleteV1Entry, AutocompleteInfo]
 ):
     def __init__(
-        self, query: str, table_adapter: DynamoAdapter, secret: IndexBotSecret
+        self, query: str, table_adapter: DynamoAdapter, secret: ScriptAppRedditSecret
     ):
         self._query = query.lower()
         self._writer = table_adapter
@@ -143,12 +138,7 @@ class SubredditAutocompleteIndexer(
     def get_data_source(
         self, run_info: AutocompleteInfo
     ) -> Optional[Iterator[SubredditAutocompleteV1Entry]]:
-        return get_subreddit_autocomplete_data(
-            self._query,
-            self._secret["refresh_token"],
-            self._secret["client_id"],
-            self._secret["client_secret"],
-        )
+        return get_subreddit_autocomplete_data(self._query, self._secret)
 
 
 class SubredditAutocompleteHandler:
@@ -156,7 +146,7 @@ class SubredditAutocompleteHandler:
         self,
         table_adapter: DynamoAdapter,
         queue_adapter: SqsAdapter,
-        secret: Optional[IndexBotSecret],
+        secret: Optional[ScriptAppRedditSecret],
     ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter

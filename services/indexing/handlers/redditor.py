@@ -23,7 +23,10 @@ from indexing.handlers.tasks.heatmap_builder import (
     BaseHeatmapBuilderTask,
     HeatmapDataRow,
 )
-from indexing.handlers.tasks.top_listings import BaseTopListingInfoTask, TopListingsRow
+from indexing.handlers.tasks.top_listings import (
+    BaseTopListingInfoTask,
+    TopListingsIndexRow,
+)
 from indexing.handlers.tasks.word_analysis import BaseWordAnalysisTask, WordAnalysisRow
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
@@ -101,7 +104,7 @@ class RedditorHandler:
                 "by_subreddit": None,
                 "time": comment_times_row["heatmap_data"],
                 "words": comment_word_analysis_row["top_words"],
-                "top": top_comments_row["top_titles"],
+                # "top": top_comments_row["top_titles"],
                 "total": comment_word_analysis_row["seen"],
                 "last_updated": None,
             },
@@ -109,7 +112,7 @@ class RedditorHandler:
                 "by_subreddit": None,
                 "time": post_times_row["heatmap_data"],
                 "words": post_title_analysis_row["top_words"],
-                "top": top_posts_row["top_titles"],
+                # "top": top_posts_row["top_titles"],
                 "total": post_title_analysis_row["seen"],
                 "last_updated": metadata_row["last_updated"],
             },
@@ -177,7 +180,7 @@ class RedditorHandler:
 
         raw_metadata_row = _find(results, _METADATA_SORT_KEY, RedditorMetadataRow)
         raw_post_times_row = _find(results, _POST_TIMES_SORT_KEY, HeatmapDataRow)
-        top_posts_row = _find(results, _TOP_POSTS_SORT_KEY, TopListingsRow)
+        top_posts_row = _find(results, _TOP_POSTS_SORT_KEY, TopListingsIndexRow)
         title_analysis_row = _find(
             results, _POST_TITLE_ANALYSIS_SORT_KEY, WordAnalysisRow
         )
@@ -185,7 +188,7 @@ class RedditorHandler:
         comment_word_analysis_row = _find(
             results, _COMMENT_WORD_ANALYSIS_SORT_KEY, WordAnalysisRow
         )
-        top_comments_row = _find(results, _TOP_COMMENTS_SORT_KEY, TopListingsRow)
+        top_comments_row = _find(results, _TOP_COMMENTS_SORT_KEY, TopListingsIndexRow)
 
         return (
             raw_metadata_row,

@@ -1,5 +1,7 @@
 import abc
-from typing import TypedDict
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any, TypedDict, Union, cast
 
 from indexing.handlers.operations.top_listings import (
     InfoGetter,
@@ -11,13 +13,30 @@ from shared.dynamo import DynamoAdapter
 from shared.util import get_iso_time_string
 
 
-class TopListingsRow(TypedDict):
+class TopListingsIndexRow(TypedDict):
     id: str
     sort_key: str
-    top_titles: list[TitleInfo]
     last_updated: str
     failed: bool
-    index_version: int
+    index_version: Union[int, Decimal]
+    row_count: Union[int, Decimal]
+    media_row_count: Union[int, Decimal]
+
+
+class _TopListingsDataRowBase(TypedDict, total=False):
+    sk2: str
+
+
+class TopListingsDataRow(_TopListingsDataRowBase):
+    id: str
+    sort_key: str
+    data: TitleInfo
+
+
+@dataclass
+class RowCounts:
+    total: int
+    media: int
 
 
 class BaseTopListingInfoTask(
@@ -45,16 +64,40 @@ class BaseTopListingInfoTask(
         if self.failed or run_info.is_non_indexable():
             top_titles = []
         else:
-            top_titles = self._titles.get_listings(200)
-        row: TopListingsRow = {
+            top_titles = self._titles.get_listings()
+
+        row_stats = RowCounts(0, 0)
+        all_rows = list(self._generate_rows(top_titles, row_stats))
+        row: TopListingsIndexRow = {
             "id": self._partition_key,
             "sort_key": self._sort_key,
-            "top_titles": top_titles,
             "last_updated": get_iso_time_string(),
             "index_version": 1,
             "failed": self.failed,
+            "row_count": row_stats.total,
+            "media_row_count": row_stats.media,
         }
         adapter.write(row)
 
+        adapter.batch_write(cast(list[dict[str, Any]], all_rows))
+
     def fail(self):
         self._failed = True
+
+    def _generate_rows(self, posts: list[TitleInfo], row_stats: RowCounts):
+        current_index = 0
+        current_media_index = 0
+        for post in posts:
+            data: TopListingsDataRow = {
+                "id": self._partition_key,
+                "sort_key": f"{self._sort_key}_{current_index:04}",
+                "data": post,
+            }
+            current_index += 1
+            if post["media"]:
+                data["sk2"] = f"{self._sort_key}_m{current_media_index:04}"
+                current_media_index += 1
+            yield data
+
+        row_stats.total = current_index
+        row_stats.media = current_media_index

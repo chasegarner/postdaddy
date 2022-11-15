@@ -1,9 +1,9 @@
 import { Spinner } from "@chakra-ui/react";
 import React from "react";
 import Masonry, { ResponsiveMasonry } from "react-responsive-masonry";
-import { ImageWithOverlay } from "../../../components/ImageWithOverlay";
-import { TopTitleDataWithAuthor } from "../../../model/insights";
-import { runSimpleGetRequest } from "../../../utils";
+import { ImageWithOverlay } from "../../components/ImageWithOverlay";
+import { TopTitleDataWithAuthor } from "../../model/insights";
+import { runSimpleGetRequest } from "../../utils";
 
 interface Props {
   data: TopTitleDataWithAuthor[];

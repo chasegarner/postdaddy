@@ -10,8 +10,12 @@ from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from indexing.handlers.subreddit_rules.model import SubredditRulesDataRow
 from shared.error import InvalidInputError, PreconditionError, ValidationError
 from shared.model import UserEditableFieldsDynamoStandalonePost
-from shared.reddit.accessor import get_praw
-from shared.reddit.authorization import RedditSecret, RefreshToken
+from shared.reddit.accessor import get_praw, get_praw_via_password
+from shared.reddit.authorization import (
+    RedditSecret,
+    RefreshToken,
+    ScriptAppRedditSecret,
+)
 from shared.reddit.validator_model import (
     ClientSideValidationRules,
     PostRequirements,
@@ -194,9 +198,24 @@ class ContentValidator:
         reddit_secret: RedditSecret,
         refresh_token: str,
     ) -> Union[ClientSideValidationRules, SubredditAccessError]:
-        subreddit: praw_models.Subreddit = get_praw(
-            reddit_secret, refresh_token
-        ).subreddit(subreddit_name)
+        return self._provide_rules(
+            subreddit_name, username, get_praw(reddit_secret, refresh_token)
+        )
+
+    def provide_rules_from_script(
+        self,
+        subreddit_name: str,
+        username: Optional[str],
+        reddit_secret: ScriptAppRedditSecret,
+    ) -> Union[ClientSideValidationRules, SubredditAccessError]:
+        return self._provide_rules(
+            subreddit_name, username, get_praw_via_password(reddit_secret)
+        )
+
+    def _provide_rules(
+        self, subreddit_name: str, username: Optional[str], reddit: Reddit
+    ) -> Union[ClientSideValidationRules, SubredditAccessError]:
+        subreddit: praw_models.Subreddit = reddit.subreddit(subreddit_name)
 
         error = self._check_access_permissions(subreddit, username)
         if error:

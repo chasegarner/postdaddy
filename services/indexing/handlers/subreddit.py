@@ -27,7 +27,10 @@ from indexing.handlers.tasks.heatmap_builder import (
     HeatmapDataRow,
 )
 from indexing.handlers.tasks.ngram_builder import BaseNGramTask, NGramsRow
-from indexing.handlers.tasks.top_listings import BaseTopListingInfoTask, TopListingsRow
+from indexing.handlers.tasks.top_listings import (
+    BaseTopListingInfoTask,
+    TopListingsIndexRow,
+)
 from indexing.handlers.tasks.word_analysis import BaseWordAnalysisTask, WordAnalysisRow
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
@@ -62,7 +65,7 @@ class SubredditInfo(RunInfoProtocol):
 
 
 def _make_subreddit_partition_key(subreddit_name: str):
-    return f"subreddit_{subreddit_name}"
+    return f"sr_{subreddit_name}"
 
 
 class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], SubredditInfo]):
@@ -224,7 +227,7 @@ def _get_listings_wrapped(
 
 
 class SubredditMetadataRow(TypedDict):
-    id: str  # "subreddit_<subreddit_name>"
+    id: str  # "sr_<subreddit_name>"
     sort_key: Literal["metadata"]
     last_updated: Optional[str]
     loading: bool
@@ -276,7 +279,7 @@ class SubredditHandler:
                 ],
             },
             "title": {
-                "top": top_listings_stats_row["top_titles"],
+                # "top": top_listings_stats_row["top_titles"],
                 "words": title_analysis_stats_row["top_words"],
                 "total": title_analysis_stats_row["seen"],
                 "phrases": {
@@ -288,6 +291,24 @@ class SubredditHandler:
                 },
             },
         }
+
+    def get_paginated_media_posts(
+        self,
+        subreddit_name: str,
+        page_size: Optional[int] = 25,
+        page_number: Optional[int] = 0,
+    ):
+        # normalized_subreddit_name = subreddit_name.lower()
+        # info = self._get_top_listings_index_row(normalized_subreddit_name)
+
+        # start_index = (page_number * page_size)
+
+        # QueryArgsBuilder(
+        #     partition_key={"name": "id", "value": _make_subreddit_partition_key(normalized_subreddit_name)},
+        #     index_name="Secondary",
+        # ).between()
+        # self._table_adapter.query()
+        pass
 
     def get_time_data(self, subreddit_name: str):
         metadata_row, time_row = self._get_public_data_rows(subreddit_name.lower())
@@ -373,7 +394,9 @@ class SubredditHandler:
         title_analysis_stats_row = _find(
             results, _TITLE_ANALYSIS_SORT_KEY, WordAnalysisRow
         )
-        top_listings_stats_row = _find(results, _TOP_LISTINGS_SORT_KEY, TopListingsRow)
+        top_listings_stats_row = _find(
+            results, _TOP_LISTINGS_SORT_KEY, TopListingsIndexRow
+        )
         title_ngrams_row = _find(results, _TITLE_NGRAMS_SORT_KEY, NGramsRow)
 
         return (
@@ -383,6 +406,15 @@ class SubredditHandler:
             title_analysis_stats_row,
             top_listings_stats_row,
             title_ngrams_row,
+        )
+
+    def _get_top_listings_index_row(self, subreddit_name: str):
+        return self._table_adapter.read_typed(
+            {
+                "id": _make_subreddit_partition_key(subreddit_name),
+                "sort_key": _TOP_LISTINGS_SORT_KEY,
+            },
+            TopListingsIndexRow,
         )
 
     def _get_public_data_rows(self, subreddit_name: str):

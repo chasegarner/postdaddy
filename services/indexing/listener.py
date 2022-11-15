@@ -3,7 +3,6 @@ import logging
 from typing import Any
 
 from indexing.handlers.autocomplete import (
-    IndexBotSecret,
     SubredditAutocompleteIndexer,
     SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE,
 )
@@ -19,6 +18,7 @@ from indexing.handlers.subreddit_rules.model import (
     SUBREDDIT_RULES_QUEUE_EVENT_TYPE,
 )
 from shared.dynamo import DynamoAdapter
+from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.secret import get_optional_typed_secret
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import require
@@ -32,7 +32,9 @@ logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
 _index_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
-_index_bot_secret = get_optional_typed_secret(_INDEX_BOT_SECRET_NAME, IndexBotSecret)
+_index_bot_secret = get_optional_typed_secret(
+    _INDEX_BOT_SECRET_NAME, ScriptAppRedditSecret
+)
 
 
 def handler(event: LambdaSqsEvent, _context: LambdaContext):

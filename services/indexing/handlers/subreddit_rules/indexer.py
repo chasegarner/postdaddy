@@ -10,6 +10,7 @@ from indexing.handlers.subreddit_rules import model
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask
 from shared.dynamo import DynamoAdapter
+from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.reddit.validator import ContentValidator
 from shared.reddit.validator_model import (
     SubredditAccessError,
@@ -107,7 +108,7 @@ class SubredditRulesIndexer(
         self,
         subreddit_name: str,
         table_adapter: DynamoAdapter,
-        secret: model.IndexBotSecret,
+        secret: ScriptAppRedditSecret,
     ):
         self._subreddit_name = subreddit_name.lower()
         self._writer = table_adapter
@@ -123,14 +124,8 @@ class SubredditRulesIndexer(
         self, run_info: model.SubredditRulesInfo
     ) -> Optional[Iterator[SubredditRuleTypes]]:
         validator = ContentValidator()
-        result = validator.provide_rules(
-            self._subreddit_name,
-            None,
-            {
-                "client_id": self._secret["client_id"],
-                "client_secret": self._secret["client_secret"],
-            },
-            self._secret["refresh_token"],
+        result = validator.provide_rules_from_script(
+            self._subreddit_name, None, self._secret
         )
         if "reason" in result:
             result = cast(SubredditAccessError, result)

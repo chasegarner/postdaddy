@@ -76,6 +76,7 @@ interface ReloadWaitingProps {
 }
 
 function ReloadWaitingComponent(props: ReloadWaitingProps) {
+  // TODO: Stop after 10 failed loads
   const interval = useInterval(
     async () => await props.callback(props.query),
     200
