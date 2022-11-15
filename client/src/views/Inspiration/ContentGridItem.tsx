@@ -1,44 +1,58 @@
 import React from "react";
-import { Box, Flex, Icon, Image, ImageProps } from "@chakra-ui/react";
+import {
+  Badge,
+  Box,
+  Flex,
+  HStack,
+  Icon,
+  Image,
+  Link,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
 import HoverVideoPlayer from "react-hover-video-player";
-import { FaPlay } from "react-icons/fa";
+import { FaComment, FaPlay, FaThumbsUp } from "react-icons/fa";
+import { SubredditMediaData } from "../../model/insights";
+import { ExternalLinkIcon } from "@chakra-ui/icons";
 
-interface Props extends ImageProps {
-  src: string;
-  nsfw: boolean;
-  imageProps?: Omit<ImageProps, "src">;
+interface Props {
+  data: SubredditMediaData;
+  transformedSrc: string;
+  permalinkPrefix: string;
 }
 
-export function ImageWithOverlay(props: Props) {
+export function ContentGridItem(props: Props) {
   let content: JSX.Element;
 
-  if (props.src.startsWith("https://redgifs.com/")) {
+  if (props.transformedSrc.startsWith("https://redgifs.com/")) {
     // content = <Box position="relative" paddingBottom={"177.48%"}><iframe src={props.src} frameBorder='0' scrolling='no' width='100%' height='100%' style={{
     //   position: "absolute",
     //   top: 0,
     //   left: 0
     // }} allowFullScreen></iframe></Box>
     content = <>RedGifs, skipping</>;
-  } else if (props.src.startsWith("https://youtu.be")) {
-    const parts = props.src.split("/");
+  } else if (props.transformedSrc.startsWith("https://youtu.be")) {
+    const parts = props.transformedSrc.split("/");
     const id = parts[parts.length - 1];
     content = (
       <ResponsiveIFrame src={`https://www.youtube-nocookie.com/embed/${id}`} />
     );
-  } else if (props.src.startsWith("https://www.youtube.com/watch?")) {
-    const parts = props.src.split("v=");
+  } else if (
+    props.transformedSrc.startsWith("https://www.youtube.com/watch?")
+  ) {
+    const parts = props.transformedSrc.split("v=");
     const id = parts[parts.length - 1];
     content = (
       <ResponsiveIFrame src={`https://www.youtube-nocookie.com/embed/${id}`} />
     );
-  } else if (isVideo(props.src)) {
+  } else if (isVideo(props.transformedSrc)) {
     content = (
       <HoverVideoPlayer
         disableRemotePlayback={true}
         disablePictureInPicture={true}
         muted={true}
         preload="metadata"
-        videoSrc={props.src}
+        videoSrc={props.transformedSrc}
         pausedOverlay={
           <Flex
             backgroundColor={"blackAlpha.600"}
@@ -53,13 +67,43 @@ export function ImageWithOverlay(props: Props) {
       />
     );
   } else {
-    content = <Image src={props.src} {...props.imageProps} />;
+    content = <Image src={props.transformedSrc} />;
   }
 
   return (
     <Box position={"relative"}>
       {/* {props.nsfw && <Flex position={"absolute"} backgroundColor={"blue.900"} zIndex={100} width={"100%"} height={"100%"}></Flex>} */}
-      {content}
+      <Stack
+        backgroundColor={"bg-surface"}
+        borderRadius={"lg"}
+        borderWidth="1px"
+        p="5"
+      >
+        {content}
+
+        <Text fontWeight="semibold">{props.data.title}</Text>
+        <HStack align={"center"} justifyContent={"space-between"}>
+          <HStack spacing={3}>
+            <HStack>
+              <Icon as={FaThumbsUp} />
+              <Text>{props.data.score.toLocaleString()}</Text>
+            </HStack>
+            <HStack>
+              <Icon as={FaComment} />
+              <Text>{props.data.comment_count.toLocaleString()}</Text>
+            </HStack>
+          </HStack>
+          <HStack align={"center"}>
+            {props.data.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
+            <Link
+              href={props.permalinkPrefix + props.data.permalink}
+              isExternal
+            >
+              <ExternalLinkIcon />
+            </Link>
+          </HStack>
+        </HStack>
+      </Stack>
       {/* <ButtonGroup py={4} px={3} borderBottomRadius={"xl"} width={"100%"} backgroundColor="blackAlpha.800" position={"absolute"} bottom="3" left={"0px"} zIndex={10}>
     <IconButton aria-label="download"></IconButton>
     </ButtonGroup> */}

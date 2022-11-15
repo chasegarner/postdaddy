@@ -24,7 +24,7 @@ export function ContentInspirationView(props: Props) {
   const [next, setNext] = React.useState<number | undefined>();
 
   async function getSubredditMediaCall() {
-    const [success, response] = await getSubredditMedia("mildlyinteresting", 0);
+    const [success, response] = await getSubredditMedia("pussy", 0);
     if (success && response.status === "ready") {
       setContent(response.data);
       setNext(response.next);
@@ -42,7 +42,7 @@ export function ContentInspirationView(props: Props) {
         zIndex={1000}
         top={0}
         position={"sticky"}
-        boxShadow={useColorModeValue("sm", "sm-dark")}
+        boxShadow={useColorModeValue("md", "md-dark")}
       >
         <Box px={6} py={6}>
           <HStack justify={"space-between"}>

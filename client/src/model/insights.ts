@@ -9,6 +9,7 @@ export interface TopTitleData {
   permalink: string;
   src: string | null;
   nsfw: boolean;
+  comment_count: number;
 }
 
 export interface TopTitleDataWithAuthor extends TopTitleData {

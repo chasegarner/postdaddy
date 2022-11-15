@@ -1,9 +1,10 @@
 import { Box, Spinner } from "@chakra-ui/react";
 import React from "react";
 import Masonry, { ResponsiveMasonry } from "react-responsive-masonry";
-import { ImageWithOverlay } from "../../components/ImageWithOverlay";
+import { ContentGridItem } from "./ContentGridItem";
 import { SubredditMediaData } from "../../model/insights";
 import { runSimpleGetRequest } from "../../utils";
+import { useUserInfo } from "../../context/UserInfoContext";
 
 interface Props {
   data: SubredditMediaData[];
@@ -12,6 +13,12 @@ interface Props {
 export function ContentGallery(props: Props) {
   // const [base, sm, md] = useToken("breakpoints", ["base", "sm", "md"]);
   // console.log(`${base} ${sm} ${md}`)
+
+  const userInfo = useUserInfo();
+
+  const prefix = userInfo.state.userInfo.settings?.link_to_old_reddit
+    ? "https://old.reddit.com"
+    : "https://www.reddit.com";
 
   const [links, setLinks] = React.useState<string[] | undefined>(undefined);
 
@@ -42,12 +49,11 @@ export function ContentGallery(props: Props) {
             return null;
           }
           return (
-            <ImageWithOverlay
-              nsfw={src.nsfw}
+            <ContentGridItem
               key={index}
-              borderRadius="xl"
-              src={imgSrc}
-              alt={src.title}
+              data={src}
+              transformedSrc={imgSrc}
+              permalinkPrefix={prefix}
             />
           );
         })}
@@ -83,5 +89,3 @@ async function transformEmbedLink(link: string) {
   console.log(`Processing link: ${link}`);
   return link;
 }
-
-function makeRedgifFrame() {}
