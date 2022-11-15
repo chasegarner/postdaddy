@@ -8,6 +8,7 @@ import { theme } from "@chakra-ui/pro-theme";
 import { UserInfoProvider } from "./context/UserInfoContext";
 import { StripeProvider } from "./context/StripeContext";
 import { ActionStackProvider } from "./utilities/ActionStack/action-stack.provider";
+import { buttonTheme } from "./styles/button";
 
 const storedColorMode = localStorage.getItem("chakra-ui-color-mode") as any;
 
@@ -17,6 +18,7 @@ const theTheme = extendTheme(
     config: {
       initialColorMode: storedColorMode ?? "system",
     },
+    components: { Button: buttonTheme },
   },
   theme
 );

@@ -13,7 +13,6 @@ from shared.routing import (
     ErrorResponse,
     HttpMethod,
     PrincipalRouter,
-    not_implemented,
     respond,
     RequestContext,
     success,
@@ -79,8 +78,8 @@ def get_subreddit_data(context: RequestContext, user: User):
 
 
 class _InspirationPageBase(TypedDict, total=False):
-    size: int
-    page: int
+    size: str
+    page: str
 
 
 class InspirationPage(_InspirationPageBase):
@@ -92,12 +91,29 @@ def get_subreddit_inspiration_data(context: RequestContext, user: User):
     request = trycast(InspirationPage, context.query_params)
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad page request")
-    # return _subreddit_handler.get_paginated_media_posts(
-    #     request["name"].lower(),
-    #     page_size=request.get("size"),
-    #     page_number=request.get("page")
-    # )
-    return not_implemented()
+
+    try:
+        size = int(request["size"])
+    except KeyError:
+        size = 25
+    except (ValueError, TypeError):
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad size")
+
+    try:
+        page = int(request["page"])
+    except KeyError:
+        page = 0
+    except (ValueError, TypeError):
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad page")
+
+    results = _subreddit_handler.get_paginated_media_posts(
+        request["name"].lower(), page_size=size, page_number=page
+    )
+
+    if results["status"] == "pending":
+        return respond(HTTPStatus.ACCEPTED, results)
+
+    return success(results)
 
 
 class RedditorDataRequest(TypedDict):

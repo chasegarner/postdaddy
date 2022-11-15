@@ -58,14 +58,13 @@ function setLastSubreddit(name: string) {
   localStorage.setItem("last-analyzed-subreddit", name);
 }
 
-type View = "times" | "creators" | "titles" | "content" | "similar";
+type View = "times" | "creators" | "titles" | "similar";
 
 const tabsToViews: Record<View, number> = {
   times: 0,
   creators: 1,
   titles: 2,
-  content: 3,
-  similar: 4,
+  similar: 3,
 };
 
 export function SubredditInsightsView() {
@@ -112,8 +111,6 @@ export function SubredditInsightsView() {
     } else if (index === 2) {
       searchParams.set("view", "titles");
     } else if (index == 3) {
-      searchParams.set("view", "content");
-    } else if (index == 4) {
       searchParams.set("view", "similar");
     }
     setSearchParams(searchParams);
@@ -147,7 +144,6 @@ export function SubredditInsightsView() {
   let charts: React.ReactElement | null;
   let topCreators: React.ReactElement | null;
   let titleAnalysis: React.ReactElement | null;
-  let contentInspiration: React.ReactElement | null;
 
   if (
     subredditStatisticsResponse !== undefined &&
@@ -246,16 +242,10 @@ export function SubredditInsightsView() {
         />
       </>
     );
-    contentInspiration = (
-      <>
-        <ContentGallery data={subredditStatisticsResponse.title.top} />
-      </>
-    );
   } else {
     charts = null;
     topCreators = null;
     titleAnalysis = null;
-    contentInspiration = null;
   }
 
   const subredditIsInvalid =
@@ -307,7 +297,6 @@ export function SubredditInsightsView() {
             <Tab>When to Post</Tab>
             <Tab>Top Creators</Tab>
             <Tab>Title Analysis</Tab>
-            <Tab>Content Inspiration</Tab>
             {/* <Tab>Similar Subreddits</Tab> */}
           </TabList>
 
@@ -315,7 +304,6 @@ export function SubredditInsightsView() {
             <TabPanel>{charts}</TabPanel>
             <TabPanel>{topCreators}</TabPanel>
             <TabPanel>{titleAnalysis}</TabPanel>
-            <TabPanel>{contentInspiration}</TabPanel>
           </TabPanels>
         </Tabs>
       )}

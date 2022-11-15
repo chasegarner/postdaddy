@@ -60,7 +60,7 @@ export const CondensedSidebar = (props: SidebarProps) => {
             onClick={() => props.clickAction?.()}
             location={Paths.ScheduledPosts}
             icon={<FaRegCalendarAlt />}
-            hoverText="Planning"
+            hoverText="Schedule"
           />
           <SidebarButton
             onClick={() => props.clickAction?.()}

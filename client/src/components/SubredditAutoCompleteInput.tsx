@@ -1,4 +1,4 @@
-import { Spinner, Text, useInterval } from "@chakra-ui/react";
+import { InputProps, Spinner, Text, useInterval } from "@chakra-ui/react";
 import React from "react";
 import { getSubredditAutoCompletions, SubredditItem } from "../api/subreddits";
 import { AutoCompleteInput } from "./AutoCompleteInput";
@@ -9,6 +9,7 @@ interface Props {
   onSubmit: (currentValue: string) => void;
   onChange?: (currentValue: string) => void;
   submitOnBlur: boolean;
+  size?: InputProps["size"];
 }
 
 export function SubredditAutoCompleteInput(props: Props) {
@@ -48,6 +49,7 @@ export function SubredditAutoCompleteInput(props: Props) {
       items={suggestions}
       value={value}
       isReadOnly={props.isLoading}
+      size={props.size}
       onChange={(e) => {
         setValue(e);
         loadNewSuggestions(e);

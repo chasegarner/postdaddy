@@ -15,3 +15,7 @@ export interface TopTitleDataWithAuthor extends TopTitleData {
   author: string;
   subreddit: string;
 }
+
+export interface SubredditMediaData extends TopTitleDataWithAuthor {
+  src: string;
+}

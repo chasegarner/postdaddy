@@ -1,7 +1,6 @@
 import {
   Center,
   Divider,
-  Flex,
   Heading,
   Spinner,
   Tab,
@@ -28,13 +27,12 @@ import { generateSeries } from "./series";
 const userQueryParamName = "user";
 const viewQueryParamName = "view";
 
-type View = "posts" | "comments" | "gallery";
+type View = "posts" | "comments";
 
 const tabsToViews: Record<View, number> = {
   // subreddits: 0,
   posts: 0,
   comments: 1,
-  gallery: 2,
 };
 
 function getLastRedditUser() {
@@ -99,8 +97,6 @@ export function CreatorInsightsView() {
       searchParams.set(viewQueryParamName, "posts");
     } else if (index === 1) {
       searchParams.set(viewQueryParamName, "comments");
-    } else if (index == 2) {
-      searchParams.set(viewQueryParamName, "gallery");
     }
     setSearchParams(searchParams);
   }
@@ -139,7 +135,6 @@ export function CreatorInsightsView() {
   // let topCreators: React.ReactElement | null;
   let postAnalysis: React.ReactElement | null;
   let commentAnalysis: React.ReactElement | null;
-  let postGallery: React.ReactElement | null;
 
   if (
     creatorInsightsResponse !== undefined &&
@@ -207,17 +202,11 @@ export function CreatorInsightsView() {
         </Card>
       </>
     );
-    postGallery = (
-      <>
-        <ContentGallery data={creatorInsightsResponse.posts.top} />
-      </>
-    );
   } else {
     // charts = null;
     // topCreators = null;
     commentAnalysis = null;
     postAnalysis = null;
-    postGallery = null;
   }
 
   return (
@@ -255,7 +244,6 @@ export function CreatorInsightsView() {
           {/* <Tab>Subreddit Stats</Tab> */}
           <Tab>Post Stats</Tab>
           <Tab>Comment Stats</Tab>
-          <Tab>Post Gallery</Tab>
         </TabList>
         {(creatorInsightsResponse === undefined ||
           creatorInsightsResponse.status === "pending") && (
@@ -265,7 +253,6 @@ export function CreatorInsightsView() {
           {/* <TabPanel>1 for {redditUser}</TabPanel> */}
           <TabPanel>{postAnalysis}</TabPanel>
           <TabPanel>{commentAnalysis}</TabPanel>
-          <TabPanel>{postGallery}</TabPanel>
         </TabPanels>
       </Tabs>
     </>

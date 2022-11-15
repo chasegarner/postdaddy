@@ -27,6 +27,7 @@ interface Props<T> {
   loadingView: React.ReactElement;
   isReadOnly: InputProps["isReadOnly"];
   leftAddonText?: string;
+  size?: InputProps["size"];
 }
 
 export function AutoCompleteInput<T>(props: Props<T>) {
@@ -54,9 +55,10 @@ export function AutoCompleteInput<T>(props: Props<T>) {
         highlightedIndex,
         clearSelection,
       }) => {
+        console.log(props.size);
         return (
           <Box {...getRootProps()}>
-            <InputGroup>
+            <InputGroup size={props.size ?? "md"}>
               {props.leftAddonText !== undefined && (
                 <InputLeftAddon>{props.leftAddonText}</InputLeftAddon>
               )}
@@ -80,7 +82,7 @@ export function AutoCompleteInput<T>(props: Props<T>) {
                     closeMenu();
                   }}
                   as="input"
-                  size={"md"}
+                  size={props.size ?? "md"}
                   onKeyDown={(e) => {
                     if (props.isReadOnly) {
                       return;

@@ -1,4 +1,8 @@
-import { TopTitleDataWithAuthor, WordFrequency } from "../model/insights";
+import {
+  SubredditMediaData,
+  TopTitleDataWithAuthor,
+  WordFrequency,
+} from "../model/insights";
 import { runGetRequest } from "../utils";
 import {
   AsyncApiResponse,
@@ -100,6 +104,36 @@ export async function getSubredditData(
     getApiEndpoint("reddit/data/subreddit/all"),
     {
       name: subreddit_name,
+    }
+  );
+  return makeApiResponse(response);
+}
+
+interface GetSubredditMediaSuccessReponse {
+  status: "ready";
+  data: SubredditMediaData[];
+  next?: number;
+}
+
+interface GetSubredditMediaPendingResponse {
+  status: "pending";
+}
+
+export type GetSubredditMediaResponse =
+  | GetSubredditMediaSuccessReponse
+  | GetSubredditMediaPendingResponse;
+
+export async function getSubredditMedia(
+  subredditName: string,
+  pageNumber: number,
+  pageSize: number = 25
+): AsyncApiResponse<GetSubredditMediaResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("reddit/data/subreddit/inspiration"),
+    {
+      name: subredditName,
+      size: pageSize.toString(),
+      page: pageNumber.toString(),
     }
   );
   return makeApiResponse(response);

@@ -29,12 +29,13 @@ from indexing.handlers.tasks.heatmap_builder import (
 from indexing.handlers.tasks.ngram_builder import BaseNGramTask, NGramsRow
 from indexing.handlers.tasks.top_listings import (
     BaseTopListingInfoTask,
+    TopListingsDataRow,
     TopListingsIndexRow,
 )
 from indexing.handlers.tasks.word_analysis import BaseWordAnalysisTask, WordAnalysisRow
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
-from shared.dynamo import DynamoAdapter
+from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
@@ -295,20 +296,58 @@ class SubredditHandler:
     def get_paginated_media_posts(
         self,
         subreddit_name: str,
-        page_size: Optional[int] = 25,
-        page_number: Optional[int] = 0,
+        page_size: int,
+        page_number: int,
     ):
-        # normalized_subreddit_name = subreddit_name.lower()
-        # info = self._get_top_listings_index_row(normalized_subreddit_name)
+        if page_size < 1:
+            raise ValueError("Bad page size")
 
-        # start_index = (page_number * page_size)
+        if page_number < 0:
+            raise ValueError("Bad page number")
 
-        # QueryArgsBuilder(
-        #     partition_key={"name": "id", "value": _make_subreddit_partition_key(normalized_subreddit_name)},
-        #     index_name="Secondary",
-        # ).between()
-        # self._table_adapter.query()
-        pass
+        normalized_subreddit_name = subreddit_name.lower()
+        metadata_row, top_posts_index_row = self._get_top_listings_index_row(
+            normalized_subreddit_name
+        )
+
+        if incomplete_status := self._index_if_necessary(
+            normalized_subreddit_name, metadata_row
+        ):
+            return incomplete_status
+
+        if top_posts_index_row is None:
+            return {"status": "pending"}
+
+        start_index = page_number * page_size
+
+        if start_index > top_posts_index_row["media_row_count"]:
+            raise ValueError("Out of range")
+
+        end_index = (
+            min(top_posts_index_row["media_row_count"], start_index + page_size) - 1
+        )
+
+        args = QueryArgsBuilder(
+            partition_key={
+                "name": "id",
+                "value": _make_subreddit_partition_key(normalized_subreddit_name),
+            },
+            index_name="Secondary",
+        ).between(
+            "sk2", f"top-listings_m{start_index:04}", f"top-listings_m{end_index:04}"
+        )
+        query_result = self._table_adapter.query(args)
+        items = cast(list[TopListingsDataRow], query_result["Items"])
+
+        ret: dict[str, Any] = {
+            "status": "ready",
+            "data": [item["data"] for item in items],
+        }
+
+        if end_index + 1 < top_posts_index_row["media_row_count"]:
+            ret["next"] = end_index + 1
+
+        return ret
 
     def get_time_data(self, subreddit_name: str):
         metadata_row, time_row = self._get_public_data_rows(subreddit_name.lower())
@@ -409,13 +448,23 @@ class SubredditHandler:
         )
 
     def _get_top_listings_index_row(self, subreddit_name: str):
-        return self._table_adapter.read_typed(
-            {
-                "id": _make_subreddit_partition_key(subreddit_name),
-                "sort_key": _TOP_LISTINGS_SORT_KEY,
-            },
-            TopListingsIndexRow,
+        results = self._table_adapter.batch_read(
+            [
+                {
+                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "sort_key": _METADATA_SORT_KEY,
+                },
+                {
+                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "sort_key": _TOP_LISTINGS_SORT_KEY,
+                },
+            ]
         )
+        raw_metadata_row = _find(results, _METADATA_SORT_KEY, SubredditMetadataRow)
+        top_listings_index_row = _find(
+            results, _TOP_LISTINGS_SORT_KEY, TopListingsIndexRow
+        )
+        return raw_metadata_row, top_listings_index_row
 
     def _get_public_data_rows(self, subreddit_name: str):
         results = self._table_adapter.batch_read(
