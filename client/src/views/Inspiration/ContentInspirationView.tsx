@@ -13,8 +13,8 @@ import {
   getSubredditMedia,
   GetSubredditMediaResponse,
 } from "../../api/subreddits";
+import { IndexLoader } from "../../components/IndexLoader";
 import { SubredditAutoCompleteInput } from "../../components/SubredditAutocompleteInput";
-import { SubredditMediaData } from "../../model/insights";
 import { LoadingView } from "../LoadingView";
 import { ContentGallery } from "./ContentGallery";
 import { StarButton } from "./StarButton";
@@ -44,12 +44,18 @@ export function ContentInspirationView(props: Props) {
     if (!sr) {
       return;
     }
-    setContent(undefined);
+
+    if (content?.status === "ready") {
+      setContent(undefined);
+    }
+
     const [success, response] = await getSubredditMedia(sr, 0);
     if (success && response.status === "ready") {
       setContent(response);
       setNext(response.next);
       setLastSubreddit(sr);
+    } else if (success) {
+      setContent(response);
     }
   }
 
@@ -65,6 +71,12 @@ export function ContentInspirationView(props: Props) {
     getSubredditMediaCall();
   }, [searchParams]);
 
+  const subreddit = searchParams.get("subreddit");
+
+  if (!subreddit) {
+    return null;
+  }
+
   return (
     <Stack>
       <Box
@@ -79,8 +91,8 @@ export function ContentInspirationView(props: Props) {
             <HStack spacing={"4"}>
               <CategorySwitcherButton />
               <SubredditAutoCompleteInput
-                initialValue={getLastSubreddit()}
-                isLoading={false}
+                initialValue={subreddit}
+                isLoading={content?.status === "pending"}
                 onSubmit={(newSubreddit) => {
                   searchParams.set("subreddit", newSubreddit);
                   setSearchParams(searchParams);
@@ -105,13 +117,25 @@ export function ContentInspirationView(props: Props) {
 
       <Box px={6} py={6}>
         {content === undefined && <LoadingView />}
-        {content !== undefined && content.status === "ready" && (
-          <ContentGallery data={content.data} />
+        {content !== undefined && content.status === "pending" && (
+          <IndexLoader
+            reload={async () => await getSubredditMediaCall()}
+            subredditName={subreddit}
+            firstTime={true}
+          />
         )}
-        {next !== undefined && (
-          <Button mt="6" width={"100%"} colorScheme={"blue"} size="lg">
-            Load More
-          </Button>
+        {content !== undefined && content.status === "ready" && (
+          <>
+            <ContentGallery data={content.data} />
+            {next !== undefined && (
+              <Button mt="6" width={"100%"} colorScheme={"blue"} size="lg">
+                Load More
+              </Button>
+            )}
+          </>
+        )}
+        {content !== undefined && content.status === "failed" && (
+          <>{content.reason}</>
         )}
       </Box>
     </Stack>

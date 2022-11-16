@@ -119,9 +119,15 @@ interface GetSubredditMediaPendingResponse {
   status: "pending";
 }
 
+interface GetSubredditMediaFailedResponse {
+  status: "failed";
+  reason: "banned" | "quarantined" | "error" | "banned";
+}
+
 export type GetSubredditMediaResponse =
   | GetSubredditMediaSuccessReponse
-  | GetSubredditMediaPendingResponse;
+  | GetSubredditMediaPendingResponse
+  | GetSubredditMediaFailedResponse;
 
 export async function getSubredditMedia(
   subredditName: string,

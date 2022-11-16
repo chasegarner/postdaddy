@@ -24,22 +24,20 @@ interface Props {
 export function ContentGridItem(props: Props) {
   let content: JSX.Element;
 
-  if (props.transformedSrc.startsWith("https://redgifs.com/")) {
+  if (props.transformedSrc.includes("://redgifs.com/")) {
     // content = <Box position="relative" paddingBottom={"177.48%"}><iframe src={props.src} frameBorder='0' scrolling='no' width='100%' height='100%' style={{
     //   position: "absolute",
     //   top: 0,
     //   left: 0
     // }} allowFullScreen></iframe></Box>
     content = <>RedGifs, skipping</>;
-  } else if (props.transformedSrc.startsWith("https://youtu.be")) {
+  } else if (props.transformedSrc.includes("youtu.be")) {
     const parts = props.transformedSrc.split("/");
     const id = parts[parts.length - 1];
     content = (
       <ResponsiveIFrame src={`https://www.youtube-nocookie.com/embed/${id}`} />
     );
-  } else if (
-    props.transformedSrc.startsWith("https://www.youtube.com/watch?")
-  ) {
+  } else if (props.transformedSrc.includes("youtube.com/watch?")) {
     const parts = props.transformedSrc.split("v=");
     const id = parts[parts.length - 1];
     content = (
