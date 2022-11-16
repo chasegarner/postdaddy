@@ -15,7 +15,6 @@ import {
   TabPanels,
   Tabs,
   Text,
-  useInterval,
 } from "@chakra-ui/react";
 import React from "react";
 import { FiExternalLink } from "react-icons/fi";
@@ -32,7 +31,6 @@ import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { Link as RouterLink } from "react-router-dom";
 import { Paths } from "../../routes";
-import { ContentGallery } from "../Inspiration/ContentGallery";
 import { WordFrequencyChart } from "./components/WordFrequencyChart";
 import { generateSeries } from "./series";
 import { TopTitlesTable } from "./components/TopTitlesTable";
@@ -41,6 +39,7 @@ import { BestDaysPieChart } from "./components/BestDaysChart";
 import { SubredditSelectionInput } from "./components/SubredditSelectionInput";
 import { Card } from "../../components/Card";
 import { NGramTable } from "./components/NGramTable";
+import { IndexLoader } from "../../components/IndexLoader";
 
 function getLastView(): View {
   return (localStorage.getItem("last-subreddit-view") as View) ?? "times";
@@ -278,7 +277,7 @@ export function SubredditInsightsView() {
       />
       {(subredditStatisticsResponse === undefined ||
         subredditStatisticsResponse.status === "pending") && (
-        <Loader
+        <IndexLoader
           reload={loadHeatmapData}
           subredditName={currentSubreddit}
           firstTime={subredditStatisticsResponse?.status === "pending"}
@@ -308,43 +307,6 @@ export function SubredditInsightsView() {
         </Tabs>
       )}
     </>
-  );
-}
-
-interface LoaderProps {
-  reload: () => void;
-  subredditName: string;
-  firstTime: boolean;
-}
-
-function Loader(props: LoaderProps) {
-  useInterval(() => {
-    props.reload();
-  }, 3000);
-  return (
-    <Center height="32">
-      <Stack spacing={8} mt={8} align={"center"}>
-        <Spinner size={"xl"} />
-        {!props.firstTime && (
-          <Text>
-            Loading insights for{" "}
-            <Text as="b" fontWeight={"semibold"}>
-              r/{props.subredditName}
-            </Text>
-            ...
-          </Text>
-        )}
-        {props.firstTime && (
-          <Text>
-            PostWiz is analyzing{" "}
-            <Text as="b" fontWeight={"semibold"}>
-              r/{props.subredditName}
-            </Text>{" "}
-            for the first time. This may take up to 30 seconds.
-          </Text>
-        )}
-      </Stack>
-    </Center>
   );
 }
 

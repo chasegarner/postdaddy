@@ -81,7 +81,9 @@ export function ContentGridItem(props: Props) {
       >
         {content}
 
-        <Text fontWeight="semibold">{props.data.title}</Text>
+        <Text pt="1" fontWeight="semibold">
+          {props.data.title}
+        </Text>
         <HStack align={"center"} justifyContent={"space-between"}>
           <HStack spacing={3}>
             <HStack>

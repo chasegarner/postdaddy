@@ -1,10 +1,10 @@
-import { Box, Spinner } from "@chakra-ui/react";
 import React from "react";
 import Masonry, { ResponsiveMasonry } from "react-responsive-masonry";
 import { ContentGridItem } from "./ContentGridItem";
 import { SubredditMediaData } from "../../model/insights";
 import { runSimpleGetRequest } from "../../utils";
 import { useUserInfo } from "../../context/UserInfoContext";
+import { LoadingView } from "../LoadingView";
 
 interface Props {
   data: SubredditMediaData[];
@@ -35,7 +35,7 @@ export function ContentGallery(props: Props) {
   }, []);
 
   if (links === undefined) {
-    return <Spinner size={"xl"} />;
+    return <LoadingView />;
   }
 
   return (
