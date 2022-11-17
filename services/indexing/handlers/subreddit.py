@@ -318,34 +318,44 @@ class SubredditHandler:
         if top_posts_index_row is None:
             return {"status": "pending"}
 
-        start_index = page_number * page_size
+        if top_posts_index_row["media_row_count"] > 0:
+            start_index = page_number * page_size
 
-        if start_index > top_posts_index_row["media_row_count"]:
-            raise ValueError("Out of range")
+            if start_index >= top_posts_index_row["media_row_count"]:
+                raise ValueError("Out of range")
 
-        end_index = (
-            min(top_posts_index_row["media_row_count"], start_index + page_size) - 1
-        )
+            end_index = (
+                min(top_posts_index_row["media_row_count"], start_index + page_size) - 1
+            )
 
-        args = QueryArgsBuilder(
-            partition_key={
-                "name": "id",
-                "value": _make_subreddit_partition_key(normalized_subreddit_name),
-            },
-            index_name="Secondary",
-        ).between(
-            "sk2", f"top-listings_m{start_index:04}", f"top-listings_m{end_index:04}"
-        )
-        query_result = self._table_adapter.query(args)
-        items = cast(list[TopListingsDataRow], query_result["Items"])
+            args = QueryArgsBuilder(
+                partition_key={
+                    "name": "id",
+                    "value": _make_subreddit_partition_key(normalized_subreddit_name),
+                },
+                index_name="Secondary",
+            ).between(
+                "sk2",
+                f"top-listings_m{start_index:04}",
+                f"top-listings_m{end_index:04}",
+            )
+            query_result = self._table_adapter.query(args)
+            items = cast(list[TopListingsDataRow], query_result["Items"])
+            if end_index + 1 < top_posts_index_row["media_row_count"]:
+                next = end_index + 1
+            else:
+                next = None
+        else:
+            items = []
+            next = None
 
         ret: dict[str, Any] = {
             "status": "ready",
             "data": [item["data"] for item in items],
         }
 
-        if end_index + 1 < top_posts_index_row["media_row_count"]:
-            ret["next"] = end_index + 1
+        if next:
+            ret["next"] = next
 
         return ret
 

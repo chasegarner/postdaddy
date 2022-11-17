@@ -7,11 +7,19 @@ import {
   Icon,
   Image,
   Link,
+  LinkBox,
+  LinkOverlay,
   Stack,
   Text,
+  useColorModeValue,
 } from "@chakra-ui/react";
 import HoverVideoPlayer from "react-hover-video-player";
-import { FaComment, FaPlay, FaThumbsUp } from "react-icons/fa";
+import {
+  FaComment,
+  FaExclamationTriangle,
+  FaPlay,
+  FaThumbsUp,
+} from "react-icons/fa";
 import { SubredditMediaData } from "../../model/insights";
 import { ExternalLinkIcon } from "@chakra-ui/icons";
 
@@ -82,11 +90,14 @@ export function ContentGridItem(props: Props) {
         borderWidth="1px"
         p="5"
       >
-        {content}
-
-        <Text pt="1" fontWeight="semibold">
-          {props.data.title}
-        </Text>
+        {props.data.nsfw && (
+          <NsfwWrapper filterOn={true}>{content}</NsfwWrapper>
+        )}
+        {!props.data.nsfw && content}
+        <Stack spacing={0} pt="1">
+          <Text fontWeight="semibold">{props.data.title}</Text>
+          <Text color={"gray.500"}>u/{props.data.author}</Text>
+        </Stack>
         <HStack align={"center"} justifyContent={"space-between"}>
           <HStack spacing={3}>
             <HStack>
@@ -146,4 +157,41 @@ function ResponsiveIFrame(props: ResponsiveIFrameProps) {
       ></iframe>
     </Box>
   );
+}
+
+interface NsfwWrapperProps {
+  filterOn: boolean;
+  children: JSX.Element;
+}
+
+function NsfwWrapper(props: NsfwWrapperProps) {
+  if (!props.filterOn) {
+    return props.children;
+  }
+
+  const [show, setShow] = React.useState(false);
+  const backgroundColor = useColorModeValue("blackAlpha.800", "blackAlpha.500");
+  const textColor = useColorModeValue("white", "inherit");
+  const iconColor = useColorModeValue("red.600", "red.300");
+
+  if (show) {
+    return props.children;
+  } else {
+    return (
+      <LinkBox
+        onClick={() => setShow(true)}
+        bgColor={backgroundColor}
+        py={20}
+        textAlign={"center"}
+      >
+        <Icon color={iconColor} boxSize={8} as={FaExclamationTriangle} />
+        <Text color={textColor} fontWeight={"semibold"} fontSize={"2xl"}>
+          Adult Content
+        </Text>
+        <LinkOverlay href="#">
+          <Text color="gray.500">Click to show.</Text>
+        </LinkOverlay>
+      </LinkBox>
+    );
+  }
 }

@@ -45,7 +45,7 @@ class SubredditRulesHandler:
             return subreddit_name.lower()
 
         try:
-            return data["display_name"]
+            return data["data"]["display_name"]
         except KeyError:
             logger.exception(
                 "display_name not found in subreddit information blob for r/%s",

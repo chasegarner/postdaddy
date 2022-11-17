@@ -129,7 +129,7 @@ export function ContentInspirationView(props: Props) {
                   setSearchParams(searchParams);
                 }}
                 onChange={() => {}}
-                submitOnBlur={true}
+                submitOnBlur={false}
                 size="lg"
               />
             </HStack>
