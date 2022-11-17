@@ -63,12 +63,17 @@ export function ContentGallery(props: Props) {
 }
 
 async function transformEmbedLink(link: string) {
-  if (link.startsWith("https://i.imgur.com") && link.endsWith(".gifv")) {
+  if (link.includes("imgur.com") && link.endsWith(".gifv")) {
     return link.replace("gifv", "mp4");
   }
   if (link.includes("gfycat.com")) {
     const parts = link.split("/");
-    const id = parts[parts.length - 1];
+    const idField = parts[parts.length - 1];
+    const idParts = idField?.split("-");
+    if (!idParts) {
+      return link;
+    }
+    const id = idParts[0];
     const response = await runSimpleGetRequest(
       `https://api.gfycat.com/v1/gfycats/${id}`
     );
@@ -86,6 +91,5 @@ async function transformEmbedLink(link: string) {
   if (link.includes("redgifs.com")) {
     return link.replace("/watch/", "/ifr/");
   }
-  console.log(`Processing link: ${link}`);
   return link;
 }

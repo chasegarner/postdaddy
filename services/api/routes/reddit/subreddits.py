@@ -1,6 +1,12 @@
+from http import HTTPStatus
+from typing import TypedDict
+
+from trycast import trycast  # type: ignore
+
 from api.router import get_controller, router
+from shared.error import ResourceNotFoundError
 from shared.principal import Principal
-from shared.routing import HttpMethod, RequestContext, success
+from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
 
 
 @router.authorized_route("/reddit/subreddits/list/drafts", method=HttpMethod.GET)
@@ -41,3 +47,62 @@ def get_completed_subreddit_filters(context: RequestContext, principal: Principa
     )
 
     return success({"filters": results})
+
+
+class BasicSubredditRequest(TypedDict):
+    name: str
+
+
+@router.authorized_route("/reddit/subreddits/info", method=HttpMethod.GET)
+def get_subreddit_info_for_user(context: RequestContext, principal: Principal):
+
+    request = trycast(BasicSubredditRequest, context.query_params)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request body")
+
+    controller = get_controller(principal)
+
+    data = controller.get_subreddit_data_for_user(principal, request["name"])
+
+    return success({"data": data})
+
+
+@router.authorized_route("/reddit/subreddits/favorite", method=HttpMethod.PUT)
+def set_subreddit_as_favorite(context: RequestContext, principal: Principal):
+
+    request = trycast(BasicSubredditRequest, context.body)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request body")
+
+    controller = get_controller(principal)
+
+    try:
+        normalized_subreddit_name = controller.favorite_subreddit(
+            principal, request["name"]
+        )
+    except ResourceNotFoundError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Subreddit is invalid")
+
+    return success({"favorited": normalized_subreddit_name})
+
+
+@router.authorized_route("/reddit/subreddits/unfavorite", method=HttpMethod.PUT)
+def set_subreddit_as_unfavorited(context: RequestContext, principal: Principal):
+
+    request = trycast(BasicSubredditRequest, context.body)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request body")
+
+    controller = get_controller(principal)
+
+    try:
+        normalized_subreddit_name = controller.unfavorite_subreddit(
+            principal, request["name"]
+        )
+    except ResourceNotFoundError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Subreddit is invalid")
+
+    return success({"unfavorited": normalized_subreddit_name})

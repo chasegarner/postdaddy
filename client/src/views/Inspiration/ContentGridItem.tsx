@@ -24,7 +24,11 @@ interface Props {
 export function ContentGridItem(props: Props) {
   let content: JSX.Element;
 
-  if (props.transformedSrc.includes("://redgifs.com/")) {
+  const [hasError, setHasError] = React.useState(false);
+
+  if (hasError) {
+    content = <>Error</>;
+  } else if (props.transformedSrc.includes("redgifs.com/")) {
     // content = <Box position="relative" paddingBottom={"177.48%"}><iframe src={props.src} frameBorder='0' scrolling='no' width='100%' height='100%' style={{
     //   position: "absolute",
     //   top: 0,
@@ -46,6 +50,7 @@ export function ContentGridItem(props: Props) {
   } else if (isVideo(props.transformedSrc)) {
     content = (
       <HoverVideoPlayer
+        onError={() => setHasError(true)}
         disableRemotePlayback={true}
         disablePictureInPicture={true}
         muted={true}

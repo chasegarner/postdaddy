@@ -90,7 +90,9 @@ _subreddit_rules_handler = SubredditRulesHandler(
     DynamoAdapter(_INDEX_TABLE_NAME), SqsAdapter(_INDEXING_QUEUE_URL)
 )
 _analytics_manager = AnalyticsManager(DynamoAdapter(_POST_TABLE_NAME))
-_subreddit_manager = SubredditManager(DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME))
+_subreddit_manager = SubredditManager(
+    DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME), _subreddit_rules_handler
+)
 
 
 def get_controller(principal: Principal):

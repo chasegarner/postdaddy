@@ -3,7 +3,7 @@ import {
   TopTitleDataWithAuthor,
   WordFrequency,
 } from "../model/insights";
-import { runGetRequest } from "../utils";
+import { runGetRequest, runPutRequest } from "../utils";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
@@ -222,6 +222,52 @@ export async function getSubredditLinkFlair(
       account,
       subreddit,
     }
+  );
+  return makeApiResponse(response);
+}
+
+interface UserSubredditInfo {
+  favorited: boolean;
+}
+
+export interface GetUserSubredditInfoResponse extends GenericSuccessResponse {
+  data: UserSubredditInfo;
+}
+
+export async function getUserSubredditInfo(
+  subreddit: string
+): AsyncApiResponse<GetUserSubredditInfoResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("reddit/subreddits/info"),
+    { name: subreddit }
+  );
+  return makeApiResponse(response);
+}
+
+interface FavoriteSubredditResponse extends GenericSuccessResponse {
+  favorited: string;
+}
+
+export async function favoriteSubreddit(
+  subreddit: string
+): AsyncApiResponse<FavoriteSubredditResponse> {
+  const response = await runPutRequest(
+    getApiEndpoint("reddit/subreddits/favorite"),
+    { name: subreddit }
+  );
+  return makeApiResponse(response);
+}
+
+interface UnfavoriteSubredditResponse extends GenericSuccessResponse {
+  unfavorited: string;
+}
+
+export async function unfavoriteSubreddit(
+  subreddit: string
+): AsyncApiResponse<UnfavoriteSubredditResponse> {
+  const response = await runPutRequest(
+    getApiEndpoint("reddit/subreddits/unfavorite"),
+    { name: subreddit }
   );
   return makeApiResponse(response);
 }

@@ -2,8 +2,10 @@ from decimal import Decimal
 from enum import Enum
 from typing import cast, Literal, Optional, TypedDict, Union
 
+from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_filter import EqFilter, Filter as DynamoFilter, GtFilter
+from shared.error import ResourceNotFoundError
 from shared.principal import Principal
 from shared.util import get_iso_time_string
 
@@ -34,9 +36,14 @@ class SubredditManagementRow(_SubredditManagementFilterLookupsIndexRow):
     last_touched: str
     verified_status: VerifiedStatus
     favorited: bool
-    tags: set[str]
+    tags: Optional[set[str]]
     note: str
     hidden_from_manager: bool
+
+
+class UserVisibleSubredditData(TypedDict):
+    # TODO: Add more here later
+    favorited: bool
 
 
 # TODO: In the future, you may want to consider linking subreddit suggestions at the account level
@@ -44,19 +51,18 @@ class SubredditManagementRow(_SubredditManagementFilterLookupsIndexRow):
 
 
 class SubredditManager:
-    def __init__(self, adapter: DynamoAdapter):
+    def __init__(self, adapter: DynamoAdapter, rules_handler: SubredditRulesHandler):
         self._adapter = adapter
+        self._rules_handler = rules_handler
 
-    def manually_add_subreddit(self, principal: Principal, subreddit_display_name: str):
+    def manually_add_subreddit(self, principal: Principal, subreddit_name: str):
         # TODO: This handles one at a time and doesn't scale very well
-        if self._get_row(principal, subreddit_display_name):
-            self._adapter.update(
-                _make_pid_key(principal),
-                _make_subreddit_sort_key(subreddit_display_name),
-                {"hidden_from_manager": False},
-            )
-        else:
-            self._write_empty_row_if_needed(principal, subreddit_display_name)
+        self._write_empty_row_if_needed(principal, subreddit_name)
+        self._adapter.update(
+            _make_pid_key(principal),
+            _make_subreddit_sort_key(subreddit_name),
+            {"hidden_from_manager": False},
+        )
 
     def _get_row(self, principal: Principal, subreddit_name: str):
         result = self._adapter.read(
@@ -65,14 +71,29 @@ class SubredditManager:
         result = cast(Optional[SubredditManagementRow], result)
         return result
 
-    def _write_empty_row_if_needed(
-        self, principal: Principal, subreddit_display_name: str
-    ):
-        self._adapter.write_strict(
-            _make_pid_key(principal),
-            _make_subreddit_sort_key(subreddit_display_name),
-            _make_empty_row(principal, subreddit_display_name),
+    def _write_empty_row_if_needed(self, principal: Principal, subreddit_name: str):
+        if existing_row := self._get_row(principal, subreddit_name):
+            return existing_row
+
+        normalized_subreddit_name = self._rules_handler.get_normalized_subreddit_name(
+            subreddit_name
         )
+
+        if not normalized_subreddit_name:
+            raise ResourceNotFoundError('Subreddit "{}" cannot be added to a list')
+
+        row = _make_empty_row(principal, normalized_subreddit_name)
+        self._adapter.write(row)
+
+        return row
+
+    def get_info_for_subreddit(
+        self, principal: Principal, subreddit_name: str
+    ) -> UserVisibleSubredditData:
+        row = self._get_row(principal, subreddit_name)
+        if not row:
+            return {"favorited": False}
+        return {"favorited": row["favorited"]}
 
     def hide_subreddit_from_manager(self, principal: Principal, subreddit_name: str):
         # update hidden_from_manager if row exists
@@ -105,7 +126,7 @@ class SubredditManager:
                 "name": result["name"],
                 "favorited": result["favorited"],
                 "note": result["note"],
-                "tags": sorted(result["tags"]),
+                "tags": sorted(result["tags"]) if result["tags"] else [],
             }
             for result in results
         ]
@@ -157,18 +178,33 @@ class SubredditManager:
 
         return [subreddit_row["name"] for subreddit_row in results]
 
-    def increment_draft_count(self, principal: Principal, subreddit_display_name: str):
-        self._write_empty_row_if_needed(principal, subreddit_display_name)
+    def favorite_subreddit(self, principal: Principal, subreddit_name: str):
+        return self._favorite_subreddit(principal, subreddit_name, True)
+
+    def unfavorite_subreddit(self, principal: Principal, subreddit_name: str):
+        return self._favorite_subreddit(principal, subreddit_name, False)
+
+    def _favorite_subreddit(
+        self, principal: Principal, subreddit_name: str, favorited: bool
+    ):
+        row = self._write_empty_row_if_needed(principal, subreddit_name)
+        self._adapter.update(
+            _make_pid_key(principal),
+            _make_subreddit_sort_key(subreddit_name),
+            {"favorited": favorited},
+        )
+        return row["name"]
+
+    def increment_draft_count(self, principal: Principal, subreddit_name: str):
+        self._write_empty_row_if_needed(principal, subreddit_name)
         return self._increment_for_post_category(
-            principal, subreddit_display_name, "draft_count"
+            principal, subreddit_name, "draft_count"
         )
 
-    def increment_scheduled_count(
-        self, principal: Principal, subreddit_display_name: str
-    ):
-        self._write_empty_row_if_needed(principal, subreddit_display_name)
+    def increment_scheduled_count(self, principal: Principal, subreddit_name: str):
+        self._write_empty_row_if_needed(principal, subreddit_name)
         return self._increment_for_post_category(
-            principal, subreddit_display_name, "scheduled_count"
+            principal, subreddit_name, "scheduled_count"
         )
 
     def increment_attention_count(self, principal: Principal, subreddit_name: str):
@@ -240,11 +276,11 @@ def _make_subreddit_sort_key_string(subreddit_name: str):
     return f"sr_{subreddit_name.lower()}"
 
 
-def _make_empty_row(principal: Principal, subreddit_display_name: str):
+def _make_empty_row(principal: Principal, normalized_subreddit_name: str):
     row: SubredditManagementRow = {
         "id": _make_pid_string(principal),
-        "sk": _make_subreddit_sort_key_string(subreddit_display_name),
-        "name": subreddit_display_name,
+        "sk": _make_subreddit_sort_key_string(normalized_subreddit_name),
+        "name": normalized_subreddit_name,
         "scheduled_count": 0,
         "completed_count": 0,
         "draft_count": 0,
@@ -252,7 +288,7 @@ def _make_empty_row(principal: Principal, subreddit_display_name: str):
         "last_touched": get_iso_time_string(),
         "verified_status": VerifiedStatus.UNKNOWN,
         "favorited": False,
-        "tags": set(),
+        "tags": None,
         "note": "",
         "hidden_from_manager": False,
     }

@@ -5,16 +5,22 @@ import {
   HStack,
   Stack,
   useColorModeValue,
+  useToast,
 } from "@chakra-ui/react";
 import React from "react";
 import { HiSelector } from "react-icons/hi";
 import { useSearchParams } from "react-router-dom";
 import {
+  favoriteSubreddit,
   getSubredditMedia,
   GetSubredditMediaResponse,
+  getUserSubredditInfo,
+  GetUserSubredditInfoResponse,
+  unfavoriteSubreddit,
 } from "../../api/subreddits";
 import { IndexLoader } from "../../components/IndexLoader";
 import { SubredditAutoCompleteInput } from "../../components/SubredditAutocompleteInput";
+import { showApiError } from "../../context/NotificationContext";
 import { LoadingView } from "../LoadingView";
 import { ContentGallery } from "./ContentGallery";
 import { StarButton } from "./StarButton";
@@ -35,7 +41,12 @@ export function ContentInspirationView(props: Props) {
   const [content, setContent] = React.useState<
     GetSubredditMediaResponse | undefined
   >();
+  const [userSubredditInfo, setUserSubredditInfo] = React.useState<
+    GetUserSubredditInfoResponse | undefined
+  >();
   const [next, setNext] = React.useState<number | undefined>();
+
+  const toast = useToast();
 
   const shadow = useColorModeValue("md", "md-dark");
 
@@ -59,16 +70,36 @@ export function ContentInspirationView(props: Props) {
     }
   }
 
+  async function getUserSubredditInfoCall() {
+    const sr = searchParams.get("subreddit");
+    if (!sr) {
+      return;
+    }
+
+    if (userSubredditInfo !== undefined) {
+      setUserSubredditInfo(undefined);
+    }
+
+    const [success, response] = await getUserSubredditInfo(sr);
+    if (success) {
+      setUserSubredditInfo(response);
+    }
+  }
+
   React.useEffect(() => {
     if (searchParams.get("subreddit") === null) {
       searchParams.set("subreddit", getLastSubreddit());
       setSearchParams(searchParams);
     }
+    // TODO: Run these both concurrently
     getSubredditMediaCall();
+    getUserSubredditInfoCall();
   }, []);
 
   React.useEffect(() => {
+    // TODO: Run these both concurrently
     getSubredditMediaCall();
+    getUserSubredditInfoCall();
   }, [searchParams]);
 
   const subreddit = searchParams.get("subreddit");
@@ -103,12 +134,44 @@ export function ContentInspirationView(props: Props) {
               />
             </HStack>
             <HStack>
-              <StarButton
-                variant={"highContrastOutline"}
-                on={false}
-                aria-label={`Favorite __name__`}
-                size="lg"
-              />
+              {userSubredditInfo !== undefined && (
+                <StarButton
+                  variant={"highContrastOutline"}
+                  initialState={userSubredditInfo.data.favorited}
+                  aria-label={`Favorite __name__`}
+                  size="lg"
+                  onOn={async () => {
+                    const [success, response] = await favoriteSubreddit(
+                      subreddit
+                    );
+                    if (success) {
+                      return true;
+                    } else {
+                      showApiError(
+                        toast,
+                        "Failed to favorite Subreddit.",
+                        response
+                      );
+                      return false;
+                    }
+                  }}
+                  onOff={async () => {
+                    const [success, response] = await unfavoriteSubreddit(
+                      subreddit
+                    );
+                    if (success) {
+                      return true;
+                    } else {
+                      showApiError(
+                        toast,
+                        "Failed to unfavorite Subreddit.",
+                        response
+                      );
+                      return false;
+                    }
+                  }}
+                />
+              )}
             </HStack>
           </HStack>
         </Box>

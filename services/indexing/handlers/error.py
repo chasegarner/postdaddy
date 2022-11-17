@@ -1,14 +1,22 @@
-class SubredditBanned(Exception):
+class SubredditException(Exception):
     pass
 
 
-class SubredditQuarantined(Exception):
+class SubredditBanned(SubredditException):
     pass
 
 
-class SubredditPrivate(Exception):
+class SubredditQuarantined(SubredditException):
     pass
 
 
-class SubredditError(Exception):
+class SubredditPrivate(SubredditException):
+    pass
+
+
+class SubredditError(SubredditException):
+    pass
+
+
+class SubredditNoExist(SubredditException):
     pass

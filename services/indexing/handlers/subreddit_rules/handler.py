@@ -5,6 +5,8 @@ from typing import (
     cast,
 )
 
+from indexing.handlers.error import SubredditException
+from indexing.handlers.sources import raw_subreddit_about
 from indexing.handlers.subreddit_rules import model
 from shared.dynamo import DynamoAdapter
 from shared.sqs import SqsAdapter
@@ -22,6 +24,35 @@ class SubredditRulesHandler:
     ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
+
+    def get_normalized_subreddit_name(self, subreddit_name: str) -> Optional[str]:
+        # Get the cached name, if available
+        rules = self.get_rules(subreddit_name)
+        if rules:
+            if rules["rules"]:
+                return rules["rules"]["display_name"]
+            else:
+                # Subreddit isn't valid
+                return None
+
+        # Get the name directly from Reddit as a fallback
+        try:
+            data = raw_subreddit_about.get_info_for_subreddit(subreddit_name)
+        except SubredditException:
+            return None
+        except Exception:
+            logger.exception("Failed to get fallback normalized subreddit name")
+            return subreddit_name.lower()
+
+        try:
+            return data["display_name"]
+        except KeyError:
+            logger.exception(
+                "display_name not found in subreddit information blob for r/%s",
+                subreddit_name,
+            )
+
+        return subreddit_name.lower()
 
     def get_rules(self, subreddit_name: str):
         sanitized_subreddit = _sanitize_subreddit_query(subreddit_name)
