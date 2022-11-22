@@ -26,7 +26,7 @@ export function SitewideNotifications() {
   if (!hasSeenAlphaBanner) {
     return (
       <Alert
-        title="PostDaddy for Reddit"
+        title="PostDaddy"
         message="Welcome to the alpha release of PostDaddy! Please report any weirdness."
         isVisible={bannerVisible}
         onClose={async () => {

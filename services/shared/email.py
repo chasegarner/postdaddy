@@ -60,7 +60,7 @@ class EmailSender:
                 Destination={"ToAddresses": [to]},
                 Message={
                     "Subject": {
-                        "Data": f"{subject} - PostDaddy for Reddit",
+                        "Data": f"{subject} - PostDaddy",
                         "Charset": "utf-8",
                     },
                     "Body": {

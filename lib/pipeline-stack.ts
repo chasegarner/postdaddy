@@ -3,7 +3,6 @@ import {
   BuildSpec,
   ComputeType,
   LinuxArmBuildImage,
-  LinuxBuildImage,
 } from "aws-cdk-lib/aws-codebuild";
 import {
   CodePipeline,
@@ -22,14 +21,14 @@ export class PipelineStack extends Stack {
 
     const pipeline = new CodePipeline(this, "Pipeline", {
       // The pipeline name
-      pipelineName: "AgentDeploymentPipeline",
+      pipelineName: "PostDaddy",
       crossAccountKeys: true,
       dockerEnabledForSynth: true,
       // How it will be built and synthesized
       synth: new ShellStep("Synth", {
         // Where the source can be found
         input: CodePipelineSource.connection(
-          "chasegarner/postdaddy-for-reddit",
+          "chasegarner/postdaddy",
           "master",
           {
             connectionArn:

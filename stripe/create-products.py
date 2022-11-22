@@ -28,7 +28,7 @@ def parse_args():
 
 def create_personal_plan():
     product = stripe.Product.create(
-        name="PostDaddy for Reddit - Personal Plan",
+        name="PostDaddy - Personal Plan",
         tax_code="txcd_10103000",
         statement_descriptor="PostDaddy-Personal",
     )
@@ -78,7 +78,7 @@ def create_personal_plan():
 
 def create_premium_plan():
     product = stripe.Product.create(
-        name="PostDaddy for Reddit - Premium Plan",
+        name="PostDaddy - Premium Plan",
         tax_code="txcd_10103000",
         statement_descriptor="PostDaddy-Premium",
     )
@@ -128,7 +128,7 @@ def create_premium_plan():
 
 def create_small_business_plan():
     product = stripe.Product.create(
-        name="PostDaddy for Reddit - Small Business Plan",
+        name="PostDaddy - Small Business Plan",
         tax_code="txcd_10103001",
         statement_descriptor="PostDaddy-SmBiz",
     )
@@ -178,7 +178,7 @@ def create_small_business_plan():
 
 def create_enterprise_plan():
     product = stripe.Product.create(
-        name="PostDaddy for Reddit - Enterprise Plan",
+        name="PostDaddy - Enterprise Plan",
         tax_code="txcd_10103001",
         statement_descriptor="PostDaddy-Entrprise",
     )
