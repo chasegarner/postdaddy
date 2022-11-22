@@ -153,7 +153,7 @@ export function SubscriptionPaymentViewInner(props: Props2) {
       elements,
       confirmParams: {
         // Make sure to change this to your payment completion page
-        return_url: "http://app.postwiz.internal:8081",
+        return_url: "http://app.postdaddy.internal:8081",
       },
     });
 
@@ -182,7 +182,7 @@ export function SubscriptionPaymentViewInner(props: Props2) {
   return (
     <Box as="section" bg={mode("gray.50", "gray.800")} pt="10">
       <NiceBanner boxProps={{ mb: 6 }} icon={FiThumbsUp} title="Good timing!">
-        You're saving X percent on PostWiz!
+        You're saving X percent on PostDaddy!
       </NiceBanner>
       <form id="payment-form" onSubmit={handleSubmit}>
         <Stack spacing={6}>

@@ -5,7 +5,7 @@ import { Alert } from "./Alert";
 
 // const messages: Record<string, Omit<AlertProps, "onClose" | "isVisible">> = {
 //   has_seen_alpha_banner: {
-//     title: "Welcome to PostWiz!",
+//     title: "Welcome to PostDaddy!",
 //     message: "This is alpha release software. Please report any weirdness",
 
 //   }
@@ -26,8 +26,8 @@ export function SitewideNotifications() {
   if (!hasSeenAlphaBanner) {
     return (
       <Alert
-        title="PostWiz for Reddit"
-        message="Welcome to the alpha release of PostWiz! Please report any weirdness."
+        title="PostDaddy for Reddit"
+        message="Welcome to the alpha release of PostDaddy! Please report any weirdness."
         isVisible={bannerVisible}
         onClose={async () => {
           await updateSettings(

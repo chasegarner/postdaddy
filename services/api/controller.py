@@ -417,7 +417,7 @@ class Controller(metaclass=abc.ABCMeta):
                 row["errors"] = _append_error(
                     row.get("errors"),
                     "account",
-                    "Reddit account not linked with PostWiz",
+                    "Reddit account not linked with PostDaddy",
                 )
                 token = None
             else:

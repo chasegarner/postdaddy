@@ -28,9 +28,9 @@ def parse_args():
 
 def create_personal_plan():
     product = stripe.Product.create(
-        name="PostWiz for Reddit - Personal Plan",
+        name="PostDaddy for Reddit - Personal Plan",
         tax_code="txcd_10103000",
-        statement_descriptor="Agent4Reddit-Personal",
+        statement_descriptor="PostDaddy-Personal",
     )
 
     default_price = stripe.Price.create(
@@ -78,9 +78,9 @@ def create_personal_plan():
 
 def create_premium_plan():
     product = stripe.Product.create(
-        name="PostWiz for Reddit - Premium Plan",
+        name="PostDaddy for Reddit - Premium Plan",
         tax_code="txcd_10103000",
-        statement_descriptor="Agent4Reddit-Premium",
+        statement_descriptor="PostDaddy-Premium",
     )
 
     default_price = stripe.Price.create(
@@ -128,9 +128,9 @@ def create_premium_plan():
 
 def create_small_business_plan():
     product = stripe.Product.create(
-        name="PostWiz for Reddit - Small Business Plan",
+        name="PostDaddy for Reddit - Small Business Plan",
         tax_code="txcd_10103001",
-        statement_descriptor="Agent4Reddit-SmBiz",
+        statement_descriptor="PostDaddy-SmBiz",
     )
 
     default_price = stripe.Price.create(
@@ -178,9 +178,9 @@ def create_small_business_plan():
 
 def create_enterprise_plan():
     product = stripe.Product.create(
-        name="PostWiz for Reddit - Enterprise Plan",
+        name="PostDaddy for Reddit - Enterprise Plan",
         tax_code="txcd_10103001",
-        statement_descriptor="Agent4Reddit-Entrprise",
+        statement_descriptor="PostDaddy-Entrprise",
     )
 
     default_price = stripe.Price.create(

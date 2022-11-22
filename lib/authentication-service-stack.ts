@@ -125,7 +125,10 @@ export class AuthenticationServiceStack extends Stack {
 
     const debugOrigins =
       props.stage !== "prod"
-        ? ["http://postwiz.internal:8080", "http://app.postwiz.internal:8081"]
+        ? [
+            "http://postdaddy.internal:8080",
+            "http://app.postdaddy.internal:8081",
+          ]
         : [];
 
     const api = new HttpApi(this, "RPAuthenticationHttpApi", {
@@ -152,7 +155,7 @@ export class AuthenticationServiceStack extends Stack {
     });
 
     if (props.stage === "localstack") {
-      Tags.of(api).add("_custom_id_", "postwiz-auth");
+      Tags.of(api).add("_custom_id_", "postdaddy-auth");
     }
 
     const apiDomainRecordTarget: IAliasRecordTarget = {

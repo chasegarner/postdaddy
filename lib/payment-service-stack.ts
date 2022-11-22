@@ -121,7 +121,10 @@ export class PaymentServiceStack extends Stack {
 
     const debugOrigins =
       props.stage === "dev"
-        ? ["http://postwiz.internal:8080", "http://app.postwiz.internal:8081"]
+        ? [
+            "http://postdaddy.internal:8080",
+            "http://app.postdaddy.internal:8081",
+          ]
         : [];
 
     const lambdaIntegration = new HttpLambdaIntegration(

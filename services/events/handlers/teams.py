@@ -31,6 +31,6 @@ def _send_email_to_invitee(
     context.email_sender.send_email(
         invite.invitee_email_address,
         f"Invite to join team {invite.requesting_team_name}",
-        f'You\'ve been invited by {invite.requestor_name} to join team "{invite.requesting_team_name}" in PostWiz for Reddit! You can accept or deny this request on your team memberships page: ...',
+        f'You\'ve been invited by {invite.requestor_name} to join team "{invite.requesting_team_name}" in PostDaddy for Reddit! You can accept or deny this request on your team memberships page: ...',
     )
     return True

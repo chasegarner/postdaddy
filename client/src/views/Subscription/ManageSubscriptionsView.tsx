@@ -51,7 +51,7 @@ export function ManageSubscriptionsView() {
       </Text>
       <OptionCard
         title="Change Subscription"
-        description="Upgrade or downgrade your personal PostWiz subscription."
+        description="Upgrade or downgrade your personal PostDaddy subscription."
       />
       <OptionCard
         title="Update Payment Method"
@@ -76,7 +76,7 @@ export function ManageSubscriptionsView() {
       {!subscriptionInfo.subscriptionCanceled && (
         <OptionCard
           title="Cancel Subscription"
-          description="Cancel your current PostWiz subscription."
+          description="Cancel your current PostDaddy subscription."
           onClick={() =>
             showModal({
               title: "Cancel Subscription?",
@@ -98,7 +98,7 @@ export function ManageSubscriptionsView() {
       {subscriptionInfo.subscriptionCanceled && (
         <OptionCard
           title="Undo Cancel Subscription"
-          description="Change your mind about canceling? Resume your current PostWiz subscription."
+          description="Change your mind about canceling? Resume your current PostDaddy subscription."
           onClick={() =>
             showModal({
               title: "Resume Subscription?",

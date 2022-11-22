@@ -18,7 +18,7 @@ module.exports = (env) => {
     entry: "./src/index.tsx",
     devtool: "inline-source-map",
     devServer: {
-      host: "postwiz.internal",
+      host: "postdaddy.internal",
       port: 8080,
       static: "./dist",
       historyApiFallback: {

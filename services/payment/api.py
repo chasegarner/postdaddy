@@ -77,7 +77,7 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
 
 def get_configuration(config: str):
     logger.info("Loading configuration")
-    app = "AgentForReddit"
+    app = "PostDaddy"
     env = "Main"
     url = f"http://localhost:2772/applications/{app}/environments/{env}/configurations/{config}"
     with requests.get(url, timeout=10) as response:

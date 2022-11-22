@@ -1,8 +1,8 @@
 {
   "account": "000000000000",
   "region": "us-west-2",
-  "webDomainName": "postwiz.internal:8081",
-  "baseApiEndpoint": "http://postwiz.execute-api.localhost.localstack.cloud:4566",
+  "webDomainName": "postdaddy.internal:8081",
+  "baseApiEndpoint": "http://postdaddy.execute-api.localhost.localstack.cloud:4566",
   "hostedZoneId": "PJX2HR97ELUYPMB",
   "applicationSubdomain": "app",
   "alarmTopicArn": "arn:aws:sns:us-west-2:000000000000:AlarmTopic",
@@ -78,5 +78,5 @@
     "HR"
   ],
   "countryWhitelistForConvenience": ["MX"],
-  "domainName": "postwiz.internal"
+  "domainName": "postdaddy.internal"
 }

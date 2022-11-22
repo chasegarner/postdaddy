@@ -395,7 +395,7 @@ def _send_signup_alert(email: str):
         sns: SNSClient = boto3.client("sns")  # type: ignore
         sns.publish(
             TopicArn=SIGNUP_TOPIC_ARN,
-            Message=f"New PostWiz sign-up in {STAGE} stage. User: {email}",
+            Message=f"New PostDaddy sign-up in {STAGE} stage. User: {email}",
         )
     except:
         logger.exception("Failed to send a signup alert")

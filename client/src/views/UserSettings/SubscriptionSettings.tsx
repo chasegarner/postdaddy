@@ -74,7 +74,7 @@ export const SubscriptionSettings = (props: StackProps) => {
       <HeadingGroup
         title="Subscription"
         size="xs"
-        description="Manage your subscription to PostWiz."
+        description="Manage your subscription to PostDaddy."
       />
       <ManageSubscriptionsView />
       <HeadingGroup

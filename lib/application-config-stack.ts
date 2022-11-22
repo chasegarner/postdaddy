@@ -35,8 +35,9 @@ export class ApplicationConfigStack extends Stack {
     super(scope, id, props);
 
     this.application = new CfnApplication(this, "AppConfigApplication", {
-      name: "AgentForReddit",
-      description: "Dynamic application config for all PostWiz microservices.",
+      name: "PostDaddy",
+      description:
+        "Dynamic application config for all PostDaddy microservices.",
     });
 
     this.configEnvironment = new CfnEnvironment(this, "AppConfigEnvironment", {

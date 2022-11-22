@@ -26,7 +26,7 @@ export function IndexLoader(props: LoaderProps) {
         )}
         {props.firstTime && (
           <Text>
-            PostWiz is analyzing{" "}
+            PostDaddy is analyzing{" "}
             <Text as="b" fontWeight={"semibold"}>
               r/{props.subredditName}
             </Text>{" "}

@@ -29,7 +29,7 @@ export class PipelineStack extends Stack {
       synth: new ShellStep("Synth", {
         // Where the source can be found
         input: CodePipelineSource.connection(
-          "chasegarner/postwiz-for-reddit",
+          "chasegarner/postdaddy-for-reddit",
           "master",
           {
             connectionArn:

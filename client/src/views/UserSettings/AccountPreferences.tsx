@@ -37,7 +37,7 @@ function generateTimezones() {
 const settings: Setting<Settings>[] = [
   {
     displayName: "Timezone",
-    description: "The timezone that PostWiz uses.",
+    description: "The timezone that PostDaddy uses.",
     type: "select",
     defaultValue: undefined,
     internalName: "timezone",
@@ -53,7 +53,7 @@ const settings: Setting<Settings>[] = [
   },
   {
     displayName: "Color mode",
-    description: "The color scheme that PostWiz uses.",
+    description: "The color scheme that PostDaddy uses.",
     type: "select",
     defaultValue: undefined,
     internalName: "color_mode",
@@ -83,7 +83,7 @@ const settings: Setting<Settings>[] = [
   {
     displayName: "Link to old Reddit",
     description:
-      "If selected, all links that link to Reddit within PostWiz will point to old.reddit.com instead of the redesigned interface. This option has no effect on posts.",
+      "If selected, all links that link to Reddit within PostDaddy will point to old.reddit.com instead of the redesigned interface. This option has no effect on posts.",
     type: "switch",
     defaultValue: false,
     internalName: "link_to_old_reddit",
@@ -95,7 +95,7 @@ export const AccountPreferences = (props: StackProps) => (
     <HeadingGroup
       title="Preferences"
       size="xs"
-      description="Options that apply inside PostWiz"
+      description="Options that apply inside PostDaddy"
     />
     <PreferencesCard />
   </Stack>

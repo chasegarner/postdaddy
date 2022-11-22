@@ -20,7 +20,7 @@ module.exports = (env) => {
     entry: "./src/index.tsx",
     devtool: isDevelopment ? "inline-source-map" : false,
     devServer: {
-      host: "app.postwiz.internal",
+      host: "app.postdaddy.internal",
       port: 8081,
       static: "./dist",
       historyApiFallback: {

@@ -38,7 +38,7 @@ export class ConfigurationPipelineStack extends Stack {
       new CodeStarConnectionsSourceAction({
         actionName: "GitHub_Source",
         owner: "chasegarner",
-        repo: "postwiz-configuration",
+        repo: "postdaddy-configuration",
         output: sourceOutput,
         connectionArn:
           "arn:aws:codestar-connections:us-west-2:257527685719:connection/ba74fe62-7664-499a-8a45-4f36fb0e7594",

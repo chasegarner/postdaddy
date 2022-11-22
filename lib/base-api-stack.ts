@@ -34,7 +34,10 @@ export class BaseApiStack extends Stack {
 
     const debugOrigins =
       props.stage !== "prod"
-        ? ["http://postwiz.internal:8080", "http://app.postwiz.internal:8081"]
+        ? [
+            "http://postdaddy.internal:8080",
+            "http://app.postdaddy.internal:8081",
+          ]
         : [];
 
     this.api = new HttpApi(this, "RedditPostSchedulerHttpApi", {
@@ -69,7 +72,7 @@ export class BaseApiStack extends Stack {
     });
 
     if (props.stage === "localstack") {
-      Tags.of(this.api).add("_custom_id_", "postwiz");
+      Tags.of(this.api).add("_custom_id_", "postdaddy");
     }
 
     const apiDomainRecordTarget: IAliasRecordTarget = {

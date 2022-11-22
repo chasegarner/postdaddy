@@ -40,7 +40,7 @@ export const Navbar = () => {
         <Flex justify="space-between">
           <HStack spacing="6">
             <Link to="/">
-              <Text fontSize={"2xl"}>PostWiz</Text>
+              <Text fontSize={"2xl"}>PostDaddy</Text>
             </Link>
             {isDesktop && (
               <ButtonGroup variant="ghost" spacing="1">

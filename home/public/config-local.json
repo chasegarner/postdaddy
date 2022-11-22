@@ -1,6 +1,6 @@
 {
-  "main_endpoint": "http://postwiz.execute-api.localhost.localstack.cloud:4566",
-  "auth_endpoint": "http://postwiz-auth.execute-api.localhost.localstack.cloud:4566",
-  "payment_endpoint": "http://postwiz-payment.execute-api.localhost.localstack.cloud:4566",
-  "domain": "postwiz.internal:8081"
+  "main_endpoint": "http://postdaddy.execute-api.localhost.localstack.cloud:4566",
+  "auth_endpoint": "http://postdaddy-auth.execute-api.localhost.localstack.cloud:4566",
+  "payment_endpoint": "http://postdaddy-payment.execute-api.localhost.localstack.cloud:4566",
+  "domain": "postdaddy.internal:8081"
 }

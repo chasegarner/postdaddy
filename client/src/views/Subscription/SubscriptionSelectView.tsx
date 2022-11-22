@@ -49,7 +49,7 @@ export const SubscriptionSelectView = () => {
   return (
     <Box as="section" bg={mode("gray.50", "gray.800")} py="20">
       <Heading as="h1" size="xl" fontWeight="bold" textAlign={{ sm: "center" }}>
-        Save time with PostWiz!
+        Save time with PostDaddy!
       </Heading>
       <Text
         mt="4"
@@ -58,7 +58,7 @@ export const SubscriptionSelectView = () => {
         color={mode("gray.600", "gray.400")}
         textAlign={{ sm: "center" }}
       >
-        Subscribe to PostWiz today and get introductory pricing locked in for
+        Subscribe to PostDaddy today and get introductory pricing locked in for
         the lifetime of your subscription! For a limited time, get our unlimited
         plans
       </Text>

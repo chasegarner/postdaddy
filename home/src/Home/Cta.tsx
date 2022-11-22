@@ -21,8 +21,8 @@ export function Cta() {
               Ready for more views?
             </Heading>
             <Text color="muted" maxW="2xl" textAlign="center" fontSize="xl">
-              Try PostWiz risk-free to start automating your business and start
-              gaining more karma, views, and followers.
+              Try PostDaddy risk-free to start automating your business and
+              start gaining more karma, views, and followers.
             </Text>
             <UnorderedList>
               <ListItem>Schedule up to 5 posts per month for free</ListItem>

@@ -160,7 +160,7 @@ export function CompletedPostView() {
 //     case "deleted-by-autodelete":
 //       return "Post was deleted via autodeletion";
 //     case "deleted-on-app":
-//       return "Post was deleted manually through PostWiz";
+//       return "Post was deleted manually through PostDaddy";
 //     default:
 //       return "";
 //   }

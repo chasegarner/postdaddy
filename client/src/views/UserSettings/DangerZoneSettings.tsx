@@ -24,7 +24,7 @@ export function buildOptions(): ActionOption[] {
       implemented: true,
     },
     {
-      name: "Delete PostWiz account",
+      name: "Delete PostDaddy account",
       description:
         "Deletes your account, all content, any teams you own, all scheduled posts, and all data associated with your account.",
       actionLabel: "Delete account",

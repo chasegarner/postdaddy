@@ -38,14 +38,14 @@ export const SignupScreen = () => (
           >
             <Flex align="center" h="24">
               <Link to="/">
-                <Text fontSize={"2xl"}>PostWiz</Text>
+                <Text fontSize={"2xl"}>PostDaddy</Text>
               </Link>
             </Flex>
             <Flex flex="1" align="center">
               <Stack spacing="8">
                 <Stack spacing="6">
                   <Heading size={useBreakpointValue({ md: "lg", xl: "xl" })}>
-                    Automate your karma with PostWiz!
+                    Automate your karma with PostDaddy!
                   </Heading>
                   <Text fontSize="lg" maxW="md" fontWeight="medium">
                     Create an account and schedule up to 5 posts a month for
