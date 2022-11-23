@@ -5,6 +5,7 @@ import {
   LinuxArmBuildImage,
 } from "aws-cdk-lib/aws-codebuild";
 import {
+  AddStageOpts,
   CodePipeline,
   CodePipelineSource,
   ManualApprovalStep,
@@ -66,13 +67,7 @@ export class PipelineStack extends Stack {
       },
     });
 
-    const betaConfig = getStageConfig("beta");
-    const beta = new ApplicationStage(this, "Beta", {
-      stage: "beta",
-      stageConfig: betaConfig,
-      env: { account: betaConfig.account, region: betaConfig.region },
-    });
-    const betaStage = pipeline.addStage(beta, {
+    const stageOptions: AddStageOpts = {
       pre: [
         new ManualApprovalStep("ManualApproval"),
         new ShellStep("BackendUnitTestStep", {
@@ -81,6 +76,22 @@ export class PipelineStack extends Stack {
       ],
       // Integ tests will go here.
       post: [],
+    };
+
+    const betaConfig = getStageConfig("beta");
+    const beta = new ApplicationStage(this, "Beta", {
+      stage: "beta",
+      stageConfig: betaConfig,
+      env: { account: betaConfig.account, region: betaConfig.region },
     });
+    const betaStage = pipeline.addStage(beta, stageOptions);
+
+    const prodConfig = getStageConfig("prod");
+    const prod = new ApplicationStage(this, "Prod", {
+      stage: "prod",
+      stageConfig: prodConfig,
+      env: { account: prodConfig.account, region: prodConfig.region },
+    });
+    const prodStage = pipeline.addStage(prod, stageOptions);
   }
 }
