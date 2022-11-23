@@ -18,8 +18,11 @@ import {
   FaComment,
   FaExclamationTriangle,
   FaPlay,
+  FaSquareFull,
   FaThumbsUp,
+  FaYoutube,
 } from "react-icons/fa";
+import { TbLetterR } from "react-icons/tb";
 import { SubredditMediaData } from "../../model/insights";
 import { ExternalLinkIcon } from "@chakra-ui/icons";
 
@@ -37,23 +40,33 @@ export function ContentGridItem(props: Props) {
   if (hasError) {
     content = <>Error</>;
   } else if (props.transformedSrc.includes("redgifs.com/")) {
-    // content = <Box position="relative" paddingBottom={"177.48%"}><iframe src={props.src} frameBorder='0' scrolling='no' width='100%' height='100%' style={{
-    //   position: "absolute",
-    //   top: 0,
-    //   left: 0
-    // }} allowFullScreen></iframe></Box>
-    content = <>RedGifs, skipping</>;
+    content = (
+      <RedgifsEmbedWrapper>
+        <ResponsiveIFrame orientation="portrait" src={props.transformedSrc} />
+      </RedgifsEmbedWrapper>
+    );
+    // content = <>RedGifs, skipping</>;
   } else if (props.transformedSrc.includes("youtu.be")) {
     const parts = props.transformedSrc.split("/");
     const id = parts[parts.length - 1];
     content = (
-      <ResponsiveIFrame src={`https://www.youtube-nocookie.com/embed/${id}`} />
+      <YouTubeEmbedWrapper>
+        <ResponsiveIFrame
+          orientation="landscape"
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`}
+        />
+      </YouTubeEmbedWrapper>
     );
   } else if (props.transformedSrc.includes("youtube.com/watch?")) {
     const parts = props.transformedSrc.split("v=");
     const id = parts[parts.length - 1];
     content = (
-      <ResponsiveIFrame src={`https://www.youtube-nocookie.com/embed/${id}`} />
+      <YouTubeEmbedWrapper>
+        <ResponsiveIFrame
+          orientation="landscape"
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`}
+        />
+      </YouTubeEmbedWrapper>
     );
   } else if (isVideo(props.transformedSrc)) {
     content = (
@@ -135,13 +148,14 @@ function isVideo(src: string) {
 
 interface ResponsiveIFrameProps {
   src: string;
+  orientation: "portrait" | "landscape";
 }
 
 function ResponsiveIFrame(props: ResponsiveIFrameProps) {
   return (
     <Box
       position={"relative"}
-      paddingBottom="56.25%"
+      paddingBottom={props.orientation === "landscape" ? "56.25%" : "176.14%"}
       paddingTop={"25px"}
       height={0}
     >
@@ -154,6 +168,9 @@ function ResponsiveIFrame(props: ResponsiveIFrameProps) {
           height: "100%",
         }}
         src={props.src}
+        allow="autoplay"
+        frameBorder={"0"}
+        scrolling="no"
       ></iframe>
     </Box>
   );
@@ -190,6 +207,72 @@ function NsfwWrapper(props: NsfwWrapperProps) {
         </Text>
         <LinkOverlay href="#">
           <Text color="gray.500">Click to show.</Text>
+        </LinkOverlay>
+      </LinkBox>
+    );
+  }
+}
+
+interface YouTubeEmbedWrapperProps {
+  children: JSX.Element;
+}
+
+function YouTubeEmbedWrapper(props: YouTubeEmbedWrapperProps) {
+  const [show, setShow] = React.useState(false);
+  const backgroundColor = useColorModeValue("blackAlpha.800", "blackAlpha.500");
+  const textColor = useColorModeValue("white", "inherit");
+
+  if (show) {
+    return props.children;
+  } else {
+    return (
+      <LinkBox
+        onClick={() => setShow(true)}
+        bgColor={backgroundColor}
+        py={20}
+        textAlign={"center"}
+      >
+        <Icon color={"red"} boxSize={16} as={FaYoutube} />
+        <Text color={textColor} fontWeight={"semibold"} fontSize={"2xl"}>
+          YouTube Content
+        </Text>
+        <LinkOverlay href="#">
+          <Text color="gray.500">Click to play.</Text>
+        </LinkOverlay>
+      </LinkBox>
+    );
+  }
+}
+
+interface RedgifsEmbedWrapperProps {
+  children: JSX.Element;
+}
+
+function RedgifsEmbedWrapper(props: RedgifsEmbedWrapperProps) {
+  const [show, setShow] = React.useState(false);
+  const backgroundColor = useColorModeValue("blackAlpha.800", "blackAlpha.500");
+  const textColor = useColorModeValue("white", "inherit");
+
+  if (show) {
+    return props.children;
+  } else {
+    // TODO: Decide which behavior is better.
+    // return <Flex onMouseEnter={() => setShow(true)} bgColor={backgroundColor} py={"96"} justify="center" align={"center"}>
+    //   <Icon boxSize={"12"} as={FaPlay} color="whiteAlpha.900" />
+    // </Flex>
+    return (
+      <LinkBox
+        onClick={() => setShow(true)}
+        bgColor={backgroundColor}
+        py={"80"}
+        textAlign={"center"}
+      >
+        <Icon color={"red"} boxSize={8} as={TbLetterR} />
+        <Text color={textColor} fontWeight={"semibold"} fontSize={"2xl"}>
+          Redgifs Video
+        </Text>
+        <LinkOverlay href="#">
+          <Text color="gray.500">Click to play</Text>
         </LinkOverlay>
       </LinkBox>
     );
