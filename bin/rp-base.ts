@@ -15,6 +15,7 @@ new ApplicationStage(app, "Development", {
   stage: "dev",
   stageConfig: devConfig,
   env: { account: devConfig.account, region: devConfig.region },
+  publishWebsites: false,
 });
 
 if (process.env["USE_LOCALSTACK"] === "true") {
@@ -23,6 +24,7 @@ if (process.env["USE_LOCALSTACK"] === "true") {
     stage: "localstack",
     stageConfig: localstackConfig,
     env: { account: localstackConfig.account, region: localstackConfig.region },
+    publishWebsites: false,
   });
 }
 

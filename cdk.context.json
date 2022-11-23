@@ -1,6 +1,6 @@
 {
-  "hosted-zone:account=030855387310:domainName=of-tools-beta.xyz:region=us-west-2": {
+  "hosted-zone:account=030855387310:domainName=postdaddy.dev:region=us-west-2": {
     "Id": "/hostedzone/Z07836773MQONOWAKGD9",
-    "Name": "of-tools-beta.xyz."
+    "Name": "postdaddy.dev."
   }
 }

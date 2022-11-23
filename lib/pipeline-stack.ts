@@ -83,6 +83,7 @@ export class PipelineStack extends Stack {
       stage: "beta",
       stageConfig: betaConfig,
       env: { account: betaConfig.account, region: betaConfig.region },
+      publishWebsites: true,
     });
     const betaStage = pipeline.addStage(beta, stageOptions);
 
@@ -91,6 +92,7 @@ export class PipelineStack extends Stack {
       stage: "prod",
       stageConfig: prodConfig,
       env: { account: prodConfig.account, region: prodConfig.region },
+      publishWebsites: true,
     });
     const prodStage = pipeline.addStage(prod, stageOptions);
   }

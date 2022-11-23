@@ -24,6 +24,7 @@ import { WebClientAppStack } from "./web-client-app-stack";
 interface ApplicationStageProps extends StageProps {
   stage: string;
   stageConfig: StageConfig;
+  publishWebsites: boolean;
 }
 
 /**
@@ -85,28 +86,30 @@ export class ApplicationStage extends Stage {
       passwordResetTable: tableStack.passwordResetTable,
     });
 
-    new HomepageAppStack(this, "HomepageApp", {
-      stage: props.stage,
-      certificateStack,
-      webDomainName,
-      baseApiEndpoint,
-      countryWhitelist,
-      authApiEndpoint,
-      paymentApiEndpoint,
-    });
+    if (props.publishWebsites) {
+      new HomepageAppStack(this, "HomepageApp", {
+        stage: props.stage,
+        certificateStack,
+        webDomainName,
+        baseApiEndpoint,
+        countryWhitelist,
+        authApiEndpoint,
+        paymentApiEndpoint,
+      });
 
-    new WebClientAppStack(this, "WebClientApp", {
-      webDomainName,
-      baseApiEndpoint,
-      cloudfrontCertificateArn:
-        certificateStack.cloudfrontCertificate.certificateArn,
-      applicationSubdomain: props.stageConfig.applicationSubdomain,
-      hostedZone: certificateStack.hostedZone,
-      countryWhitelist,
-      authApiEndpoint,
-      paymentApiEndpoint,
-      stripePublishableKey,
-    });
+      new WebClientAppStack(this, "WebClientApp", {
+        webDomainName,
+        baseApiEndpoint,
+        cloudfrontCertificateArn:
+          certificateStack.cloudfrontCertificate.certificateArn,
+        applicationSubdomain: props.stageConfig.applicationSubdomain,
+        hostedZone: certificateStack.hostedZone,
+        countryWhitelist,
+        authApiEndpoint,
+        paymentApiEndpoint,
+        stripePublishableKey,
+      });
+    }
 
     const authorizerServiceStack = new AuthorizerServiceStack(
       this,
@@ -164,7 +167,7 @@ export class ApplicationStage extends Stage {
       hostedZone: certificateStack.hostedZone,
     });
 
-    new PostSchedulerServiceStack(this, "PostSchedulerService", {
+    new PostSchedulerServiceStack(this, "ApiService", {
       api: baseApiStack.api,
       webDomainName,
       baseApiEndpoint,
