@@ -4,7 +4,13 @@ import { format, isValid, parse } from "date-fns"; // TODO: Remove date-fns in f
 import FocusTrap from "focus-trap-react";
 import { DayPicker } from "react-day-picker";
 import { usePopper } from "react-popper";
-import { Box, IconButton, Input, Stack } from "@chakra-ui/react";
+import {
+  Box,
+  IconButton,
+  Input,
+  Stack,
+  useColorModeValue,
+} from "@chakra-ui/react";
 import { FiCalendar } from "react-icons/fi";
 
 interface Props {
@@ -28,6 +34,8 @@ export default function DatePickerInput(props: Props) {
   const [popperElement, setPopperElement] = useState<HTMLDivElement | null>(
     null
   );
+
+  const backgroundColor = useColorModeValue("white.800", "gray.800");
 
   React.useEffect(() => {
     if (props.value !== undefined && !inputFieldFocused) {
@@ -101,13 +109,14 @@ export default function DatePickerInput(props: Props) {
             allowOutsideClick: true,
             clickOutsideDeactivates: true,
             onDeactivate: closePopper,
+            // fallbackFocus: buttonRef.current
           }}
         >
-          <div
+          <Box
             tabIndex={-1}
+            backgroundColor={backgroundColor}
             style={{
               ...popper.styles["popper"],
-              backgroundColor: "#FFF",
               zIndex: "1000",
             }}
             className="dialog-sheet"
@@ -123,9 +132,9 @@ export default function DatePickerInput(props: Props) {
               onSelect={handleDaySelect}
               fromDate={props.fromDate}
               toDate={props.toDate}
-              captionLayout="dropdown"
+              // captionLayout="dropdown"
             />
-          </div>
+          </Box>
         </FocusTrap>
       )}
     </Box>
