@@ -10,8 +10,8 @@ import {
   useBreakpointValue,
   useToast,
 } from "@chakra-ui/react";
+import { navigate } from "gatsby";
 import React from "react";
-import { useNavigate } from "react-router-dom";
 import request from "superagent";
 import { getApiEndpoint, runRequest } from "../utils";
 import { SignInLayout } from "./SignInLayout";
@@ -20,7 +20,6 @@ export function ResetPasswordView() {
   const [email, setEmail] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const toast = useToast();
-  const navigate = useNavigate();
 
   async function submit() {
     setLoading(true);

@@ -12,8 +12,8 @@ import {
   useBreakpointValue,
   useColorModeValue as mode,
 } from "@chakra-ui/react";
+import { Link } from "gatsby";
 import * as React from "react";
-import { Link } from "react-router-dom";
 import { Logo } from "./Logo";
 import { SignUpForm } from "./SignUpForm";
 

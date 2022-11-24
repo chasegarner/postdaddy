@@ -1,15 +1,15 @@
 import React from "react";
 import { Button, ButtonProps } from "@chakra-ui/react";
-import { Link, To, useLocation } from "react-router-dom";
+import { Link } from "gatsby";
 
 interface Props {
-  location: To;
+  location: string;
   buttonProps?: ButtonProps;
   children?: React.ReactNode;
 }
 
 export function NavButton(props: Props) {
-  const currentLocation = useLocation();
+  const currentLocation = window.location;
   const active = currentLocation.pathname === props.location;
   return (
     <Button

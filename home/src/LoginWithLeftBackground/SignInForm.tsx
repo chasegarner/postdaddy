@@ -2,7 +2,6 @@ import {
   Alert,
   AlertIcon,
   Button,
-  Checkbox,
   FormControl,
   FormLabel,
   Heading,
@@ -14,8 +13,8 @@ import {
   useBoolean,
   useBreakpointValue,
 } from "@chakra-ui/react";
+import { Link } from "gatsby";
 import * as React from "react";
-import { Link, useNavigate } from "react-router-dom";
 import request from "superagent";
 import { LoadingView } from "../components/LoadingView";
 import { loginFailedMessagesEnUs, LoginStatus } from "../model";
@@ -35,7 +34,6 @@ export const SignInForm = (props: StackProps) => {
   const [loginErrorMessage, setLoginErrorMessage] = React.useState<
     LoginStatus | undefined
   >(undefined);
-  const navigate = useNavigate();
   const breakpointSize = useBreakpointValue({ base: "xs", md: "sm" });
 
   const signInEvent = () => {
@@ -122,7 +120,8 @@ export const SignInForm = (props: StackProps) => {
             variant="link"
             colorScheme="blue"
             size="sm"
-            onClick={() => navigate("/reset-password")}
+            as={Link}
+            to={"/reset-password"}
           >
             {"Forgot password"}
           </Button>

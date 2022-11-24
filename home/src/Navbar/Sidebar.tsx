@@ -1,7 +1,7 @@
 import { Button, Flex, Stack, useColorModeValue } from "@chakra-ui/react";
+import { Link } from "gatsby";
 import * as React from "react";
 import { FiBarChart2, FiCheckSquare, FiHome } from "react-icons/fi";
-import { Link } from "react-router-dom";
 import { LogInButton } from "../components/LogInButton";
 import { Logo } from "../components/Logo";
 import { TryItButton } from "../components/TryItButton";

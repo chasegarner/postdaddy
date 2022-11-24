@@ -12,19 +12,18 @@ import {
 } from "@chakra-ui/react";
 import { Formik, FormikProps } from "formik";
 import React from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
 import request from "superagent";
 import { getApiEndpoint, runRequest } from "../utils";
 import { SignInLayout } from "./SignInLayout";
 import * as Yup from "yup";
+import { navigate } from "gatsby";
 
 export function ResetPasswordConfirmView() {
   const [email, setEmail] = React.useState("");
   const [loading, setLoading] = React.useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const searchParams = new URLSearchParams(document.location.search);
   const [valid, setValid] = React.useState<boolean | undefined>(undefined);
   const toast = useToast();
-  const navigate = useNavigate();
 
   React.useEffect(() => {
     checkIfCodeIsValid();

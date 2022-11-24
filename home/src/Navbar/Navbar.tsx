@@ -15,13 +15,13 @@ import {
   useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { Link } from "react-router-dom";
 import { NavButton } from "../components/NavButton";
 import { Logo } from "../components/Logo";
 import { Sidebar } from "./Sidebar";
 import { ToggleButton } from "./ToggleButton";
 import { TryItButton } from "../components/TryItButton";
 import { LogInButton } from "../components/LogInButton";
+import { Link } from "gatsby";
 
 export const Navbar = () => {
   const isDesktop = useBreakpointValue({ base: false, lg: true });

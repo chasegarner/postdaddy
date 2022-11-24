@@ -1,6 +1,0 @@
-{
-  "main_endpoint": "https://api.postdaddy.dev/v1",
-  "auth_endpoint": "https://auth.postdaddy.dev/v1",
-  "payment_endpoint": "https://payments.postdaddy.dev/v1",
-  "domain": "postdaddy.internal:8081"
-}

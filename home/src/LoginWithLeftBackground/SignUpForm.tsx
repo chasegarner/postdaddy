@@ -14,8 +14,8 @@ import {
   useBoolean,
   useBreakpointValue,
 } from "@chakra-ui/react";
+import { Link } from "gatsby";
 import * as React from "react";
-import { Link } from "react-router-dom";
 import request from "superagent";
 import { LoadingView } from "../components/LoadingView";
 import { loginFailedMessagesEnUs, LoginStatus } from "../model";

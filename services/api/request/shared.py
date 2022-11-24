@@ -8,8 +8,8 @@ from marshmallow import fields, validate, ValidationError as MValidationError
 from shared.util import is_in_future_with_minute_offset
 
 
-_TRUTHY = {True, "true", "TRUE", "True", 1, "1"}
-_FALSY = {False, "false", "FALSE", "False", 0, "0", ""}
+_TRUTHY = {True, "true", "TRUE", "True", 1, "1", "yes", "YES", "Yes"}
+_FALSY = {False, "false", "FALSE", "False", 0, "0", "no", "NO", "No", ""}
 
 _SUBREDDIT_NAME_SIZE_MIN = 2
 _SUBREDDIT_NAME_SIZE_MAX = 21
