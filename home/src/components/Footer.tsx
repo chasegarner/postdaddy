@@ -61,7 +61,7 @@ export const Footer = () => (
         align="center"
       >
         <Text fontSize="sm" color="on-accent-subtle">
-          &copy; {new Date().getFullYear()} Rigatoni LLC. All rights reserved.
+          &copy; {new Date().getFullYear()} RTools LLC. All rights reserved.
         </Text>
       </Stack>
     </Container>

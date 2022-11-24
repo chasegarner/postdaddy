@@ -22,6 +22,21 @@ const config: GatsbyConfig = {
   // Learn more at: https://gatsby.dev/graphql-typegen
   graphqlTypegen: true,
   plugins: [
+    {
+      resolve: "@chakra-ui/gatsby-plugin",
+      options: {
+        // /**
+        //  * @property {boolean} [resetCSS=true]
+        //  * if false, this plugin will not use `<CSSReset />
+        //  */
+        // resetCSS: true,
+        // /**
+        //  * @property {boolean} [isUsingColorMode=true]
+        //  * if false, this plugin will not use <ColorModeProvider />
+        //  */
+        // isUsingColorMode: true,
+      },
+    },
     "gatsby-plugin-emotion",
     // {
     //   resolve: "gatsby-plugin-manifest",

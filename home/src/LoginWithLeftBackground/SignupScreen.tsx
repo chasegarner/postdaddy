@@ -70,7 +70,7 @@ export const SignupScreen = () => (
             </Flex>
             <Flex align="center" h="24">
               <Text color="on-accent-subtle" fontSize="sm">
-                © 2022 Rigatoni LLC. All rights reserved.
+                © 2022 RTools LLC. All rights reserved.
               </Text>
             </Flex>
           </Flex>
