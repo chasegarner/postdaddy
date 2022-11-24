@@ -18,9 +18,6 @@ amplifytools.xcconfig
 .secret-*
 **.sample
 #amplify-do-not-edit-end
-<<<<<<< Updated upstream
 .cache/
-=======
-
 public
->>>>>>> Stashed changes
+gatsby-types.d.ts
