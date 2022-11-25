@@ -20,4 +20,5 @@ amplifytools.xcconfig
 #amplify-do-not-edit-end
 .cache/
 public
+public-beta
 gatsby-types.d.ts

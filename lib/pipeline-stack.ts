@@ -57,12 +57,12 @@ export class PipelineStack extends Stack {
           buildImage: LinuxArmBuildImage.AMAZON_LINUX_2_STANDARD_2_0,
           computeType: ComputeType.LARGE,
         },
-        // This is a temporary workaround because AZLX 2.0 ARM doesn't use Node.js 16 by default.
+        // This is a temporary workaround because AZLX 2.0 ARM doesn't use Node.js 18 by default.
         // It can be removed someday.
         partialBuildSpec: BuildSpec.fromObject({
           phases: {
             install: {
-              commands: ["n 16.15.1"],
+              commands: ["n 18.12.1"],
             },
           },
         }),
