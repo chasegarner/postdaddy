@@ -6,7 +6,11 @@ import {
 import { ARecord, CnameRecord, RecordTarget } from "aws-cdk-lib/aws-route53";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 import { Bucket } from "aws-cdk-lib/aws-s3";
-import { BucketDeployment, Source } from "aws-cdk-lib/aws-s3-deployment";
+import {
+  BucketDeployment,
+  ISource,
+  Source,
+} from "aws-cdk-lib/aws-s3-deployment";
 import { Construct } from "constructs";
 import { CertificateStack } from "./certificate-stack";
 
@@ -72,16 +76,16 @@ export class HomepageAppStack extends Stack {
       recordName: "www",
     });
 
+    let sources: ISource[];
+
+    if (props.stage === "prod") {
+      sources = [Source.asset("home/public")];
+    } else {
+      sources = [Source.asset("home/public-beta")];
+    }
+
     new BucketDeployment(this, "HomepageSiteDeployment", {
-      sources: [
-        Source.asset("home/dist"),
-        Source.jsonData("config.json", {
-          main_endpoint: props.baseApiEndpoint,
-          auth_endpoint: props.authApiEndpoint,
-          payment_endpoint: props.paymentApiEndpoint,
-          domain: props.webDomainName,
-        }),
-      ],
+      sources: sources,
       destinationBucket: deploymentBucket,
       distribution,
       distributionPaths: ["/*"],
