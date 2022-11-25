@@ -97,6 +97,15 @@ export class AuthenticationServiceStack extends Stack {
             resources: ["*"],
             effect: Effect.ALLOW,
           }),
+          new PolicyStatement({
+            actions: [
+              "appconfig:GetConfiguration",
+              "appconfig:StartConfigurationSession",
+              "appconfig:GetLatestConfiguration",
+            ],
+            resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
         ],
       })
     );

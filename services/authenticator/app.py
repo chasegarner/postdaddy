@@ -19,6 +19,7 @@ from .validations import (
     validate_check_reset_validity_request,
     validate_reset_password_request,
 )
+from shared.config import get_access_checker
 from shared.email import EmailSender, EmailUpdater
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
 from shared.types import LambdaApiGatewayEvent
@@ -49,6 +50,7 @@ EMPTY_COOKIES = {
 
 
 logger = logging.getLogger(__name__)
+logging.getLogger().setLevel(logging.INFO)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: Any):
@@ -181,6 +183,10 @@ def sign_up(
         raise ErrorResponse(
             HTTPStatus.BAD_REQUEST, ErrorCodes.BAD_OR_MISSING_CREDENTIALS
         )
+
+    checker = get_access_checker(STAGE)
+    if not checker.is_allowed(credentials.username):
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.USER_NOT_PERMITTED)
 
     try:
         user_id = client.sign_up(credentials)

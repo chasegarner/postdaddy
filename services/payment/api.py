@@ -8,10 +8,9 @@ from typing import Any, TypedDict, cast
 
 import boto3
 from mypy_boto3_sqs import SQSClient
-import requests
 
 from .price import PricingManager
-from shared.config import RootConfig
+from shared.config import RootConfig, get_main_configuration
 from shared.routing import (
     ErrorResponse,
     HttpMethod,
@@ -67,22 +66,12 @@ router = PrincipalRouter[User](_build_user, development=IN_DEV_STAGE)
 
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
     global _app_config
-    _app_config = get_configuration("MainConfig")
+    _app_config = get_main_configuration()
     try:
         return router.run(event)
     except Exception:
         logger.exception("Completely unhandled exception")
         raise
-
-
-def get_configuration(config: str):
-    logger.info("Loading configuration")
-    app = "PostDaddy"
-    env = "Main"
-    url = f"http://localhost:2772/applications/{app}/environments/{env}/configurations/{config}"
-    with requests.get(url, timeout=10) as response:
-        logger.info("Configuration loaded")
-        return response.json()
 
 
 @router.route("/subscription/prices", method=HttpMethod.GET)

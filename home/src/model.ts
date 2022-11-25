@@ -15,6 +15,7 @@ export const loginFailedMessagesEnUs: Record<LoginStatus, string> = {
   BAD_OR_MISSING_CREDENTIALS: "Missing username and/or password.",
   USERNAME_TAKEN: "An account already exists for this email address.",
   OTHER_BAD_INPUT: "Login request failed.",
-  USER_NOT_PERMITTED: "User has been blacklisted from PostDaddy.",
+  USER_NOT_PERMITTED:
+    "User is not allowed to use PostDaddy. For more information, contact support.",
   UNKNOWN: "Could not log in. Check your internet connection.",
 };

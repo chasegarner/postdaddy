@@ -1,4 +1,10 @@
-from typing import Literal, TypedDict
+import logging
+from typing import Literal, Optional, TypedDict
+
+import requests
+
+
+logger = logging.getLogger(__name__)
 
 
 class TierPriceIdLookupKeys(TypedDict):
@@ -31,5 +37,109 @@ PaymentPeriod = Literal["monthly", "annual"]
 SubscriptionTypeLiteral = Literal["personal", "premium", "small_business", "enterprise"]
 
 
+class StageList(TypedDict):
+    dev: Optional[list[str]]
+    beta: Optional[list[str]]
+    prod: Optional[list[str]]
+
+
+class AccessModel(TypedDict):
+    whitelist: StageList
+    blacklist: StageList
+
+
 class RootConfig(TypedDict):
     pricing: PricingModel
+    access: AccessModel
+
+
+def get_configuration(config: str) -> RootConfig:
+    logger.info("Loading configuration")
+    app = "PostDaddy"
+    env = "Main"
+    url = f"http://localhost:2772/applications/{app}/environments/{env}/configurations/{config}"
+    with requests.get(url, timeout=10) as response:
+        logger.info("Configuration loaded")
+        return response.json()
+
+
+def get_main_configuration() -> RootConfig:
+    return get_configuration("MainConfig")
+
+
+class AccessChecker:
+    def __init__(
+        self, *, blacklist: Optional[list[str]], whitelist: Optional[list[str]]
+    ):
+        self._blacklist = (
+            {_clean_access_list_item(item) for item in blacklist} if blacklist else None
+        )
+        self._whitelist = (
+            {_clean_access_list_item(item) for item in whitelist} if whitelist else None
+        )
+
+    def is_allowed(self, email_address: str):
+        cleaned_email_address = _clean_access_list_item(email_address)
+        if self._blacklist is not None:
+            if cleaned_email_address in self._blacklist:
+                return False
+        if self._whitelist is not None:
+            return cleaned_email_address in self._whitelist
+        return True
+
+    @classmethod
+    def from_config(cls, config: RootConfig, stage: str):
+        try:
+            access_config = config["access"]
+        except KeyError:
+            logger.error(
+                "Missing access configuration, no users will be allowed to sign in"
+            )
+            return cls(blacklist=[], whitelist=[])
+        blacklist = _get_access_blacklist(access_config, stage)
+        whitelist = _get_access_whitelist(access_config, stage)
+        return cls(blacklist=blacklist, whitelist=whitelist)
+
+
+def _clean_access_list_item(item: str):
+    return item.strip().lower()
+
+
+def _get_access_whitelist(config: AccessModel, stage: str) -> Optional[list[str]]:
+    try:
+        whitelist = config["whitelist"]
+    except KeyError:
+        logger.error(
+            "Missing whitelist in access configuration, no users will be allowed to sign in"
+        )
+        return []
+    else:
+        try:
+            stage_whitelist: Optional[list[str]] = whitelist[stage]
+        except KeyError:
+            logger.error(
+                "Missing whitelist for stage %s in access configuration, no users will be allowed to sign in"
+            )
+            return []
+        else:
+            return stage_whitelist
+
+
+def _get_access_blacklist(config: AccessModel, stage: str) -> Optional[list[str]]:
+    try:
+        whitelist = config["blacklist"]
+    except KeyError:
+        logger.error("Missing blacklist in access configuration")
+        return None
+    else:
+        try:
+            stage_whitelist: Optional[list[str]] = whitelist[stage]
+        except KeyError:
+            logger.error("Missing blacklist for stage %s in access configuration")
+            return None
+        else:
+            return stage_whitelist
+
+
+def get_access_checker(stage: str):
+    return AccessChecker.from_config(get_main_configuration(), stage)
