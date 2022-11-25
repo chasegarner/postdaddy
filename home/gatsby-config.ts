@@ -11,6 +11,9 @@ if (buildEnv !== "prod") {
 }
 
 const config: GatsbyConfig = {
+  flags: {
+    DEV_SSR: true,
+  },
   siteMetadata: {
     title: `PostDaddy`,
     siteUrl: `https://postdaddy.com`,

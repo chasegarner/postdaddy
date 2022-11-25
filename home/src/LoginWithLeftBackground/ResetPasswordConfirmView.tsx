@@ -21,15 +21,22 @@ import { navigate } from "gatsby";
 export function ResetPasswordConfirmView() {
   const [email, setEmail] = React.useState("");
   const [loading, setLoading] = React.useState(false);
-  const searchParams = new URLSearchParams(document.location.search);
   const [valid, setValid] = React.useState<boolean | undefined>(undefined);
   const toast = useToast();
+  const [searchParams, setSearchParams] = React.useState<
+    URLSearchParams | undefined
+  >();
 
   React.useEffect(() => {
+    setSearchParams(new URLSearchParams(location.search));
     checkIfCodeIsValid();
   }, [valid]);
 
   async function checkIfCodeIsValid() {
+    if (searchParams === undefined) {
+      return;
+    }
+
     const code = searchParams.get("code");
 
     if (code === null) {
@@ -180,6 +187,9 @@ export function ResetPasswordConfirmView() {
                 loadingText="Resetting password..."
                 isLoading={loading}
                 onClick={async () => {
+                  if (searchParams === undefined) {
+                    return;
+                  }
                   setLoading(true);
                   const response = await changePassword(
                     searchParams.get("code")!,

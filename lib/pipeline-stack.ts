@@ -4,6 +4,7 @@ import {
   ComputeType,
   LinuxArmBuildImage,
 } from "aws-cdk-lib/aws-codebuild";
+import { Repository } from "aws-cdk-lib/aws-ecr";
 import {
   AddStageOpts,
   CodePipeline,
@@ -19,6 +20,12 @@ export class PipelineStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     // TODO: Alarm on pipeline failures.
     super(scope, id, props);
+
+    const repo = Repository.fromRepositoryName(
+      this,
+      "BuildRepoRep",
+      "postdaddy-custom-images"
+    );
 
     const pipeline = new CodePipeline(this, "Pipeline", {
       // The pipeline name
@@ -66,6 +73,12 @@ export class PipelineStack extends Stack {
             },
           },
         }),
+      },
+      synthCodeBuildDefaults: {
+        buildEnvironment: {
+          buildImage: LinuxArmBuildImage.fromEcrRepository(repo),
+          computeType: ComputeType.LARGE,
+        },
       },
     });
 
