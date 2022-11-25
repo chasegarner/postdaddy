@@ -19,7 +19,7 @@ import {
   unfavoriteSubreddit,
 } from "../../api/subreddits";
 import { IndexLoader } from "../../components/IndexLoader";
-import { SubredditAutoCompleteInput } from "../../components/SubredditAutocompleteInput";
+import { SubredditAutoCompleteInput } from "../../components/SubredditAutoCompleteDropdown";
 import { showApiError } from "../../context/NotificationContext";
 import { LoadingView } from "../LoadingView";
 import { ContentGallery } from "./ContentGallery";

@@ -1,5 +1,5 @@
 import React from "react";
-import { SubredditAutoCompleteInput } from "../../../components/SubredditAutocompleteInput";
+import { SubredditAutoCompleteInput } from "../../../components/SubredditAutoCompleteDropdown";
 import { TargetSelectionButton } from "./TargetSelectionButton";
 
 interface Props {

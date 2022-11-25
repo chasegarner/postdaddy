@@ -9,7 +9,7 @@ import {
   Spinner,
 } from "@chakra-ui/react";
 import React from "react";
-import { SubredditAutoCompleteInput } from "../../../components/SubredditAutocompleteInput";
+import { SubredditAutoCompleteInput } from "../../../components/SubredditAutoCompleteDropdown";
 import { SubredditAccessError } from "../../../model/validation";
 import { FormikType } from "../shared";
 
