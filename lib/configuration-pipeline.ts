@@ -12,8 +12,10 @@ import { Construct } from "constructs";
 import { ApplicationConfigStack } from "./application-config-stack";
 
 interface ConfigurationPipelineStackProps extends StackProps {
+  pipelineName: string;
   stage: string;
   appConfigStack: ApplicationConfigStack;
+  codestarRoleArn: string;
 }
 
 export class ConfigurationPipelineStack extends Stack {
@@ -42,8 +44,7 @@ export class ConfigurationPipelineStack extends Stack {
       },
       name: "AppConfigSourceAction",
       configuration: {
-        ConnectionArn:
-          "arn:aws:codestar-connections:us-west-2:030855387310:connection/fad90231-da08-46ac-b470-3b52f5061efc",
+        ConnectionArn: props.codestarRoleArn,
         FullRepositoryId: "chasegarner/postdaddy-configuration",
         BranchName: "master",
         DetectChanges: true,
@@ -311,7 +312,7 @@ export class ConfigurationPipelineStack extends Stack {
     });
 
     const pipeline = new CfnPipeline(this, "AgentConfigPipeline", {
-      name: "AgentConfigurationPipeline",
+      name: props.pipelineName,
       artifactStore: {
         location: pipelineArtifact.bucketName,
         type: "S3",

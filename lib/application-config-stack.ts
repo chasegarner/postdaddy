@@ -17,6 +17,7 @@ import { Construct } from "constructs";
 import path = require("path");
 
 interface ApplicationConfigStackProps extends StackProps {
+  pipelineName: string;
   stripeSecret: ISecret;
 }
 
@@ -72,7 +73,7 @@ export class ApplicationConfigStack extends Stack {
       name: "MainConfig",
       description: "The profile for the complete application config.",
       applicationId: this.application.ref,
-      locationUri: "codepipeline://AgentConfigurationPipeline",
+      locationUri: `codepipeline://${props.pipelineName}`,
       validators: [{ type: "LAMBDA", content: lambda.functionArn }],
     });
 

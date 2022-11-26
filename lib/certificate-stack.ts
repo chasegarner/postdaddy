@@ -5,6 +5,7 @@ import {
   DnsValidatedCertificate,
 } from "aws-cdk-lib/aws-certificatemanager";
 import { HostedZone, IHostedZone } from "aws-cdk-lib/aws-route53";
+import { EmailIdentity, Identity } from "aws-cdk-lib/aws-ses";
 import { Construct } from "constructs";
 
 interface CertificateStackProps extends StackProps {
@@ -66,5 +67,9 @@ export class CertificateStack extends Stack {
         }
       );
     }
+
+    new EmailIdentity(this, "EmailSenderIdentity", {
+      identity: Identity.publicHostedZone(this.hostedZone),
+    });
   }
 }

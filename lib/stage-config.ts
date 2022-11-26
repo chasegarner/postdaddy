@@ -13,6 +13,7 @@ export interface StageConfig {
   countryWhitelistForConvenience: string[];
   hostedZoneId: string;
   stripePublishableKey: string;
+  codestarRoleArn: string;
 }
 
 export function getStageConfig(stageName: string): StageConfig {

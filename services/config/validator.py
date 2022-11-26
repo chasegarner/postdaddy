@@ -24,7 +24,7 @@ logging.getLogger().setLevel(logging.INFO)
 
 class ConfigValidationEvent(TypedDict):
     content: str
-    uri: str  # eg: codepipeline://AgentConfigurationPipeline
+    uri: str  # eg: codepipeline://ConfigurationPipeline
     applicationId: str  # eg: guvzhp7
     configurationProfileId: str  # eg: 4gfokpi
     configurationVersion: str  # UUID

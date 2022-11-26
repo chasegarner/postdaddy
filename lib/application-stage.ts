@@ -231,14 +231,17 @@ export class ApplicationStage extends Stage {
       usageTable: tableStack.usageTable,
     });
 
+    const pipelineName = "PostDaddyConfiguration";
     const appConfig = new ApplicationConfigStack(
       this,
       "ApplicationConfigStack",
-      { stripeSecret: tableStack.stripeSecret }
+      { stripeSecret: tableStack.stripeSecret, pipelineName }
     );
     new ConfigurationPipelineStack(this, "ConfigPipeline", {
       stage: props.stage,
       appConfigStack: appConfig,
+      codestarRoleArn: props.stageConfig.codestarRoleArn,
+      pipelineName,
     });
 
     new IndexingServiceStack(this, "IndexingService", {

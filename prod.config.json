@@ -10,6 +10,7 @@
   "alarmTopicArn": "arn:aws:sns:us-west-2:127965374081:PostDaddyProdDefaultAlarmsTopic",
   "alertTopicArn": "arn:aws:sns:us-west-2:127965374081:PostDaddyProdDefaultAlertsTopic",
   "stripePublishableKey": "pk_test_51KNMYgCmjpxNSDINVJ1uwyfggajBCcSgROFgYG7kIEbP5OrAx1P8AH0IVQ2K3AEB16EgGM9RUDtIHg5A9juruFkb00vLcVUx8S",
+  "codestarRoleArn": "arn:aws:codestar-connections:us-west-2:257527685719:connection/f9efebab-79db-45b3-9104-bea431bb9301",
   "countryWhitelistPerCapita": [
     "LI",
     "LU",
