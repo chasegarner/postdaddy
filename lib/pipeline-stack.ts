@@ -27,6 +27,8 @@ export class PipelineStack extends Stack {
       "postdaddy-custom-images"
     );
 
+    const betaConfig = getStageConfig("beta");
+
     const pipeline = new CodePipeline(this, "Pipeline", {
       // The pipeline name
       pipelineName: "PostDaddy",
@@ -39,8 +41,7 @@ export class PipelineStack extends Stack {
           "chasegarner/postdaddy",
           "master",
           {
-            connectionArn:
-              "arn:aws:codestar-connections:us-west-2:257527685719:connection/ba74fe62-7664-499a-8a45-4f36fb0e7594",
+            connectionArn: betaConfig.codestarRoleArn,
           }
         ),
         // Install dependencies, build and run cdk synth
@@ -100,7 +101,6 @@ export class PipelineStack extends Stack {
       post: [],
     };
 
-    const betaConfig = getStageConfig("beta");
     const beta = new ApplicationStage(this, "Beta", {
       stage: "beta",
       stageConfig: betaConfig,
