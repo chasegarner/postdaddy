@@ -1,6 +1,9 @@
 import { RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import {
   CloudFrontWebDistribution,
+  Function,
+  FunctionCode,
+  FunctionEventType,
   GeoRestriction,
 } from "aws-cdk-lib/aws-cloudfront";
 import { ARecord, CnameRecord, RecordTarget } from "aws-cdk-lib/aws-route53";
@@ -35,6 +38,28 @@ export class HomepageAppStack extends Stack {
       removalPolicy: RemovalPolicy.DESTROY, // TODO: Change for production
     });
 
+    const subdirectoryIndexHtmlFunction = new Function(
+      this,
+      "SubdirectoryIndexFunction",
+      {
+        code: FunctionCode.fromInline(`function handler(event) {
+        var request = event.request;
+        var uri = request.uri;
+
+        // Check whether the URI is missing a file name.
+        if (uri.endsWith('/')) {
+            request.uri += 'index.html';
+        }
+        // Check whether the URI is missing a file extension.
+        else if (!uri.includes('.')) {
+            request.uri += '/index.html';
+        }
+
+        return request;
+    }`),
+      }
+    );
+
     const distribution = new CloudFrontWebDistribution(
       this,
       "RpHomepageCloudfront",
@@ -42,7 +67,17 @@ export class HomepageAppStack extends Stack {
         originConfigs: [
           {
             s3OriginSource: { s3BucketSource: deploymentBucket },
-            behaviors: [{ isDefaultBehavior: true }],
+            behaviors: [
+              {
+                isDefaultBehavior: true,
+                functionAssociations: [
+                  {
+                    function: subdirectoryIndexHtmlFunction,
+                    eventType: FunctionEventType.VIEWER_REQUEST,
+                  },
+                ],
+              },
+            ],
           },
         ],
         geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
