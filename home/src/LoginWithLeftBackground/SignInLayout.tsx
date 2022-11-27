@@ -6,11 +6,5 @@ interface Props {
 }
 
 export function SignInLayout(props: Props) {
-  return (
-    <Flex minH={{ base: "auto", md: "100vh" }}>
-      <Flex maxW="8xl" mx="auto" width="full">
-        <Center flex="1">{props.children}</Center>
-      </Flex>
-    </Flex>
-  );
+  return <Center flex="1">{props.children}</Center>;
 }
