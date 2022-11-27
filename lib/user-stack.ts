@@ -3,8 +3,10 @@ import {
   AccountRecovery,
   BooleanAttribute,
   OAuthScope,
+  ProviderAttribute,
   UserPool,
   UserPoolClientIdentityProvider,
+  UserPoolIdentityProviderGoogle,
 } from "aws-cdk-lib/aws-cognito";
 import {
   AwsCustomResource,
@@ -111,5 +113,30 @@ export class UserPoolStack extends Stack {
     this.clientId = describeCognitoUserPoolClient.getResponseField(
       "UserPoolClient.ClientId"
     );
+
+    const googleClientId = process.env["POSTDADDY_GOOGLE_APP_ID"];
+    const googleClientSecret = process.env["POSTDADDY_GOOGLE_APP_SECRET"];
+
+    if (googleClientId && googleClientSecret) {
+      const googleProvider = new UserPoolIdentityProviderGoogle(
+        this,
+        "GooglePool",
+        {
+          userPool: this.userPool,
+          clientId: googleClientId,
+          clientSecret: googleClientSecret,
+          scopes: [
+            "https://www.googleapis.com/auth/userinfo.email",
+            "https://www.googleapis.com/auth/userinfo.profile",
+          ],
+          attributeMapping: {
+            email: ProviderAttribute.GOOGLE_EMAIL,
+            custom: {
+              email_verified: ProviderAttribute.other("email_verified"),
+            },
+          },
+        }
+      );
+    }
   }
 }

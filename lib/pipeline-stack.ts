@@ -1,10 +1,12 @@
 import { Stack, StackProps } from "aws-cdk-lib";
 import {
+  BuildEnvironmentVariableType,
   BuildSpec,
   ComputeType,
   LinuxArmBuildImage,
 } from "aws-cdk-lib/aws-codebuild";
 import { Repository } from "aws-cdk-lib/aws-ecr";
+import { Effect, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
   AddStageOpts,
   CodePipeline,
@@ -76,9 +78,32 @@ export class PipelineStack extends Stack {
         }),
       },
       synthCodeBuildDefaults: {
+        rolePolicy: [
+          new PolicyStatement({
+            actions: [
+              "secretsmanager:GetResourcePolicy",
+              "secretsmanager:GetSecretValue",
+              "secretsmanager:DescribeSecret",
+              "secretsmanager:ListSecretVersionIds",
+              "secretsmanager:ListSecrets",
+            ],
+            resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
+        ],
         buildEnvironment: {
           buildImage: LinuxArmBuildImage.fromEcrRepository(repo),
           computeType: ComputeType.LARGE,
+          environmentVariables: {
+            POSTDADDY_GOOGLE_APP_ID: {
+              type: BuildEnvironmentVariableType.SECRETS_MANAGER,
+              value: "FederationSecrets:google_id",
+            },
+            POSTDADDY_GOOGLE_APP_SECRET: {
+              type: BuildEnvironmentVariableType.SECRETS_MANAGER,
+              value: "FederationSecrets:google_secret",
+            },
+          },
         },
         partialBuildSpec: BuildSpec.fromObject({
           phases: {
