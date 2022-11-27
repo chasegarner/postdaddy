@@ -20,3 +20,12 @@ export function getStageConfig(stageName: string): StageConfig {
   const data = readFileSync(`${stageName}.config.json`).toString();
   return JSON.parse(data);
 }
+
+export interface GlobalConfig {
+  federationSecretsArn: string;
+}
+
+export function getGlobalConfig(): GlobalConfig {
+  const data = readFileSync("global.config.json").toString();
+  return JSON.parse(data);
+}

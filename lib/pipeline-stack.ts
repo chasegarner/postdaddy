@@ -16,7 +16,7 @@ import {
 } from "aws-cdk-lib/pipelines";
 import { Construct } from "constructs";
 import { ApplicationStage } from "./application-stage";
-import { getStageConfig } from "./stage-config";
+import { getGlobalConfig, getStageConfig } from "./stage-config";
 
 export class PipelineStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -29,6 +29,7 @@ export class PipelineStack extends Stack {
       "postdaddy-custom-images"
     );
 
+    const globalConfig = getGlobalConfig();
     const betaConfig = getStageConfig("beta");
 
     const pipeline = new CodePipeline(this, "Pipeline", {
@@ -82,7 +83,6 @@ export class PipelineStack extends Stack {
           new PolicyStatement({
             actions: [
               "secretsmanager:GetResourcePolicy",
-              "secretsmanager:GetSecretValue",
               "secretsmanager:DescribeSecret",
               "secretsmanager:ListSecretVersionIds",
               "secretsmanager:ListSecrets",
@@ -90,11 +90,24 @@ export class PipelineStack extends Stack {
             resources: ["*"],
             effect: Effect.ALLOW,
           }),
+          new PolicyStatement({
+            actions: ["secretsmanager:GetSecretValue"],
+            resources: [globalConfig.federationSecretsArn],
+            effect: Effect.ALLOW,
+          }),
         ],
         buildEnvironment: {
           buildImage: LinuxArmBuildImage.fromEcrRepository(repo),
           computeType: ComputeType.LARGE,
           environmentVariables: {
+            POSTDADDY_FACEBOOK_APP_ID: {
+              type: BuildEnvironmentVariableType.SECRETS_MANAGER,
+              value: "FederationSecrets:facebook_id",
+            },
+            POSTDADDY_FACEBOOK_APP_SECRET: {
+              type: BuildEnvironmentVariableType.SECRETS_MANAGER,
+              value: "FederationSecrets:facebook_secret",
+            },
             POSTDADDY_GOOGLE_APP_ID: {
               type: BuildEnvironmentVariableType.SECRETS_MANAGER,
               value: "FederationSecrets:google_id",

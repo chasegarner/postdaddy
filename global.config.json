@@ -1,0 +1,3 @@
+{
+  "federationSecretsArn": "arn:aws:secretsmanager:us-west-2:257527685719:secret:FederationSecrets-g50rct"
+}

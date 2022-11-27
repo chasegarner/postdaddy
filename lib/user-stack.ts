@@ -6,6 +6,7 @@ import {
   ProviderAttribute,
   UserPool,
   UserPoolClientIdentityProvider,
+  UserPoolIdentityProviderFacebook,
   UserPoolIdentityProviderGoogle,
 } from "aws-cdk-lib/aws-cognito";
 import {
@@ -114,29 +115,40 @@ export class UserPoolStack extends Stack {
       "UserPoolClient.ClientId"
     );
 
+    const facebookClientId = process.env["POSTDADDY_FACEBOOK_APP_ID"];
+    const facebookClientSecret = process.env["POSTDADDY_FACEBOOK_APP_SECRET"];
+
+    if (facebookClientId && facebookClientSecret) {
+      new UserPoolIdentityProviderFacebook(this, "FacebookPool", {
+        userPool: this.userPool,
+        clientId: facebookClientId,
+        clientSecret: facebookClientSecret,
+        scopes: ["email", "public_profile"],
+        attributeMapping: {
+          email: ProviderAttribute.FACEBOOK_EMAIL,
+        },
+      });
+    }
+
     const googleClientId = process.env["POSTDADDY_GOOGLE_APP_ID"];
     const googleClientSecret = process.env["POSTDADDY_GOOGLE_APP_SECRET"];
 
     if (googleClientId && googleClientSecret) {
-      const googleProvider = new UserPoolIdentityProviderGoogle(
-        this,
-        "GooglePool",
-        {
-          userPool: this.userPool,
-          clientId: googleClientId,
-          clientSecret: googleClientSecret,
-          scopes: [
-            "https://www.googleapis.com/auth/userinfo.email",
-            "https://www.googleapis.com/auth/userinfo.profile",
-          ],
-          attributeMapping: {
-            email: ProviderAttribute.GOOGLE_EMAIL,
-            custom: {
-              email_verified: ProviderAttribute.other("email_verified"),
-            },
+      new UserPoolIdentityProviderGoogle(this, "GooglePool", {
+        userPool: this.userPool,
+        clientId: googleClientId,
+        clientSecret: googleClientSecret,
+        scopes: [
+          "https://www.googleapis.com/auth/userinfo.email",
+          "https://www.googleapis.com/auth/userinfo.profile",
+        ],
+        attributeMapping: {
+          email: ProviderAttribute.GOOGLE_EMAIL,
+          custom: {
+            email_verified: ProviderAttribute.other("email_verified"),
           },
-        }
-      );
+        },
+      });
     }
   }
 }
