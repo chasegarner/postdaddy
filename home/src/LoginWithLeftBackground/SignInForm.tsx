@@ -19,6 +19,7 @@ import * as React from "react";
 import { FaApple, FaFacebook } from "react-icons/fa";
 import request from "superagent";
 import { LoadingView } from "../components/LoadingView";
+import { PasswordInput } from "../components/PasswordInput";
 import { loginFailedMessagesEnUs, LoginStatus } from "../model";
 import {
   getApiEndpoint,
@@ -90,14 +91,13 @@ export const SignInForm = (props: StackProps) => {
         </FormControl>
         <FormControl>
           <FormLabel htmlFor="password">{"Password"}</FormLabel>
-          <Input
+          <PasswordInput
             borderColor={borderColor}
             id="password"
             value={password}
             isDisabled={signUpLoading}
             onChange={(f) => changePassword(f.target.value)}
             placeholder="8 characters or more"
-            type="password"
             size="lg"
             onKeyDown={(event) => {
               if (event.key === "Enter") {
