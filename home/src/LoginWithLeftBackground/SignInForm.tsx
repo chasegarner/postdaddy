@@ -28,7 +28,7 @@ import {
 } from "../utils";
 import { GoogleIcon } from "./ProviderIcons";
 
-export const SignInForm = (props: StackProps) => {
+export const SignInForm = () => {
   const isMobile = useBreakpointValue({ base: true, md: false });
   const [email, changeEmail] = React.useState("");
   const [password, changePassword] = React.useState("");
@@ -62,7 +62,7 @@ export const SignInForm = (props: StackProps) => {
   }
 
   return (
-    <Stack spacing="8" {...props}>
+    <Stack spacing="8">
       <Heading size={"sm"}>{"Sign in"}</Heading>
       {loginErrorMessage && (
         <Alert status="warning" variant="left-accent">

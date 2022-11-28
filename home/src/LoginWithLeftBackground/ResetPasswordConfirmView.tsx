@@ -1,5 +1,6 @@
 import {
   Button,
+  Center,
   Grid,
   GridItem,
   Heading,
@@ -14,7 +15,6 @@ import { Formik, FormikProps } from "formik";
 import React from "react";
 import request from "superagent";
 import { getApiEndpoint, runRequest } from "../utils";
-import { SignInLayout } from "./SignInLayout";
 import * as Yup from "yup";
 import { navigate } from "gatsby";
 
@@ -96,14 +96,14 @@ export function ResetPasswordConfirmView() {
 
   if (valid === undefined) {
     return (
-      <SignInLayout>
+      <Center flex="1">
         <Spinner size={"xl"} />
-      </SignInLayout>
+      </Center>
     );
   }
 
   return (
-    <SignInLayout>
+    <Center>
       <Stack spacing="8">
         <Stack spacing="6">
           <Stack spacing={{ base: "2", md: "3" }} textAlign="center">
@@ -228,7 +228,7 @@ export function ResetPasswordConfirmView() {
           )}
         </Formik>
       </Stack>
-    </SignInLayout>
+    </Center>
   );
 }
 
