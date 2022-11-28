@@ -9,7 +9,7 @@ import {
   useBreakpointValue,
   useToast,
 } from "@chakra-ui/react";
-import { navigate } from "gatsby";
+import { Link, navigate } from "gatsby";
 import React from "react";
 import request from "superagent";
 import { getApiEndpoint, runRequest } from "../utils";
@@ -74,17 +74,28 @@ export function ResetPasswordView() {
               size="lg"
             />
           </FormControl>
-          <Button
-            isDisabled={email.trim() === ""}
-            loadingText="Sending email..."
-            isLoading={loading}
-            onClick={submit}
-            variant="solid"
-            colorScheme={"blue"}
-            size="lg"
-          >
-            Send Password Reset Email
-          </Button>
+          <Stack spacing="4">
+            <Button
+              isDisabled={email.trim() === ""}
+              loadingText="Sending email..."
+              isLoading={loading}
+              onClick={submit}
+              variant="solid"
+              colorScheme={"blue"}
+              size="lg"
+            >
+              Send Password Reset Email
+            </Button>
+            <Button
+              as={Link}
+              to="/login"
+              variant="link"
+              colorScheme="blue"
+              size="sm"
+            >
+              Return to sign in
+            </Button>
+          </Stack>
         </Stack>
       </Stack>
     </SignInLayout>

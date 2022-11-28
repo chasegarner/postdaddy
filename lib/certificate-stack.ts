@@ -18,6 +18,7 @@ export class CertificateStack extends Stack {
   hostedZone: IHostedZone;
   cloudfrontCertificate: Certificate;
   localCertificate: Certificate;
+  cognitoCustomDomainCertificate: Certificate;
 
   constructor(scope: Construct, id: string, props: CertificateStackProps) {
     super(scope, id, props);
@@ -62,6 +63,27 @@ export class CertificateStack extends Stack {
         {
           domainName: props.webDomainName,
           subjectAlternativeNames: registeredSubdomains,
+          region: "us-east-1",
+          hostedZone: this.hostedZone,
+        }
+      );
+    }
+
+    if (props.stage === "localstack") {
+      this.cognitoCustomDomainCertificate = new Certificate(
+        this,
+        "CognitoCustomDomainCertificate",
+        {
+          domainName: `federate.${props.webDomainName}`,
+          validation: CertificateValidation.fromDns(this.hostedZone),
+        }
+      );
+    } else {
+      this.cognitoCustomDomainCertificate = new DnsValidatedCertificate(
+        this,
+        "CognitoCustomDomainCertificate",
+        {
+          domainName: `federate.${props.webDomainName}`,
           region: "us-east-1",
           hostedZone: this.hostedZone,
         }

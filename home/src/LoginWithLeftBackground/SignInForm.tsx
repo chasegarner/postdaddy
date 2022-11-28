@@ -29,15 +29,13 @@ import {
 import { GoogleIcon } from "./ProviderIcons";
 
 export const SignInForm = () => {
-  const isMobile = useBreakpointValue({ base: true, md: false });
   const [email, changeEmail] = React.useState("");
   const [password, changePassword] = React.useState("");
   const [signUpLoading, setSignUpLoading] = useBoolean(false);
   const [loginSuccess, setLoginSuccess] = useBoolean(false);
   const [loginErrorMessage, setLoginErrorMessage] = React.useState<
     LoginStatus | undefined
-  >(undefined);
-  const breakpointSize = useBreakpointValue({ base: "xs", md: "sm" });
+  >();
   const borderColor = "blackAlpha.500";
 
   const signInEvent = () => {

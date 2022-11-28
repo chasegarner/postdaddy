@@ -68,6 +68,9 @@ export class ApplicationStage extends Stage {
       webDomainName,
       env: props.env,
       stage: props.stage,
+      cognitoCustomDomainCertificate:
+        certificateStack.cognitoCustomDomainCertificate,
+      hostedZone: certificateStack.hostedZone,
     });
 
     const tableStack = new TableStack(this, "Tables", {

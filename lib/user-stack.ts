@@ -1,4 +1,5 @@
 import { RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
+import { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
 import {
   AccountRecovery,
   BooleanAttribute,
@@ -6,9 +7,11 @@ import {
   ProviderAttribute,
   UserPool,
   UserPoolClientIdentityProvider,
+  UserPoolEmail,
   UserPoolIdentityProviderFacebook,
   UserPoolIdentityProviderGoogle,
 } from "aws-cdk-lib/aws-cognito";
+import { CnameRecord, IHostedZone } from "aws-cdk-lib/aws-route53";
 import {
   AwsCustomResource,
   AwsCustomResourcePolicy,
@@ -19,6 +22,8 @@ import { Construct } from "constructs";
 interface UserPoolStackProps extends StackProps {
   stage: string;
   webDomainName: string;
+  cognitoCustomDomainCertificate: ICertificate;
+  hostedZone: IHostedZone;
 }
 
 export class UserPoolStack extends Stack {
@@ -27,8 +32,6 @@ export class UserPoolStack extends Stack {
   clientSecret: string;
   constructor(scope: Construct, id: string, props: UserPoolStackProps) {
     super(scope, id, props);
-
-    const domainPrefix = props.webDomainName.split(".")[0]!;
 
     this.userPool = new UserPool(this, "OfToolsUserPool", {
       signInCaseSensitive: false,
@@ -45,17 +48,29 @@ export class UserPoolStack extends Stack {
         requireUppercase: false,
       },
       accountRecovery: AccountRecovery.EMAIL_ONLY,
+      email: UserPoolEmail.withSES({
+        fromEmail: `no-reply@${props.webDomainName}`,
+        fromName: "PostDaddy",
+      }),
       customAttributes: {
         spoofer: new BooleanAttribute({ mutable: true }),
       },
       removalPolicy:
         props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
     });
-    this.userPool.addDomain("CDomain", {
-      cognitoDomain: {
-        domainPrefix,
+    const userPoolDomain = this.userPool.addDomain("CDomain", {
+      customDomain: {
+        domainName: `federate.${props.webDomainName}`,
+        certificate: props.cognitoCustomDomainCertificate,
       },
     });
+
+    new CnameRecord(this, "CognitoDomainCnameRecord", {
+      recordName: "federate",
+      domainName: userPoolDomain.cloudFrontDomainName,
+      zone: props.hostedZone,
+    });
+
     const poolClient = this.userPool.addClient("RPWebAppPoolClient", {
       authFlows: {
         adminUserPassword: true,
