@@ -71,6 +71,43 @@ export class UserPoolStack extends Stack {
       zone: props.hostedZone,
     });
 
+    const supportedIdentityProviders: UserPoolClientIdentityProvider[] = [];
+
+    const facebookClientId = process.env["POSTDADDY_FACEBOOK_APP_ID"];
+    const facebookClientSecret = process.env["POSTDADDY_FACEBOOK_APP_SECRET"];
+
+    if (facebookClientId && facebookClientSecret) {
+      new UserPoolIdentityProviderFacebook(this, "FacebookPool", {
+        userPool: this.userPool,
+        clientId: facebookClientId,
+        clientSecret: facebookClientSecret,
+        scopes: ["email", "public_profile"],
+        attributeMapping: {
+          email: ProviderAttribute.FACEBOOK_EMAIL,
+        },
+      });
+      supportedIdentityProviders.push(UserPoolClientIdentityProvider.FACEBOOK);
+    }
+
+    const googleClientId = process.env["POSTDADDY_GOOGLE_APP_ID"];
+    const googleClientSecret = process.env["POSTDADDY_GOOGLE_APP_SECRET"];
+
+    if (googleClientId && googleClientSecret) {
+      new UserPoolIdentityProviderGoogle(this, "GooglePool", {
+        userPool: this.userPool,
+        clientId: googleClientId,
+        clientSecret: googleClientSecret,
+        scopes: ["email", "profile"],
+        attributeMapping: {
+          email: ProviderAttribute.GOOGLE_EMAIL,
+          custom: {
+            email_verified: ProviderAttribute.other("email_verified"),
+          },
+        },
+      });
+      supportedIdentityProviders.push(UserPoolClientIdentityProvider.GOOGLE);
+    }
+
     const poolClient = this.userPool.addClient("RPWebAppPoolClient", {
       authFlows: {
         adminUserPassword: true,
@@ -83,19 +120,15 @@ export class UserPoolStack extends Stack {
           OAuthScope.OPENID,
           OAuthScope.COGNITO_ADMIN,
           OAuthScope.EMAIL,
-          OAuthScope.PHONE,
           OAuthScope.PROFILE,
         ],
-        callbackUrls: [
-          `https://${props.webDomainName}`,
-          `https://${props.webDomainName}/accounts/user-pool/login/callback/`,
-        ],
+        callbackUrls: [`https://auth.${props.webDomainName}/social-login`],
         logoutUrls: [`https://${props.webDomainName}`],
       },
       preventUserExistenceErrors: true,
       enableTokenRevocation: true,
       generateSecret: true,
-      supportedIdentityProviders: [UserPoolClientIdentityProvider.COGNITO],
+      supportedIdentityProviders,
     });
 
     // TODO: IDK if this is a secure thing to do.
@@ -129,41 +162,5 @@ export class UserPoolStack extends Stack {
     this.clientId = describeCognitoUserPoolClient.getResponseField(
       "UserPoolClient.ClientId"
     );
-
-    const facebookClientId = process.env["POSTDADDY_FACEBOOK_APP_ID"];
-    const facebookClientSecret = process.env["POSTDADDY_FACEBOOK_APP_SECRET"];
-
-    if (facebookClientId && facebookClientSecret) {
-      new UserPoolIdentityProviderFacebook(this, "FacebookPool", {
-        userPool: this.userPool,
-        clientId: facebookClientId,
-        clientSecret: facebookClientSecret,
-        scopes: ["email", "public_profile"],
-        attributeMapping: {
-          email: ProviderAttribute.FACEBOOK_EMAIL,
-        },
-      });
-    }
-
-    const googleClientId = process.env["POSTDADDY_GOOGLE_APP_ID"];
-    const googleClientSecret = process.env["POSTDADDY_GOOGLE_APP_SECRET"];
-
-    if (googleClientId && googleClientSecret) {
-      new UserPoolIdentityProviderGoogle(this, "GooglePool", {
-        userPool: this.userPool,
-        clientId: googleClientId,
-        clientSecret: googleClientSecret,
-        scopes: [
-          "https://www.googleapis.com/auth/userinfo.email",
-          "https://www.googleapis.com/auth/userinfo.profile",
-        ],
-        attributeMapping: {
-          email: ProviderAttribute.GOOGLE_EMAIL,
-          custom: {
-            email_verified: ProviderAttribute.other("email_verified"),
-          },
-        },
-      });
-    }
   }
 }
