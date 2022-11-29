@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import hmac
+import logging
 from typing import Any, Optional, TypedDict, Union
 
 import boto3
@@ -25,6 +26,9 @@ class ErrorTokenResponse(TypedDict):
 
 
 TokenResponse = Union[SuccessTokenReponse, ErrorTokenResponse]
+
+
+logger = logging.getLogger(__name__)
 
 
 class HighLevelCognitoClient:
@@ -92,16 +96,20 @@ class HighLevelCognitoClient:
                 client_id=self._client_id, client_secret=self._client_secret
             ),
         }
+        redirect_uri = (f"https://{callback_domain}",)
         data = {
             "grant_type": "authorization_code",
             "client_id": self._client_id,
             "code": code,
-            "redirect_uri": f"https://{callback_domain}",
+            "redirect_uri": redirect_uri,
         }
         with requests.post(self.token_endpoint, headers=headers, data=data) as response:
             token_data: TokenResponse = response.json()
 
         if "error" in token_data:
+            logger.error("Critical error; failed to get tokens for a federated login")
+            logger.error("Request to %s: data [%s]", self.token_endpoint, data)
+            logger.error("Response: [%s]", token_data)
             raise RuntimeError("Failed to complete login; internal error")
         else:
             return Tokens(token_data["access_token"], token_data["refresh_token"])

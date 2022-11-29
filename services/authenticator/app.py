@@ -44,7 +44,6 @@ if STAGE == "localstack":
     boto3.setup_default_session(region_name="us-west-2")
 
 IN_DEV_STAGE = STAGE == "dev"
-NON_PROD = STAGE != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
 COGNITO_DOMAIN_NAME = f"federate.{DOMAIN_NAME}"
 SOCIAL_AUTH_REDIRECT_URL = f"https://auth.{DOMAIN_NAME}/v1/complete-social-login"
@@ -71,7 +70,7 @@ _client = HighLevelCognitoClient(
     client_secret=CLIENT_SECRET,
     cognito_domain=COGNITO_DOMAIN_NAME,
 )
-router = Router(development=NON_PROD)
+router = Router(development=IN_DEV_STAGE)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: Any):
