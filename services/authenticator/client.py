@@ -89,14 +89,13 @@ class HighLevelCognitoClient:
         # Return challenge info if received, else tokens
         return _get_tokens_from_response(response)
 
-    def complete_login_with_social_account(self, code: str, callback_domain: str):
+    def complete_login_with_social_account(self, code: str, redirect_uri: str):
         headers = {
             "Content-Type": "application/x-www-form-urlencoded",
             "Authorization": _make_basic_authentication_header_value(
                 client_id=self._client_id, client_secret=self._client_secret
             ),
         }
-        redirect_uri = (f"https://{callback_domain}",)
         data = {
             "grant_type": "authorization_code",
             "client_id": self._client_id,

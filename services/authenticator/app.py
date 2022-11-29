@@ -340,7 +340,7 @@ def complete_social_login(context: RequestContext):
         raise GeneralErrorResponse(HTTPStatus.BAD_REQUEST, "Missing code")
     try:
         tokens = _client.complete_login_with_social_account(
-            request["code"], f"app.{DOMAIN_NAME}"
+            request["code"], SOCIAL_AUTH_REDIRECT_URL
         )
     except RuntimeError:
         raise ErrorResponse(HTTPStatus.INTERNAL_SERVER_ERROR, ErrorCodes.SYSTEM_ERROR)
