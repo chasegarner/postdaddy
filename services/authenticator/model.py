@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Mapping, Optional, cast
+from typing import Any, Mapping, cast
 
 from marshmallow import (
     fields,
@@ -10,6 +10,7 @@ from marshmallow import (
 )
 
 from shared.error import ValidationError
+from shared.routing import Cookie
 
 
 SECONDS_IN_A_MONTH = 2_628_288
@@ -82,7 +83,7 @@ class Tokens:
         return cls("", "")
 
     @classmethod
-    def from_dict(cls, cookies: dict[str, str]):
+    def from_dict(cls, cookies: Mapping[str, str]):
         try:
             return cls(cookies["auth"], cookies["refresh"])
         except KeyError:
@@ -96,19 +97,3 @@ class ErrorCodes(str, Enum):
     USERNAME_TAKEN = "USERNAME_TAKEN"
     OTHER_BAD_INPUT = "OTHER_BAD_INPUT"
     USER_NOT_PERMITTED = "USER_NOT_PERMITTED"
-
-
-@dataclass
-class Cookie:
-    # SameSite and Secure are hardcoded since variation is not required for this use case.
-    value: str
-    domain: str
-    http_only: bool = True
-    max_age: Optional[int] = SECONDS_IN_A_MONTH
-    path: Optional[str] = None
-
-    def as_string(self, cookie_name: str):
-        http_only = "HttpOnly;" if self.http_only else ""
-        max_age = f"Max-Age={self.max_age};" if self.max_age is not None else ""
-        path = f"Path={self.path};" if self.path is not None else ""
-        return f"{cookie_name}={self.value};{http_only}SameSite=Lax;{max_age}Secure;{path}Domain={self.domain};"

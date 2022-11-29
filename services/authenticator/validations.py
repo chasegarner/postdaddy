@@ -1,4 +1,4 @@
-from typing import Any, TypedDict, cast
+from typing import Any, Mapping, TypedDict, cast
 from marshmallow import (
     fields,
     Schema,
@@ -31,7 +31,7 @@ class _PasswordUpdateSchema(_CheckResetValiditySchema):
     )
 
 
-def validate_check_reset_validity_request(query_params: dict[str, str]):
+def validate_check_reset_validity_request(query_params: Mapping[str, str]):
     try:
         validated_body = cast(
             _CheckResetValidityRequest, _CheckResetValiditySchema().load(query_params)

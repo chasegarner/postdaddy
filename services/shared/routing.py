@@ -70,7 +70,7 @@ class ErrorResponse(Exception):
 
 @dataclass
 class Cookie:
-    # SameSite and Secure are hardcoded since variation is not required for this use case.
+    # SameSite is hardcoded since variation is not required for this use case.
     value: str
     domain: str
     http_only: bool = True

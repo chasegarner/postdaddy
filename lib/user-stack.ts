@@ -33,6 +33,16 @@ export class UserPoolStack extends Stack {
   constructor(scope: Construct, id: string, props: UserPoolStackProps) {
     super(scope, id, props);
 
+    const isPublicFacingStage =
+      props.stage === "beta" || props.stage === "prod";
+
+    const userPoolEmail = isPublicFacingStage
+      ? UserPoolEmail.withSES({
+          fromEmail: `no-reply@${props.webDomainName}`,
+          fromName: "PostDaddy",
+        })
+      : undefined;
+
     this.userPool = new UserPool(this, "OfToolsUserPool", {
       signInCaseSensitive: false,
       selfSignUpEnabled: true,
@@ -48,28 +58,28 @@ export class UserPoolStack extends Stack {
         requireUppercase: false,
       },
       accountRecovery: AccountRecovery.EMAIL_ONLY,
-      email: UserPoolEmail.withSES({
-        fromEmail: `no-reply@${props.webDomainName}`,
-        fromName: "PostDaddy",
-      }),
+      email: userPoolEmail,
       customAttributes: {
         spoofer: new BooleanAttribute({ mutable: true }),
       },
       removalPolicy:
         props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
     });
-    const userPoolDomain = this.userPool.addDomain("CDomain", {
-      customDomain: {
-        domainName: `federate.${props.webDomainName}`,
-        certificate: props.cognitoCustomDomainCertificate,
-      },
-    });
 
-    new CnameRecord(this, "CognitoDomainCnameRecord", {
-      recordName: "federate",
-      domainName: userPoolDomain.cloudFrontDomainName,
-      zone: props.hostedZone,
-    });
+    if (isPublicFacingStage) {
+      const userPoolDomain = this.userPool.addDomain("CDomain", {
+        customDomain: {
+          domainName: `federate.${props.webDomainName}`,
+          certificate: props.cognitoCustomDomainCertificate,
+        },
+      });
+
+      new CnameRecord(this, "CognitoDomainCnameRecord", {
+        recordName: "federate",
+        domainName: userPoolDomain.cloudFrontDomainName,
+        zone: props.hostedZone,
+      });
+    }
 
     const supportedIdentityProviders: UserPoolClientIdentityProvider[] = [];
 
