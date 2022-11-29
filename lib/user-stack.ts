@@ -132,7 +132,7 @@ export class UserPoolStack extends Stack {
           OAuthScope.EMAIL,
           OAuthScope.PROFILE,
         ],
-        callbackUrls: [`https://auth.${props.webDomainName}/social-login`],
+        callbackUrls: [`https://app.${props.webDomainName}`],
         logoutUrls: [`https://${props.webDomainName}`],
       },
       preventUserExistenceErrors: true,

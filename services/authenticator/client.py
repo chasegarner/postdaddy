@@ -1,23 +1,45 @@
 import base64
 import hashlib
 import hmac
-from typing import Any, Optional
+from typing import Any, Optional, TypedDict, Union
 
 import boto3
 from botocore import exceptions
 import jwt
 from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
 from mypy_boto3_cognito_idp.type_defs import AdminInitiateAuthResponseTypeDef
+import requests
 
 from .model import Credentials, Tokens
 
 
+class SuccessTokenReponse(TypedDict):
+    access_token: str
+    refresh_token: str
+    token_type: str
+    expires_in: int
+
+
+class ErrorTokenResponse(TypedDict):
+    error: str
+
+
+TokenResponse = Union[SuccessTokenReponse, ErrorTokenResponse]
+
+
 class HighLevelCognitoClient:
-    def __init__(self, pool_id: str, client_id: str, client_secret: str):
+    def __init__(
+        self, pool_id: str, client_id: str, client_secret: str, cognito_domain: str
+    ):
         self._client: CognitoIdentityProviderClient = boto3.client("cognito-idp")  # type: ignore
         self._pool_id = pool_id
         self._client_id = client_id
         self._client_secret = client_secret
+        self._cognito_domain = cognito_domain
+
+    @property
+    def token_endpoint(self):
+        return f"https://{self._cognito_domain}/oauth2/token"
 
     def sign_up(self, credentials: Credentials):
         secret_hash = _make_secret_hash(
@@ -62,6 +84,27 @@ class HighLevelCognitoClient:
             raise AuthorizationError
         # Return challenge info if received, else tokens
         return _get_tokens_from_response(response)
+
+    def complete_login_with_social_account(self, code: str, callback_domain: str):
+        headers = {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Authorization": _make_basic_authentication_header_value(
+                client_id=self._client_id, client_secret=self._client_secret
+            ),
+        }
+        data = {
+            "grant_type": "authorization_code",
+            "client_id": self._client_id,
+            "code": code,
+            "redirect_uri": f"https://{callback_domain}",
+        }
+        with requests.post(self.token_endpoint, headers=headers, data=data) as response:
+            token_data: TokenResponse = response.json()
+
+        if "error" in token_data:
+            raise RuntimeError("Failed to complete login; internal error")
+        else:
+            return Tokens(token_data["access_token"], token_data["refresh_token"])
 
     def refresh_token(self, tokens: Tokens):  # TODO: Get username from auth token
         decoded_token: dict[str, str] = jwt.decode(tokens.auth, options={"verify_signature": False})  # type: ignore
@@ -138,3 +181,10 @@ class AuthorizationError(ExpectedError):
 
 class BadInputError(ExpectedError):
     pass
+
+
+def _make_basic_authentication_header_value(*, client_id: str, client_secret: str):
+    credentials = base64.b64encode(
+        f"{client_id}:{client_secret}".encode("utf-8")
+    ).decode("ascii")
+    return f"Basic {credentials}"

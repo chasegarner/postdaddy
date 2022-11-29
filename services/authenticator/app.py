@@ -2,7 +2,9 @@ from http import HTTPStatus
 import logging
 import os
 import traceback
-from typing import Any, Optional, Union
+from typing import Any, Optional, TypedDict, Union
+
+from trycast import trycast  # type: ignore
 
 from .client import (
     AuthorizationError,
@@ -22,6 +24,7 @@ from shared.email import EmailSender, EmailUpdater
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
 from shared.routing import (
     Cookie,
+    ErrorResponse as GeneralErrorResponse,
     HttpMethod,
     RequestContext,
     Router,
@@ -43,6 +46,8 @@ if STAGE == "localstack":
 IN_DEV_STAGE = STAGE == "dev"
 NON_PROD = STAGE != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
+COGNITO_DOMAIN_NAME = f"federate.{DOMAIN_NAME}"
+SOCIAL_AUTH_REDIRECT_URL = f"https://auth.{DOMAIN_NAME}/v1/complete-social-login"
 CLIENT_ID = require("CLIENT_ID")
 CLIENT_SECRET = require("CLIENT_SECRET")
 LOGGED_IN_COOKIE_NAME = "logged-in"
@@ -61,7 +66,10 @@ logging.getLogger().setLevel(logging.INFO)
 
 
 _client = HighLevelCognitoClient(
-    pool_id=USER_POOL_ID, client_id=CLIENT_ID, client_secret=CLIENT_SECRET
+    pool_id=USER_POOL_ID,
+    client_id=CLIENT_ID,
+    client_secret=CLIENT_SECRET,
+    cognito_domain=COGNITO_DOMAIN_NAME,
 )
 router = Router(development=NON_PROD)
 
@@ -171,6 +179,10 @@ def _attempt_login(
         tokens = client.login(credentials)
     except AuthorizationError:
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, ErrorCodes.INVALID_CREDENTIALS)
+    return _respond_with_login_cookies(tokens)
+
+
+def _respond_with_login_cookies(tokens: Tokens):
     all_cookies = {
         **tokens.as_cookies(DOMAIN_NAME, False),
         LOGGED_IN_COOKIE_NAME: Cookie(
@@ -283,6 +295,57 @@ def complete_password_reset(context: RequestContext):
     except ResourceNotFoundError:
         return respond(HTTPStatus.NOT_FOUND)
     return respond(HTTPStatus.OK)
+
+
+VALID_SOCIAL_LOGIN_TYPES = frozenset(["google", "facebook", "apple"])
+
+
+SOCIAL_TYPES_TO_VALUES: dict[str, str] = {
+    "facebook": "Facebook",
+    "google": "Google",
+    "apple": "SignInWithApple",
+}
+
+
+class SocialInitRequest(TypedDict):
+    type: str
+
+
+@router.route("/init-social-login", method=HttpMethod.GET)
+def generate_social_login_link(context: RequestContext):
+    # TODO: Add state for CSRF protection
+    request = trycast(SocialInitRequest, context.query_params)
+    if not request:
+        raise GeneralErrorResponse(HTTPStatus.BAD_REQUEST, "Missing social login type")
+    if request["type"] not in VALID_SOCIAL_LOGIN_TYPES:
+        raise GeneralErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid social login type")
+
+    id_provider = SOCIAL_TYPES_TO_VALUES[request["type"]]
+
+    return respond(
+        HTTPStatus.OK,
+        {
+            "uri": f"https://{COGNITO_DOMAIN_NAME}/oauth2/authorize?identity_provider={id_provider}&redirect_uri={SOCIAL_AUTH_REDIRECT_URL}&response_type=CODE&client_id={CLIENT_ID}&scope=aws.cognito.signin.user.admin email openid profile"
+        },
+    )
+
+
+class CompleteSocialLoginRequest(TypedDict):
+    code: str
+
+
+@router.route("/complete-social-login", method=HttpMethod.GET)
+def complete_social_login(context: RequestContext):
+    request = trycast(CompleteSocialLoginRequest, context.query_params)
+    if not request:
+        raise GeneralErrorResponse(HTTPStatus.BAD_REQUEST, "Missing code")
+    try:
+        tokens = _client.complete_login_with_social_account(
+            request["code"], f"app.{DOMAIN_NAME}"
+        )
+    except RuntimeError:
+        raise ErrorResponse(HTTPStatus.INTERNAL_SERVER_ERROR, ErrorCodes.SYSTEM_ERROR)
+    return _respond_with_login_cookies(tokens)
 
 
 def _build_password_updater():
