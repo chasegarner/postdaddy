@@ -80,3 +80,9 @@ def indexing_listener_handler(event, context):
     from indexing.listener import handler
 
     return handler(event, context)
+
+
+def user_pre_sign_up_handler(event, context):
+    from authenticator.pre_signup import handler
+
+    return handler(event, context)

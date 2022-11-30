@@ -12,6 +12,7 @@ from .client import (
     HighLevelCognitoClient,
     SimplePasswordError,
     UsernameAlreadyExistsError,
+    ValidationLambdaError,
 )
 from .model import SECONDS_IN_A_MONTH, Credentials, ErrorCodes, Tokens
 from .password_reset import PasswordUpdater
@@ -139,6 +140,8 @@ def sign_up(context: RequestContext):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.PASSWORD_TOO_SIMPLE)
     except BadInputError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.OTHER_BAD_INPUT)
+    except ValidationLambdaError as e:
+        raise BasicErrorResponse(HTTPStatus.BAD_REQUEST, e.message)
 
     email_client = EmailUpdater(
         EMAIL_VERIFICATION_TABLE_NAME,
@@ -346,6 +349,7 @@ class CompleteSocialLoginRequest(TypedDict):
 
 @router.route("/complete-social-login", method=HttpMethod.GET)
 def complete_social_login(context: RequestContext):
+    logger.warn("Query params for /complete-social-login: %s", context.query_params)
     request = trycast(CompleteSocialLoginRequest, context.query_params)
     if not request:
         raise BasicErrorResponse(HTTPStatus.BAD_REQUEST, "Missing code")

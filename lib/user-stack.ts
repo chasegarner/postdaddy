@@ -1,4 +1,4 @@
-import { RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
 import {
   AccountRecovery,
@@ -10,7 +10,14 @@ import {
   UserPoolEmail,
   UserPoolIdentityProviderFacebook,
   UserPoolIdentityProviderGoogle,
+  UserPoolOperation,
 } from "aws-cdk-lib/aws-cognito";
+import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
+import {
+  Architecture,
+  DockerImageCode,
+  DockerImageFunction,
+} from "aws-cdk-lib/aws-lambda";
 import { CnameRecord, IHostedZone } from "aws-cdk-lib/aws-route53";
 import {
   AwsCustomResource,
@@ -18,6 +25,7 @@ import {
   PhysicalResourceId,
 } from "aws-cdk-lib/custom-resources";
 import { Construct } from "constructs";
+import path = require("path");
 
 interface UserPoolStackProps extends StackProps {
   stage: string;
@@ -94,6 +102,7 @@ export class UserPoolStack extends Stack {
         scopes: ["email", "public_profile"],
         attributeMapping: {
           email: ProviderAttribute.FACEBOOK_EMAIL,
+          fullname: ProviderAttribute.FACEBOOK_NAME,
         },
       });
       supportedIdentityProviders.push(UserPoolClientIdentityProvider.FACEBOOK);
@@ -110,6 +119,7 @@ export class UserPoolStack extends Stack {
         scopes: ["email", "profile"],
         attributeMapping: {
           email: ProviderAttribute.GOOGLE_EMAIL,
+          fullname: ProviderAttribute.GOOGLE_NAME,
           custom: {
             email_verified: ProviderAttribute.other("email_verified"),
           },
@@ -144,7 +154,7 @@ export class UserPoolStack extends Stack {
       supportedIdentityProviders,
     });
 
-    // TODO: IDK if this is a secure thing to do.
+    //TODO: IDK if this is a secure thing to do.
     const describeCognitoUserPoolClient = new AwsCustomResource(
       this,
       "DescribeCognitoUserPoolClient",
@@ -175,5 +185,45 @@ export class UserPoolStack extends Stack {
     this.clientId = describeCognitoUserPoolClient.getResponseField(
       "UserPoolClient.ClientId"
     );
+
+    // this.clientId = poolClient.userPoolClientId;
+    // this.clientSecret = poolClient.userPoolClientSecret.unsafeUnwrap()
+
+    const preSignUpLambda = new DockerImageFunction(
+      this,
+      "UserPreSignUpLambda",
+      {
+        code: DockerImageCode.fromImageAsset(
+          path.join(__dirname, "..", "services"),
+          {
+            cmd: ["app.user_pre_sign_up_handler"],
+          }
+        ),
+        // Required because Docker is building on an Apple ARM platform. Either an ARM target
+        // must be specified here or x86_64 must be specified to the Docker build command.
+        architecture: Architecture.ARM_64,
+        environment: {
+          STAGE: props.stage,
+          DOMAIN_NAME: props.webDomainName,
+          // CLIENT_SECRET: nonCircClientSecret,
+          // CLIENT_ID: nonCircClientId
+        },
+        timeout: Duration.seconds(20),
+      }
+    );
+
+    preSignUpLambda.role?.attachInlinePolicy(
+      new Policy(this, "UserPreSignUpLambdaPolicy", {
+        statements: [
+          new PolicyStatement({
+            actions: ["cognito-idp:GetUser", "cognito-idp:ListUsers"],
+            resources: [this.userPool.userPoolArn],
+            effect: Effect.ALLOW,
+          }),
+        ],
+      })
+    );
+
+    this.userPool.addTrigger(UserPoolOperation.PRE_SIGN_UP, preSignUpLambda);
   }
 }

@@ -8,7 +8,10 @@ import boto3
 from botocore import exceptions
 import jwt
 from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
-from mypy_boto3_cognito_idp.type_defs import AdminInitiateAuthResponseTypeDef
+from mypy_boto3_cognito_idp.type_defs import (
+    AdminInitiateAuthResponseTypeDef,
+    UserTypeTypeDef,
+)
 import requests
 
 from .model import Credentials, Tokens
@@ -60,6 +63,10 @@ class HighLevelCognitoClient:
             raise UsernameAlreadyExistsError(credentials.username)
         except self._client.exceptions.InvalidPasswordException:
             raise SimplePasswordError
+        except self._client.exceptions.UserLambdaValidationException as e:
+            # TODO: See the format of the response message and adjust accordingly
+            response_message: str = e.response  # type: ignore
+            raise ValidationLambdaError(response_message)
         except (
             exceptions.ParamValidationError,
             self._client.exceptions.InvalidParameterException,
@@ -138,6 +145,30 @@ class HighLevelCognitoClient:
     def delete_user(self, user_id: str):
         self._client.admin_delete_user(UserPoolId=self._pool_id, Username=user_id)
 
+    def get_user_with_email_address(self, email_address: str):
+        email_address = email_address.strip().lower()
+        response = self._client.list_users(
+            UserPoolId=self._pool_id, Filter=f'email = "{email_address}"'
+        )
+        users = response["Users"]
+        if len(users) > 1:
+            logger.error(
+                "User with email address [%s] has more than one account", email_address
+            )
+            raise RuntimeError("Failed to complete operation; internal error")
+        if len(users) == 0:
+            return None
+        return users[0]
+
+    def get_user_login_type(self, user: UserTypeTypeDef):
+        flattened_attributes: dict[str, Any] = {
+            item["Name"]: item.get("Value", "") for item in user.get("Attributes", [])
+        }
+        identities = flattened_attributes.get("identities", [])
+        if not identities or len(identities) == 0:
+            return "native"
+        return identities[0]["providerName"]
+
 
 def _get_tokens_from_response(
     response: AdminInitiateAuthResponseTypeDef,
@@ -188,6 +219,12 @@ class AuthorizationError(ExpectedError):
 
 class BadInputError(ExpectedError):
     pass
+
+
+class ValidationLambdaError(ExpectedError):
+    def __init__(self, message: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.message = message
 
 
 def _make_basic_authentication_header_value(*, client_id: str, client_secret: str):
