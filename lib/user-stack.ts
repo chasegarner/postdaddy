@@ -44,12 +44,14 @@ export class UserPoolStack extends Stack {
     const isPublicFacingStage =
       props.stage === "beta" || props.stage === "prod";
 
-    const userPoolEmail = isPublicFacingStage
-      ? UserPoolEmail.withSES({
-          fromEmail: `no-reply@${props.webDomainName}`,
-          fromName: "PostDaddy",
-        })
-      : undefined;
+    // TODO: This is way too complicated since the actual email address must be verified in SES
+    // const userPoolEmail = isPublicFacingStage
+    //   ? UserPoolEmail.withSES({
+    //       fromEmail: `no-reply@${props.webDomainName}`,
+    //       fromName: "PostDaddy",
+    //     })
+    //   : undefined;
+    const userPoolEmail = undefined;
 
     this.userPool = new UserPool(this, "OfToolsUserPool", {
       signInCaseSensitive: false,
