@@ -3,6 +3,7 @@ import os
 from typing import Any, TypedDict
 
 from authenticator.client import HighLevelCognitoClient
+from shared.config import get_access_checker
 
 
 class _CognitoPreSignUpRequestBase(TypedDict, total=False):
@@ -72,7 +73,7 @@ def handler(event: CognitoPreSignUpEvent, _context: Any):
                 user_email,
             )
             raise Exception(
-                f'User {user_email} is already registered. Please sign in with a username and password. If you forgot your password, select "Forgot password" to reset it.'
+                f'User {user_email} is already registered with an email address. Please sign in with a username and password. If you forgot your password, select "Forgot password" to reset it.'
             )
         logger.info(
             "User [%s] attempted to sign up with an email address, but was already registered via federated login",
@@ -80,6 +81,12 @@ def handler(event: CognitoPreSignUpEvent, _context: Any):
         )
         raise Exception(
             f"User {user_email} has previously signed in with {login_type}. Please sign in with {login_type}. If you can't sign in with {login_type}, contact support for assistance."
+        )
+
+    checker = get_access_checker(_STAGE)
+    if not checker.is_allowed(user_email):
+        raise Exception(
+            "User is not allowed to use PostDaddy. For more information, contact support."
         )
 
     if event["request"]["userAttributes"].get("identities"):

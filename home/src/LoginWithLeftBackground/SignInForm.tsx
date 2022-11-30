@@ -239,5 +239,6 @@ function CompoundDivider(props: CompoundDividerProps) {
 
 function getQueryParam(paramName: string) {
   const param = new URLSearchParams(location.search).get(paramName);
+  window.history.replaceState(null, "", window.location.pathname);
   return param === null ? undefined : param;
 }

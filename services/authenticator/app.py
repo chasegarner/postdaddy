@@ -21,7 +21,6 @@ from .validations import (
     validate_check_reset_validity_request,
     validate_reset_password_request,
 )
-from shared.config import get_access_checker
 from shared.email import EmailSender, EmailUpdater
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
 from shared.routing import (
@@ -149,10 +148,6 @@ def sign_up(context: RequestContext):
         raise ErrorResponse(
             HTTPStatus.BAD_REQUEST, ErrorCodes.BAD_OR_MISSING_CREDENTIALS
         )
-
-    checker = get_access_checker(STAGE)
-    if not checker.is_allowed(credentials.username):
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.USER_NOT_PERMITTED)
 
     try:
         user_id = _client.sign_up(credentials)

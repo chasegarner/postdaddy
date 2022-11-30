@@ -67,7 +67,7 @@ class HighLevelCognitoClient:
         except self._client.exceptions.UserLambdaValidationException as e:
             response_message: str = e.response["message"].replace(
                 "PreSignUp failed with error ", ""
-            )
+            )[:-2]
             raise ValidationLambdaError(response_message)
         except (
             exceptions.ParamValidationError,

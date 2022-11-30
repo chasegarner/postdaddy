@@ -222,6 +222,15 @@ export class UserPoolStack extends Stack {
             resources: [this.userPool.userPoolArn],
             effect: Effect.ALLOW,
           }),
+          new PolicyStatement({
+            actions: [
+              "appconfig:GetConfiguration",
+              "appconfig:StartConfigurationSession",
+              "appconfig:GetLatestConfiguration",
+            ],
+            resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
         ],
       })
     );
