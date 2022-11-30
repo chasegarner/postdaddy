@@ -64,8 +64,9 @@ class HighLevelCognitoClient:
         except self._client.exceptions.InvalidPasswordException:
             raise SimplePasswordError
         except self._client.exceptions.UserLambdaValidationException as e:
-            # TODO: See the format of the response message and adjust accordingly
-            response_message: str = e.response  # type: ignore
+            response_message: str = e.response["message"].replace(
+                "PreSignUp failed with error ", ""
+            )
             raise ValidationLambdaError(response_message)
         except (
             exceptions.ParamValidationError,
@@ -167,7 +168,8 @@ class HighLevelCognitoClient:
         identities = flattened_attributes.get("identities", [])
         if not identities or len(identities) == 0:
             return "native"
-        return identities[0]["providerName"]
+        logger.info("Value of identities[0] = %s", identities[0])
+        return identities[0]
 
 
 def _get_tokens_from_response(

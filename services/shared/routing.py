@@ -107,6 +107,9 @@ class CaseInsensitiveStringMapping(Mapping[str, _T], Generic[_T]):
     def __len__(self):
         return len(self._raw_headers)
 
+    def __str__(self):
+        return str(self._raw_headers.items())
+
     @overload
     def get(self, key: str) -> Optional[_T]:
         ...
