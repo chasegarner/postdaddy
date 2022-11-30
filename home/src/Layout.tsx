@@ -3,7 +3,7 @@ import * as React from "react";
 import { Navbar } from "./Navbar/Navbar";
 
 interface Props {
-  children: JSX.Element;
+  children: React.ReactNode;
 }
 
 export const Layout = (props: Props) => (
