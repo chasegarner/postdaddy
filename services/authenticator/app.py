@@ -80,17 +80,17 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
         response = router.run(event)
     except PreconditionError:
         # TODO: Metric/alert here
-        response = respond_with_error(
+        response = respond_with_error_message(
             HTTPStatus.INTERNAL_SERVER_ERROR, "Precondition failed"
         )
     except ErrorResponse as e:
         response = respond_with_error(e.status_code, e.error_code)
-    except BasicErrorResponse as e:
-        return respond_with_error(e.status_code, e.message, exception=e)
+    except TextErrorResponse as e:
+        return respond_with_error_message(e.status_code, e.message, exception=e)
     except Exception as e:
         logger.exception("Unhandled exception")
         if IN_DEV_STAGE:
-            response = respond_with_error(
+            response = respond_with_error_message(
                 HTTPStatus.INTERNAL_SERVER_ERROR, "Unhandled exception", exception=e
             )
         else:
@@ -101,11 +101,29 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
 
 def respond_with_error(
     status_code: HTTPStatus,
-    error_message: Union[str, list[str]],
+    error_message: ErrorCodes,
     *,
     exception: Optional[Exception] = None,
 ):
-    response_body: dict[str, Union[str, list[str]]] = {"error": error_message}
+    response_body: dict[str, Union[str, list[str]]] = {
+        "type": "code",
+        "error": error_message,
+    }
+    if IN_DEV_STAGE and exception:
+        response_body["exception"] = _format_exception(exception)
+    return respond(status_code, body=response_body)
+
+
+def respond_with_error_message(
+    status_code: HTTPStatus,
+    error_message: str,
+    *,
+    exception: Optional[Exception] = None,
+):
+    response_body: dict[str, Union[str, list[str]]] = {
+        "type": "message",
+        "error": error_message,
+    }
     if IN_DEV_STAGE and exception:
         response_body["exception"] = _format_exception(exception)
     return respond(status_code, body=response_body)
@@ -141,7 +159,7 @@ def sign_up(context: RequestContext):
     except BadInputError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.OTHER_BAD_INPUT)
     except ValidationLambdaError as e:
-        raise BasicErrorResponse(HTTPStatus.BAD_REQUEST, e.message)
+        raise TextErrorResponse(HTTPStatus.BAD_REQUEST, e.message)
 
     email_client = EmailUpdater(
         EMAIL_VERIFICATION_TABLE_NAME,
@@ -329,9 +347,9 @@ def generate_social_login_link(context: RequestContext):
     # TODO: Add state for CSRF protection
     request = trycast(SocialInitRequest, context.query_params)
     if not request:
-        raise BasicErrorResponse(HTTPStatus.BAD_REQUEST, "Missing social login type")
+        raise TextErrorResponse(HTTPStatus.BAD_REQUEST, "Missing social login type")
     if request["type"] not in VALID_SOCIAL_LOGIN_TYPES:
-        raise BasicErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid social login type")
+        raise TextErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid social login type")
 
     id_provider = SOCIAL_TYPES_TO_VALUES[request["type"]]
 
@@ -352,7 +370,7 @@ def complete_social_login(context: RequestContext):
     logger.warn("Query params for /complete-social-login: %s", context.query_params)
     request = trycast(CompleteSocialLoginRequest, context.query_params)
     if not request:
-        raise BasicErrorResponse(HTTPStatus.BAD_REQUEST, "Missing code")
+        raise TextErrorResponse(HTTPStatus.BAD_REQUEST, "Missing code")
     try:
         tokens = _client.complete_login_with_social_account(
             request["code"], SOCIAL_AUTH_REDIRECT_URL
@@ -401,7 +419,7 @@ class ErrorResponse(Exception):
         self.clear_cookies = clear_cookies
 
 
-class BasicErrorResponse(Exception):
+class TextErrorResponse(Exception):
     def __init__(
         self, status_code: HTTPStatus, message: str, *args: Any, **kwargs: Any
     ):

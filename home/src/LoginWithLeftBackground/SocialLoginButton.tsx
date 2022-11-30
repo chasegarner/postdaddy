@@ -17,7 +17,7 @@ interface Props
   > {
   serviceName: KnownServices;
   text: string;
-  onError: (errorCode: LoginStatus) => void;
+  onError: (error: LoginErrorType) => void;
 }
 
 export function SocialLoginButton(props: Props) {
@@ -62,7 +62,7 @@ async function initiateSocialLogin(
     window.location.href = result.uri;
     return undefined;
   } else {
-    return result.errorCode;
+    return result.error;
   }
 }
 
@@ -73,7 +73,7 @@ interface SuccessType {
 
 interface FailureType {
   success: false;
-  errorCode: LoginStatus;
+  error: LoginErrorType;
 }
 
 type InitiateSocialLoginResponseType = SuccessType | FailureType;
@@ -97,17 +97,23 @@ async function makeLoginCall(
     if (error.response) {
       return {
         success: false,
-        errorCode: error.response.data.error,
+        error: error.response.data,
       };
     } else if (error.request) {
       return {
         success: false,
-        errorCode: "UNKNOWN",
+        error: {
+          type: "code",
+          error: "UNKNOWN",
+        },
       };
     } else {
       return {
         success: false,
-        errorCode: "UNKNOWN",
+        error: {
+          type: "code",
+          error: "UNKNOWN",
+        },
       };
     }
   }

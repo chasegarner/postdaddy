@@ -18,7 +18,7 @@ import * as React from "react";
 import { FaApple, FaFacebook } from "react-icons/fa";
 import { LoadingView } from "../components/LoadingView";
 import { PasswordInput } from "../components/PasswordInput";
-import { LoginErrorType, loginFailedMessagesEnUs, LoginStatus } from "../model";
+import { LoginErrorType, loginFailedMessagesEnUs } from "../model";
 import {
   getApiEndpoint,
   redirectToMainApp,
@@ -32,10 +32,22 @@ export const SignInForm = () => {
   const [password, changePassword] = React.useState("");
   const [signUpLoading, setSignUpLoading] = useBoolean(false);
   const [loginSuccess, setLoginSuccess] = useBoolean(false);
-  const [loginErrorMessage, setLoginErrorMessage] = React.useState<
-    LoginStatus | undefined
+  const [loginErrorMessage, _setLoginErrorMessage] = React.useState<
+    string | undefined
   >();
   const borderColor = "blackAlpha.500";
+
+  function setLoginErrorMessage(error: LoginErrorType | undefined) {
+    if (error === undefined) {
+      _setLoginErrorMessage(undefined);
+    } else {
+      _setLoginErrorMessage(
+        error.type === "code"
+          ? loginFailedMessagesEnUs[error.error]
+          : error.error
+      );
+    }
+  }
 
   const signInEvent = () => {
     setLoginErrorMessage(undefined);
@@ -46,9 +58,9 @@ export const SignInForm = () => {
         setSignUpLoading.off();
         setLoginSuccess.on();
       },
-      (errorCode) => {
+      (error) => {
         setSignUpLoading.off();
-        setLoginErrorMessage(errorCode);
+        setLoginErrorMessage(error);
       }
     );
     setSignUpLoading.on();
@@ -64,7 +76,7 @@ export const SignInForm = () => {
       {loginErrorMessage && (
         <Alert status="warning" variant="left-accent">
           <AlertIcon />
-          {loginFailedMessagesEnUs[loginErrorMessage]}
+          {loginErrorMessage}
         </Alert>
       )}
       <Stack spacing="5">
@@ -145,7 +157,7 @@ export const SignInForm = () => {
           size="lg"
           serviceName="google"
           text="Sign in with Google"
-          onError={(errorCode) => setLoginErrorMessage(errorCode)}
+          onError={(error) => setLoginErrorMessage(error)}
         />
         <SocialLoginButton
           variant={"outline"}
@@ -154,7 +166,7 @@ export const SignInForm = () => {
           size="lg"
           serviceName="facebook"
           text="Sign in with Facebook"
-          onError={(errorCode) => setLoginErrorMessage(errorCode)}
+          onError={(error) => setLoginErrorMessage(error)}
         />
         <SocialLoginButton
           variant={"outline"}
@@ -163,7 +175,7 @@ export const SignInForm = () => {
           size="lg"
           serviceName="apple"
           text="Sign in with Apple"
-          onError={(errorCode) => setLoginErrorMessage(errorCode)}
+          onError={(error) => setLoginErrorMessage(error)}
         />
       </Stack>
     </Stack>
@@ -174,7 +186,7 @@ async function signIn(
   email: string,
   password: string,
   onSuccess: () => void,
-  onFail: (errorCode: LoginStatus) => void
+  onFail: (error: LoginErrorType) => void
 ) {
   try {
     const result = await axios.post(
@@ -195,10 +207,12 @@ async function signIn(
   } catch (e: any) {
     const error = e as AxiosError<LoginErrorType>;
     if (error.response) {
-      const errorCode = error.response.data["error"];
-      onFail(errorCode);
+      onFail(error.response.data);
     } else {
-      onFail("UNKNOWN");
+      onFail({
+        type: "code",
+        error: "UNKNOWN",
+      });
     }
   }
 }

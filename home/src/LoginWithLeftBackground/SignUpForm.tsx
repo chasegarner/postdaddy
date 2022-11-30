@@ -17,7 +17,6 @@ import {
 import axios, { AxiosError } from "axios";
 import { Link } from "gatsby";
 import * as React from "react";
-import request from "superagent";
 import { LoadingView } from "../components/LoadingView";
 import { LoginErrorType, loginFailedMessagesEnUs, LoginStatus } from "../model";
 import {
@@ -34,9 +33,21 @@ export const SignUpForm = (props: StackProps) => {
   const [password, changePassword] = React.useState("");
   const [signUpLoading, setSignUpLoading] = useBoolean(false);
   const [loginSuccess, setLoginSuccess] = useBoolean(false);
-  const [loginErrorMessage, setLoginErrorMessage] = React.useState<
-    LoginStatus | undefined
-  >(undefined);
+  const [loginErrorMessage, _setLoginErrorMessage] = React.useState<
+    string | undefined
+  >();
+
+  function setLoginErrorMessage(error: LoginErrorType | undefined) {
+    if (error === undefined) {
+      _setLoginErrorMessage(undefined);
+    } else {
+      _setLoginErrorMessage(
+        error.type === "code"
+          ? loginFailedMessagesEnUs[error.error]
+          : error.error
+      );
+    }
+  }
 
   const signUpEvent = () => {
     setLoginErrorMessage(undefined);
@@ -47,9 +58,9 @@ export const SignUpForm = (props: StackProps) => {
         setSignUpLoading.off();
         setLoginSuccess.on();
       },
-      (errorCode) => {
+      (error) => {
         setSignUpLoading.off();
-        setLoginErrorMessage(errorCode);
+        setLoginErrorMessage(error);
       }
     );
     setSignUpLoading.on();
@@ -80,7 +91,7 @@ export const SignUpForm = (props: StackProps) => {
           {loginErrorMessage && (
             <Alert status="warning" variant="left-accent">
               <AlertIcon />
-              {loginFailedMessagesEnUs[loginErrorMessage]}
+              {loginErrorMessage}
             </Alert>
           )}
           <FormControl>
@@ -145,7 +156,7 @@ async function createUser(
   email: string,
   password: string,
   onSuccess: () => void,
-  onFail: (errorCode: LoginStatus) => void
+  onFail: (error: LoginErrorType) => void
 ) {
   try {
     const result = await axios.post(
@@ -166,10 +177,13 @@ async function createUser(
   } catch (e: any) {
     const error = e as AxiosError<LoginErrorType>;
     if (error.response) {
-      const errorCode = error.response.data["error"];
+      const errorCode = error.response.data;
       onFail(errorCode);
     } else {
-      onFail("UNKNOWN");
+      onFail({
+        type: "code",
+        error: "UNKNOWN",
+      });
     }
   }
 }

@@ -24,9 +24,17 @@ export const loginFailedMessagesEnUs: Record<LoginStatus, string> = {
   UNKNOWN: "Could not log in. Check your internet connection.",
 };
 
-export interface LoginErrorType {
+interface CodeLoginErrorType {
+  type: "code";
   error: LoginStatus;
 }
+
+interface MessageLoginErrorType {
+  type: "message";
+  error: string;
+}
+
+export type LoginErrorType = CodeLoginErrorType | MessageLoginErrorType;
 
 export interface LocalLoginResponseType {
   auth: string;

@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import hmac
+import json
 import logging
 from typing import Any, Optional, TypedDict, Union
 
@@ -165,11 +166,11 @@ class HighLevelCognitoClient:
         flattened_attributes: dict[str, Any] = {
             item["Name"]: item.get("Value", "") for item in user.get("Attributes", [])
         }
-        identities = flattened_attributes.get("identities", [])
-        if not identities or len(identities) == 0:
+        identities = flattened_attributes.get("identities", "")
+        if not identities or len(identities) == 0 or identities == "[]":
             return "native"
-        logger.info("Value of identities[0] = %s", identities[0])
-        return identities[0]
+        identities_list = json.loads(identities)
+        return identities_list[0]["providerName"]
 
 
 def _get_tokens_from_response(
