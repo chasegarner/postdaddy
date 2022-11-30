@@ -2,6 +2,7 @@ from http import HTTPStatus
 import logging
 import os
 import traceback
+from urllib.parse import quote_plus
 from typing import Any, Optional, TypedDict, Union
 
 from trycast import trycast  # type: ignore
@@ -28,6 +29,7 @@ from shared.routing import (
     HttpMethod,
     RequestContext,
     Router,
+    redirect_found,
     redirect_found_with_cookies,
     respond,
     respond_with_cookies,
@@ -49,6 +51,7 @@ DOMAIN_NAME = require("DOMAIN_NAME")
 COGNITO_DOMAIN_NAME = f"federate.{DOMAIN_NAME}"
 SOCIAL_AUTH_REDIRECT_URL = f"https://auth.{DOMAIN_NAME}/v1/complete-social-login"
 MAIN_APPLICATION_URL = f"https://app.{DOMAIN_NAME}/"
+LOGIN_URL = f"https://{DOMAIN_NAME}/login"
 CLIENT_ID = require("CLIENT_ID")
 CLIENT_SECRET = require("CLIENT_SECRET")
 LOGGED_IN_COOKIE_NAME = "logged-in"
@@ -60,6 +63,7 @@ EMPTY_COOKIES = {
     **Tokens.empty().as_cookies(DOMAIN_NAME, True),
     LOGGED_IN_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
 }
+UNKNOWN_ERROR_STRING = "An unknown error occurred. Please try again later."
 
 
 logger = logging.getLogger(__name__)
@@ -361,23 +365,53 @@ def generate_social_login_link(context: RequestContext):
     )
 
 
-class CompleteSocialLoginRequest(TypedDict):
-    code: str
-
-
 @router.route("/complete-social-login", method=HttpMethod.GET)
 def complete_social_login(context: RequestContext):
     logger.warn("Query params for /complete-social-login: %s", context.query_params)
-    request = trycast(CompleteSocialLoginRequest, context.query_params)
-    if not request:
-        raise TextErrorResponse(HTTPStatus.BAD_REQUEST, "Missing code")
+
+    if error_type := context.query_params.get("error"):
+        if error_type == "invalid_request":
+            try:
+                error_message = context.query_params["error_description"]
+                error_message = error_message.replace(
+                    "PreSignUp failed with error ", ""
+                )[:-2]
+                logger.info(
+                    "Recieved an invalid_request from Cognito, probably a user already signed up via email; Request: %s",
+                    context.query_params,
+                )
+            except:
+                logger.error(
+                    "invalid_request error recieved from Cognito without an error_description; Request %s",
+                    context.query_params,
+                )
+                error_message = UNKNOWN_ERROR_STRING
+        else:
+            error_message = UNKNOWN_ERROR_STRING
+            logger.error(
+                "Unknown error type %s; Request: %s", error_type, context.query_params
+            )
+        return _redirect_to_login_page(error_message)
+
+    try:
+        code = context.query_params["code"]
+    except KeyError:
+        logger.error(
+            "Code not found, but no error either; Request %s", context.query_params
+        )
+        return _redirect_to_login_page(UNKNOWN_ERROR_STRING)
+
     try:
         tokens = _client.complete_login_with_social_account(
-            request["code"], SOCIAL_AUTH_REDIRECT_URL
+            code, SOCIAL_AUTH_REDIRECT_URL
         )
     except RuntimeError:
-        raise ErrorResponse(HTTPStatus.INTERNAL_SERVER_ERROR, ErrorCodes.SYSTEM_ERROR)
+        return _redirect_to_login_page(UNKNOWN_ERROR_STRING)
     return _respond_with_login_cookies(tokens, redirect_url=MAIN_APPLICATION_URL)
+
+
+def _redirect_to_login_page(error_message: str):
+    return redirect_found(LOGIN_URL + f"?message={quote_plus(error_message)}")
 
 
 def _build_password_updater():

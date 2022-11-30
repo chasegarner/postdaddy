@@ -37,6 +37,10 @@ export const SignInForm = () => {
   >();
   const borderColor = "blackAlpha.500";
 
+  React.useEffect(() => {
+    _setLoginErrorMessage(getQueryParam("message"));
+  }, []);
+
   function setLoginErrorMessage(error: LoginErrorType | undefined) {
     if (error === undefined) {
       _setLoginErrorMessage(undefined);
@@ -231,4 +235,9 @@ function CompoundDivider(props: CompoundDividerProps) {
       <Divider />
     </HStack>
   );
+}
+
+function getQueryParam(paramName: string) {
+  const param = new URLSearchParams(location.search).get(paramName);
+  return param === null ? undefined : param;
 }
