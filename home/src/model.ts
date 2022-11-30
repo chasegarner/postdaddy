@@ -5,6 +5,7 @@ export type LoginStatus =
   | "USERNAME_TAKEN"
   | "OTHER_BAD_INPUT"
   | "USER_NOT_PERMITTED"
+  | "SYSTEM_ERROR"
   | "UNKNOWN";
 
 export const loginFailedMessagesEnUs: Record<LoginStatus, string> = {
@@ -17,5 +18,15 @@ export const loginFailedMessagesEnUs: Record<LoginStatus, string> = {
   OTHER_BAD_INPUT: "Login request failed.",
   USER_NOT_PERMITTED:
     "User is not allowed to use PostDaddy. For more information, contact support.",
+  SYSTEM_ERROR: "An unknown error occurred. Please try again later.",
   UNKNOWN: "Could not log in. Check your internet connection.",
 };
+
+export interface LoginErrorType {
+  error: LoginStatus;
+}
+
+export interface LocalLoginResponseType {
+  auth: string;
+  refresh: string;
+}

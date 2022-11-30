@@ -9,9 +9,9 @@ import {
   useBreakpointValue,
   useToast,
 } from "@chakra-ui/react";
+import axios from "axios";
 import { Link, navigate } from "gatsby";
 import React from "react";
-import request from "superagent";
 import { getApiEndpoint, runRequest } from "../utils";
 import { SignInLayout } from "./SignInLayout";
 
@@ -23,7 +23,7 @@ export function ResetPasswordView() {
   async function submit() {
     setLoading(true);
     const response = await sendPasswordResetEmail(email);
-    if (response.status === 200) {
+    if (response && response.status === 200) {
       toast({
         title: "Reset email sent",
         description: `Sent password reset email to ${email}!`,
@@ -103,11 +103,14 @@ export function ResetPasswordView() {
 }
 
 async function sendPasswordResetEmail(email: string) {
-  const req = request
-    .post(getApiEndpoint("reset-password"))
-    .withCredentials()
-    .send({
+  const req = axios.post(
+    getApiEndpoint("reset-password"),
+    {
       username: email,
-    });
+    },
+    {
+      withCredentials: true,
+    }
+  );
   return await runRequest(req);
 }

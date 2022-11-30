@@ -9,18 +9,16 @@ import {
   HStack,
   Input,
   Stack,
-  StackProps,
   Text,
   useBoolean,
-  useBreakpointValue,
 } from "@chakra-ui/react";
+import axios, { AxiosError } from "axios";
 import { Link } from "gatsby";
 import * as React from "react";
 import { FaApple, FaFacebook } from "react-icons/fa";
-import request from "superagent";
 import { LoadingView } from "../components/LoadingView";
 import { PasswordInput } from "../components/PasswordInput";
-import { loginFailedMessagesEnUs, LoginStatus } from "../model";
+import { LoginErrorType, loginFailedMessagesEnUs, LoginStatus } from "../model";
 import {
   getApiEndpoint,
   redirectToMainApp,
@@ -175,22 +173,25 @@ async function signIn(
   onFail: (errorCode: LoginStatus) => void
 ) {
   try {
-    const result = await request
-      .post(getApiEndpoint("login"))
-      .withCredentials()
-      .send({
+    const result = await axios.post(
+      getApiEndpoint("login"),
+      {
         username: email,
         password: password,
-      });
-    if (result.statusCode == 200) {
+      },
+      {
+        withCredentials: true,
+      }
+    );
+    if (result.status === 200) {
       onSuccess();
       storeCredentialsIfLocalhost(result);
       redirectToMainApp();
     }
   } catch (e: any) {
-    if ("response" in e && "status" in e) {
-      const error = e as request.ResponseError;
-      const errorCode = error.response && error.response.body["error"];
+    const error = e as AxiosError<LoginErrorType>;
+    if (error.response) {
+      const errorCode = error.response.data["error"];
       onFail(errorCode);
     } else {
       onFail("UNKNOWN");

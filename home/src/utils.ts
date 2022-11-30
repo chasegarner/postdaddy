@@ -1,12 +1,15 @@
-import request from "superagent";
+import axios, { AxiosError, AxiosResponse } from "axios";
 import Cookies from "js-cookie";
+import { LocalLoginResponseType } from "./model";
 
-export function storeCredentialsIfLocalhost(result: request.Response) {
+export function storeCredentialsIfLocalhost(
+  result: AxiosResponse<LocalLoginResponseType>
+) {
   if (window.location.hostname.endsWith(".internal")) {
-    Cookies.set("auth", result.body["auth"], {
+    Cookies.set("auth", result.data.auth, {
       domain: window.location.hostname,
     });
-    Cookies.set("refresh", result.body["refresh"], {
+    Cookies.set("refresh", result.data.refresh, {
       domain: window.location.hostname,
     });
     Cookies.set("logged-in", "true", {
@@ -26,17 +29,22 @@ export function getLoggedIn() {
 }
 
 export async function runRequest(
-  request: request.SuperAgentRequest,
+  request: Promise<AxiosResponse>,
   autoRetry: boolean = true
 ) {
   try {
     return await request;
   } catch (e: any) {
-    if ("response" in e && "status" in e) {
-      const error = e as request.ResponseError;
-      return error.response!;
+    const error = e as AxiosError;
+    if (error.response) {
+      return error.response;
+    } else if (error.request) {
+      // The request was made but no response was received
+      return undefined;
+    } else {
+      // Something happened in setting up the request that triggered an Error
+      return undefined;
     }
-    throw e;
   }
 }
 

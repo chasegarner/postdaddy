@@ -13,10 +13,10 @@ import {
 } from "@chakra-ui/react";
 import { Formik, FormikProps } from "formik";
 import React from "react";
-import request from "superagent";
 import { getApiEndpoint, runRequest } from "../utils";
 import * as Yup from "yup";
 import { navigate } from "gatsby";
+import axios from "axios";
 
 export function ResetPasswordConfirmView() {
   const [email, setEmail] = React.useState("");
@@ -46,7 +46,7 @@ export function ResetPasswordConfirmView() {
 
     const response = await sendRequestVerify(code);
 
-    if (response.status === 200) {
+    if (response && response.status === 200) {
       setValid(true);
       return;
     }
@@ -195,7 +195,7 @@ export function ResetPasswordConfirmView() {
                     searchParams.get("code")!,
                     formik.values["newPassword"]
                   );
-                  if (response.status === 200) {
+                  if (response && response.status === 200) {
                     formik.resetForm();
                     toast({
                       title: "Password successfully reset!",
@@ -245,12 +245,10 @@ function showError(formik: FormikProps<ChangePasswordState>) {
 }
 
 async function sendRequestVerify(code: string) {
-  const req = request
-    .get(getApiEndpoint(`reset-password/verify`))
-    .withCredentials()
-    .query({
-      code,
-    });
+  const req = axios.get(getApiEndpoint(`reset-password/verify`), {
+    withCredentials: true,
+    params: { code },
+  });
   return await runRequest(req);
 }
 
@@ -269,13 +267,16 @@ export const PasswordChangeSchema = Yup.object().shape({
 });
 
 async function changePassword(code: string, newPassword: string) {
-  const req = request
-    .post(getApiEndpoint("reset-password/confirm"))
-    .withCredentials()
-    .send({
+  const req = axios.post(
+    getApiEndpoint("reset-password/confirm"),
+    {
       code,
       new_password: newPassword,
-    });
+    },
+    {
+      withCredentials: true,
+    }
+  );
   return await runRequest(req);
 }
 
