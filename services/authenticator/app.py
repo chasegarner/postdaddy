@@ -24,10 +24,10 @@ from shared.email import EmailSender, EmailUpdater
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
 from shared.routing import (
     Cookie,
-    ErrorResponse as GeneralErrorResponse,
     HttpMethod,
     RequestContext,
     Router,
+    redirect_found_with_cookies,
     respond,
     respond_with_cookies,
 )
@@ -47,6 +47,7 @@ IN_DEV_STAGE = STAGE == "dev"
 DOMAIN_NAME = require("DOMAIN_NAME")
 COGNITO_DOMAIN_NAME = f"federate.{DOMAIN_NAME}"
 SOCIAL_AUTH_REDIRECT_URL = f"https://auth.{DOMAIN_NAME}/v1/complete-social-login"
+MAIN_APPLICATION_URL = f"https://app.{DOMAIN_NAME}/"
 CLIENT_ID = require("CLIENT_ID")
 CLIENT_SECRET = require("CLIENT_SECRET")
 LOGGED_IN_COOKIE_NAME = "logged-in"
@@ -70,7 +71,7 @@ _client = HighLevelCognitoClient(
     client_secret=CLIENT_SECRET,
     cognito_domain=COGNITO_DOMAIN_NAME,
 )
-router = Router(development=IN_DEV_STAGE)
+router = Router(development=IN_DEV_STAGE, handle_exceptions=False)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: Any):
@@ -83,6 +84,8 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
         )
     except ErrorResponse as e:
         response = respond_with_error(e.status_code, e.error_code)
+    except BasicErrorResponse as e:
+        return respond_with_error(e.status_code, e.message, exception=e)
     except Exception as e:
         logger.exception("Unhandled exception")
         if IN_DEV_STAGE:
@@ -181,16 +184,21 @@ def _attempt_login(
     return _respond_with_login_cookies(tokens)
 
 
-def _respond_with_login_cookies(tokens: Tokens):
+def _respond_with_login_cookies(tokens: Tokens, redirect_url: Optional[str] = None):
     all_cookies = {
         **tokens.as_cookies(DOMAIN_NAME, False),
         LOGGED_IN_COOKIE_NAME: Cookie(
             "true", DOMAIN_NAME, False, SECONDS_IN_A_MONTH, "/"
         ),
     }
-    return respond_with_cookies(
-        HTTPStatus.OK, cookies=all_cookies, in_dev_stage=IN_DEV_STAGE
-    )
+    if redirect_url:
+        return redirect_found_with_cookies(
+            redirect_url, cookies=all_cookies, in_dev_stage=IN_DEV_STAGE
+        )
+    else:
+        return respond_with_cookies(
+            HTTPStatus.OK, cookies=all_cookies, in_dev_stage=IN_DEV_STAGE
+        )
 
 
 @router.route("/logout", method=HttpMethod.GET)
@@ -312,12 +320,15 @@ class SocialInitRequest(TypedDict):
 
 @router.route("/init-social-login", method=HttpMethod.GET)
 def generate_social_login_link(context: RequestContext):
+    if IN_DEV_STAGE:
+        raise ErrorResponse(HTTPStatus.NOT_IMPLEMENTED, ErrorCodes.UNSUPPORTED)
+
     # TODO: Add state for CSRF protection
     request = trycast(SocialInitRequest, context.query_params)
     if not request:
-        raise GeneralErrorResponse(HTTPStatus.BAD_REQUEST, "Missing social login type")
+        raise BasicErrorResponse(HTTPStatus.BAD_REQUEST, "Missing social login type")
     if request["type"] not in VALID_SOCIAL_LOGIN_TYPES:
-        raise GeneralErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid social login type")
+        raise BasicErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid social login type")
 
     id_provider = SOCIAL_TYPES_TO_VALUES[request["type"]]
 
@@ -337,14 +348,14 @@ class CompleteSocialLoginRequest(TypedDict):
 def complete_social_login(context: RequestContext):
     request = trycast(CompleteSocialLoginRequest, context.query_params)
     if not request:
-        raise GeneralErrorResponse(HTTPStatus.BAD_REQUEST, "Missing code")
+        raise BasicErrorResponse(HTTPStatus.BAD_REQUEST, "Missing code")
     try:
         tokens = _client.complete_login_with_social_account(
             request["code"], SOCIAL_AUTH_REDIRECT_URL
         )
     except RuntimeError:
         raise ErrorResponse(HTTPStatus.INTERNAL_SERVER_ERROR, ErrorCodes.SYSTEM_ERROR)
-    return _respond_with_login_cookies(tokens)
+    return _respond_with_login_cookies(tokens, redirect_url=MAIN_APPLICATION_URL)
 
 
 def _build_password_updater():
@@ -384,3 +395,12 @@ class ErrorResponse(Exception):
         self.status_code = status_code
         self.error_code = error_code
         self.clear_cookies = clear_cookies
+
+
+class BasicErrorResponse(Exception):
+    def __init__(
+        self, status_code: HTTPStatus, message: str, *args: Any, **kwargs: Any
+    ):
+        super().__init__(*args, **kwargs)
+        self.status_code = status_code
+        self.message = message

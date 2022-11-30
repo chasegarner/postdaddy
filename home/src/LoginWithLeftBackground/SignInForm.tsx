@@ -25,6 +25,7 @@ import {
   storeCredentialsIfLocalhost,
 } from "../utils";
 import { GoogleIcon } from "./ProviderIcons";
+import { SocialLoginButton } from "./SocialLoginButton";
 
 export const SignInForm = () => {
   const [email, changeEmail] = React.useState("");
@@ -137,30 +138,33 @@ export const SignInForm = () => {
       </Stack>
       <CompoundDivider text="or" />
       <Stack spacing={4}>
-        <Button
+        <SocialLoginButton
           variant={"outline"}
           borderColor={borderColor}
           leftIcon={<GoogleIcon />}
           size="lg"
-        >
-          Sign in with Google
-        </Button>
-        <Button
+          serviceName="google"
+          text="Sign in with Google"
+          onError={(errorCode) => setLoginErrorMessage(errorCode)}
+        />
+        <SocialLoginButton
           variant={"outline"}
           borderColor={borderColor}
           leftIcon={<FaFacebook fill="#1877F2" />}
           size="lg"
-        >
-          Sign in with Facebook
-        </Button>
-        <Button
+          serviceName="facebook"
+          text="Sign in with Facebook"
+          onError={(errorCode) => setLoginErrorMessage(errorCode)}
+        />
+        <SocialLoginButton
           variant={"outline"}
           borderColor={borderColor}
           leftIcon={<FaApple />}
           size="lg"
-        >
-          Sign in with Apple
-        </Button>
+          serviceName="apple"
+          text="Sign in with Apple"
+          onError={(errorCode) => setLoginErrorMessage(errorCode)}
+        />
       </Stack>
     </Stack>
   );

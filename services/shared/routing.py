@@ -168,8 +168,9 @@ logger = logging.getLogger(__name__)
 
 
 class Router:
-    def __init__(self, *, development: bool = False):
+    def __init__(self, *, development: bool = False, handle_exceptions: bool = True):
         self._is_dev = development
+        self._handle_exceptions = handle_exceptions
         self._public_routes: PublicRoutes = {}
 
     def run(self, event: LambdaApiGatewayEvent):
@@ -208,9 +209,12 @@ class Router:
             return respond(HTTPStatus.NOT_FOUND, body=event if event else {})
         else:
             logger.info("Handling route: %s %s", context.method, context.path)
-            response = handle_known_exceptions(
-                lambda: public_handler(context), self._is_dev
-            )
+            if self._handle_exceptions:
+                response = handle_known_exceptions(
+                    lambda: public_handler(context), self._is_dev
+                )
+            else:
+                response = public_handler(context)
 
         return response
 
@@ -246,15 +250,21 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
         logger.info("Handling route: %s %s", context.method, context.path)
 
         if isinstance(handler_function, Callable):
-            response = handle_known_exceptions(
-                lambda: handler_function(context, self._principal_builder(context)),
-                self._is_dev,
-            )
+            if self._handle_exceptions:
+                response = handle_known_exceptions(
+                    lambda: handler_function(context, self._principal_builder(context)),
+                    self._is_dev,
+                )
+            else:
+                response = handler_function(context, self._principal_builder(context))
         else:
             principal = handler_function.user_resolver(context)
-            response = handle_known_exceptions(
-                lambda: handler_function.entry(context, principal), self._is_dev
-            )
+            if self._handle_exceptions:
+                response = handle_known_exceptions(
+                    lambda: handler_function.entry(context, principal), self._is_dev
+                )
+            else:
+                response = handler_function.entry(context, principal)
 
         return response
 

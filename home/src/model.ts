@@ -6,6 +6,7 @@ export type LoginStatus =
   | "OTHER_BAD_INPUT"
   | "USER_NOT_PERMITTED"
   | "SYSTEM_ERROR"
+  | "UNSUPPORTED"
   | "UNKNOWN";
 
 export const loginFailedMessagesEnUs: Record<LoginStatus, string> = {
@@ -19,6 +20,7 @@ export const loginFailedMessagesEnUs: Record<LoginStatus, string> = {
   USER_NOT_PERMITTED:
     "User is not allowed to use PostDaddy. For more information, contact support.",
   SYSTEM_ERROR: "An unknown error occurred. Please try again later.",
+  UNSUPPORTED: "This feature is not available in this stage.",
   UNKNOWN: "Could not log in. Check your internet connection.",
 };
 
