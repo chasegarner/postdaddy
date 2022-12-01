@@ -15,7 +15,7 @@ import {
 import axios, { AxiosError } from "axios";
 import { Link } from "gatsby";
 import * as React from "react";
-import { FaApple, FaFacebook } from "react-icons/fa";
+import { FaFacebook } from "react-icons/fa";
 import { LoadingView } from "../components/LoadingView";
 import { PasswordInput } from "../components/PasswordInput";
 import { LoginErrorType, loginFailedMessagesEnUs } from "../model";
@@ -170,15 +170,6 @@ export const SignInForm = () => {
           size="lg"
           serviceName="facebook"
           text="Sign in with Facebook"
-          onError={(error) => setLoginErrorMessage(error)}
-        />
-        <SocialLoginButton
-          variant={"outline"}
-          borderColor={borderColor}
-          leftIcon={<FaApple />}
-          size="lg"
-          serviceName="apple"
-          text="Sign in with Apple"
           onError={(error) => setLoginErrorMessage(error)}
         />
       </Stack>

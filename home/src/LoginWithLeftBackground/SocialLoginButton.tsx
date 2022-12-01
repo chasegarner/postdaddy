@@ -4,7 +4,7 @@ import React from "react";
 import { LoginErrorType, LoginStatus } from "../model";
 import { getApiEndpoint } from "../utils";
 
-type KnownServices = "google" | "facebook" | "apple";
+type KnownServices = "google" | "facebook";
 
 interface InitiateSocialLoginResponse {
   uri: string;
@@ -28,18 +28,16 @@ export function SocialLoginButton(props: Props) {
     () => {
       setLoading(false);
     },
-    loading ? 10_000 : null
+    loading ? 20_000 : null
   );
 
   return (
     <Button
       onClick={async () => {
         setLoading(true);
-        const error = await initiateSocialLogin(serviceName, () =>
-          setLoading(false)
-        );
-        setLoading(false);
+        const error = await initiateSocialLogin(serviceName);
         if (error) {
+          setLoading(false);
           onError(error);
         }
       }}
@@ -52,13 +50,9 @@ export function SocialLoginButton(props: Props) {
   );
 }
 
-async function initiateSocialLogin(
-  serviceName: KnownServices,
-  onSuccess: () => void
-) {
+async function initiateSocialLogin(serviceName: KnownServices) {
   const result = await makeLoginCall(serviceName);
   if (result.success) {
-    onSuccess();
     window.location.href = result.uri;
     return undefined;
   } else {
