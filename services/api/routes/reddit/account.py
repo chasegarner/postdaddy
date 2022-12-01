@@ -8,7 +8,7 @@ from api.router import (
     require_verified_email,
     router,
 )
-from shared.principal import Principal
+from shared.principal import Principal, StaticPrincipal
 from shared.reddit.authorization import (
     AuthorizationResponse,
     TemporaryAuthorizationAdapter,
@@ -20,7 +20,7 @@ from shared.routing import (
     redirect_found,
     respond,
 )
-from shared.user import User
+from shared.user import StaticUser
 
 
 def _build_user_from_reddit_response(context: RequestContext):
@@ -34,8 +34,8 @@ def _build_user_from_reddit_response(context: RequestContext):
         raise ErrorResponse(
             HTTPStatus.NOT_FOUND, "Connection request expired or not found"
         )
-    user = User.from_id(user_info["user_id"])
-    return Principal(user_info["principal_id"], "dummy_context", user)
+    user = StaticUser(user_info["user_id"])
+    return StaticPrincipal(user_info["principal_id"], "dummy_context", user)
 
 
 @router.authorized_route("/reddit/connect-account", method=HttpMethod.POST)

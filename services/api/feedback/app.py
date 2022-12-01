@@ -12,7 +12,7 @@ from shared.error import PermissionsError
 from shared.routing import HttpMethod, PrincipalRouter, RequestContext, respond, success
 from shared.secret import get_typed_secret
 from shared.types import LambdaApiGatewayEvent
-from shared.user import get_authorized_user, User
+from shared.user import get_authorized_user, User, UserPool
 from shared.util import require
 
 
@@ -56,7 +56,8 @@ logger = logging.getLogger(__name__)
 
 
 def _build_user(context: RequestContext):
-    return get_authorized_user(context.cookies, USER_POOL_ID)
+    user_pool = UserPool(USER_POOL_ID)
+    return get_authorized_user(context.cookies, user_pool)
 
 
 router = PrincipalRouter[User](_build_user, development=IN_DEV_STAGE)

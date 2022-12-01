@@ -1,5 +1,6 @@
-from dataclasses import dataclass
+import abc
 from http import HTTPStatus
+import json
 import logging
 from typing import Any, Mapping, Optional, TypedDict, cast
 
@@ -7,7 +8,10 @@ import boto3
 from botocore import exceptions
 from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
 
-from shared.error import PreconditionError, ResourceNotFoundError
+from shared.error import (
+    PreconditionError,
+    ResourceNotFoundError,
+)
 
 # TODO: user has no business importing from the routing library
 from shared.routing import ErrorResponse
@@ -27,6 +31,7 @@ class _KnownUserAttributesBase(
 ):
     name: str
     email_verified: str
+    identities: str
 
 
 class KnownUserAttributes(_KnownUserAttributesBase):
@@ -143,89 +148,109 @@ class UserPool:
         return True
 
 
-@dataclass
-class User:
-
+class BaseUser(metaclass=abc.ABCMeta):
     id: str
-    _auth_token: Optional[str]
+
+
+class StaticUser(BaseUser):
+    def __init__(self, id: str):
+        self.id = id
+
+
+class User(BaseUser, metaclass=abc.ABCMeta):
+
     email: str
     email_verified: bool
-    name: Optional[str] = None
-    _user_pool: Optional[UserPool] = None
-    _spoofer: bool = False
-    spoofed: bool = False
+    name: Optional[str]
+
+    @abc.abstractproperty
+    def auth_token(self) -> str:
+        raise NotImplementedError
+
+    @abc.abstractproperty
+    def spoofed(self) -> bool:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def can_spoof(self) -> bool:
+        raise NotImplementedError
+
+
+class AuthenticatedUser(User):
+    def __init__(
+        self,
+        *,
+        id: str,
+        auth_token: str,
+        email: str,
+        email_verified: bool,
+        provider: str,
+        name: Optional[str] = None,
+        spoofer: bool = False,
+    ):
+        self.id = id
+        self._auth_token = auth_token
+        self.email = email
+        self.email_verified = email_verified
+        self.provider = provider
+        self.name = name
+        self._spoofer = spoofer
 
     @property
-    def read_only(self):
-        return self._user_pool is None
+    def auth_token(self):
+        return self._auth_token
 
     @property
-    def user_pool(self):
-        return self._user_pool
-
-    @property
-    def unprefixed_id(self):
-        return self.id[1:]
+    def spoofed(self):
+        return False
 
     def can_spoof(self):
         return self._spoofer
 
-    @classmethod
-    def from_id(cls, id: str):
-        return cls(id, "", "", False)
 
-    def update_attributes(self, attributes: dict[str, str]):
-        if not self._auth_token:
-            raise PreconditionError("Cannot update attributes of a spoofed user.")
-        pool = self._validate_has_pool()
-        return pool.update_user_attributes(self._auth_token, attributes)
+class SpoofedUser(User):
+    def __init__(
+        self,
+        *,
+        id: str,
+        email: str,
+        email_verified: bool,
+        provider: str,
+        name: Optional[str] = None,
+    ):
+        self.id = id
+        self.email = email
+        self.email_verified = email_verified
+        self.provider = provider
+        self.name = name
 
-    def update_password(self, previous_password: str, new_password: str):
-        if not self._auth_token:
-            raise PreconditionError("Cannot update the password of a spoofed user.")
-        pool = self._validate_has_pool()
-        return pool.update_user_password(
-            self._auth_token, previous_password, new_password
-        )
+    @property
+    def auth_token(self):
+        raise PreconditionError("Cannot access the auth token for a spoofer user")
 
-    def _validate_has_pool(self):
-        if self.read_only:
-            raise PreconditionError(
-                "Cannot update attributes on a read-only user instance"
-            )
-        return cast(UserPool, self._user_pool)  # Hacky but is what it is
+    @property
+    def spoofed(self):
+        return True
+
+    def can_spoof(self):
+        return False
 
 
-def get_authorized_user(cookies: Mapping[str, str], user_pool_id: str):
+def get_authorized_user(cookies: Mapping[str, str], user_pool: UserPool):
     if not (auth_token := cookies.get("auth")):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
 
-    pool = UserPool(user_pool_id)
-    user_info = pool.get_user_info(auth_token)
-    return _build_user(cookies, pool, user_info, False)
+    flattened_attributes = user_pool.get_user_info(auth_token)
 
-
-def get_spoofed_user(pool: UserPool, spoofed_email_address: str):
-    user_info = pool.get_user_info_via_username(spoofed_email_address)
-    return _build_user({}, pool, user_info, True)
-
-
-def _build_user(
-    cookies: Mapping[str, str],
-    pool: UserPool,
-    flattened_attributes: KnownUserAttributes,
-    spoofed: bool,
-):
     try:
-        authorized_user = User(
-            "u" + flattened_attributes["sub"],
-            cookies.get("auth"),
-            flattened_attributes["email"],
-            flattened_attributes.get("email_verified") == "true",
-            flattened_attributes.get("name"),
-            pool,
-            flattened_attributes.get(SPOOFER_ATTRIBUTE_NAME, "false") == "true",
-            spoofed=spoofed,
+        return AuthenticatedUser(
+            id="u" + flattened_attributes["sub"],
+            auth_token=auth_token,
+            email=flattened_attributes["email"],
+            email_verified=flattened_attributes.get("email_verified") == "true",
+            provider=_get_provider(flattened_attributes),
+            name=flattened_attributes.get("name"),
+            spoofer=flattened_attributes.get(SPOOFER_ATTRIBUTE_NAME, "false") == "true",
         )
     except KeyError:
         raise ErrorResponse(
@@ -233,7 +258,31 @@ def _build_user(
             "Failed to resolve attributes for the current user",
         )
 
-    return authorized_user
+
+def get_spoofed_user(pool: UserPool, spoofed_email_address: str):
+    flattened_attributes = pool.get_user_info_via_username(spoofed_email_address)
+
+    try:
+        return SpoofedUser(
+            id="u" + flattened_attributes["sub"],
+            email=flattened_attributes["email"],
+            email_verified=flattened_attributes.get("email_verified") == "true",
+            provider=_get_provider(flattened_attributes),
+            name=flattened_attributes.get("name"),
+        )
+    except KeyError:
+        raise ErrorResponse(
+            HTTPStatus.INTERNAL_SERVER_ERROR,
+            "Failed to resolve attributes for the current user",
+        )
+
+
+def _get_provider(flattened_attributes: KnownUserAttributes):
+    identities = flattened_attributes.get("identities", "")
+    if not identities or len(identities) == 0 or identities == "[]":
+        return "native"
+    identities_list = json.loads(identities)
+    return identities_list[0]["providerName"]
 
 
 def _to_long_form_dict(normal_dict: dict[str, str]):

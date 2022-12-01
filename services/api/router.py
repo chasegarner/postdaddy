@@ -7,10 +7,10 @@ from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailUpdater, EmailSender
-from shared.error import PermissionsError, PreconditionError, ResourceNotFoundError
+from shared.error import PermissionsError, ResourceNotFoundError
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
-from shared.principal import Principal
+from shared.principal import AuthenticatedPrincipal, Principal
 from shared.reddit.authorization import (
     RedditConnectionsAccessor,
     RedditSecret,
@@ -105,22 +105,18 @@ def get_enc_key():
     return _enc_key
 
 
-def _build_authorized_user(context: RequestContext):
-    user = get_authorized_user(context.cookies, _USER_POOL_ID)
+def _build_authorized_user(context: RequestContext, user_pool: UserPool):
+    user = get_authorized_user(context.cookies, user_pool)
     if user.can_spoof() and context.headers.get("x-spoof"):
-        if not user.user_pool:
-            raise PreconditionError(
-                "Should never hit this point with a user initialized via proxy"
-            )
         try:
-            return get_spoofed_user(user.user_pool, context.headers["x-spoof"])
+            return get_spoofed_user(user_pool, context.headers["x-spoof"])
         except ResourceNotFoundError:
             raise ErrorResponse(HTTPStatus.NOT_FOUND, "User not found.")
     return user
 
 
 def _build_principal(context: RequestContext):
-    user = _build_authorized_user(context)
+    user = _build_authorized_user(context, _user_pool)
     try:
         assumed_entity = context.headers["x-as"]
     except KeyError:
@@ -139,7 +135,7 @@ def _build_principal(context: RequestContext):
             raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
         context_id = "PERSONAL"
 
-    return Principal(assumed_entity, context_id, user)
+    return AuthenticatedPrincipal(assumed_entity, context_id, user)
 
 
 def _build_user_controller():
@@ -157,6 +153,7 @@ def _build_user_controller():
         rules_handler=_subreddit_rules_handler,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
+        user_pool=_user_pool,
     )
 
 
@@ -175,6 +172,7 @@ def _build_team_controller():
         rules_handler=_subreddit_rules_handler,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
+        user_pool=_user_pool,
     )
 
 
@@ -183,7 +181,7 @@ def require_verified_email(
 ):
     @functools.wraps(function_to_wrap)
     def wrapper(context: RequestContext, principal: Principal):
-        if not principal.user.email_verified:
+        if not principal.email_verified:
             raise PermissionsError("You must verify your email address to do that.")
         return function_to_wrap(context, principal)
 

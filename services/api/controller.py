@@ -50,6 +50,7 @@ from shared.subscription import (
 from shared.teams import TeamManager, TeamMetadata
 from shared.types import DateRange
 from shared.usage import UsageManager
+from shared.user import UserPool
 from shared.util import (
     get_datetime_from_iso_string,
     get_gravitar,
@@ -78,6 +79,7 @@ class Controller(metaclass=abc.ABCMeta):
         rules_handler: SubredditRulesHandler,
         analytics_manager: AnalyticsManager,
         subreddit_manager: SubredditManager,
+        user_pool: UserPool,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -92,6 +94,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._rules_handler = rules_handler
         self._analytics_manager = analytics_manager
         self._subreddit_manager = subreddit_manager
+        self._user_pool = user_pool
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -607,6 +610,38 @@ class Controller(metaclass=abc.ABCMeta):
     def unfavorite_subreddit(self, principal: Principal, subreddit_name: str):
         return self._subreddit_manager.unfavorite_subreddit(principal, subreddit_name)
 
+    def update_user_attributes(self, principal: Principal, attributes: dict[str, str]):
+        return self._user_pool.update_user_attributes(principal.auth_token, attributes)
+
+    def request_update_email_address(
+        self,
+        principal: Principal,
+        existing_email: str,
+        new_email: str,
+        existing_email_verified: bool,
+    ):
+        return self._email_updater.update_email_address(
+            principal.user_id, new_email, existing_email, existing_email_verified
+        )
+
+    def resend_confirm_email_update_email(self, principal: Principal):
+        if not principal.email_verified:
+            self._email_updater.resend_confirm_email_message(
+                principal.user_id, principal.email
+            )
+
+    def confirm_update_email_address(self, principal: Principal, confirmation_id: str):
+        return self._email_updater.confirm_change_record(
+            principal.user_id, confirmation_id, principal.email_verified
+        )
+
+    def update_user_password(
+        self, principal: Principal, previous_password: str, new_password: str
+    ):
+        return self._user_pool.update_user_password(
+            principal.auth_token, previous_password, new_password
+        )
+
     def get_memberships_and_invites(
         self, principal: Principal, override_id: Optional[str]
     ):
@@ -728,11 +763,6 @@ class UserController(Controller):
 
     def leave_team(self, principal: Principal, team_id: str):
         self._team_manager.leave_team(principal.user_id, team_id)
-
-    # TODO: This is a temporary workaround
-    @property
-    def email_updater(self):
-        return self._email_updater
 
 
 def _append_error(

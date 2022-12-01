@@ -23,7 +23,7 @@ from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
 from shared.subscription import SubscriptionManager
 from shared.types import LambdaApiGatewayEvent, LambdaContext
-from shared.user import get_authorized_user, User
+from shared.user import get_authorized_user, User, UserPool
 from shared.util import require
 
 
@@ -58,7 +58,8 @@ _subscription_manager = SubscriptionManager(
 
 
 def _build_user(context: RequestContext):
-    return get_authorized_user(context.cookies, _USER_POOL_ID)
+    user_pool = UserPool(_USER_POOL_ID)
+    return get_authorized_user(context.cookies, user_pool)
 
 
 router = PrincipalRouter[User](_build_user, development=IN_DEV_STAGE)

@@ -95,9 +95,9 @@ class EmailUpdater:
         self._sender = sender
         self._event_manager = event_manager
 
-    def send_confirm_email_message(self, user_id: str, email_address: str):
+    def send_confirm_email_message(self, unprefixed_user_id: str, email_address: str):
         record: EmailConfirmRecord = {
-            "auth_id": user_id,
+            "auth_id": unprefixed_user_id,
             "confirmation_id": make_short_uuid(),
             "time_last_sent": get_iso_time_string(),
             "email_address": email_address,
@@ -110,6 +110,7 @@ class EmailUpdater:
         )
 
     def resend_confirm_email_message(self, user_id: str, email: str):
+        user_id = user_id[1:]
         current_record = self._get_email_verification_record(user_id)
         if not current_record:
             return
@@ -123,6 +124,7 @@ class EmailUpdater:
         last_email: str,
         previous_email_verified: bool,
     ):
+        user_id = user_id[1:]
         if updated_email == last_email:
             return
         if not self._user_pool.is_email_available(updated_email):
@@ -152,6 +154,7 @@ class EmailUpdater:
     def confirm_change_record(
         self, user_id: str, confirmation_id: str, previouly_verified: bool
     ):
+        user_id = user_id[1:]
         if previouly_verified:
             record = self._get_temporary_change_record(user_id)
             if not record or record["confirmation_id"] != confirmation_id:

@@ -1,7 +1,6 @@
 from http import HTTPStatus
 
-from api.router import router, user_controller
-from shared.error import PreconditionError
+from api.router import get_controller, router
 from shared.principal import Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 
@@ -11,33 +10,25 @@ def update_account_information(context: RequestContext, principal: Principal):
     attributes: dict[str, str] = {}
     if name := context.body.get("name"):
         attributes["name"] = name
-    principal.user.update_attributes(attributes)
+    controller = get_controller(principal)
+    controller.update_user_attributes(principal, attributes)
     return success()
 
 
 @router.authorized_route("/user/email/update", method=HttpMethod.PUT)
 def update_email_address(context: RequestContext, principal: Principal):
-    if not principal.user.user_pool:
-        raise PreconditionError(
-            "Should never hit this point with a user initialized via proxy"
-        )
-
-    user_controller.email_updater.update_email_address(
-        principal.user.unprefixed_id,
+    controller = get_controller(principal)
+    controller.request_update_email_address(
+        principal,
+        principal.email,
         context.body["new_email"],
-        principal.user.email,
-        previous_email_verified=principal.user.email_verified,
+        principal.email_verified,
     )
     return respond(HTTPStatus.OK)
 
 
 @router.authorized_route("/user/email/confirm", method=HttpMethod.POST)
 def confirm_email_address(context: RequestContext, principal: Principal):
-    if not principal.user.user_pool:
-        raise PreconditionError(
-            "Should never hit this point with a user initialized via proxy"
-        )
-
     if "auth_id" not in context.body:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad email confirmation")
 
@@ -45,9 +36,7 @@ def confirm_email_address(context: RequestContext, principal: Principal):
         auth_id = context.body["auth_id"]
     except KeyError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
-    result = user_controller.email_updater.confirm_change_record(
-        principal.user.unprefixed_id, auth_id, principal.user.email_verified
-    )
+    result = get_controller(principal).confirm_update_email_address(principal, auth_id)
     if not result:
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "Invalid email update")
     return respond(HTTPStatus.OK)
@@ -55,15 +44,7 @@ def confirm_email_address(context: RequestContext, principal: Principal):
 
 @router.authorized_route("/user/email/resend-verify", method=HttpMethod.POST)
 def resend_confirmation_email(context: RequestContext, principal: Principal):
-    if not principal.user.user_pool:
-        raise PreconditionError(
-            "Should never hit this point with a user initialized via proxy"
-        )
-
-    if not principal.user.email_verified:
-        user_controller.email_updater.resend_confirm_email_message(
-            principal.user.unprefixed_id, principal.user.email
-        )
+    get_controller(principal).resend_confirm_email_update_email(principal)
     return respond(HTTPStatus.OK)
 
 
@@ -77,7 +58,9 @@ def update_password(context: RequestContext, principal: Principal):
         raise ErrorResponse(
             HTTPStatus.BAD_REQUEST, "Password is less than minimum length"
         )
-    principal.user.update_password(
+    controller = get_controller(principal)
+    controller.update_user_password(
+        principal,
         context.body["old_password"],
         context.body["new_password"],
     )

@@ -20,7 +20,7 @@ from shared.routing import (
 from shared.secret import get_optional_typed_secret
 from shared.sqs import SqsAdapter
 from shared.types import LambdaApiGatewayEvent, LambdaContext
-from shared.user import get_authorized_user, User
+from shared.user import get_authorized_user, User, UserPool
 from shared.util import require
 
 
@@ -36,7 +36,8 @@ logging.getLogger().setLevel(logging.INFO)
 
 
 def _build_user(context: RequestContext):
-    return get_authorized_user(context.cookies, _USER_POOL_ID)
+    user_pool = UserPool(_USER_POOL_ID)
+    return get_authorized_user(context.cookies, user_pool)
 
 
 router = PrincipalRouter[User](_build_user, development=_IS_DEV)
