@@ -44,13 +44,17 @@ class PasswordUpdater:
         self._email_sender = email_sender
 
     def initiate_password_reset(self, email_address: str):
-        if not self._user_pool.does_user_exist(email_address):
+        user = self._user_pool.get_user_via_username(email_address)
+        if not user:
             return
         if not self._can_send_reset(email_address):
             return
         self._write_reset_metadata(email_address)
-        confirmation_id = self._write_password_reset_record(email_address)
-        self._send_reset_email(email_address, confirmation_id)
+        if user.is_federated():
+            self._send_federation_email(email_address, user.provider)
+        else:
+            confirmation_id = self._write_password_reset_record(email_address)
+            self._send_reset_email(email_address, confirmation_id)
 
     def _can_send_reset(self, email_address: str):
         metadata = self._metadata_table_adapter.read(
@@ -73,6 +77,13 @@ class PasswordUpdater:
             email_address,
             "Password Reset",
             f"Click this link to reset your password: https://{self._domain_name}/reset-password/confirm?code={confirmation_id}",
+        )
+
+    def _send_federation_email(self, email_address: str, provider: str):
+        self._email_sender.send_email(
+            email_address,
+            "Password Reset Information",
+            f"Hello PostDaddy user!\n\nYou've previously signed into PostDaddy with {provider}. To use PostDaddy, please sign in with {provider}.\n\nIf you've lost access to this social account, please email support@postdaddy.com, and we'll help you sign in ASAP.",
         )
 
     def update_user_password_from_reset(self, confirmation_id: str, new_password: str):

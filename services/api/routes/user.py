@@ -50,6 +50,11 @@ def resend_confirmation_email(context: RequestContext, principal: Principal):
 
 @router.authorized_route("/user/password/update", method=HttpMethod.POST)
 def update_password(context: RequestContext, principal: Principal):
+    if principal.user.is_federated():
+        raise ErrorResponse(
+            HTTPStatus.BAD_REQUEST,
+            "Cannot update the password for a user signed in via social login",
+        )
     old_password = context.body.get("old_password")
     new_password = context.body.get("new_password")
     if not isinstance(old_password, str) or not isinstance(new_password, str):

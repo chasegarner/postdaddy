@@ -38,6 +38,7 @@ def get_context(context: RequestContext, principal: Principal):
             "current_price": subscription.price,
             "period": subscription.period,
         },
+        "provider": principal.user.provider,
     }
     if principal.user.can_spoof():
         body["spoofer"] = True

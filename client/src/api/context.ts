@@ -14,6 +14,7 @@ export interface ApplicationContextResponse {
   username: string;
   name: string | null;
   profile_picture: string;
+  provider: string;
   teams: Team[];
   invites: Invite[];
   settings: AllSettings;

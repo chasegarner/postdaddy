@@ -31,6 +31,7 @@ interface LoadUserInfoAction {
   invites: Invite[];
   planType: PlanType;
   profilePicture: string;
+  provider: string;
   redditAccountConnectionLimit: number | null;
   postFailureCount: string;
   monthlyPostStats: {
@@ -61,6 +62,7 @@ export interface UserState {
     username?: string;
     name?: string;
     profilePicture?: string;
+    provider?: string;
     teams?: Team[];
     invites?: Invite[];
     settings?: AllSettings;
@@ -102,6 +104,7 @@ function userInfoReducer(state: UserState, action: Action): UserState {
           teams: action.teams,
           invites: action.invites,
           profilePicture: action.profilePicture,
+          provider: action.provider,
           settings: action.settings,
           spoofer: action.spoofer,
           spoofed: action.spoofed,
@@ -199,6 +202,7 @@ export async function reloadUserInfo(
     invites: data.invites,
     planType: data.current_plan_info.plan_type,
     profilePicture: data.profile_picture,
+    provider: data.provider,
     redditAccountConnectionLimit:
       data.current_plan_info.reddit_account_connection_limit,
     monthlyPostStats: data.current_plan_info.monthly_post_stats,
