@@ -1,20 +1,24 @@
+from contextlib import contextmanager
 from dataclasses import dataclass
-from http import HTTPStatus
 import json
 import logging
-from typing import Any, Optional, TypedDict, cast
+from typing import Callable, Optional, TypedDict, Union, cast
 
 import boto3
 from botocore import exceptions
 from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
+from mypy_boto3_cognito_idp.type_defs import (
+    AdminGetUserResponseTypeDef,
+    AttributeTypeTypeDef,
+    GetUserResponseTypeDef,
+)
 
-# TODO: user has no business importing from the routing library
-from shared.routing import ErrorResponse
+from shared.error import InvalidInputError, PreconditionError, RateLimitError
 
-
-logger = logging.getLogger(__name__)
 
 SPOOFER_ATTRIBUTE_NAME = "custom:spoofer"
+
+logger = logging.getLogger(__name__)
 
 
 class _KnownUserAttributesBase(
@@ -40,43 +44,53 @@ class UserPool:
         self._user_pool_id = user_pool_id
 
     def update_user_attributes(self, auth_token: str, attributes: dict[str, str]):
-        _sanitize_attributes(attributes, auth_token)
-        converted_attributes: Any = _to_long_form_dict(attributes)
         return self._client.update_user_attributes(
-            AccessToken=auth_token, UserAttributes=converted_attributes
+            AccessToken=auth_token,
+            UserAttributes=_prepare_attributes_for_insertion(attributes, auth_token),
         )
 
     def update_user_attributes_via_username(
-        self, email_address: str, attributes: dict[str, str]
+        self, username: str, attributes: dict[str, str]
     ):
-        _sanitize_attributes(attributes, email_address)
-        converted_attributes: Any = _to_long_form_dict(attributes)
-        self._client.admin_update_user_attributes(
+        return self._client.admin_update_user_attributes(
             UserPoolId=self._user_pool_id,
-            Username=email_address,
-            UserAttributes=converted_attributes,
+            Username=username,
+            UserAttributes=_prepare_attributes_for_insertion(attributes, username),
         )
 
     def update_user_password(
         self, auth_token: str, previous_password: str, new_password: str
     ):
-        try:
+        with self._handle_password_change_exceptions():
             return self._client.change_password(
                 PreviousPassword=previous_password,
                 ProposedPassword=new_password,
                 AccessToken=auth_token,
             )
+
+    def update_user_password_via_username(self, username: str, new_password: str):
+        with self._handle_password_change_exceptions():
+            return self._client.admin_set_user_password(
+                UserPoolId=self._user_pool_id,
+                Username=username,
+                Password=new_password,
+                Permanent=True,
+            )
+
+    @contextmanager
+    def _handle_password_change_exceptions(self):
+        try:
+            yield
         except (
             self._client.exceptions.InvalidPasswordException,
             exceptions.ParamValidationError,
         ):
             # TODO: ParamValidationError can also mean fields are missing
-            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Password too simple")
+            raise InvalidInputError("Password too simple")
         except self._client.exceptions.NotAuthorizedException:
-            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Old password is incorrect")
+            raise InvalidInputError("Old password is incorrect")
         except self._client.exceptions.LimitExceededException:
-            raise ErrorResponse(
-                HTTPStatus.TOO_MANY_REQUESTS,
+            raise RateLimitError(
                 "Too many password change requests in too short a period of time",
             )
         except Exception:
@@ -84,18 +98,6 @@ class UserPool:
                 "An unhandled error occurred while updating a user's password"
             )
             raise
-            # raise ErrorResponse(
-            #     HTTPStatus.BAD_REQUEST, f"Another error with the password: {e}"
-            # )
-
-    def change_user_password(self, email_address: str, new_password: str):
-        # TODO: Add some of the error handling as in update_user_password
-        self._client.admin_set_user_password(
-            UserPoolId=self._user_pool_id,
-            Username=email_address,
-            Password=new_password,
-            Permanent=True,
-        )
 
     def get_user(self, auth_token: str):
         user_attributes = self._get_user_attributes(auth_token)
@@ -103,8 +105,8 @@ class UserPool:
             return None
         return self._make_user(user_attributes)
 
-    def get_user_via_username(self, email_address: str):
-        user_attributes = self._get_user_info_via_username(email_address)
+    def get_user_via_username(self, username: str):
+        user_attributes = self._get_user_attributes_via_username(username)
         if not user_attributes:
             return None
         return self._make_user(user_attributes)
@@ -121,53 +123,48 @@ class UserPool:
                 == "true",
             )
         except KeyError:
-            raise ErrorResponse(
-                HTTPStatus.INTERNAL_SERVER_ERROR,
+            raise PreconditionError(
                 "Failed to resolve attributes for the current user",
             )
 
     def _get_user_attributes(self, auth_token: str) -> Optional[KnownUserAttributes]:
-        try:
-            response = self._client.get_user(AccessToken=auth_token)
-        except self._client.exceptions.UserNotFoundException:
-            return None
-        except Exception as e:
-            logger.exception("Failed to lookup user")
-            raise e
-        attributes = response["UserAttributes"]
-        return cast(
-            KnownUserAttributes,
-            {item["Name"]: item.get("Value", "") for item in attributes},
+        return self._handle_get_attributes(
+            lambda: self._client.get_user(AccessToken=auth_token)
         )
 
-    def _get_user_info_via_username(
-        self, sub_or_email_address: str
+    def _get_user_attributes_via_username(
+        self, sub_or_username: str
     ) -> Optional[KnownUserAttributes]:
-        try:
-            response = self._client.admin_get_user(
-                UserPoolId=self._user_pool_id, Username=sub_or_email_address
+        return self._handle_get_attributes(
+            lambda: self._client.admin_get_user(
+                UserPoolId=self._user_pool_id, Username=sub_or_username
             )
+        )
+
+    def _handle_get_attributes(
+        self,
+        cb: Callable[[], Union[AdminGetUserResponseTypeDef, GetUserResponseTypeDef]],
+    ):
+        try:
+            response = cb()
         except self._client.exceptions.UserNotFoundException:
             return None
         except Exception as e:
             logger.exception("Failed to lookup user")
             raise e
         attributes = response["UserAttributes"]
-        return cast(
-            KnownUserAttributes,
-            {item["Name"]: item.get("Value", "") for item in attributes},
-        )
+        return _make_short_form_attributes(attributes)
 
-    def is_email_available(self, email_address: str):
+    def is_email_available(self, username: str):
         response = self._client.list_users(
-            UserPoolId=self._user_pool_id, Limit=1, Filter=f'email = "{email_address}"'
+            UserPoolId=self._user_pool_id, Limit=1, Filter=f'email = "{username}"'
         )
         return len(response["Users"]) == 0
 
-    def does_user_exist(self, email_address: str):
+    def does_user_exist(self, username: str):
         try:
             self._client.admin_get_user(
-                UserPoolId=self._user_pool_id, Username=email_address
+                UserPoolId=self._user_pool_id, Username=username
             )
         except self._client.exceptions.UserNotFoundException:
             return False
@@ -198,16 +195,32 @@ def _get_provider(flattened_attributes: KnownUserAttributes):
     return identities_list[0]["providerName"]
 
 
-def _to_long_form_dict(normal_dict: dict[str, str]):
+def _make_short_form_attributes(long_form_attributes: list[AttributeTypeTypeDef]):
+    return cast(
+        KnownUserAttributes,
+        {item["Name"]: item.get("Value", "") for item in long_form_attributes},
+    )
+
+
+def _prepare_attributes_for_insertion(attributes: dict[str, str], accessor: str):
+    sanitized_attributes = _sanitize_attributes(attributes, accessor)
+    return _make_long_form_attributes(sanitized_attributes)
+
+
+def _make_long_form_attributes(
+    normal_dict: dict[str, str]
+) -> list[AttributeTypeTypeDef]:
     return [{"Name": key, "Value": value} for key, value in normal_dict.items()]
 
 
 def _sanitize_attributes(attributes: dict[str, str], accessor: str):
+    new_attributes = dict(attributes)
     try:
-        del attributes[SPOOFER_ATTRIBUTE_NAME]
+        del new_attributes[SPOOFER_ATTRIBUTE_NAME]
     except KeyError:
         pass
     else:
         logger.critical(
             'For token/username "%s" an attempt was made to set spoofer', accessor
         )
+    return new_attributes

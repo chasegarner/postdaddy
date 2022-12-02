@@ -77,7 +77,7 @@ class PasswordUpdater:
 
     def update_user_password_from_reset(self, confirmation_id: str, new_password: str):
         reset_record = self.get_password_reset_record(confirmation_id)
-        self._user_pool.change_user_password(
+        self._user_pool.update_user_password_via_username(
             reset_record["email_address"], new_password
         )
         self._remove_password_reset_record(confirmation_id)
