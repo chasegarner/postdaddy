@@ -35,6 +35,8 @@ def _build_user_from_reddit_response(context: RequestContext):
             HTTPStatus.NOT_FOUND, "Connection request expired or not found"
         )
     user = user_pool.get_user_via_username(user_info["user_id"])
+    if not user:
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "User not found")
     return ProxyPrincipal(
         entity_id=user_info["principal_id"],
         context_id="dummy_context",

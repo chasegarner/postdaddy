@@ -314,12 +314,18 @@ class TeamManager:
 
     def _get_user_info_for_team(self, row: TeamMembershipRow):
         if "@" not in row["sort_key"]:
-            info = self._user_pool.get_user_info_via_username(row["sort_key"][1:])
+            user = self._user_pool.get_user_via_username(row["sort_key"][1:])
+            if not user:
+                raise ResourceNotFoundError("User not found")
+            name = user.name or ""
+            email = user.email
         else:
-            info = {"name": "", "email": row["sort_key"]}
+            user = {"name": "", "email": row["sort_key"]}
+            name = ""
+            email = row["sort_key"]
         return TeamUser(
-            info.get("name", ""),
-            info["email"],
+            name,
+            email,
             row["sort_key"],
             row["pending"],
             row["role"],
@@ -426,8 +432,9 @@ class TeamManager:
 
     def link_invites_to_account(self, email_address: str):
         # TODO: Update this to use the transaction API cause it won't leave things in a potentially bad state.
-        user_id = self._user_pool.get_user_info_via_username(email_address)["sub"]
-        user_id = f"u{user_id}"
+        user_id = self._get_user_uuid_if_applicable(email_address)
+        if not user_id:
+            raise ResourceNotFoundError("User not found")
         invites = self._get_membership_records(email_address)
         new_rows = [{**invite, "sort_key": user_id} for invite in invites]
 
@@ -444,12 +451,10 @@ class TeamManager:
 
     def _get_user_uuid_if_applicable(self, email_address: str):
         # TODO: "u" and check raise if user does not exist
-        try:
-            return (
-                "u" + self._user_pool.get_user_info_via_username(email_address)["sub"]
-            )
-        except ResourceNotFoundError:
+        user = self._user_pool.get_user_via_username(email_address)
+        if not user:
             return None
+        return user.id
 
     def get_memberships_and_invites_for_user(
         self, user_id_or_email_address: str
@@ -511,12 +516,14 @@ class TeamManager:
         team_id = invite["team_context_id"].split("_")[-1]
         metadata = self.get_team_metadata(team_id)
         name = metadata.name if metadata else "(error)"
-        requestor = self._user_pool.get_user_info_via_username(invite["invited_by"][1:])
+        requestor = self._user_pool.get_user_via_username(invite["invited_by"][1:])
+        if not requestor:
+            raise ResourceNotFoundError("Requestor user not found")
         if "@" not in invite["sort_key"]:
-            target_user = self._user_pool.get_user_info_via_username(
-                invite["sort_key"][1:]
-            )
-            email_address = target_user["email"]
+            target_user = self._user_pool.get_user_via_username(invite["sort_key"][1:])
+            if not target_user:
+                raise ResourceNotFoundError("Target user not found")
+            email_address = target_user.email
         else:
             email_address = invite["sort_key"]
         return Invite(
@@ -524,8 +531,8 @@ class TeamManager:
             name,
             email_address,
             invite["date_invited"],
-            requestor.get("name"),
-            requestor["email"],
+            requestor.name or "",
+            requestor.email,
         )
 
     def _populate_team_membership(self, team_membership: TeamMembershipRow):

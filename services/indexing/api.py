@@ -40,7 +40,10 @@ _user_pool = UserPool(_USER_POOL_ID)
 def _build_user(context: RequestContext):
     if not (auth_token := context.cookies.get("auth")):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
-    return _user_pool.get_user(auth_token)
+    user = _user_pool.get_user(auth_token)
+    if not user:
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "User not found")
+    return user
 
 
 router = PrincipalRouter[User](_build_user, development=_IS_DEV)

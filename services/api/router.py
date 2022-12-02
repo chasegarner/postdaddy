@@ -7,7 +7,7 @@ from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailUpdater, EmailSender
-from shared.error import PermissionsError, ResourceNotFoundError
+from shared.error import PermissionsError
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
 from shared.principal import AuthenticatedPrincipal, Principal, ProxyPrincipal
@@ -105,11 +105,13 @@ def get_enc_key():
 
 def _build_authorized_user(context: RequestContext, auth_token: str):
     user = user_pool.get_user(auth_token)
+    if not user:
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "User not found.")
     if user.can_spoof() and context.headers.get("x-spoof"):
-        try:
-            return user_pool.get_user_via_username(context.headers["x-spoof"]), True
-        except ResourceNotFoundError:
+        spoofed_user = user_pool.get_user_via_username(context.headers["x-spoof"])
+        if not spoofed_user:
             raise ErrorResponse(HTTPStatus.NOT_FOUND, "User not found.")
+        return spoofed_user, True
     return user, False
 
 

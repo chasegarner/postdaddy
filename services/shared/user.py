@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from http import HTTPStatus
 import json
 import logging
@@ -6,10 +7,6 @@ from typing import Any, Optional, TypedDict, cast
 import boto3
 from botocore import exceptions
 from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
-
-from shared.error import (
-    ResourceNotFoundError,
-)
 
 # TODO: user has no business importing from the routing library
 from shared.routing import ErrorResponse
@@ -101,10 +98,16 @@ class UserPool:
         )
 
     def get_user(self, auth_token: str):
-        return self._make_user(self._get_user_attributes(auth_token))
+        user_attributes = self._get_user_attributes(auth_token)
+        if not user_attributes:
+            return None
+        return self._make_user(user_attributes)
 
     def get_user_via_username(self, email_address: str):
-        return self._make_user(self.get_user_info_via_username(email_address))
+        user_attributes = self._get_user_info_via_username(email_address)
+        if not user_attributes:
+            return None
+        return self._make_user(user_attributes)
 
     def _make_user(self, flattened_attributes: KnownUserAttributes):
         try:
@@ -123,9 +126,11 @@ class UserPool:
                 "Failed to resolve attributes for the current user",
             )
 
-    def _get_user_attributes(self, auth_token: str) -> KnownUserAttributes:
+    def _get_user_attributes(self, auth_token: str) -> Optional[KnownUserAttributes]:
         try:
             response = self._client.get_user(AccessToken=auth_token)
+        except self._client.exceptions.UserNotFoundException:
+            return None
         except Exception as e:
             logger.exception("Failed to lookup user")
             raise e
@@ -135,15 +140,15 @@ class UserPool:
             {item["Name"]: item.get("Value", "") for item in attributes},
         )
 
-    def get_user_info_via_username(
+    def _get_user_info_via_username(
         self, sub_or_email_address: str
-    ) -> KnownUserAttributes:
+    ) -> Optional[KnownUserAttributes]:
         try:
             response = self._client.admin_get_user(
                 UserPoolId=self._user_pool_id, Username=sub_or_email_address
             )
         except self._client.exceptions.UserNotFoundException:
-            raise ResourceNotFoundError("User does not exist")
+            return None
         except Exception as e:
             logger.exception("Failed to lookup user")
             raise e
@@ -169,26 +174,17 @@ class UserPool:
         return True
 
 
+@dataclass(frozen=True)
 class User:
-    def __init__(
-        self,
-        *,
-        id: str,
-        email: str,
-        email_verified: bool,
-        provider: str,
-        name: Optional[str] = None,
-        spoofer: bool = False,
-    ):
-        self.id = id
-        self.email = email
-        self.email_verified = email_verified
-        self.provider = provider
-        self.name = name
-        self._spoofer = spoofer
+    id: str
+    email: str
+    email_verified: bool
+    provider: str
+    name: Optional[str] = None
+    spoofer: bool = False
 
     def can_spoof(self):
-        return self._spoofer
+        return self.spoofer
 
     def is_federated(self):
         return self.provider != "native"
