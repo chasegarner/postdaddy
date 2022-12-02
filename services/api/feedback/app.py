@@ -9,10 +9,17 @@ import requests
 from trycast import trycast  # type: ignore
 
 from shared.error import PermissionsError
-from shared.routing import HttpMethod, PrincipalRouter, RequestContext, respond, success
+from shared.routing import (
+    ErrorResponse,
+    HttpMethod,
+    PrincipalRouter,
+    RequestContext,
+    respond,
+    success,
+)
 from shared.secret import get_typed_secret
 from shared.types import LambdaApiGatewayEvent
-from shared.user import get_authorized_user, User, UserPool
+from shared.user import User, UserPool
 from shared.util import require
 
 
@@ -53,11 +60,13 @@ USER_POOL_ID = require("USER_POOL_ID")
 
 
 logger = logging.getLogger(__name__)
+_user_pool = UserPool(USER_POOL_ID)
 
 
 def _build_user(context: RequestContext):
-    user_pool = UserPool(USER_POOL_ID)
-    return get_authorized_user(context.cookies, user_pool)
+    if not (auth_token := context.cookies.get("auth")):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
+    return _user_pool.get_user(auth_token)
 
 
 router = PrincipalRouter[User](_build_user, development=IN_DEV_STAGE)

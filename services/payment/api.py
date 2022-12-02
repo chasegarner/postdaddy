@@ -23,7 +23,7 @@ from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
 from shared.subscription import SubscriptionManager
 from shared.types import LambdaApiGatewayEvent, LambdaContext
-from shared.user import get_authorized_user, User, UserPool
+from shared.user import User, UserPool
 from shared.util import require
 
 
@@ -55,11 +55,13 @@ _pricing_manager = PricingManager(_stripe_manager)
 _subscription_manager = SubscriptionManager(
     _SUBSCRIPTION_TABLE_NAME, stripe_manager=_stripe_manager
 )
+_user_pool = UserPool(_USER_POOL_ID)
 
 
 def _build_user(context: RequestContext):
-    user_pool = UserPool(_USER_POOL_ID)
-    return get_authorized_user(context.cookies, user_pool)
+    if not (auth_token := context.cookies.get("auth")):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
+    return _user_pool.get_user(auth_token)
 
 
 router = PrincipalRouter[User](_build_user, development=IN_DEV_STAGE)

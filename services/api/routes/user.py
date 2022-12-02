@@ -20,9 +20,9 @@ def update_email_address(context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     controller.request_update_email_address(
         principal,
-        principal.email,
+        principal.user.email,
         context.body["new_email"],
-        principal.email_verified,
+        principal.user.email_verified,
     )
     return respond(HTTPStatus.OK)
 

@@ -20,7 +20,7 @@ from shared.routing import (
 from shared.secret import get_optional_typed_secret
 from shared.sqs import SqsAdapter
 from shared.types import LambdaApiGatewayEvent, LambdaContext
-from shared.user import get_authorized_user, User, UserPool
+from shared.user import User, UserPool
 from shared.util import require
 
 
@@ -34,10 +34,13 @@ _INDEX_BOT_SECRET_NAME = require("INDEX_BOT_SECRET_NAME")
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
+_user_pool = UserPool(_USER_POOL_ID)
+
 
 def _build_user(context: RequestContext):
-    user_pool = UserPool(_USER_POOL_ID)
-    return get_authorized_user(context.cookies, user_pool)
+    if not (auth_token := context.cookies.get("auth")):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
+    return _user_pool.get_user(auth_token)
 
 
 router = PrincipalRouter[User](_build_user, development=_IS_DEV)

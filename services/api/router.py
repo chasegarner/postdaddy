@@ -10,7 +10,7 @@ from shared.email import EmailUpdater, EmailSender
 from shared.error import PermissionsError, ResourceNotFoundError
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
-from shared.principal import AuthenticatedPrincipal, Principal
+from shared.principal import AuthenticatedPrincipal, Principal, ProxyPrincipal
 from shared.reddit.authorization import (
     RedditConnectionsAccessor,
     RedditSecret,
@@ -25,8 +25,6 @@ from shared.subscription import SubscriptionManager
 from shared.teams import TeamManager
 from shared.usage import UsageManager
 from shared.user import (
-    get_authorized_user,
-    get_spoofed_user,
     UserPool,
 )
 from shared.util import require
@@ -56,7 +54,7 @@ _SUBREDDIT_MANAGEMENT_TABLE_NAME = require("SUBREDDIT_MANAGEMENT_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
-_user_pool = UserPool(_USER_POOL_ID)
+user_pool = UserPool(_USER_POOL_ID)
 _enc_key = get_secret(_CURSOR_ENC_KEY_NAME)["key"].encode("ascii")
 _event_queue = SqsAdapter(_EVENT_QUEUE_URL)
 _event_manager = EventManager(_event_queue, DynamoAdapter(_EVENT_TABLE_NAME))
@@ -75,13 +73,13 @@ _settings_accessor = SettingsAccessor(_REDDIT_ACCOUNTS_TABLE_NAME)
 _subscription_manager = SubscriptionManager(_SUBSCRIPTION_TABLE_NAME)
 _team_manager = TeamManager(
     _TEAM_TABLE_NAME,
-    _user_pool,
+    user_pool,
     _event_manager,
 )
 _usage_manager = UsageManager(_USAGE_TABLE_NAME)
 _email_updater = EmailUpdater(
     PENDING_AUTHORIZATIONS_TABLE_NAME,
-    _user_pool,
+    user_pool,
     DOMAIN_NAME,
     EmailSender(DOMAIN_NAME),
     _event_manager,
@@ -105,18 +103,20 @@ def get_enc_key():
     return _enc_key
 
 
-def _build_authorized_user(context: RequestContext, user_pool: UserPool):
-    user = get_authorized_user(context.cookies, user_pool)
+def _build_authorized_user(context: RequestContext, auth_token: str):
+    user = user_pool.get_user(auth_token)
     if user.can_spoof() and context.headers.get("x-spoof"):
         try:
-            return get_spoofed_user(user_pool, context.headers["x-spoof"])
+            return user_pool.get_user_via_username(context.headers["x-spoof"]), True
         except ResourceNotFoundError:
             raise ErrorResponse(HTTPStatus.NOT_FOUND, "User not found.")
-    return user
+    return user, False
 
 
 def _build_principal(context: RequestContext):
-    user = _build_authorized_user(context, _user_pool)
+    if not (auth_token := context.cookies.get("auth")):
+        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
+    user, spoofed = _build_authorized_user(context, auth_token)
     try:
         assumed_entity = context.headers["x-as"]
     except KeyError:
@@ -135,7 +135,17 @@ def _build_principal(context: RequestContext):
             raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
         context_id = "PERSONAL"
 
-    return AuthenticatedPrincipal(assumed_entity, context_id, user)
+    if spoofed:
+        return ProxyPrincipal(
+            entity_id=assumed_entity, context_id=context_id, user=user, _spoofed=spoofed
+        )
+
+    return AuthenticatedPrincipal(
+        entity_id=assumed_entity,
+        context_id=context_id,
+        user=user,
+        _auth_token=auth_token,
+    )
 
 
 def _build_user_controller():
@@ -153,7 +163,7 @@ def _build_user_controller():
         rules_handler=_subreddit_rules_handler,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
-        user_pool=_user_pool,
+        user_pool=user_pool,
     )
 
 
@@ -172,7 +182,7 @@ def _build_team_controller():
         rules_handler=_subreddit_rules_handler,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
-        user_pool=_user_pool,
+        user_pool=user_pool,
     )
 
 
@@ -181,7 +191,7 @@ def require_verified_email(
 ):
     @functools.wraps(function_to_wrap)
     def wrapper(context: RequestContext, principal: Principal):
-        if not principal.email_verified:
+        if not principal.user.email_verified:
             raise PermissionsError("You must verify your email address to do that.")
         return function_to_wrap(context, principal)
 

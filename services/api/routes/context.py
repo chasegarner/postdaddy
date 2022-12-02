@@ -15,15 +15,15 @@ def get_context(context: RequestContext, principal: Principal):
     accounts = controller.get_connected_reddit_accounts(principal)
     associations = controller.get_memberships_and_invites(
         principal,
-        principal.user_id if principal.email_verified else principal.email,
+        principal.user_id if principal.user.email_verified else principal.user.email,
     )
     subscription = controller.subscription(principal)
     body = {
-        "email": principal.email,
-        "email_verified": principal.email_verified,
+        "email": principal.user.email,
+        "email_verified": principal.user.email_verified,
         "username": principal.user_id,
-        "name": principal.name_of_user,
-        "profile_picture": get_gravitar(principal.email),
+        "name": principal.user.name,
+        "profile_picture": get_gravitar(principal.user.email),
         "teams": associations["memberships"],
         "invites": associations["invites"],
         "settings": controller.get_base_settings(principal),
@@ -39,9 +39,9 @@ def get_context(context: RequestContext, principal: Principal):
             "period": subscription.period,
         },
     }
-    if principal.can_spoof():
+    if principal.user.can_spoof():
         body["spoofer"] = True
-    if principal.is_spoofed():
+    if principal.spoofed:
         body["spoofed"] = True
     return respond(
         HTTPStatus.OK,

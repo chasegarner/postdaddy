@@ -625,14 +625,14 @@ class Controller(metaclass=abc.ABCMeta):
         )
 
     def resend_confirm_email_update_email(self, principal: Principal):
-        if not principal.email_verified:
+        if not principal.user.email_verified:
             self._email_updater.resend_confirm_email_message(
-                principal.user_id, principal.email
+                principal.user_id, principal.user.email
             )
 
     def confirm_update_email_address(self, principal: Principal, confirmation_id: str):
         return self._email_updater.confirm_change_record(
-            principal.user_id, confirmation_id, principal.email_verified
+            principal.user_id, confirmation_id, principal.user.email_verified
         )
 
     def update_user_password(
