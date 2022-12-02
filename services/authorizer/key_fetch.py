@@ -7,20 +7,38 @@ logger = logging.getLogger(__name__)
 
 
 KNOWN_KEYS = {
-    "9/A6Qg9cr9RqiqsJNfF150PWFBqEYC1BkezZ4zUFK5g=": {
+    # Dev Keys
+    "+AY97HJSywuDA34XJKpLfgbsO7LvcCzURC2Z2KH7sk8=": {
         "alg": "RS256",
         "e": "AQAB",
-        "kid": "9/A6Qg9cr9RqiqsJNfF150PWFBqEYC1BkezZ4zUFK5g=",
+        "kid": "+AY97HJSywuDA34XJKpLfgbsO7LvcCzURC2Z2KH7sk8=",
         "kty": "RSA",
-        "n": "tvdfM7pl4pT1xfxBZF6aqF4odeV9Vkr8-FbIg0BpWkUzqln-duXt0Tg6WDa_btnsjHVVdv5cD1TnTSZEeUAAry6697852Yqi3JiXTPWG5-Uv2nQr0RIYWMtEf6UbauR8fFyLTpKSEHs-mxunkcN8yP6am5n6qJt3PRPZo8eizYu7hocI1tVXy1mEIbAulYFeoUpgXfckTTPIm28x1mR4DuSyZ6M2V9t3SrFwmXnHrtPAp2yzTOpYfvYhcZL3mByPY2pXQnuHdBu4HX-3yoipgEegR8adJ7j4mcwd8ee3bQ6cUele9yAMmf9sTRVL3ZT9cfbvJjzzct-SSTHr2sYPcQ",
+        "n": "sMZBQJkUVV4RTi5swTv_JMak8n-4JjianF_5f29FAig91GnxPUAMwIVrxmki7XEdz62iAtG1JDS7zQdH2z_AmPZRGtuE-gloQgPFgfmSJuDzCCC-kS9q_snk5F_3llI5aMdg4GfPIVe2G9wnZK9QSMjiYtmnZGFQgGVYDHOQ29cV4hNEhHXbXUEMkLQQjJcEQDU6oL7wwHiumEf-XsAsH2PfQuB50UbIfci0_OB0u2kivYHwN6TzfYJsyCJSZzSYXnzSP3DfaBgk5lss2x6qdc_XtwNVf92v6lxCOh1p_BQyfIA_SsJwkfucuq6uFgQ99MCsGsnjf6LpIsxDhzY6BQ",
         "use": "sig",
     },
-    "F2PvZf1BjG4eu8RueI2e1/ypbYtK0AVMtkdh23XVjdw=": {
+    "fwYykvPi+cGGFlD4w9ROtxz3l1El8ZlzxgKE9H1Emmw=": {
         "alg": "RS256",
         "e": "AQAB",
-        "kid": "F2PvZf1BjG4eu8RueI2e1/ypbYtK0AVMtkdh23XVjdw=",
+        "kid": "fwYykvPi+cGGFlD4w9ROtxz3l1El8ZlzxgKE9H1Emmw=",
         "kty": "RSA",
-        "n": "vlSIYfct95FDD3THPnh559uyCLNmbf8eGh8jnXVEmeJKehr2CUExw1pyn73oemx-aFeg_Olkrf-863uWuS6XVyZ8tOAZgrsb2g7ZDoWXU3QOZ3wvdkQz6tT5KjJoMm6PnV665qmFsQzh607oACCxBtkabnOBTkTKxp4vWdbt3HPZNMKRHDTv6snP26Uu7BH9mKADGZzhV_qP92Ut85sKWYjl6OE2xYB8t9iU6jespx6-lLc4JFAM8qG3RvZiCzF53zAuuVxRsbzU0cMk5oEOFEqiToftX0al1AD_Nx_4ByQGjDzlsqZ8DtZWYlax28iV1xC8DRiX5Ph3K4PNt77TLQ",
+        "n": "1KvoEuISeQR0LTahdAKuKeRw8AYEUQYq3biVzKPnX9gF5jAJDC1VyxVeOr3gzjExerYM1mtr4Y8UZdiU-xxzyz1oOG5ox46SjOfFf2n7V7A1dsY2Gtwflo0yvoL19oJ4j0Xsz6jeGULoBoCdFj5yJYFJTwv662ZdoVMu0unU88WS0K8KXdPqZI5KcQBKbcXSnhSgXG764TCV-xR5XPOh_eHdNkR-azwSHbTV59MuNZh3kRmxfDDA5L5RZmS7qsDtjFWdQIsi-6yv_1YBl3jmXuV7i2B0U6uW3gVfsRW_JAYdYjPru3xMyoRUB96gS_4aeX_FpfsRSUGsuDRIOGaYdw",
+        "use": "sig",
+    },
+    # Beta Keys
+    "WFfW27ixAxovU0sr94McxBv6dVfZlKOP8n6pRofpbGU=": {
+        "alg": "RS256",
+        "e": "AQAB",
+        "kid": "WFfW27ixAxovU0sr94McxBv6dVfZlKOP8n6pRofpbGU=",
+        "kty": "RSA",
+        "n": "vp04zUZDRHOcdjsvI5Fl7PUqtmZwvieAdmTa_14iKEP8cZ6yexvdKOU4NO0FANxbejaqSH5BhjrkPVnQQxK0rcFhlypw1JdAs2ZTYobiRht6mT318Ddlo_g7x9FLuz5voE1l7QufXeZUjPbDKMtMzPFTuEZPOOZi-9BUDTMfDLEBwwUVM1fkxyl7K8qNZNAJXt4yN9WpMzlzCAVTP-F2Rx94Aw0llHphFUN8TnJeNphN_LJGpiRGppV7knXnwo-noWgY_kRls6rOVn5oA_vYRhHSMlxmfgh9_BuhCI4AmP929jiPfBdJClBQoDMoTBTXxZMHwUdY3Ov6HS50Yd5K8w",
+        "use": "sig",
+    },
+    "+5wtSk7CNYO9mMgz37g3+tdHXII/DDKMkcNA0Gk1EjU=": {
+        "alg": "RS256",
+        "e": "AQAB",
+        "kid": "+5wtSk7CNYO9mMgz37g3+tdHXII/DDKMkcNA0Gk1EjU=",
+        "kty": "RSA",
+        "n": "pjWb-XkbU8Tqv8u32THH_jiPimHauvNUK0KIahCGe5WipWXAisKKCqx-wKjohxNEXbVodY7h2R-cEjCCzGyofcw_Zw0f50yzXuJc3rRxzIMDnB5FGd3Y9YIYiq-8wtYErJmbxPbakpYVnrLQ4tbIfK5hQDyp2k0LH6yxkwaOPmYTHH4TGv2QcNcg-0SkgyfEOL3fJhMtUtiXC2eGqO28h6ndqluixY19PwT-4eDcdNIMW1oAus7bZA2HSfeJBOXb0VBpOvTKfdIpKPUv5FUr7zi6aAMlGjLE6s_EhlhZFSAhZdscj72rFNpUemZ2lQQrkP2uB9nh381Komomrms0rw",
         "use": "sig",
     },
 }
