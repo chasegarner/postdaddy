@@ -7,7 +7,6 @@ import {
   ProviderAttribute,
   UserPool,
   UserPoolClientIdentityProvider,
-  UserPoolEmail,
   UserPoolIdentityProviderFacebook,
   UserPoolIdentityProviderGoogle,
   UserPoolOperation,
