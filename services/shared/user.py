@@ -124,6 +124,7 @@ class UserPool:
                 == "true",
             )
         except KeyError:
+            # If the UID isn't assigned by the time the application is loaded, it ends up here...
             raise PreconditionError(
                 "Failed to resolve attributes for the current user",
             )

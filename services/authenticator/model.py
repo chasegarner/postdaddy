@@ -105,3 +105,4 @@ class LinkageRequest(TypedDict):
     user_pool_id: str
     email_address: str
     federated_username: str
+    token: str

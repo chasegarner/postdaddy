@@ -1,6 +1,7 @@
 import logging
 import os
 from typing import Any, TypedDict, cast
+import uuid
 
 from authenticator.model import LinkageRequest
 from shared.config import get_access_checker
@@ -75,15 +76,17 @@ def handler(event: CognitoPreSignUpEvent, _context: Any):
         )
 
     if event["triggerSource"] == _EXTERNAL_PROVIDER_TRIGGER_SOURCE:
+        token = str(uuid.uuid4())
         linkage_request: LinkageRequest = {
             "user_pool_id": event["userPoolId"],
             "email_address": user_email,
             "federated_username": event["userName"],
+            "token": token,
         }
         payload = cast(dict[str, Any], linkage_request)
         _sqs_queue.enqueue(payload)
         event["response"]["autoVerifyEmail"] = True
 
-    event["response"]["autoConfirmUser"] = True
+    event["response"]["autoConfirmUser"] = False
 
     return event

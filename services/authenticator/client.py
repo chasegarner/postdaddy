@@ -79,6 +79,9 @@ class HighLevelCognitoClient:
         ):
             raise BadInputError
         user_id = _make_user_id()
+        self._client.admin_confirm_sign_up(
+            UserPoolId=self._pool_id, Username=credentials.username
+        )
         self._client.admin_update_user_attributes(
             UserPoolId=self._pool_id,
             Username=credentials.username,
@@ -223,6 +226,9 @@ class HighLevelCognitoClient:
                     "custom:uid": _make_user_id(),
                 }
             ),
+        )
+        self._client.admin_confirm_sign_up(
+            UserPoolId=self._pool_id, Username=email_address
         )
 
 
