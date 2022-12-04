@@ -86,3 +86,9 @@ def user_pre_sign_up_handler(event, context):
     from authenticator.pre_signup import handler
 
     return handler(event, context)
+
+
+def user_post_pre_sign_up_handler(event, context):
+    from authenticator.post_pre_signup import handler
+
+    return handler(event, context)

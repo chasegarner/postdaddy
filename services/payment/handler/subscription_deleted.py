@@ -1,7 +1,7 @@
 import logging
 from typing import Any, Literal, Optional, TypedDict, cast
 
-from .types import RequestData
+from payment.handler.types import RequestData
 from shared.stripe import StripeManager
 from shared.subscription import StripeSynchronizationError, SubscriptionManager
 

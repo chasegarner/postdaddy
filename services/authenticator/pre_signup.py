@@ -1,9 +1,11 @@
 import logging
 import os
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
-from authenticator.client import HighLevelCognitoClient
+from authenticator.model import LinkageRequest
 from shared.config import get_access_checker
+from shared.sqs import SqsAdapter
+from shared.util import require
 
 
 class _CognitoPreSignUpRequestBase(TypedDict, total=False):
@@ -38,6 +40,7 @@ class CognitoPreSignUpEvent(TypedDict):
 
 
 _STAGE = os.environ.get("STAGE", "prod")
+_LINKAGE_QUEUE_URL = require("LINKAGE_QUEUE_URL")
 
 if _STAGE == "localstack":
     import boto3
@@ -50,6 +53,9 @@ _EXTERNAL_PROVIDER_TRIGGER_SOURCE = "PreSignUp_ExternalProvider"
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
+
+
+_sqs_queue = SqsAdapter(_LINKAGE_QUEUE_URL)
 
 
 def handler(event: CognitoPreSignUpEvent, _context: Any):
@@ -68,12 +74,14 @@ def handler(event: CognitoPreSignUpEvent, _context: Any):
             "User is not allowed to use PostDaddy. For more information, contact support."
         )
 
-    client = HighLevelCognitoClient(
-        pool_id=event["userPoolId"], client_id="", client_secret="", cognito_domain=""
-    )
-
     if event["triggerSource"] == _EXTERNAL_PROVIDER_TRIGGER_SOURCE:
-        client.link_social_account(user_email, event["userName"])
+        linkage_request: LinkageRequest = {
+            "user_pool_id": event["userPoolId"],
+            "email_address": user_email,
+            "federated_username": event["userName"],
+        }
+        payload = cast(dict[str, Any], linkage_request)
+        _sqs_queue.enqueue(payload)
         event["response"]["autoVerifyEmail"] = True
 
     event["response"]["autoConfirmUser"] = True

@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Mapping, cast
+from typing import Any, Mapping, TypedDict, cast
 
 from marshmallow import (
     fields,
@@ -99,3 +99,9 @@ class ErrorCodes(str, Enum):
     USER_NOT_PERMITTED = "USER_NOT_PERMITTED"
     SYSTEM_ERROR = "SYSTEM_ERROR"
     UNSUPPORTED = "UNSUPPORTED"
+
+
+class LinkageRequest(TypedDict):
+    user_pool_id: str
+    email_address: str
+    federated_username: str

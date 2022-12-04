@@ -1,8 +1,8 @@
 import logging
 from typing import Any, Literal, Optional, TypedDict, cast
 
-from .common import update_cached_card_info
-from .types import RequestData
+from payment.handler.common import update_cached_card_info
+from payment.handler.types import RequestData
 from shared.stripe import StripeManager
 from shared.subscription import SubscriptionManager
 

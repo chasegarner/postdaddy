@@ -20,7 +20,7 @@ from typing import (
     overload,
 )
 
-from .error import (
+from shared.error import (
     InvalidInputError,
     LimitError,
     PermissionsError,
@@ -28,7 +28,7 @@ from .error import (
     ResourceNotFoundError,
     ValidationError,
 )
-from .types import LambdaApiGatewayEvent
+from shared.types import LambdaApiGatewayEvent
 
 
 SECONDS_IN_A_MONTH = 2_628_288

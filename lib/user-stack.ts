@@ -18,7 +18,9 @@ import {
   DockerImageCode,
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
+import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { CnameRecord, IHostedZone } from "aws-cdk-lib/aws-route53";
+import { Queue } from "aws-cdk-lib/aws-sqs";
 import {
   AwsCustomResource,
   AwsCustomResourcePolicy,
@@ -193,6 +195,10 @@ export class UserPoolStack extends Stack {
     // this.clientId = poolClient.userPoolClientId;
     // this.clientSecret = poolClient.userPoolClientSecret.unsafeUnwrap()
 
+    const sqsLinkUserQueue = new Queue(this, "SocialAccountLinkageQueue", {
+      visibilityTimeout: Duration.seconds(10),
+    });
+
     const preSignUpLambda = new DockerImageFunction(
       this,
       "UserPreSignUpLambda",
@@ -209,28 +215,17 @@ export class UserPoolStack extends Stack {
         environment: {
           STAGE: props.stage,
           DOMAIN_NAME: props.webDomainName,
-          // CLIENT_SECRET: nonCircClientSecret,
-          // CLIENT_ID: nonCircClientId
+          LINKAGE_QUEUE_URL: sqsLinkUserQueue.queueUrl,
         },
         timeout: Duration.seconds(20),
       }
     );
 
+    sqsLinkUserQueue.grantSendMessages(preSignUpLambda);
+
     preSignUpLambda.role?.attachInlinePolicy(
       new Policy(this, "UserPreSignUpLambdaPolicy", {
         statements: [
-          new PolicyStatement({
-            actions: [
-              "cognito-idp:AdminCreateUser",
-              "cognito-idp:AdminLinkProviderForUser",
-              "cognito-idp:AdminSetUserPassword",
-              "cognito-idp:AdminUpdateUserAttributes",
-              "cognito-idp:GetUser",
-              "cognito-idp:ListUsers",
-            ],
-            resources: [this.userPool.userPoolArn],
-            effect: Effect.ALLOW,
-          }),
           new PolicyStatement({
             actions: [
               "appconfig:GetConfiguration",
@@ -245,5 +240,52 @@ export class UserPoolStack extends Stack {
     );
 
     this.userPool.addTrigger(UserPoolOperation.PRE_SIGN_UP, preSignUpLambda);
+
+    const postPreSignUpLambda = new DockerImageFunction(
+      this,
+      "UserPostPreSignUpLambda",
+      {
+        code: DockerImageCode.fromImageAsset(
+          path.join(__dirname, "..", "services"),
+          {
+            cmd: ["app.user_post_pre_sign_up_handler"],
+          }
+        ),
+        // Required because Docker is building on an Apple ARM platform. Either an ARM target
+        // must be specified here or x86_64 must be specified to the Docker build command.
+        architecture: Architecture.ARM_64,
+        environment: {
+          STAGE: props.stage,
+        },
+        timeout: Duration.seconds(10),
+      }
+    );
+
+    postPreSignUpLambda.role?.attachInlinePolicy(
+      new Policy(this, "UserPostPreSignUpLambdaPolicy", {
+        statements: [
+          new PolicyStatement({
+            actions: [
+              "cognito-idp:AdminCreateUser",
+              "cognito-idp:AdminLinkProviderForUser",
+              "cognito-idp:AdminSetUserPassword",
+              "cognito-idp:AdminUpdateUserAttributes",
+              "cognito-idp:GetUser",
+              "cognito-idp:ListUsers",
+            ],
+            resources: [this.userPool.userPoolArn],
+            effect: Effect.ALLOW,
+          }),
+        ],
+      })
+    );
+
+    const sqsEventSource = new SqsEventSource(sqsLinkUserQueue, {
+      reportBatchItemFailures: true,
+      batchSize: 1,
+    });
+    postPreSignUpLambda.addEventSource(sqsEventSource);
+
+    sqsLinkUserQueue.grantConsumeMessages(postPreSignUpLambda);
   }
 }
