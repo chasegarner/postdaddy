@@ -211,7 +211,7 @@ export class UserPoolStack extends Stack {
           // CLIENT_SECRET: nonCircClientSecret,
           // CLIENT_ID: nonCircClientId
         },
-        timeout: Duration.seconds(20),
+        timeout: Duration.seconds(30),
       }
     );
 

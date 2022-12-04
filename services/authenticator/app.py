@@ -351,24 +351,44 @@ def generate_social_login_link(context: RequestContext):
     if request["type"] not in VALID_SOCIAL_LOGIN_TYPES:
         raise TextErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid social login type")
 
-    id_provider = SOCIAL_TYPES_TO_VALUES[request["type"]]
-
     return respond(
         HTTPStatus.OK,
-        {
-            "uri": f"https://{COGNITO_DOMAIN_NAME}/oauth2/authorize?identity_provider={id_provider}&redirect_uri={SOCIAL_AUTH_REDIRECT_URL}&response_type=CODE&client_id={CLIENT_ID}&scope=aws.cognito.signin.user.admin email openid profile"
-        },
+        {"uri": _make_sign_in_uri(request["type"])},
     )
 
 
-@router.route("/complete-social-login", method=HttpMethod.GET)
-def complete_social_login(context: RequestContext):
+def _make_sign_in_uri(raw_provider: str):
+    id_provider = SOCIAL_TYPES_TO_VALUES[raw_provider]
+    return f"https://{COGNITO_DOMAIN_NAME}/oauth2/authorize?identity_provider={id_provider}&redirect_uri={SOCIAL_AUTH_REDIRECT_URL}-{raw_provider}&response_type=CODE&client_id={CLIENT_ID}&scope=aws.cognito.signin.user.admin email openid profile"
+
+
+@router.route("/complete-social-login-facebook", method=HttpMethod.GET)
+def complete_facebook_login(context: RequestContext):
+    return _complete_social_login(context, "facebook")
+
+
+@router.route("/complete-social-login-google", method=HttpMethod.GET)
+def complete_google_login(context: RequestContext):
+    return _complete_social_login(context, "google")
+
+
+def _complete_social_login(context: RequestContext, provider: str):
     logger.warn("Query params for /complete-social-login: %s", context.query_params)
+    logger.warn("Headers for /complete-social-login: %s", context.headers)
 
     if error_type := context.query_params.get("error"):
         if error_type == "invalid_request":
             try:
                 error_message = context.query_params["error_description"]
+            except:
+                logger.error(
+                    "invalid_request error recieved from Cognito without an error_description; Request %s",
+                    context.query_params,
+                )
+                error_message = UNKNOWN_ERROR_STRING
+            else:
+                if error_message.startswith("Already found an entry for username"):
+                    return _redirect_to_auth_workaround(provider)
                 error_message = error_message.replace(
                     "PreSignUp failed with error ", ""
                 )[:-2]
@@ -376,12 +396,6 @@ def complete_social_login(context: RequestContext):
                     "Recieved an invalid_request from Cognito, probably a user already signed up via email; Request: %s",
                     context.query_params,
                 )
-            except:
-                logger.error(
-                    "invalid_request error recieved from Cognito without an error_description; Request %s",
-                    context.query_params,
-                )
-                error_message = UNKNOWN_ERROR_STRING
         else:
             error_message = UNKNOWN_ERROR_STRING
             logger.error(
@@ -408,6 +422,10 @@ def complete_social_login(context: RequestContext):
 
 def _redirect_to_login_page(error_message: str):
     return redirect_found(LOGIN_URL + f"?message={quote_plus(error_message)}")
+
+
+def _redirect_to_auth_workaround(raw_provider: str):
+    return redirect_found(_make_sign_in_uri(raw_provider))
 
 
 def _build_password_updater():

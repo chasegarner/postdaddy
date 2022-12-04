@@ -69,7 +69,7 @@ export class AuthenticationServiceStack extends Stack {
         PASSWORD_RESET_TABLE_NAME: props.passwordResetTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
-      timeout: Duration.seconds(20),
+      timeout: Duration.seconds(30),
     });
 
     // TODO: Update for production, setting a retention period

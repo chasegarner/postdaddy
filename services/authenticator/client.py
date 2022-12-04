@@ -58,7 +58,7 @@ class HighLevelCognitoClient:
             self._client_secret, self._client_id, credentials.username
         )
         try:
-            user_info = self._client.sign_up(
+            self._client.sign_up(
                 ClientId=self._client_id,
                 Username=credentials.username,
                 Password=credentials.password,
@@ -78,16 +78,17 @@ class HighLevelCognitoClient:
             self._client.exceptions.InvalidParameterException,
         ):
             raise BadInputError
+        user_id = _make_user_id()
         self._client.admin_update_user_attributes(
             UserPoolId=self._pool_id,
             Username=credentials.username,
             UserAttributes=_make_long_form_attributes(
                 {
-                    "custom:uid": _make_user_id(),
+                    "custom:uid": user_id,
                 }
             ),
         )
-        return user_info["UserSub"]
+        return user_id
 
     def login(self, credentials: Credentials):
         try:
@@ -200,7 +201,9 @@ class HighLevelCognitoClient:
         )
 
     def _create_native_user(self, email_address: str):
-        self._client.admin_create_user(UserPoolId=self._pool_id, Username=email_address)
+        self._client.admin_create_user(
+            UserPoolId=self._pool_id, Username=email_address, MessageAction="SUPPRESS"
+        )
         self._client.admin_set_user_password(
             UserPoolId=self._pool_id,
             Username=email_address,
