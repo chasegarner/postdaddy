@@ -195,8 +195,14 @@ export class UserPoolStack extends Stack {
     // this.clientId = poolClient.userPoolClientId;
     // this.clientSecret = poolClient.userPoolClientSecret.unsafeUnwrap()
 
+    const sqsLinkUserDlq = new Queue(this, "SocialAccountLinkageDLQ");
     const sqsLinkUserQueue = new Queue(this, "SocialAccountLinkageQueue", {
       visibilityTimeout: Duration.seconds(10),
+      deliveryDelay: Duration.seconds(1),
+      deadLetterQueue: {
+        queue: sqsLinkUserDlq,
+        maxReceiveCount: 3,
+      },
     });
 
     const preSignUpLambda = new DockerImageFunction(

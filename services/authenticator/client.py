@@ -183,8 +183,7 @@ class HighLevelCognitoClient:
         return identities_list[0]["providerName"]
 
     def link_social_account(self, email_address: str, provider_username: str):
-        if not self.get_user_with_email_address(email_address):
-            self._create_native_user(email_address)
+        self._create_native_user_if_needed(email_address)
         provider_name, provider_user_id = provider_username.split("_")
         provider_name = provider_name.capitalize()
         self._client.admin_link_provider_for_user(
@@ -200,10 +199,15 @@ class HighLevelCognitoClient:
             },
         )
 
-    def _create_native_user(self, email_address: str):
-        self._client.admin_create_user(
-            UserPoolId=self._pool_id, Username=email_address, MessageAction="SUPPRESS"
-        )
+    def _create_native_user_if_needed(self, email_address: str):
+        try:
+            self._client.admin_create_user(
+                UserPoolId=self._pool_id,
+                Username=email_address,
+                MessageAction="SUPPRESS",
+            )
+        except self._client.exceptions.UsernameExistsException:
+            return
         self._client.admin_set_user_password(
             UserPoolId=self._pool_id,
             Username=email_address,
