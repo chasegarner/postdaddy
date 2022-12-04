@@ -50,11 +50,8 @@ class PasswordUpdater:
         if not self._can_send_reset(email_address):
             return
         self._write_reset_metadata(email_address)
-        if user.is_federated():
-            self._send_federation_email(email_address, user.provider)
-        else:
-            confirmation_id = self._write_password_reset_record(email_address)
-            self._send_reset_email(email_address, confirmation_id)
+        confirmation_id = self._write_password_reset_record(email_address)
+        self._send_reset_email(email_address, confirmation_id)
 
     def _can_send_reset(self, email_address: str):
         metadata = self._metadata_table_adapter.read(

@@ -5,6 +5,7 @@ import {
   BooleanAttribute,
   OAuthScope,
   ProviderAttribute,
+  StringAttribute,
   UserPool,
   UserPoolClientIdentityProvider,
   UserPoolIdentityProviderFacebook,
@@ -70,6 +71,7 @@ export class UserPoolStack extends Stack {
       email: userPoolEmail,
       customAttributes: {
         spoofer: new BooleanAttribute({ mutable: true }),
+        uid: new StringAttribute({ mutable: true }),
       },
       removalPolicy:
         props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
@@ -217,7 +219,14 @@ export class UserPoolStack extends Stack {
       new Policy(this, "UserPreSignUpLambdaPolicy", {
         statements: [
           new PolicyStatement({
-            actions: ["cognito-idp:GetUser", "cognito-idp:ListUsers"],
+            actions: [
+              "cognito-idp:AdminCreateUser",
+              "cognito-idp:AdminLinkProviderForUser",
+              "cognito-idp:AdminSetUserPassword",
+              "cognito-idp:AdminUpdateUserAttributes",
+              "cognito-idp:GetUser",
+              "cognito-idp:ListUsers",
+            ],
             resources: [this.userPool.userPoolArn],
             effect: Effect.ALLOW,
           }),

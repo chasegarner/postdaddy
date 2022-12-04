@@ -3,7 +3,10 @@ import hashlib
 import hmac
 import json
 import logging
+import secrets
+import string
 from typing import Any, Optional, TypedDict, Union
+import uuid
 
 import boto3
 from botocore import exceptions
@@ -11,6 +14,7 @@ import jwt
 from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
 from mypy_boto3_cognito_idp.type_defs import (
     AdminInitiateAuthResponseTypeDef,
+    AttributeTypeTypeDef,
     UserTypeTypeDef,
 )
 import requests
@@ -74,8 +78,14 @@ class HighLevelCognitoClient:
             self._client.exceptions.InvalidParameterException,
         ):
             raise BadInputError
-        self._client.admin_confirm_sign_up(
-            UserPoolId=self._pool_id, Username=credentials.username
+        self._client.admin_update_user_attributes(
+            UserPoolId=self._pool_id,
+            Username=credentials.username,
+            UserAttributes=_make_long_form_attributes(
+                {
+                    "custom:uid": _make_user_id(),
+                }
+            ),
         )
         return user_info["UserSub"]
 
@@ -154,10 +164,9 @@ class HighLevelCognitoClient:
         )
         users = response["Users"]
         if len(users) > 1:
-            logger.error(
+            logger.warn(
                 "User with email address [%s] has more than one account", email_address
             )
-            raise RuntimeError("Failed to complete operation; internal error")
         if len(users) == 0:
             return None
         return users[0]
@@ -171,6 +180,43 @@ class HighLevelCognitoClient:
             return "native"
         identities_list = json.loads(identities)
         return identities_list[0]["providerName"]
+
+    def link_social_account(self, email_address: str, provider_username: str):
+        if not self.get_user_with_email_address(email_address):
+            self._create_native_user(email_address)
+        provider_name, provider_user_id = provider_username.split("_")
+        provider_name = provider_name.capitalize()
+        self._client.admin_link_provider_for_user(
+            UserPoolId=self._pool_id,
+            DestinationUser={
+                "ProviderName": "Cognito",
+                "ProviderAttributeValue": email_address,
+            },
+            SourceUser={
+                "ProviderName": provider_name,
+                "ProviderAttributeName": "Cognito_Subject",
+                "ProviderAttributeValue": provider_user_id,
+            },
+        )
+
+    def _create_native_user(self, email_address: str):
+        self._client.admin_create_user(UserPoolId=self._pool_id, Username=email_address)
+        self._client.admin_set_user_password(
+            UserPoolId=self._pool_id,
+            Username=email_address,
+            Password=_make_random_password(32),
+            Permanent=True,
+        )
+        self._client.admin_update_user_attributes(
+            UserPoolId=self._pool_id,
+            Username=email_address,
+            UserAttributes=_make_long_form_attributes(
+                {
+                    "email_verified": "true",
+                    "custom:uid": _make_user_id(),
+                }
+            ),
+        )
 
 
 def _get_tokens_from_response(
@@ -200,6 +246,11 @@ def _make_secret_hash(client_secret: str, client_id: str, username: str):
     )
     digest = h.digest()
     return base64.b64encode(digest).decode()
+
+
+def _make_random_password(length: int):
+    alphabet = string.ascii_letters + string.digits
+    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
 class ExpectedError(Exception):
@@ -235,3 +286,13 @@ def _make_basic_authentication_header_value(*, client_id: str, client_secret: st
         f"{client_id}:{client_secret}".encode("utf-8")
     ).decode("ascii")
     return f"Basic {credentials}"
+
+
+def _make_long_form_attributes(
+    normal_dict: dict[str, str]
+) -> list[AttributeTypeTypeDef]:
+    return [{"Name": key, "Value": value} for key, value in normal_dict.items()]
+
+
+def _make_user_id():
+    return "u" + str(uuid.uuid4())

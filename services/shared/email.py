@@ -208,4 +208,4 @@ class EmailUpdater:
                 "event_type": EventType.CONFIRM_EMAIL,
                 "payload": {"email_address": email_address},
             }
-            self._event_manager.run_event(f"u{user_id}", event)
+            self._event_manager.run_event(user_id, event)

@@ -16,6 +16,7 @@ from mypy_boto3_cognito_idp.type_defs import (
 from shared.error import InvalidInputError, PreconditionError, RateLimitError
 
 
+USER_ID_ATTRIBUTE_NAME = "custom:uid"
 SPOOFER_ATTRIBUTE_NAME = "custom:spoofer"
 
 logger = logging.getLogger(__name__)
@@ -24,7 +25,7 @@ logger = logging.getLogger(__name__)
 class _KnownUserAttributesBase(
     TypedDict(
         "_DifficultAttributeNames",
-        {"custom:spoofer": str},
+        {"custom:spoofer": str, "custom:uid": str},
     ),
     total=False,
 ):
@@ -114,7 +115,7 @@ class UserPool:
     def _make_user(self, flattened_attributes: KnownUserAttributes):
         try:
             return User(
-                id="u" + flattened_attributes["sub"],
+                id=flattened_attributes[USER_ID_ATTRIBUTE_NAME],
                 email=flattened_attributes["email"],
                 email_verified=flattened_attributes.get("email_verified") == "true",
                 provider=_get_provider(flattened_attributes),
@@ -222,5 +223,13 @@ def _sanitize_attributes(attributes: dict[str, str], accessor: str):
     else:
         logger.critical(
             'For token/username "%s" an attempt was made to set spoofer', accessor
+        )
+    try:
+        del new_attributes[USER_ID_ATTRIBUTE_NAME]
+    except KeyError:
+        pass
+    else:
+        logger.critical(
+            'For token/username "%s" an attempt was made to set uid', accessor
         )
     return new_attributes

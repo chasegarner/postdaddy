@@ -82,6 +82,7 @@ export class AuthenticationServiceStack extends Stack {
             actions: [
               "cognito-idp:AdminConfirmSignUp",
               "cognito-idp:AdminInitiateAuth",
+              "cognito-idp:AdminUpdateUserAttributes",
               "cognito-idp:GetUser",
               "cognito-idp:RevokeToken",
               "cognito-idp:SignUp",
