@@ -373,8 +373,10 @@ def complete_google_login(context: RequestContext):
 
 
 def _complete_social_login(context: RequestContext, provider: str):
-    logger.warn("Query params for /complete-social-login: %s", context.query_params)
-    logger.warn("Headers for /complete-social-login: %s", context.headers)
+    logger.warn(
+        "Query params for /complete-social-login-%s: %s", provider, context.query_params
+    )
+    logger.warn("Headers for /complete-social-login-%s: %s", provider, context.headers)
 
     if error_type := context.query_params.get("error"):
         if error_type == "invalid_request":
@@ -413,7 +415,7 @@ def _complete_social_login(context: RequestContext, provider: str):
 
     try:
         tokens = _client.complete_login_with_social_account(
-            code, SOCIAL_AUTH_REDIRECT_URL
+            code, f"{SOCIAL_AUTH_REDIRECT_URL}-{provider}"
         )
     except RuntimeError:
         return _redirect_to_login_page(UNKNOWN_ERROR_STRING)

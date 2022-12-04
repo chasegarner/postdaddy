@@ -147,7 +147,8 @@ export class UserPoolStack extends Stack {
         ],
         callbackUrls: [
           `https://app.${props.webDomainName}`,
-          `https://auth.${props.webDomainName}/v1/complete-social-login`,
+          `https://auth.${props.webDomainName}/v1/complete-social-login-facebook`,
+          `https://auth.${props.webDomainName}/v1/complete-social-login-google`,
         ],
         logoutUrls: [`https://${props.webDomainName}`],
       },
@@ -211,7 +212,7 @@ export class UserPoolStack extends Stack {
           // CLIENT_SECRET: nonCircClientSecret,
           // CLIENT_ID: nonCircClientId
         },
-        timeout: Duration.seconds(30),
+        timeout: Duration.seconds(60),
       }
     );
 
