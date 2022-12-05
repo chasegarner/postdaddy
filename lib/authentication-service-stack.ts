@@ -31,7 +31,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   userPoolStack: UserPoolStack;
   stage: string;
   webDomainName: string;
-  emailVerificationTable: Table;
+  pendingAuthorizationsTable: Table;
   alarmTopic: ITopic;
   passwordResetTable: Table;
 }
@@ -64,7 +64,8 @@ export class AuthenticationServiceStack extends Stack {
         CLIENT_SECRET: props.userPoolStack.clientSecret,
         USER_POOL_ID: props.userPoolStack.userPool.userPoolId,
         DOMAIN_NAME: props.webDomainName,
-        EMAIL_VERIFICATION_TABLE_NAME: props.emailVerificationTable.tableName,
+        EMAIL_VERIFICATION_TABLE_NAME:
+          props.pendingAuthorizationsTable.tableName,
         SIGNUP_TOPIC_ARN: signupAlertSnsTopic.topicArn,
         PASSWORD_RESET_TABLE_NAME: props.passwordResetTable.tableName,
       },
@@ -102,7 +103,7 @@ export class AuthenticationServiceStack extends Stack {
       })
     );
 
-    props.emailVerificationTable.grant(
+    props.pendingAuthorizationsTable.grant(
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem"

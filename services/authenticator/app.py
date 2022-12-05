@@ -1,9 +1,11 @@
 from http import HTTPStatus
 import logging
 import os
+import re
 import traceback
 from urllib.parse import quote_plus
-from typing import Any, Optional, TypedDict, Union
+import time
+from typing import Any, Optional, TypedDict, Union, cast
 
 from trycast import trycast  # type: ignore
 
@@ -21,6 +23,7 @@ from .validations import (
     validate_check_reset_validity_request,
     validate_reset_password_request,
 )
+from shared.dynamo import DynamoAdapter
 from shared.email import EmailSender, EmailUpdater
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
 from shared.routing import (
@@ -49,6 +52,7 @@ IN_DEV_STAGE = STAGE == "dev"
 DOMAIN_NAME = require("DOMAIN_NAME")
 COGNITO_DOMAIN_NAME = f"federate.{DOMAIN_NAME}"
 SOCIAL_AUTH_REDIRECT_URL = f"https://auth.{DOMAIN_NAME}/v1/complete-social-login"
+FIRST_TIME_SOCIAL_LOGIN_URL = f"https://auth.{DOMAIN_NAME}/v1/first-login"
 MAIN_APPLICATION_URL = f"https://app.{DOMAIN_NAME}/"
 LOGIN_URL = f"https://{DOMAIN_NAME}/login"
 CLIENT_ID = require("CLIENT_ID")
@@ -248,6 +252,33 @@ def _logout(context: RequestContext):
     return respond(HTTPStatus.OK)
 
 
+@router.route("/first-login", method=HttpMethod.GET)
+def first_social_login(context: RequestContext):
+    try:
+        token = context.query_params["token"]
+    except KeyError:
+        return _redirect_to_login_page(
+            "Login error. Please try again. (Token not in first-login request)"
+        )
+
+    d = DynamoAdapter(EMAIL_VERIFICATION_TABLE_NAME)
+
+    token_row = None
+    for _ in range(5):
+        time.sleep(2)
+        token_row = d.read({"name": "auth_id", "value": f"fl-{token}"})
+        token_row = cast(Optional[dict[str, Any]], token_row)
+        if token_row:
+            break
+
+    if not token_row:
+        return _redirect_to_login_page("Token row not found in db")
+
+    tokens = Tokens.from_dict(token_row)
+
+    return _respond_with_login_cookies(tokens, MAIN_APPLICATION_URL)
+
+
 @router.route("/refresh-token", method=HttpMethod.POST)
 def refresh_token(context: RequestContext):
     try:
@@ -391,6 +422,8 @@ def _complete_social_login(context: RequestContext, provider: str):
             else:
                 if error_message.startswith("Already found an entry for username"):
                     return _redirect_to_auth_workaround(provider)
+                if "BT" in error_message:
+                    return _redirect_to_token_provider(error_message)
                 error_message = error_message.replace(
                     "PreSignUp failed with error ", ""
                 )[:-2]
@@ -428,6 +461,18 @@ def _redirect_to_login_page(error_message: str):
 
 def _redirect_to_auth_workaround(raw_provider: str):
     return redirect_found(_make_sign_in_uri(raw_provider))
+
+
+def _redirect_to_token_provider(error_message: str):
+    pattern = r"BT (.+) ET"
+    token_match = re.search(pattern, error_message)
+    if not token_match:
+        return _redirect_to_login_page("Login error (BT not found)")
+    try:
+        token = token_match.group(1)
+    except IndexError:
+        return _redirect_to_login_page("Login error (match group 1 not found)")
+    return redirect_found(FIRST_TIME_SOCIAL_LOGIN_URL + f"?token={token}")
 
 
 def _build_password_updater():

@@ -106,3 +106,10 @@ class LinkageRequest(TypedDict):
     email_address: str
     federated_username: str
     token: str
+
+
+class TemporaryTokenRow(TypedDict):
+    auth_id: str
+    auth: str
+    refresh: str
+    ttl: int

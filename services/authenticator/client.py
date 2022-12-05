@@ -79,9 +79,9 @@ class HighLevelCognitoClient:
         ):
             raise BadInputError
         user_id = _make_user_id()
-        self._client.admin_confirm_sign_up(
-            UserPoolId=self._pool_id, Username=credentials.username
-        )
+        # self._client.admin_confirm_sign_up(
+        #     UserPoolId=self._pool_id, Username=credentials.username
+        # )
         self._client.admin_update_user_attributes(
             UserPoolId=self._pool_id,
             Username=credentials.username,
@@ -185,8 +185,14 @@ class HighLevelCognitoClient:
         identities_list = json.loads(identities)
         return identities_list[0]["providerName"]
 
+    def create_native_user_and_link_social_account(
+        self, email_address: str, provider_username: str
+    ):
+        tokens = self._create_native_user(email_address)
+        self.link_social_account(email_address, provider_username)
+        return tokens
+
     def link_social_account(self, email_address: str, provider_username: str):
-        self._create_native_user_if_needed(email_address)
         provider_name, provider_user_id = provider_username.split("_")
         provider_name = provider_name.capitalize()
         self._client.admin_link_provider_for_user(
@@ -202,19 +208,19 @@ class HighLevelCognitoClient:
             },
         )
 
-    def _create_native_user_if_needed(self, email_address: str):
-        try:
-            self._client.admin_create_user(
-                UserPoolId=self._pool_id,
-                Username=email_address,
-                MessageAction="SUPPRESS",
-            )
-        except self._client.exceptions.UsernameExistsException:
-            return
+    def _create_native_user(self, email_address: str):
+        self._client.admin_create_user(
+            UserPoolId=self._pool_id,
+            Username=email_address,
+            MessageAction="SUPPRESS",
+        )
+
+        password = _make_random_password(32)
+
         self._client.admin_set_user_password(
             UserPoolId=self._pool_id,
             Username=email_address,
-            Password=_make_random_password(32),
+            Password=password,
             Permanent=True,
         )
         self._client.admin_update_user_attributes(
@@ -227,9 +233,13 @@ class HighLevelCognitoClient:
                 }
             ),
         )
-        self._client.admin_confirm_sign_up(
-            UserPoolId=self._pool_id, Username=email_address
-        )
+        # self._client.admin_confirm_sign_up(
+        #     UserPoolId=self._pool_id, Username=email_address
+        # )
+
+        # TODO: Confirm email address
+
+        return self.login(Credentials(email_address, password))
 
 
 def _get_tokens_from_response(

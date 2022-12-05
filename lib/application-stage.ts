@@ -64,6 +64,12 @@ export class ApplicationStage extends Stage {
       hostedZoneId: props.stageConfig.hostedZoneId,
     });
 
+    const tableStack = new TableStack(this, "Tables", {
+      stage: props.stage,
+      env: props.env,
+      alarmTopicArn,
+    });
+
     const userPoolStack = new UserPoolStack(this, "UserPool", {
       webDomainName,
       env: props.env,
@@ -71,12 +77,7 @@ export class ApplicationStage extends Stage {
       cognitoCustomDomainCertificate:
         certificateStack.cognitoCustomDomainCertificate,
       hostedZone: certificateStack.hostedZone,
-    });
-
-    const tableStack = new TableStack(this, "Tables", {
-      stage: props.stage,
-      env: props.env,
-      alarmTopicArn,
+      temporaryAuthorizationTable: tableStack.pendingAuthorizationsTable,
     });
 
     new AuthenticationServiceStack(this, "AuthenticationService", {
@@ -84,7 +85,7 @@ export class ApplicationStage extends Stage {
       webDomainName,
       certificateStack,
       userPoolStack,
-      emailVerificationTable: tableStack.pendingAuthorizationsTable,
+      pendingAuthorizationsTable: tableStack.pendingAuthorizationsTable,
       alarmTopic: tableStack.alarmTopic,
       passwordResetTable: tableStack.passwordResetTable,
     });

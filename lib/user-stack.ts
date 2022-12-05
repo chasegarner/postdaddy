@@ -12,6 +12,7 @@ import {
   UserPoolIdentityProviderGoogle,
   UserPoolOperation,
 } from "aws-cdk-lib/aws-cognito";
+import { Table } from "aws-cdk-lib/aws-dynamodb";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
   Architecture,
@@ -34,6 +35,7 @@ interface UserPoolStackProps extends StackProps {
   webDomainName: string;
   cognitoCustomDomainCertificate: ICertificate;
   hostedZone: IHostedZone;
+  temporaryAuthorizationTable: Table;
 }
 
 export class UserPoolStack extends Stack {
@@ -195,10 +197,12 @@ export class UserPoolStack extends Stack {
     // this.clientId = poolClient.userPoolClientId;
     // this.clientSecret = poolClient.userPoolClientSecret.unsafeUnwrap()
 
-    const sqsLinkUserDlq = new Queue(this, "SocialAccountLinkageDLQ");
+    const sqsLinkUserDlq = new Queue(this, "SocialAccountLinkageDLQ", {
+      fifo: true,
+    });
     const sqsLinkUserQueue = new Queue(this, "SocialAccountLinkageQueue", {
       visibilityTimeout: Duration.seconds(10),
-      deliveryDelay: Duration.seconds(1),
+      fifo: true,
       deadLetterQueue: {
         queue: sqsLinkUserDlq,
         maxReceiveCount: 3,
@@ -224,6 +228,7 @@ export class UserPoolStack extends Stack {
           LINKAGE_QUEUE_URL: sqsLinkUserQueue.queueUrl,
         },
         timeout: Duration.seconds(20),
+        memorySize: 1024,
       }
     );
 
@@ -239,6 +244,15 @@ export class UserPoolStack extends Stack {
               "appconfig:GetLatestConfiguration",
             ],
             resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
+          new PolicyStatement({
+            actions: [
+              "cognito-idp:AdminLinkProviderForUser",
+              "cognito-idp:GetUser",
+              "cognito-idp:ListUsers",
+            ],
+            resources: [this.userPool.userPoolArn],
             effect: Effect.ALLOW,
           }),
         ],
@@ -262,8 +276,13 @@ export class UserPoolStack extends Stack {
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,
+          TEMPORARY_AUTHORIZATION_TABLE_NAME:
+            props.temporaryAuthorizationTable.tableName,
+          CLIENT_ID: this.clientId,
+          CLIENT_SECRET: this.clientSecret,
         },
         timeout: Duration.seconds(10),
+        memorySize: 1024,
       }
     );
 
@@ -272,7 +291,9 @@ export class UserPoolStack extends Stack {
         statements: [
           new PolicyStatement({
             actions: [
+              "cognito-idp:AdminConfirmSignUp",
               "cognito-idp:AdminCreateUser",
+              "cognito-idp:AdminInitiateAuth",
               "cognito-idp:AdminLinkProviderForUser",
               "cognito-idp:AdminSetUserPassword",
               "cognito-idp:AdminUpdateUserAttributes",
@@ -284,6 +305,11 @@ export class UserPoolStack extends Stack {
           }),
         ],
       })
+    );
+
+    props.temporaryAuthorizationTable.grant(
+      postPreSignUpLambda,
+      "dynamodb:PutItem"
     );
 
     const sqsEventSource = new SqsEventSource(sqsLinkUserQueue, {

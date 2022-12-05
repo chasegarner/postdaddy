@@ -1,8 +1,10 @@
+import base64
 import logging
 import os
 from typing import Any, TypedDict, cast
 import uuid
 
+from authenticator.client import HighLevelCognitoClient
 from authenticator.model import LinkageRequest
 from shared.config import get_access_checker
 from shared.sqs import SqsAdapter
@@ -60,33 +62,65 @@ _sqs_queue = SqsAdapter(_LINKAGE_QUEUE_URL)
 
 
 def handler(event: CognitoPreSignUpEvent, _context: Any):
+    try:
+        return _handler(event)
+    except KnownError as e:
+        raise Exception(e.reason)
+    except:
+        logger.exception("Error in pre-signup handler")
+        raise
+
+
+def _handler(event: CognitoPreSignUpEvent):
+    user_pool_id = event["userPoolId"]
     user_email = event["request"]["userAttributes"].get("email")
+    username = event["userName"]
 
     if not user_email:
         logger.error(
             "Somehow an email address was not provided for a new user, see full event: %s",
             event,
         )
-        raise Exception("Email attribute not provided for new user")
+        raise KnownError("Email attribute not provided for new user")
 
     checker = get_access_checker(_STAGE)
     if not checker.is_allowed(user_email):
-        raise Exception(
+        raise KnownError(
             "User is not allowed to use PostDaddy. For more information, contact support."
         )
 
     if event["triggerSource"] == _EXTERNAL_PROVIDER_TRIGGER_SOURCE:
-        token = str(uuid.uuid4())
-        linkage_request: LinkageRequest = {
-            "user_pool_id": event["userPoolId"],
-            "email_address": user_email,
-            "federated_username": event["userName"],
-            "token": token,
-        }
-        payload = cast(dict[str, Any], linkage_request)
-        _sqs_queue.enqueue(payload)
-        event["response"]["autoVerifyEmail"] = True
+        client = HighLevelCognitoClient(
+            pool_id=user_pool_id,
+            client_id="",
+            client_secret="",
+            cognito_domain="",
+        )
+        if not client.get_user_with_email_address(user_email):
+            return _start_proxy_sign_up(user_pool_id, user_email, username)
+        else:
+            client.link_social_account(user_email, username)
+            event["response"]["autoVerifyEmail"] = True
 
-    event["response"]["autoConfirmUser"] = False
+    event["response"]["autoConfirmUser"] = True
 
     return event
+
+
+def _start_proxy_sign_up(user_pool_id: str, email_address: str, username: str):
+    token = base64.b64encode(username.encode("ascii")).decode("ascii")
+    linkage_request: LinkageRequest = {
+        "user_pool_id": user_pool_id,
+        "email_address": email_address,
+        "federated_username": username,
+        "token": token,
+    }
+    payload = cast(dict[str, Any], linkage_request)
+    _sqs_queue.enqueue(payload, deduplication_id=username)
+    raise KnownError(f"BT {token} ET")
+
+
+class KnownError(Exception):
+    def __init__(self, reason: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason

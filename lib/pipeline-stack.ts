@@ -128,13 +128,12 @@ export class PipelineStack extends Stack {
       },
     });
 
+    const unitTestStep = new ShellStep("BackendUnitTestStep", {
+      commands: ["pip install tox", "cd services", "tox"],
+    });
+
     const stageOptions: AddStageOpts = {
-      pre: [
-        new ManualApprovalStep("ManualApproval"),
-        new ShellStep("BackendUnitTestStep", {
-          commands: ["pip install tox", "cd services", "tox"],
-        }),
-      ],
+      pre: [new ManualApprovalStep("ManualApproval"), unitTestStep],
       // Integ tests will go here.
       post: [],
     };
@@ -145,7 +144,9 @@ export class PipelineStack extends Stack {
       env: { account: betaConfig.account, region: betaConfig.region },
       publishWebsites: true,
     });
-    const betaStage = pipeline.addStage(beta, stageOptions);
+    const betaStage = pipeline.addStage(beta, {
+      pre: [unitTestStep],
+    });
 
     const prodConfig = getStageConfig("prod");
     const prod = new ApplicationStage(this, "Prod", {

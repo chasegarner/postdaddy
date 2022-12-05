@@ -1,5 +1,5 @@
 import json
-from typing import Any, Generator, TypeVar, Union
+from typing import Any, Generator, Optional, TypeVar, Union
 from typing_extensions import TypedDict
 
 import boto3
@@ -17,12 +17,23 @@ class SqsAdapter:
         self._queue_url = queue_url
 
     def enqueue(
-        self, payload: Union[TypedDict, dict[str, Any]], delay_in_minutes: int = 0
+        self,
+        payload: Union[TypedDict, dict[str, Any]],
+        delay_in_minutes: int = 0,
+        deduplication_id: Optional[str] = None,
     ):
+        if deduplication_id:
+            args = {
+                "MessageDeduplicationId": deduplication_id,
+                "MessageGroupId": "default",
+            }
+        else:
+            args = {}
         self._sqs.send_message(
+            **args,
             QueueUrl=self._queue_url,
             MessageBody=json.dumps(payload, default=default_type_error_handler),
-            DelaySeconds=(delay_in_minutes * 60)
+            DelaySeconds=(delay_in_minutes * 60),
             # MessageAttributes={
             #     "Version": {"StringValue": "0", "DataType": "String"},
             #     "Principal": {
