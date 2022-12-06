@@ -241,6 +241,13 @@ class HighLevelCognitoClient:
 
         return self.login(Credentials(email_address, password))
 
+    def force_verify_email(self, username: str):
+        self._client.admin_update_user_attributes(
+            UserPoolId=self._pool_id,
+            Username=username,
+            UserAttributes=_make_long_form_attributes({"email_verified": "true"}),
+        )
+
 
 def _get_tokens_from_response(
     response: AdminInitiateAuthResponseTypeDef,

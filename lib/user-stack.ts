@@ -106,7 +106,10 @@ export class UserPoolStack extends Stack {
         userPool: this.userPool,
         clientId: facebookClientId,
         clientSecret: facebookClientSecret,
-        scopes: ["email"],
+        scopes: ["email", "public_profile"],
+        attributeMapping: {
+          email: ProviderAttribute.FACEBOOK_EMAIL,
+        },
       });
       supportedIdentityProviders.push(UserPoolClientIdentityProvider.FACEBOOK);
     }
@@ -119,7 +122,13 @@ export class UserPoolStack extends Stack {
         userPool: this.userPool,
         clientId: googleClientId,
         clientSecret: googleClientSecret,
-        scopes: ["email"],
+        scopes: ["email", "profile"],
+        attributeMapping: {
+          email: ProviderAttribute.GOOGLE_EMAIL,
+          custom: {
+            email_verified: ProviderAttribute.other("email_verified"),
+          },
+        },
       });
       supportedIdentityProviders.push(UserPoolClientIdentityProvider.GOOGLE);
     }
@@ -299,6 +308,39 @@ export class UserPoolStack extends Stack {
     props.temporaryAuthorizationTable.grant(
       postPreSignUpLambda,
       "dynamodb:PutItem"
+    );
+
+    const postAuthenticationLambda = new DockerImageFunction(
+      this,
+      "PostAuthenticationLambda",
+      {
+        code: DockerImageCode.fromImageAsset(
+          path.join(__dirname, "..", "services"),
+          {
+            cmd: ["app.post_authentication_handler"],
+          }
+        ),
+        // Required because Docker is building on an Apple ARM platform. Either an ARM target
+        // must be specified here or x86_64 must be specified to the Docker build command.
+        architecture: Architecture.ARM_64,
+        environment: {
+          STAGE: props.stage,
+        },
+        timeout: Duration.seconds(10),
+        memorySize: 1024,
+      }
+    );
+
+    postAuthenticationLambda.role?.attachInlinePolicy(
+      new Policy(this, "PostAuthenticationLambdaPolicy", {
+        statements: [
+          new PolicyStatement({
+            actions: ["cognito-idp:AdminUpdateUserAttributes"],
+            resources: [this.userPool.userPoolArn],
+            effect: Effect.ALLOW,
+          }),
+        ],
+      })
     );
 
     const sqsEventSource = new SqsEventSource(sqsLinkUserQueue, {
