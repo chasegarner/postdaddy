@@ -50,6 +50,9 @@ class UserPool:
             UserAttributes=_prepare_attributes_for_insertion(attributes, auth_token),
         )
 
+    # This should not be used for a new use case. It's only here because the only way
+    # to verify an email address is via the AdminUpdateUserAttributes operation.
+    # UpdateUserAttributes fails with the error: "Cannot modify the non-mutable attribute email_verified"
     def update_user_attributes_via_username(
         self, username: str, attributes: dict[str, str]
     ):
@@ -116,6 +119,7 @@ class UserPool:
         try:
             return User(
                 id=flattened_attributes[USER_ID_ATTRIBUTE_NAME],
+                sub=flattened_attributes["sub"],
                 email=flattened_attributes["email"],
                 email_verified=flattened_attributes.get("email_verified") == "true",
                 provider=_get_provider(flattened_attributes),
@@ -176,6 +180,7 @@ class UserPool:
 @dataclass(frozen=True)
 class User:
     id: str
+    sub: str
     email: str
     email_verified: bool
     provider: str

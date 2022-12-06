@@ -119,6 +119,7 @@ class EmailUpdater:
     def update_email_address(
         self,
         user_id: str,
+        user_sub: str,
         updated_email: str,
         last_email: str,
         previous_email_verified: bool,
@@ -129,11 +130,13 @@ class EmailUpdater:
             raise ConflictError("Cannot update to specified email address")
         if previous_email_verified:
             return self._write_temporary_change_record(user_id, updated_email)
-        return self._update_email_unverified(user_id, updated_email)
+        return self._update_email_unverified(user_id, user_sub, updated_email)
 
-    def _update_email_unverified(self, user_id: str, updated_email: str):
+    def _update_email_unverified(self, user_id: str, user_sub: str, updated_email: str):
         self.send_confirm_email_message(user_id, updated_email)
-        self._update_registered_email_address(user_id, updated_email, verified=False)
+        self._update_registered_email_address(
+            user_id, user_sub, updated_email, verified=False
+        )
 
     def _write_temporary_change_record(self, user_id: str, new_email: str):
         record: EmailChangeRecord = {
@@ -150,7 +153,11 @@ class EmailUpdater:
         )
 
     def confirm_change_record(
-        self, user_id: str, confirmation_id: str, previouly_verified: bool
+        self,
+        user_id: str,
+        user_sub: str,
+        confirmation_id: str,
+        previouly_verified: bool,
     ):
         if previouly_verified:
             record = self._get_temporary_change_record(user_id)
@@ -159,14 +166,16 @@ class EmailUpdater:
             if not self._user_pool.is_email_available(record["new_email"]):
                 raise ConflictError("Cannot update to specified email address")
             self._update_registered_email_address(
-                record["auth_id"], record["new_email"], verified=True
+                record["auth_id"], user_sub, record["new_email"], verified=True
             )
             self._delete_email_record(user_id)
         else:
             record = self._get_email_verification_record(user_id)
             if not record or record["confirmation_id"] != confirmation_id:
                 return False
-            self._verify_email_address(record["auth_id"], record["email_address"])
+            self._verify_email_address(
+                record["auth_id"], user_sub, record["email_address"]
+            )
             self._delete_email_record(user_id)
         return True
 
@@ -185,19 +194,19 @@ class EmailUpdater:
         )
 
     def _update_registered_email_address(
-        self, user_id: str, updated_email: str, *, verified: bool
+        self, user_id: str, user_sub: str, updated_email: str, *, verified: bool
     ):
         logger.warn(
             f'Updated email for user "{user_id}" to "{updated_email}"; verified?: {verified}'
         )
         self._user_pool.update_user_attributes_via_username(
-            user_id, {"email": updated_email, "email_verified": str(verified).lower()}
+            user_sub, {"email": updated_email, "email_verified": str(verified).lower()}
         )
 
-    def _verify_email_address(self, user_id: str, email_address: str):
+    def _verify_email_address(self, user_id: str, user_sub: str, email_address: str):
         logger.warn(f'Updated email verified status for user "{user_id}"')
         self._user_pool.update_user_attributes_via_username(
-            user_id,
+            user_sub,
             {"email_verified": "true"},
         )
         if self._event_manager:

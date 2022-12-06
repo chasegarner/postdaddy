@@ -621,7 +621,11 @@ class Controller(metaclass=abc.ABCMeta):
         existing_email_verified: bool,
     ):
         return self._email_updater.update_email_address(
-            principal.user_id, new_email, existing_email, existing_email_verified
+            principal.user_id,
+            principal.user.sub,
+            new_email,
+            existing_email,
+            existing_email_verified,
         )
 
     def resend_confirm_email_update_email(self, principal: Principal):
@@ -632,7 +636,10 @@ class Controller(metaclass=abc.ABCMeta):
 
     def confirm_update_email_address(self, principal: Principal, confirmation_id: str):
         return self._email_updater.confirm_change_record(
-            principal.user_id, confirmation_id, principal.user.email_verified
+            principal.user_id,
+            principal.user.sub,
+            confirmation_id,
+            principal.user.email_verified,
         )
 
     def update_user_password(
