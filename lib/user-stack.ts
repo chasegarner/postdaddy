@@ -343,6 +343,11 @@ export class UserPoolStack extends Stack {
       })
     );
 
+    this.userPool.addTrigger(
+      UserPoolOperation.POST_CONFIRMATION,
+      postAuthenticationLambda
+    );
+
     const sqsEventSource = new SqsEventSource(sqsLinkUserQueue, {
       reportBatchItemFailures: true,
       batchSize: 1,
