@@ -106,11 +106,7 @@ export class UserPoolStack extends Stack {
         userPool: this.userPool,
         clientId: facebookClientId,
         clientSecret: facebookClientSecret,
-        scopes: ["email", "public_profile"],
-        attributeMapping: {
-          email: ProviderAttribute.FACEBOOK_EMAIL,
-          fullname: ProviderAttribute.FACEBOOK_NAME,
-        },
+        scopes: ["email"],
       });
       supportedIdentityProviders.push(UserPoolClientIdentityProvider.FACEBOOK);
     }
@@ -123,14 +119,7 @@ export class UserPoolStack extends Stack {
         userPool: this.userPool,
         clientId: googleClientId,
         clientSecret: googleClientSecret,
-        scopes: ["email", "profile"],
-        attributeMapping: {
-          email: ProviderAttribute.GOOGLE_EMAIL,
-          fullname: ProviderAttribute.GOOGLE_NAME,
-          custom: {
-            email_verified: ProviderAttribute.other("email_verified"),
-          },
-        },
+        scopes: ["email"],
       });
       supportedIdentityProviders.push(UserPoolClientIdentityProvider.GOOGLE);
     }

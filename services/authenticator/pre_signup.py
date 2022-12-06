@@ -2,7 +2,6 @@ import base64
 import logging
 import os
 from typing import Any, TypedDict, cast
-import uuid
 
 from authenticator.client import HighLevelCognitoClient
 from authenticator.model import LinkageRequest

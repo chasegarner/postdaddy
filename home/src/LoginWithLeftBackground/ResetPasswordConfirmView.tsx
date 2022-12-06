@@ -23,16 +23,14 @@ export function ResetPasswordConfirmView() {
   const [loading, setLoading] = React.useState(false);
   const [valid, setValid] = React.useState<boolean | undefined>(undefined);
   const toast = useToast();
-  const [searchParams, setSearchParams] = React.useState<
-    URLSearchParams | undefined
-  >();
 
   React.useEffect(() => {
-    setSearchParams(new URLSearchParams(location.search));
     checkIfCodeIsValid();
   }, [valid]);
 
   async function checkIfCodeIsValid() {
+    const searchParams = new URLSearchParams(location.search);
+
     if (searchParams === undefined) {
       return;
     }
@@ -187,12 +185,13 @@ export function ResetPasswordConfirmView() {
                 loadingText="Resetting password..."
                 isLoading={loading}
                 onClick={async () => {
-                  if (searchParams === undefined) {
+                  const code = new URLSearchParams(location.search).get("code");
+                  if (code === null) {
                     return;
                   }
                   setLoading(true);
                   const response = await changePassword(
-                    searchParams.get("code")!,
+                    code,
                     formik.values["newPassword"]
                   );
                   if (response && response.status === 200) {

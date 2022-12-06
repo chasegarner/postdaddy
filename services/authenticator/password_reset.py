@@ -73,7 +73,7 @@ class PasswordUpdater:
         self._email_sender.send_email(
             email_address,
             "Password Reset",
-            f"Click this link to reset your password: https://{self._domain_name}/reset-password/confirm?code={confirmation_id}",
+            f"Click this link to reset your password: https://{self._domain_name}/confirm-password-reset?code={confirmation_id}",
         )
 
     def _send_federation_email(self, email_address: str, provider: str):

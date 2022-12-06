@@ -274,6 +274,8 @@ def first_social_login(context: RequestContext):
     if not token_row:
         return _redirect_to_login_page("Token row not found in db")
 
+    d.delete_with_partition_key_only({"name": "auth_id", "value": f"fl-{token}"})
+
     tokens = Tokens.from_dict(token_row)
 
     return _respond_with_login_cookies(tokens, MAIN_APPLICATION_URL)

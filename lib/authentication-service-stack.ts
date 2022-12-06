@@ -106,7 +106,8 @@ export class AuthenticationServiceStack extends Stack {
     props.pendingAuthorizationsTable.grant(
       lambda,
       "dynamodb:GetItem",
-      "dynamodb:PutItem"
+      "dynamodb:PutItem",
+      "dynamodb:DeleteItem"
     );
     props.passwordResetTable.grant(
       lambda,
