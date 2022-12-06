@@ -8,17 +8,26 @@ from shared.dynamo import DynamoAdapter
 from shared.util import get_iso_time_string
 
 
-class _BestTime(TypedDict):
-    day: int  # 0-6
-    hour: int
-    minute: int
+# class _BestTime(TypedDict):
+#     day: int  # 0-6
+#     hour: int
+#     minute: int
 
 
 class HeatmapDataRow(TypedDict):
     id: str
     sort_key: str
     heatmap_data: list[int]
-    best_times: list[_BestTime]
+    last_updated: str
+    loading: bool
+    index_version: int
+    failed: bool
+
+
+class E5MHeatmapDataRow(TypedDict):
+    id: str
+    sort_key: str
+    heatmap_data: list[int]
     last_updated: str
     loading: bool
     index_version: int
@@ -37,7 +46,7 @@ class BaseHeatmapBuilderTask(
         self._partition_key = partition_key
         self._sort_key = sort_key
         self._heatmap = WeekIntervalHeatmap(
-            interval_in_minutes=60, date_getter=date_getter
+            interval_in_minutes=5, date_getter=date_getter
         )
         self._failed = False
 
@@ -53,20 +62,34 @@ class BaseHeatmapBuilderTask(
 
     def write_index(self, adapter: DynamoAdapter, run_info: RunInfo):
         if self.failed or run_info.is_non_indexable():
-            data = []
+            e5m_data = []
+            hourly_data = []
         else:
-            data = self._heatmap.data
+            e5m_data = self._heatmap.data
+            hourly_data = self._heatmap.consolidate(60).data
+
+        last_updated = get_iso_time_string()
+
         row: HeatmapDataRow = {
             "id": self._partition_key,
             "sort_key": self._sort_key,
-            "heatmap_data": data,
-            "best_times": [],
-            "last_updated": get_iso_time_string(),
+            "heatmap_data": hourly_data,
+            "last_updated": last_updated,
             "loading": False,
             "index_version": 1,
             "failed": self.failed,
         }
         adapter.write(row)
+        raw_e5m_row: E5MHeatmapDataRow = {
+            "id": self._partition_key,
+            "sort_key": self._sort_key + "_e5m",
+            "heatmap_data": e5m_data,
+            "last_updated": last_updated,
+            "loading": False,
+            "index_version": 1,
+            "failed": self.failed,
+        }
+        adapter.write(raw_e5m_row)
 
     def fail(self):
         self._failed = True

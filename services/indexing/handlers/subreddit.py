@@ -270,7 +270,6 @@ class SubredditHandler:
         return {
             "status": "ready",
             "time": {
-                "times": time_row["best_times"],
                 "data": time_row["heatmap_data"],
             },
             "creator": {
@@ -370,7 +369,6 @@ class SubredditHandler:
 
         return {
             "status": "ready",
-            "times": time_row["best_times"],
             "data": time_row["heatmap_data"],
         }
 
