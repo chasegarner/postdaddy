@@ -17,29 +17,31 @@ import {
 import { DateTime } from "luxon";
 import { FaCalendarAlt } from "react-icons/fa";
 
-interface Props extends Omit<InputProps, "value" | "onBlur"> {
+interface Props
+  extends Omit<
+    InputProps,
+    | "value"
+    | "onChange"
+    | "onClick"
+    | "onBlur"
+    | "placeholder"
+    | "ref"
+    | "className"
+    | "id"
+  > {
   id: string;
-  initialValue: Date | undefined;
+  value: Date | undefined;
   fromDate: Date;
   toDate: Date;
   onDateChange: (date: Date | undefined) => void;
-  onBlur?: React.FocusEventHandler<HTMLInputElement>;
 }
 
 export default function DatePickerInput(props: Props) {
-  const {
-    id,
-    initialValue,
-    fromDate,
-    toDate,
-    onDateChange,
-    onBlur,
-    ...inputProps
-  } = props;
+  const { id, value, fromDate, toDate, onDateChange, ...inputProps } = props;
 
-  const [dateValue, setDateValue] = React.useState<DateTime | undefined>();
   const [textValue, setTextValue] = useState("");
   const [isPopperOpen, setIsPopperOpen] = useState(false);
+  const [isEnteringManually, setIsEnteringManually] = useState(false);
 
   const popperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -52,9 +54,8 @@ export default function DatePickerInput(props: Props) {
   const backgroundColor = useColorModeValue("white.800", "gray.800");
 
   React.useEffect(() => {
-    if (initialValue !== undefined) {
-      const theDate = DateTime.fromJSDate(initialValue);
-      setDateValue(theDate);
+    if (value !== undefined) {
+      const theDate = DateTime.fromJSDate(value);
       setTextValue(theDate.toLocaleString(DateTime.DATE_FULL));
     }
   }, []);
@@ -69,40 +70,56 @@ export default function DatePickerInput(props: Props) {
   };
 
   const handleInputChange: ChangeEventHandler<HTMLInputElement> = (e) => {
+    setIsEnteringManually(true);
     const { value } = e.currentTarget;
-    const theDate = DateTime.fromFormat(
-      value,
-      DateTime.parseFormatForOpts(DateTime.DATE_SHORT) ?? ""
-    );
-    setTextValue(value);
-    if (theDate.isValid) {
-      setDateValue(theDate);
+    const theDate = attemptParseDate(value);
+    if (theDate) {
       onDateChange(theDate.toJSDate());
     } else {
-      setDateValue(undefined);
       onDateChange(undefined);
     }
+    setTextValue(value);
   };
 
+  function attemptParseDate(potentialDate: string) {
+    const shortDate = DateTime.fromFormat(
+      potentialDate,
+      DateTime.parseFormatForOpts(DateTime.DATE_SHORT) ?? ""
+    );
+    if (shortDate.isValid) {
+      return shortDate;
+    }
+    const longDate = DateTime.fromFormat(
+      potentialDate,
+      DateTime.parseFormatForOpts(DateTime.DATE_FULL) ?? ""
+    );
+    if (longDate.isValid) {
+      return longDate;
+    }
+    return undefined;
+  }
+
   function handleInputBlur(e: any) {
-    if (dateValue) {
-      setTextValue(dateValue.toLocaleString(DateTime.DATE_FULL));
+    if (isEnteringManually && value) {
+      setTextValue(
+        DateTime.fromJSDate(value).toLocaleString(DateTime.DATE_FULL)
+      );
+      setIsEnteringManually(false);
     }
   }
 
-  const handleButtonClick = () => {
+  const openPopper = () => {
     setIsPopperOpen(true);
   };
 
   const handleDaySelect = (date?: Date) => {
     if (date) {
       const theDate = DateTime.fromJSDate(date);
-      setDateValue(theDate);
+      onDateChange(date);
       setTextValue(theDate.toLocaleString(DateTime.DATE_FULL));
-      onDateChange(date);
     } else {
-      setTextValue("");
       onDateChange(date);
+      setTextValue("");
     }
     closePopper();
   };
@@ -117,7 +134,7 @@ export default function DatePickerInput(props: Props) {
               h="1.75rem"
               variant="ghost"
               aria-label="Pick a date"
-              onClick={handleButtonClick}
+              onClick={openPopper}
               size={inputProps.size}
             />
           </InputLeftElement>
@@ -129,12 +146,11 @@ export default function DatePickerInput(props: Props) {
               DateTime.parseFormatForOpts(DateTime.DATE_SHORT) ?? undefined
             }
             value={textValue}
-            onClick={handleButtonClick}
+            onClick={openPopper}
             onChange={(e) => handleInputChange(e)}
             onKeyDown={(e) => e.key === "Tab" && closePopper()}
             onBlur={(event) => {
               handleInputBlur(event);
-              onBlur?.(event);
             }}
             className="input-reset pa2 ma2 bg-white black ba"
           />
@@ -166,8 +182,8 @@ export default function DatePickerInput(props: Props) {
             <DayPicker
               numberOfMonths={numberOfMonths}
               mode="single"
-              defaultMonth={initialValue}
-              selected={initialValue}
+              defaultMonth={value}
+              selected={value}
               onSelect={handleDaySelect}
               fromDate={fromDate}
               toDate={toDate}

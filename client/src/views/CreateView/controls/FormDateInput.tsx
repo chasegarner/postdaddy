@@ -28,7 +28,7 @@ export function FormDateInput(props: Props) {
           props.formik.setFieldValue("day", day, true);
           props.formik.setFieldTouched("day", true, false);
         }}
-        initialValue={props.formik.values.day}
+        value={props.formik.values.day}
         fromDate={fromDate.toJSDate()}
         toDate={toDate.toJSDate()}
       />
