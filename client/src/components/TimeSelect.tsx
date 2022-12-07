@@ -1,4 +1,4 @@
-import { Select, Stack } from "@chakra-ui/react";
+import { Select, Stack, StackProps } from "@chakra-ui/react";
 import React from "react";
 import { RadioButton, RadioButtonGroup } from "./RadioButtonGroup";
 
@@ -29,7 +29,7 @@ type Hour =
   | 23;
 type Minute = 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 40 | 45 | 50 | 55;
 
-interface TimeSelectProps {
+interface TimeSelectProps extends Omit<StackProps, "direction" | "dir"> {
   hour?: number;
   minute?: Minute;
   twentyFourHour: boolean;
@@ -39,18 +39,19 @@ interface TimeSelectProps {
 type Period = "am" | "pm";
 
 export function TimeSelect(props: TimeSelectProps) {
+  const { hour, minute, twentyFourHour, onTimeChange, ...stackProps } = props;
   const [selectedPeriod, setSelectedPeriod] = React.useState<
     Period | undefined
-  >(props.hour !== undefined ? (props.hour > 11 ? "pm" : "am") : undefined);
+  >(hour !== undefined ? (hour > 11 ? "pm" : "am") : undefined);
   return (
-    <Stack direction={"row"}>
-      {props.twentyFourHour && (
+    <Stack {...stackProps} direction={"row"}>
+      {twentyFourHour && (
         <Select
-          value={props.hour}
+          value={hour}
           placeholder="Hour"
           backgroundColor={"bg-surface"}
           onChange={(newHour) =>
-            props.onTimeChange(Number(newHour.target.value), props.minute)
+            onTimeChange(Number(newHour.target.value), minute)
           }
         >
           <option>0</option>
@@ -79,18 +80,18 @@ export function TimeSelect(props: TimeSelectProps) {
           <option>23</option>
         </Select>
       )}
-      {!props.twentyFourHour && (
+      {!twentyFourHour && (
         <Select
-          value={props.hour ? convert24HourTo12(props.hour) : undefined}
+          value={hour ? convert24HourTo12(hour) : undefined}
           placeholder="Hour"
           backgroundColor={"bg-surface"}
           onChange={(event) => {
             const newHour = event.target.value;
-            props.onTimeChange(
+            onTimeChange(
               newHour === ""
                 ? undefined
                 : convert12HourTo24(parseInt(newHour), selectedPeriod),
-              props.minute
+              minute
             );
             if (selectedPeriod === undefined) {
               setSelectedPeriod("am");
@@ -112,11 +113,11 @@ export function TimeSelect(props: TimeSelectProps) {
         </Select>
       )}
       <Select
-        value={getMinuteValue(props.minute)}
+        value={getMinuteValue(minute)}
         placeholder="Minute"
         backgroundColor={"bg-surface"}
         onChange={(newMinute) =>
-          props.onTimeChange(props.hour, parseInt(newMinute.target.value))
+          onTimeChange(hour, parseInt(newMinute.target.value))
         }
       >
         <option>00</option>
@@ -132,16 +133,16 @@ export function TimeSelect(props: TimeSelectProps) {
         <option>50</option>
         <option>55</option>
       </Select>
-      {!props.twentyFourHour && (
+      {!twentyFourHour && (
         <RadioButtonGroup
           value={selectedPeriod}
           id="type"
           defaultValue="link"
           size={"md"}
           onChange={(type) => {
-            const hour = recomputeAmPm(type, props.hour);
+            const newHour = recomputeAmPm(type, hour);
             setSelectedPeriod(type);
-            return props.onTimeChange(hour, props.minute);
+            return onTimeChange(newHour, minute);
           }}
         >
           <RadioButton value="am">AM</RadioButton>

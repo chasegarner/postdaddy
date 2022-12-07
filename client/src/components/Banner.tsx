@@ -37,16 +37,24 @@ export function Banner(props: Props) {
       py={4}
       {...props.hstackProps}
     >
-      <HStack spacing={4}>
-        <Icon w={10} h={10} as={FiInfo} />
-        <Stack spacing={"0.5"}>
-          <AlertTitle>{props.title}</AlertTitle>
-          <AlertDescription>{props.description}</AlertDescription>
-        </Stack>
-      </HStack>
-      <Button onClick={props.buttonOnClick} variant="outline">
-        {props.buttonTitle}
-      </Button>
+      <Stack
+        width={"100%"}
+        spacing={4}
+        direction={{ base: "column", md: "row" }}
+        align={{ base: "stretch", md: "center" }}
+        justify={"space-between"}
+      >
+        <HStack spacing={4}>
+          <Icon w={10} h={10} as={FiInfo} />
+          <Stack spacing={"0.5"}>
+            <AlertTitle>{props.title}</AlertTitle>
+            <AlertDescription>{props.description}</AlertDescription>
+          </Stack>
+        </HStack>
+        <Button onClick={props.buttonOnClick} variant="outline">
+          {props.buttonTitle}
+        </Button>
+      </Stack>
     </Alert>
   );
 }
