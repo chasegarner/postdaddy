@@ -1,6 +1,5 @@
 import React, { ChangeEventHandler, useRef, useState } from "react";
 
-import { format, isValid, parse } from "date-fns"; // TODO: Remove date-fns in favor of luxon
 import FocusTrap from "focus-trap-react";
 import { DayPicker } from "react-day-picker";
 import { usePopper } from "react-popper";
@@ -8,14 +7,19 @@ import {
   Box,
   IconButton,
   Input,
+  InputGroup,
+  InputLeftElement,
+  InputProps,
   Stack,
+  useBreakpointValue,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { FiCalendar } from "react-icons/fi";
+import { DateTime } from "luxon";
+import { FaCalendarAlt } from "react-icons/fa";
 
-interface Props {
+interface Props extends Omit<InputProps, "value" | "onBlur"> {
   id: string;
-  value: Date | undefined;
+  initialValue: Date | undefined;
   fromDate: Date;
   toDate: Date;
   onDateChange: (date: Date | undefined) => void;
@@ -23,25 +27,37 @@ interface Props {
 }
 
 export default function DatePickerInput(props: Props) {
-  const [textValue, setTextValue] = useState(
-    props.value !== undefined ? format(props.value, "y-MM-dd") : ""
-  );
-  const [inputFieldFocused, setInputFieldFocused] = useState(false);
+  const {
+    id,
+    initialValue,
+    fromDate,
+    toDate,
+    onDateChange,
+    onBlur,
+    ...inputProps
+  } = props;
+
+  const [dateValue, setDateValue] = React.useState<DateTime | undefined>();
+  const [textValue, setTextValue] = useState("");
   const [isPopperOpen, setIsPopperOpen] = useState(false);
 
   const popperRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [popperElement, setPopperElement] = useState<HTMLDivElement | null>(
     null
   );
 
+  const numberOfMonths = useBreakpointValue({ base: 1, lg: 2 });
+
   const backgroundColor = useColorModeValue("white.800", "gray.800");
 
   React.useEffect(() => {
-    if (props.value !== undefined && !inputFieldFocused) {
-      setTextValue(format(props.value, "y-MM-dd"));
+    if (initialValue !== undefined) {
+      const theDate = DateTime.fromJSDate(initialValue);
+      setDateValue(theDate);
+      setTextValue(theDate.toLocaleString(DateTime.DATE_FULL));
     }
-  });
+  }, []);
 
   const popper = usePopper(popperRef.current, popperElement, {
     placement: "bottom-start",
@@ -49,19 +65,30 @@ export default function DatePickerInput(props: Props) {
 
   const closePopper = () => {
     setIsPopperOpen(false);
-    buttonRef?.current?.focus();
+    inputRef.current?.focus();
   };
 
   const handleInputChange: ChangeEventHandler<HTMLInputElement> = (e) => {
     const { value } = e.currentTarget;
-    const date = parse(value, "y-MM-dd", new Date());
+    const theDate = DateTime.fromFormat(
+      value,
+      DateTime.parseFormatForOpts(DateTime.DATE_SHORT) ?? ""
+    );
     setTextValue(value);
-    if (isValid(date)) {
-      props.onDateChange(date);
+    if (theDate.isValid) {
+      setDateValue(theDate);
+      onDateChange(theDate.toJSDate());
     } else {
-      props.onDateChange(undefined);
+      setDateValue(undefined);
+      onDateChange(undefined);
     }
   };
+
+  function handleInputBlur(e: any) {
+    if (dateValue) {
+      setTextValue(dateValue.toLocaleString(DateTime.DATE_FULL));
+    }
+  }
 
   const handleButtonClick = () => {
     setIsPopperOpen(true);
@@ -69,11 +96,13 @@ export default function DatePickerInput(props: Props) {
 
   const handleDaySelect = (date?: Date) => {
     if (date) {
-      setTextValue(format(date, "y-MM-dd"));
-      props.onDateChange(date);
+      const theDate = DateTime.fromJSDate(date);
+      setDateValue(theDate);
+      setTextValue(theDate.toLocaleString(DateTime.DATE_FULL));
+      onDateChange(date);
     } else {
       setTextValue("");
-      props.onDateChange(date);
+      onDateChange(date);
     }
     closePopper();
   };
@@ -81,35 +110,45 @@ export default function DatePickerInput(props: Props) {
   return (
     <Box>
       <Stack direction={"row"} ref={popperRef}>
-        <Input
-          id={props.id}
-          placeholder={"YYYY-MM-DD"}
-          value={textValue}
-          onChange={(e) => handleInputChange(e)}
-          onFocus={(e) => setInputFieldFocused(true)}
-          onBlur={(event) => {
-            setInputFieldFocused(false);
-            props.onBlur?.(event);
-          }}
-          className="input-reset pa2 ma2 bg-white black ba"
-        />
-        <IconButton
-          ref={buttonRef}
-          icon={<FiCalendar fontSize="1.25rem" />}
-          variant="solid"
-          aria-label="Pick a date"
-          onClick={handleButtonClick}
-        />
+        <InputGroup size={inputProps.size}>
+          <InputLeftElement>
+            <IconButton
+              icon={<FaCalendarAlt />}
+              h="1.75rem"
+              variant="ghost"
+              aria-label="Pick a date"
+              onClick={handleButtonClick}
+              size={inputProps.size}
+            />
+          </InputLeftElement>
+          <Input
+            {...inputProps}
+            ref={inputRef}
+            id={id}
+            placeholder={
+              DateTime.parseFormatForOpts(DateTime.DATE_SHORT) ?? undefined
+            }
+            value={textValue}
+            onClick={handleButtonClick}
+            onChange={(e) => handleInputChange(e)}
+            onKeyDown={(e) => e.key === "Tab" && closePopper()}
+            onBlur={(event) => {
+              handleInputBlur(event);
+              onBlur?.(event);
+            }}
+            className="input-reset pa2 ma2 bg-white black ba"
+          />
+        </InputGroup>
       </Stack>
       {isPopperOpen && (
         <FocusTrap
           active
           focusTrapOptions={{
-            initialFocus: false,
+            initialFocus: inputRef.current ?? false,
             allowOutsideClick: true,
             clickOutsideDeactivates: true,
+            returnFocusOnDeactivate: false,
             onDeactivate: closePopper,
-            // fallbackFocus: buttonRef.current
           }}
         >
           <Box
@@ -125,14 +164,13 @@ export default function DatePickerInput(props: Props) {
             role="dialog"
           >
             <DayPicker
-              initialFocus={isPopperOpen}
+              numberOfMonths={numberOfMonths}
               mode="single"
-              defaultMonth={props.value}
-              selected={props.value}
+              defaultMonth={initialValue}
+              selected={initialValue}
               onSelect={handleDaySelect}
-              fromDate={props.fromDate}
-              toDate={props.toDate}
-              // captionLayout="dropdown"
+              fromDate={fromDate}
+              toDate={toDate}
             />
           </Box>
         </FocusTrap>
