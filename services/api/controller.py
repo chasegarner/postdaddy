@@ -245,7 +245,7 @@ class Controller(metaclass=abc.ABCMeta):
                 False,
             )
         url = self._reddit_accessor.initiate_account_connection(
-            principal.entity_id, principal.user_id
+            principal.entity_id, principal.user.sub
         )
         return url
 

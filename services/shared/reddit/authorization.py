@@ -50,7 +50,7 @@ AuthorizationResponse = Union[AuthorizationSuccessResponse, AuthorizationErrorRe
 
 class AuthRecordUser(TypedDict):
     principal_id: str
-    user_id: str
+    user_sub: str
 
 
 class _TempAuthRecord(AuthRecordUser):
@@ -78,12 +78,12 @@ class TemporaryAuthorizationAdapter:
     def __init__(self, table_name: str):
         self._adapter = DynamoAdapter(table_name)
 
-    def write_record(self, principal_id: str, user_id: str):
+    def write_record(self, principal_id: str, user_sub: str):
         auth_id = _generate_temporary_auth_id()
         record: _TempAuthRecord = {
             "auth_id": auth_id,
             "principal_id": principal_id,
-            "user_id": user_id,
+            "user_sub": user_sub,
             "ttl": int(time()) + SECONDS_IN_AN_HOUR,
         }
         self._adapter.write(record)
@@ -102,7 +102,7 @@ class TemporaryAuthorizationAdapter:
         if not record:
             return
 
-        return {"principal_id": record["principal_id"], "user_id": record["user_id"]}
+        return {"principal_id": record["principal_id"], "user_sub": record["user_sub"]}
 
 
 class AccessTokenPayload(TypedDict):
@@ -299,14 +299,14 @@ class RedditConnectionsAccessor:
         self._authorization_table_name = authorization_table_name
         self._reddit_secret = reddit_secret
 
-    def initiate_account_connection(self, principal_id: str, user_id: str):
+    def initiate_account_connection(self, principal_id: str, user_sub: str):
         if not self._authorization_table_name:
             raise PreconditionError(
                 "Reddit accessor is missing table information to connect an account"
             )
         authorization_id = TemporaryAuthorizationAdapter(
             self._authorization_table_name
-        ).write_record(principal_id, user_id)
+        ).write_record(principal_id, user_sub)
         return f"https://www.reddit.com/api/v1/authorize?client_id={self._reddit_secret['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._base_api_endpoint)}&duration=permanent&scope={SCOPES}"
 
     def create_connection(
