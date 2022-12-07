@@ -1,7 +1,15 @@
-import { HStack, IconButton, Select, Stack, Text } from "@chakra-ui/react";
+import {
+  Button,
+  HStack,
+  IconButton,
+  Select,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
 import { FiRefreshCw } from "react-icons/fi";
+import { MultiSelectPopover } from "../../components/MultiSelectPopover";
 import { RedditAccountSelect } from "../../components/RedditSelect";
 import { PostRow } from "../../model/posts";
 import { DateRange, getWithinOffsetDateRange } from "../../utilities/date";
@@ -30,10 +38,14 @@ export function FilterToolbar(props: Props) {
   return (
     <HStack
       width={"100%"}
-      justifyContent={"space-between"}
-      alignItems={"flex-end"}
+      // justifyContent={"space-between"}
+      // alignItems={"flex-end"}
+      spacing={6}
+      borderTop={"1px"}
+      borderColor={"chakra-border-color"}
+      justify="space-between"
     >
-      <Stack width={"100%"}>
+      {/* <Stack width={"100%"}>
         <Text fontWeight="medium">Reddit Account</Text>
         <RedditAccountSelect
           onChangeCallback={(value) => {
@@ -53,8 +65,13 @@ export function FilterToolbar(props: Props) {
             backgroundColor: "bg-surface",
           }}
         />
-      </Stack>
-      <Stack width={"100%"}>
+      </Stack> */}
+      <HStack spacing={0} flex={1}>
+        <MultiSelectPopover flex={1} title="Reddit Account" />
+        <MultiSelectPopover flex={1} title="Subreddit" />
+        <MultiSelectPopover flex={1} title="Post Types" />
+      </HStack>
+      {/* <Stack width={"100%"}>
         <Text fontWeight="medium">Subreddit</Text>
         <Select
           rounded="base"
@@ -75,8 +92,8 @@ export function FilterToolbar(props: Props) {
             >{`r/${subreddit}`}</option>
           ))}
         </Select>
-      </Stack>
-      {props.showDateRange && (
+      </Stack> */}
+      {/* {props.showDateRange && (
         <Stack width={"100%"}>
           <Text fontWeight="medium">Date Range</Text>
           <Select
@@ -119,14 +136,22 @@ export function FilterToolbar(props: Props) {
             )}
           </Select>
         </Stack>
-      )}
-      <HStack>
-        <IconButton
+      )} */}
+      <HStack pr="6">
+        {/* <IconButton
           aria-label="Refresh"
           icon={<FiRefreshCw fontSize="1.25rem" />}
           onClick={() => props.onClickRefresh()}
           isLoading={props.rows === undefined}
-        ></IconButton>
+        ></IconButton> */}
+        <Button
+          fontWeight={"semibold"}
+          size={"sm"}
+          colorScheme={"blue"}
+          variant="link"
+        >
+          Clear all
+        </Button>
       </HStack>
     </HStack>
   );

@@ -25,13 +25,16 @@ export function IndexLoader(props: LoaderProps) {
           </Text>
         )}
         {props.firstTime && (
-          <Text>
-            PostDaddy is analyzing{" "}
-            <Text as="b" fontWeight={"semibold"}>
-              r/{props.subredditName}
-            </Text>{" "}
-            for the first time. This may take up to 30 seconds.
-          </Text>
+          <Stack align={"center"}>
+            <Text>
+              PostDaddy is analyzing{" "}
+              <Text as="b" fontWeight={"semibold"}>
+                r/{props.subredditName}
+              </Text>{" "}
+              for the first time.
+            </Text>
+            <Text>This may take up to 30 seconds.</Text>
+          </Stack>
         )}
       </Stack>
     </Center>

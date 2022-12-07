@@ -81,7 +81,7 @@ export function BaseView(props: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [isOpen, setIsOpen] = React.useState(false);
-  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(false);
+  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(true);
   const [queuedForDeletion, setQueuedForDeletion] = React.useState<
     PostRow | undefined
   >(undefined);
@@ -169,7 +169,7 @@ export function BaseView(props: Props) {
 
   return (
     <>
-      <Stack mb={4}>
+      <Stack>
         <HStack mx={6} my={6} justify={"space-between"}>
           <HStack>
             <DateRangePickerButton
