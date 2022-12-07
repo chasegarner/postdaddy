@@ -200,12 +200,22 @@ def get_subreddit_times(context: RequestContext):
     }
 
 
+class _SubredditAutocompleteRequestBase(TypedDict, total=False):
+    nsfw: bool
+
+
+class SubredditAutocompleteRequest(_SubredditAutocompleteRequestBase):
+    name: str
+
+
 @router.route("/public/reddit/data/subreddit/autocomplete", method=HttpMethod.GET)
 def get_subreddit_autocompletions(context: RequestContext):
-    request = trycast(SubredditDataRequest, context.query_params)
+    request = trycast(SubredditAutocompleteRequest, context.query_params)
     if request is None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
-    data = _subreddit_autocomplete_handler.get_all_data(request["name"].lower())
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
+    data = _subreddit_autocomplete_handler.get_all_data(
+        request["name"].lower(), request.get("nsfw", False)
+    )
     if data["status"] == "pending":
         return respond(HTTPStatus.ACCEPTED, data)
     elif data["status"] == "unavailable":

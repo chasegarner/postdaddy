@@ -66,6 +66,9 @@ async function transformEmbedLink(link: string) {
   if (link.includes("imgur.com") && link.endsWith(".gifv")) {
     return link.replace("gifv", "mp4");
   }
+  if (link.includes("imgur.com") && link.endsWith(".gif")) {
+    return link.replace("gif", "mp4");
+  }
   if (link.includes("gfycat.com")) {
     const parts = link.split("/");
     const idField = parts[parts.length - 1];

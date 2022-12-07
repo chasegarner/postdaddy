@@ -1,3 +1,4 @@
+import logging
 from time import time
 from typing import Iterator, Optional, TypedDict
 
@@ -14,6 +15,8 @@ class _TempToken(TypedDict):
     token: Optional[str]
     expiry: Optional[int]
 
+
+logger = logging.getLogger(__name__)
 
 _last_access_token: _TempToken = {"token": None, "expiry": None}
 
@@ -41,10 +44,10 @@ class RedditAutocompleteV1Response(TypedDict):
 
 
 def get_subreddit_autocomplete_data(
-    query: str, secret: ScriptAppRedditSecret
+    query: str, nsfw: bool, secret: ScriptAppRedditSecret
 ) -> Iterator[SubredditAutocompleteV1Entry]:
     access_token = _get_token(secret)
-    entries = _get_autocomplete_subreddit_v1(query, access_token)
+    entries = _get_autocomplete_subreddit_v1(query, nsfw, access_token)
     return iter(entries["subreddits"])
 
 
@@ -62,14 +65,15 @@ def _get_token(secret: ScriptAppRedditSecret):
 
 
 def _get_autocomplete_subreddit_v1(
-    query: str, access_token: str
+    query: str, nsfw: bool, access_token: str
 ) -> RedditAutocompleteV1Response:
     headers = {
         "Authorization": f"bearer {access_token}",
         "User-Agent": MAIN_APP_USER_AGENT,
     }
+    logger.warn("Request %s; nsfw: %s", query, nsfw)
     params = {
-        "include_over_18": True,
+        "include_over_18": nsfw,
         "include_profiles": False,
         "query": query[:24] if len(query) > 25 else query,
     }
