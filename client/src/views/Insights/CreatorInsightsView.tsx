@@ -142,11 +142,13 @@ export function CreatorInsightsView() {
   ) {
     const postSeries = generateSeries(
       creatorInsightsResponse.posts.time,
+      undefined,
       settings.timezone,
       settings.use_24_hour_time
     );
     const commentSeries = generateSeries(
       creatorInsightsResponse.comments.time,
+      undefined,
       settings.timezone,
       settings.use_24_hour_time
     );

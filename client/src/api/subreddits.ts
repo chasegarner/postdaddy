@@ -66,10 +66,16 @@ export interface Phrases {
   5: PhraseData[];
 }
 
+export interface BestTimeSlot {
+  slot: number;
+  minute: number;
+}
+
 export interface GetSubredditInsightsSuccessResponse {
   status: "ready";
   time: {
     data: number[];
+    best: BestTimeSlot[];
   };
   creator: {
     highest_scoring: HighestScoringCreatorData[];

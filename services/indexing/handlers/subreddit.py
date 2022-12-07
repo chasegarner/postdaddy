@@ -12,6 +12,7 @@ from typing import (
     cast,
 )
 
+from indexing.best import get_ten_best_time_offsets
 from indexing.handlers import error
 from indexing.handlers.common import raw_reddit_date_getter, SubredditInfoGetter
 from indexing.handlers.operations.creator_stats import (
@@ -271,6 +272,9 @@ class SubredditHandler:
             "status": "ready",
             "time": {
                 "data": time_row["heatmap_data"],
+                "best": get_ten_best_time_offsets(
+                    time_row["heatmap_data"], time_row["best_time_per_hour_data"]
+                ),
             },
             "creator": {
                 "highest_scoring": creator_stats_row["top_twenty_creators_by_score"],
@@ -371,6 +375,17 @@ class SubredditHandler:
             "status": "ready",
             "data": time_row["heatmap_data"],
         }
+
+    def get_raw_time_data(self, subreddit_name: str):
+        metadata_row, time_row = self._get_public_data_rows(subreddit_name.lower())
+
+        if self._index_if_necessary(subreddit_name, metadata_row):
+            return None
+
+        if time_row is None:
+            return None
+
+        return time_row
 
     def _index_if_necessary(
         self,

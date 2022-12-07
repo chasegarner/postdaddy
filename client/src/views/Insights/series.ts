@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import { BestTimeSlot } from "../../api/subreddits";
 
 const offset = (arr: any[], offset: number) => [
   ...arr.slice(offset),
@@ -7,15 +8,16 @@ const offset = (arr: any[], offset: number) => [
 
 export function generateSeries(
   utcHeatmapData: number[],
+  bestTimeSlots: BestTimeSlot[] | undefined,
   userTimezone: string | null,
   use24HourTime: boolean
 ) {
   const now = DateTime.now();
   const offsetNow = now.setZone(userTimezone ?? undefined);
 
-  const utcOffset = -(offsetNow.offset / 60);
+  const utcOffset = offsetNow.offset / 60;
 
-  const localHeatmapData = offset(utcHeatmapData, utcOffset);
+  const localHeatmapData = offset(utcHeatmapData, -utcOffset);
   const days = [
     "Saturday",
     "Friday",
@@ -63,10 +65,15 @@ export function generateSeries(
 
   const hourlyColumnSeries = computeHourlySeries(localHeatmapData);
 
+  const bestTimesSeries = bestTimeSlots
+    ? computeBestTimes(localHeatmapData, bestTimeSlots, utcOffset)
+    : undefined;
+
   return {
     heatmapSeries,
     dailyPieSeries,
     hourlyColumnSeries,
+    bestTimesSeries,
   };
 }
 
@@ -80,6 +87,21 @@ function computeHourlySeries(localHeatmapData: number[]) {
   }
 
   return data;
+}
+
+function computeBestTimes(
+  localHeatmapData: number[],
+  bestTimeSlots: BestTimeSlot[],
+  utcOffset: number
+) {
+  return bestTimeSlots.map((slot) => {
+    const localSlot = (slot.slot + utcOffset) % localHeatmapData.length;
+    return {
+      day: Math.floor(localSlot / 24),
+      minute: slot.minute,
+      hour: localSlot % 24,
+    };
+  });
 }
 
 function sum(values: number[]) {

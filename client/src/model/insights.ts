@@ -20,3 +20,9 @@ export interface TopTitleDataWithAuthor extends TopTitleData {
 export interface SubredditMediaData extends TopTitleDataWithAuthor {
   src: string;
 }
+
+export interface BestTimeLives {
+  day: number;
+  hour: number;
+  minute: number;
+}

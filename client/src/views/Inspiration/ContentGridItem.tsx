@@ -104,7 +104,7 @@ export function ContentGridItem(props: Props) {
         p="5"
       >
         {props.data.nsfw && (
-          <NsfwWrapper filterOn={true}>{content}</NsfwWrapper>
+          <NsfwWrapper filterOn={false}>{content}</NsfwWrapper>
         )}
         {!props.data.nsfw && content}
         <Stack spacing={0} pt="1">

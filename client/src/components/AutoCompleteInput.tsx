@@ -55,7 +55,6 @@ export function AutoCompleteInput<T>(props: Props<T>) {
         highlightedIndex,
         clearSelection,
       }) => {
-        console.log(props.size);
         return (
           <Box {...getRootProps()}>
             <InputGroup size={props.size ?? "md"}>

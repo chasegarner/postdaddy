@@ -150,6 +150,7 @@ export function SubredditInsightsView() {
   ) {
     const series = generateSeries(
       subredditStatisticsResponse.time.data,
+      subredditStatisticsResponse.time.best,
       settings.timezone,
       settings.use_24_hour_time
     );
@@ -158,9 +159,18 @@ export function SubredditInsightsView() {
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Best time to post on r/{currentSubreddit} by day and hour:
         </Heading>
-        <Card>
-          <BestTimesHeatmap series={series.heatmapSeries} />
-        </Card>
+        <Stack direction={"row"} spacing={6}>
+          <Card flex={1}>
+            <BestTimesHeatmap series={series.heatmapSeries} />
+          </Card>
+          <Card>
+            {series.bestTimesSeries?.map((bestTime, index) => (
+              <Text key={index}>
+                {bestTime.day}-{bestTime.hour}-{bestTime.minute}
+              </Text>
+            ))}
+          </Card>
+        </Stack>
         <Grid autoRows={"1fr"} templateColumns={"1fr 1fr"} gap={"10"}>
           <GridItem>
             <Heading fontWeight={"medium"} fontSize={"2xl"}>

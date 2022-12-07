@@ -1,9 +1,10 @@
 from http import HTTPStatus
 import logging
-from typing import TypedDict
+from typing import TypedDict, Union
 
 from trycast import trycast  # type: ignore
 
+from indexing.best import get_ten_best_time_offsets
 from indexing.handlers.autocomplete import SubredditAutocompleteHandler
 from indexing.handlers.redditor import RedditorHandler
 from indexing.handlers.subreddit import SubredditHandler
@@ -135,12 +136,68 @@ def get_user_data(context: RequestContext, user: User):
     return _redditor_handler.get_all_data(request["user"])
 
 
+class _GetSubredditTimesBaseRequestOptional(TypedDict, total=False):
+    localzone: str
+
+
+class _GetSubredditTimesBaseRequest(_GetSubredditTimesBaseRequestOptional):
+    subreddit: str
+
+
+class GetWeeklyTopSubredditTimes(_GetSubredditTimesBaseRequest):
+    pass
+
+
+class GetSubredditTimesRelativeRequest(_GetSubredditTimesBaseRequest):
+    relative: str
+
+
+class GetSubredditTimesAbsoluteRequest(_GetSubredditTimesBaseRequest):
+    date: str
+
+
+GetSubredditTimesRequest = Union[
+    GetSubredditTimesRelativeRequest, GetSubredditTimesAbsoluteRequest
+]
+
+
 @router.route("/public/reddit/data/subreddit/times", method=HttpMethod.GET)
+def get_fixed_subreddit_times(context: RequestContext):
+    request = trycast(SubredditDataRequest, context.query_params)
+    if request is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
+    if request.get("localzone") is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must include local timezone")
+    return _subreddit_handler.get_time_data(request["name"].lower())
+
+
+# @router.authorized_route("/reddit/data/subreddit/times", method=HttpMethod.GET)
+# def get_subreddit_times(context: RequestContext, user: User):
+#     request = trycast(GetSubredditTimesRequest, context.query_params)
+#     if request is None:
+#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
+#     # resolve_timezone()
+#     return success()
+
+
+@router.route("/public/reddit/data/subreddit/times/top", method=HttpMethod.GET)
 def get_subreddit_times(context: RequestContext):
     request = trycast(SubredditDataRequest, context.query_params)
     if request is None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
-    return _subreddit_handler.get_time_data(request["name"].lower())
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
+    # resolve_timezone()
+    raw_time_data = _subreddit_handler.get_raw_time_data(request["name"])
+
+    if not raw_time_data:
+        return {"status": "pending"}
+
+    return {
+        "status": "ready",
+        "top": get_ten_best_time_offsets(
+            raw_time_data["heatmap_data"],
+            raw_time_data["best_time_per_hour_data"],
+        ),
+    }
 
 
 @router.route("/public/reddit/data/subreddit/autocomplete", method=HttpMethod.GET)

@@ -1,0 +1,92 @@
+import datetime
+import heapq
+from typing import TypeVar, TypedDict
+
+import pytz
+
+from shared.error import PreconditionError
+
+
+T = TypeVar("T")
+
+
+class _BestTime(TypedDict):
+    day: int
+    hour: int
+    minute: int
+
+
+class _BestTimeSlot(TypedDict):
+    slot: int
+    minute: int
+
+
+def get_ten_best_weekly_times(
+    weekly_posts_per_hour_heatmap: list[int],
+    best_five_minute_interval_per_hour: list[int],
+    timezone: str,
+):
+    timezone_offset = _get_timezone_offset_in_hours(timezone)
+    weekly_posts_per_hour_heatmap = _offset_list(
+        weekly_posts_per_hour_heatmap, -timezone_offset
+    )
+    best_five_minute_interval_per_hour = _offset_list(
+        best_five_minute_interval_per_hour, -timezone_offset
+    )
+
+    top_ten_slots = _get_indices_of_top_n_values(weekly_posts_per_hour_heatmap)
+
+    best_times: list[_BestTime] = []
+
+    for slot in top_ten_slots:
+        best_times.append(
+            {
+                "day": slot // 24,
+                "minute": best_five_minute_interval_per_hour[slot] * 5,
+                "hour": slot % 24,
+            }
+        )
+
+    return best_times
+
+
+def get_ten_best_time_offsets(
+    weekly_posts_per_hour_heatmap: list[int],
+    best_five_minute_interval_per_hour: list[int],
+):
+    top_ten_slots = _get_indices_of_top_n_values(weekly_posts_per_hour_heatmap)
+
+    best_times: list[_BestTimeSlot] = []
+
+    for slot in top_ten_slots:
+        best_times.append(
+            {
+                "slot": slot,
+                "minute": best_five_minute_interval_per_hour[slot] * 5,
+            }
+        )
+
+    return best_times
+
+
+def _offset_list(source: list[T], offset: int) -> list[T]:
+    return [*source[offset:], *source[0:offset]]
+
+
+def _get_timezone_offset_in_hours(timezone_name: str):
+    try:
+        timezone = pytz.timezone(timezone_name)
+    except pytz.UnknownTimeZoneError:
+        raise PreconditionError("Bad timezone detected")
+    date_in_timezone = datetime.datetime.now(timezone)
+
+    utc_timedelta = date_in_timezone.utcoffset()
+
+    if not utc_timedelta:
+        raise PreconditionError("Timezone error")
+
+    return int(utc_timedelta.total_seconds() // 60 // 60)
+
+
+def _get_indices_of_top_n_values(data: list[int]):
+    return heapq.nlargest(10, range(len(data)), data.__getitem__)
