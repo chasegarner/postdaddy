@@ -135,8 +135,11 @@ export type GetSubredditMediaResponse =
   | GetSubredditMediaPendingResponse
   | GetSubredditMediaFailedResponse;
 
+type SubredditPeriod = "month" | "year" | "all";
+
 export async function getSubredditMedia(
   subredditName: string,
+  period: SubredditPeriod,
   pageNumber: number,
   pageSize: number = 25
 ): AsyncApiResponse<GetSubredditMediaResponse> {
@@ -144,6 +147,7 @@ export async function getSubredditMedia(
     getApiEndpoint("reddit/data/subreddit/inspiration"),
     {
       name: subredditName,
+      period: period,
       size: pageSize.toString(),
       page: pageNumber.toString(),
     }

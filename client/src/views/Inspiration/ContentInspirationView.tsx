@@ -3,6 +3,7 @@ import {
   Button,
   Divider,
   HStack,
+  Select,
   Stack,
   useColorModeValue,
   useToast,
@@ -33,6 +34,14 @@ function setLastSubreddit(subreddit: string) {
   localStorage.setItem("inspiration-subreddit", subreddit);
 }
 
+function getLastTimePeriod(): string {
+  return localStorage.getItem("inspiration-period") ?? "year";
+}
+
+function setLastTimePeriod(period: string) {
+  localStorage.setItem("inspiration-period", period);
+}
+
 interface Props {}
 
 export function ContentInspirationView(props: Props) {
@@ -56,15 +65,21 @@ export function ContentInspirationView(props: Props) {
       return;
     }
 
+    const pd = searchParams.get("period");
+    if (!pd) {
+      return;
+    }
+
     if (content?.status === "ready") {
       setContent(undefined);
     }
 
-    const [success, response] = await getSubredditMedia(sr, 0);
+    const [success, response] = await getSubredditMedia(sr, pd as any, 0);
     if (success && response.status === "ready") {
       setContent(response);
       setNext(response.next);
       setLastSubreddit(sr);
+      setLastTimePeriod(pd);
     } else if (success) {
       setContent(response);
     }
@@ -91,6 +106,10 @@ export function ContentInspirationView(props: Props) {
       searchParams.set("subreddit", getLastSubreddit());
       setSearchParams(searchParams);
     }
+    if (searchParams.get("period") === null) {
+      searchParams.set("period", getLastTimePeriod());
+      setSearchParams(searchParams);
+    }
     // TODO: Run these both concurrently
     getSubredditMediaCall();
     getUserSubredditInfoCall();
@@ -103,8 +122,9 @@ export function ContentInspirationView(props: Props) {
   }, [searchParams]);
 
   const subreddit = searchParams.get("subreddit");
+  const period = searchParams.get("period");
 
-  if (!subreddit) {
+  if (!subreddit || !period) {
     return null;
   }
 
@@ -119,7 +139,7 @@ export function ContentInspirationView(props: Props) {
       >
         <Box px={6} py={6}>
           <HStack justify={"space-between"}>
-            <HStack spacing={"4"}>
+            <HStack flex={1} spacing={"4"}>
               <CategorySwitcherButton />
               <SubredditAutoCompleteInput
                 initialValue={subreddit}
@@ -132,13 +152,20 @@ export function ContentInspirationView(props: Props) {
                 submitOnBlur={false}
                 size="lg"
               />
+              <TimePeriodSelect
+                initialValue={period}
+                onSelect={(newPeriod) => {
+                  searchParams.set("period", newPeriod);
+                  setSearchParams(searchParams);
+                }}
+              />
             </HStack>
             <HStack>
               {userSubredditInfo !== undefined && (
                 <StarButton
                   variant={"highContrastOutline"}
                   initialState={userSubredditInfo.data.favorited}
-                  aria-label={`Favorite __name__`}
+                  aria-label={`Favorite r/${subreddit}`}
                   size="lg"
                   onOn={async () => {
                     const [success, response] = await favoriteSubreddit(
@@ -214,5 +241,25 @@ function CategorySwitcherButton() {
     >
       Subreddit
     </Button>
+  );
+}
+
+interface TimePeriodSelectProps {
+  initialValue: string;
+  onSelect: (value: string) => void;
+}
+
+function TimePeriodSelect(props: TimePeriodSelectProps) {
+  return (
+    <Select
+      maxWidth={"48"}
+      onChange={(e) => props.onSelect(e.target.value)}
+      size={"lg"}
+      value={props.initialValue}
+    >
+      <option value="month">Month</option>
+      <option value="year">Year</option>
+      <option value="all">All Time</option>
+    </Select>
   );
 }

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import timedelta
+from enum import Enum
 import logging
 from typing import (
     Any,
@@ -55,6 +56,12 @@ _TOP_LISTINGS_SORT_KEY = "top-listings"
 SUBREDDIT_QUEUE_EVENT_TYPE = "subreddit"
 
 
+class Period(str, Enum):
+    YEAR = "year"
+    MONTH = "month"
+    ALL_TIME = "all"
+
+
 @dataclass
 class SubredditInfo(RunInfoProtocol):
     banned: bool
@@ -66,20 +73,21 @@ class SubredditInfo(RunInfoProtocol):
         return self.banned or self.private or self.quarantined or self.other_error
 
 
-def _make_subreddit_partition_key(subreddit_name: str):
-    return f"sr_{subreddit_name}"
+def _make_subreddit_partition_key(subreddit_name: str, period: Period):
+    return f"sr_{subreddit_name}_{period}"
 
 
 class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], SubredditInfo]):
-    def __init__(self, subreddit_name: str):
+    def __init__(self, subreddit_name: str, period: Period):
         self._subreddit_name = subreddit_name
+        self._period = period
         self._failed = False
         self._display_name = subreddit_name
         self._stats_gathered = False
 
     @property
     def _partition_key(self):
-        return _make_subreddit_partition_key(self._subreddit_name)
+        return _make_subreddit_partition_key(self._subreddit_name, self._period)
 
     @property
     def name(self):
@@ -172,33 +180,34 @@ class SubredditTitleNGramTask(BaseNGramTask[dict[str, Any], SubredditInfo]):
 
 
 class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]):
-    def __init__(self, subreddit: str, table_adapter: DynamoAdapter):
+    def __init__(self, subreddit: str, period: Period, table_adapter: DynamoAdapter):
         self._subreddit = subreddit.lower()
+        self._period = period
         self._writer = table_adapter
         self._steps = [
-            MetadataBuilderTask(self._subreddit),
+            MetadataBuilderTask(self._subreddit, self._period),
             SubredditHeatmapBuilderTask(
-                _make_subreddit_partition_key(self._subreddit),
+                _make_subreddit_partition_key(self._subreddit, self._period),
                 _BEST_TIMES_SORT_KEY,
                 raw_reddit_date_getter,
             ),
             CreatorStatsPerSubredditTask(
-                _make_subreddit_partition_key(self._subreddit),
+                _make_subreddit_partition_key(self._subreddit, self._period),
                 _CREATOR_STATS_SORT_KEY,
                 SubredditCreatorInfoGetter(),
             ),
             SubredditTopListingInfoTask(
-                _make_subreddit_partition_key(self._subreddit),
+                _make_subreddit_partition_key(self._subreddit, self._period),
                 _TOP_LISTINGS_SORT_KEY,
                 SubredditInfoGetter(),
             ),
             SubredditTitleWordFrequencyTask(
-                _make_subreddit_partition_key(self._subreddit),
+                _make_subreddit_partition_key(self._subreddit, self._period),
                 _TITLE_ANALYSIS_SORT_KEY,
                 lambda x: x["title"],
             ),
             SubredditTitleNGramTask(
-                _make_subreddit_partition_key(self._subreddit),
+                _make_subreddit_partition_key(self._subreddit, self._period),
                 _TITLE_NGRAMS_SORT_KEY,
                 lambda x: x["title"],
             ),
@@ -210,7 +219,9 @@ class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]
     def get_data_source(
         self, run_info: SubredditInfo
     ) -> Optional[Iterator[dict[str, Any]]]:
-        return _get_listings_wrapped(run_info, self._subreddit, "top", "year")
+        return _get_listings_wrapped(
+            run_info, self._subreddit, "top", str(self._period)
+        )
 
 
 def _get_listings_wrapped(
@@ -246,7 +257,7 @@ class SubredditHandler:
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
 
-    def get_all_data(self, subreddit_name: str):
+    def get_all_data(self, subreddit_name: str, period: Period):
         (
             metadata_row,
             time_row,
@@ -254,9 +265,11 @@ class SubredditHandler:
             title_analysis_stats_row,
             top_listings_stats_row,
             title_ngrams_row,
-        ) = self._get_all_data_rows(subreddit_name.lower())
+        ) = self._get_all_data_rows(subreddit_name.lower(), period)
 
-        if incomplete_status := self._index_if_necessary(subreddit_name, metadata_row):
+        if incomplete_status := self._index_if_necessary(
+            subreddit_name, period, metadata_row
+        ):
             return incomplete_status
 
         if (
@@ -299,6 +312,7 @@ class SubredditHandler:
     def get_paginated_media_posts(
         self,
         subreddit_name: str,
+        period: Period,
         page_size: int,
         page_number: int,
     ):
@@ -310,11 +324,11 @@ class SubredditHandler:
 
         normalized_subreddit_name = subreddit_name.lower()
         metadata_row, top_posts_index_row = self._get_top_listings_index_row(
-            normalized_subreddit_name
+            normalized_subreddit_name, period
         )
 
         if incomplete_status := self._index_if_necessary(
-            normalized_subreddit_name, metadata_row
+            normalized_subreddit_name, period, metadata_row
         ):
             return incomplete_status
 
@@ -334,7 +348,9 @@ class SubredditHandler:
             args = QueryArgsBuilder(
                 partition_key={
                     "name": "id",
-                    "value": _make_subreddit_partition_key(normalized_subreddit_name),
+                    "value": _make_subreddit_partition_key(
+                        normalized_subreddit_name, period
+                    ),
                 },
                 index_name="Secondary",
             ).between(
@@ -362,10 +378,14 @@ class SubredditHandler:
 
         return ret
 
-    def get_time_data(self, subreddit_name: str):
-        metadata_row, time_row = self._get_public_data_rows(subreddit_name.lower())
+    def get_time_data(self, subreddit_name: str, period: Period):
+        metadata_row, time_row = self._get_public_data_rows(
+            subreddit_name.lower(), period
+        )
 
-        if incomplete_status := self._index_if_necessary(subreddit_name, metadata_row):
+        if incomplete_status := self._index_if_necessary(
+            subreddit_name, period, metadata_row
+        ):
             return incomplete_status
 
         if time_row is None:
@@ -376,10 +396,12 @@ class SubredditHandler:
             "data": time_row["heatmap_data"],
         }
 
-    def get_raw_time_data(self, subreddit_name: str):
-        metadata_row, time_row = self._get_public_data_rows(subreddit_name.lower())
+    def get_raw_time_data(self, subreddit_name: str, period: Period):
+        metadata_row, time_row = self._get_public_data_rows(
+            subreddit_name.lower(), period
+        )
 
-        if self._index_if_necessary(subreddit_name, metadata_row):
+        if self._index_if_necessary(subreddit_name, period, metadata_row):
             return None
 
         if time_row is None:
@@ -390,6 +412,7 @@ class SubredditHandler:
     def _index_if_necessary(
         self,
         subreddit_name: str,
+        period: Period,
         metadata_row: Optional[SubredditMetadataRow],
     ):
         if not metadata_row:
@@ -397,7 +420,7 @@ class SubredditHandler:
                 return {"status": "failed", "reason": "no_exist"}
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
-            self._request_indexing(subreddit_name, first_index=True)
+            self._request_indexing(subreddit_name, period, first_index=True)
             return {"status": "pending"}
 
         # If last_updated is non-null in metadata_row, it means a full index has been completed
@@ -409,7 +432,7 @@ class SubredditHandler:
 
         last_updated = get_datetime_from_iso_string(metadata_row["last_updated"])
         if now() > (last_updated + timedelta(days=30)):
-            self._request_indexing(subreddit_name)
+            self._request_indexing(subreddit_name, period)
 
         if metadata_row["private"]:
             return {"status": "failed", "reason": "private"}
@@ -418,31 +441,31 @@ class SubredditHandler:
         if metadata_row["other_error"]:
             return {"status": "failed", "reason": "error"}
 
-    def _get_all_data_rows(self, subreddit_name: str):
+    def _get_all_data_rows(self, subreddit_name: str, period: Period):
         results = self._table_adapter.batch_read(
             [
                 {
-                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "id": _make_subreddit_partition_key(subreddit_name, period),
                     "sort_key": _METADATA_SORT_KEY,
                 },
                 {
-                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "id": _make_subreddit_partition_key(subreddit_name, period),
                     "sort_key": _BEST_TIMES_SORT_KEY,
                 },
                 {
-                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "id": _make_subreddit_partition_key(subreddit_name, period),
                     "sort_key": _CREATOR_STATS_SORT_KEY,
                 },
                 {
-                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "id": _make_subreddit_partition_key(subreddit_name, period),
                     "sort_key": _TITLE_ANALYSIS_SORT_KEY,
                 },
                 {
-                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "id": _make_subreddit_partition_key(subreddit_name, period),
                     "sort_key": _TOP_LISTINGS_SORT_KEY,
                 },
                 {
-                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "id": _make_subreddit_partition_key(subreddit_name, period),
                     "sort_key": _TITLE_NGRAMS_SORT_KEY,
                 },
             ]
@@ -470,15 +493,15 @@ class SubredditHandler:
             title_ngrams_row,
         )
 
-    def _get_top_listings_index_row(self, subreddit_name: str):
+    def _get_top_listings_index_row(self, subreddit_name: str, period: Period):
         results = self._table_adapter.batch_read(
             [
                 {
-                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "id": _make_subreddit_partition_key(subreddit_name, period),
                     "sort_key": _METADATA_SORT_KEY,
                 },
                 {
-                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "id": _make_subreddit_partition_key(subreddit_name, period),
                     "sort_key": _TOP_LISTINGS_SORT_KEY,
                 },
             ]
@@ -489,15 +512,15 @@ class SubredditHandler:
         )
         return raw_metadata_row, top_listings_index_row
 
-    def _get_public_data_rows(self, subreddit_name: str):
+    def _get_public_data_rows(self, subreddit_name: str, period: Period):
         results = self._table_adapter.batch_read(
             [
                 {
-                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "id": _make_subreddit_partition_key(subreddit_name, period),
                     "sort_key": _METADATA_SORT_KEY,
                 },
                 {
-                    "id": _make_subreddit_partition_key(subreddit_name),
+                    "id": _make_subreddit_partition_key(subreddit_name, period),
                     "sort_key": _BEST_TIMES_SORT_KEY,
                 },
             ]
@@ -507,11 +530,14 @@ class SubredditHandler:
 
         return raw_metadata_row, raw_time_row
 
-    def _request_indexing(self, subreddit_name: str, *, first_index: bool = False):
+    def _request_indexing(
+        self, subreddit_name: str, period: Period, *, first_index: bool = False
+    ):
         self._queue_adapter.enqueue(
             {
                 "type": SUBREDDIT_QUEUE_EVENT_TYPE,
                 "name": subreddit_name,
+                "period": period,
                 "first_index": first_index,
             }
         )

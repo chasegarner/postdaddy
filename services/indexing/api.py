@@ -7,7 +7,7 @@ from trycast import trycast  # type: ignore
 from indexing.best import get_ten_best_time_offsets
 from indexing.handlers.autocomplete import SubredditAutocompleteHandler
 from indexing.handlers.redditor import RedditorHandler
-from indexing.handlers.subreddit import SubredditHandler
+from indexing.handlers.subreddit import Period, SubredditHandler
 from shared.dynamo import DynamoAdapter
 from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.routing import (
@@ -75,6 +75,7 @@ def check_public(context: RequestContext):
 
 class SubredditDataRequest(TypedDict):
     name: str
+    period: Union[Period, str]
 
 
 @router.authorized_route("/reddit/data/subreddit/all", method=HttpMethod.GET)
@@ -82,12 +83,15 @@ def get_subreddit_data(context: RequestContext, user: User):
     request = trycast(SubredditDataRequest, context.query_params)
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
-    return _subreddit_handler.get_all_data(request["name"].lower())
+    return _subreddit_handler.get_all_data(
+        request["name"].lower(), Period(request["period"])
+    )
 
 
 class _InspirationPageBase(TypedDict, total=False):
     size: str
     page: str
+    period: Union[Period, str]
 
 
 class InspirationPage(_InspirationPageBase):
@@ -115,7 +119,10 @@ def get_subreddit_inspiration_data(context: RequestContext, user: User):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad page")
 
     results = _subreddit_handler.get_paginated_media_posts(
-        request["name"].lower(), page_size=size, page_number=page
+        request["name"].lower(),
+        Period(request.get("period", Period.YEAR)),
+        page_size=size,
+        page_number=page,
     )
 
     if results["status"] == "pending":
@@ -168,7 +175,9 @@ def get_fixed_subreddit_times(context: RequestContext):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
     if request.get("localzone") is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must include local timezone")
-    return _subreddit_handler.get_time_data(request["name"].lower())
+    return _subreddit_handler.get_time_data(
+        request["name"].lower(), Period(request["period"])
+    )
 
 
 # @router.authorized_route("/reddit/data/subreddit/times", method=HttpMethod.GET)
@@ -186,7 +195,9 @@ def get_subreddit_times(context: RequestContext):
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
     # resolve_timezone()
-    raw_time_data = _subreddit_handler.get_raw_time_data(request["name"])
+    raw_time_data = _subreddit_handler.get_raw_time_data(
+        request["name"], Period(request["period"])
+    )
 
     if not raw_time_data:
         return {"status": "pending"}

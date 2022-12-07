@@ -57,9 +57,9 @@ def _handle_index_event(index_event: dict[str, Any]):  # RawIndexEvent):
     event_type = index_event["type"]
     first_index = index_event["first_index"]
     if event_type == SUBREDDIT_QUEUE_EVENT_TYPE:
-        SubredditIndexer(index_event["name"], _index_table_adapter).run(
-            is_first_index=first_index
-        )
+        SubredditIndexer(
+            index_event["name"], index_event["period"], _index_table_adapter
+        ).run(is_first_index=first_index)
     elif event_type == COMMENTS_QUEUE_EVENT_TYPE:
         RedditorCommentIndexer(index_event["name"], _index_table_adapter).run(
             is_first_index=first_index

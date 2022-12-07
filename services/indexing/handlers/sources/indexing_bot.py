@@ -71,7 +71,6 @@ def _get_autocomplete_subreddit_v1(
         "Authorization": f"bearer {access_token}",
         "User-Agent": MAIN_APP_USER_AGENT,
     }
-    logger.warn("Request %s; nsfw: %s", query, nsfw)
     params = {
         "include_over_18": nsfw,
         "include_profiles": False,
