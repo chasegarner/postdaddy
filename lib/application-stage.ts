@@ -261,6 +261,7 @@ export class ApplicationStage extends Stage {
       sfwIndexBotSecret: tableStack.sfwIndexBotSecret,
       indexingQueue: tableStack.indexingQueue,
       indexTable: tableStack.indexTable,
+      settingsTable: tableStack.settingsTable,
     });
   }
 }

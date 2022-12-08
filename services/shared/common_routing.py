@@ -1,9 +1,12 @@
 import functools
 from http import HTTPStatus
-from typing import Any, Callable
+from typing import Any, Callable, Optional
+
+import pytz
 
 from shared.principal import AuthenticatedPrincipal, Principal, ProxyPrincipal
 from shared.routing import ErrorResponse, RequestContext, RouteHandler
+from shared.settings import UserSettings
 from shared.teams import TeamManager
 from shared.user import UserPool
 
@@ -110,3 +113,21 @@ def require_verified_email(
         return function_to_wrap(context, principal)
 
     return wrapper
+
+
+def resolve_timezone(localzone: Optional[str], settings: UserSettings):
+    timezone = settings["timezone"]
+
+    if timezone is None:
+        if localzone is None:
+            raise ErrorResponse(
+                HTTPStatus.BAD_REQUEST, "Timezone not found in the request"
+            )
+        else:
+            timezone = localzone
+        try:
+            pytz.timezone(timezone)
+        except pytz.UnknownTimeZoneError:
+            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid local zone")
+
+    return timezone

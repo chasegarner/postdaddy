@@ -4,9 +4,9 @@ import {
   HttpNoneAuthorizer,
 } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
-import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
+import { Duration, Stack, StackProps } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
-import { AttributeType, BillingMode, Table } from "aws-cdk-lib/aws-dynamodb";
+import { Table } from "aws-cdk-lib/aws-dynamodb";
 import {
   Architecture,
   DockerImageCode,
@@ -32,6 +32,7 @@ interface IndexingServiceStackProps extends StackProps {
   indexingQueue: Queue;
   indexBotSecret: ISecret;
   sfwIndexBotSecret: ISecret;
+  settingsTable: Table;
 }
 
 export class IndexingServiceStack extends Stack {
@@ -59,6 +60,7 @@ export class IndexingServiceStack extends Stack {
           EVENT_QUEUE_URL: props.indexingQueue.queueUrl,
           USER_POOL_ID: props.userPoolId,
           INDEX_BOT_SECRET_NAME: props.indexBotSecret.secretName,
+          SETTINGS_TABLE_NAME: props.settingsTable.tableName,
         },
         timeout: Duration.seconds(20),
       }
@@ -93,6 +95,8 @@ export class IndexingServiceStack extends Stack {
 
     props.indexBotSecret.grantRead(apiLambda);
     props.sfwIndexBotSecret.grantRead(apiLambda);
+
+    props.indexTable.grant(apiLambda, "dynamodb:GetItem");
 
     const indexingLambda = new DockerImageFunction(this, "IndexingLambda", {
       memorySize: 1024,

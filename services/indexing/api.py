@@ -7,7 +7,7 @@ from trycast import trycast  # type: ignore
 from indexing.handlers.autocomplete import SubredditAutocompleteHandler
 from indexing.handlers.redditor import RedditorHandler
 from indexing.handlers.subreddit import Period, SubredditHandler
-from shared.common_routing import make_user_principal_builder
+from shared.common_routing import make_user_principal_builder, resolve_timezone
 from shared.dynamo import DynamoAdapter
 from shared.principal import Principal
 from shared.reddit.authorization import ScriptAppRedditSecret
@@ -20,6 +20,7 @@ from shared.routing import (
     success,
 )
 from shared.secret import get_optional_typed_secret
+from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import UserPool
@@ -32,6 +33,7 @@ _USER_POOL_ID = require("USER_POOL_ID")
 _INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _INDEX_BOT_SECRET_NAME = require("INDEX_BOT_SECRET_NAME")
+_SETTINGS_TABLE_NAME = require("SETTINGS_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
@@ -52,6 +54,7 @@ _subreddit_handler = SubredditHandler(_index_table_adapter, _event_queue_adapter
 _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
     _index_table_adapter, _event_queue_adapter, _index_bot_secret
 )
+_settings_accessor = SettingsAccessor(_SETTINGS_TABLE_NAME)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
@@ -60,11 +63,6 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
     except Exception:
         logger.exception("Completely unhandled exception")
         raise
-
-
-@router.route("/reddit/data/test", method=HttpMethod.GET)
-def check_public(context: RequestContext):
-    return success({"passed": True})
 
 
 class SubredditDataRequest(TypedDict):
@@ -142,14 +140,15 @@ class GetBestTimesRequest(TypedDict):
     localzone: str
 
 
-# TODO: Get timezone from settings
 @router.authorized_route("/reddit/data/subreddit/times", method=HttpMethod.GET)
-def get_subreddit_times(context: RequestContext, _principal: Principal):
+def get_subreddit_times(context: RequestContext, principal: Principal):
     request = trycast(GetBestTimesRequest, context.query_params)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
+    settings = _settings_accessor.get_settings(principal.user_id)
+    timezone = resolve_timezone(request["localzone"], settings)
     return _subreddit_handler.get_all_best_time_data(
-        request["name"], Period("year"), "America/Phoenix"
+        request["name"], Period("year"), timezone
     )
 
 

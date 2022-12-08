@@ -30,13 +30,15 @@ export type GetSubredditTimesResponse =
   | GetSubredditTimesPendingResponse
   | GetSubredditTimesFailedResponse;
 
-export async function getSubredditTimes(
-  subreddit_name: string
+export async function getSubredditBestTimes(
+  subreddit_name: string,
+  localzone: string
 ): AsyncApiResponse<GetSubredditTimesResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/data/subreddit/times"),
     {
       name: subreddit_name,
+      localzone,
     }
   );
   return makeApiResponse(response);
