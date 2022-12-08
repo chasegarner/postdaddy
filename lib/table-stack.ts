@@ -20,6 +20,7 @@ export class TableStack extends Stack {
   postTable: Table;
   fireDateIndexName: string;
   redditAccountsTable: Table;
+  settingsTable: Table;
   subscriptionsTable: Table;
   pendingAuthorizationsTable: Table;
   usageTable: Table;
@@ -90,6 +91,20 @@ export class TableStack extends Stack {
         stream: StreamViewType.NEW_AND_OLD_IMAGES,
       }
     );
+
+    this.settingsTable = new Table(this, "SettingsTable", {
+      partitionKey: {
+        name: "principal_id",
+        type: AttributeType.STRING,
+      },
+      sortKey: {
+        name: "sort_key",
+        type: AttributeType.STRING,
+      },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy:
+        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+    });
 
     this.pendingAuthorizationsTable = new Table(
       this,

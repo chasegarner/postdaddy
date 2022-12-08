@@ -35,6 +35,7 @@ DOMAIN_NAME = require("DOMAIN_NAME")
 _BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
 _POST_TABLE_NAME = require("POST_TABLE_NAME")
 _REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
+_SETTINGS_TABLE_NAME = require("SETTINGS_TABLE_NAME")
 _REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
@@ -67,7 +68,7 @@ _reddit_connections_accessor = RedditConnectionsAccessor(
 _reddit_post_importer = RedditPostImporter(
     DynamoAdapter(_IMPORT_REDDIT_POST_TABLE_NAME)
 )
-_settings_accessor = SettingsAccessor(_REDDIT_ACCOUNTS_TABLE_NAME)
+_settings_accessor = SettingsAccessor(_SETTINGS_TABLE_NAME)
 _subscription_manager = SubscriptionManager(_SUBSCRIPTION_TABLE_NAME)
 _team_manager = TeamManager(
     _TEAM_TABLE_NAME,

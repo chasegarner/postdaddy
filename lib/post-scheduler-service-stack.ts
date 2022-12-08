@@ -36,6 +36,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
   pendingAuthorizationsTable: Table;
   postTable: Table;
   redditAccountsTable: Table;
+  settingsTable: Table;
   importRedditPostTable: Table;
   eventQueue: Queue;
   teamTable: Table;
@@ -79,6 +80,7 @@ export class PostSchedulerServiceStack extends Stack {
         USAGE_TABLE_NAME: props.usageTable.tableName,
         REDDIT_SECRET_NAME: props.redditSecretName,
         REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
+        SETTINGS_TABLE_NAME: props.settingsTable.tableName,
         CURSOR_ENC_KEY_NAME: props.cursorEncSecretName,
         USER_POOL_ID: props.userPoolId,
         PENDING_AUTHORIZATIONS_TABLE_NAME:
@@ -179,6 +181,13 @@ export class PostSchedulerServiceStack extends Stack {
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem"
+    );
+
+    props.settingsTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem"
     );
 
     props.eventTable.grant(lambda, "dynamodb:PutItem");
