@@ -257,6 +257,7 @@ export class ApplicationStage extends Stage {
       userPoolId: userPoolStack.userPool.userPoolId,
       mainApi: baseApiStack.api,
       indexBotSecret: tableStack.indexBotSecret,
+      sfwIndexBotSecret: tableStack.sfwIndexBotSecret,
       indexingQueue: tableStack.indexingQueue,
       indexTable: tableStack.indexTable,
     });

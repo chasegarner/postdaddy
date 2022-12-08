@@ -31,6 +31,7 @@ interface IndexingServiceStackProps extends StackProps {
   indexTable: Table;
   indexingQueue: Queue;
   indexBotSecret: ISecret;
+  sfwIndexBotSecret: ISecret;
 }
 
 export class IndexingServiceStack extends Stack {
@@ -91,6 +92,7 @@ export class IndexingServiceStack extends Stack {
     props.indexingQueue.grantSendMessages(apiLambda);
 
     props.indexBotSecret.grantRead(apiLambda);
+    props.sfwIndexBotSecret.grantRead(apiLambda);
 
     const indexingLambda = new DockerImageFunction(this, "IndexingLambda", {
       memorySize: 1024,
@@ -105,6 +107,7 @@ export class IndexingServiceStack extends Stack {
         STAGE: props.stage,
         INDEX_TABLE_NAME: props.indexTable.tableName,
         INDEX_BOT_SECRET_NAME: props.indexBotSecret.secretName,
+        INDEX_BOT_SFW_SECRET_NAME: props.sfwIndexBotSecret.secretName,
       },
       timeout: Duration.minutes(5),
       reservedConcurrentExecutions: 2,
@@ -117,6 +120,7 @@ export class IndexingServiceStack extends Stack {
     indexingLambda.addEventSource(sqsEventSource);
     props.indexingQueue.grantConsumeMessages(indexingLambda);
     props.indexBotSecret.grantRead(indexingLambda);
+    props.sfwIndexBotSecret.grantRead(indexingLambda);
 
     props.indexTable.grant(
       indexingLambda,

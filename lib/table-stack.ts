@@ -32,6 +32,7 @@ export class TableStack extends Stack {
   alarmTopic: ITopic;
   stripeSecret: ISecret;
   indexBotSecret: ISecret;
+  sfwIndexBotSecret: ISecret;
   eventQueue: Queue;
   eventDlq: Queue;
   indexingQueue: Queue;
@@ -229,6 +230,12 @@ export class TableStack extends Stack {
       this,
       "IndexBotSecretRef",
       "IndexBot"
+    );
+
+    this.sfwIndexBotSecret = Secret.fromSecretNameV2(
+      this,
+      "SfwIndexBotSecretRef",
+      "SfwIndexBot"
     );
 
     this.eventDlq = new Queue(this, "EventsDLQ");

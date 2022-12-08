@@ -25,6 +25,7 @@ from shared.util import require
 
 
 _INDEX_BOT_SECRET_NAME = require("INDEX_BOT_SECRET_NAME")
+_INDEX_BOT_SFW_SECRET_NAME = require("INDEX_BOT_SFW_SECRET_NAME")
 _INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
 
 
@@ -34,6 +35,9 @@ logging.getLogger().setLevel(logging.INFO)
 _index_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
 _index_bot_secret = get_optional_typed_secret(
     _INDEX_BOT_SECRET_NAME, ScriptAppRedditSecret
+)
+_index_bot_sfw_secret = get_optional_typed_secret(
+    _INDEX_BOT_SFW_SECRET_NAME, ScriptAppRedditSecret
 )
 
 
@@ -69,13 +73,13 @@ def _handle_index_event(index_event: dict[str, Any]):  # RawIndexEvent):
             is_first_index=first_index
         )
     elif event_type == SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE:
-        if not _index_bot_secret:
+        if not _index_bot_secret or not _index_bot_sfw_secret:
             return
         SubredditAutocompleteIndexer(
             index_event["name"],
             index_event["nsfw"],
             _index_table_adapter,
-            _index_bot_secret,
+            _index_bot_secret if index_event["nsfw"] else _index_bot_sfw_secret,
         ).run(is_first_index=first_index)
     elif event_type == SUBREDDIT_RULES_QUEUE_EVENT_TYPE:
         if not _index_bot_secret:

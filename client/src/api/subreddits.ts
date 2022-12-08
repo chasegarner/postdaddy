@@ -110,6 +110,7 @@ export async function getSubredditData(
     getApiEndpoint("reddit/data/subreddit/all"),
     {
       name: subreddit_name,
+      period: "year",
     }
   );
   return makeApiResponse(response);

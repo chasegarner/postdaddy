@@ -18,7 +18,7 @@ class _TempToken(TypedDict):
 
 logger = logging.getLogger(__name__)
 
-_last_access_token: _TempToken = {"token": None, "expiry": None}
+_stored_tokens: dict[str, _TempToken] = {}
 
 
 class _AllowedPostTypes(TypedDict):
@@ -52,16 +52,25 @@ def get_subreddit_autocomplete_data(
 
 
 def _get_token(secret: ScriptAppRedditSecret):
-    global _last_access_token
+    global _stored_tokens
+
+    try:
+        last_access_token = _stored_tokens[secret["username"]]
+    except KeyError:
+        last_access_token: _TempToken = {"token": None, "expiry": None}
+
     token_valid = (
-        _last_access_token["expiry"] is not None
-        and int(time()) < _last_access_token["expiry"]
+        last_access_token["expiry"] is not None
+        and int(time()) < last_access_token["expiry"]
     )
-    if _last_access_token["token"] is None or not token_valid:
+    if last_access_token["token"] is None or not token_valid:
         token_payload = get_new_access_token_with_password(secret)
-        _last_access_token["token"] = token_payload["access_token"]
-        _last_access_token["expiry"] = int(time()) + token_payload["expires_in"] - 60
-    return _last_access_token["token"]
+        last_access_token["token"] = token_payload["access_token"]
+        last_access_token["expiry"] = int(time()) + token_payload["expires_in"] - 60
+
+    _stored_tokens[secret["username"]] = last_access_token
+
+    return last_access_token["token"]
 
 
 def _get_autocomplete_subreddit_v1(
