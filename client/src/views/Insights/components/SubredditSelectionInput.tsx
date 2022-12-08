@@ -9,6 +9,7 @@ interface Props {
   errorMessage?: string;
   inputDisplayPrefix?: string;
   onSubmit: (currentValue: string) => void;
+  showNsfw: boolean;
 }
 
 export function SubredditSelectionInput(props: Props) {
@@ -30,6 +31,7 @@ export function SubredditSelectionInput(props: Props) {
           props.onSubmit(value);
         }}
         submitOnBlur={false}
+        showNsfw={props.showNsfw}
       />
     </TargetSelectionButton>
   );

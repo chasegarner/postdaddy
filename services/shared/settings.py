@@ -21,6 +21,9 @@ class UserSettings(TypedDict):
     timezone: Optional[str]
     link_to_old_reddit: bool
     color_mode: ColorMode
+    show_nsfw_in_autocomplete: bool
+    censor_nsfw: bool
+    show_nsfw_in_inspiration: bool
 
 
 def _is_bool(x: Any):
@@ -42,6 +45,9 @@ DEFAULT_SETTINGS: UserSettings = {
     "timezone": None,
     "link_to_old_reddit": False,
     "color_mode": "system",
+    "show_nsfw_in_autocomplete": True,
+    "censor_nsfw": True,
+    "show_nsfw_in_inspiration": True,
 }
 VALIDATORS = {
     "use_24_hour_time": _is_bool,
@@ -50,6 +56,9 @@ VALIDATORS = {
     "timezone": _is_timezone,
     "link_to_old_reddit": _is_bool,
     "color_mode": functools.partial(_in, COLOR_MODES),
+    "show_nsfw_in_autocomplete": _is_bool,
+    "censor_nsfw": _is_bool,
+    "show_nsfw_in_inspiration": _is_bool,
 }
 
 

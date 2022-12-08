@@ -187,12 +187,14 @@ export type GetSubredditAutoCompletionsResponse =
   | GetSubredditAutoCompletionsFailedResponse;
 
 export async function getSubredditAutoCompletions(
-  query: string
+  query: string,
+  nsfw: boolean
 ): AsyncApiResponse<GetSubredditAutoCompletionsResponse> {
   const response = await runGetRequest(
     getApiEndpoint("public/reddit/data/subreddit/autocomplete"),
     {
       name: query,
+      nsfw: `${nsfw}`,
     }
   );
   return makeApiResponse(response);

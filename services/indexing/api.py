@@ -212,7 +212,7 @@ def get_subreddit_times(context: RequestContext):
 
 
 class _SubredditAutocompleteRequestBase(TypedDict, total=False):
-    nsfw: bool
+    nsfw: str
 
 
 class SubredditAutocompleteRequest(_SubredditAutocompleteRequestBase):
@@ -225,7 +225,7 @@ def get_subreddit_autocompletions(context: RequestContext):
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
     data = _subreddit_autocomplete_handler.get_all_data(
-        request["name"].lower(), request.get("nsfw", False)
+        request["name"].lower(), request.get("nsfw", "true") == "true"
     )
     if data["status"] == "pending":
         return respond(HTTPStatus.ACCEPTED, data)

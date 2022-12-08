@@ -30,6 +30,7 @@ interface Props {
   data: SubredditMediaData;
   transformedSrc: string;
   permalinkPrefix: string;
+  censorNsfw: boolean;
 }
 
 export function ContentGridItem(props: Props) {
@@ -104,7 +105,7 @@ export function ContentGridItem(props: Props) {
         p="5"
       >
         {props.data.nsfw && (
-          <NsfwWrapper filterOn={false}>{content}</NsfwWrapper>
+          <NsfwWrapper filterOn={props.censorNsfw}>{content}</NsfwWrapper>
         )}
         {!props.data.nsfw && content}
         <Stack spacing={0} pt="1">

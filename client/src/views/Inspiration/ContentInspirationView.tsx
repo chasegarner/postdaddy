@@ -22,6 +22,7 @@ import {
 import { IndexLoader } from "../../components/IndexLoader";
 import { SubredditAutoCompleteInput } from "../../components/SubredditAutoCompleteDropdown";
 import { showApiError } from "../../context/NotificationContext";
+import { useUserInfo } from "../../context/UserInfoContext";
 import { LoadingView } from "../LoadingView";
 import { ContentGallery } from "./ContentGallery";
 import { StarButton } from "./StarButton";
@@ -55,6 +56,7 @@ export function ContentInspirationView(props: Props) {
   >();
   const [next, setNext] = React.useState<number | undefined>();
 
+  const userInfo = useUserInfo();
   const toast = useToast();
 
   const shadow = useColorModeValue("md", "md-dark");
@@ -151,6 +153,10 @@ export function ContentInspirationView(props: Props) {
                 onChange={() => {}}
                 submitOnBlur={false}
                 size="lg"
+                showNsfw={
+                  userInfo.state.userInfo.settings?.show_nsfw_in_autocomplete ??
+                  true
+                }
               />
               <TimePeriodSelect
                 initialValue={period}

@@ -284,6 +284,7 @@ export function SubredditInsightsView() {
           subredditIsInvalid ? subredditStatisticsResponse.reason : undefined
         }
         inputDisplayPrefix={"r/"}
+        showNsfw={settings.show_nsfw_in_autocomplete ?? true}
       />
       {(subredditStatisticsResponse === undefined ||
         subredditStatisticsResponse.status === "pending") && (

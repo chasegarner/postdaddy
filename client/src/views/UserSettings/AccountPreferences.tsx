@@ -104,12 +104,12 @@ const timeSettings: Setting<TimeSettings>[] = [
 
 const contentSettings: Setting<ContentSettings>[] = [
   {
-    displayName: "Enable safe browsing",
+    displayName: "Use safe browsing",
     description:
-      "Censors all content marked as NSFW. An additional click is required to display the content. Applies to uploaded content and content in Inspiration view.",
+      "Prevents all content marked as NSFW from loading automatically. An additional click is required to display the content. Applies to uploaded content and content in Inspiration view.",
     type: "switch",
     defaultValue: true,
-    internalName: "use_safe_browsing",
+    internalName: "censor_nsfw",
   },
   {
     displayName: "Display NSFW content in Inspiration view",
@@ -117,7 +117,7 @@ const contentSettings: Setting<ContentSettings>[] = [
       "When disabled, NSFW content will never appear in Inspiration view. NSFW subreddits will be entirely inaccessible.",
     type: "switch",
     defaultValue: true,
-    internalName: "allow_nsfw_content_in_inspiration_view",
+    internalName: "show_nsfw_in_inspiration",
   },
   {
     displayName: "Show NSFW subreddits in autocomplete",
@@ -191,11 +191,11 @@ const defaultState: State<AllSettings, string | boolean> = {
     loading: false,
     updatedValue: undefined,
   },
-  use_safe_browsing: {
+  censor_nsfw: {
     loading: false,
     updatedValue: undefined,
   },
-  allow_nsfw_content_in_inspiration_view: {
+  show_nsfw_in_inspiration: {
     loading: false,
     updatedValue: undefined,
   },
@@ -226,7 +226,7 @@ function PreferencesCard(props: PreferencesCardProps) {
             justify="space-between"
             alignItems={"center"}
             direction="row"
-            spacing="4"
+            spacing={{ base: "10", md: "16" }}
           >
             <Stack spacing="0.5" fontSize="sm">
               <HStack spacing={2}>

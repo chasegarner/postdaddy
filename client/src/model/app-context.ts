@@ -61,8 +61,8 @@ export interface TimeSettings {
 
 export interface ContentSettings {
   show_nsfw_in_autocomplete: boolean;
-  use_safe_browsing: boolean;
-  allow_nsfw_content_in_inspiration_view: boolean;
+  censor_nsfw: boolean;
+  show_nsfw_in_inspiration: boolean;
   link_to_old_reddit: boolean;
 }
 

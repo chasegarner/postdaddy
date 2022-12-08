@@ -10,6 +10,7 @@ interface Props {
   onChange?: (currentValue: string) => void;
   submitOnBlur: boolean;
   size?: InputProps["size"];
+  showNsfw: boolean;
 }
 
 export function SubredditAutoCompleteInput(props: Props) {
@@ -19,7 +20,10 @@ export function SubredditAutoCompleteInput(props: Props) {
   >([]);
 
   async function loadNewSuggestions(query: string) {
-    const [success, response] = await getSubredditAutoCompletions(query);
+    const [success, response] = await getSubredditAutoCompletions(
+      query,
+      props.showNsfw
+    );
     if (success) {
       if (response.status === "ready") {
         setSuggestions(response.autocomplete);
