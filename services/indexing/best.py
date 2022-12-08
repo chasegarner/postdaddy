@@ -10,7 +10,7 @@ from shared.error import PreconditionError
 T = TypeVar("T")
 
 
-class _BestTime(TypedDict):
+class _BestTimeWithDay(TypedDict):
     day: int
     hour: int
     minute: int
@@ -25,7 +25,7 @@ def get_ten_best_weekly_times(
     weekly_posts_per_hour_heatmap: list[int],
     best_five_minute_interval_per_hour: list[int],
     timezone: str,
-) -> list[_BestTime]:
+) -> list[_BestTimeWithDay]:
     if not weekly_posts_per_hour_heatmap or not best_five_minute_interval_per_hour:
         return []
     timezone_offset = _get_timezone_offset_in_hours(timezone)
@@ -38,7 +38,7 @@ def get_ten_best_weekly_times(
 
     top_ten_slots = _get_indices_of_top_n_values(weekly_posts_per_hour_heatmap)
 
-    best_times: list[_BestTime] = []
+    best_times: list[_BestTimeWithDay] = []
 
     for slot in top_ten_slots:
         best_times.append(
@@ -92,3 +92,46 @@ def _get_timezone_offset_in_hours(timezone_name: str):
 
 def _get_indices_of_top_n_values(data: list[int]):
     return heapq.nlargest(10, range(len(data)), data.__getitem__)
+
+
+class _BestTimeCondensed(TypedDict):
+    h: int
+    m: int
+
+
+def get_five_best_times_for_each_weekday(
+    weekly_posts_per_hour_heatmap: list[int],
+    best_five_minute_interval_per_hour: list[int],
+    timezone: str,
+) -> list[list[_BestTimeCondensed]]:
+    if not weekly_posts_per_hour_heatmap or not best_five_minute_interval_per_hour:
+        return []
+
+    timezone_offset = _get_timezone_offset_in_hours(timezone)
+    weekly_posts_per_hour_heatmap = _offset_list(
+        weekly_posts_per_hour_heatmap, -timezone_offset
+    )
+    best_five_minute_interval_per_hour = _offset_list(
+        best_five_minute_interval_per_hour, -timezone_offset
+    )
+
+    total_days = len(weekly_posts_per_hour_heatmap) // 24
+
+    results: list[list[_BestTimeCondensed]] = []
+
+    for day_index in range(total_days):
+        starting_day_index = day_index * 24
+
+        day_data = weekly_posts_per_hour_heatmap[
+            starting_day_index : (starting_day_index + 24)
+        ]
+        interval_data = best_five_minute_interval_per_hour[
+            starting_day_index : (starting_day_index + 24)
+        ]
+
+        best_indices = _get_indices_of_top_n_values(day_data)
+        results.append(
+            [{"h": index, "m": interval_data[index] * 5} for index in best_indices]
+        )
+
+    return results

@@ -137,10 +137,20 @@ def get_user_data(context: RequestContext, _principal: Principal):
     return _redditor_handler.get_all_data(request["user"])
 
 
-# TODO: ...
+class GetBestTimesRequest(TypedDict):
+    name: str
+    localzone: str
+
+
+# TODO: Get timezone from settings
 @router.authorized_route("/reddit/data/subreddit/times", method=HttpMethod.GET)
 def get_subreddit_times(context: RequestContext, _principal: Principal):
-    return success()
+    request = trycast(GetBestTimesRequest, context.query_params)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
+    return _subreddit_handler.get_all_best_time_data(
+        request["name"], Period("year"), "America/Phoenix"
+    )
 
 
 class _SubredditAutocompleteRequestBase(TypedDict, total=False):

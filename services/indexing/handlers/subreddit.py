@@ -13,7 +13,10 @@ from typing import (
     cast,
 )
 
-from indexing.best import get_ten_best_time_offsets
+from indexing.best import (
+    get_five_best_times_for_each_weekday,
+    get_ten_best_time_offsets,
+)
 from indexing.handlers import error
 from indexing.handlers.common import raw_reddit_date_getter, SubredditInfoGetter
 from indexing.handlers.operations.creator_stats import (
@@ -378,7 +381,9 @@ class SubredditHandler:
 
         return ret
 
-    def get_time_data(self, subreddit_name: str, period: Period):
+    def get_all_best_time_data(
+        self, subreddit_name: str, period: Period, timezone: str
+    ):
         metadata_row, time_row = self._get_public_data_rows(
             subreddit_name.lower(), period
         )
@@ -393,7 +398,9 @@ class SubredditHandler:
 
         return {
             "status": "ready",
-            "data": time_row["heatmap_data"],
+            "times": get_five_best_times_for_each_weekday(
+                time_row["heatmap_data"], time_row["best_time_per_hour_data"], timezone
+            ),
         }
 
     def get_raw_time_data(self, subreddit_name: str, period: Period):
