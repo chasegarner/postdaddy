@@ -17,9 +17,12 @@ import {
   generateNotification,
   NotificationType,
 } from "../../context/NotificationContext";
-import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
-import { Settings } from "../../model/app-context";
-import { runPutRequest } from "../../utils";
+import { useUserInfo } from "../../context/UserInfoContext";
+import {
+  AllSettings,
+  ContentSettings,
+  TimeSettings,
+} from "../../model/app-context";
 import { HeadingGroup } from "./HeadingGroup";
 import { getLoadStateReducer, Setting, State } from "./model";
 
@@ -34,7 +37,7 @@ function generateTimezones() {
   });
 }
 
-const settings: Setting<Settings>[] = [
+const timeSettings: Setting<TimeSettings>[] = [
   {
     displayName: "Timezone",
     description: "The timezone that PostDaddy uses.",
@@ -52,26 +55,43 @@ const settings: Setting<Settings>[] = [
     ],
   },
   {
-    displayName: "Color mode",
-    description: "The color scheme that PostDaddy uses.",
+    displayName: "First day of the week",
+    description: "Starting day of the week for data sorting and display.",
     type: "select",
-    defaultValue: undefined,
-    internalName: "color_mode",
+    defaultValue: "sunday",
+    internalName: "first_day_of_week",
     options: [
       {
-        label: "System",
-        value: "system",
+        label: "Sunday",
+        value: "sunday",
       },
       {
-        label: "Light",
-        value: "light",
-      },
-      {
-        label: "Dark",
-        value: "dark",
+        label: "Monday",
+        value: "monday",
       },
     ],
   },
+  // {
+  //   displayName: "Color mode",
+  //   description: "The color scheme that PostDaddy uses.",
+  //   type: "select",
+  //   defaultValue: undefined,
+  //   internalName: "color_mode",
+  //   options: [
+  //     {
+  //       label: "System",
+  //       value: "system",
+  //     },
+  //     {
+  //       label: "Light",
+  //       value: "light",
+  //     },
+  //     {
+  //       label: "Dark",
+  //       value: "dark",
+  //     },
+  //   ],
+  // },
   {
     displayName: "Use 24 hour time",
     description:
@@ -80,33 +100,86 @@ const settings: Setting<Settings>[] = [
     defaultValue: false,
     internalName: "use_24_hour_time",
   },
+];
+
+const contentSettings: Setting<ContentSettings>[] = [
+  {
+    displayName: "Enable safe browsing",
+    description:
+      "Censors all content marked as NSFW. An additional click is required to display the content. Applies to uploaded content and content in Inspiration view.",
+    type: "switch",
+    defaultValue: true,
+    internalName: "use_safe_browsing",
+  },
+  {
+    displayName: "Display NSFW content in Inspiration view",
+    description:
+      "When disabled, NSFW content will never appear in Inspiration view. NSFW subreddits will be entirely inaccessible.",
+    type: "switch",
+    defaultValue: true,
+    internalName: "allow_nsfw_content_in_inspiration_view",
+  },
+  {
+    displayName: "Show NSFW subreddits in autocomplete",
+    description:
+      "NSFW subreddits will appear in autocompletions throughout PostDaddy.",
+    type: "switch",
+    defaultValue: true,
+    internalName: "show_nsfw_in_autocomplete",
+  },
   {
     displayName: "Link to old Reddit",
     description:
-      "If selected, all links that link to Reddit within PostDaddy will point to old.reddit.com instead of the redesigned interface. This option has no effect on posts.",
+      "If selected, all links to Reddit within PostDaddy will point to old.reddit.com instead of the newer interface. This option has no effect on posts.",
     type: "switch",
     defaultValue: false,
     internalName: "link_to_old_reddit",
   },
 ];
 
-export const AccountPreferences = (props: StackProps) => (
-  <Stack as="section" spacing="6" {...props}>
-    <HeadingGroup
-      title="Preferences"
-      size="xs"
-      description="Options that apply inside PostDaddy"
-    />
-    <PreferencesCard />
-  </Stack>
-);
+interface SettingCard<T> {
+  title: string;
+  description: string;
+  settings: Setting<T>[];
+}
 
-const defaultState: State<Settings, string | boolean> = {
+const settingCards: SettingCard<AllSettings>[] = [
+  {
+    title: "Date Preferences",
+    description: "Options that apply inside PostDaddy",
+    settings: timeSettings,
+  },
+  {
+    title: "Content Preferences",
+    description: "...",
+    settings: contentSettings,
+  },
+];
+
+export const AccountPreferences = (props: StackProps) => {
+  const cards = settingCards.map((card) => (
+    <Stack as="section" spacing="6" {...props}>
+      <HeadingGroup
+        title={card.title}
+        size="xs"
+        description={card.description}
+      />
+      <PreferencesCard settings={card.settings} />
+    </Stack>
+  ));
+  return <>{cards}</>;
+};
+
+const defaultState: State<AllSettings, string | boolean> = {
   use_24_hour_time: {
     loading: false,
     updatedValue: undefined,
   },
   timezone: {
+    loading: false,
+    updatedValue: undefined,
+  },
+  first_day_of_week: {
     loading: false,
     updatedValue: undefined,
   },
@@ -118,11 +191,27 @@ const defaultState: State<Settings, string | boolean> = {
     loading: false,
     updatedValue: undefined,
   },
+  use_safe_browsing: {
+    loading: false,
+    updatedValue: undefined,
+  },
+  allow_nsfw_content_in_inspiration_view: {
+    loading: false,
+    updatedValue: undefined,
+  },
+  show_nsfw_in_autocomplete: {
+    loading: false,
+    updatedValue: undefined,
+  },
 };
 
-const PreferencesCard = () => {
+interface PreferencesCardProps {
+  settings: Setting<AllSettings>[];
+}
+
+function PreferencesCard(props: PreferencesCardProps) {
   const [state, dispatch] = React.useReducer(
-    getLoadStateReducer<Settings, string | boolean>(),
+    getLoadStateReducer<AllSettings, string | boolean>(),
     defaultState
   );
   const userInfo = useUserInfo();
@@ -131,7 +220,7 @@ const PreferencesCard = () => {
   return (
     <Card>
       <Stack spacing="5" divider={<StackDivider />}>
-        {settings.map((setting, id) => (
+        {props.settings.map((setting, id) => (
           <Stack
             key={id}
             justify="space-between"
@@ -237,10 +326,10 @@ const PreferencesCard = () => {
       </Stack>
     </Card>
   );
-};
+}
 
 function generateUpdateNotification(
-  setting: Setting<Settings>,
+  setting: Setting<AllSettings>,
   result: boolean,
   toast: ReturnType<typeof useToast>
 ) {

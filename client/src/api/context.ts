@@ -1,5 +1,5 @@
 import {
-  AllSettings,
+  AllSwitches,
   Invite,
   PlanType,
   RedditAccount,
@@ -17,7 +17,7 @@ export interface ApplicationContextResponse {
   provider: string;
   teams: Team[];
   invites: Invite[];
-  settings: AllSettings;
+  settings: AllSwitches;
   spoofer: boolean | undefined;
   spoofed: boolean | undefined;
   current_plan_info: {

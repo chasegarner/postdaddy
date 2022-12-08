@@ -1,5 +1,5 @@
 import { reloadUserInfo, useUserInfo } from "../context/UserInfoContext";
-import { AllSettings, DebugSettings } from "../model/app-context";
+import { AllSwitches, DebugSettings } from "../model/app-context";
 import { runPutRequest } from "../utils";
 import {
   AsyncApiResponse,
@@ -9,14 +9,14 @@ import {
 } from "./base";
 
 async function _updateSettings(
-  settings: Partial<AllSettings>
+  settings: Partial<AllSwitches>
 ): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPutRequest(getApiEndpoint("settings"), settings);
   return makeApiResponse(response);
 }
 
 export async function updateSettings(
-  settings: Partial<AllSettings>,
+  settings: Partial<AllSwitches>,
   userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
 ): AsyncApiResponse<GenericSuccessResponse> {
   const [success, result, code] = await _updateSettings(settings);

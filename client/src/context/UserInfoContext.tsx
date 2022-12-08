@@ -6,7 +6,7 @@ import {
   getApplicationContext,
 } from "../api/context";
 import {
-  AllSettings,
+  AllSwitches,
   Invite,
   PlanType,
   RedditAccount,
@@ -25,7 +25,7 @@ interface LoadUserInfoAction {
   name: string | null;
   spoofer?: boolean;
   spoofed?: boolean;
-  settings: AllSettings;
+  settings: AllSwitches;
   redditAccounts: RedditAccount[];
   teams: Team[];
   invites: Invite[];
@@ -65,7 +65,7 @@ export interface UserState {
     provider?: string;
     teams?: Team[];
     invites?: Invite[];
-    settings?: AllSettings;
+    settings?: AllSwitches;
     spoofer?: boolean;
     spoofed?: boolean;
   };

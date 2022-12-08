@@ -8,6 +8,7 @@ import * as React from "react";
 import {
   FiHelpCircle,
   FiLogOut,
+  FiMoon,
   FiSettings,
   FiTrendingUp,
   FiUsers,
@@ -104,6 +105,11 @@ export const CondensedSidebar = (props: SidebarProps) => {
               onClick={() => feedbackState.onOpen()}
               icon={<FiHelpCircle />}
               hoverText="Contact Support"
+            />
+            <SidebarButton
+              onClick={() => {}}
+              icon={<FiMoon />}
+              hoverText="Color Mode"
             />
             <SidebarButton
               onClick={() => props.clickAction?.()}

@@ -48,13 +48,26 @@ export interface Switches {
 }
 
 export interface Settings {
-  use_24_hour_time: boolean;
-  timezone: string | null;
-  link_to_old_reddit: boolean;
+  // use_24_hour_time: boolean;
+  // timezone: string | null;
   color_mode: "system" | "light" | "dark";
 }
 
-export type AllSettings = Switches & Settings;
+export interface TimeSettings {
+  use_24_hour_time: boolean;
+  timezone: string | null;
+  first_day_of_week: string | null;
+}
+
+export interface ContentSettings {
+  show_nsfw_in_autocomplete: boolean;
+  use_safe_browsing: boolean;
+  allow_nsfw_content_in_inspiration_view: boolean;
+  link_to_old_reddit: boolean;
+}
+
+export type AllSettings = Settings & TimeSettings & ContentSettings;
+export type AllSwitches = Switches & AllSettings;
 
 export type PlanType =
   | "none"
