@@ -1,21 +1,19 @@
-import functools
 import logging
-from typing import Any, Callable
 
 from .controller import TeamController, UserController
 from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager
+from shared.common_routing import make_principal_builder
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailUpdater, EmailSender
-from shared.error import PermissionsError
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
-from shared.principal import AuthenticatedPrincipal, Principal, ProxyPrincipal
+from shared.principal import Principal
 from shared.reddit.authorization import (
     RedditConnectionsAccessor,
     RedditSecret,
 )
-from shared.routing import ErrorResponse, HTTPStatus, PrincipalRouter, RequestContext
+from shared.routing import PrincipalRouter
 from shared.scheduler import PostScheduler
 from shared.secret import get_secret, get_typed_secret
 from shared.settings import SettingsAccessor
@@ -103,53 +101,6 @@ def get_enc_key():
     return _enc_key
 
 
-def _build_authorized_user(context: RequestContext, auth_token: str):
-    user = user_pool.get_user(auth_token)
-    if not user:
-        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "User not found.")
-    if user.can_spoof() and context.headers.get("x-spoof"):
-        spoofed_user = user_pool.get_user_via_username(context.headers["x-spoof"])
-        if not spoofed_user:
-            raise ErrorResponse(HTTPStatus.NOT_FOUND, "User not found.")
-        return spoofed_user, True
-    return user, False
-
-
-def _build_principal(context: RequestContext):
-    if not (auth_token := context.cookies.get("auth")):
-        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
-    user, spoofed = _build_authorized_user(context, auth_token)
-    try:
-        assumed_entity = context.headers["x-as"]
-    except KeyError:
-        assumed_entity = user.id
-
-    if assumed_entity.startswith("t"):
-        if not _team_manager.is_user_in_team(user.id, assumed_entity):
-            # TODO: Make sure that entity_id is a UUID
-            raise ErrorResponse(HTTPStatus.FORBIDDEN, "Access denied")
-        # TODO: Check that a context is set, and that the user is associated with it
-        context_id = context.headers.get("x-context")
-        if context_id is None:
-            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing context in request")
-    else:
-        if assumed_entity != user.id:
-            raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
-        context_id = "PERSONAL"
-
-    if spoofed:
-        return ProxyPrincipal(
-            entity_id=assumed_entity, context_id=context_id, user=user, _spoofed=spoofed
-        )
-
-    return AuthenticatedPrincipal(
-        entity_id=assumed_entity,
-        context_id=context_id,
-        user=user,
-        _auth_token=auth_token,
-    )
-
-
 def _build_user_controller():
     return UserController(
         connections_accessor=_reddit_connections_accessor,
@@ -188,18 +139,8 @@ def _build_team_controller():
     )
 
 
-def require_verified_email(
-    function_to_wrap: Callable[[RequestContext, Principal], dict[str, Any]]
-):
-    @functools.wraps(function_to_wrap)
-    def wrapper(context: RequestContext, principal: Principal):
-        if not principal.user.email_verified:
-            raise PermissionsError("You must verify your email address to do that.")
-        return function_to_wrap(context, principal)
-
-    return wrapper
-
-
 user_controller = _build_user_controller()
 team_controller = _build_team_controller()
-router = PrincipalRouter[Principal](_build_principal, development=IN_DEV_STAGE)
+router = PrincipalRouter[Principal](
+    make_principal_builder(user_pool, _team_manager), development=IN_DEV_STAGE
+)

@@ -5,10 +5,10 @@ from api.router import (
     DOMAIN_NAME,
     get_controller,
     PENDING_AUTHORIZATIONS_TABLE_NAME,
-    require_verified_email,
     router,
     user_pool,
 )
+from shared.common_routing import require_verified_email
 from shared.principal import Principal, ProxyPrincipal
 from shared.reddit.authorization import (
     AuthorizationResponse,

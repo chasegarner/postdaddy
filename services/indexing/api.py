@@ -4,11 +4,12 @@ from typing import TypedDict, Union
 
 from trycast import trycast  # type: ignore
 
-from indexing.best import get_ten_best_time_offsets
 from indexing.handlers.autocomplete import SubredditAutocompleteHandler
 from indexing.handlers.redditor import RedditorHandler
 from indexing.handlers.subreddit import Period, SubredditHandler
+from shared.common_routing import make_user_principal_builder
 from shared.dynamo import DynamoAdapter
+from shared.principal import Principal
 from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.routing import (
     ErrorResponse,
@@ -21,7 +22,7 @@ from shared.routing import (
 from shared.secret import get_optional_typed_secret
 from shared.sqs import SqsAdapter
 from shared.types import LambdaApiGatewayEvent, LambdaContext
-from shared.user import User, UserPool
+from shared.user import UserPool
 from shared.util import require
 
 
@@ -38,16 +39,9 @@ logging.getLogger().setLevel(logging.INFO)
 _user_pool = UserPool(_USER_POOL_ID)
 
 
-def _build_user(context: RequestContext):
-    if not (auth_token := context.cookies.get("auth")):
-        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
-    user = _user_pool.get_user(auth_token)
-    if not user:
-        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "User not found")
-    return user
-
-
-router = PrincipalRouter[User](_build_user, development=_IS_DEV)
+router = PrincipalRouter[Principal](
+    make_user_principal_builder(_user_pool), development=_IS_DEV
+)
 _index_bot_secret = get_optional_typed_secret(
     _INDEX_BOT_SECRET_NAME, ScriptAppRedditSecret
 )
@@ -79,7 +73,7 @@ class SubredditDataRequest(TypedDict):
 
 
 @router.authorized_route("/reddit/data/subreddit/all", method=HttpMethod.GET)
-def get_subreddit_data(context: RequestContext, user: User):
+def get_subreddit_data(context: RequestContext, _principal: Principal):
     request = trycast(SubredditDataRequest, context.query_params)
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
@@ -99,7 +93,7 @@ class InspirationPage(_InspirationPageBase):
 
 
 @router.authorized_route("/reddit/data/subreddit/inspiration", method=HttpMethod.GET)
-def get_subreddit_inspiration_data(context: RequestContext, user: User):
+def get_subreddit_inspiration_data(context: RequestContext, _principal: Principal):
     request = trycast(InspirationPage, context.query_params)
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad page request")
@@ -136,79 +130,17 @@ class RedditorDataRequest(TypedDict):
 
 
 @router.authorized_route("/reddit/data/redditor/all", method=HttpMethod.GET)
-def get_user_data(context: RequestContext, user: User):
+def get_user_data(context: RequestContext, _principal: Principal):
     request = trycast(RedditorDataRequest, context.query_params)
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify username")
     return _redditor_handler.get_all_data(request["user"])
 
 
-class _GetSubredditTimesBaseRequestOptional(TypedDict, total=False):
-    localzone: str
-
-
-class _GetSubredditTimesBaseRequest(_GetSubredditTimesBaseRequestOptional):
-    subreddit: str
-
-
-class GetWeeklyTopSubredditTimes(_GetSubredditTimesBaseRequest):
-    pass
-
-
-class GetSubredditTimesRelativeRequest(_GetSubredditTimesBaseRequest):
-    relative: str
-
-
-class GetSubredditTimesAbsoluteRequest(_GetSubredditTimesBaseRequest):
-    date: str
-
-
-GetSubredditTimesRequest = Union[
-    GetSubredditTimesRelativeRequest, GetSubredditTimesAbsoluteRequest
-]
-
-
-@router.route("/public/reddit/data/subreddit/times", method=HttpMethod.GET)
-def get_fixed_subreddit_times(context: RequestContext):
-    request = trycast(SubredditDataRequest, context.query_params)
-    if request is None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
-    if request.get("localzone") is None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must include local timezone")
-    return _subreddit_handler.get_time_data(
-        request["name"].lower(), Period(request["period"])
-    )
-
-
-# @router.authorized_route("/reddit/data/subreddit/times", method=HttpMethod.GET)
-# def get_subreddit_times(context: RequestContext, user: User):
-#     request = trycast(GetSubredditTimesRequest, context.query_params)
-#     if request is None:
-#         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
-#     # resolve_timezone()
-#     return success()
-
-
-@router.route("/public/reddit/data/subreddit/times/top", method=HttpMethod.GET)
-def get_subreddit_times(context: RequestContext):
-    request = trycast(SubredditDataRequest, context.query_params)
-    if request is None:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
-    # resolve_timezone()
-    raw_time_data = _subreddit_handler.get_raw_time_data(
-        request["name"], Period(request["period"])
-    )
-
-    if not raw_time_data:
-        return {"status": "pending"}
-
-    return {
-        "status": "ready",
-        "top": get_ten_best_time_offsets(
-            raw_time_data["heatmap_data"],
-            raw_time_data["best_time_per_hour_data"],
-        ),
-    }
+# TODO: ...
+@router.authorized_route("/reddit/data/subreddit/times", method=HttpMethod.GET)
+def get_subreddit_times(context: RequestContext, _principal: Principal):
+    return success()
 
 
 class _SubredditAutocompleteRequestBase(TypedDict, total=False):

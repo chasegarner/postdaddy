@@ -10,7 +10,9 @@ import boto3
 from mypy_boto3_sqs import SQSClient
 
 from .price import PricingManager
+from shared.common_routing import make_user_principal_builder
 from shared.config import RootConfig, get_main_configuration
+from shared.principal import Principal
 from shared.routing import (
     ErrorResponse,
     HttpMethod,
@@ -23,7 +25,7 @@ from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
 from shared.subscription import SubscriptionManager
 from shared.types import LambdaApiGatewayEvent, LambdaContext
-from shared.user import User, UserPool
+from shared.user import UserPool
 from shared.util import require
 
 
@@ -58,16 +60,9 @@ _subscription_manager = SubscriptionManager(
 _user_pool = UserPool(_USER_POOL_ID)
 
 
-def _build_user(context: RequestContext):
-    if not (auth_token := context.cookies.get("auth")):
-        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
-    user = _user_pool.get_user(auth_token)
-    if not user:
-        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "User not found")
-    return user
-
-
-router = PrincipalRouter[User](_build_user, development=IN_DEV_STAGE)
+router = PrincipalRouter[Principal](
+    make_user_principal_builder(_user_pool), development=IN_DEV_STAGE
+)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
@@ -88,7 +83,7 @@ def get_prices(context: RequestContext):
 
 @router.authorized_route("/subscription/initiate", method=HttpMethod.POST)
 # @require_verified_email
-def initiate_subscription(context: RequestContext, user: User):
+def initiate_subscription(context: RequestContext, principal: Principal):
     # if user has personal subscription
     # disallow this
     try:
@@ -105,38 +100,44 @@ def initiate_subscription(context: RequestContext, user: User):
         pricing_config=_app_config["pricing"], subscription_type=tier, period=period
     )
 
-    customer_id = _subscription_manager.get_stripe_id_for_user(user.id, user.email)
+    customer_id = _subscription_manager.get_stripe_id_for_user(
+        principal.user.id, principal.user.email
+    )
 
     # TODO: Make a temporary subscription row in Dynamo (with TTL) to avoid poluting Stripe with incomplete subscriptions
     subscription_info = _stripe_manager.create_subscription(
         customer_id,
         price_id,
-        metadata={"user_id": user.id},
+        metadata={"user_id": principal.user.id},
     )
 
     return success(subscription_info)
 
 
 @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
-def cancel_subscription(context: RequestContext, user: User):
-    _subscription_manager.cancel_subscription(user.id)
+def cancel_subscription(context: RequestContext, principal: Principal):
+    _subscription_manager.cancel_subscription(principal.user.id)
     return success()
 
 
 @router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
-def undo_cancel_subscription(context: RequestContext, user: User):
-    _subscription_manager.undo_cancel_subscription(user.id)
+def undo_cancel_subscription(context: RequestContext, principal: Principal):
+    _subscription_manager.undo_cancel_subscription(principal.user.id)
     return success()
 
 
 @router.authorized_route("/subscription/payment/change", method=HttpMethod.GET)
-def initiate_change_payment_method(context: RequestContext, user: User):
+def initiate_change_payment_method(context: RequestContext, principal: Principal):
     if ":8081" in DOMAIN_NAME:
         scheme = "http"
     else:
         scheme = "https"
-    customer_id = _subscription_manager.get_stripe_id_for_user(user.id, user.email)
-    subscription_id = _subscription_manager.get_stripe_subscription_id(user.id)
+    customer_id = _subscription_manager.get_stripe_id_for_user(
+        principal.user.id, principal.user.email
+    )
+    subscription_id = _subscription_manager.get_stripe_subscription_id(
+        principal.user.id
+    )
     if not subscription_id:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")
     session_id = _stripe_manager.construct_update_payment_method_session(

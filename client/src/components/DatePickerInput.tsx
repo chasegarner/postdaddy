@@ -51,7 +51,7 @@ export default function DatePickerInput(props: Props) {
 
   const numberOfMonths = useBreakpointValue({ base: 1, lg: 2 });
 
-  const backgroundColor = useColorModeValue("white.800", "gray.800");
+  const backgroundColor = useColorModeValue("white", "gray.800");
 
   React.useEffect(() => {
     if (value !== undefined) {

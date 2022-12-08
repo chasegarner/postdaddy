@@ -25,7 +25,9 @@ def get_ten_best_weekly_times(
     weekly_posts_per_hour_heatmap: list[int],
     best_five_minute_interval_per_hour: list[int],
     timezone: str,
-):
+) -> list[_BestTime]:
+    if not weekly_posts_per_hour_heatmap or not best_five_minute_interval_per_hour:
+        return []
     timezone_offset = _get_timezone_offset_in_hours(timezone)
     weekly_posts_per_hour_heatmap = _offset_list(
         weekly_posts_per_hour_heatmap, -timezone_offset

@@ -1,16 +1,15 @@
-import functools
 import html
 from http import HTTPStatus
 import logging
 import textwrap
-from typing import Any, Callable, Literal, TypedDict
+from typing import Any, Literal, TypedDict
 
 import requests
 from trycast import trycast  # type: ignore
 
-from shared.error import PermissionsError
+from shared.common_routing import make_user_principal_builder, require_verified_email
+from shared.principal import Principal
 from shared.routing import (
-    ErrorResponse,
     HttpMethod,
     PrincipalRouter,
     RequestContext,
@@ -62,17 +61,9 @@ USER_POOL_ID = require("USER_POOL_ID")
 logger = logging.getLogger(__name__)
 _user_pool = UserPool(USER_POOL_ID)
 
-
-def _build_user(context: RequestContext):
-    if not (auth_token := context.cookies.get("auth")):
-        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
-    user = _user_pool.get_user(auth_token)
-    if not user:
-        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "User not found")
-    return user
-
-
-router = PrincipalRouter[User](_build_user, development=IN_DEV_STAGE)
+router = PrincipalRouter[Principal](
+    make_user_principal_builder(_user_pool), development=IN_DEV_STAGE
+)
 
 
 # TODO: Add a metric per API for user for usage, throtting, and alarming purposes !!
@@ -81,19 +72,9 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
     return router.run(event)
 
 
-def require_verified_email(function_to_wrap: Callable[[Any, User], dict[str, Any]]):
-    @functools.wraps(function_to_wrap)
-    def wrapper(context: Any, user: User):
-        if not user.email_verified:
-            raise PermissionsError("You must verify your email address to do that.")
-        return function_to_wrap(context, user)
-
-    return wrapper
-
-
 @router.authorized_route("/support/request", method=HttpMethod.POST)
 @require_verified_email
-def submit_report_request(context: RequestContext, user: User):
+def submit_report_request(context: RequestContext, principal: Principal):
     contents = trycast(SupportPayload, context.body)
 
     if not contents:
@@ -101,7 +82,7 @@ def submit_report_request(context: RequestContext, user: User):
 
     contents = textwrap.dedent(
         f"""
-    <b>From:</b> {_get_user_identity_string(user)}
+    <b>From:</b> {_get_user_identity_string(principal.user)}
 
     <b>Topic:</b> {html.escape(contents['topic'])}
 

@@ -2,7 +2,8 @@ from http import HTTPStatus
 
 from api.controller import Controller
 from api.request import create_standalone_post, get_posts_request
-from api.router import get_controller, require_verified_email, router
+from api.router import get_controller, router
+from shared.common_routing import require_verified_email
 from shared.dynamo import LogicError
 from shared.model import decode_post_id, encode_post_id
 from shared.principal import Principal

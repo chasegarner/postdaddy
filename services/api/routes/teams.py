@@ -1,7 +1,8 @@
 from http import HTTPStatus
 
 from api.request import teams_request
-from api.router import require_verified_email, router, user_controller
+from api.router import router, user_controller
+from shared.common_routing import require_verified_email
 from shared.principal import Principal
 from shared.routing import HttpMethod, RequestContext, respond, success
 
