@@ -24,7 +24,7 @@ interface Props {
   ) => void;
   subredditError: SubredditAccessError | undefined;
   clearSubredditError: () => void;
-  lastSubreddit: string;
+  lastSubreddit: string | undefined;
 }
 
 export function FormSubredditSelect(props: Props) {

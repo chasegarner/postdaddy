@@ -144,6 +144,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
                 formik={managed.formik}
                 timezone={managed.timezone}
                 use24HourTime={managed.use24HourTime}
+                lastSubreddit={managed.lastSubreddit}
               />
               <FormPostTags
                 formik={managed.formik}

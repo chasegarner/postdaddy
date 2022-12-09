@@ -14,6 +14,7 @@ interface Props {
   formik: FormikType;
   timezone: string | undefined;
   use24HourTime: boolean;
+  lastSubreddit: string | undefined;
 }
 
 export function FormTimeInput(props: Props) {
@@ -46,7 +47,7 @@ export function FormTimeInput(props: Props) {
         />
         <OptimalTimesPicker
           date={props.formik.values.day}
-          subreddit={props.formik.values.subreddit}
+          subreddit={props.lastSubreddit}
           onTimeChange={onTimeChange}
         />
       </HStack>

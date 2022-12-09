@@ -96,7 +96,7 @@ export class IndexingServiceStack extends Stack {
     props.indexBotSecret.grantRead(apiLambda);
     props.sfwIndexBotSecret.grantRead(apiLambda);
 
-    props.indexTable.grant(apiLambda, "dynamodb:GetItem");
+    props.settingsTable.grant(apiLambda, "dynamodb:GetItem");
 
     const indexingLambda = new DockerImageFunction(this, "IndexingLambda", {
       memorySize: 1024,

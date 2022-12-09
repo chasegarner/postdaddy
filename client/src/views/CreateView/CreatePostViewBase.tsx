@@ -27,7 +27,7 @@ interface ManagedState<T extends CreateStandalonePostSchema> {
   timezone: string | undefined;
   subredditError: SubredditAccessError | undefined;
   clearSubredditError: () => void;
-  lastSubreddit: string;
+  lastSubreddit: string | undefined;
   use24HourTime: boolean;
   linkFlair: LinkFlair[] | undefined;
 }
@@ -54,7 +54,9 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
     SubredditAccessError | undefined
   >(undefined);
   const [subredditLoading, setSubredditLoading] = React.useState(false);
-  const [lastSubreddit, setLastSubreddit] = React.useState("");
+  const [lastSubreddit, setLastSubreddit] = React.useState<
+    string | undefined
+  >();
 
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
   const use24HourTime =
@@ -86,6 +88,7 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
   ) {
     if (subreddit.trim() === "" || subreddit.trim().length < 3) {
       setValidationRules(undefined);
+      setLastSubreddit(undefined);
       return;
     }
 

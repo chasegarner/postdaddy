@@ -11,9 +11,14 @@ import {
   makeApiResponse,
 } from "./base";
 
+export interface CondensedBestTime {
+  h: number;
+  m: number;
+}
+
 interface GetSubredditTimesSuccessResponse {
   status: "ready";
-  data: number[];
+  times: CondensedBestTime[][];
 }
 
 interface GetSubredditTimesPendingResponse {
@@ -31,17 +36,16 @@ export type GetSubredditTimesResponse =
   | GetSubredditTimesFailedResponse;
 
 export async function getSubredditBestTimes(
-  subreddit_name: string,
-  localzone: string
+  subreddit_name: string
 ): AsyncApiResponse<GetSubredditTimesResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/data/subreddit/times"),
     {
       name: subreddit_name,
-      localzone,
+      localzone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     }
   );
-  return makeApiResponse(response);
+  return makeApiResponse(response, new Set([200, 202]));
 }
 
 export interface HighestScoringCreatorData {
