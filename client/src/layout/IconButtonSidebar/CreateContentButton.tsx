@@ -18,10 +18,13 @@ import { Paths } from "../../routes";
 import { SidebarLink } from "../../components/SidebarLink";
 import { FaFileCsv } from "react-icons/fa";
 import { BsPencilSquare } from "react-icons/bs";
+import { SidebarGroup } from "../SidebarGroup";
 
 interface Props {
   hoverProps: Partial<IconButtonProps>;
   activeProps: Partial<IconButtonProps>;
+  isDesktop: boolean;
+  onClick?: () => void;
 }
 
 export function CreateContentButton(props: Props) {
@@ -45,20 +48,40 @@ export function CreateContentButton(props: Props) {
     </IconButton>
   );
 
+  const links = (
+    <>
+      <SidebarLink
+        onClick={() => props.onClick?.()}
+        location={Paths.CreatePost}
+        icon={BsPencilSquare}
+      >
+        Create New Post
+      </SidebarLink>
+      <SidebarLink
+        onClick={() => props.onClick?.()}
+        location={Paths.ImportPosts}
+        icon={FaFileCsv}
+      >
+        Bulk Import Posts
+      </SidebarLink>
+    </>
+  );
+
+  if (!props.isDesktop) {
+    return (
+      <SidebarGroup id="create" label="Create Posts">
+        {links}
+      </SidebarGroup>
+    );
+  }
+
   return (
     <Popover trigger="hover" placement="right" gutter={16}>
       <PopoverTrigger>{button}</PopoverTrigger>
       <Portal>
         <PopoverContent>
           <PopoverBody>
-            <Stack>
-              <SidebarLink location={Paths.CreatePost} icon={BsPencilSquare}>
-                Create New Post
-              </SidebarLink>
-              <SidebarLink location={Paths.ImportPosts} icon={FaFileCsv}>
-                Bulk Import Posts
-              </SidebarLink>
-            </Stack>
+            <Stack>{links}</Stack>
           </PopoverBody>
         </PopoverContent>
       </Portal>

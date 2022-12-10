@@ -1,6 +1,5 @@
 import * as React from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { Layout } from "./layout/DefaultLayout";
 import { CreatePostView } from "./views/CreateView/CreatePostView";
 import { ScheduledPostView } from "./views/ScheduledPosts/ScheduledPostView";
 import { reloadUserInfo, useUserInfo } from "./context/UserInfoContext";
@@ -33,7 +32,7 @@ import { BulkImportHomeView } from "./views/BulkImport/BulkImportHomeView";
 import { ProcessLayout } from "./layout/ProcessLayout";
 import { BulkImportConfirmView } from "./views/BulkImport/BulkImportConfirmView";
 import { motion, AnimatePresence } from "framer-motion";
-import { CondensedSidebarLayout } from "./layout/IconButtonSidebar/CondensedSidebarLayout";
+import { CondensedSidebarLayout } from "./layout/AppLayout";
 import { PostAnalyticsView } from "./views/PostAnalytics/PostAnalyticsView";
 import { ContentInspirationView } from "./views/Inspiration/ContentInspirationView";
 

@@ -11,19 +11,20 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { Outlet } from "react-router-dom";
-import { Spoofer } from "../../components/Spoofer";
-import { SpooferBanner } from "../../components/SpooferBanner";
-import { VerifyEmailBanner } from "../../components/VerifyEmailBanner";
-import { useUserInfo } from "../../context/UserInfoContext";
-import { useKeyPress } from "../../hooks/keys";
-import { CondensedSidebar } from "./CondensedSidebar";
+import { Spoofer } from "../components/Spoofer";
+import { SpooferBanner } from "../components/SpooferBanner";
+import { VerifyEmailBanner } from "../components/VerifyEmailBanner";
+import { useUserInfo } from "../context/UserInfoContext";
+import { useKeyPress } from "../hooks/keys";
+import { Navbar } from "./Navbar";
+import { Sidebar } from "./Sidebar";
 
 interface Props {
   setLoggedIn: (newValue: boolean) => void;
 }
 
 export const CondensedSidebarLayout = (props: Props) => {
-  const isDesktop = useBreakpointValue({ base: false, lg: true });
+  const isDesktop = useBreakpointValue({ base: false, md: true }) ?? true;
   const userInfo = useUserInfo();
   const toast = useToast();
   const spoofDisclosure = useDisclosure();
@@ -38,11 +39,25 @@ export const CondensedSidebarLayout = (props: Props) => {
 
   return (
     <>
-      <Flex as="section" direction={"row"} height={"100vh"} bg="bg-canvas">
-        <CondensedSidebar
-          setLoggedIn={props.setLoggedIn}
-          openSpooferWindow={spoofDisclosure.onOpen}
-        />
+      <Flex
+        as="section"
+        direction={{ base: "column", md: "row" }}
+        height={{ base: "inherit", md: "100vh" }}
+        bg="bg-canvas"
+      >
+        {isDesktop ? (
+          <Sidebar
+            setLoggedIn={props.setLoggedIn}
+            openSpooferWindow={spoofDisclosure.onOpen}
+            isDesktop={isDesktop}
+          />
+        ) : (
+          <Navbar
+            setLoggedIn={props.setLoggedIn}
+            openSpooferWindow={spoofDisclosure.onOpen}
+            isDesktop={isDesktop}
+          />
+        )}
         <Stack overflowY={"scroll"} flex="1">
           {userInfo.state.userInfo.spoofed && <SpooferBanner />}
           <Box>

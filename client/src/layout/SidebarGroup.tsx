@@ -1,5 +1,6 @@
 import {
   Box,
+  BoxProps,
   Collapse,
   HStack,
   Stack,
@@ -8,7 +9,7 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 
-interface Props {
+interface Props extends BoxProps {
   id: string;
   label: string;
   children: React.ReactNode;
@@ -17,16 +18,16 @@ interface Props {
 }
 
 export const SidebarGroup = (props: Props) => {
-  const { label, children } = props;
+  const { label, children, id, isCollapsable, startOpen, ...boxProps } = props;
   const { isOpen, onToggle } = useDisclosure({
-    defaultIsOpen: getSidebarOpenState(props.id) ?? props.startOpen ?? false,
+    defaultIsOpen: getSidebarOpenState(id) ?? startOpen ?? false,
   });
   return (
-    <Box>
+    <Box {...boxProps}>
       <HStack
-        cursor={props.isCollapsable ? "pointer" : "default"}
+        cursor={isCollapsable ? "pointer" : "default"}
         onClick={() => {
-          setSidebarOpenState(props.id, !isOpen);
+          setSidebarOpenState(id, !isOpen);
           onToggle();
         }}
       >
@@ -39,16 +40,16 @@ export const SidebarGroup = (props: Props) => {
           whiteSpace="pre"
           mb="3"
         >
-          {props.isCollapsable && (isOpen ? "▼   " : "▶   ")}
+          {isCollapsable && (isOpen ? "▼   " : "▶   ")}
           {label}
         </Text>
       </HStack>
-      {props.isCollapsable && (
+      {isCollapsable && (
         <Collapse in={isOpen} animateOpacity>
           <Stack spacing="1">{children}</Stack>
         </Collapse>
       )}
-      {!props.isCollapsable && <Stack spacing="1">{children}</Stack>}
+      {!isCollapsable && <Stack spacing="1">{children}</Stack>}
     </Box>
   );
 };

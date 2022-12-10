@@ -1,44 +1,39 @@
 import {
-  Button,
-  Divider,
   Flex,
+  Portal,
   Stack,
   useColorModeValue,
   useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
 import {
-  BsChatDotsFill,
-  BsChatRightTextFill,
-  BsClockFill,
-  BsCloudUploadFill,
-  BsFillCalendarWeekFill,
-  BsFillExclamationTriangleFill,
-  BsFillGrid3X3GapFill,
-  BsFillInboxesFill,
-  BsFillPeopleFill,
-  BsPencilSquare,
-} from "react-icons/bs";
-import { FaArrowUp } from "react-icons/fa";
-import { FiLogOut, FiSettings, FiUsers } from "react-icons/fi";
-import { Link, useLocation } from "react-router-dom";
-import { SupportDialog } from "../FeedbackDialog";
-import { SidebarLink } from "../components/SidebarLink";
-import { AccountSwitcher } from "../components/AccountSwitcher";
+  FiHelpCircle,
+  FiLogOut,
+  FiMoon,
+  FiSettings,
+  FiTrendingUp,
+  FiUsers,
+} from "react-icons/fi";
+import { useLocation } from "react-router-dom";
 import { Paths } from "../routes";
-import { SidebarGroup } from "./SidebarGroup";
-import { UsageBox } from "../components/UsageBox";
 import { getInviteCount, useUserInfo } from "../context/UserInfoContext";
 import { logout } from "../api/logout";
 import { isTeamAdmin, isTeamSelected } from "../team";
+import { FaChartBar, FaRegCalendarAlt } from "react-icons/fa";
+import { RiLayoutMasonryFill } from "react-icons/ri";
+import { CreateContentButton } from "./IconButtonSidebar/CreateContentButton";
+import { SupportDialog } from "../FeedbackDialog";
+import { SidebarItem } from "./SidebarItem";
+import { SidebarGroup } from "./SidebarGroup";
 
-interface SidebarProps {
+interface Props {
   setLoggedIn: (newValue: boolean) => void;
   clickAction?: () => void;
   openSpooferWindow: () => void;
+  isDesktop: boolean;
 }
 
-export const Sidebar = (props: SidebarProps) => {
+export function Sidebar(props: Props) {
   const userInfo = useUserInfo();
   const feedbackState = useDisclosure();
   const hoverProps = { color: "blue.700", bg: "white" };
@@ -48,6 +43,163 @@ export const Sidebar = (props: SidebarProps) => {
 
   const inviteCount = getInviteCount(userInfo.state);
 
+  const topSidebarContent = (
+    <>
+      <CreateContentButton
+        onClick={() => props.clickAction?.()}
+        activeProps={activeProps}
+        hoverProps={hoverProps}
+        isDesktop={props.isDesktop}
+      />
+      <Section
+        id="tools"
+        isDesktop={props.isDesktop}
+        label="Schedule and Tools"
+      >
+        <SidebarItem
+          onClick={() => props.clickAction?.()}
+          location={Paths.ScheduledPosts}
+          icon={<FaRegCalendarAlt />}
+          asIcon={FaRegCalendarAlt}
+          label="Schedule"
+          isDesktop={props.isDesktop}
+        />
+        <SidebarItem
+          onClick={() => props.clickAction?.()}
+          location={Paths.PostAnalytics}
+          icon={<FaChartBar />}
+          asIcon={FaChartBar}
+          label="Post Analytics"
+          isDesktop={props.isDesktop}
+        />
+        <SidebarItem
+          onClick={() => props.clickAction?.()}
+          location={Paths.SubredditInsights}
+          icon={<FiTrendingUp />}
+          asIcon={FiTrendingUp}
+          label="Reddit Trends"
+          isDesktop={props.isDesktop}
+        />
+        <SidebarItem
+          onClick={() => props.clickAction?.()}
+          location={Paths.Inspiration}
+          icon={<RiLayoutMasonryFill />}
+          asIcon={RiLayoutMasonryFill}
+          label="Content Inspiration"
+          isDesktop={props.isDesktop}
+        />
+      </Section>
+    </>
+  );
+
+  const bottomSidebarContent = (
+    <>
+      <SidebarItem
+        onClick={() => feedbackState.onOpen()}
+        icon={<FiHelpCircle />}
+        asIcon={FiHelpCircle}
+        label="Contact Support"
+        isDesktop={props.isDesktop}
+      />
+      <SidebarItem
+        onClick={() => {}}
+        icon={<FiMoon />}
+        asIcon={FiMoon}
+        label="Color Mode"
+        isDesktop={props.isDesktop}
+      />
+      <SidebarItem
+        onClick={() => props.clickAction?.()}
+        location={Paths.Settings}
+        icon={<FiSettings />}
+        asIcon={FiSettings}
+        badge={inviteCount === 0 ? undefined : `${inviteCount}`}
+        label="Settings"
+        isDesktop={props.isDesktop}
+      />
+      {isTeamSelected() && isTeamAdmin(userInfo) && (
+        <SidebarItem
+          onClick={() => props.clickAction?.()}
+          location={Paths.ManageTeam}
+          icon={<FiUsers />}
+          asIcon={FiUsers}
+          badge={inviteCount === 0 ? undefined : `${inviteCount}`}
+          label="Manage Team"
+          isDesktop={props.isDesktop}
+        />
+      )}
+      <SidebarItem
+        onClick={() => {
+          props.setLoggedIn(false);
+          logout();
+        }}
+        icon={<FiLogOut />}
+        asIcon={FiLogOut}
+        label="Logout"
+        isDesktop={props.isDesktop}
+      />
+    </>
+  );
+
+  return (
+    <>
+      {props.isDesktop && (
+        <DesktopLayout
+          topContent={topSidebarContent}
+          bottomContent={bottomSidebarContent}
+        />
+      )}
+      {!props.isDesktop && (
+        <MobileLayout
+          topContent={topSidebarContent}
+          bottomContent={bottomSidebarContent}
+        />
+      )}
+      <Portal>
+        <SupportDialog
+          isOpen={feedbackState.isOpen}
+          onClose={feedbackState.onClose}
+        />
+      </Portal>
+    </>
+  );
+}
+
+interface LayoutProps {
+  topContent: React.ReactNode;
+  bottomContent: React.ReactNode;
+}
+
+function DesktopLayout(props: LayoutProps) {
+  return (
+    <Flex
+      flex="1"
+      bg={useColorModeValue("bg-accent", "blue.900")}
+      color="on-accent"
+      overflowY="auto"
+      maxW={"72px"}
+      py="4"
+      px="0"
+    >
+      <Stack width={"100%"} justify="space-between" spacing="1">
+        <Stack align={"center"} spacing="2">
+          {props.topContent}
+        </Stack>
+        <Stack
+          width={"100%"}
+          spacing={{ base: "5", sm: "6" }}
+          shouldWrapChildren
+        >
+          <Stack width={"100%"} align="center" spacing="1">
+            {props.bottomContent}
+          </Stack>
+        </Stack>
+      </Stack>
+    </Flex>
+  );
+}
+
+function MobileLayout(props: LayoutProps) {
   return (
     <Flex
       flex="1"
@@ -59,178 +211,29 @@ export const Sidebar = (props: SidebarProps) => {
       px={{ base: "4", sm: "6" }}
     >
       <Stack width={"100%"} justify="space-between" spacing="1">
-        <Stack spacing={{ base: "5", sm: "6" }} shouldWrapChildren>
-          <Button
-            as={Link}
-            to={Paths.CreatePost}
-            size={"md"}
-            leftIcon={<BsPencilSquare />}
-            color="white"
-            bg={useColorModeValue("bg-accent", "blue.900")}
-            width={"100%"}
-            variant="outline"
-            onClick={() => props.clickAction?.()}
-            _hover={hoverProps}
-            {...activeProps}
-          >
-            Create a Post
-          </Button>
-          {userInfo.state.currentPlan.postFailureCount !== undefined &&
-            userInfo.state.currentPlan.postFailureCount !== "0" && (
-              <Stack>
-                <SidebarLink
-                  onClick={() => props.clickAction?.()}
-                  location={Paths.FailedPosts}
-                  icon={BsFillExclamationTriangleFill}
-                  badge={userInfo.state.currentPlan.postFailureCount}
-                >
-                  Needs Attention
-                </SidebarLink>
-              </Stack>
-            )}
-          <SidebarGroup id="sidebar-views" label="Views">
-            <SidebarLink
-              onClick={() => props.clickAction?.()}
-              location={Paths.ScheduledPosts}
-              icon={BsClockFill}
-            >
-              Scheduled Posts
-            </SidebarLink>
-            <SidebarLink
-              onClick={() => props.clickAction?.()}
-              location={Paths.CompletedPosts}
-              icon={BsFillInboxesFill}
-            >
-              Completed Posts
-            </SidebarLink>
-            <SidebarLink
-              onClick={() => props.clickAction?.()}
-              location={Paths.Calendar}
-              icon={BsFillCalendarWeekFill}
-            >
-              Post Calendar
-            </SidebarLink>
-          </SidebarGroup>
-          <SidebarGroup
-            id="sidebar-analytics"
-            label="Research & Analytics"
-            isCollapsable
-            startOpen
-          >
-            <SidebarLink
-              onClick={() => props.clickAction?.()}
-              location={Paths.SubredditInsights}
-              icon={BsFillGrid3X3GapFill}
-            >
-              Subreddit Insights
-            </SidebarLink>
-            <SidebarLink
-              onClick={() => props.clickAction?.()}
-              location={Paths.CreatorInsights}
-              icon={BsFillPeopleFill}
-            >
-              Creator Insights
-            </SidebarLink>
-          </SidebarGroup>
-          <SidebarGroup
-            id="sidebar-tools"
-            label="Tools"
-            isCollapsable
-            startOpen
-          >
-            <SidebarLink
-              onClick={() => props.clickAction?.()}
-              location={Paths.ImportPosts}
-              icon={BsCloudUploadFill}
-            >
-              Bulk Scheduler
-            </SidebarLink>
-            <SidebarLink
-              onClick={() => props.clickAction?.()}
-              location={Paths.AutoResponder}
-              icon={BsChatRightTextFill}
-              isDisabled={true}
-            >
-              Auto-Responder
-            </SidebarLink>
-          </SidebarGroup>
-          <SidebarGroup
-            id="sidebar-support"
-            label="Support"
-            isCollapsable
-            startOpen
-          >
-            {/* <SidebarLink
-              onClick={() => props.clickAction?.()}
-              location="/support"
-              icon={BsQuestionCircleFill}
-            >
-              Help &amp; Support
-            </SidebarLink> */}
-            <SidebarLink
-              onClick={() => feedbackState.onOpen()}
-              icon={BsChatDotsFill}
-            >
-              Contact Support
-            </SidebarLink>
-          </SidebarGroup>
-          {userInfo.state.currentPlan.planType === "none" && (
-            <Button
-              as={Link}
-              to={Paths.Subscription}
-              size={"md"}
-              leftIcon={<FaArrowUp />}
-              width={"100%"}
-              variant="solid"
-              onClick={() => props.clickAction?.()}
-              colorScheme="purple"
-            >
-              Upgrade Plan
-            </Button>
-          )}
-        </Stack>
-        {false && <UsageBox />}
+        <Stack spacing={{ base: "5", sm: "6" }}>{props.topContent}</Stack>
         <Stack spacing={{ base: "5", sm: "6" }}>
-          <Divider borderColor={"gray.300"}></Divider>
-          <Stack spacing="1">
-            <SidebarLink
-              onClick={() => props.clickAction?.()}
-              location={Paths.Settings}
-              icon={FiSettings}
-              badge={inviteCount === 0 ? undefined : `${inviteCount}`}
-            >
-              Settings
-            </SidebarLink>
-            {isTeamSelected() && isTeamAdmin(userInfo) && (
-              <SidebarLink
-                onClick={() => props.clickAction?.()}
-                location={Paths.ManageTeam}
-                icon={FiUsers}
-                badge={inviteCount === 0 ? undefined : `${inviteCount}`}
-              >
-                Team Administration
-              </SidebarLink>
-            )}
-            <SidebarLink
-              onClick={() => {
-                props.setLoggedIn(false);
-                logout();
-              }}
-              icon={FiLogOut}
-            >
-              Logout
-            </SidebarLink>
-          </Stack>
-          <AccountSwitcher
-            closeSidebar={() => props.clickAction?.()}
-            openSpooferWindow={props.openSpooferWindow}
-          />
+          <Stack spacing="1">{props.bottomContent}</Stack>
         </Stack>
       </Stack>
-      <SupportDialog
-        isOpen={feedbackState.isOpen}
-        onClose={feedbackState.onClose}
-      ></SupportDialog>
     </Flex>
   );
-};
+}
+
+interface SectionProps {
+  isDesktop: boolean;
+  children: React.ReactNode;
+  id: string;
+  label: string;
+}
+
+function Section(props: SectionProps) {
+  if (props.isDesktop) {
+    return <>{props.children}</>;
+  }
+  return (
+    <SidebarGroup id={props.id} label={props.label}>
+      {props.children}
+    </SidebarGroup>
+  );
+}

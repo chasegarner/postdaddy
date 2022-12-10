@@ -4,15 +4,17 @@ import {
   DrawerContent,
   DrawerOverlay,
   Flex,
+  Text,
   useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { Sidebar } from "./Sidebar";
 import { ToggleButton } from "../components/NavBarToggleButton";
+import { Sidebar } from "./Sidebar";
 
 interface Props {
   setLoggedIn: (newValue: boolean) => void;
   openSpooferWindow: () => void;
+  isDesktop: boolean;
 }
 
 export const Navbar = (props: Props) => {
@@ -27,7 +29,10 @@ export const Navbar = (props: Props) => {
       px={{ base: "4", md: "8" }}
       bg="bg-accent"
     >
-      <Flex justify="space-between">
+      <Flex justify="space-between" align={"center"}>
+        <Text fontWeight={"medium"} fontSize={"2xl"} color={"white"}>
+          PostDaddy
+        </Text>
         <ToggleButton
           isOpen={isOpen}
           aria-label="Open Menu"
@@ -48,6 +53,7 @@ export const Navbar = (props: Props) => {
               setLoggedIn={props.setLoggedIn}
               openSpooferWindow={props.openSpooferWindow}
               clickAction={() => onClose()}
+              isDesktop={props.isDesktop}
             />
           </DrawerContent>
         </Drawer>
