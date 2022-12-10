@@ -14,8 +14,8 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
-import { Paths } from "../routes";
-import { SidebarLink } from "../components/SidebarLink";
+import { Paths } from "../../routes";
+import { SidebarLink } from "../../components/SidebarLink";
 import { FaFileCsv } from "react-icons/fa";
 import { BsPencilSquare } from "react-icons/bs";
 
@@ -23,17 +23,6 @@ interface Props {
   hoverProps: Partial<IconButtonProps>;
   activeProps: Partial<IconButtonProps>;
 }
-
-const xl = defineStyle({
-  fontSize: "xl",
-  px: "6",
-  h: "16",
-  borderRadius: "md",
-});
-
-export const buttonTheme = defineStyleConfig({
-  sizes: { xl },
-});
 
 export function CreateContentButton(props: Props) {
   const button = (

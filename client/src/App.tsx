@@ -33,7 +33,7 @@ import { BulkImportHomeView } from "./views/BulkImport/BulkImportHomeView";
 import { ProcessLayout } from "./layout/ProcessLayout";
 import { BulkImportConfirmView } from "./views/BulkImport/BulkImportConfirmView";
 import { motion, AnimatePresence } from "framer-motion";
-import { CondensedSidebarLayout } from "./layout/CondensedSidebarLayout";
+import { CondensedSidebarLayout } from "./layout/IconButtonSidebar/CondensedSidebarLayout";
 import { PostAnalyticsView } from "./views/PostAnalytics/PostAnalyticsView";
 import { ContentInspirationView } from "./views/Inspiration/ContentInspirationView";
 

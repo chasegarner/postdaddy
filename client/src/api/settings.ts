@@ -8,7 +8,7 @@ import {
   makeApiResponse,
 } from "./base";
 
-async function _updateSettings(
+async function updateSettingsRaw(
   settings: Partial<AllSwitches>
 ): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPutRequest(getApiEndpoint("settings"), settings);
@@ -19,7 +19,7 @@ export async function updateSettings(
   settings: Partial<AllSwitches>,
   userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
 ): AsyncApiResponse<GenericSuccessResponse> {
-  const [success, result, code] = await _updateSettings(settings);
+  const [success, result, code] = await updateSettingsRaw(settings);
   if (success) {
     await reloadUserInfo(userDispatch);
     return [true, result, code];

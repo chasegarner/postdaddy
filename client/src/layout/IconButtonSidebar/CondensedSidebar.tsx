@@ -14,13 +14,13 @@ import {
   FiUsers,
 } from "react-icons/fi";
 import { useLocation } from "react-router-dom";
-import { SupportDialog } from "../FeedbackDialog";
-import { SidebarButton } from "./SidebarButton";
-import { Paths } from "../routes";
-import { getInviteCount, useUserInfo } from "../context/UserInfoContext";
-import { logout } from "../api/logout";
-import { isTeamAdmin, isTeamSelected } from "../team";
-import { CondensedAccountSwitcher } from "../components/CondensedAccountSwitcher";
+import { SupportDialog } from "../../FeedbackDialog";
+import { LinkSidebarButton } from "./LinkSidebarButton";
+import { Paths } from "../../routes";
+import { getInviteCount, useUserInfo } from "../../context/UserInfoContext";
+import { logout } from "../../api/logout";
+import { isTeamAdmin, isTeamSelected } from "../../team";
+import { CondensedAccountSwitcher } from "../../components/CondensedAccountSwitcher";
 import { CreateContentButton } from "./CreateContentButton";
 import { FaChartBar, FaRegCalendarAlt } from "react-icons/fa";
 import { RiLayoutMasonryFill } from "react-icons/ri";
@@ -57,25 +57,29 @@ export const CondensedSidebar = (props: SidebarProps) => {
             activeProps={activeProps}
             hoverProps={hoverProps}
           />
-          <SidebarButton
+          <LinkSidebarButton
+            aria-label=""
             onClick={() => props.clickAction?.()}
             location={Paths.ScheduledPosts}
             icon={<FaRegCalendarAlt />}
             hoverText="Schedule"
           />
-          <SidebarButton
+          <LinkSidebarButton
+            aria-label=""
             onClick={() => props.clickAction?.()}
             location={Paths.PostAnalytics}
             icon={<FaChartBar />}
             hoverText="Post Analytics"
           />
-          <SidebarButton
+          <LinkSidebarButton
+            aria-label=""
             onClick={() => props.clickAction?.()}
             location={Paths.SubredditInsights}
             icon={<FiTrendingUp />}
             hoverText="Reddit Trends"
           />
-          <SidebarButton
+          <LinkSidebarButton
+            aria-label=""
             onClick={() => props.clickAction?.()}
             location={Paths.Inspiration}
             icon={<RiLayoutMasonryFill />}
@@ -101,17 +105,20 @@ export const CondensedSidebar = (props: SidebarProps) => {
           shouldWrapChildren
         >
           <Stack width={"100%"} align="center" spacing="1" shouldWrapChildren>
-            <SidebarButton
+            <LinkSidebarButton
+              aria-label=""
               onClick={() => feedbackState.onOpen()}
               icon={<FiHelpCircle />}
               hoverText="Contact Support"
             />
-            <SidebarButton
+            <LinkSidebarButton
+              aria-label=""
               onClick={() => {}}
               icon={<FiMoon />}
               hoverText="Color Mode"
             />
-            <SidebarButton
+            <LinkSidebarButton
+              aria-label=""
               onClick={() => props.clickAction?.()}
               location={Paths.Settings}
               icon={<FiSettings />}
@@ -119,7 +126,8 @@ export const CondensedSidebar = (props: SidebarProps) => {
               hoverText="Settings"
             />
             {isTeamSelected() && isTeamAdmin(userInfo) && (
-              <SidebarButton
+              <LinkSidebarButton
+                aria-label=""
                 onClick={() => props.clickAction?.()}
                 location={Paths.ManageTeam}
                 icon={<FiUsers />}
@@ -127,7 +135,8 @@ export const CondensedSidebar = (props: SidebarProps) => {
                 hoverText="Manage Team"
               />
             )}
-            <SidebarButton
+            <LinkSidebarButton
+              aria-label=""
               onClick={() => {
                 props.setLoggedIn(false);
                 logout();
