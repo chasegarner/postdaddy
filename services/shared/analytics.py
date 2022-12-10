@@ -272,7 +272,7 @@ class AnalyticsManager:
                     "score": 0,
                     "comments": 0,
                 }
-                all_account_analytics[subreddit] = account_analytics
+                all_account_analytics[account] = account_analytics
 
             account_analytics["posts"] += 1
             account_analytics["score"] += post["score"]
@@ -315,9 +315,6 @@ class AnalyticsManager:
         )
         results = self._adapter.query_all_parallel(args, task_name="GetPostAnalytics")
         return cast(list[PostAnalyticsRow], results)
-
-    def _compute_analytics(self, rows: list[PostAnalyticsRow]):
-        pass
 
 
 def _make_query_args_builder(

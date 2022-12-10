@@ -11,7 +11,10 @@ export interface NoDataError {
   timeout: boolean;
 }
 
-function makeGetRequest(url: string, queryArgs?: Record<string, string>) {
+function makeGetRequest(
+  url: string,
+  queryArgs?: Record<string, string | string[] | undefined>
+) {
   const req = makeBaseRequest(request.get(url));
   if (queryArgs) {
     req.query(queryArgs);
@@ -19,7 +22,10 @@ function makeGetRequest(url: string, queryArgs?: Record<string, string>) {
   return req;
 }
 
-function makeSimpleGetRequest(url: string, queryArgs?: Record<string, string>) {
+function makeSimpleGetRequest(
+  url: string,
+  queryArgs?: Record<string, string | string[] | undefined>
+) {
   const req = makeSimpleBaseRequest(request.get(url));
   if (queryArgs) {
     req.query(queryArgs);
@@ -29,7 +35,7 @@ function makeSimpleGetRequest(url: string, queryArgs?: Record<string, string>) {
 
 export async function runGetRequest(
   url: string,
-  queryArgs?: Record<string, string>
+  queryArgs?: Record<string, string | string[] | undefined>
 ) {
   return await runRequest(
     () => makeGetRequest(url, queryArgs),

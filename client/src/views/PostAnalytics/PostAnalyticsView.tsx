@@ -1,4 +1,5 @@
 import {
+  Container,
   Divider,
   Heading,
   HStack,
@@ -11,11 +12,10 @@ import {
 import { ApexOptions } from "apexcharts";
 import React from "react";
 import ReactApexChart from "react-apexcharts";
-import { getAllPostAnalytics } from "../../api/analytics";
+import { AllPostAnalytics, getAllPostAnalytics } from "../../api/analytics";
 import { Card } from "../../components/Card";
 import RPTable, { Column } from "../../components/RPTable";
 import { FilterToolbar } from "../ScheduledPosts/FilterToolbar";
-import { HeadingGroup } from "../UserSettings/HeadingGroup";
 
 interface TopPostData {
   id: string;
@@ -45,13 +45,17 @@ const cols: Column<TopPostData>[] = [
 ];
 
 export function PostAnalyticsView() {
+  const [allAnalytics, setAllAnalytics] = React.useState<
+    AllPostAnalytics | undefined
+  >();
+
   React.useEffect(() => {
-    getAllPostAnalytics();
+    getAllPostAnalytics({});
   }, []);
 
   return (
-    <Stack mt={6} align={"center"} spacing={6}>
-      <Stack spacing={8} width={"8xl"}>
+    <Container p="6" maxWidth={"8xl"}>
+      <Stack spacing={8}>
         <FilterToolbar
           selectedAccount={undefined}
           updateSelectedAccount={() => {}}
@@ -77,7 +81,7 @@ export function PostAnalyticsView() {
           <RPTable rows={data} columns={cols} keyGetter={(row) => row.id} />
         </Stack>
       </Stack>
-    </Stack>
+    </Container>
   );
 }
 

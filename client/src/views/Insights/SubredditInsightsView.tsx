@@ -1,6 +1,7 @@
 import {
   Badge,
   Center,
+  Container,
   Divider,
   Grid,
   GridItem,
@@ -262,12 +263,7 @@ export function SubredditInsightsView() {
     subredditStatisticsResponse.status === "failed";
 
   return (
-    <>
-      <HeadingGroup
-        title="Subreddit Insights"
-        description="Discover the best times to post for the highest possible engagement."
-      />
-      <Divider mt={4} mb={6}></Divider>
+    <Container maxW={"8xl"}>
       <SubredditSelectionInput
         initialValue={subredditName}
         onSubmit={(newValue) => {
@@ -317,7 +313,7 @@ export function SubredditInsightsView() {
           </TabPanels>
         </Tabs>
       )}
-    </>
+    </Container>
   );
 }
 
