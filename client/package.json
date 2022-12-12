@@ -13,6 +13,7 @@
     "@emotion/styled": "^11.10.4",
     "@stripe/react-stripe-js": "^1.13.0",
     "@stripe/stripe-js": "^1.42.0",
+    "@uploadcare/blocks": "^0.14.2",
     "@vanilla-extract/css-utils": "^0.1.2",
     "@zach.codes/react-calendar": "^0.3.1",
     "apexcharts": "^3.36.0",
@@ -108,6 +109,7 @@
     "ts-jest": "^29.0.3",
     "ts-loader": "^9.4.1",
     "typescript": "^4.8.4",
+    "typescript-plugin-css-modules": "^4.1.1",
     "webpack": "5.74.0",
     "webpack-cli": "^4.10.0",
     "webpack-dev-server": "^4.11.1"

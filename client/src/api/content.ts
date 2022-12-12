@@ -6,11 +6,13 @@ import {
   makeApiResponse,
 } from "./base";
 
+export interface SignedUploadParameters {
+  expire: number;
+  signature: string;
+}
+
 interface GetContentUploadUrlParametersResponse extends GenericSuccessResponse {
-  params: {
-    expire: number;
-    signature: string;
-  };
+  params: SignedUploadParameters;
 }
 
 export async function getContentUploadUrlParameters(): AsyncApiResponse<GetContentUploadUrlParametersResponse> {
