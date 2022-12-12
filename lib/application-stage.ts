@@ -283,6 +283,7 @@ export class ApplicationStage extends Stage {
       contentFilesystemTable: tableStack.contentFilesystemTable,
       ucSecret: tableStack.ucSecret,
       api: hooksApiStack.api,
+      webDomainName,
     });
   }
 }

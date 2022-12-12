@@ -14,6 +14,7 @@ from typing import (
     Mapping,
     NamedTuple,
     Optional,
+    Tuple,
     TypeVar,
     Union,
     cast,
@@ -165,16 +166,24 @@ RouteOptions = NamedTuple(
 )
 PublicRoutes = dict[str, dict[HttpMethod, PublicRouteHandler]]
 Routes = dict[str, dict[HttpMethod, Union[RouteHandler[PrincipalType], RouteOptions]]]
+RequestValidator = Callable[[RequestContext], Tuple[bool, str]]
 
 
 logger = logging.getLogger(__name__)
 
 
 class Router:
-    def __init__(self, *, development: bool = False, handle_exceptions: bool = True):
+    def __init__(
+        self,
+        *,
+        request_validator: Optional[RequestValidator] = None,
+        development: bool = False,
+        handle_exceptions: bool = True,
+    ):
         self._is_dev = development
         self._handle_exceptions = handle_exceptions
         self._public_routes: PublicRoutes = {}
+        self._request_validator = request_validator
 
     def run(self, event: LambdaApiGatewayEvent):
         if is_cors_request(event):
@@ -200,6 +209,14 @@ class Router:
                 )
             else:
                 raise
+
+        if self._request_validator:
+            success, reason = self._request_validator(context)
+
+            if not success:
+                return _respond_with_error(
+                    HTTPStatus.BAD_REQUEST, reason, show_exception=self._is_dev
+                )
 
         return self._run_route(context, event=event if self._is_dev else None)
 
@@ -236,9 +253,10 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
         self,
         default_principal_builder: PrincipalBuilder[PrincipalType],
         *,
+        request_validator: Optional[RequestValidator] = None,
         development: bool = False,
     ):
-        super().__init__(development=development)
+        super().__init__(request_validator=request_validator, development=development)
         self._authenticated_routes: Routes[PrincipalType] = {}
         self._principal_builder = default_principal_builder
 

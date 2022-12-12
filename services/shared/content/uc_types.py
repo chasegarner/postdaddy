@@ -4,6 +4,7 @@ from typing import Literal, Optional, TypedDict
 class UcKeys(TypedDict):
     public_key: str
     secret_key: str
+    signing_secret_key: str
 
 
 class UcUploadRequestParameters(TypedDict):

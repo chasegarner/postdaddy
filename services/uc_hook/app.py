@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 
 _STAGE = require("STAGE")
 _IN_DEV_STAGE = _STAGE == "dev"
+_DOMAIN_NAME = require("DOMAIN_NAME")
 _USER_POOL_ID = require("USER_POOL_ID")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _UC_SECRET_NAME = require("UC_SECRET_NAME")
@@ -89,8 +90,32 @@ class ExpectedMetadata(TypedDict):
 #     return metadata
 
 
+def _validate_hook(context: RequestContext):
+    try:
+        signature_header: str = context.headers["X-Uc-Signature"]
+    except:
+        return False, "Missing signature"
+
+    signature_valid = _uc_authorizer.validate_webhook_signature(
+        context.raw_body, signature_header
+    )
+
+    if not signature_valid:
+        return False, "Bad signature"
+
+    try:
+        hook_target: str = context.body["hook"]["target"]
+    except:
+        return False, "Bad hook format"
+
+    if not _DOMAIN_NAME in hook_target:
+        return False, "Wrong domain"
+
+    return True, ""
+
+
 # router = PrincipalRouter(_build_user_from_metadata)
-router = Router(development=_IN_DEV_STAGE)
+router = Router(development=_IN_DEV_STAGE, request_validator=_validate_hook)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):

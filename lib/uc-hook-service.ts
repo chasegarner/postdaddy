@@ -28,6 +28,7 @@ interface UcHookServiceStackProps extends StackProps {
   userPoolId: string;
   contentFilesystemTable: Table;
   ucSecret: ISecret;
+  webDomainName: string;
 }
 
 export class UcHookServiceStack extends Stack {
@@ -50,6 +51,7 @@ export class UcHookServiceStack extends Stack {
         USER_POOL_ID: props.userPoolId,
         UC_SECRET_NAME: props.ucSecret.secretName,
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
+        DOMAIN_NAME: props.webDomainName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -83,7 +85,7 @@ export class UcHookServiceStack extends Stack {
     });
 
     props.api.addRoutes({
-      path: "/{proxy+}",
+      path: "/content/{proxy+}",
       integration: lambdaIntegration,
       methods: [
         HttpMethod.GET,
