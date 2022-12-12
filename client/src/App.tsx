@@ -35,6 +35,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { CondensedSidebarLayout } from "./layout/AppLayout";
 import { PostAnalyticsView } from "./views/PostAnalytics/PostAnalyticsView";
 import { ContentInspirationView } from "./views/Inspiration/ContentInspirationView";
+import { MyContentView } from "./views/MyContent/MyContentView";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -148,6 +149,7 @@ export const App = () => {
           <Route path={Paths.ImportPosts} element={<BulkImportHomeView />} />
           <Route path={Paths.PostAnalytics} element={<PostAnalyticsView />} />
           <Route path={Paths.AutoResponder} element={<AutoResponderView />} />
+          <Route path={Paths.MyContent} element={<MyContentView />} />
           <Route
             path={Paths.SubredditInsights}
             element={<SubredditInsightsView />}

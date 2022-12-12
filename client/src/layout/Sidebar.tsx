@@ -19,7 +19,7 @@ import { Paths } from "../routes";
 import { getInviteCount, useUserInfo } from "../context/UserInfoContext";
 import { logout } from "../api/logout";
 import { isTeamAdmin, isTeamSelected } from "../team";
-import { FaChartBar, FaRegCalendarAlt } from "react-icons/fa";
+import { FaChartBar, FaImages, FaRegCalendarAlt } from "react-icons/fa";
 import { RiLayoutMasonryFill } from "react-icons/ri";
 import { CreateContentButton } from "./IconButtonSidebar/CreateContentButton";
 import { SupportDialog } from "../FeedbackDialog";
@@ -62,6 +62,14 @@ export function Sidebar(props: Props) {
           icon={<FaRegCalendarAlt />}
           asIcon={FaRegCalendarAlt}
           label="Schedule"
+          isDesktop={props.isDesktop}
+        />
+        <SidebarItem
+          onClick={() => props.clickAction?.()}
+          location={Paths.MyContent}
+          icon={<FaImages />}
+          asIcon={FaImages}
+          label="My Content"
           isDesktop={props.isDesktop}
         />
         <SidebarItem

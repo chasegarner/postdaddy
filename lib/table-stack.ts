@@ -39,7 +39,9 @@ export class TableStack extends Stack {
   indexingQueue: Queue;
   indexingDlq: Queue;
   indexTable: Table;
+  contentFilesystemTable: Table;
   subredditManagementTable: Table;
+  ucSecret: ISecret;
   constructor(scope: Construct, id: string, props: TableStackProps) {
     super(scope, id, props);
 
@@ -225,6 +227,15 @@ export class TableStack extends Stack {
       sortKey: { name: "team_context_id", type: AttributeType.STRING },
     });
 
+    this.contentFilesystemTable = new Table(this, "ContentFilesystemTable", {
+      partitionKey: { name: "pid", type: AttributeType.STRING },
+      sortKey: { name: "sk", type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy:
+        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+      stream: StreamViewType.NEW_AND_OLD_IMAGES,
+    });
+
     this.standardAlertSnsTopic = new Topic(this, "StandardAlertTopic", {
       displayName: "UserSignupAlertTopic",
     });
@@ -251,6 +262,12 @@ export class TableStack extends Stack {
       this,
       "SfwIndexBotSecretRef",
       "SfwIndexBot"
+    );
+
+    this.ucSecret = Secret.fromSecretNameV2(
+      this,
+      "UploadcareSecretRef",
+      "Uploadcare"
     );
 
     this.eventDlq = new Queue(this, "EventsDLQ");

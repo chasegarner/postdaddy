@@ -12,6 +12,8 @@ from zoneinfo import ZoneInfo
 
 from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
+from shared.content.filesystem import ContentManager
+from shared.content.uc import UcAuthorizer
 from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.email import EmailUpdater
 from shared.error import (
@@ -80,6 +82,8 @@ class Controller(metaclass=abc.ABCMeta):
         analytics_manager: AnalyticsManager,
         subreddit_manager: SubredditManager,
         user_pool: UserPool,
+        uc_authorizer: UcAuthorizer,
+        content_manager: ContentManager,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -95,6 +99,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._analytics_manager = analytics_manager
         self._subreddit_manager = subreddit_manager
         self._user_pool = user_pool
+        self._uc_authorizer = uc_authorizer
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -609,6 +614,10 @@ class Controller(metaclass=abc.ABCMeta):
 
     def unfavorite_subreddit(self, principal: Principal, subreddit_name: str):
         return self._subreddit_manager.unfavorite_subreddit(principal, subreddit_name)
+
+    def get_signed_upload_url_params(self, principal: Principal):
+        # TODO: Don't let a user upload a URL if they've hit their storage limit?
+        return self._uc_authorizer.get_signed_upload_parameters()
 
     def update_user_attributes(self, principal: Principal, attributes: dict[str, str]):
         return self._user_pool.update_user_attributes(principal.auth_token, attributes)

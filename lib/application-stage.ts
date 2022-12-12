@@ -194,6 +194,8 @@ export class ApplicationStage extends Stage {
       indexingQueue: tableStack.indexingQueue,
       indexTable: tableStack.indexTable,
       subredditManagementTable: tableStack.subredditManagementTable,
+      contentFilesystemTable: tableStack.contentFilesystemTable,
+      ucSecret: tableStack.ucSecret,
     });
 
     new FeedbackServiceStack(this, "FeedbackService", {

@@ -4,6 +4,8 @@ from .controller import TeamController, UserController
 from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager
 from shared.common_routing import make_principal_builder
+from shared.content.filesystem import ContentManager
+from shared.content.uc import UcAuthorizer, UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailUpdater, EmailSender
 from shared.event_manager import EventManager
@@ -50,6 +52,8 @@ _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 _INDEXING_QUEUE_URL = require("INDEXING_QUEUE_URL")
 _INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
 _SUBREDDIT_MANAGEMENT_TABLE_NAME = require("SUBREDDIT_MANAGEMENT_TABLE_NAME")
+_CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
+_UC_SECRET_NAME = require("UC_SECRET_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -90,6 +94,9 @@ _analytics_manager = AnalyticsManager(DynamoAdapter(_POST_TABLE_NAME))
 _subreddit_manager = SubredditManager(
     DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME), _subreddit_rules_handler
 )
+_uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
+_uc_authorizer = UcAuthorizer(_uc_keys)
+_content_manager = ContentManager(DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME))
 
 
 def get_controller(principal: Principal):
@@ -118,6 +125,8 @@ def _build_user_controller():
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
         user_pool=user_pool,
+        uc_authorizer=_uc_authorizer,
+        content_manager=_content_manager,
     )
 
 
@@ -137,6 +146,8 @@ def _build_team_controller():
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
         user_pool=user_pool,
+        uc_authorizer=_uc_authorizer,
+        content_manager=_content_manager,
     )
 
 

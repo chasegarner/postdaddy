@@ -15,7 +15,7 @@ import {
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
 import { RetentionDays } from "aws-cdk-lib/aws-logs";
-import { Secret } from "aws-cdk-lib/aws-secretsmanager";
+import { ISecret, Secret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
@@ -44,6 +44,8 @@ interface PostSchedulerServiceStackProps extends StackProps {
   indexingQueue: Queue;
   indexTable: Table;
   subredditManagementTable: Table;
+  contentFilesystemTable: Table;
+  ucSecret: ISecret;
 }
 
 export class PostSchedulerServiceStack extends Stack {
@@ -93,6 +95,8 @@ export class PostSchedulerServiceStack extends Stack {
         INDEX_TABLE_NAME: props.indexTable.tableName,
         SUBREDDIT_MANAGEMENT_TABLE_NAME:
           props.subredditManagementTable.tableName,
+        UC_SECRET_NAME: props.ucSecret.secretName,
+        CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -204,6 +208,21 @@ export class PostSchedulerServiceStack extends Stack {
 
     props.indexingQueue.grantSendMessages(lambda);
     props.indexTable.grant(lambda, "dynamodb:GetItem", "dynamodb:BatchGetItem");
+
+    props.contentFilesystemTable.grant(
+      lambda,
+      "dynamodb:BatchGetItem",
+      "dynamodb:GetRecords",
+      "dynamodb:GetShardIterator",
+      "dynamodb:Query",
+      "dynamodb:GetItem",
+      "dynamodb:BatchWriteItem",
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:DeleteItem"
+    );
+
+    props.ucSecret.grantRead(lambda);
 
     const alarmSnsTopic = Topic.fromTopicArn(
       this,

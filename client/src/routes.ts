@@ -21,4 +21,5 @@ export enum Paths {
   CreatorInsights = "/insights/creators",
   PostAnalytics = "/posts/analytics",
   Inspiration = "/inspiration",
+  MyContent = "/content",
 }
