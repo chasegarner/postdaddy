@@ -98,3 +98,9 @@ def post_authentication_handler(event, context):
     from authenticator.post_authentication import handler
 
     return handler(event, context)
+
+
+def uc_hook_handler(event, context):
+    from uc_hook.app import handler
+
+    return handler(event, context)

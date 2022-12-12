@@ -1,0 +1,136 @@
+import {
+  HttpApi,
+  HttpMethod,
+  HttpNoneAuthorizer,
+} from "@aws-cdk/aws-apigatewayv2-alpha";
+import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
+import { Duration, Stack, StackProps, Tags } from "aws-cdk-lib";
+import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
+import { Table } from "aws-cdk-lib/aws-dynamodb";
+import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
+import {
+  Architecture,
+  DockerImageCode,
+  DockerImageFunction,
+} from "aws-cdk-lib/aws-lambda";
+import { RetentionDays } from "aws-cdk-lib/aws-logs";
+import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
+import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
+import { Construct } from "constructs";
+import * as path from "path";
+
+interface UcHookServiceStackProps extends StackProps {
+  api: HttpApi;
+  userPoolArn: string;
+  stage: string;
+  alarmTopic: ITopic;
+  userPoolId: string;
+  contentFilesystemTable: Table;
+  ucSecret: ISecret;
+}
+
+export class UcHookServiceStack extends Stack {
+  constructor(scope: Construct, id: string, props: UcHookServiceStackProps) {
+    super(scope, id, props);
+
+    const lambda = new DockerImageFunction(this, "UcHookListenerLambda", {
+      memorySize: 1024,
+      code: DockerImageCode.fromImageAsset(
+        path.join(__dirname, "..", "services"),
+        {
+          cmd: ["app.uc_hook_handler"],
+        }
+      ),
+      // Required because Docker is building on an Apple ARM platform. Either an ARM target
+      // must be specified here or x86_64 must be specified to the Docker build command.
+      architecture: Architecture.ARM_64,
+      environment: {
+        STAGE: props.stage,
+        USER_POOL_ID: props.userPoolId,
+        UC_SECRET_NAME: props.ucSecret.secretName,
+        CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
+      },
+      logRetention: RetentionDays.FIVE_DAYS,
+      timeout: Duration.seconds(20),
+    });
+
+    // TODO: Update for production, setting a retention period
+    // lambda.logGroup.applyRemovalPolicy(RemovalPolicy.DESTROY);
+
+    lambda.role?.attachInlinePolicy(
+      new Policy(this, "ReadUserPoolPolicy", {
+        statements: [
+          new PolicyStatement({
+            actions: ["cognito-idp:GetUser", "cognito-idp:ListUsers"],
+            resources: [props.userPoolArn],
+            effect: Effect.ALLOW,
+          }),
+        ],
+      })
+    );
+
+    const lambdaIntegration = new HttpLambdaIntegration(
+      "UcHookLambdaApiIntegration",
+      lambda
+    );
+
+    props.api.addRoutes({
+      path: "/{proxy+}",
+      integration: lambdaIntegration,
+      methods: [HttpMethod.OPTIONS],
+      authorizer: new HttpNoneAuthorizer(),
+    });
+
+    props.api.addRoutes({
+      path: "/{proxy+}",
+      integration: lambdaIntegration,
+      methods: [
+        HttpMethod.GET,
+        HttpMethod.PUT,
+        HttpMethod.POST,
+        HttpMethod.DELETE,
+        HttpMethod.PATCH,
+      ],
+    });
+
+    props.contentFilesystemTable.grant(
+      lambda,
+      "dynamodb:BatchWriteItem",
+      "dynamodb:PutItem"
+    );
+
+    props.ucSecret.grantRead(lambda);
+
+    const alarmSnsTopic = Topic.fromTopicArn(
+      this,
+      "UcHookLambdaAlarmSnsTopic",
+      props.alarmTopic.topicArn
+    );
+    const alarmAction = new SnsAction(alarmSnsTopic);
+
+    // TODO: Add a high latency alarm
+
+    new Alarm(this, "UcHookErrorAlarm", {
+      metric: lambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The Uploadcare hook lambda failed unexpectedly.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "UcHookThrottleAlarm", {
+      metric: lambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The Uploadcare hook lambda is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+  }
+}

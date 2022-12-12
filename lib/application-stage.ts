@@ -10,6 +10,7 @@ import { EventLoaderServiceStack } from "./event-loader-service-stack";
 import { EventRunnerServiceStack } from "./event-runner-service-stack";
 import { FeedbackServiceStack } from "./feedback-service-stack";
 import { HomepageAppStack } from "./homepage-app-stack";
+import { HooksApiStack } from "./hooks-api-stack";
 import { IndexingServiceStack } from "./indexing-service-stack";
 import { PaymentServiceStack } from "./payment-service-stack";
 import { PostLoaderServiceStack } from "./post-loader-service-stack";
@@ -17,6 +18,7 @@ import { PostSchedulerServiceStack } from "./post-scheduler-service-stack";
 import { PostSubmissionServiceStack } from "./post-submission-service-stack";
 import { StageConfig } from "./stage-config";
 import { TableStack } from "./table-stack";
+import { UcHookServiceStack } from "./uc-hook-service";
 import { UsageTrackerServiceStack } from "./usage-tracker-service-stack";
 import { UserPoolStack } from "./user-stack";
 import { WebClientAppStack } from "./web-client-app-stack";
@@ -264,6 +266,23 @@ export class ApplicationStage extends Stage {
       indexingQueue: tableStack.indexingQueue,
       indexTable: tableStack.indexTable,
       settingsTable: tableStack.settingsTable,
+    });
+
+    const hooksApiStack = new HooksApiStack(this, "HooksApiStack", {
+      webDomainName,
+      certificate: certificateStack.localCertificate,
+      stage: props.stage,
+      hostedZone: certificateStack.hostedZone,
+    });
+
+    new UcHookServiceStack(this, "UploadcareHookService", {
+      stage: props.stage,
+      userPoolArn: userPoolStack.userPool.userPoolArn,
+      userPoolId: userPoolStack.userPool.userPoolId,
+      alarmTopic: tableStack.alarmTopic,
+      contentFilesystemTable: tableStack.contentFilesystemTable,
+      ucSecret: tableStack.ucSecret,
+      api: hooksApiStack.api,
     });
   }
 }
