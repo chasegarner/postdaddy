@@ -1,27 +1,18 @@
 import hashlib
 import hmac
 import time
-from typing import TypedDict
+
+from shared.content import uc_types
 
 
 _THIRTY_MINUTES_IN_SECONDS = 60 * 30
 
 
-class UcKeys(TypedDict):
-    public_key: str
-    secret_key: str
-
-
-class _UploadRequestParameters(TypedDict):
-    signature: str
-    expire: int
-
-
 class UcAuthorizer:
-    def __init__(self, uc_keys: UcKeys):
+    def __init__(self, uc_keys: uc_types.UcKeys):
         self._keys = uc_keys
 
-    def get_signed_upload_parameters(self) -> _UploadRequestParameters:
+    def get_signed_upload_parameters(self) -> uc_types.UcUploadRequestParameters:
         expiry_time = _make_expiry_time()
         signature = _generate_secure_signature(self._keys["secret_key"], expiry_time)
 

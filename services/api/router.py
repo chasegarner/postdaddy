@@ -5,7 +5,8 @@ from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager
 from shared.common_routing import make_principal_builder
 from shared.content.filesystem import ContentManager
-from shared.content.uc import UcAuthorizer, UcKeys
+from shared.content.uc import UcAuthorizer
+from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailUpdater, EmailSender
 from shared.event_manager import EventManager
