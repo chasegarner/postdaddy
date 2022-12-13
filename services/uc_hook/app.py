@@ -130,12 +130,18 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
 def handle_file_uploaded(context: RequestContext):
     # TODO: Check if user is beyond file upload limits
     logger.info("Received file uploaded hook from Uploadcare")
-    logger.info("%s", context.body)
+    _log_request(context)
     return success()
 
 
 @router.route("/content/file/infected", method=HttpMethod.POST)
 def handle_file_infected(context: RequestContext):
     logger.info("Received file infected hook from Uploadcare")
-    logger.info("%s", context.body)
+    _log_request(context)
     return success()
+
+
+def _log_request(context: RequestContext):
+    logger.info("Body: %s", context.body)
+    logger.info("Headers: %s", context.headers)
+    logger.info("Params: %s", context.query_params)

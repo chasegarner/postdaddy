@@ -40,10 +40,10 @@ class _UcWebhookPayloadImageV07(TypedDict):
     format: str
     height: int
     width: int
-    orientation: int
-    dpi: list[int]
+    orientation: Optional[int]
+    dpi: Optional[list[int]]
     geo_location: Optional[_UcWebhookPayloadGeoLocationV07]
-    datetime_original: str
+    datetime_original: Optional[str]
     sequence: bool
 
 
