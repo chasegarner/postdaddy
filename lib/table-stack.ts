@@ -248,7 +248,6 @@ export class TableStack extends Stack {
       "transforms",
       "last_posted",
       "tags",
-      "posted_to",
       "times_posted",
     ];
 

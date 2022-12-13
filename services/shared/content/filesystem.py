@@ -3,6 +3,7 @@ from typing import Any, Optional, TypedDict, cast
 
 from shared.deletion import run_delete_file_event
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.dynamo_filter import AndFilter, OrFilter, EqFilter
 from shared.error import PreconditionError
 from shared.event_manager import EventManager
 from shared.principal import Principal
@@ -20,11 +21,6 @@ class _Resolution(TypedDict):
     y: int
 
 
-class _PostRecord(TypedDict):
-    date: str
-    post_id: str
-
-
 class _ContentRowKeys(TypedDict):
     pid: str
     sk: str
@@ -40,7 +36,6 @@ class _ProjectedContentRow(_ContentRowKeys):
     transforms: str  # TODO
     last_posted: str
     tags: set[str]
-    posted_to: dict[str, _PostRecord]
     times_posted: int
 
 
@@ -49,7 +44,6 @@ class _ContentRow(_ProjectedContentRow):
     size: int
     resolution: _Resolution
     comment: str
-    scheduled_to: dict[str, _PostRecord]
 
 
 class FileRecord(TypedDict):
@@ -125,21 +119,22 @@ class ContentFilesystem:
         if not file:
             raise FileDoesNotExistError(file_id)
 
+        # TODO: Validate new filename
         if new_filename := fields.get("filename"):
             update_payload["filename"] = new_filename
             update_payload["sk2"] = _compute_filename_sort_key(
                 new_filename, file["upload_date"]
             )
 
-        if new_nsfw := fields.get("nsfw"):
+        if (new_nsfw := fields.get("nsfw")) is not None:
             update_payload["nsfw"] = new_nsfw
 
         # TODO: New transforms
 
-        if new_comment := fields.get("comment"):
+        if (new_comment := fields.get("comment")) is not None:
             update_payload["comment"] = new_comment
 
-        if new_tags := fields.get("tags"):
+        if (new_tags := fields.get("tags")) is not None:
             update_payload["tags"] = set(new_tags)
 
         # If there are no updates to the file, just return the original file
@@ -157,17 +152,29 @@ class ContentFilesystem:
 
         return self.get_file_info(principal, file_id)
 
+    def update_file_metadata(
+        self,
+        principal: Principal,
+        file_id: str,
+        metadata_key: str,
+        updated_values: dict[str, Any],
+    ):
+        self._table_adapter.update(
+            _make_pkey(principal),
+            _make_metadata_skey(file_id, metadata_key),
+            updated_values,
+        )
+
     def delete_file(self, principal: Principal, file_id: str):
         if not self._event_manager:
             raise PreconditionError(
                 "Unable to delete file; not connected to events system"
             )
-        # if pending_posts:
-        #    raise Error
         file = self._get_raw_file(principal, file_id)
         if not file:
             return
         self._table_adapter.delete(_make_pkey(principal), _make_skey(file_id))
+        # TODO: Delete the metadata? Maybe keep?
         run_delete_file_event(principal, self._event_manager, file_id)
 
     def get_file_info(self, principal: Principal, file_id: str):
@@ -180,6 +187,12 @@ class ContentFilesystem:
         raw_file = self._table_adapter.read(_make_pkey(principal), _make_skey(file_id))
         return cast(Optional[_ContentRow], raw_file)
 
+    def get_file_metadata(self, principal: Principal, file_id: str, metadata_key: str):
+        raw_metadata = self._table_adapter.read(
+            _make_pkey(principal), _make_metadata_skey(file_id, metadata_key)
+        )
+        return cast(Optional[dict[str, Any]], raw_metadata)
+
     def get_files(
         self,
         principal: Principal,
@@ -188,6 +201,12 @@ class ContentFilesystem:
         filters: _Filters,
     ):
         index_info = _SORT_TO_INDEX_NAME[sort_by]
+
+        filter_contents: list[Any] = []
+
+        if (nsfw_value := filters.get("nsfw")) is not None:
+            filter_contents.append(EqFilter("nsfw", nsfw_value))
+
         # args = QueryArgsBuilder(
         #     _make_pkey(principal),
         #     index_name=index_name,
@@ -242,3 +261,7 @@ def _make_pkey(principal: Principal) -> DynamoKey:
 
 def _make_skey(file_id: str) -> DynamoKey:
     return {"name": "sk", "value": file_id}
+
+
+def _make_metadata_skey(file_id: str, metadata_key: str) -> DynamoKey:
+    return {"name": "sk", "value": f"{file_id}_md_{metadata_key.lower()}"}
