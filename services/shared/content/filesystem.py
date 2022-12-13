@@ -2,10 +2,11 @@ from enum import Enum
 from typing import Any, Optional, TypedDict, cast
 
 from shared.deletion import run_delete_file_event
-from shared.dynamo import DynamoAdapter, DynamoKey
+from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.error import PreconditionError
 from shared.event_manager import EventManager
 from shared.principal import Principal
+from shared.util import get_iso_time_string
 
 
 class _ContentType(str, Enum):
@@ -34,19 +35,20 @@ class _ContentRowKeys(TypedDict):
 
 class _ProjectedContentRow(_ContentRowKeys):
     filename: str
-    uploaded_by: str
     type: _ContentType
     nsfw: bool
     transforms: str  # TODO
-    size: int
-    resolution: _Resolution
     last_posted: str
     tags: set[str]
+    posted_to: dict[str, _PostRecord]
+    times_posted: int
 
 
 class _ContentRow(_ProjectedContentRow):
+    uploaded_by: str
+    size: int
+    resolution: _Resolution
     comment: str
-    posted_to: dict[str, _PostRecord]
     scheduled_to: dict[str, _PostRecord]
 
 
@@ -71,6 +73,34 @@ class _MutableFileFields(TypedDict, total=False):
     transforms: str  # TODO
     comment: str
     tags: list[str]
+
+
+class FileSortBy(str, Enum):
+    NAME = "name"
+    UPLOAD_DATE = "upload_date"
+    LAST_POSTED = "last_posted"
+
+
+class _IndexInfo(TypedDict):
+    name: str
+    sk_name: str
+
+
+_SORT_TO_INDEX_NAME: dict[FileSortBy, _IndexInfo] = {
+    FileSortBy.NAME: {"name": "ByFilename", "sk_name": "sk2"},
+    FileSortBy.UPLOAD_DATE: {"name": "ByUploadDate", "sk_name": "upload_date"},
+    FileSortBy.LAST_POSTED: {"name": "ByLastPostedDate", "sk_name": "last_posted"},
+}
+
+
+class _Filters(TypedDict, total=False):
+    filename_starts_with: str
+    uploaded_date_range: list[str]
+    type: _ContentType
+    nsfw: bool
+    last_posted_range: list[str]
+    tags: list[str]
+    posted_to: list[str]
 
 
 class ContentFilesystem:
@@ -112,6 +142,12 @@ class ContentFilesystem:
         if new_tags := fields.get("tags"):
             update_payload["tags"] = set(new_tags)
 
+        # If there are no updates to the file, just return the original file
+        if not update_payload:
+            return _make_user_visible_file(file)
+
+        update_payload["last_modified"] = get_iso_time_string()
+
         self._table_adapter.update(
             _make_pkey(principal),
             _make_skey(file_id),
@@ -144,10 +180,28 @@ class ContentFilesystem:
         raw_file = self._table_adapter.read(_make_pkey(principal), _make_skey(file_id))
         return cast(Optional[_ContentRow], raw_file)
 
-    def get_files(self):
-        pass
+    def get_files(
+        self,
+        principal: Principal,
+        sort_by: FileSortBy,
+        ascending: bool,
+        filters: _Filters,
+    ):
+        index_info = _SORT_TO_INDEX_NAME[sort_by]
+        # args = QueryArgsBuilder(
+        #     _make_pkey(principal),
+        #     index_name=index_name,
+        #     ascending=ascending
+        # ).exact("")
+        # results = self._table_adapter.query(args)
 
     def get_pending_posts_for_content(self, principal: Principal, file_id: str):
+        pass
+
+    def mark_as_posted(self, principal: Principal, file_id: str, subreddit_name: str):
+        # Increment "times_posted"
+        # Add subreddit to "posted_to" set
+        # Update "last_posted" time
         pass
 
 

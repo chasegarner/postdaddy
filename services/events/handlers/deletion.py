@@ -44,10 +44,17 @@ def run_delete_account_event(
 def run_delete_file_event(
     context: RunnerContext, principal_id: str, event: DeleteFileEvent
 ):
-    destination_prefix, raw_id = event["payload"]["file_id"].split("_", maxsplit=1)
+    file_id = event["payload"]["file_id"]
+    logger.info(
+        "Received file deletion event for user %s, file_id %s", principal_id, file_id
+    )
+    destination_prefix, raw_id = file_id.split("_", maxsplit=1)
     if destination_prefix == "uc":
         uc_adapter = Uploadcare(
             context.uc_secret["public_key"], context.uc_secret["secret_key"]
         )
-        uc_adapter.delete_files([raw_id])
+        try:
+            uc_adapter.delete_files([raw_id])
+        except Exception:
+            logger.exception("Failed to delete a file from Uploadcare")
     return True

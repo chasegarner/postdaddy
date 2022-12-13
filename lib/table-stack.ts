@@ -236,6 +236,56 @@ export class TableStack extends Stack {
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
+    const filesystemTableProjectedAttributes = [
+      "pid",
+      "sk",
+      "sk2",
+      "upload_date",
+      "last_modified",
+      "filename",
+      "type",
+      "nsfw",
+      "transforms",
+      "last_posted",
+      "tags",
+      "posted_to",
+      "times_posted",
+    ];
+
+    this.contentFilesystemTable.addGlobalSecondaryIndex({
+      indexName: "ByFilename",
+      partitionKey: { name: "pid", type: AttributeType.STRING },
+      sortKey: { name: "sk2", type: AttributeType.STRING },
+      projectionType: ProjectionType.INCLUDE,
+      nonKeyAttributes: filesystemTableProjectedAttributes,
+    });
+
+    this.contentFilesystemTable.addGlobalSecondaryIndex({
+      indexName: "ByUploadDate",
+      partitionKey: { name: "pid", type: AttributeType.STRING },
+      sortKey: { name: "upload_date", type: AttributeType.STRING },
+      projectionType: ProjectionType.INCLUDE,
+      nonKeyAttributes: filesystemTableProjectedAttributes,
+    });
+
+    // TODO: This has been axed right now because it doesn't provide as much value as the others.
+    // Decide its fate.
+    // this.contentFilesystemTable.addGlobalSecondaryIndex({
+    //   indexName: "ByLastModifiedDate",
+    //   partitionKey: {name: "pid", type: AttributeType.STRING},
+    //   sortKey: {name: "last_modified", type: AttributeType.STRING},
+    //   projectionType: ProjectionType.INCLUDE,
+    //   nonKeyAttributes: filesystemTableProjectedAttributes,
+    // })
+
+    this.contentFilesystemTable.addGlobalSecondaryIndex({
+      indexName: "ByLastPostedDate",
+      partitionKey: { name: "pid", type: AttributeType.STRING },
+      sortKey: { name: "last_posted", type: AttributeType.STRING },
+      projectionType: ProjectionType.INCLUDE,
+      nonKeyAttributes: filesystemTableProjectedAttributes,
+    });
+
     this.standardAlertSnsTopic = new Topic(this, "StandardAlertTopic", {
       displayName: "UserSignupAlertTopic",
     });
