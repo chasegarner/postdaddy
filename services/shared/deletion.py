@@ -19,17 +19,29 @@ class DeleteAllScheduledPostsEvent(
     pass
 
 
-class DeleteAccountEventPayload(TypedDict):
+class _DeleteAccountEventPayload(TypedDict):
     pass
 
 
 class DeleteAccountEvent(
-    EventCore[DeleteAccountEventPayload, Literal[EventType.DELETE_ACCOUNT]]
+    EventCore[_DeleteAccountEventPayload, Literal[EventType.DELETE_ACCOUNT]]
 ):
     pass
 
 
-DeleteEventType = Union[DeleteAllScheduledPostsEvent, DeleteAccountEvent]
+class _DeleteFileEventPayload(TypedDict):
+    file_id: str
+
+
+class DeleteFileEvent(
+    EventCore[_DeleteFileEventPayload, Literal[EventType.DELETE_FILE]]
+):
+    pass
+
+
+DeleteEventType = Union[
+    DeleteAllScheduledPostsEvent, DeleteAccountEvent, DeleteFileEvent
+]
 
 
 def run_delete_all_scheduled_posts_event(
@@ -38,5 +50,15 @@ def run_delete_all_scheduled_posts_event(
     payload: DeleteAllScheduledPostsEvent = {
         "event_type": EventType.DELETE_SCHEDULED_POSTS,
         "payload": {"initiated_by": principal.user_id, "context": principal.context_id},
+    }
+    event_manager.run_event(principal.entity_id, payload)
+
+
+def run_delete_file_event(
+    principal: Principal, event_manager: EventManager, file_id: str
+):
+    payload: DeleteFileEvent = {
+        "event_type": EventType.DELETE_FILE,
+        "payload": {"file_id": file_id},
     }
     event_manager.run_event(principal.entity_id, payload)

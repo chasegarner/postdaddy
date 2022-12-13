@@ -2,7 +2,6 @@ from http import HTTPStatus
 import logging
 from typing import cast, TypedDict
 
-from pyuploadcare import Uploadcare
 from trycast import trycast  # type: ignore
 
 from shared.content.filesystem import ContentFilesystem
@@ -45,8 +44,7 @@ _user_pool = UserPool(_USER_POOL_ID)
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
 _uc_authorizer = UcAuthorizer(_uc_keys)
 _content_manager = ContentFilesystem(
-    DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME),
-    Uploadcare(_uc_keys["public_key"], _uc_keys["secret_key"]),
+    DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME), None
 )
 
 

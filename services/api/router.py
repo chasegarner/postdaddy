@@ -1,7 +1,5 @@
 import logging
 
-from pyuploadcare import Uploadcare
-
 from .controller import TeamController, UserController
 from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager
@@ -100,8 +98,7 @@ _subreddit_manager = SubredditManager(
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
 _uc_authorizer = UcAuthorizer(_uc_keys)
 _content_manager = ContentFilesystem(
-    DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME),
-    Uploadcare(_uc_keys["public_key"], _uc_keys["secret_key"]),
+    DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME), _event_manager
 )
 
 

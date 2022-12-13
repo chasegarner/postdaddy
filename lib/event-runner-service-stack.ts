@@ -9,7 +9,7 @@ import {
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
-import { Secret } from "aws-cdk-lib/aws-secretsmanager";
+import { ISecret, Secret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
@@ -32,6 +32,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   teamTable: Table;
   eventTable: Table;
   importRedditPostTable: Table;
+  ucSecret: ISecret;
 }
 
 export class EventRunnerServiceStack extends Stack {
@@ -68,6 +69,7 @@ export class EventRunnerServiceStack extends Stack {
         ALARM_TOPIC_ARN: props.alarmTopic.topicArn,
         EVENT_TABLE_NAME: props.eventTable.tableName,
         IMPORT_REDDIT_POST_TABLE_NAME: props.importRedditPostTable.tableName,
+        UC_SECRET_NAME: props.ucSecret.secretName,
       },
       timeout: Duration.seconds(20),
     });
@@ -160,6 +162,8 @@ export class EventRunnerServiceStack extends Stack {
       props.redditSecretName
     );
     applicationSecret.grantRead(lambda);
+
+    props.ucSecret.grantRead(lambda);
 
     const alarmAction = new SnsAction(props.alarmTopic);
 

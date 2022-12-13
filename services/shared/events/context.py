@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from functools import cached_property
 
+from shared.content.uc_types import UcKeys
 from shared.email import EmailSender
 from shared.event_manager import EventManager
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
@@ -19,6 +20,7 @@ class RunnerContext:
     email_sender: EmailSender
     event_manager: EventManager
     import_reddit_post_table_name: str
+    uc_secret: UcKeys
 
     @cached_property
     def team_manager(self):

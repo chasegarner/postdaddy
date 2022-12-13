@@ -1,9 +1,10 @@
 from enum import Enum
 from typing import Any, Optional, TypedDict, cast
 
-from pyuploadcare import Uploadcare
-
+from shared.deletion import run_delete_file_event
 from shared.dynamo import DynamoAdapter, DynamoKey
+from shared.error import PreconditionError
+from shared.event_manager import EventManager
 from shared.principal import Principal
 
 
@@ -76,10 +77,10 @@ class ContentFilesystem:
     def __init__(
         self,
         table_adapter: DynamoAdapter,
-        uploadcare_adapter: Uploadcare,
+        event_manager: Optional[EventManager],
     ):
         self._table_adapter = table_adapter
-        self._uploadcare_adapter = uploadcare_adapter
+        self._event_manager = event_manager
 
     def add_file(self, principal: Principal, file_id: str, content_metadata: Any):
         pass
@@ -121,16 +122,17 @@ class ContentFilesystem:
         return self.get_file_info(principal, file_id)
 
     def delete_file(self, principal: Principal, file_id: str):
+        if not self._event_manager:
+            raise PreconditionError(
+                "Unable to delete file; not connected to events system"
+            )
         # if pending_posts:
         #    raise Error
         file = self._get_raw_file(principal, file_id)
         if not file:
             return
-        # TODO: Offload the actual file deletion to the event handler service
-        destination_prefix, raw_id = file_id.split("_", maxsplit=1)
-        if destination_prefix == "uc":
-            self._uploadcare_adapter.delete_files(raw_id)
-        pass
+        self._table_adapter.delete(_make_pkey(principal), _make_skey(file_id))
+        run_delete_file_event(principal, self._event_manager, file_id)
 
     def get_file_info(self, principal: Principal, file_id: str):
         raw_file = self._get_raw_file(principal, file_id)
