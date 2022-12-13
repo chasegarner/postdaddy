@@ -18,6 +18,12 @@ interface Props {
 }
 
 export function FormTimeInput(props: Props) {
+  const [bestTimeSelected, setBestTimeSelected] = React.useState(false);
+
+  React.useEffect(() => {
+    setBestTimeSelected(false);
+  }, [props.lastSubreddit, props.formik.values.day]);
+
   async function onTimeChange(
     hour: number | undefined,
     minute: number | undefined
@@ -43,12 +49,21 @@ export function FormTimeInput(props: Props) {
           twentyFourHour={props.use24HourTime}
           hour={props.formik.values.hour}
           minute={props.formik.values.minute}
-          onTimeChange={onTimeChange}
+          onTimeChange={(hour, minute) => {
+            onTimeChange(hour, minute);
+            setBestTimeSelected(false);
+          }}
         />
         <OptimalTimesPicker
           date={props.formik.values.day}
           subreddit={props.lastSubreddit}
-          onTimeChange={onTimeChange}
+          bestTimeUsed={bestTimeSelected}
+          currentHour={props.formik.values.hour}
+          currentMinute={props.formik.values.minute}
+          onTimeChange={(hour, minute) => {
+            onTimeChange(hour, minute);
+            setBestTimeSelected(true);
+          }}
         />
       </HStack>
       <FormHelperText>

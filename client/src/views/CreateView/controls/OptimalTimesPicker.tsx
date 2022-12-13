@@ -6,8 +6,10 @@ import {
   PopoverContent,
   PopoverHeader,
   PopoverTrigger,
+  Stack,
   Text,
   Tooltip,
+  useDisclosure,
   useInterval,
   useToast,
 } from "@chakra-ui/react";
@@ -24,6 +26,9 @@ import { useUserInfo } from "../../../context/UserInfoContext";
 interface Props {
   date: Date | undefined;
   subreddit: string | undefined;
+  currentHour: number;
+  currentMinute: number;
+  bestTimeUsed: boolean;
   onTimeChange: (hour: number, minute: number) => void;
 }
 
@@ -40,8 +45,9 @@ export function OptimalTimesPicker(props: Props) {
   const [bestTimes, setBestTimes] = React.useState<
     CondensedBestTime[][] | undefined
   >(undefined);
-  const [timeSelected, setTimeSelected] = React.useState(false);
   const [state, setState] = React.useState<ComponentState>("uninitialized");
+
+  const { isOpen, onToggle, onClose } = useDisclosure();
 
   const toast = useToast();
   const userInfo = useUserInfo();
@@ -83,11 +89,12 @@ export function OptimalTimesPicker(props: Props) {
 
   const bestTimesButton = (
     <Button
-      colorScheme={timeSelected ? "purple" : "gray"}
+      colorScheme={props.bestTimeUsed ? "purple" : "gray"}
       disabled={state !== "loaded"}
       leftIcon={<FaMagic />}
       isLoading={state === "loading" || state === "waiting"}
       loadingText={"Best times"}
+      onClick={onToggle}
     >
       Best times
     </Button>
@@ -118,15 +125,40 @@ export function OptimalTimesPicker(props: Props) {
   const dayOfWeek = (props.date.getDay() + 6) % 7;
 
   return (
-    <Popover placement="left">
+    <Popover
+      returnFocusOnClose={false}
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBlur={true}
+      placement="left"
+    >
       <PopoverTrigger>{bestTimesButton}</PopoverTrigger>
       <PopoverContent>
         <PopoverArrow />
         <PopoverHeader>Best times for {formattedDate}</PopoverHeader>
         <PopoverBody>
-          {bestTimes![dayOfWeek]?.map((time) => (
-            <Text>{formatTime(time, use24HourTime)}</Text>
-          ))}
+          <Stack>
+            {bestTimes![dayOfWeek]?.map((time, index) => {
+              const timeString = formatTime(time, use24HourTime);
+              const isSelected =
+                props.bestTimeUsed &&
+                props.currentHour === time.h &&
+                props.currentMinute === time.m;
+              // TODO: If date is today, and time is passed, filter it
+              return (
+                <Button
+                  colorScheme={isSelected ? "purple" : "gray"}
+                  key={timeString}
+                  onClick={() => {
+                    props.onTimeChange(time.h, time.m);
+                    onClose();
+                  }}
+                >
+                  #{index + 1}: {timeString}
+                </Button>
+              );
+            })}
+          </Stack>
         </PopoverBody>
       </PopoverContent>
     </Popover>
