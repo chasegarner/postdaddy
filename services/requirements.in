@@ -13,6 +13,7 @@ pycryptodome
 pyjwt
 python-dateutil
 pytz
+pyuploadcare
 requests
 rsa
 shortuuid

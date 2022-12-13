@@ -8,6 +8,8 @@ aiohttp==3.8.3
     # via aws-embedded-metrics
 aiosignal==1.3.1
     # via aiohttp
+anyio==3.6.2
+    # via httpcore
 async-timeout==4.0.2
     # via aiohttp
 attrs==22.1.0
@@ -23,7 +25,10 @@ botocore==1.29.15
 cachetools==5.2.0
     # via -r requirements.in
 certifi==2022.9.24
-    # via requests
+    # via
+    #   httpcore
+    #   httpx
+    #   requests
 cffi==1.15.1
     # via cryptography
 charset-normalizer==2.1.1
@@ -32,13 +37,26 @@ charset-normalizer==2.1.1
     #   requests
 cryptography==38.0.3
     # via -r requirements.in
+dnspython==2.2.1
+    # via email-validator
+email-validator==1.3.0
+    # via pydantic
 frozenlist==1.3.3
     # via
     #   aiohttp
     #   aiosignal
+h11==0.12.0
+    # via httpcore
+httpcore==0.15.0
+    # via httpx
+httpx==0.23.0
+    # via pyuploadcare
 idna==3.4
     # via
+    #   anyio
+    #   email-validator
     #   requests
+    #   rfc3986
     #   yarl
 jmespath==1.0.1
     # via
@@ -72,6 +90,8 @@ pycparser==2.21
     # via cffi
 pycryptodome==3.15.0
     # via -r requirements.in
+pydantic[email]==1.10.2
+    # via pyuploadcare
 pyjwt==2.6.0
     # via -r requirements.in
 pyparsing==3.0.9
@@ -80,7 +100,12 @@ python-dateutil==2.8.2
     # via
     #   -r requirements.in
     #   botocore
+    #   pyuploadcare
 pytz==2022.6
+    # via
+    #   -r requirements.in
+    #   pyuploadcare
+pyuploadcare==3.2.0
     # via -r requirements.in
 requests==2.28.1
     # via
@@ -88,6 +113,8 @@ requests==2.28.1
     #   prawcore
     #   stripe
     #   update-checker
+rfc3986[idna2008]==1.5.0
+    # via httpx
 rsa==4.9
     # via -r requirements.in
 s3transfer==0.6.0
@@ -96,6 +123,11 @@ shortuuid==1.0.11
     # via -r requirements.in
 six==1.16.0
     # via python-dateutil
+sniffio==1.3.0
+    # via
+    #   anyio
+    #   httpcore
+    #   httpx
 stripe==5.0.0
     # via -r requirements.in
 trycast==1.0.0
@@ -109,6 +141,8 @@ typing-extensions==4.4.0
     #   mypy-boto3-ses
     #   mypy-boto3-sns
     #   mypy-boto3-sqs
+    #   pydantic
+    #   pyuploadcare
 update-checker==0.18.0
     # via praw
 urllib3==1.26.12

@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
-from shared.content.filesystem import ContentManager
+from shared.content.filesystem import ContentFilesystem, FileDoesNotExistError
 from shared.content.uc import UcAuthorizer
 from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.email import EmailUpdater
@@ -83,7 +83,7 @@ class Controller(metaclass=abc.ABCMeta):
         subreddit_manager: SubredditManager,
         user_pool: UserPool,
         uc_authorizer: UcAuthorizer,
-        content_manager: ContentManager,
+        content_manager: ContentFilesystem,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -100,6 +100,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._subreddit_manager = subreddit_manager
         self._user_pool = user_pool
         self._uc_authorizer = uc_authorizer
+        self._content_manager = content_manager
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -618,6 +619,46 @@ class Controller(metaclass=abc.ABCMeta):
     def get_signed_upload_url_params(self, principal: Principal):
         # TODO: Don't let a user upload a URL if they've hit their storage limit?
         return self._uc_authorizer.get_signed_upload_parameters()
+
+    def update_content_filename(
+        self, principal: Principal, content_id: str, new_filename: str
+    ):
+        try:
+            return self._content_manager.update_file(
+                principal, content_id, {"filename": new_filename}
+            )
+        except FileDoesNotExistError as e:
+            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
+
+    def update_content_tags(
+        self, principal: Principal, content_id: str, tags: list[str]
+    ):
+        try:
+            return self._content_manager.update_file(
+                principal, content_id, {"tags": tags}
+            )
+        except FileDoesNotExistError as e:
+            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
+
+    def update_content_comment(
+        self, principal: Principal, content_id: str, new_comment: str
+    ):
+        try:
+            return self._content_manager.update_file(
+                principal, content_id, {"comment": new_comment}
+            )
+        except FileDoesNotExistError as e:
+            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
+
+    def update_content_nsfw_status(
+        self, principal: Principal, content_id: str, new_status: bool
+    ):
+        try:
+            return self._content_manager.update_file(
+                principal, content_id, {"nsfw": new_status}
+            )
+        except FileDoesNotExistError as e:
+            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
 
     def update_user_attributes(self, principal: Principal, attributes: dict[str, str]):
         return self._user_pool.update_user_attributes(principal.auth_token, attributes)

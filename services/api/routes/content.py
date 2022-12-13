@@ -1,9 +1,16 @@
-# from http import HTTPStatus
+from http import HTTPStatus
+from typing import TypedDict
+
+from trycast import trycast  # type: ignore
 
 from api.router import get_controller, router
 from shared.common_routing import require_verified_email
 from shared.principal import Principal
-from shared.routing import HttpMethod, RequestContext, success
+from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
+
+
+class _BaseUpdateRequest(TypedDict):
+    id: str
 
 
 @router.authorized_route("/content/upload/get-link", method=HttpMethod.GET)
@@ -12,3 +19,80 @@ def get_signed_upload_url(context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     params = controller.get_signed_upload_url_params(principal)
     return success({"params": params})
+
+
+class _UpdateFilenameRequest(_BaseUpdateRequest):
+    filename: str
+
+
+@router.authorized_route("/content/update/filename", method=HttpMethod.PUT)
+def update_filename(context: RequestContext, principal: Principal):
+    request = trycast(_UpdateFilenameRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected id and filename")
+
+    controller = get_controller(principal)
+    updated_file = controller.update_content_filename(
+        principal, request["id"], request["filename"]
+    )
+
+    return success({"file": updated_file})
+
+
+class _UpdateTagsRequest(_BaseUpdateRequest):
+    tags: list[str]
+
+
+@router.authorized_route("/content/update/tags", method=HttpMethod.PUT)
+def update_tags(context: RequestContext, principal: Principal):
+    request = trycast(_UpdateTagsRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected id and tags")
+
+    controller = get_controller(principal)
+    updated_file = controller.update_content_tags(
+        principal, request["id"], request["tags"]
+    )
+
+    return success({"file": updated_file})
+
+
+class _UpdateCommentRequest(_BaseUpdateRequest):
+    comment: str
+
+
+@router.authorized_route("/content/update/comment", method=HttpMethod.PUT)
+def update_comment(context: RequestContext, principal: Principal):
+    request = trycast(_UpdateCommentRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected id and comment")
+
+    controller = get_controller(principal)
+    updated_file = controller.update_content_comment(
+        principal, request["id"], request["comment"]
+    )
+
+    return success({"file": updated_file})
+
+
+class _UpdateNsfwStatusRequest(_BaseUpdateRequest):
+    nsfw: bool
+
+
+@router.authorized_route("/content/update/nsfw", method=HttpMethod.PUT)
+def update_nsfw_status(context: RequestContext, principal: Principal):
+    request = trycast(_UpdateNsfwStatusRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected id and nsfw")
+
+    controller = get_controller(principal)
+    updated_file = controller.update_content_nsfw_status(
+        principal, request["id"], request["nsfw"]
+    )
+
+    return success({"file": updated_file})
+
+
+# @router.authorized_route("/context/update/transforms", method=HttpMethod.PUT)
+# def update_content_transforms(context: RequestContext, principal: Principal):
+#     pass
