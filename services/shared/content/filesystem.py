@@ -159,10 +159,14 @@ class ContentFilesystem:
         metadata_key: str,
         updated_values: dict[str, Any],
     ):
+        namespaced_metadata: dict[str, Any] = {}
+        for key, value in updated_values.items():
+            namespaced_metadata["md-" + key] = value
+
         self._table_adapter.update(
             _make_pkey(principal),
             _make_metadata_skey(file_id, metadata_key),
-            updated_values,
+            namespaced_metadata,
         )
 
     def delete_file(self, principal: Principal, file_id: str):
@@ -191,7 +195,19 @@ class ContentFilesystem:
         raw_metadata = self._table_adapter.read(
             _make_pkey(principal), _make_metadata_skey(file_id, metadata_key)
         )
-        return cast(Optional[dict[str, Any]], raw_metadata)
+
+        metadata = cast(Optional[dict[str, Any]], raw_metadata)
+
+        if not metadata:
+            return None
+
+        unnamespaced_metadata: dict[str, Any] = {}
+
+        for key, value in metadata.items():
+            if key not in {"pid", "sk"}:
+                unnamespaced_metadata[key[3:]] = value
+
+        return unnamespaced_metadata
 
     def get_files(
         self,

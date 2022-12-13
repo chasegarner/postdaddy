@@ -10,6 +10,7 @@ class _PostRecord(TypedDict):
 
 
 class RedditFileMetadata(TypedDict):
+    posted_keys: set[str]  # For quick membership checking: subreddit:account
     posted_to: dict[str, _PostRecord]
     scheduled_to: dict[str, _PostRecord]
     last_posted: str
