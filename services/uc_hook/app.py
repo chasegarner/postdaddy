@@ -1,18 +1,14 @@
-from http import HTTPStatus
 import logging
-from typing import cast, TypedDict
+from typing import TypedDict
 
 from trycast import trycast  # type: ignore
 
 from shared.content.filesystem import ContentFilesystem
 from shared.content.uc import UcAuthorizer
-from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
+from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
-from shared.principal import Principal, ProxyPrincipal
 from shared.routing import (
     HttpMethod,
-    ErrorResponse,
-    PrincipalRouter,
     RequestContext,
     Router,
     success,

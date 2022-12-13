@@ -1,17 +1,25 @@
 from datetime import datetime
-from typing import cast
+from typing import TypedDict, cast
 
-from shared.dynamo import DynamoAdapter
+from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 
 REDDIT_ACCOUNTS_COLUMN_NAME = "accounts"
 REDDIT_ACCOUNTS_SORT_KEY_VALUE = "reddit"
+FILES_SORT_KEY_VALUE = "files"
+FILES_COUNT_COLUMN_NAME = "count"
+FILES_SIZE_COLUMN_NAME = "size"
 TEAM_MEMBER_COUNT_COLUMN_NAME = "members"
 TEAM_SORT_KEY_VALUE = "team"
 SORT_KEY_NAME = "usage_type"
 POST_COUNT_COLUMN_NAME = "scheduled_post_count"
 COMPLETED_POST_COUNT_COLUMN_NAME = "completed_post_count"
+
+
+class FileQuotaInfo(TypedDict):
+    size: int
+    count: int
 
 
 class UsageManager:
@@ -134,6 +142,35 @@ class UsageManager:
         if not row:
             return 0
         return cast(int, row[TEAM_MEMBER_COUNT_COLUMN_NAME])
+
+    def get_file_quota_info(self, principal_id: str) -> FileQuotaInfo:
+        row = self._data_handle.read(
+            {"name": "principal_id", "value": principal_id},
+            {"name": SORT_KEY_NAME, "value": FILES_SORT_KEY_VALUE},
+        )
+        if not row:
+            return {"size": 0, "count": 0}
+
+        return {
+            "size": cast(int, row[FILES_SIZE_COLUMN_NAME]),
+            "count": cast(int, row[FILES_COUNT_COLUMN_NAME]),
+        }
+
+    def add_file(self, principal_id: str, size: int):
+        partition_key: DynamoKey = {"name": "principal_id", "value": principal_id}
+        sort_key: DynamoKey = {"name": SORT_KEY_NAME, "value": FILES_SORT_KEY_VALUE}
+        self._data_handle.update_int_by_delta(
+            partition_key, sort_key, FILES_SIZE_COLUMN_NAME, size
+        )
+        self._data_handle.increment(partition_key, sort_key, FILES_COUNT_COLUMN_NAME)
+
+    def delete_file(self, principal_id: str, size: int):
+        partition_key: DynamoKey = {"name": "principal_id", "value": principal_id}
+        sort_key: DynamoKey = {"name": SORT_KEY_NAME, "value": FILES_SORT_KEY_VALUE}
+        self._data_handle.update_int_by_delta(
+            partition_key, sort_key, FILES_SIZE_COLUMN_NAME, -size
+        )
+        self._data_handle.decrement(partition_key, sort_key, FILES_COUNT_COLUMN_NAME)
 
 
 def _reduce_timestamp_to_month_granularity(iso_date: str):

@@ -25,6 +25,7 @@ interface UsageTrackerServiceStackProps extends StackProps {
   subscriptionsTable: Table;
   redditAccountsTable: Table;
   redditPostsTable: Table;
+  contentFilesystemTable: Table;
   alarmTopic: ITopic;
 }
 
@@ -64,6 +65,7 @@ export class UsageTrackerServiceStack extends Stack {
     props.subscriptionsTable.grantStreamRead(usageTrackerLambda);
     props.redditAccountsTable.grantStreamRead(usageTrackerLambda);
     props.redditPostsTable.grantStreamRead(usageTrackerLambda);
+    props.contentFilesystemTable.grantStreamRead(usageTrackerLambda);
 
     const deadLetterQueue = new Queue(this, "UsageStreamsDLQ");
 
@@ -151,6 +153,39 @@ export class UsageTrackerServiceStack extends Stack {
               OldImage: {
                 type: {
                   S: FilterRule.isEqual("standalone"),
+                },
+              },
+            },
+          }),
+        ],
+      })
+    );
+
+    usageTrackerLambda.addEventSource(
+      new DynamoEventSource(props.contentFilesystemTable, {
+        startingPosition: StartingPosition.LATEST,
+        bisectBatchOnError: true,
+        reportBatchItemFailures: true,
+        maxBatchingWindow: Duration.seconds(5),
+        onFailure: new SqsDlq(deadLetterQueue),
+        retryAttempts: 5,
+        filters: [
+          FilterCriteria.filter({
+            eventName: FilterRule.isEqual("INSERT"),
+            dynamodb: {
+              NewImage: {
+                filename: {
+                  S: FilterRule.exists(),
+                },
+              },
+            },
+          }),
+          FilterCriteria.filter({
+            eventName: FilterRule.isEqual("REMOVE"),
+            dynamodb: {
+              OldImage: {
+                filename: {
+                  S: FilterRule.exists(),
                 },
               },
             },

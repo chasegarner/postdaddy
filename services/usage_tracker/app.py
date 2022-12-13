@@ -4,6 +4,7 @@ from typing import Any, Literal, Mapping, TypedDict, TypeVar, Union, cast
 
 from boto3.dynamodb.types import TypeDeserializer
 
+from shared.content.filesystem import RawFileRecord
 from shared.error import PreconditionError
 from shared.model import DynamoStandalonePost, LifecycleStatus
 from shared.reddit.authorization import AccountConnectionRecord
@@ -172,6 +173,30 @@ class SubscriptionHandler(Handler):
 
     def handle_remove(self, record: DynamoRecordInfo):
         return
+
+
+class FileQuotaHandler(Handler):
+    def handle_insert(self, record: DynamoRecordInfo):
+        new_item = self._cast(_get_new_image(record))
+        if "filename" not in new_item:
+            raise PreconditionError(
+                f"Unsupported event hit the file stream handler; inserted item: {new_item}"
+            )
+        self._usage_manager.add_file(new_item["pid"], new_item["size"])
+
+    def handle_modify(self, record: DynamoRecordInfo):
+        raise PreconditionError("Modify events are unsupported for this table")
+
+    def handle_remove(self, record: DynamoRecordInfo):
+        old_item = self._cast(_get_old_image(record))
+        if "filename" not in old_item:
+            raise PreconditionError(
+                f"Unsupported event hit the file stream handler; removed item: {old_item}"
+            )
+        self._usage_manager.delete_file(old_item["pid"], old_item["size"])
+
+    def _cast(self, record: dict[str, Any]):
+        return cast(RawFileRecord, record)
 
 
 def _get_new_image(record: DynamoRecordInfo):

@@ -2,8 +2,8 @@ from enum import Enum
 from typing import Any, Optional, TypedDict, cast
 
 from shared.deletion import run_delete_file_event
-from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.dynamo_filter import AndFilter, OrFilter, EqFilter
+from shared.dynamo import DynamoAdapter, DynamoKey
+from shared.dynamo_filter import EqFilter
 from shared.error import PreconditionError
 from shared.event_manager import EventManager
 from shared.principal import Principal
@@ -39,7 +39,7 @@ class _ProjectedContentRow(_ContentRowKeys):
     times_posted: int
 
 
-class _ContentRow(_ProjectedContentRow):
+class RawFileRecord(_ProjectedContentRow):
     uploaded_by: str
     size: int
     resolution: _Resolution
@@ -189,7 +189,7 @@ class ContentFilesystem:
 
     def _get_raw_file(self, principal: Principal, file_id: str):
         raw_file = self._table_adapter.read(_make_pkey(principal), _make_skey(file_id))
-        return cast(Optional[_ContentRow], raw_file)
+        return cast(Optional[RawFileRecord], raw_file)
 
     def get_file_metadata(self, principal: Principal, file_id: str, metadata_key: str):
         raw_metadata = self._table_adapter.read(
@@ -216,7 +216,7 @@ class ContentFilesystem:
         ascending: bool,
         filters: _Filters,
     ):
-        index_info = _SORT_TO_INDEX_NAME[sort_by]
+        # index_info = _SORT_TO_INDEX_NAME[sort_by]
 
         filter_contents: list[Any] = []
 
@@ -240,7 +240,7 @@ class ContentFilesystem:
         pass
 
 
-def _make_user_visible_file(file_record: _ContentRow) -> FileRecord:
+def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
     return {
         "id": file_record["sk"],
         "upload_date": file_record["upload_date"],

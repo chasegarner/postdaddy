@@ -289,6 +289,9 @@ class Controller(metaclass=abc.ABCMeta):
             ),
         }
 
+    def get_file_usage_stats(self, principal: Principal):
+        return self._usage_manager.get_file_quota_info(principal.id_key)
+
     def get_base_settings(self, principal: Principal):
         return self._settings_accessor.get_settings(principal.user_id)
 

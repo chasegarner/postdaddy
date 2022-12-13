@@ -216,6 +216,7 @@ export class ApplicationStage extends Stage {
       usageTable: tableStack.usageTable,
       redditPostsTable: tableStack.postTable,
       alarmTopic: tableStack.alarmTopic,
+      contentFilesystemTable: tableStack.contentFilesystemTable,
     });
 
     const postSubmissionServiceStack = new PostSubmissionServiceStack(
