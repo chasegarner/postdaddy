@@ -17,6 +17,8 @@ import { getApiEndpoint, runRequest } from "../utils";
 import * as Yup from "yup";
 import { navigate } from "gatsby";
 import axios from "axios";
+import { SignInLayout } from "./SignInLayout";
+import { PasswordInput } from "../components/PasswordInput";
 
 export function ResetPasswordConfirmView() {
   const [email, setEmail] = React.useState("");
@@ -94,140 +96,137 @@ export function ResetPasswordConfirmView() {
 
   if (valid === undefined) {
     return (
-      <Center flex="1">
-        <Spinner size={"xl"} />
-      </Center>
+      <SignInLayout hidePanel={true}>
+        <Center flex="1">
+          <Spinner size={"xl"} />
+        </Center>
+      </SignInLayout>
     );
   }
 
   return (
-    <Center>
-      <Stack spacing="8">
-        <Stack spacing="6">
-          <Stack spacing={{ base: "2", md: "3" }} textAlign="center">
-            <Heading size={size}>{"Set New Password"}</Heading>
-            <Text color="muted">{"Update your password here."}</Text>
+    <SignInLayout hidePanel={true}>
+      <Center>
+        <Stack spacing="8">
+          <Stack spacing="3">
+            <Heading size={"sm"}>{"Set New Password"}</Heading>
+            <Text color="muted">
+              Update your PostDaddy password. Must be at least 8 characters
+              long.
+            </Text>
           </Stack>
+          <Formik
+            initialValues={initialState}
+            validationSchema={PasswordChangeSchema}
+            onSubmit={async (values) => {}}
+          >
+            {(formik) => (
+              <form>
+                <Grid
+                  mb="6"
+                  alignItems={"center"}
+                  columnGap={"10"}
+                  rowGap={"2"}
+                  templateColumns={"1fr 4fr"}
+                >
+                  <GridItem>
+                    <Text
+                      as={"label"}
+                      htmlFor="new-password"
+                      whiteSpace={"nowrap"}
+                      fontSize={"sm"}
+                      color="emphasized"
+                      fontWeight="medium"
+                    >
+                      New Password
+                    </Text>
+                  </GridItem>
+                  <GridItem>
+                    <PasswordInput
+                      id="new-password"
+                      // @ts-ignore
+                      passwordrules="minlength: 8; maxlength: 255;"
+                      autoComplete="new-password"
+                      size="lg"
+                      {...formik.getFieldProps("newPassword")}
+                    />
+                  </GridItem>
+                  <GridItem>
+                    <Text
+                      as={"label"}
+                      htmlFor="confirm-password"
+                      whiteSpace={"nowrap"}
+                      fontSize={"sm"}
+                      color="emphasized"
+                      fontWeight="medium"
+                    >
+                      Confirm Password
+                    </Text>
+                  </GridItem>
+                  <GridItem>
+                    <Input
+                      id="confirm-password"
+                      type={"password"}
+                      autoComplete="new-password"
+                      size="lg"
+                      {...formik.getFieldProps("confirmNewPassword")}
+                    ></Input>
+                  </GridItem>
+                </Grid>
+                <Button
+                  isDisabled={!formik.dirty || !formik.isValid}
+                  loadingText="Resetting password..."
+                  isLoading={loading}
+                  width={"100%"}
+                  onClick={async () => {
+                    const code = new URLSearchParams(location.search).get(
+                      "code"
+                    );
+                    if (code === null) {
+                      return;
+                    }
+                    setLoading(true);
+                    const response = await changePassword(
+                      code,
+                      formik.values["newPassword"]
+                    );
+                    if (response && response.status === 200) {
+                      formik.resetForm();
+                      toast({
+                        title: "Password successfully reset!",
+                        description: `Log in with your new password.`,
+                        status: "success",
+                        duration: 10000,
+                        isClosable: true,
+                        position: "top-right",
+                      });
+                      navigate("/login");
+                    } else {
+                      toast({
+                        title: "Failed to reset password.",
+                        description: `An error occurred.`,
+                        status: "error",
+                        duration: 10000,
+                        isClosable: true,
+                        position: "top-right",
+                      });
+                    }
+                    setLoading(false);
+                  }}
+                  variant="solid"
+                  colorScheme={"blue"}
+                >
+                  Reset Password
+                </Button>
+                <Text mt="2" color={"red.400"} fontSize={"xs"}>
+                  {!formik.isValid && showError(formik)}
+                </Text>
+              </form>
+            )}
+          </Formik>
         </Stack>
-        <Formik
-          initialValues={initialState}
-          validationSchema={PasswordChangeSchema}
-          onSubmit={async (values) => {}}
-        >
-          {(formik) => (
-            // <DialogBox
-            //   title="Change Password"
-            //   isOpen={props.isOpen}
-            //   onClose={() => {
-            //     formik.resetForm();
-            //     props.onClose();
-            //   }}
-            // okButtonAction={}
-            //   awaiting={awaiting}
-            //   okButtonProps={{ isDisabled: !formik.dirty || !formik.isValid }}
-            //   trapFocus={false}
-            // >
-            <form>
-              <Grid
-                alignItems={"center"}
-                columnGap={"10"}
-                rowGap={"2"}
-                templateColumns={"1fr 4fr"}
-              >
-                <GridItem>
-                  <Text
-                    as={"label"}
-                    htmlFor="new-password"
-                    whiteSpace={"nowrap"}
-                    fontSize={"sm"}
-                    color="emphasized"
-                    fontWeight="medium"
-                  >
-                    New Password
-                  </Text>
-                </GridItem>
-                <GridItem>
-                  <Input
-                    id="new-password"
-                    type={"password"}
-                    // @ts-ignore
-                    passwordrules="minlength: 8; maxlength: 255;"
-                    autoComplete="new-password"
-                    {...formik.getFieldProps("newPassword")}
-                  ></Input>
-                </GridItem>
-                <GridItem>
-                  <Text
-                    as={"label"}
-                    htmlFor="confirm-password"
-                    whiteSpace={"nowrap"}
-                    fontSize={"sm"}
-                    color="emphasized"
-                    fontWeight="medium"
-                  >
-                    Confirm Password
-                  </Text>
-                </GridItem>
-                <GridItem>
-                  <Input
-                    id="confirm-password"
-                    type={"password"}
-                    autoComplete="new-password"
-                    {...formik.getFieldProps("confirmNewPassword")}
-                  ></Input>
-                </GridItem>
-              </Grid>
-              <Text mt="2" color={"red.400"} fontSize={"xs"}>
-                {!formik.isValid && showError(formik)}
-              </Text>
-              <Button
-                isDisabled={!formik.dirty || !formik.isValid}
-                loadingText="Resetting password..."
-                isLoading={loading}
-                onClick={async () => {
-                  const code = new URLSearchParams(location.search).get("code");
-                  if (code === null) {
-                    return;
-                  }
-                  setLoading(true);
-                  const response = await changePassword(
-                    code,
-                    formik.values["newPassword"]
-                  );
-                  if (response && response.status === 200) {
-                    formik.resetForm();
-                    toast({
-                      title: "Password successfully reset!",
-                      description: `Log in with your new password.`,
-                      status: "success",
-                      duration: 10000,
-                      isClosable: true,
-                      position: "top-right",
-                    });
-                    navigate("/login");
-                  } else {
-                    toast({
-                      title: "Failed to reset password.",
-                      description: `An error occurred.`,
-                      status: "error",
-                      duration: 10000,
-                      isClosable: true,
-                      position: "top-right",
-                    });
-                  }
-                  setLoading(false);
-                }}
-                variant="solid"
-                colorScheme={"blue"}
-              >
-                Reset Password
-              </Button>
-            </form>
-            // </DialogBox>
-          )}
-        </Formik>
-      </Stack>
-    </Center>
+      </Center>
+    </SignInLayout>
   );
 }
 

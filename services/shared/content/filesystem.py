@@ -37,12 +37,12 @@ class _ProjectedContentRow(_ContentRowKeys):
     last_posted: str
     tags: set[str]
     times_posted: int
+    size: int
+    resolution: _Resolution
+    uploaded_by: str
 
 
 class RawFileRecord(_ProjectedContentRow):
-    uploaded_by: str
-    size: int
-    resolution: _Resolution
     comment: str
 
 

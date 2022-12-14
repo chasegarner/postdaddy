@@ -47,7 +47,7 @@ export function ResetPasswordView() {
   }
 
   return (
-    <SignInLayout>
+    <SignInLayout hidePanel={true}>
       <Stack spacing="8">
         <Stack spacing="3">
           <Heading size={useBreakpointValue({ base: "xs", md: "sm" })}>
@@ -74,7 +74,7 @@ export function ResetPasswordView() {
               size="lg"
             />
           </FormControl>
-          <Stack spacing="4">
+          <Stack align={"start"} spacing="4">
             <Button
               isDisabled={email.trim() === ""}
               loadingText="Sending email..."
@@ -83,6 +83,7 @@ export function ResetPasswordView() {
               variant="solid"
               colorScheme={"blue"}
               size="lg"
+              width={"100%"}
             >
               Send Password Reset Email
             </Button>

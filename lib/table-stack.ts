@@ -236,6 +236,7 @@ export class TableStack extends Stack {
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
+    // "comment" is the only field that shouldn't be projected
     const filesystemTableProjectedAttributes = [
       "pid",
       "sk",
@@ -249,6 +250,9 @@ export class TableStack extends Stack {
       "last_posted",
       "tags",
       "times_posted",
+      "size",
+      "resolution",
+      "uploaded_by",
     ];
 
     this.contentFilesystemTable.addGlobalSecondaryIndex({

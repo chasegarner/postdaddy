@@ -2,20 +2,19 @@ import {
   Alert,
   AlertIcon,
   Button,
-  Divider,
   FormControl,
   FormLabel,
   Heading,
   HStack,
   Input,
   Stack,
-  Text,
   useBoolean,
 } from "@chakra-ui/react";
 import axios, { AxiosError } from "axios";
 import { Link } from "gatsby";
 import * as React from "react";
 import { FaFacebook } from "react-icons/fa";
+import { CompoundDivider } from "../components/CompoundDivider";
 import { LoadingView } from "../components/LoadingView";
 import { PasswordInput } from "../components/PasswordInput";
 import { LoginErrorType, loginFailedMessagesEnUs } from "../model";
@@ -76,7 +75,7 @@ export const SignInForm = () => {
 
   return (
     <Stack spacing="8">
-      <Heading size={"sm"}>{"Sign in"}</Heading>
+      <Heading size={"sm"}>Sign in</Heading>
       {loginErrorMessage && (
         <Alert status="warning" variant="left-accent">
           <AlertIcon />
@@ -110,7 +109,7 @@ export const SignInForm = () => {
             value={password}
             isDisabled={signUpLoading}
             onChange={(f) => changePassword(f.target.value)}
-            placeholder="8 characters or more"
+            placeholder="Enter your password"
             size="lg"
             onKeyDown={(event) => {
               if (event.key === "Enter") {
@@ -210,22 +209,6 @@ async function signIn(
       });
     }
   }
-}
-
-interface CompoundDividerProps {
-  text: string;
-}
-
-function CompoundDivider(props: CompoundDividerProps) {
-  return (
-    <HStack>
-      <Divider />
-      <Text fontSize={"sm"} color={"gray.500"}>
-        {props.text}
-      </Text>
-      <Divider />
-    </HStack>
-  );
 }
 
 function getQueryParam(paramName: string) {

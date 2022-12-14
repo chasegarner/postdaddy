@@ -4,10 +4,14 @@ import * as React from "react";
 
 interface Props {
   children: React.ReactNode;
+  hidePanel?: boolean;
 }
 
 export function SignInLayout(props: Props) {
-  const showSidePanel = useBreakpointValue({ base: false, xl: true });
+  const showSidePanel =
+    props.hidePanel === true
+      ? false
+      : useBreakpointValue({ base: false, xl: true });
   return (
     <Flex direction={"row"} bgColor={"bg-surface"} minH={"100vh"}>
       <Flex

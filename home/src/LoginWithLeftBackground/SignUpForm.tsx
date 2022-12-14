@@ -2,7 +2,6 @@ import {
   Alert,
   AlertIcon,
   Button,
-  Checkbox,
   FormControl,
   FormLabel,
   Heading,
@@ -17,18 +16,21 @@ import {
 import axios, { AxiosError } from "axios";
 import { Link } from "gatsby";
 import * as React from "react";
+import { FaFacebook } from "react-icons/fa";
+import { GoogleIcon } from "./ProviderIcons";
+import { CompoundDivider } from "../components/CompoundDivider";
 import { LoadingView } from "../components/LoadingView";
-import { LoginErrorType, loginFailedMessagesEnUs, LoginStatus } from "../model";
+import { PasswordInput } from "../components/PasswordInput";
+import { LoginErrorType, loginFailedMessagesEnUs } from "../model";
 import {
   getApiEndpoint,
   redirectToMainApp,
   storeCredentialsIfLocalhost,
 } from "../utils";
-import { LogoIcon } from "./Logo";
+import { SocialLoginButton } from "./SocialLoginButton";
 
 export const SignUpForm = (props: StackProps) => {
   const isMobile = useBreakpointValue({ base: true, md: false });
-  const [name, changeName] = React.useState("");
   const [email, changeEmail] = React.useState("");
   const [password, changePassword] = React.useState("");
   const [signUpLoading, setSignUpLoading] = useBoolean(false);
@@ -36,6 +38,8 @@ export const SignUpForm = (props: StackProps) => {
   const [loginErrorMessage, _setLoginErrorMessage] = React.useState<
     string | undefined
   >();
+
+  const borderColor = "blackAlpha.500";
 
   function setLoginErrorMessage(error: LoginErrorType | undefined) {
     if (error === undefined) {
@@ -74,79 +78,88 @@ export const SignUpForm = (props: StackProps) => {
 
   return (
     <Stack spacing="8" {...props}>
-      <Stack spacing="6">
-        {isMobile && <LogoIcon />}
-        <Stack spacing={{ base: "2", md: "3" }} textAlign="center">
-          <Heading size={breakpointSize}>{"Sign up for an account"}</Heading>
-          <HStack spacing="1" justify="center">
-            <Text color="muted">{"Already have an account?"}</Text>
-            <Button as={Link} to="/login" variant="link" colorScheme="blue">
-              {"Log in"}
-            </Button>
-          </HStack>
-        </Stack>
-      </Stack>
-      <Stack spacing="6">
-        <Stack spacing="5">
-          {loginErrorMessage && (
-            <Alert status="warning" variant="left-accent">
-              <AlertIcon />
-              {loginErrorMessage}
-            </Alert>
-          )}
-          <FormControl>
-            <FormLabel htmlFor="email">{"Email"}</FormLabel>
-            <Input
-              isDisabled={signUpLoading}
-              id="email"
-              value={email}
-              onChange={(f) => changeEmail(f.target.value)}
-              placeholder="Enter your email"
-              type="email"
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  signUpEvent();
-                }
-              }}
-            />
-          </FormControl>
-          <FormControl>
-            <FormLabel htmlFor="password">{"Password"}</FormLabel>
-            <Input
-              id="password"
-              value={password}
-              isDisabled={signUpLoading}
-              onChange={(f) => changePassword(f.target.value)}
-              placeholder="********"
-              type="password"
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  signUpEvent();
-                }
-              }}
-            />
-          </FormControl>
-        </Stack>
-        <HStack justify="space-between">
-          {/* <Checkbox isDisabled={signUpLoading} defaultIsChecked>
-            {"Remember me"}
-          </Checkbox> */}
-        </HStack>
-        <Stack spacing="4">
-          <Button
-            isDisabled={email.trim() === "" || password === ""}
-            loadingText="Signing up..."
-            isLoading={signUpLoading}
-            onClick={signUpEvent}
-            variant="solid"
-            colorScheme={"blue"}
-          >
-            Sign up
+      <Stack spacing="3">
+        <Heading size={breakpointSize}>{"Sign up"}</Heading>
+        <HStack spacing="2">
+          <Text color="muted">{"Already have an account?"}</Text>
+          <Button as={Link} to="/login" variant="link" colorScheme="blue">
+            {"Log in"}
           </Button>
-          {/* <Button variant="secondary" leftIcon={<GoogleIcon boxSize="5" />} iconSpacing="3">
-            Sign in with Google
-          </Button> */}
-        </Stack>
+        </HStack>
+      </Stack>
+      <Stack spacing="5">
+        {loginErrorMessage && (
+          <Alert status="warning" variant="left-accent">
+            <AlertIcon />
+            {loginErrorMessage}
+          </Alert>
+        )}
+        <FormControl>
+          <FormLabel htmlFor="email">{"Email"}</FormLabel>
+          <Input
+            borderColor={borderColor}
+            isDisabled={signUpLoading}
+            id="email"
+            value={email}
+            onChange={(f) => changeEmail(f.target.value)}
+            placeholder="Enter your email"
+            type="email"
+            size={"lg"}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                signUpEvent();
+              }
+            }}
+          />
+        </FormControl>
+        <FormControl>
+          <FormLabel htmlFor="password">{"Password"}</FormLabel>
+          <PasswordInput
+            borderColor={borderColor}
+            id="password"
+            value={password}
+            isDisabled={signUpLoading}
+            onChange={(f) => changePassword(f.target.value)}
+            placeholder="8 characters or more"
+            size="lg"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                signUpEvent();
+              }
+            }}
+          />
+        </FormControl>
+      </Stack>
+      <Button
+        loadingText="Signing up..."
+        isLoading={signUpLoading}
+        onClick={signUpEvent}
+        variant="solid"
+        colorScheme={"blue"}
+        size="lg"
+      >
+        Sign up
+      </Button>
+      <CompoundDivider text="or" />
+      <Stack spacing={4}>
+        <SocialLoginButton
+          variant={"outline"}
+          borderColor={borderColor}
+          leftIcon={<GoogleIcon />}
+          size="lg"
+          serviceName="google"
+          text="Sign in with Google"
+          onError={(error) => setLoginErrorMessage(error)}
+        />
+        <SocialLoginButton
+          variant={"outline"}
+          borderColor={borderColor}
+          leftIcon={<FaFacebook fill="#1877F2" />}
+          size="lg"
+          serviceName="facebook"
+          text="Sign in with Facebook"
+          onError={(error) => setLoginErrorMessage(error)}
+        />
       </Stack>
     </Stack>
   );
