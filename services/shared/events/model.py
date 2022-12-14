@@ -22,6 +22,14 @@ class EventType(str, Enum):
     DELETE_CONTEXT = "delete-context"
     DELETE_TEAM = "delete-team"
     DELETE_FILE = "delete-file"
+
+    # TODO: Use these to update content filesystem metadata if using media posts
+    REDDIT_POST_SCHEDULED = "reddit-post-scheduled"
+    REDDIT_POST_UPDATED = "reddit-post-updated"
+    REDDIT_POST_COMPLETED = "reddit-post-completed"
+    REDDIT_POST_CANCELED = "reddit-post-canceled"
+    # Alternatively can use canceled and scheduled instead of a call to updated, but needs to be queue order agnostic
+
     # Recurring, tapers off
     AUTORESPONDER = "autoresponder"
 

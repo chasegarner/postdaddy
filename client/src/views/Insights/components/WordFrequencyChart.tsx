@@ -29,6 +29,7 @@ export function WordFrequencyChart(props: Props) {
       toolbar: {
         show: false,
       },
+      height: "100%",
     },
     plotOptions: {
       bar: {
@@ -54,5 +55,12 @@ export function WordFrequencyChart(props: Props) {
     },
   };
 
-  return <ReactApexChart options={options} series={series} type="bar" />;
+  return (
+    <ReactApexChart
+      options={options}
+      series={series}
+      type="bar"
+      height="100%"
+    />
+  );
 }

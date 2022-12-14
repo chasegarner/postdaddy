@@ -1,6 +1,7 @@
 import React from "react";
 import RPTable, { Column } from "../../../components/RPTable";
 import { PhraseData } from "../../../api/subreddits";
+import { Text } from "@chakra-ui/react";
 
 interface Props {
   data: PhraseData[];
@@ -20,9 +21,17 @@ export function NGramTable(props: Props) {
     },
     {
       header: "Count",
-      transformer: (row) => `${row.count}`,
+      transformer: (row) => (row.count !== 0 ? `${row.count}` : <Text> </Text>),
     },
   ];
+
+  const emptyData: PhraseData = {
+    phrase: "",
+    count: 0,
+  };
+
+  // const data = padArray(props.data, 10, emptyData)
+
   return (
     <RPTable
       columns={columns}
@@ -31,4 +40,10 @@ export function NGramTable(props: Props) {
       tableProps={{ maxWidth: "10%", whiteSpace: "normal" }}
     ></RPTable>
   );
+}
+
+function padArray(array: PhraseData[], length: number, fill: PhraseData) {
+  return length > array.length
+    ? array.concat(Array(length - array.length).fill(fill))
+    : array;
 }

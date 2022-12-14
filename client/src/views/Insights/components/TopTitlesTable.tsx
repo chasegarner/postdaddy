@@ -3,6 +3,7 @@ import {
   HStack,
   IconButton,
   Link,
+  TableProps,
   Text,
   Tooltip,
 } from "@chakra-ui/react";
@@ -16,13 +17,14 @@ import { FaRegCopy } from "react-icons/fa";
 
 type Variant = "subreddit" | "creator";
 
-interface Props {
+interface Props extends TableProps {
   variant: Variant;
   data: TopTitleDataWithAuthor[];
 }
 
 // TODO: For the "creator" variant, add a dropdown that allows filtering by Subreddit
 export function TopTitlesTable(props: Props) {
+  const { variant, data, ...tableProps } = props;
   const columns: Column<TopTitleDataWithAuthor>[] = [
     {
       header: "Title",
@@ -34,25 +36,25 @@ export function TopTitlesTable(props: Props) {
       header: "Score",
       transformer: (row) => row.score.toLocaleString(),
     },
-    {
-      header: props.variant == "subreddit" ? "Author" : "Subreddit",
-      transformer: (row) =>
-        props.variant == "subreddit" ? (
-          <Link
-            as={RouterLink}
-            to={Paths.CreatorInsights + `?user=${row.author}`}
-          >
-            {row.author}
-          </Link>
-        ) : (
-          <Link
-            as={RouterLink}
-            to={Paths.SubredditInsights + `?name=${row.subreddit}`}
-          >
-            {row.subreddit}
-          </Link>
-        ),
-    },
+    // {
+    //   header: variant == "subreddit" ? "Author" : "Subreddit",
+    //   transformer: (row) =>
+    //     variant == "subreddit" ? (
+    //       <Link
+    //         as={RouterLink}
+    //         to={Paths.CreatorInsights + `?user=${row.author}`}
+    //       >
+    //         {row.author}
+    //       </Link>
+    //     ) : (
+    //       <Link
+    //         as={RouterLink}
+    //         to={Paths.SubredditInsights + `?name=${row.subreddit}`}
+    //       >
+    //         {row.subreddit}
+    //       </Link>
+    //     ),
+    // },
     {
       header: "",
       transformer: (row) => (
@@ -73,9 +75,9 @@ export function TopTitlesTable(props: Props) {
   return (
     <RPTable
       columns={columns}
-      rows={props.data}
+      rows={data}
       keyGetter={(row) => row.permalink}
-      tableProps={{ whiteSpace: "normal" }}
+      tableProps={{ ...tableProps, whiteSpace: "normal" }}
     ></RPTable>
   );
 }
