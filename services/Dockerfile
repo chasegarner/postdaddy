@@ -26,6 +26,7 @@ COPY post_submitter ./post_submitter
 COPY shared ./shared
 COPY usage_tracker ./usage_tracker
 COPY uc_hook ./uc_hook
+COPY watcher ./watcher
 
 COPY setup.py .
 

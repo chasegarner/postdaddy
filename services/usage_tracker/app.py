@@ -1,10 +1,15 @@
-import abc
 import logging
-from typing import Any, Literal, Mapping, TypedDict, TypeVar, Union, cast
-
-from boto3.dynamodb.types import TypeDeserializer
+from typing import Any, cast
 
 from shared.content.filesystem import RawFileRecord
+from shared.dynamo_stream import (
+    DynamoRecordInfo,
+    DynamoStreamHandler,
+    StreamEvent,
+    TableEventHandler,
+    get_new_image,
+    get_old_image,
+)
 from shared.error import PreconditionError
 from shared.model import DynamoStandalonePost, LifecycleStatus
 from shared.reddit.authorization import AccountConnectionRecord
@@ -21,70 +26,28 @@ if require("STAGE") == "localstack":
     boto3.setup_default_session(region_name="us-west-2")
 
 
+logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
-POST_TABLE_NAME = require("POST_TABLE_NAME")
-ACCOUNTS_TABLE_NAME = require("ACCOUNTS_TABLE_NAME")
-SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
-USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
+_POST_TABLE_NAME = require("POST_TABLE_NAME")
+_ACCOUNTS_TABLE_NAME = require("ACCOUNTS_TABLE_NAME")
+_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
+_CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
+_USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
+
+_usage_manager = UsageManager(_USAGE_TABLE_NAME)
 
 
-class DynamoData(TypedDict, total=False):
-    Keys: dict[str, Any]
-    NewImage: dict[str, Any]
-    OldImage: dict[str, Any]
-
-
-class DynamoRecordInfo(DynamoData):
-    ApproximateCreationDateTime: int
-    SequenceNumber: str
-    SizeBytes: int
-    StreamViewType: Union[
-        Literal["KEYS_ONLY"],
-        Literal["NEW_IMAGE"],
-        Literal["OLD_IMAGE"],
-        Literal["NEW_AND_OLD_IMAGES"],
-    ]
-
-
-class StreamRecord(TypedDict):
-    eventID: str
-    eventName: Union[Literal["INSERT"], Literal["MODIFY"], Literal["REMOVE"]]
-    eventVersion: str
-    eventSource: Literal["aws:dynamodb"]
-    awsRegion: str
-    dynamodb: DynamoRecordInfo
-    eventSourceARN: str
-
-
-class Records(TypedDict):
-    Records: list[StreamRecord]
-
-
-class Handler(metaclass=abc.ABCMeta):
-    def __init__(self, usage_table_name: str):
-        self._usage_manager = UsageManager(usage_table_name)
-
-    @abc.abstractmethod
-    def handle_insert(self, record: DynamoRecordInfo) -> None:
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    def handle_modify(self, record: DynamoRecordInfo) -> None:
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    def handle_remove(self, record: DynamoRecordInfo) -> None:
-        raise NotImplementedError
-
-
-class PostHandler(Handler):
+class PostHandler(TableEventHandler):
     # TODO: There is no type bounding in this Handler class, so any changes to the
     # base model could break this class. It should be bound to a TypedDict
     # derived from the validated object types (StandalonePost, etc).
 
+    def __init__(self, usage_manager: UsageManager):
+        self._usage_manager = usage_manager
+
     def handle_insert(self, record: DynamoRecordInfo):
-        new_item = self._cast(_get_new_image(record))
+        new_item = self._cast(get_new_image(record))
 
         if new_item.get("type") != "standalone":
             raise PreconditionError(
@@ -96,8 +59,8 @@ class PostHandler(Handler):
         )
 
     def handle_modify(self, record: DynamoRecordInfo):
-        updated_item = self._cast(_get_new_image(record))
-        previous_item = self._cast(_get_old_image(record))
+        updated_item = self._cast(get_new_image(record))
+        previous_item = self._cast(get_old_image(record))
 
         if (
             updated_item.get("type") != "standalone"
@@ -125,7 +88,7 @@ class PostHandler(Handler):
             )
 
     def handle_remove(self, record: DynamoRecordInfo):
-        removed_item = self._cast(_get_old_image(record))
+        removed_item = self._cast(get_old_image(record))
 
         if removed_item.get("type") != "standalone":
             raise PreconditionError(
@@ -140,9 +103,12 @@ class PostHandler(Handler):
         return cast(DynamoStandalonePost, item)
 
 
-class RedditAccountHandler(Handler):
+class RedditAccountHandler(TableEventHandler):
+    def __init__(self, usage_manager: UsageManager):
+        self._usage_manager = usage_manager
+
     def handle_insert(self, record: DynamoRecordInfo):
-        new_item = self._cast(_get_new_image(record))
+        new_item = self._cast(get_new_image(record))
         if not new_item["sort_key"].startswith("account_"):
             raise PreconditionError(
                 f"Unsupported event hit the stream handler; inserted item: {new_item}"
@@ -153,7 +119,7 @@ class RedditAccountHandler(Handler):
         raise PreconditionError("Modify events are unsupported for this table")
 
     def handle_remove(self, record: DynamoRecordInfo):
-        old_item = self._cast(_get_old_image(record))
+        old_item = self._cast(get_old_image(record))
         if not old_item["sort_key"].startswith("account_"):
             raise PreconditionError(
                 f"Unsupported event hit the stream handler; removed item: {old_item}"
@@ -164,7 +130,10 @@ class RedditAccountHandler(Handler):
         return cast(AccountConnectionRecord, record)
 
 
-class SubscriptionHandler(Handler):
+class SubscriptionHandler(TableEventHandler):
+    def __init__(self, usage_manager: UsageManager):
+        self._usage_manager = usage_manager
+
     def handle_insert(self, record: DynamoRecordInfo):
         return
 
@@ -175,9 +144,12 @@ class SubscriptionHandler(Handler):
         return
 
 
-class FileQuotaHandler(Handler):
+class FileQuotaHandler(TableEventHandler):
+    def __init__(self, usage_manager: UsageManager):
+        self._usage_manager = usage_manager
+
     def handle_insert(self, record: DynamoRecordInfo):
-        new_item = self._cast(_get_new_image(record))
+        new_item = self._cast(get_new_image(record))
         if "filename" not in new_item:
             raise PreconditionError(
                 f"Unsupported event hit the file stream handler; inserted item: {new_item}"
@@ -188,7 +160,7 @@ class FileQuotaHandler(Handler):
         raise PreconditionError("Modify events are unsupported for this table")
 
     def handle_remove(self, record: DynamoRecordInfo):
-        old_item = self._cast(_get_old_image(record))
+        old_item = self._cast(get_old_image(record))
         if "filename" not in old_item:
             raise PreconditionError(
                 f"Unsupported event hit the file stream handler; removed item: {old_item}"
@@ -199,94 +171,15 @@ class FileQuotaHandler(Handler):
         return cast(RawFileRecord, record)
 
 
-def _get_new_image(record: DynamoRecordInfo):
-    try:
-        return record["NewImage"]
-    except KeyError:
-        raise RuntimeError("Record does not include the new image")
+def handler(event: StreamEvent, _context: LambdaContext):
+    return _stream_hander.process_records(event)
 
 
-def _get_old_image(record: DynamoRecordInfo):
-    try:
-        return record["OldImage"]
-    except KeyError:
-        raise RuntimeError("Record does not include the old image")
-
-
-def handler(events: Records, _context: LambdaContext):
-    events = deserialize(events)
-
-    failures: list[str] = []
-
-    for event in events["Records"]:
-        table_name = _get_table_name_from_arn(event["eventSourceARN"])
-
-        try:
-            handler = TABLE_NAMES_TO_HANDLERS[table_name]
-        except KeyError:
-            # Instead of a default handler, just chalk it up as an error
-            failures.append(event["dynamodb"]["SequenceNumber"])
-            continue
-
-        event_type = event["eventName"]
-
-        try:
-            if event_type == "INSERT":
-                handler.handle_insert(event["dynamodb"])
-            elif event_type == "MODIFY":
-                handler.handle_modify(event["dynamodb"])
-            elif event_type == "REMOVE":
-                handler.handle_remove(event["dynamodb"])
-            else:
-                raise AssertionError(f'Unrecognized event name "{event_type}"')
-        except:
-            logger.exception("Failed to process a usage event")
-            failures.append(event["dynamodb"]["SequenceNumber"])
-
-    return _make_failure_response(failures)
-
-
-def _get_table_name_from_arn(arn: str):
-    arn_segments = arn.split(":", maxsplit=5)
-
-    if len(arn_segments) != 6:
-        raise AssertionError(f'ARN "{arn}" not in expected format')
-
-    resource = arn_segments[-1]
-    resource_segments = resource.split("/")
-
-    if len(resource_segments) != 4 or resource_segments[0] != "table":
-        raise AssertionError(f'ARN "{arn}" does not appear to reference a table stream')
-
-    table_name = resource_segments[1]
-
-    return table_name
-
-
-def _make_failure_response(failures: list[str]):
-    return {"batchItemFailures": [{"itemIdentifier": failure} for failure in failures]}
-
-
-T = TypeVar("T")
-
-
-def deserialize(data: T) -> T:
-    serializer = TypeDeserializer()
-
-    if isinstance(data, list):
-        return [deserialize(v) for v in data]  # type: ignore
-
-    if isinstance(data, Mapping):
-        try:
-            return serializer.deserialize(data)  # type: ignore
-        except TypeError:
-            return {k: deserialize(v) for k, v in data.items()}  # type: ignore
-    else:
-        return data
-
-
-TABLE_NAMES_TO_HANDLERS: dict[str, Handler] = {
-    ACCOUNTS_TABLE_NAME: RedditAccountHandler(USAGE_TABLE_NAME),
-    POST_TABLE_NAME: PostHandler(USAGE_TABLE_NAME),
-    SUBSCRIPTION_TABLE_NAME: SubscriptionHandler(USAGE_TABLE_NAME),
+_TABLE_NAMES_TO_HANDLERS: dict[str, TableEventHandler] = {
+    _ACCOUNTS_TABLE_NAME: RedditAccountHandler(_usage_manager),
+    _POST_TABLE_NAME: PostHandler(_usage_manager),
+    _SUBSCRIPTION_TABLE_NAME: SubscriptionHandler(_usage_manager),
+    _CONTENT_FILESYSTEM_TABLE_NAME: FileQuotaHandler(_usage_manager),
 }
+
+_stream_hander = DynamoStreamHandler(_TABLE_NAMES_TO_HANDLERS)

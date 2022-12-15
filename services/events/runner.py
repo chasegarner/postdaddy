@@ -4,6 +4,7 @@ import logging
 from typing import Any, Callable, Optional, cast
 
 from events.handlers import autoresponder, deletion, importer, teams
+from events.handlers.reddit import post
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailSender
@@ -47,6 +48,7 @@ _STANDARD_TOPIC_ARN = require("STANDARD_TOPIC_ARN")
 _ALARM_TOPIC_ARN = require("ALARM_TOPIC_ARN")
 _IMPORT_REDDIT_POST_TABLE_NAME = require("IMPORT_REDDIT_POST_TABLE_NAME")
 _UC_SECRET_NAME = require("UC_SECRET_NAME")
+_CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 
 
 logging.getLogger().setLevel(logging.INFO)
@@ -68,6 +70,7 @@ _runner_context = RunnerContext(
     EventManager(SqsAdapter(EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)),
     _IMPORT_REDDIT_POST_TABLE_NAME,
     get_typed_secret(_UC_SECRET_NAME, UcKeys),
+    _CONTENT_FILESYSTEM_TABLE_NAME,
 )
 _notification_sender = NotificationSender(
     standard_topic=_STANDARD_TOPIC_ARN, urgent_topic=_ALARM_TOPIC_ARN
@@ -78,6 +81,7 @@ _all_event_handlers: dict[AllEventTypes, EventHandler] = {
     **deletion.register_event_types(),
     **teams.register_event_types(),
     **importer.register_event_types(),
+    **post.register_event_types(),
 }
 _next_runtime_handlers: dict[AllEventTypes, NextEventTimeHandler] = {}
 

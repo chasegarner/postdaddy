@@ -1,7 +1,9 @@
 from dataclasses import dataclass
 from functools import cached_property
 
+from shared.content.filesystem import ContentFilesystem
 from shared.content.uc_types import UcKeys
+from shared.dynamo import DynamoAdapter
 from shared.email import EmailSender
 from shared.event_manager import EventManager
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
@@ -21,6 +23,13 @@ class RunnerContext:
     event_manager: EventManager
     import_reddit_post_table_name: str
     uc_secret: UcKeys
+    content_filesystem_table_name: str
+
+    @cached_property
+    def content_filesystem(self):
+        return ContentFilesystem(
+            DynamoAdapter(self.content_filesystem_table_name), self.event_manager
+        )
 
     @cached_property
     def team_manager(self):

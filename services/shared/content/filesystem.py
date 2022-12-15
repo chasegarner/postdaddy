@@ -6,7 +6,6 @@ from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_filter import EqFilter
 from shared.error import PreconditionError
 from shared.event_manager import EventManager
-from shared.principal import Principal
 from shared.util import get_iso_time_string
 
 
@@ -106,15 +105,13 @@ class ContentFilesystem:
         self._table_adapter = table_adapter
         self._event_manager = event_manager
 
-    def add_file(self, principal: Principal, file_id: str, content_metadata: Any):
+    def add_file(self, principal_id: str, file_id: str, content_metadata: Any):
         pass
 
-    def update_file(
-        self, principal: Principal, file_id: str, fields: _MutableFileFields
-    ):
+    def update_file(self, principal_id: str, file_id: str, fields: _MutableFileFields):
         update_payload: dict[str, Any] = {}
 
-        file = self._get_raw_file(principal, file_id)
+        file = self._get_raw_file(principal_id, file_id)
 
         if not file:
             raise FileDoesNotExistError(file_id)
@@ -144,17 +141,17 @@ class ContentFilesystem:
         update_payload["last_modified"] = get_iso_time_string()
 
         self._table_adapter.update(
-            _make_pkey(principal),
+            _make_pkey(principal_id),
             _make_skey(file_id),
             update_payload,
             strict_update=True,
         )
 
-        return self.get_file_info(principal, file_id)
+        return self.get_file_info(principal_id, file_id)
 
     def update_file_metadata(
         self,
-        principal: Principal,
+        principal_id: str,
         file_id: str,
         metadata_key: str,
         updated_values: dict[str, Any],
@@ -164,46 +161,48 @@ class ContentFilesystem:
             namespaced_metadata["md-" + key] = value
 
         self._table_adapter.update(
-            _make_pkey(principal),
+            _make_pkey(principal_id),
             _make_metadata_skey(file_id, metadata_key),
             namespaced_metadata,
         )
 
-    def delete_file(self, principal: Principal, file_id: str):
+    def delete_file(self, principal_id: str, file_id: str):
         if not self._event_manager:
             raise PreconditionError(
                 "Unable to delete file; not connected to events system"
             )
-        file = self._get_raw_file(principal, file_id)
+        file = self._get_raw_file(principal_id, file_id)
         if not file:
             return
-        self._table_adapter.delete(_make_pkey(principal), _make_skey(file_id))
+        self._table_adapter.delete(_make_pkey(principal_id), _make_skey(file_id))
         # TODO: Delete the metadata? Maybe keep?
-        run_delete_file_event(principal, self._event_manager, file_id)
+        run_delete_file_event(principal_id, self._event_manager, file_id)
 
     def delete_file_metadata(
         self,
-        principal: Principal,
+        principal_id: str,
         file_id: str,
         metadata_key: str,
     ):
         self._table_adapter.delete(
-            _make_pkey(principal), _make_metadata_skey(file_id, metadata_key)
+            _make_pkey(principal_id), _make_metadata_skey(file_id, metadata_key)
         )
 
-    def get_file_info(self, principal: Principal, file_id: str):
-        raw_file = self._get_raw_file(principal, file_id)
+    def get_file_info(self, principal_id: str, file_id: str):
+        raw_file = self._get_raw_file(principal_id, file_id)
         if not raw_file:
             return None
         return _make_user_visible_file(raw_file)
 
-    def _get_raw_file(self, principal: Principal, file_id: str):
-        raw_file = self._table_adapter.read(_make_pkey(principal), _make_skey(file_id))
+    def _get_raw_file(self, principal_id: str, file_id: str):
+        raw_file = self._table_adapter.read(
+            _make_pkey(principal_id), _make_skey(file_id)
+        )
         return cast(Optional[RawFileRecord], raw_file)
 
-    def get_file_metadata(self, principal: Principal, file_id: str, metadata_key: str):
+    def get_file_metadata(self, principal_id: str, file_id: str, metadata_key: str):
         raw_metadata = self._table_adapter.read(
-            _make_pkey(principal), _make_metadata_skey(file_id, metadata_key)
+            _make_pkey(principal_id), _make_metadata_skey(file_id, metadata_key)
         )
 
         metadata = cast(Optional[dict[str, Any]], raw_metadata)
@@ -214,9 +213,9 @@ class ContentFilesystem:
         return _unnamespace_metadata(metadata)
 
     def query_file_metadata(
-        self, principal: Principal, file_id: str, metadata_key_prefix: str
+        self, principal_id: str, file_id: str, metadata_key_prefix: str
     ):
-        args = QueryArgsBuilder(_make_pkey(principal)).begins_with(
+        args = QueryArgsBuilder(_make_pkey(principal_id)).begins_with(
             "sk", _make_metadata_skey_value(file_id, metadata_key_prefix)
         )
         results = self._table_adapter.query_all(args, task_name="QueryFileMetadata")
@@ -225,12 +224,12 @@ class ContentFilesystem:
 
     def query_file_metadata_parallel(
         self,
-        principal: Principal,
+        principal_id: str,
         file_id: str,
         common_metadata_key_prefix: str,
         suffixes_to_query: list[str],
     ):
-        args = QueryArgsBuilder(_make_pkey(principal)).begins_with_many(
+        args = QueryArgsBuilder(_make_pkey(principal_id)).begins_with_many(
             "sk",
             [
                 _make_metadata_skey_value(
@@ -247,7 +246,7 @@ class ContentFilesystem:
 
     def get_files(
         self,
-        principal: Principal,
+        principal_id: str,
         sort_by: FileSortBy,
         ascending: bool,
         filters: _Filters,
@@ -260,16 +259,16 @@ class ContentFilesystem:
             filter_contents.append(EqFilter("nsfw", nsfw_value))
 
         # args = QueryArgsBuilder(
-        #     _make_pkey(principal),
+        #     _make_pkey(principal_id),
         #     index_name=index_name,
         #     ascending=ascending
         # ).exact("")
         # results = self._table_adapter.query(args)
 
-    def get_pending_posts_for_content(self, principal: Principal, file_id: str):
+    def get_pending_posts_for_content(self, principal_id: str, file_id: str):
         pass
 
-    def mark_as_posted(self, principal: Principal, file_id: str, subreddit_name: str):
+    def mark_as_posted(self, principal_id: str, file_id: str, subreddit_name: str):
         # Increment "times_posted"
         # Add subreddit to "posted_to" set
         # Update "last_posted" time
@@ -307,8 +306,8 @@ class FileDoesNotExistError(Exception):
         self.file_id = file_id
 
 
-def _make_pkey(principal: Principal) -> DynamoKey:
-    return {"name": "pid", "value": principal.id_key}
+def _make_pkey(principal_id: str) -> DynamoKey:
+    return {"name": "pid", "value": principal_id}
 
 
 def _make_skey(file_id: str) -> DynamoKey:

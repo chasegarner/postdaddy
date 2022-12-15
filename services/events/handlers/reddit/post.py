@@ -1,0 +1,40 @@
+from shared.events.context import RunnerContext
+from shared.events.reddit import (
+    RedditPostCreatedPayload,
+    RedditPostDeletedPayload,
+    RedditPostUpdatedPayload,
+)
+from shared.events.model import EventType
+from shared.reddit.file_metadata import RedditMetadataManager
+
+
+def register_event_types():
+    return {
+        EventType.REDDIT_POST_CREATED: handle_reddit_post_created,
+        EventType.REDDIT_POST_UPDATED: handle_reddit_post_updated,
+        EventType.REDDIT_POST_DELETED: handle_reddit_post_deleted,
+    }
+
+
+def handle_reddit_post_created(
+    context: RunnerContext, principal_id: str, payload: RedditPostCreatedPayload
+):
+    manager = RedditMetadataManager(context.content_filesystem)
+    manager.handle_new_post(principal_id, payload["new_info"])
+    return True
+
+
+def handle_reddit_post_updated(
+    context: RunnerContext, principal_id: str, payload: RedditPostUpdatedPayload
+):
+    manager = RedditMetadataManager(context.content_filesystem)
+    manager.handle_update_post(principal_id, payload["old_info"], payload["new_info"])
+    return True
+
+
+def handle_reddit_post_deleted(
+    context: RunnerContext, principal_id: str, payload: RedditPostDeletedPayload
+):
+    manager = RedditMetadataManager(context.content_filesystem)
+    manager.handle_deleted_post(principal_id, payload["old_info"])
+    return True

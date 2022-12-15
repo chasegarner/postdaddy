@@ -1,0 +1,119 @@
+import logging
+from typing import Any, cast
+
+from shared.dynamo import DynamoAdapter
+from shared.dynamo_stream import (
+    DynamoRecordInfo,
+    DynamoStreamHandler,
+    StreamEvent,
+    TableEventHandler,
+    get_new_image,
+    get_old_image,
+)
+from shared.event_manager import EventManager
+from shared.events.model import EventType
+from shared.events.reddit import (
+    RedditPostCreatedEvent,
+    RedditPostDeletedEvent,
+    RedditPostUpdatedEvent,
+)
+from shared.model import DynamoStandalonePost
+from shared.sqs import SqsAdapter
+from shared.types import LambdaContext
+from shared.util import require
+
+
+if require("STAGE") == "localstack":
+    import boto3
+
+    boto3.setup_default_session(region_name="us-west-2")
+
+
+logging.getLogger().setLevel(logging.INFO)
+logger = logging.getLogger(__name__)
+
+_POST_TABLE_NAME = require("POST_TABLE_NAME")
+_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
+_EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
+
+_sqs_adapter = SqsAdapter(_EVENT_QUEUE_URL)
+_event_manager = EventManager(_sqs_adapter, DynamoAdapter(_EVENT_TABLE_NAME))
+
+
+class PostHandler(TableEventHandler):
+    def __init__(self, event_manager: EventManager):
+        self._event_manager = event_manager
+
+    def handle_insert(self, record: DynamoRecordInfo):
+        new_item = self._cast(get_new_image(record))
+        payload: RedditPostCreatedEvent = {
+            "event_type": EventType.REDDIT_POST_CREATED,
+            "payload": {
+                "new_info": {
+                    "scheduled_date": new_item["scheduled_date"],
+                    "content_id": None,
+                    "subreddit": new_item["contents"]["subreddit"],
+                    "account": new_item["account"],
+                    "post_id": new_item["id"],
+                    "file_id": "",
+                }
+            },
+        }
+        self._event_manager.run_event(new_item["principal_id"], payload)
+
+    def handle_modify(self, record: DynamoRecordInfo):
+        new_item = self._cast(get_new_image(record))
+        old_item = self._cast(get_old_image(record))
+        payload: RedditPostUpdatedEvent = {
+            "event_type": EventType.REDDIT_POST_UPDATED,
+            "payload": {
+                "new_info": {
+                    "scheduled_date": new_item["scheduled_date"],
+                    "content_id": None,
+                    "subreddit": new_item["contents"]["subreddit"],
+                    "account": new_item["account"],
+                    "post_id": new_item["id"],
+                    "file_id": "",
+                },
+                "old_info": {
+                    "scheduled_date": old_item["scheduled_date"],
+                    "content_id": None,
+                    "subreddit": old_item["contents"]["subreddit"],
+                    "account": old_item["account"],
+                    "post_id": old_item["id"],
+                    "file_id": "",
+                },
+            },
+        }
+        self._event_manager.run_event(new_item["principal_id"], payload)
+
+    def handle_remove(self, record: DynamoRecordInfo):
+        old_item = self._cast(get_old_image(record))
+        payload: RedditPostDeletedEvent = {
+            "event_type": EventType.REDDIT_POST_DELETED,
+            "payload": {
+                "old_info": {
+                    "scheduled_date": old_item["scheduled_date"],
+                    "content_id": None,
+                    "subreddit": old_item["contents"]["subreddit"],
+                    "account": old_item["account"],
+                    "post_id": old_item["id"],
+                    "file_id": "",
+                }
+            },
+        }
+        self._event_manager.run_event(old_item["principal_id"], payload)
+
+    def _cast(self, item: dict[str, Any]):
+        return cast(DynamoStandalonePost, item)
+
+
+def handler(event: StreamEvent, _context: LambdaContext):
+    return _stream_hander.process_records(event)
+
+
+_TABLE_NAMES_TO_HANDLERS: dict[str, TableEventHandler] = {
+    _POST_TABLE_NAME: PostHandler(_event_manager),
+}
+
+_stream_hander = DynamoStreamHandler(_TABLE_NAMES_TO_HANDLERS)

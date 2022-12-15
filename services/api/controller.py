@@ -633,7 +633,7 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         try:
             return self._content_manager.update_file(
-                principal, content_id, {"filename": new_filename}
+                principal.id_key, content_id, {"filename": new_filename}
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
@@ -643,7 +643,7 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         try:
             return self._content_manager.update_file(
-                principal, content_id, {"tags": tags}
+                principal.id_key, content_id, {"tags": tags}
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
@@ -653,7 +653,7 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         try:
             return self._content_manager.update_file(
-                principal, content_id, {"comment": new_comment}
+                principal.id_key, content_id, {"comment": new_comment}
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
@@ -663,7 +663,7 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         try:
             return self._content_manager.update_file(
-                principal, content_id, {"nsfw": new_status}
+                principal.id_key, content_id, {"nsfw": new_status}
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")

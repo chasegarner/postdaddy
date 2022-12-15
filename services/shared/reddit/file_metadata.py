@@ -1,7 +1,6 @@
 from typing import Optional, TypedDict, cast
 
 from shared.content.filesystem import ContentFilesystem
-from shared.principal import Principal
 
 
 class PostInstance(TypedDict):
@@ -20,7 +19,7 @@ class RedditMetadataManager:
     def __init__(self, filesystem: ContentFilesystem):
         self._filesystem = filesystem
 
-    def handle_new_post(self, principal: Principal, post_info: PostInfo):
+    def handle_new_post(self, principal_id: str, post_info: PostInfo):
         # A post is a draft if scheduled_date is None
         # A post is completed if content_id is not None
         if post_info["file_id"] is None:
@@ -33,36 +32,36 @@ class RedditMetadataManager:
             pass
 
         self._filesystem.update_file_metadata(
-            principal, post_info["file_id"], _build_sort_key(post_info), payload
+            principal_id, post_info["file_id"], _build_sort_key(post_info), payload
         )
 
     def handle_update_post(
-        self, principal: Principal, old_info: PostInfo, new_info: PostInfo
+        self, principal_id: str, old_info: PostInfo, new_info: PostInfo
     ):
-        self.handle_deleted_post(principal, old_info)
-        self.handle_new_post(principal, new_info)
+        self.handle_deleted_post(principal_id, old_info)
+        self.handle_new_post(principal_id, new_info)
 
-    def handle_deleted_post(self, principal: Principal, post_info: PostInfo):
+    def handle_deleted_post(self, principal_id: str, post_info: PostInfo):
         if post_info["file_id"] is None:
             return
         self._filesystem.delete_file_metadata(
-            principal, post_info["file_id"], _build_sort_key(post_info)
+            principal_id, post_info["file_id"], _build_sort_key(post_info)
         )
 
-    def get_all_file_post_instances(self, principal: Principal, file_id: str):
-        results = self._filesystem.query_file_metadata(principal, file_id, "")
+    def get_all_file_post_instances(self, principal_id: str, file_id: str):
+        results = self._filesystem.query_file_metadata(principal_id, file_id, "")
         return cast(list[PostInstance], results)
 
     def get_all_file_post_instances_for_subreddit(
-        self, principal: Principal, file_id: str, subreddit: str
+        self, principal_id: str, file_id: str, subreddit: str
     ):
         results = self._filesystem.query_file_metadata(
-            principal, file_id, _build_subreddit_prefix_key(subreddit)
+            principal_id, file_id, _build_subreddit_prefix_key(subreddit)
         )
         return cast(list[PostInstance], results)
 
     def get_all_post_instances_for_subreddits(
-        self, principal: Principal, file_id: str, subreddits: list[str]
+        self, principal_id: str, file_id: str, subreddits: list[str]
     ):
         pass
 

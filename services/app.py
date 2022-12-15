@@ -104,3 +104,9 @@ def uc_hook_handler(event, context):
     from uc_hook.app import handler
 
     return handler(event, context)
+
+
+def table_watcher_lambda(event, context):
+    from watcher.app import handler
+
+    return handler(event, context)

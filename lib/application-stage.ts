@@ -18,6 +18,7 @@ import { PostSchedulerServiceStack } from "./post-scheduler-service-stack";
 import { PostSubmissionServiceStack } from "./post-submission-service-stack";
 import { StageConfig } from "./stage-config";
 import { TableStack } from "./table-stack";
+import { TableWatcherServiceStack } from "./table-watcher-service";
 import { UcHookServiceStack } from "./uc-hook-service";
 import { UsageTrackerServiceStack } from "./usage-tracker-service-stack";
 import { UserPoolStack } from "./user-stack";
@@ -156,6 +157,7 @@ export class ApplicationStage extends Stage {
       eventTable: tableStack.scheduledEventsTable,
       importRedditPostTable: tableStack.importRedditPostTable,
       ucSecret: tableStack.ucSecret,
+      contentFilesystemTable: tableStack.contentFilesystemTable,
     });
 
     new EventLoaderServiceStack(this, "EventLoaderService", {
@@ -286,6 +288,14 @@ export class ApplicationStage extends Stage {
       ucSecret: tableStack.ucSecret,
       api: hooksApiStack.api,
       webDomainName,
+    });
+
+    new TableWatcherServiceStack(this, "TableWatcherService", {
+      stage: props.stage,
+      redditPostsTable: tableStack.postTable,
+      eventQueue: tableStack.eventQueue,
+      eventTable: tableStack.scheduledEventsTable,
+      alarmTopic: tableStack.alarmTopic,
     });
   }
 }

@@ -57,6 +57,7 @@ export class UsageTrackerServiceStack extends Stack {
           POST_TABLE_NAME: props.redditPostsTable.tableName,
           ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
           SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
+          CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         },
         timeout: Duration.seconds(20),
       }
