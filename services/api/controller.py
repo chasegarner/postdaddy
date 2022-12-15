@@ -107,8 +107,13 @@ class Controller(metaclass=abc.ABCMeta):
         return self._subscription_manager.get_subscription(principal.entity_id)
 
     def schedule_standalone_post(
-        self, principal: Principal, post_stub: StandalonePostStub
+        self,
+        principal: Principal,
+        post_stub: StandalonePostStub,
+        ignore_warnings: bool = True,
     ):
+        # TODO: Generate a list of warnings if "ignore_warnings" is False. Cancel and
+        # return the warnings if any exist.
         full_post = self._build_and_validate_post(principal, post_stub)
         if self.can_schedule_post(principal, post_stub.post_parameters.scheduled_date):
             self._post_scheduler.schedule_post(full_post)

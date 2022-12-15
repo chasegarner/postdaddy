@@ -126,6 +126,23 @@ class QueryArgsBuilder:
             "predicate_extension": predicate_extension,
         }
 
+    def begins_with_many(
+        self, sort_key_name: str, sort_key_begins_with: list[str]
+    ) -> ParallelQueryOpArgs:
+        additional_attribute_values_list: list[dict[str, DynamoDbBaseTypes]] = [
+            {":sort_key": item} for item in sort_key_begins_with
+        ]
+        predicate_extension = f"AND begins_with ( {sort_key_name}, :sort_key )"
+        return {
+            "partition_key": self.partition_key,
+            "limit": self.limit,
+            "index_name": self.index_name,
+            "filter": self.filter,
+            "ascending": self.ascending,
+            "additional_attribute_value_ranges": additional_attribute_values_list,
+            "predicate_extension": predicate_extension,
+        }
+
     def between(self, sort_key_name: str, min: str, max: str) -> QueryOpArgs:
         additional_attribute_values: dict[str, DynamoDbBaseTypes] = {
             ":min": min,

@@ -2,7 +2,7 @@ from enum import Enum
 from typing import Any, Optional, TypedDict, cast
 
 from shared.deletion import run_delete_file_event
-from shared.dynamo import DynamoAdapter, DynamoKey
+from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_filter import EqFilter
 from shared.error import PreconditionError
 from shared.event_manager import EventManager
@@ -181,6 +181,16 @@ class ContentFilesystem:
         # TODO: Delete the metadata? Maybe keep?
         run_delete_file_event(principal, self._event_manager, file_id)
 
+    def delete_file_metadata(
+        self,
+        principal: Principal,
+        file_id: str,
+        metadata_key: str,
+    ):
+        self._table_adapter.delete(
+            _make_pkey(principal), _make_metadata_skey(file_id, metadata_key)
+        )
+
     def get_file_info(self, principal: Principal, file_id: str):
         raw_file = self._get_raw_file(principal, file_id)
         if not raw_file:
@@ -201,13 +211,39 @@ class ContentFilesystem:
         if not metadata:
             return None
 
-        unnamespaced_metadata: dict[str, Any] = {}
+        return _unnamespace_metadata(metadata)
 
-        for key, value in metadata.items():
-            if key not in {"pid", "sk"}:
-                unnamespaced_metadata[key[3:]] = value
+    def query_file_metadata(
+        self, principal: Principal, file_id: str, metadata_key_prefix: str
+    ):
+        args = QueryArgsBuilder(_make_pkey(principal)).begins_with(
+            "sk", _make_metadata_skey_value(file_id, metadata_key_prefix)
+        )
+        results = self._table_adapter.query_all(args, task_name="QueryFileMetadata")
+        results = cast(list[dict[str, Any]], results)
+        return [_unnamespace_metadata(metadata) for metadata in results]
 
-        return unnamespaced_metadata
+    def query_file_metadata_parallel(
+        self,
+        principal: Principal,
+        file_id: str,
+        common_metadata_key_prefix: str,
+        suffixes_to_query: list[str],
+    ):
+        args = QueryArgsBuilder(_make_pkey(principal)).begins_with_many(
+            "sk",
+            [
+                _make_metadata_skey_value(
+                    file_id, f"{common_metadata_key_prefix}{suffix}"
+                )
+                for suffix in suffixes_to_query
+            ],
+        )
+        results = self._table_adapter.query_all_parallel(
+            args, task_name="QueryFileMetadataParallel"
+        )
+        results = cast(list[dict[str, Any]], results)
+        return [_unnamespace_metadata(metadata) for metadata in results]
 
     def get_files(
         self,
@@ -280,4 +316,14 @@ def _make_skey(file_id: str) -> DynamoKey:
 
 
 def _make_metadata_skey(file_id: str, metadata_key: str) -> DynamoKey:
-    return {"name": "sk", "value": f"{file_id}_md_{metadata_key.lower()}"}
+    return {"name": "sk", "value": _make_metadata_skey_value(file_id, metadata_key)}
+
+
+def _make_metadata_skey_value(file_id: str, metadata_key: str) -> str:
+    return f"{file_id}_md_{metadata_key.lower()}"
+
+
+def _unnamespace_metadata(metadata: dict[str, Any]):
+    return {
+        key[3:]: value for key, value in metadata.items() if key not in {"pid", "sk"}
+    }
