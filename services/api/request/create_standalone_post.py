@@ -55,7 +55,7 @@ class _CreatePostRequestOptional(TypedDict, total=False):
 class CreatePostRequest(_CreatePostRequestOptional):
     account: str
     scheduled_date: datetime
-    content: _CreatePostRequestPayload
+    contents: _CreatePostRequestPayload
 
 
 class UpdatePendingImportRequest(TypedDict):
@@ -115,7 +115,7 @@ class _DeletionOptionsSchema(Schema):
 class _CreateStandalonePostRequestSchema(Schema):
     account = shared_fields.reddit_account_field()
     scheduled_date = fields.DateTime(required=True)
-    content = fields.Nested(InnerStandalonePostRequestSchema, required=True)
+    contents = fields.Nested(InnerStandalonePostRequestSchema, required=True)
     deletion_options = fields.Nested(_DeletionOptionsSchema, required=False)
     ignore_warnings = shared_fields.generic_boolean_field(required=False)
 
@@ -154,7 +154,7 @@ def validate_update_pending_post_request(context: RequestContext):
 
 
 def create_standalone_post_from_request(the_post: CreatePostRequest):
-    post_content = the_post["content"]
+    post_content = the_post["contents"]
 
     content = StandalonePostContent(
         title=post_content["title"],

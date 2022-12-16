@@ -5,16 +5,17 @@ from shared import dynamo_filter
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.error import CursorError, DisallowedOperationError, ValidationError
 from shared.model import (
-    DynamoStandalonePost,
     DynamoPostDeletion,
-    LifecycleStatus,
     PostStatus,
 )
+from shared.new_model import CreatePostRequest, DynamoStandalonePost, LifecycleStatus
+from shared.principal import Principal
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
 from shared.types import DateRange
 from shared.util import (
     compute_rounded_date_with_offset,
     compute_rounded_date_with_offset_iso,
+    get_iso_time_string,
     make_short_uuid,
     now,
 )
@@ -44,14 +45,24 @@ class PostScheduler:
     def schedule_post(self, post: DynamoStandalonePost):
         self._engine.write(post)
 
+    def scheduled_post_new(self, principal: Principal, post_request: CreatePostRequest):
+        complete_post = _create_post_from_request(principal, post_request, False)
+        self._engine.write(complete_post)
+        return complete_post
+
     def schedule_posts(self, posts: list[DynamoStandalonePost]):
         casted_posts = cast(list[dict[str, Any]], posts)
         self._engine.batch_write(casted_posts)
 
-    def update_post_as_user(self, post: DynamoStandalonePost):
+    def update_post_as_user(
+        self, principal: Principal, post: CreatePostRequest, existing_post_id: str
+    ):
         # Ensure existing post exists
         # TODO: This should probably happen higher in the stack
-        existing_post = self.get_post(post["principal_id"], post["sort_key"])
+        complete_post = _create_post_from_request(
+            principal, post, False, existing_post_id
+        )
+        existing_post = self.get_post(principal.entity_id, complete_post["sort_key"])
         if not existing_post:
             raise ValidationError("Post with update request does not exist")
 
@@ -61,14 +72,15 @@ class PostScheduler:
         if existing_post["status"] == LifecycleStatus.COMPLETED:
             raise DisallowedOperationError("Cannot modify a completed post")
 
-        updated_content = cast(dict[str, Any], post)
+        updated_content = cast(dict[str, Any], complete_post)
         del updated_content["date_created"]
         del updated_content["created_by"]
 
         # We can skip recomputing composite_key here since it's been recomputed in its base form
         self._update_post_internal(
-            post["principal_id"], post["sort_key"], updated_content
+            principal.entity_id, complete_post["sort_key"], updated_content
         )
+        return complete_post
 
     def _update_post_internal(
         self, principal_id: str, sort_key: str, values_to_update: dict[str, Any]
@@ -323,3 +335,64 @@ class PostScheduler:
             {"name": "principal_id", "value": principal_id},
             {"name": "sort_key", "value": sort_key},
         )
+
+
+def _create_post_from_request(
+    principal: Principal,
+    request: CreatePostRequest,
+    from_csv: bool,
+    existing_post_id: Optional[str] = None,
+) -> DynamoStandalonePost:
+    post_type = "standalone"
+    secondary_post_type = "post"
+
+    post_id = existing_post_id or make_short_uuid()
+    lifecycle_status = LifecycleStatus.SCHEDULED
+    scheduled_date = get_iso_time_string(request["scheduled_date"])
+    current_date = get_iso_time_string()
+    deletion_options = request.get("deletion_options")
+    inner_content = request["contents"]
+
+    dict_version: DynamoStandalonePost = {
+        "principal_id": principal.entity_id,
+        "sort_key": f"{post_type}_{post_id}",
+        "composite_key": f"{secondary_post_type}_{lifecycle_status}_{principal.context_id}_{scheduled_date}_{post_id}",
+        "calendar_key": f"{secondary_post_type}_{principal.context_id}_{scheduled_date}_{post_id}",
+        "scheduled_date": scheduled_date,
+        "fire_date": scheduled_date,
+        "date_updated": current_date,
+        "created_by": principal.user_id,
+        "lifecycle": lifecycle_status,
+        "status": "scheduled",
+        "context_id": principal.context_id,
+        "last_updated_by": principal.user_id,
+        "date_created": current_date,
+        "posted_date": None,
+        "account": request["account"],
+        "id": post_id,
+        "type": post_type,
+        "service": "reddit",
+        "url": None,
+        "failure_reason": None,
+        "deletion_options": None,
+        "contents": {
+            "spoilers": inner_content["spoilers"],
+            "original_content": inner_content["original_content"],
+            "nsfw": inner_content["nsfw"],
+            "link": inner_content.get("link"),
+            "flair": inner_content.get("flair"),
+            "title": inner_content["title"],
+            "content": inner_content.get("content"),
+            "subreddit": inner_content["subreddit"],
+            "send_replies_to_inbox": inner_content["send_replies_to_inbox"],
+            "comment": inner_content.get("comment"),
+            "file_id": inner_content.get("file_id"),
+        },
+        "from_csv": from_csv,
+    }
+    if deletion_options is not None:
+        dict_version["deletion_options"] = {
+            "karma_threshold": deletion_options.get("karma_threshold"),
+            "interval_in_hours": deletion_options["interval_in_hours"],
+        }
+    return dict_version

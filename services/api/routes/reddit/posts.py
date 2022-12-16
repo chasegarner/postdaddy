@@ -80,20 +80,10 @@ def _get_all_posts(principal: Principal, entity: Controller, context: RequestCon
 @router.authorized_route("/reddit/posts", method=HttpMethod.POST)
 @require_verified_email
 def schedule_new_post(context: RequestContext, principal: Principal):
-    request = create_standalone_post.validate_standalone_post_request(context)
+    post_request = create_standalone_post.validate_standalone_post_request(context)
     controller = get_controller(principal)
-    try:
-        post_stub = create_standalone_post.create_standalone_post_from_request(request)
-    except create_standalone_post.LoadError as e:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, e.errors)
 
-    post = controller.schedule_standalone_post(principal, post_stub)
-
-    # ignore_warnings = request.get("ignore_warnings", False)
-
-    # if not ignore_warnings:
-    #     warnings = self._get_post_warnings(principal, full_post)
-    #     return warnings
+    post = controller.schedule_standalone_post(principal, post_request)
 
     return success({"created": encode_post_id(post)})
 
@@ -106,18 +96,13 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
     except Exception:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid post ID")
 
-    request = create_standalone_post.validate_standalone_post_request(context)
-
-    try:
-        post_stub = create_standalone_post.create_standalone_post_from_request(request)
-    except create_standalone_post.LoadError as e:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, e.errors)
+    post_request = create_standalone_post.validate_standalone_post_request(context)
 
     controller = get_controller(principal)
 
     post = controller.edit_standalone_post(
         principal,
-        post_stub,
+        post_request,
         full_post_id.split("_")[-1],
     )
 

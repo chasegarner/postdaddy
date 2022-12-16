@@ -9,7 +9,8 @@ from prawcore import exceptions as pc_exceptions
 from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from indexing.handlers.subreddit_rules.model import SubredditRulesDataRow
 from shared.error import InvalidInputError, PreconditionError, ValidationError
-from shared.model import UserEditableFieldsDynamoStandalonePost
+from shared.model import DynamoStandalonePostPartialImport
+from shared.new_model import CreatePostRequest
 from shared.reddit.accessor import get_praw, get_praw_via_password
 from shared.reddit.authorization import (
     RedditSecret,
@@ -27,6 +28,9 @@ from shared.reddit.validator_model import (
 
 
 logger = logging.getLogger(__name__)
+
+
+EitherFormat = Union[CreatePostRequest, DynamoStandalonePostPartialImport]
 
 
 @dataclass
@@ -57,7 +61,7 @@ class ContentValidator:
 
     def validate_post(
         self,
-        post: UserEditableFieldsDynamoStandalonePost,
+        post: EitherFormat,
         reddit_secret: RedditSecret,
         refresh_token: str,
     ):
@@ -68,7 +72,7 @@ class ContentValidator:
         if errors.errors:
             raise ValidationError(errors.errors)
 
-    def preload_rules(self, posts: list[UserEditableFieldsDynamoStandalonePost]):
+    def preload_rules(self, posts: list[EitherFormat]):
         if not self._rules_handler:
             raise PreconditionError("Shouldn't be able to get here...")
 
@@ -80,7 +84,7 @@ class ContentValidator:
 
     def quick_validate(
         self,
-        post: UserEditableFieldsDynamoStandalonePost,
+        post: EitherFormat,
         reddit_secret: RedditSecret,
         refresh_token: RefreshToken,
     ):
@@ -129,7 +133,7 @@ class ContentValidator:
 
     def get_post_errors(
         self,
-        post: UserEditableFieldsDynamoStandalonePost,
+        post: EitherFormat,
         reddit_secret: RedditSecret,
         refresh_token: str,
         *,
@@ -148,7 +152,7 @@ class ContentValidator:
 
     def _check_with_rules(
         self,
-        post: UserEditableFieldsDynamoStandalonePost,
+        post: EitherFormat,
         subreddit_name: str,
         rules: Union[ClientSideValidationRules, SubredditAccessError],
     ):
@@ -165,7 +169,7 @@ class ContentValidator:
 
     def _validate_post(
         self,
-        post: UserEditableFieldsDynamoStandalonePost,
+        post: EitherFormat,
         subreddit_name: str,
         subreddit_rules: SubredditSpecificRules,
     ):
@@ -177,14 +181,14 @@ class ContentValidator:
         if title_errors:
             errors["title"] = title_errors
 
-        if text_content := post["contents"]["content"]:
+        if text_content := post["contents"].get("content"):
             text_errors = list(
                 _validate_text(text_content, subreddit_name, subreddit_rules)
             )
             if text_errors:
                 errors["content"] = text_errors
 
-        if link := post["contents"]["link"]:
+        if link := post["contents"].get("link"):
             link_errors = list(_validate_link(link, subreddit_name, subreddit_rules))
             if link_errors:
                 errors["link"] = link_errors
@@ -384,7 +388,7 @@ def _validate_link(link: str, subreddit_name: str, rules: SubredditSpecificRules
 
 
 def _validate_metadata(
-    post: UserEditableFieldsDynamoStandalonePost,
+    post: EitherFormat,
     subreddit_name: str,
     rules: SubredditSpecificRules,
 ):
@@ -397,7 +401,7 @@ def _validate_metadata(
         errors["oc"] = [
             f"Must use the original content flag in subreddit r/{subreddit_name}"
         ]
-    if not rules["flair_enabled"] and post["contents"]["flair"]:
+    if not rules["flair_enabled"] and post["contents"].get("flair"):
         errors["flair"] = [
             f"User-selected flair is not allowed in subreddit r/{subreddit_name}"
         ]

@@ -2,12 +2,7 @@ import abc
 from datetime import datetime
 from http import HTTPStatus
 import logging
-from typing import (
-    Any,
-    cast,
-    Literal,
-    Optional,
-)
+from typing import Any, cast, Literal, Optional, Union
 from zoneinfo import ZoneInfo
 
 from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
@@ -28,8 +23,8 @@ from shared.model import (
     DynamoStandalonePostPartialImport,
     StandalonePost,
     StandalonePostStub,
-    UserEditableFieldsDynamoStandalonePost,
 )
+from shared.new_model import CreatePostRequest
 from shared.principal import Principal
 from shared.reddit.authorization import (
     AuthorizationResponse,
@@ -109,15 +104,13 @@ class Controller(metaclass=abc.ABCMeta):
         return self._subscription_manager.get_subscription(principal.entity_id)
 
     def schedule_standalone_post(
-        self,
-        principal: Principal,
-        post_stub: StandalonePostStub,
+        self, principal: Principal, post_request: CreatePostRequest
     ):
         # TODO: Generate a list of warnings if "ignore_warnings" is False. Cancel and
         # return the warnings if any exist.
-        full_post = self._build_and_validate_post(principal, post_stub)
-        if self.can_schedule_post(principal, post_stub.post_parameters.scheduled_date):
-            self._post_scheduler.schedule_post(full_post)
+        self._validate_single_post(principal, post_request)
+        if self.can_schedule_post(principal, post_request["scheduled_date"]):
+            full_post = self._post_scheduler.scheduled_post_new(principal, post_request)
         else:
             subscription_expired = not self.subscription(
                 principal
@@ -130,23 +123,15 @@ class Controller(metaclass=abc.ABCMeta):
             )
         return full_post
 
-    def _build_and_validate_post(
+    def _validate_single_post(
         self,
         principal: Principal,
-        post_stub: StandalonePostStub,
-        existing_post_id: Optional[str] = None,
+        post_request: Union[CreatePostRequest, DynamoStandalonePostPartialImport],
     ):
-        full_post = StandalonePost.from_stub(
-            post_stub, principal, existing_id=existing_post_id
-        ).as_dict()
-        self._validate_single_post(principal, full_post)
-        return full_post
-
-    def _validate_single_post(
-        self, principal: Principal, post: UserEditableFieldsDynamoStandalonePost
-    ):
-        token_data = self._get_reddit_refresh_token(principal, post["account"])
-        ContentValidator().validate_post(post, self._reddit_secret, token_data.token)
+        token_data = self._get_reddit_refresh_token(principal, post_request["account"])
+        ContentValidator().validate_post(
+            post_request, self._reddit_secret, token_data.token
+        )
 
     def _get_post_warnings(self, principal: Principal, post: DynamoStandalonePost):
         warnings: list[str] = []
@@ -167,14 +152,13 @@ class Controller(metaclass=abc.ABCMeta):
     def edit_standalone_post(
         self,
         principal: Principal,
-        post_stub: StandalonePostStub,
+        post_request: CreatePostRequest,
         existing_post_id: str,
     ):
-        full_post = self._build_and_validate_post(
-            principal, post_stub, existing_post_id
+        self._validate_single_post(principal, post_request)
+        return self._post_scheduler.update_post_as_user(
+            principal, post_request, existing_post_id
         )
-        self._post_scheduler.update_post_as_user(full_post)
-        return full_post
 
     def delete_scheduled_post(self, principal: Principal, post_id: str):
         self._post_scheduler.delete_post(principal.entity_id, post_id)
@@ -215,10 +199,15 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id, principal.context_id
         )
 
-    def can_schedule_post(self, principal: Principal, scheduled_date: str):
+    def can_schedule_post(
+        self, principal: Principal, scheduled_date: Union[str, datetime]
+    ):
         if (post_limit := self.subscription(principal).get_post_limit()) is None:
             return True
-        dt = get_datetime_from_iso_string(scheduled_date)
+        if isinstance(scheduled_date, str):
+            dt = get_datetime_from_iso_string(scheduled_date)
+        else:
+            dt = scheduled_date
         return (
             self._usage_manager.get_cumulative_monthly_scheduled_posts(
                 principal.entity_id, dt
