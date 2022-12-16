@@ -15,7 +15,7 @@ import {
 export interface CreateStandalonePostPayload {
   account: string;
   scheduled_date: string;
-  content: PostContent;
+  contents: PostContent;
   deletion_options: DeletionOptions | undefined;
 }
 

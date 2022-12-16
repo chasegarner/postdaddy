@@ -150,7 +150,7 @@ export function buildCreatePostRequestFromFormState(
       state.minute,
       timezone
     ),
-    content: {
+    contents: {
       title: state.title,
       content,
       link,

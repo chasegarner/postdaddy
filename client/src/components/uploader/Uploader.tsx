@@ -58,7 +58,7 @@ export function Uploader(props: Props) {
             <lr-file-uploader-inline
               class={classNames}
               style={{
-                "--cfg-secure-signature": props.signature,
+                "--cfg-secure-signature": `"${props.signature}"`,
                 "--cfg-secure-expire": `${props.expire}`,
               }}
             ></lr-file-uploader-inline>

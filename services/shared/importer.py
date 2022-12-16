@@ -261,13 +261,11 @@ class RedditPostImporter:
         new_post: CreatePostRequest,
     ):
         # TODO: Make sure post isn't already scheduled
-        casted_post = cast(CsvCreatePostRequest, new_post)
-        casted_post["edited_after_upload"] = True
-        casted_post["csv_index"] = index
-        post = _add_table_keys_to_post_stubs(
-            principal_id, context_id, import_session_id, [casted_post]
-        )[0]
-        self._handle.write(post)
+        self._handle.update(
+            _build_principal_id_key(principal_id, context_id),
+            _build_pending_post_key(import_session_id, index),
+            {**new_post, "edited_after_upload": True},
+        )
         # TODO: Update the last updated time and user
 
     def complete_import_session(
