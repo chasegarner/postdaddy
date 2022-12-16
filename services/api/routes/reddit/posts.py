@@ -5,7 +5,7 @@ from api.request import create_standalone_post, get_posts_request
 from api.router import get_controller, router
 from shared.common_routing import require_verified_email
 from shared.dynamo import LogicError
-from shared.model import decode_post_id, encode_post_id
+from shared.post_model import DynamoStandalonePost
 from shared.principal import Principal
 from shared.routing import (
     ErrorResponse,
@@ -148,3 +148,21 @@ def delete_all_scheduled_posts(context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     controller.request_delete_all_scheduled_posts(principal)
     return respond(HTTPStatus.ACCEPTED, {"status": "enqueued"})
+
+
+def encode_post_id(post: DynamoStandalonePost):
+    prefix = _TYPE_TO_ENCODING_PREFIX[post["type"]]
+    return f"{prefix}{post['id']}"
+
+
+def decode_post_id(id: str):
+    prefix, short_post_id = id[:1], id[1:]
+    type_ = _ENCODING_PREFIX_TO_TYPE[prefix]
+    return f"{type_}_{short_post_id}"
+
+
+_TYPE_TO_ENCODING_PREFIX = {"standalone": "s"}
+
+_ENCODING_PREFIX_TO_TYPE = {
+    value: key for key, value in _TYPE_TO_ENCODING_PREFIX.items()
+}

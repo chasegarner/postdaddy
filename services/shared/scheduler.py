@@ -4,11 +4,13 @@ from typing import Any, Literal, Optional, TypedDict, cast
 from shared import dynamo_filter
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.error import CursorError, DisallowedOperationError, ValidationError
-from shared.model import (
+from shared.post_model import (
+    CreatePostRequest,
     DynamoPostDeletion,
+    DynamoStandalonePost,
+    LifecycleStatus,
     PostStatus,
 )
-from shared.new_model import CreatePostRequest, DynamoStandalonePost, LifecycleStatus
 from shared.principal import Principal
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
 from shared.types import DateRange
@@ -348,7 +350,7 @@ def _create_post_from_request(
 
     post_id = existing_post_id or make_short_uuid()
     lifecycle_status = LifecycleStatus.SCHEDULED
-    scheduled_date = get_iso_time_string(request["scheduled_date"])
+    scheduled_date = request["scheduled_date"]
     current_date = get_iso_time_string()
     deletion_options = request.get("deletion_options")
     inner_content = request["contents"]

@@ -4,7 +4,7 @@ from typing import Any, Optional, TypeVar, TypedDict, Union, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.error import PreconditionError
-from shared.model import DynamoStandalonePostPartialImport
+from shared.post_model import CreatePostRequest, CsvCreatePostRequest
 from shared.util import get_iso_time_string
 
 
@@ -41,9 +41,7 @@ class _UserVisibleSessionRecord(TypedDict):
     last_modified: str
 
 
-class DynamoStandalonePostPendingImport(
-    _ImportTableKeys, DynamoStandalonePostPartialImport
-):
+class CsvCreatePostRequestWithKeys(_ImportTableKeys, CsvCreatePostRequest):
     # session_key: post_<file-checksum>_<post-id>
     pass
 
@@ -103,7 +101,7 @@ class RedditPostImporter:
 
     def _get_imported_posts_from_session(
         self, principal_id: str, context_id: str, import_session_id: str
-    ) -> list[DynamoStandalonePostPendingImport]:
+    ) -> list[CsvCreatePostRequestWithKeys]:
         session_info = self._get_session_record(
             principal_id, context_id, import_session_id
         )
@@ -120,7 +118,7 @@ class RedditPostImporter:
             self._handle.query_all_parallel(query, task_name="GetImportedPosts")
         )
         logger.warn("Got %d posts", len(posts))
-        return cast(list[DynamoStandalonePostPendingImport], posts)
+        return cast(list[CsvCreatePostRequestWithKeys], posts)
 
     def get_pending_post(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
@@ -129,12 +127,12 @@ class RedditPostImporter:
         #     _PRINCIPAL_ID_NAME: _build_principal_id_string(principal_id, context_id),
         #     _SESSION_KEY_NAME: _build_pending_post_string(import_session_id, index),
         # }
-        # return self._handle.read_typed(keys, DynamoStandalonePostPendingImport)
+        # return self._handle.read_typed(keys, CsvCreatePostRequestWithKeys)
         result = self._handle.read(
             _build_principal_id_key(principal_id, context_id),
             _build_pending_post_key(import_session_id, index),
         )
-        return cast(Optional[DynamoStandalonePostPendingImport], result)
+        return cast(Optional[CsvCreatePostRequestWithKeys], result)
 
     def write_pending_posts(
         self,
@@ -142,7 +140,7 @@ class RedditPostImporter:
         context_id: str,
         import_session_id: str,
         filename: str,
-        posts: list[DynamoStandalonePostPartialImport],
+        posts: list[CsvCreatePostRequest],
     ):
         # This entry point assumes that posts have been validated syntactically and semantically in the pipeline.
         upload_date = get_iso_time_string()
@@ -160,7 +158,7 @@ class RedditPostImporter:
         )
         self._write_pending_posts(temp_posts)
 
-    def _write_pending_posts(self, posts: list[DynamoStandalonePostPendingImport]):
+    def _write_pending_posts(self, posts: list[CsvCreatePostRequestWithKeys]):
         casted_posts = cast(list[dict[str, Any]], posts)
         self._handle.batch_write(casted_posts)
 
@@ -260,11 +258,14 @@ class RedditPostImporter:
         context_id: str,
         import_session_id: str,
         index: int,
-        new_post: DynamoStandalonePostPartialImport,
+        new_post: CreatePostRequest,
     ):
         # TODO: Make sure post isn't already scheduled
+        casted_post = cast(CsvCreatePostRequest, new_post)
+        casted_post["edited_after_upload"] = True
+        casted_post["csv_index"] = index
         post = _add_table_keys_to_post_stubs(
-            principal_id, context_id, import_session_id, [new_post]
+            principal_id, context_id, import_session_id, [casted_post]
         )[0]
         self._handle.write(post)
         # TODO: Update the last updated time and user
@@ -295,15 +296,18 @@ def _add_table_keys_to_post_stubs(
     principal_id: str,
     context_id: str,
     import_session_id: str,
-    posts: list[DynamoStandalonePostPartialImport],
-) -> list[DynamoStandalonePostPendingImport]:
+    posts: list[CsvCreatePostRequest],
+) -> list[CsvCreatePostRequestWithKeys]:
+
     for post in posts:
-        post = cast(DynamoStandalonePostPendingImport, post)
-        post[_PRINCIPAL_ID_NAME] = _build_principal_id_string(principal_id, context_id)
-        post[_SESSION_KEY_NAME] = _build_pending_post_string(
+        post_with_keys = cast(CsvCreatePostRequestWithKeys, post)
+        post_with_keys[_PRINCIPAL_ID_NAME] = _build_principal_id_string(
+            principal_id, context_id
+        )
+        post_with_keys[_SESSION_KEY_NAME] = _build_pending_post_string(
             import_session_id, post["csv_index"]
         )
-    new_posts = cast(list[DynamoStandalonePostPendingImport], posts)
+    new_posts = cast(list[CsvCreatePostRequestWithKeys], posts)
     return new_posts
 
 
@@ -313,7 +317,7 @@ def _remove_table_keys_from_post_stubs(posts: Any):
         del post[_SESSION_KEY_NAME]
         del post[_PRINCIPAL_ID_NAME]
 
-    return cast(list[DynamoStandalonePostPartialImport], posts)
+    return cast(list[CsvCreatePostRequest], posts)
 
 
 def _build_principal_id_key(principal_id: str, context_id: str) -> DynamoKey:

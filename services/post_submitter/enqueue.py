@@ -8,7 +8,7 @@ from mypy_boto3_sqs import SQSClient
 from .model import ConditionalDeletePostPayload, NewPostPayload, UpdateStatsPayload
 from shared.analytics import PostAnalyticsRow
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.model import (
+from shared.post_model import (
     DynamoPostDeletion,
     DynamoStandalonePost,
     PostStatus,

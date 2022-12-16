@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Any, Literal, Optional, TypedDict, Union
 
-from shared import model as shared_model
+from shared import post_model as shared_model
 
 
 class NewPostPayload(TypedDict):

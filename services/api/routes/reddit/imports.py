@@ -185,17 +185,8 @@ def update_pending_post(context: RequestContext, principal: Principal):
     if not existing_post:
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "Post does not exist.")
 
-    try:
-        post_stub = (
-            create_standalone_post.create_standalone_post_from_pending_import_request(
-                request["post"], existing_post
-            )
-        )
-    except create_standalone_post.LoadError as e:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, e.errors)
-
     updated_post = controller.update_imported_post(
-        principal, request["import_id"], request["index"], post_stub
+        principal, request["import_id"], request["index"], request["post"]
     )
 
     return success({"updated": updated_post})

@@ -1,45 +1,43 @@
-from datetime import datetime
 from enum import Enum
 from typing import TypedDict, Literal, Optional
 
 
-## From create_standalone_post.py
-
-
-class _InternalContentMixin(TypedDict, total=False):
-    content: str
-    link: str
-    file_id: str
-    comment: str
-    flair: str
-
-
-class _CreatePostRequestPayload(_InternalContentMixin):
+class _CreatePostRequestPayload(TypedDict):
     title: str
     subreddit: str
     send_replies_to_inbox: bool
     nsfw: bool
     spoilers: bool
     original_content: bool
+    content: Optional[str]
+    link: Optional[str]
+    file_id: Optional[str]
+    comment: Optional[str]
+    flair: Optional[str]
 
 
-class _DeletionOptionsOptional(TypedDict, total=False):
-    karma_threshold: int
-
-
-class _DeletionOptions(_DeletionOptionsOptional):
+class _DeletionOptions(TypedDict):
     interval_in_hours: int
+    karma_threshold: Optional[int]
 
 
 class _CreatePostRequestOptional(TypedDict, total=False):
-    deletion_options: _DeletionOptions
     ignore_warnings: bool
 
 
 class CreatePostRequest(_CreatePostRequestOptional):
     account: str
-    scheduled_date: datetime
+    scheduled_date: str
     contents: _CreatePostRequestPayload
+    deletion_options: Optional[_DeletionOptions]
+
+
+class CsvCreatePostRequest(CreatePostRequest):
+    csv_index: int
+    errors: Optional[dict[str, list[str]]]
+    edited_after_upload: bool
+    marked_as_scheduled: bool
+    marked_as_deleted: bool
 
 
 class UpdatePendingImportRequest(TypedDict):
@@ -131,42 +129,13 @@ class DynamoStandalonePost(_DynamoPostBase, UserEditableFieldsDynamoStandalonePo
     from_csv: bool
 
 
-class DynamoContentPost(_DynamoPostBase, _DynamoPostParameters):
-    content_sort_key: str
-    secondary_type: str
-    subreddit_options: _PerSubredditPostOptions
-    title: Optional[str]
-    post_options: Optional[_DefaultablePerSubredditPostOptions]
-
-
-class _DynamoStandalonePostPartialImportOptionalFields(TypedDict, total=False):
-    errors: dict[str, list[str]]
-
-
-class DynamoStandalonePostPartialImport(
-    UserEditableFieldsDynamoStandalonePost,
-    _DynamoStandalonePostPartialImportOptionalFields,
-):
-    csv_index: int
-    edited_after_upload: bool
-    marked_as_deleted: bool
-    marked_as_scheduled: bool
-    id: str
-
-
-class DynamoContentEntry(TypedDict):
+class DynamoPostDeletion(TypedDict):
     principal_id: str
-    context_id: str
     sort_key: str
+    analytics_sort_key: str
+    reddit_id: str
+    karma_threshold: Optional[int]
+    account: str
+    fire_date: str
     composite_key: str
-    calendar_key: str
-    date_updated: str
-    created_by: str
-    status: Literal["active", "archived"]
-    contents: _PostContent
-    default_post_options: _DefaultablePerSubredditPostOptions
-    last_updated_by: str
-    date_created: str
-    default_account: Optional[str]
-    id: str
-    type: str
+    type: Literal["deletion"]

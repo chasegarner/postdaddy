@@ -9,8 +9,7 @@ from prawcore import exceptions as pc_exceptions
 from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from indexing.handlers.subreddit_rules.model import SubredditRulesDataRow
 from shared.error import InvalidInputError, PreconditionError, ValidationError
-from shared.model import DynamoStandalonePostPartialImport
-from shared.new_model import CreatePostRequest
+from shared.post_model import CreatePostRequest
 from shared.reddit.accessor import get_praw, get_praw_via_password
 from shared.reddit.authorization import (
     RedditSecret,
@@ -28,9 +27,6 @@ from shared.reddit.validator_model import (
 
 
 logger = logging.getLogger(__name__)
-
-
-EitherFormat = Union[CreatePostRequest, DynamoStandalonePostPartialImport]
 
 
 @dataclass
@@ -61,7 +57,7 @@ class ContentValidator:
 
     def validate_post(
         self,
-        post: EitherFormat,
+        post: CreatePostRequest,
         reddit_secret: RedditSecret,
         refresh_token: str,
     ):
@@ -72,7 +68,7 @@ class ContentValidator:
         if errors.errors:
             raise ValidationError(errors.errors)
 
-    def preload_rules(self, posts: list[EitherFormat]):
+    def preload_rules(self, posts: list[CreatePostRequest]):
         if not self._rules_handler:
             raise PreconditionError("Shouldn't be able to get here...")
 
@@ -84,7 +80,7 @@ class ContentValidator:
 
     def quick_validate(
         self,
-        post: EitherFormat,
+        post: CreatePostRequest,
         reddit_secret: RedditSecret,
         refresh_token: RefreshToken,
     ):
@@ -133,7 +129,7 @@ class ContentValidator:
 
     def get_post_errors(
         self,
-        post: EitherFormat,
+        post: CreatePostRequest,
         reddit_secret: RedditSecret,
         refresh_token: str,
         *,
@@ -152,7 +148,7 @@ class ContentValidator:
 
     def _check_with_rules(
         self,
-        post: EitherFormat,
+        post: CreatePostRequest,
         subreddit_name: str,
         rules: Union[ClientSideValidationRules, SubredditAccessError],
     ):
@@ -169,7 +165,7 @@ class ContentValidator:
 
     def _validate_post(
         self,
-        post: EitherFormat,
+        post: CreatePostRequest,
         subreddit_name: str,
         subreddit_rules: SubredditSpecificRules,
     ):
@@ -388,7 +384,7 @@ def _validate_link(link: str, subreddit_name: str, rules: SubredditSpecificRules
 
 
 def _validate_metadata(
-    post: EitherFormat,
+    post: CreatePostRequest,
     subreddit_name: str,
     rules: SubredditSpecificRules,
 ):

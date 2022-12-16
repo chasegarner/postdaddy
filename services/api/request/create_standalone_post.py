@@ -1,8 +1,9 @@
 from datetime import datetime
-from typing import Any, Mapping, TypedDict, Union, cast
+from typing import Any, Mapping, Union, cast
 
 from marshmallow import (
     fields,
+    post_load,
     pre_load,
     Schema,
     ValidationError as MValidationError,
@@ -12,63 +13,16 @@ from marshmallow import (
 
 from . import shared as shared_fields
 from shared.error import ValidationError
-from shared.model import (
-    DeletionOptions,
-    PostableItemParameters,
-    StandalonePostContent,
-    StandalonePostStub,
-)
+from shared.post_model import CreatePostRequest, UpdatePendingImportRequest
 from shared.routing import RequestContext
 from shared.util import get_iso_time_string
-
-
-class _InternalContentMixin(TypedDict, total=False):
-    content: str
-    link: str
-    file_id: str
-    comment: str
-    flair: str
-
-
-class _CreatePostRequestPayload(_InternalContentMixin):
-    title: str
-    subreddit: str
-    send_replies_to_inbox: bool
-    nsfw: bool
-    spoilers: bool
-    original_content: bool
-
-
-class _DeletionOptionsOptional(TypedDict, total=False):
-    karma_threshold: int
-
-
-class _DeletionOptions(_DeletionOptionsOptional):
-    interval_in_hours: int
-
-
-class _CreatePostRequestOptional(TypedDict, total=False):
-    deletion_options: _DeletionOptions
-    ignore_warnings: bool
-
-
-class CreatePostRequest(_CreatePostRequestOptional):
-    account: str
-    scheduled_date: datetime
-    contents: _CreatePostRequestPayload
-
-
-class UpdatePendingImportRequest(TypedDict):
-    post: CreatePostRequest
-    import_id: str
-    index: int
 
 
 class InnerStandalonePostRequestSchema(Schema):
     title = shared_fields.title_field()
     content = shared_fields.content_field()
     link = shared_fields.link_field()
-    file_id = fields.String(required=False, allow_none=True)
+    file_id = fields.String(missing=lambda: None, allow_none=True)
     subreddit = shared_fields.subreddit_field()
     send_replies_to_inbox = shared_fields.generic_boolean_field()
     nsfw = shared_fields.generic_boolean_field()
@@ -76,7 +30,7 @@ class InnerStandalonePostRequestSchema(Schema):
     original_content = shared_fields.generic_boolean_field()
     comment = shared_fields.post_comment_field()
     # TODO: Flesh this out more
-    flair = fields.String(required=False, allow_none=True)
+    flair = fields.String(allow_none=True, missing=lambda: None)
 
     @pre_load
     def clean_data(
@@ -89,6 +43,7 @@ class InnerStandalonePostRequestSchema(Schema):
             raise MValidationError("Improper format")
         shared_fields.strip_strings_in_place(data)
         data = shared_fields.clean_data(data)
+
         return data
 
     @validates_schema
@@ -123,6 +78,16 @@ class _CreateStandalonePostRequestSchema(Schema):
     def validate_scheduled_date(self, scheduled_date: datetime):
         shared_fields.validate_scheduled_date(scheduled_date, "scheduled_date")
 
+    @post_load
+    def convert_scheduled_date_to_string(
+        self,
+        data: dict[str, Any],
+        *args: Any,
+        **kwargs: Any,
+    ):
+        data["scheduled_date"] = get_iso_time_string(data["scheduled_date"])
+        return data
+
 
 class _UpdatePendingPostRequest(Schema):
     post = fields.Nested(_CreateStandalonePostRequestSchema, required=True)
@@ -151,52 +116,6 @@ def validate_update_pending_post_request(context: RequestContext):
         raise ValidationError(e.messages)  # type: ignore
 
     return validated_body
-
-
-def create_standalone_post_from_request(the_post: CreatePostRequest):
-    post_content = the_post["contents"]
-
-    content = StandalonePostContent(
-        title=post_content["title"],
-        content=post_content.get("content"),
-        link=post_content.get("link"),
-        file_id=post_content.get("file_id"),
-        subreddit=post_content["subreddit"],
-        send_replies_to_inbox=post_content["send_replies_to_inbox"],
-        spoilers=post_content["spoilers"],
-        nsfw=post_content["nsfw"],
-        original_content=post_content["original_content"],
-        flair=None,
-        comment=post_content.get("comment"),
-    )
-
-    options = the_post.get("deletion_options")
-    deletion_options = (
-        None
-        if options is None
-        else DeletionOptions(
-            options["interval_in_hours"], options.get("karma_threshold")
-        )
-    )
-
-    parameters = PostableItemParameters(
-        the_post["account"],
-        get_iso_time_string(the_post["scheduled_date"]),
-        deletion_options,
-    )
-
-    return StandalonePostStub(content=content, post_parameters=parameters)
-
-
-def create_standalone_post_from_pending_import_request(
-    update_request: CreatePostRequest, original_stub: StandalonePostStub
-):
-    updated_post = create_standalone_post_from_request(update_request)
-    updated_post.errors = None
-    updated_post.csv_index = original_stub.csv_index
-    updated_post.edited_after_upload = True
-    updated_post.id = original_stub.id
-    return updated_post
 
 
 class LoadError(ValueError):

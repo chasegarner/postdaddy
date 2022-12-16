@@ -15,7 +15,7 @@ from marshmallow import (
 
 from . import shared as shared_fields
 from shared.error import ValidationError
-from shared.model import LifecycleStatus
+from shared.post_model import LifecycleStatus
 from shared.routing import RequestContext
 from shared.types import DateRange
 from shared.util import compute_local_date_bounds, get_iso_time_string

@@ -11,7 +11,7 @@ from shared.dynamo_stream import (
     get_old_image,
 )
 from shared.error import PreconditionError
-from shared.model import DynamoStandalonePost, LifecycleStatus
+from shared.post_model import DynamoStandalonePost, LifecycleStatus
 from shared.reddit.authorization import AccountConnectionRecord
 from shared.types import LambdaContext
 from shared.usage import UsageManager
@@ -39,10 +39,6 @@ _usage_manager = UsageManager(_USAGE_TABLE_NAME)
 
 
 class PostHandler(TableEventHandler):
-    # TODO: There is no type bounding in this Handler class, so any changes to the
-    # base model could break this class. It should be bound to a TypedDict
-    # derived from the validated object types (StandalonePost, etc).
-
     def __init__(self, usage_manager: UsageManager):
         self._usage_manager = usage_manager
 

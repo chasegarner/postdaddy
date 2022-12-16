@@ -37,11 +37,12 @@ def content_field():
             max=_CONTENT_SIZE_LIMIT, error="Post content cannot exceed {max} characters"
         ),
         allow_none=True,
+        missing=lambda: None,
     )
 
 
 def link_field():
-    return fields.Url(schemes=["http", "https"], allow_none=True)
+    return fields.Url(schemes=["http", "https"], allow_none=True, missing=lambda: None)
 
 
 def subreddit_field():
@@ -73,19 +74,21 @@ def deletion_inverval_in_hours_field(required: bool = True):
     )
 
 
-def deletion_karma_threshold_field(required: bool = True):
+def deletion_karma_threshold_field():
     return fields.Integer(
-        required=required,
         validate=validate.Range(
             min=1, error="{min} karma is the minimum allowed for auto-deletion"
         ),
         allow_none=True,
+        missing=lambda: None,
     )
 
 
 def post_comment_field():
     return fields.String(
-        validate=validate.Length(min=5, max=10_000), required=False, allow_none=True
+        validate=validate.Length(min=5, max=10_000),
+        missing=lambda: None,
+        allow_none=True,
     )
 
 

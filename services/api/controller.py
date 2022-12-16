@@ -18,13 +18,7 @@ from shared.error import (
 )
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
-from shared.model import (
-    DynamoStandalonePost,
-    DynamoStandalonePostPartialImport,
-    StandalonePost,
-    StandalonePostStub,
-)
-from shared.new_model import CreatePostRequest
+from shared.post_model import CreatePostRequest, CsvCreatePostRequest
 from shared.principal import Principal
 from shared.reddit.authorization import (
     AuthorizationResponse,
@@ -126,14 +120,14 @@ class Controller(metaclass=abc.ABCMeta):
     def _validate_single_post(
         self,
         principal: Principal,
-        post_request: Union[CreatePostRequest, DynamoStandalonePostPartialImport],
+        post_request: CreatePostRequest,
     ):
         token_data = self._get_reddit_refresh_token(principal, post_request["account"])
         ContentValidator().validate_post(
             post_request, self._reddit_secret, token_data.token
         )
 
-    def _get_post_warnings(self, principal: Principal, post: DynamoStandalonePost):
+    def _get_post_warnings(self, principal: Principal, post: CreatePostRequest):
         warnings: list[str] = []
         if file_id := post["contents"]["file_id"]:
             duplicates = RedditMetadataManager(
@@ -363,20 +357,20 @@ class Controller(metaclass=abc.ABCMeta):
         principal: Principal,
         import_id: str,
         filename: str,
-        entries: list[StandalonePostStub],
+        entries: list[CsvCreatePostRequest],
     ):
         self._importer.write_pending_posts(
             principal.entity_id,
             principal.context_id,
             import_id,
             filename,
-            [post.as_import_dict() for post in entries],
+            entries,
         )
 
     def _validate_imported_posts(
         self,
         principal: Principal,
-        entries: list[DynamoStandalonePostPartialImport],
+        entries: list[CsvCreatePostRequest],
         import_id: str,
         target_timezone: str,
     ):
@@ -481,9 +475,7 @@ class Controller(metaclass=abc.ABCMeta):
         dynamo_post = self._importer.get_pending_post(
             principal.entity_id, principal.context_id, import_session_id, index
         )
-        if not dynamo_post:
-            return None
-        return StandalonePostStub.from_import_dict(dynamo_post)
+        return dynamo_post
 
     def get_imported_posts(
         self, principal: Principal, import_session_id: str, target_timezone: str
@@ -503,18 +495,17 @@ class Controller(metaclass=abc.ABCMeta):
         principal: Principal,
         import_session_id: str,
         index: int,
-        post: StandalonePostStub,
+        post: CreatePostRequest,
     ):
-        raw_post = post.as_import_dict()
-        self._validate_single_post(principal, raw_post)
+        self._validate_single_post(principal, post)
         self._importer.update_post(
             principal.entity_id,
             principal.context_id,
             import_session_id,
             index,
-            raw_post,
+            post,
         )
-        return raw_post
+        return post
 
     def delete_imported_post(self, principal: Principal, import_id: str, index: int):
         self._importer.mark_post_as_deleted(
@@ -567,11 +558,7 @@ class Controller(metaclass=abc.ABCMeta):
                     "Could not schedule post. Exceeds the post limit of your subscription."
                 ]
                 continue
-            full_post = StandalonePost.from_stub(
-                StandalonePostStub.from_import_dict(post), principal
-            ).as_dict()
-
-            self._post_scheduler.schedule_post(full_post)
+            self._post_scheduler.scheduled_post_new(principal, post)
             self._importer.mark_post_as_scheduled(
                 principal.entity_id, principal.context_id, import_id, post["csv_index"]
             )

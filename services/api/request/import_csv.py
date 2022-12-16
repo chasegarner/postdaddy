@@ -14,12 +14,7 @@ from marshmallow import (
 
 from . import normalize_csv, shared as shared_fields
 from shared.error import PreconditionError, ValidationError
-from shared.model import (
-    DeletionOptions,
-    PostableItemParameters,
-    StandalonePostContent,
-    StandalonePostStub,
-)
+from shared.post_model import CsvCreatePostRequest
 from shared.routing import RequestContext
 from shared.util import get_iso_time_string
 
@@ -66,7 +61,7 @@ class CsvEntry(_OptionalCsvEntryFields):
     account: str
     content: str
     link: str
-    scheduled_date: Union[str, datetime]
+    scheduled_date: str
 
 
 class _DeleteRestorePendingPostRequest(TypedDict):
@@ -138,7 +133,8 @@ class PostAtField(fields.DateTime):
             cleaned_string = value.strip().lower()
             if cleaned_string in SPECIAL_DATE_VALUES:
                 return cleaned_string
-        return super()._deserialize(value, attr, data, **kwargs)  # type: ignore
+        dt: datetime = super()._deserialize(value, attr, data, **kwargs)  # type: ignore
+        return get_iso_time_string(dt)
 
 
 class _CsvEntrySchema(Schema):
@@ -153,7 +149,7 @@ class _CsvEntrySchema(Schema):
     spoiler = shared_fields.generic_boolean_field(required=False)
     oc = shared_fields.generic_boolean_field(required=False)
     delete_after = shared_fields.deletion_inverval_in_hours_field(required=False)
-    deletion_threshold = shared_fields.deletion_karma_threshold_field(required=False)
+    deletion_threshold = shared_fields.deletion_karma_threshold_field()
     scheduled_date = PostAtField(required=True)
     flair = fields.String(required=False)  # TODO
 
@@ -302,7 +298,7 @@ def _validate_import_csv_data(
 
 def _validate_csv_row(
     index: int, row: dict[str, str], schema: _CsvEntrySchema
-) -> StandalonePostStub:
+) -> CsvCreatePostRequest:
     try:
         casted_row = cast(
             CsvEntry,
@@ -324,43 +320,41 @@ def _validate_csv_row(
 
 def _build_stub(
     row: CsvEntry, index: int, errors: Optional[dict[str, list[str]]] = None
-) -> StandalonePostStub:
-    content = StandalonePostContent(
-        title=row["title"],
-        content=row.get("content"),
-        link=row.get("link"),
-        subreddit=row["subreddit"],
-        # TODO: This value should have a global default in settings
-        send_replies_to_inbox=row.get("send_replies", False),
-        spoilers=row.get("spoiler", False),
-        nsfw=row.get("nsfw", False),
-        # TODO: For some Subreddits, OC is required. This will need to be dynamically computed per subreddit?
-        original_content=row.get("oc", False),
-        comment=row.get("comment"),
-        flair=None,  # TODO
-        file_id=None,  # TODO
-    )
+) -> CsvCreatePostRequest:
 
-    if interval := row.get("delete_after"):
-        deletion_options = DeletionOptions(interval, row.get("deletion_threshold"))
-    else:
-        deletion_options = None
+    request: CsvCreatePostRequest = {
+        "deletion_options": None,
+        "account": row["account"],
+        "scheduled_date": row["scheduled_date"],
+        "contents": {
+            "title": row["title"],
+            "content": row.get("content"),
+            "link": row.get("link"),
+            "subreddit": row["subreddit"],
+            # TODO: This value should have a global default in settings
+            "send_replies_to_inbox": row.get("send_replies", False),
+            "spoilers": row.get("spoiler", False),
+            "nsfw": row.get("nsfw", False),
+            # TODO: For some Subreddits, OC is required. This will need to be dynamically computed per subreddit?
+            "original_content": row.get("oc", False),
+            "comment": row.get("comment"),
+            "flair": None,  # TODO
+            "file_id": None,  # TODO
+        },
+        "csv_index": index,
+        "errors": errors,
+        "edited_after_upload": False,
+        "marked_as_scheduled": False,
+        "marked_as_deleted": False,
+    }
 
-    parameters = PostableItemParameters(
-        row["account"],
-        get_iso_time_string(row["scheduled_date"])
-        if isinstance(row["scheduled_date"], datetime)
-        else row["scheduled_date"],
-        deletion_options,
-    )
+    if interval := row.get("deletion_threshold"):
+        request["deletion_options"] = {
+            "interval_in_hours": interval,
+            "karma_threshold": row.get("deletion_threshold"),
+        }
 
-    return StandalonePostStub(
-        content=content,
-        post_parameters=parameters,
-        csv_index=index,
-        errors=errors,
-        edited_after_upload=False,
-    )
+    return request
 
 
 def _convert_friendly_interval_to_hours(interval_str: str):
