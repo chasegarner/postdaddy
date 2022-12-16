@@ -89,6 +89,12 @@ def schedule_new_post(context: RequestContext, principal: Principal):
 
     post = controller.schedule_standalone_post(principal, post_stub)
 
+    # ignore_warnings = request.get("ignore_warnings", False)
+
+    # if not ignore_warnings:
+    #     warnings = self._get_post_warnings(principal, full_post)
+    #     return warnings
+
     return success({"created": encode_post_id(post)})
 
 
@@ -114,6 +120,12 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
         post_stub,
         full_post_id.split("_")[-1],
     )
+
+    # ignore_warnings = request.get("ignore_warnings", False)
+
+    # if not ignore_warnings:
+    #     warnings = self._get_post_warnings(principal, full_post)
+    #     return warnings
 
     return success({"updated": encode_post_id(post)})
 

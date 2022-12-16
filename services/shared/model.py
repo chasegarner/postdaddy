@@ -43,6 +43,7 @@ class _PostContent(TypedDict):
     link: Optional[str]
     title: str
     content: Optional[str]
+    file_id: Optional[str]
 
 
 class RawDeletionOptions(TypedDict):
@@ -209,6 +210,7 @@ class BaseContent:
     title: str
     content: Optional[str]
     link: Optional[str]
+    file_id: Optional[str]
 
 
 @dataclass
@@ -246,6 +248,7 @@ class StandalonePostContent(
             "subreddit": self.subreddit,
             "send_replies_to_inbox": self.send_replies_to_inbox,
             "comment": self.comment,
+            "file_id": self.file_id,
         }
 
 
@@ -428,6 +431,7 @@ class Content(BaseMetadata):
                 "link": self.content.link,
                 "title": self.content.title,
                 "content": self.content.content,
+                "file_id": self.content.file_id,
             },
             "default_post_options": {
                 "spoilers": self.default_post_options.spoilers,

@@ -338,6 +338,7 @@ def _build_stub(
         original_content=row.get("oc", False),
         comment=row.get("comment"),
         flair=None,  # TODO
+        file_id=None,  # TODO
     )
 
     if interval := row.get("delete_after"):

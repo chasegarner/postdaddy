@@ -25,6 +25,7 @@ from shared.util import get_iso_time_string
 class _InternalContentMixin(TypedDict, total=False):
     content: str
     link: str
+    file_id: str
     comment: str
     flair: str
 
@@ -48,6 +49,7 @@ class _DeletionOptions(_DeletionOptionsOptional):
 
 class _CreatePostRequestOptional(TypedDict, total=False):
     deletion_options: _DeletionOptions
+    ignore_warnings: bool
 
 
 class CreatePostRequest(_CreatePostRequestOptional):
@@ -66,6 +68,7 @@ class InnerStandalonePostRequestSchema(Schema):
     title = shared_fields.title_field()
     content = shared_fields.content_field()
     link = shared_fields.link_field()
+    file_id = fields.String(required=False, allow_none=True)
     subreddit = shared_fields.subreddit_field()
     send_replies_to_inbox = shared_fields.generic_boolean_field()
     nsfw = shared_fields.generic_boolean_field()
@@ -90,10 +93,16 @@ class InnerStandalonePostRequestSchema(Schema):
 
     @validates_schema
     def validate_local_semantics(self, data: dict[str, Any], **kwargs: Any):
-        # Validate content or link but not both
-        if data.get("content") and data.get("link"):
+        # Validate content, link, or file_id but not more than one
+        ensure_one = [
+            data.get("content") is not None,
+            data.get("link") is not None,
+            data.get("file_id") is not None,
+        ]
+        if ensure_one.count(True) != 1:
             raise MValidationError(
-                "Post may contain text content or a link, but not both", "link"
+                "Post may contain text content, a link, or a file reference, but not more that one",
+                "link",
             )
         return data
 
@@ -108,6 +117,7 @@ class _CreateStandalonePostRequestSchema(Schema):
     scheduled_date = fields.DateTime(required=True)
     content = fields.Nested(InnerStandalonePostRequestSchema, required=True)
     deletion_options = fields.Nested(_DeletionOptionsSchema, required=False)
+    ignore_warnings = shared_fields.generic_boolean_field(required=False)
 
     @validates("scheduled_date")
     def validate_scheduled_date(self, scheduled_date: datetime):
@@ -150,6 +160,7 @@ def create_standalone_post_from_request(the_post: CreatePostRequest):
         title=post_content["title"],
         content=post_content.get("content"),
         link=post_content.get("link"),
+        file_id=post_content.get("file_id"),
         subreddit=post_content["subreddit"],
         send_replies_to_inbox=post_content["send_replies_to_inbox"],
         spoilers=post_content["spoilers"],

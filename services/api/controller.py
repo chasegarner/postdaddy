@@ -24,6 +24,7 @@ from shared.error import (
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
 from shared.model import (
+    DynamoStandalonePost,
     DynamoStandalonePostPartialImport,
     StandalonePost,
     StandalonePostStub,
@@ -36,6 +37,7 @@ from shared.reddit.authorization import (
     RedditSecret,
     RefreshToken,
 )
+from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.flair import FlairGetter
 from shared.reddit.validator import ContentValidator
 
@@ -110,7 +112,6 @@ class Controller(metaclass=abc.ABCMeta):
         self,
         principal: Principal,
         post_stub: StandalonePostStub,
-        ignore_warnings: bool = True,
     ):
         # TODO: Generate a list of warnings if "ignore_warnings" is False. Cancel and
         # return the warnings if any exist.
@@ -146,6 +147,22 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         token_data = self._get_reddit_refresh_token(principal, post["account"])
         ContentValidator().validate_post(post, self._reddit_secret, token_data.token)
+
+    def _get_post_warnings(self, principal: Principal, post: DynamoStandalonePost):
+        warnings: list[str] = []
+        if file_id := post["contents"]["file_id"]:
+            duplicates = RedditMetadataManager(
+                self._content_manager
+            ).get_all_file_post_instances_for_subreddit(
+                principal.id_key, file_id, post["contents"]["subreddit"]
+            )
+            # TODO: Make thorough error messaging
+            if duplicates:
+                warnings.append(
+                    "This media has been posted to the same Subreddit before"
+                )
+
+        return warnings
 
     def edit_standalone_post(
         self,
