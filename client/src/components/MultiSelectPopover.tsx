@@ -1,11 +1,7 @@
 import {
-  Box,
-  BoxProps,
   Button,
   Checkbox,
   HStack,
-  Icon,
-  ListItem,
   Popover,
   PopoverBody,
   PopoverContent,
@@ -14,25 +10,29 @@ import {
   Portal,
   Stack,
   Text,
-  UnorderedList,
 } from "@chakra-ui/react";
 import React from "react";
-import { FaChevronDown } from "react-icons/fa";
 
-interface Props extends BoxProps {
+export interface MultiSelectOption {
+  displayName: string;
+  value: string;
+}
+
+interface Props {
   title: string;
+  options: MultiSelectOption[];
+  selectedOptions: string[];
+  children: React.ReactNode;
+  onOptionsChange: (selectedOptions: string[]) => void;
 }
 
 export function MultiSelectPopover(props: Props) {
-  const { title, ...boxProps } = props;
-
-  const [filterOn, setFilterOn] = React.useState(false);
+  const { title, children, options, selectedOptions, onOptionsChange } = props;
+  const filterOn = selectedOptions.length !== 0;
 
   return (
     <Popover placement="bottom" matchWidth>
-      <PopoverTrigger>
-        <PopoverButton title={title} {...boxProps} />
-      </PopoverTrigger>
+      <PopoverTrigger>{children}</PopoverTrigger>
       <Portal>
         <PopoverContent width={"inherit"}>
           <PopoverHeader>
@@ -46,6 +46,7 @@ export function MultiSelectPopover(props: Props) {
                   size={"sm"}
                   colorScheme={"blue"}
                   variant="link"
+                  onClick={() => onOptionsChange([])}
                 >
                   Clear
                 </Button>
@@ -54,10 +55,25 @@ export function MultiSelectPopover(props: Props) {
           </PopoverHeader>
           <PopoverBody mb={2}>
             <Stack>
-              <CheckboxButton />
-              <CheckboxButton />
-              <CheckboxButton />
-              <CheckboxButton />
+              {options.map((option) => (
+                <CheckboxButton
+                  key={option.value}
+                  option={option}
+                  checked={selectedOptions.includes(option.value)}
+                  onSelect={(value, selected) => {
+                    if (selected) {
+                      onOptionsChange(
+                        selectedOptions.filter(
+                          (activeOption) => activeOption !== value
+                        )
+                      );
+                    } else {
+                      onOptionsChange([...selectedOptions, value]);
+                    }
+                  }}
+                  onOnlySelect={(value) => onOptionsChange([value])}
+                />
+              ))}
             </Stack>
           </PopoverBody>
         </PopoverContent>
@@ -66,39 +82,17 @@ export function MultiSelectPopover(props: Props) {
   );
 }
 
-interface PopoverButtonProps extends BoxProps {
-  title: string;
+interface CheckboxButtonProps {
+  option: MultiSelectOption;
+  checked: boolean;
+  onSelect: (value: string, selected: boolean) => void;
+  onOnlySelect: (value: string) => void;
 }
 
-const PopoverButton = React.forwardRef(
-  (props: PopoverButtonProps, ref: any) => {
-    const { title, ...boxProps } = props;
-
-    return (
-      <button style={{ flex: "1", maxWidth: "380px" }}>
-        <Box
-          ref={ref}
-          borderRightWidth={"1px"}
-          whiteSpace={"nowrap"}
-          {...boxProps}
-        >
-          <HStack spacing={10} px={4} py={2} justify={"space-between"}>
-            <Stack spacing={1} align="start">
-              <Text fontSize={"sm"} fontWeight={"semibold"}>
-                {title}
-              </Text>
-              <Text fontSize={"xs"}>Subtext</Text>
-            </Stack>
-            <Icon as={FaChevronDown} />
-          </HStack>
-        </Box>
-      </button>
-    );
-  }
-);
-
-function CheckboxButton() {
+function CheckboxButton(props: CheckboxButtonProps) {
   const [isActive, setIsActive] = React.useState(false);
+
+  const { option, checked, onSelect, onOnlySelect } = props;
 
   return (
     <HStack
@@ -112,8 +106,13 @@ function CheckboxButton() {
       onMouseOut={() => setIsActive(false)}
       width={"100%"}
     >
-      <Checkbox py={1} flex={1}>
-        Something
+      <Checkbox
+        onChange={(e) => onSelect(option.value, checked)}
+        py={1}
+        flex={1}
+        isChecked={checked}
+      >
+        {option.displayName}
       </Checkbox>
       {isActive && (
         <Button
@@ -121,6 +120,7 @@ function CheckboxButton() {
           size={"sm"}
           colorScheme={"blue"}
           variant="link"
+          onClick={() => onOnlySelect(option.value)}
         >
           only
         </Button>

@@ -22,7 +22,9 @@ class RedditMetadataManager:
     def handle_new_post(self, principal_id: str, post_info: PostInfo):
         # A post is a draft if scheduled_date is None
         # A post is completed if content_id is not None
-        if post_info["file_id"] is None:
+        file_id = post_info["file_id"]
+
+        if file_id is None or file_id == "":
             return
 
         payload = dict(post_info)
@@ -32,7 +34,7 @@ class RedditMetadataManager:
             pass
 
         self._filesystem.update_file_metadata(
-            principal_id, post_info["file_id"], _build_sort_key(post_info), payload
+            principal_id, file_id, _build_sort_key(post_info), payload
         )
 
     def handle_update_post(
@@ -42,10 +44,13 @@ class RedditMetadataManager:
         self.handle_new_post(principal_id, new_info)
 
     def handle_deleted_post(self, principal_id: str, post_info: PostInfo):
-        if post_info["file_id"] is None:
+        file_id = post_info["file_id"]
+
+        if file_id is None or file_id == "":
             return
+
         self._filesystem.delete_file_metadata(
-            principal_id, post_info["file_id"], _build_sort_key(post_info)
+            principal_id, file_id, _build_sort_key(post_info)
         )
 
     def get_all_file_post_instances(self, principal_id: str, file_id: str):

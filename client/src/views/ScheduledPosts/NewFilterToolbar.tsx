@@ -1,18 +1,9 @@
-import {
-  Button,
-  HStack,
-  IconButton,
-  Select,
-  Stack,
-  Text,
-} from "@chakra-ui/react";
-import { DateTime } from "luxon";
+import { Button, HStack } from "@chakra-ui/react";
 import React from "react";
-import { FiRefreshCw } from "react-icons/fi";
-import { MultiSelectPopover } from "../../components/MultiSelectPopover";
-import { RedditAccountSelect } from "../../components/RedditSelect";
+import { MultiSelectOption } from "../../components/MultiSelectPopover";
 import { PostRow } from "../../model/posts";
 import { DateRange, getWithinOffsetDateRange } from "../../utilities/date";
+import { MultiSelectDropdown } from "./MultiSelectDropdown";
 
 interface Props {
   rows?: PostRow[];
@@ -28,12 +19,22 @@ interface Props {
 }
 
 export function FilterToolbar(props: Props) {
+  const [selectedSubreddits, setSelectedSubreddits] = React.useState<string[]>(
+    []
+  );
+
   const [allSeenSubreddits] = React.useState<Set<string>>(new Set());
   props.rows?.forEach((value) =>
     allSeenSubreddits.add(value.contents.subreddit)
   );
 
   const availableSubreddits = Array.from(allSeenSubreddits).sort();
+  const options: MultiSelectOption[] = availableSubreddits.map((sr) => {
+    return {
+      displayName: sr,
+      value: sr.toLowerCase(),
+    };
+  });
 
   return (
     <HStack
@@ -67,9 +68,29 @@ export function FilterToolbar(props: Props) {
         />
       </Stack> */}
       <HStack spacing={0} flex={1}>
-        <MultiSelectPopover flex={1} title="Reddit Account" />
-        <MultiSelectPopover flex={1} title="Subreddit" />
-        <MultiSelectPopover flex={1} title="Post Types" />
+        <MultiSelectDropdown
+          flex={1}
+          title="Reddit Account"
+          options={[]}
+          selectedOptions={[]}
+          onOptionsChange={() => {}}
+        />
+        <MultiSelectDropdown
+          flex={1}
+          title="Subreddit"
+          options={options}
+          selectedOptions={selectedSubreddits}
+          onOptionsChange={(newSelectedSubreddits) =>
+            setSelectedSubreddits(newSelectedSubreddits)
+          }
+        />
+        <MultiSelectDropdown
+          flex={1}
+          title="Post Types"
+          options={[]}
+          selectedOptions={[]}
+          onOptionsChange={() => {}}
+        />
       </HStack>
       {/* <Stack width={"100%"}>
         <Text fontWeight="medium">Subreddit</Text>

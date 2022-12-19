@@ -54,7 +54,7 @@ class InnerStandalonePostRequestSchema(Schema):
             data.get("link") is not None,
             data.get("file_id") is not None,
         ]
-        if ensure_one.count(True) != 1:
+        if ensure_one.count(True) > 1:
             raise MValidationError(
                 "Post may contain text content, a link, or a file reference, but not more that one",
                 "link",
