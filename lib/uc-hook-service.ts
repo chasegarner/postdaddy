@@ -29,6 +29,7 @@ interface UcHookServiceStackProps extends StackProps {
   contentFilesystemTable: Table;
   ucSecret: ISecret;
   webDomainName: string;
+  encKeySecret: ISecret;
 }
 
 export class UcHookServiceStack extends Stack {
@@ -52,6 +53,7 @@ export class UcHookServiceStack extends Stack {
         UC_SECRET_NAME: props.ucSecret.secretName,
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         DOMAIN_NAME: props.webDomainName,
+        ENC_KEY_SECRET_NAME: props.encKeySecret.secretName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -103,6 +105,7 @@ export class UcHookServiceStack extends Stack {
     );
 
     props.ucSecret.grantRead(lambda);
+    props.encKeySecret.grantRead(lambda);
 
     const alarmSnsTopic = Topic.fromTopicArn(
       this,

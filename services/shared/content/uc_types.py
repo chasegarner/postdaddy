@@ -7,11 +7,6 @@ class UcKeys(TypedDict):
     signing_secret_key: str
 
 
-class UcUploadRequestParameters(TypedDict):
-    signature: str
-    expire: int
-
-
 class _UcWebhookPayloadHookV07(TypedDict):
     id: int
     project_id: int
@@ -47,9 +42,36 @@ class _UcWebhookPayloadImageV07(TypedDict):
     sequence: bool
 
 
-class _UcWebhookPayloadContentInfoV07(TypedDict):
-    mime: _UcWebhookPayloadMimeV07
+class _UcWebhookPayloadVideoInnerV07(TypedDict):
+    height: int
+    width: int
+    frame_rate: int
+    bitrate: int
+    codec: str
+
+
+class _UcWebhookPayloadAudioInnerV07(TypedDict):
+    bitrate: int
+    codec: str
+    sample_rate: int
+    channels: int
+
+
+class _UcWebhookPayloadVideoV07(TypedDict):
+    duration: int
+    format: str
+    bitrate: int
+    audio: list[_UcWebhookPayloadAudioInnerV07]
+    video: list[_UcWebhookPayloadVideoInnerV07]
+
+
+class _UcWebhookPayloadContentInfoV07Optional(TypedDict, total=False):
     image: _UcWebhookPayloadImageV07
+    video: _UcWebhookPayloadVideoV07
+
+
+class _UcWebhookPayloadContentInfoV07(_UcWebhookPayloadContentInfoV07Optional):
+    mime: _UcWebhookPayloadMimeV07
 
 
 class _UcWebhookPayloadVirusScanDataV07(TypedDict):

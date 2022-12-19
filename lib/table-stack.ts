@@ -42,6 +42,7 @@ export class TableStack extends Stack {
   contentFilesystemTable: Table;
   subredditManagementTable: Table;
   ucSecret: ISecret;
+  encKeySecret: ISecret;
   constructor(scope: Construct, id: string, props: TableStackProps) {
     super(scope, id, props);
 
@@ -297,6 +298,12 @@ export class TableStack extends Stack {
       this,
       "AlarmTopic",
       props.alarmTopicArn
+    );
+
+    this.encKeySecret = Secret.fromSecretNameV2(
+      this,
+      "EncKeySecretReference",
+      "CursorKey"
     );
 
     this.stripeSecret = Secret.fromSecretNameV2(

@@ -9,6 +9,7 @@ import {
 export interface SignedUploadParameters {
   expire: number;
   signature: string;
+  token: string;
 }
 
 interface GetContentUploadUrlParametersResponse extends GenericSuccessResponse {
@@ -20,4 +21,8 @@ export async function getContentUploadUrlParameters(): AsyncApiResponse<GetConte
     getApiEndpoint("content/upload/get-link")
   );
   return makeApiResponse(response);
+}
+
+interface ContentFile {
+  id: string;
 }

@@ -31,7 +31,6 @@ interface PostSchedulerServiceStackProps extends StackProps {
   subscriptionsTable: Table;
   usageTable: Table;
   redditSecretName: string;
-  cursorEncSecretName: string;
   userPoolId: string;
   pendingAuthorizationsTable: Table;
   postTable: Table;
@@ -46,6 +45,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
   subredditManagementTable: Table;
   contentFilesystemTable: Table;
   ucSecret: ISecret;
+  cursorEncSecret: ISecret;
 }
 
 export class PostSchedulerServiceStack extends Stack {
@@ -55,12 +55,6 @@ export class PostSchedulerServiceStack extends Stack {
     props: PostSchedulerServiceStackProps
   ) {
     super(scope, id, props);
-
-    const cursorEncSecret = Secret.fromSecretNameV2(
-      this,
-      "CursorSecretReference",
-      props.cursorEncSecretName
-    );
 
     const lambda = new DockerImageFunction(this, "RedditPostSchedulerLambda", {
       memorySize: 1024,
@@ -83,7 +77,7 @@ export class PostSchedulerServiceStack extends Stack {
         REDDIT_SECRET_NAME: props.redditSecretName,
         REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
         SETTINGS_TABLE_NAME: props.settingsTable.tableName,
-        CURSOR_ENC_KEY_NAME: props.cursorEncSecretName,
+        CURSOR_ENC_KEY_NAME: props.cursorEncSecret.secretName,
         USER_POOL_ID: props.userPoolId,
         PENDING_AUTHORIZATIONS_TABLE_NAME:
           props.pendingAuthorizationsTable.tableName,
@@ -102,7 +96,7 @@ export class PostSchedulerServiceStack extends Stack {
       timeout: Duration.seconds(20),
     });
 
-    cursorEncSecret.grantRead(lambda);
+    props.cursorEncSecret.grantRead(lambda);
 
     // TODO: Update for production, setting a retention period
     // lambda.logGroup.applyRemovalPolicy(RemovalPolicy.DESTROY);

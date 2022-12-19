@@ -96,7 +96,7 @@ _subreddit_manager = SubredditManager(
     DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME), _subreddit_rules_handler
 )
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
-_uc_authorizer = UcAuthorizer(_uc_keys)
+_uc_authorizer = UcAuthorizer(_uc_keys, _enc_key)
 _content_manager = ContentFilesystem(
     DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME), _event_manager
 )

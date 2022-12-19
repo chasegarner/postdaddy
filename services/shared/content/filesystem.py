@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Any, Optional, TypedDict, cast
+from typing import Any, Literal, Optional, TypedDict, cast
 
 from shared.deletion import run_delete_file_event
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -9,15 +9,27 @@ from shared.event_manager import EventManager
 from shared.util import get_iso_time_string
 
 
-class _ContentType(str, Enum):
-    IMAGE = "image"
-    GIF = "gif"
-    VIDEO = "video"
+ContentType = Literal["image", "video", "audio", "other"]
+ContentSource = Literal["uploadcare"]
 
 
 class _Resolution(TypedDict):
     x: int
     y: int
+
+
+class _ImageProperties(TypedDict):
+    resolution: _Resolution
+    transforms: str  # TODO
+
+
+class _VideoProperties(TypedDict):
+    resolution: _Resolution
+
+
+class _ContentTypeMixin(TypedDict, total=False):
+    image: _ImageProperties
+    video: _VideoProperties
 
 
 class _ContentRowKeys(TypedDict):
@@ -28,36 +40,46 @@ class _ContentRowKeys(TypedDict):
     last_modified: str
 
 
-class _ProjectedContentRow(_ContentRowKeys):
+class _ProjectedContentRow(_ContentRowKeys, _ContentTypeMixin):
     filename: str
-    type: _ContentType
+    type: ContentType
     nsfw: bool
-    transforms: str  # TODO
-    last_posted: str
+    last_posted: Optional[str]
     tags: set[str]
     times_posted: int
     size: int
-    resolution: _Resolution
     uploaded_by: str
 
 
 class RawFileRecord(_ProjectedContentRow):
     comment: str
+    source: ContentSource
 
 
-class FileRecord(TypedDict):
+class FileRecord(_ContentTypeMixin):
     id: str
     upload_date: str
     last_modified: str
     filename: str
-    type: _ContentType
+    type: ContentType
     nsfw: bool
     url: str
     size: int
-    resolution: _Resolution
-    last_posted: str
+    last_posted: Optional[str]
     tags: list[str]
     comment: str
+
+
+class NewFileAttributes(_ContentTypeMixin):
+    uploaded_by: str
+    upload_date: str
+    filename: str
+    type: ContentType
+    nsfw: bool
+    size: int
+    tags: list[str]
+    comment: str
+    source: ContentSource
 
 
 class _MutableFileFields(TypedDict, total=False):
@@ -89,7 +111,7 @@ _SORT_TO_INDEX_NAME: dict[FileSortBy, _IndexInfo] = {
 class _Filters(TypedDict, total=False):
     filename_starts_with: str
     uploaded_date_range: list[str]
-    type: _ContentType
+    type: ContentType
     nsfw: bool
     last_posted_range: list[str]
     tags: list[str]
@@ -105,8 +127,42 @@ class ContentFilesystem:
         self._table_adapter = table_adapter
         self._event_manager = event_manager
 
-    def add_file(self, principal_id: str, file_id: str, content_metadata: Any):
-        pass
+    def add_file(
+        self, principal_id: str, file_id: str, file_attributes: NewFileAttributes
+    ):
+        record: RawFileRecord = {
+            "pid": principal_id,
+            "sk": file_id,
+            "sk2": _compute_filename_sort_key(
+                file_attributes["filename"], file_attributes["upload_date"]
+            ),
+            "upload_date": file_attributes["upload_date"],
+            "last_modified": file_attributes["upload_date"],
+            "filename": file_attributes["filename"],
+            "nsfw": file_attributes["nsfw"],
+            "last_posted": None,
+            "times_posted": 0,
+            "uploaded_by": file_attributes["uploaded_by"],
+            "comment": file_attributes["comment"],
+            "size": file_attributes["size"],
+            "tags": set(file_attributes["tags"]),
+            "type": file_attributes["type"],
+            "source": file_attributes["source"],
+        }
+
+        if file_attributes["type"] == "image":
+            try:
+                record["image"] = file_attributes["image"]
+            except KeyError:
+                raise PreconditionError("New image file is missing image attributes")
+
+        if file_attributes["type"] == "video":
+            try:
+                record["video"] = file_attributes["video"]
+            except KeyError:
+                raise PreconditionError("New video file is missing video attributes")
+
+        self._table_adapter.write(record)
 
     def update_file(self, principal_id: str, file_id: str, fields: _MutableFileFields):
         update_payload: dict[str, Any] = {}
@@ -276,23 +332,46 @@ class ContentFilesystem:
 
 
 def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
-    return {
+    user_visible_file: FileRecord = {
         "id": file_record["sk"],
         "upload_date": file_record["upload_date"],
         "last_modified": file_record["last_modified"],
         "filename": file_record["filename"],
         "type": file_record["type"],
         "nsfw": file_record["nsfw"],
-        "url": _make_file_url(file_record["sk"], file_record["transforms"]),
+        "url": _make_file_url(file_record),
         "size": file_record["size"],
-        "resolution": file_record["resolution"],
         "last_posted": file_record["last_posted"],
         "tags": list(file_record["tags"]),
         "comment": file_record["comment"],
     }
 
+    if file_record["type"] == "image":
+        try:
+            user_visible_file["image"] = file_record["image"]
+        except KeyError:
+            raise PreconditionError(
+                "Image %s:%s doesn't contain image properties",
+                file_record["pid"],
+                file_record["sk"],
+            )
+    elif file_record["type"] == "video":
+        try:
+            user_visible_file["video"] = file_record["video"]
+        except KeyError:
+            raise PreconditionError(
+                "Video %s:%s doesn't contain video properties",
+                file_record["pid"],
+                file_record["sk"],
+            )
 
-def _make_file_url(file_id: str, transforms: Any):
+    return user_visible_file
+
+
+def _make_file_url(file_record: RawFileRecord):
+    if file_record["source"] == "uploadcare":
+        _prefix, uc_id = file_record["sk"].split("_")
+        return f"https://ucarecdn.com/{uc_id}/"
     return ""
 
 

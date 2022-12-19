@@ -25,6 +25,10 @@ class _UpdateFilenameRequest(_BaseUpdateRequest):
     filename: str
 
 
+def poll_for_file_completion(context: RequestContext, principal: Principal):
+    pass
+
+
 @router.authorized_route("/content/update/filename", method=HttpMethod.PUT)
 def update_filename(context: RequestContext, principal: Principal):
     request = trycast(_UpdateFilenameRequest, context.body)

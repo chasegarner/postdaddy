@@ -57,7 +57,6 @@ export class ApplicationStage extends Stage {
       countryWhitelistForConvenience
     );
     const redditSecretName = "RedditApplication";
-    const cursorEncSecretName = "CursorKey";
 
     const stripePublishableKey = props.stageConfig.stripePublishableKey;
 
@@ -186,7 +185,7 @@ export class ApplicationStage extends Stage {
       subscriptionsTable: tableStack.subscriptionsTable,
       usageTable: tableStack.usageTable,
       redditSecretName,
-      cursorEncSecretName,
+      cursorEncSecret: tableStack.encKeySecret,
       userPoolId: userPoolStack.userPool.userPoolId,
       pendingAuthorizationsTable: tableStack.pendingAuthorizationsTable,
       postTable: tableStack.postTable,
@@ -288,6 +287,7 @@ export class ApplicationStage extends Stage {
       ucSecret: tableStack.ucSecret,
       api: hooksApiStack.api,
       webDomainName,
+      encKeySecret: tableStack.encKeySecret,
     });
 
     new TableWatcherServiceStack(this, "TableWatcherService", {
