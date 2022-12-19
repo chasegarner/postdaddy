@@ -110,12 +110,15 @@ def get_subreddit_inspiration_data(context: RequestContext, _principal: Principa
     except (ValueError, TypeError):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad page")
 
-    results = _subreddit_handler.get_paginated_media_posts(
-        request["name"].lower(),
-        Period(request.get("period", Period.YEAR)),
-        page_size=size,
-        page_number=page,
-    )
+    try:
+        results = _subreddit_handler.get_paginated_media_posts(
+            request["name"].lower(),
+            Period(request.get("period", Period.YEAR)),
+            page_size=size,
+            page_number=page,
+        )
+    except ValueError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid post range")
 
     if results["status"] == "pending":
         return respond(HTTPStatus.ACCEPTED, results)

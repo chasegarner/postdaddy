@@ -254,7 +254,7 @@ function _ContentInspirationView(props: Props) {
         <Box px={6} py={6}>
           <HStack justify={"space-between"}>
             <HStack flex={1} spacing={"4"}>
-              <CategorySwitcherButton />
+              {/* <CategorySwitcherButton /> */}
               <SubredditAutoCompleteInput
                 initialValue={props.subreddit}
                 isLoading={indexing}
@@ -381,6 +381,7 @@ function TimePeriodSelect(props: TimePeriodSelectProps) {
       onChange={(e) => props.onSelect(e.target.value)}
       size={"lg"}
       value={props.initialValue}
+      bgColor="bg-surface"
     >
       <option value="month">Month</option>
       <option value="year">Year</option>
