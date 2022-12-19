@@ -122,17 +122,17 @@ export async function getSubredditData(
   return makeApiResponse(response);
 }
 
-interface GetSubredditMediaSuccessReponse {
+export interface GetSubredditMediaSuccessReponse {
   status: "ready";
   data: SubredditMediaData[];
   next?: number;
 }
 
-interface GetSubredditMediaPendingResponse {
+export interface GetSubredditMediaPendingResponse {
   status: "pending";
 }
 
-interface GetSubredditMediaFailedResponse {
+export interface GetSubredditMediaFailedResponse {
   status: "failed";
   reason: "banned" | "quarantined" | "error" | "banned";
 }

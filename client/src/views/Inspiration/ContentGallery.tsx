@@ -41,6 +41,10 @@ export function ContentGallery(props: Props) {
     processLinks();
   }, []);
 
+  React.useEffect(() => {
+    processLinks();
+  }, [props.data]);
+
   if (links === undefined) {
     return <LoadingView />;
   }

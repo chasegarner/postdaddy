@@ -11,10 +11,14 @@ import {
 import React from "react";
 import { HiSelector } from "react-icons/hi";
 import { useSearchParams } from "react-router-dom";
+import { ApiErrorType } from "../../api/base";
 import {
   favoriteSubreddit,
   getSubredditMedia,
+  GetSubredditMediaFailedResponse,
+  GetSubredditMediaPendingResponse,
   GetSubredditMediaResponse,
+  GetSubredditMediaSuccessReponse,
   getUserSubredditInfo,
   GetUserSubredditInfoResponse,
   unfavoriteSubreddit,
@@ -23,6 +27,8 @@ import { IndexLoader } from "../../components/IndexLoader";
 import { SubredditAutoCompleteInput } from "../../components/SubredditAutoCompleteDropdown";
 import { showApiError } from "../../context/NotificationContext";
 import { useUserInfo } from "../../context/UserInfoContext";
+import { SubredditMediaData } from "../../model/insights";
+import { Paginator } from "../../utilities/new-page";
 import { LoadingView } from "../LoadingView";
 import { ContentGallery } from "./ContentGallery";
 import { StarButton } from "./StarButton";
@@ -43,65 +49,21 @@ function setLastTimePeriod(period: string) {
   localStorage.setItem("inspiration-period", period);
 }
 
-interface Props {}
+interface ContentCursor {
+  subreddit: string;
+  period: string;
+  pageNumber: number;
+}
 
-export function ContentInspirationView(props: Props) {
+interface Props {
+  subreddit: string;
+  period: string;
+  setSubreddit: (subreddit: string) => void;
+  setPeriod: (subreddit: string) => void;
+}
+
+export function ContentInspirationView() {
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const [content, setContent] = React.useState<
-    GetSubredditMediaResponse | undefined
-  >();
-  const [userSubredditInfo, setUserSubredditInfo] = React.useState<
-    GetUserSubredditInfoResponse | undefined
-  >();
-  const [next, setNext] = React.useState<number | undefined>();
-
-  const userInfo = useUserInfo();
-  const toast = useToast();
-
-  const shadow = useColorModeValue("md", "md-dark");
-
-  async function getSubredditMediaCall() {
-    const sr = searchParams.get("subreddit");
-    if (!sr) {
-      return;
-    }
-
-    const pd = searchParams.get("period");
-    if (!pd) {
-      return;
-    }
-
-    if (content?.status === "ready") {
-      setContent(undefined);
-    }
-
-    const [success, response] = await getSubredditMedia(sr, pd as any, 0);
-    if (success && response.status === "ready") {
-      setContent(response);
-      setNext(response.next);
-      setLastSubreddit(sr);
-      setLastTimePeriod(pd);
-    } else if (success) {
-      setContent(response);
-    }
-  }
-
-  async function getUserSubredditInfoCall() {
-    const sr = searchParams.get("subreddit");
-    if (!sr) {
-      return;
-    }
-
-    if (userSubredditInfo !== undefined) {
-      setUserSubredditInfo(undefined);
-    }
-
-    const [success, response] = await getUserSubredditInfo(sr);
-    if (success) {
-      setUserSubredditInfo(response);
-    }
-  }
 
   React.useEffect(() => {
     if (searchParams.get("subreddit") === null) {
@@ -112,23 +74,173 @@ export function ContentInspirationView(props: Props) {
       searchParams.set("period", getLastTimePeriod());
       setSearchParams(searchParams);
     }
-    // TODO: Run these both concurrently
-    getSubredditMediaCall();
-    getUserSubredditInfoCall();
-  }, []);
+  });
 
-  React.useEffect(() => {
-    // TODO: Run these both concurrently
-    getSubredditMediaCall();
-    getUserSubredditInfoCall();
-  }, [searchParams]);
-
-  const subreddit = searchParams.get("subreddit");
-  const period = searchParams.get("period");
-
-  if (!subreddit || !period) {
+  const sr = searchParams.get("subreddit");
+  if (!sr) {
     return null;
   }
+
+  const pd = searchParams.get("period");
+  if (!pd) {
+    return null;
+  }
+
+  return (
+    <_ContentInspirationView
+      subreddit={sr}
+      period={pd}
+      setSubreddit={(subreddit) => {
+        searchParams.set("subreddit", subreddit);
+        setSearchParams(searchParams);
+      }}
+      setPeriod={(period) => {
+        searchParams.set("period", period);
+        setSearchParams(searchParams);
+      }}
+    />
+  );
+}
+
+function _ContentInspirationView(props: Props) {
+  const [content, setContent] = React.useState<
+    SubredditMediaData[] | undefined
+  >();
+  const [hasNext, setHasNext] = React.useState(false);
+  const [indexing, setIndexing] = React.useState(false);
+  const [subredditUnavailableReason, setSubredditUnavailableReason] =
+    React.useState<string | undefined>();
+  const [loadingMore, setLoadingMore] = React.useState(false);
+
+  const [userSubredditInfo, setUserSubredditInfo] = React.useState<
+    GetUserSubredditInfoResponse | undefined
+  >();
+
+  const defaultCursor = {
+    subreddit: props.subreddit,
+    period: props.period,
+    pageNumber: 0,
+  };
+
+  async function requestMaker(
+    cursor: ContentCursor
+  ): Promise<
+    | [true, GetSubredditMediaSuccessReponse]
+    | [
+        false,
+        (
+          | ApiErrorType
+          | GetSubredditMediaPendingResponse
+          | GetSubredditMediaFailedResponse
+        )
+      ]
+  > {
+    const [success, response] = await getSubredditMedia(
+      cursor.subreddit,
+      cursor.period as any,
+      cursor.pageNumber
+    );
+    if (success) {
+      if (response.status === "ready") {
+        return [true, response];
+      } else {
+        return [false, response];
+      }
+    } else {
+      return [false, response];
+    }
+  }
+
+  function dataLoader(response: GetSubredditMediaSuccessReponse) {
+    return response.data;
+  }
+
+  function cursorBuilder(
+    response: GetSubredditMediaResponse,
+    lastCursor: ContentCursor
+  ) {
+    if (response.status === "ready") {
+      return response.next === undefined
+        ? false
+        : {
+            subreddit: lastCursor.subreddit,
+            period: lastCursor.period,
+            pageNumber: lastCursor.pageNumber + 1,
+          };
+    }
+    return false;
+  }
+
+  function onError(
+    error:
+      | ApiErrorType
+      | GetSubredditMediaPendingResponse
+      | GetSubredditMediaFailedResponse
+  ) {
+    if (typeof error === "object" && "status" in error) {
+      if (error.status === "pending") {
+        setIndexing(true);
+      } else if (error.status === "failed") {
+        setSubredditUnavailableReason(error.reason as string);
+      }
+      return false;
+    } else {
+      showApiError(toast, "Failed to load inspiration content", error);
+      return true;
+    }
+  }
+
+  function onSuccess(
+    data: SubredditMediaData[],
+    lastCursor: ContentCursor,
+    hasNext: boolean
+  ) {
+    setIndexing(false);
+    setSubredditUnavailableReason(undefined);
+    setContent(data);
+    setHasNext(hasNext);
+    setLastSubreddit(lastCursor.subreddit);
+    setLastTimePeriod(lastCursor.period);
+  }
+
+  const [contentPaginator] = React.useState(
+    new Paginator(
+      {
+        requestMaker,
+        dataLoader,
+        cursorBuilder,
+        onError,
+        onSuccess,
+      },
+      defaultCursor
+    )
+  );
+
+  const userInfo = useUserInfo();
+  const toast = useToast();
+
+  const shadow = useColorModeValue("md", "md-dark");
+
+  async function getUserSubredditInfoCall() {
+    if (userSubredditInfo !== undefined) {
+      setUserSubredditInfo(undefined);
+    }
+
+    const [success, response] = await getUserSubredditInfo(props.subreddit);
+    if (success) {
+      setUserSubredditInfo(response);
+    }
+  }
+
+  React.useEffect(() => {
+    setIndexing(false);
+    setSubredditUnavailableReason(undefined);
+    setHasNext(false);
+    setContent(undefined);
+    contentPaginator.reset(defaultCursor);
+    contentPaginator.loadData();
+    getUserSubredditInfoCall();
+  }, [props.period, props.subreddit]);
 
   return (
     <Stack>
@@ -144,12 +256,9 @@ export function ContentInspirationView(props: Props) {
             <HStack flex={1} spacing={"4"}>
               <CategorySwitcherButton />
               <SubredditAutoCompleteInput
-                initialValue={subreddit}
-                isLoading={content?.status === "pending"}
-                onSubmit={(newSubreddit) => {
-                  searchParams.set("subreddit", newSubreddit);
-                  setSearchParams(searchParams);
-                }}
+                initialValue={props.subreddit}
+                isLoading={indexing}
+                onSubmit={props.setSubreddit}
                 onChange={() => {}}
                 submitOnBlur={false}
                 size="lg"
@@ -159,11 +268,8 @@ export function ContentInspirationView(props: Props) {
                 }
               />
               <TimePeriodSelect
-                initialValue={period}
-                onSelect={(newPeriod) => {
-                  searchParams.set("period", newPeriod);
-                  setSearchParams(searchParams);
-                }}
+                initialValue={props.period}
+                onSelect={props.setPeriod}
               />
             </HStack>
             <HStack>
@@ -171,11 +277,11 @@ export function ContentInspirationView(props: Props) {
                 <StarButton
                   variant={"highContrastOutline"}
                   initialState={userSubredditInfo.data.favorited}
-                  aria-label={`Favorite r/${subreddit}`}
+                  aria-label={`Favorite r/${props.subreddit}`}
                   size="lg"
                   onOn={async () => {
                     const [success, response] = await favoriteSubreddit(
-                      subreddit
+                      props.subreddit
                     );
                     if (success) {
                       return true;
@@ -190,7 +296,7 @@ export function ContentInspirationView(props: Props) {
                   }}
                   onOff={async () => {
                     const [success, response] = await unfavoriteSubreddit(
-                      subreddit
+                      props.subreddit
                     );
                     if (success) {
                       return true;
@@ -212,27 +318,40 @@ export function ContentInspirationView(props: Props) {
       </Box>
 
       <Box px={6} py={6}>
-        {content === undefined && <LoadingView />}
-        {content !== undefined && content.status === "pending" && (
+        {content === undefined && !indexing && <LoadingView />}
+        {indexing && (
           <IndexLoader
-            reload={async () => await getSubredditMediaCall()}
-            subredditName={subreddit}
+            reload={async () => {
+              contentPaginator.reset(defaultCursor);
+              await contentPaginator.loadData();
+            }}
+            subredditName={props.subreddit}
             firstTime={true}
           />
         )}
-        {content !== undefined && content.status === "ready" && (
+        {!indexing && !subredditUnavailableReason && content !== undefined && (
           <>
-            <ContentGallery data={content.data} />
-            {next !== undefined && (
-              <Button mt="6" width={"100%"} colorScheme={"blue"} size="lg">
+            <ContentGallery data={content} />
+            {hasNext && (
+              <Button
+                mt="6"
+                width={"100%"}
+                colorScheme={"blue"}
+                size="lg"
+                isLoading={loadingMore}
+                loadingText="Loading more..."
+                onClick={async () => {
+                  setLoadingMore(true);
+                  await contentPaginator.loadData();
+                  setLoadingMore(false);
+                }}
+              >
                 Load More
               </Button>
             )}
           </>
         )}
-        {content !== undefined && content.status === "failed" && (
-          <>{content.reason}</>
-        )}
+        {subredditUnavailableReason && <>{subredditUnavailableReason}</>}
       </Box>
     </Stack>
   );
