@@ -237,39 +237,40 @@ export class TableStack extends Stack {
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
+    // TODO: Restore this before prod, if comment size is unlimited
     // "comment" is the only field that shouldn't be projected
-    const filesystemTableProjectedAttributes = [
-      "pid",
-      "sk",
-      "sk2",
-      "upload_date",
-      "last_modified",
-      "filename",
-      "type",
-      "nsfw",
-      "transforms",
-      "last_posted",
-      "tags",
-      "times_posted",
-      "size",
-      "resolution",
-      "uploaded_by",
-    ];
+    // const filesystemTableProjectedAttributes = [
+    //   "pid",
+    //   "sk",
+    //   "sk2",
+    //   "upload_date",
+    //   "last_modified",
+    //   "filename",
+    //   "type",
+    //   "nsfw",
+    //   "transforms",
+    //   "last_posted",
+    //   "tags",
+    //   "times_posted",
+    //   "size",
+    //   "resolution",
+    //   "uploaded_by",
+    // ];
 
     this.contentFilesystemTable.addGlobalSecondaryIndex({
       indexName: "ByFilename",
       partitionKey: { name: "pid", type: AttributeType.STRING },
       sortKey: { name: "sk2", type: AttributeType.STRING },
-      projectionType: ProjectionType.INCLUDE,
-      nonKeyAttributes: filesystemTableProjectedAttributes,
+      // projectionType: ProjectionType.INCLUDE,
+      // nonKeyAttributes: filesystemTableProjectedAttributes,
     });
 
     this.contentFilesystemTable.addGlobalSecondaryIndex({
       indexName: "ByUploadDate",
       partitionKey: { name: "pid", type: AttributeType.STRING },
       sortKey: { name: "upload_date", type: AttributeType.STRING },
-      projectionType: ProjectionType.INCLUDE,
-      nonKeyAttributes: filesystemTableProjectedAttributes,
+      // projectionType: ProjectionType.INCLUDE,
+      // nonKeyAttributes: filesystemTableProjectedAttributes,
     });
 
     // TODO: This has been axed right now because it doesn't provide as much value as the others.
@@ -286,8 +287,8 @@ export class TableStack extends Stack {
       indexName: "ByLastPostedDate",
       partitionKey: { name: "pid", type: AttributeType.STRING },
       sortKey: { name: "last_posted", type: AttributeType.STRING },
-      projectionType: ProjectionType.INCLUDE,
-      nonKeyAttributes: filesystemTableProjectedAttributes,
+      // projectionType: ProjectionType.INCLUDE,
+      // nonKeyAttributes: filesystemTableProjectedAttributes,
     });
 
     this.standardAlertSnsTopic = new Topic(this, "StandardAlertTopic", {
