@@ -45,7 +45,7 @@ class _ProjectedContentRow(_ContentRowKeys, _ContentTypeMixin):
     type: ContentType
     nsfw: bool
     last_posted: Optional[str]
-    tags: set[str]
+    tags: Optional[set[str]]
     times_posted: int
     size: int
     uploaded_by: str
@@ -140,12 +140,14 @@ class ContentFilesystem:
             "last_modified": file_attributes["upload_date"],
             "filename": file_attributes["filename"],
             "nsfw": file_attributes["nsfw"],
-            "last_posted": None,
+            "last_posted": "never",
             "times_posted": 0,
             "uploaded_by": file_attributes["uploaded_by"],
             "comment": file_attributes["comment"],
             "size": file_attributes["size"],
-            "tags": set(file_attributes["tags"]),
+            "tags": set(file_attributes["tags"])
+            if file_attributes["tags"] != []
+            else None,
             "type": file_attributes["type"],
             "source": file_attributes["source"],
         }
@@ -342,7 +344,7 @@ def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
         "url": _make_file_url(file_record),
         "size": file_record["size"],
         "last_posted": file_record["last_posted"],
-        "tags": list(file_record["tags"]),
+        "tags": list(file_record["tags"]) if file_record["tags"] is not None else [],
         "comment": file_record["comment"],
     }
 
