@@ -1,14 +1,16 @@
 import abc
 from dataclasses import dataclass
 from typing import (
+    Generic,
+    TypeVar,
     Union,
 )
-
 
 from shared.error import PreconditionError
 
 
 DynamoDbBaseTypes = Union[int, str, bool, None]
+T = TypeVar("T", str, int)
 
 
 @dataclass
@@ -31,6 +33,11 @@ class _AttributeHelper:
         attribute_name = self._get_attribute_name(name)
         attribute_value = self._get_attribute_value(value)
         return attribute_name, attribute_value
+
+    def get_set(self, name: str, values: list[DynamoDbBaseTypes]):
+        attribute_name = self._get_attribute_name(name)
+        attribute_values = [self._get_attribute_value(value) for value in values]
+        return attribute_name, attribute_values
 
     def _get_attribute_name(self, attribute_name: str):
         if namespaced_attribute_key := self._reverse_name.get(attribute_name):
@@ -98,23 +105,6 @@ class GteFilter(BinaryFilterBase):
         return ">="
 
 
-# class DynamoBetweenFilter:
-#     attribute_name: str
-#     min_value: Union[int, str]
-
-#     def build(self, attributes: dict[str, DynamoDbBaseTypes]) -> str:
-#         pass
-
-
-# @dataclass
-# class DynamoInFilter:
-#     attribute_name: str
-#     values: list[DynamoDbBaseTypes]
-
-#     def build(self, attributes: dict[str, DynamoDbBaseTypes]) -> str:
-#         pass
-
-
 BinaryFilter = Union[
     EqFilter,
     NeFilter,
@@ -122,8 +112,73 @@ BinaryFilter = Union[
     LteFilter,
     GtFilter,
     GteFilter,
-    # DynamoBetweenFilter,
-    # DynamoInFilter,
+]
+
+
+@dataclass
+class DynamoBetweenFilter(Generic[T]):
+    attribute_name: str
+    min_value: T
+    max_value: T
+
+    def build(self, attribute_helper: _AttributeHelper):
+        if self.min_value > self.max_value:
+            raise PreconditionError(
+                "In a between filter, the min value must be less than the max value"
+            )
+
+        name_key, value_keys = attribute_helper.get_set(
+            self.attribute_name, [self.min_value, self.max_value]
+        )
+        min_key, max_key = value_keys
+
+        return f"{name_key} BETWEEN {min_key} AND {max_key}"
+
+
+@dataclass
+class DynamoInFilter:
+    attribute_name: str
+    values: list[DynamoDbBaseTypes]
+
+    def build(self, attribute_helper: _AttributeHelper):
+        name_key, value_keys = attribute_helper.get_set(
+            self.attribute_name, self.values
+        )
+        value_key_expression = ", ".join(value_keys)
+        return f"{name_key} IN ({value_key_expression})"
+
+
+RangeFilter = Union[
+    DynamoBetweenFilter[str],
+    DynamoBetweenFilter[int],
+    DynamoInFilter,
+]
+
+
+@dataclass
+class DynamoBeginsWithFunctionFilter:
+    attribute_name: str
+    value: str
+
+    def build(self, attribute_helper: _AttributeHelper):
+        name_key, value_key = attribute_helper.get_pair(self.attribute_name, self.value)
+        return f"begins_with ({name_key}, {value_key})"
+
+
+@dataclass
+class DynamoContainsFunctionFilter(Generic[T]):
+    attribute_name: str
+    value: T
+
+    def build(self, attribute_helper: _AttributeHelper):
+        name_key, value_key = attribute_helper.get_pair(self.attribute_name, self.value)
+        return f"contains ({name_key}, {value_key})"
+
+
+FunctionFilter = Union[
+    DynamoBeginsWithFunctionFilter,
+    DynamoContainsFunctionFilter[str],
+    DynamoContainsFunctionFilter[int],
 ]
 
 
@@ -156,7 +211,7 @@ class AndFilter(CompoundFilterBase):
 
 
 CompoundFilter = Union[AndFilter, OrFilter]
-Filter = Union[BinaryFilter, CompoundFilter]
+Filter = Union[BinaryFilter, RangeFilter, FunctionFilter, CompoundFilter]
 
 
 def build_filter_expression(filter: Filter):
