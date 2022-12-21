@@ -64,7 +64,7 @@ class BinaryFilterBase(metaclass=abc.ABCMeta):
     def operator(self) -> str:
         raise NotImplementedError
 
-    def build(self, attribute_helper: _AttributeHelper):
+    def build(self, attribute_helper: _AttributeHelper) -> str:
         name_key, value_key = attribute_helper.get_pair(self.attribute_name, self.test)
         return f"{name_key} {self.operator} {value_key}"
 
@@ -116,12 +116,12 @@ BinaryFilter = Union[
 
 
 @dataclass
-class DynamoBetweenFilter(Generic[T]):
+class BetweenFilter(Generic[T]):
     attribute_name: str
     min_value: T
     max_value: T
 
-    def build(self, attribute_helper: _AttributeHelper):
+    def build(self, attribute_helper: _AttributeHelper) -> str:
         if self.min_value > self.max_value:
             raise PreconditionError(
                 "In a between filter, the min value must be less than the max value"
@@ -136,11 +136,11 @@ class DynamoBetweenFilter(Generic[T]):
 
 
 @dataclass
-class DynamoInFilter:
+class InFilter:
     attribute_name: str
     values: list[DynamoDbBaseTypes]
 
-    def build(self, attribute_helper: _AttributeHelper):
+    def build(self, attribute_helper: _AttributeHelper) -> str:
         name_key, value_keys = attribute_helper.get_set(
             self.attribute_name, self.values
         )
@@ -149,36 +149,36 @@ class DynamoInFilter:
 
 
 RangeFilter = Union[
-    DynamoBetweenFilter[str],
-    DynamoBetweenFilter[int],
-    DynamoInFilter,
+    BetweenFilter[str],
+    BetweenFilter[int],
+    InFilter,
 ]
 
 
 @dataclass
-class DynamoBeginsWithFunctionFilter:
+class BeginsWithFunctionFilter:
     attribute_name: str
     value: str
 
-    def build(self, attribute_helper: _AttributeHelper):
+    def build(self, attribute_helper: _AttributeHelper) -> str:
         name_key, value_key = attribute_helper.get_pair(self.attribute_name, self.value)
         return f"begins_with ({name_key}, {value_key})"
 
 
 @dataclass
-class DynamoContainsFunctionFilter(Generic[T]):
+class ContainsFunctionFilter(Generic[T]):
     attribute_name: str
     value: T
 
-    def build(self, attribute_helper: _AttributeHelper):
+    def build(self, attribute_helper: _AttributeHelper) -> str:
         name_key, value_key = attribute_helper.get_pair(self.attribute_name, self.value)
         return f"contains ({name_key}, {value_key})"
 
 
 FunctionFilter = Union[
-    DynamoBeginsWithFunctionFilter,
-    DynamoContainsFunctionFilter[str],
-    DynamoContainsFunctionFilter[int],
+    BeginsWithFunctionFilter,
+    ContainsFunctionFilter[str],
+    ContainsFunctionFilter[int],
 ]
 
 
@@ -190,9 +190,12 @@ class CompoundFilterBase(metaclass=abc.ABCMeta):
     def operator(self) -> str:
         raise NotImplementedError
 
-    def build(self, attribute_helper: _AttributeHelper):
-        if len(self.filters) < 2:
-            raise PreconditionError("Bad number of filters in a compound filter")
+    def build(self, attribute_helper: _AttributeHelper) -> str:
+        if len(self.filters) < 1:
+            raise PreconditionError("No filters in compound filter")
+        if len(self.filters) == 1:
+            the_filter = self.filters[0]
+            return the_filter.build(attribute_helper)
         return f" {self.operator} ".join(
             f"({filter.build(attribute_helper)})" for filter in self.filters
         )

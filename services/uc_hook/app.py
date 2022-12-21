@@ -124,10 +124,18 @@ def handle_file_uploaded(context: RequestContext):
     if not principal_id or not user_id:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad token")
 
+    file_attributes = _get_file_attributes_from_uc_file(user_id, hook_data, metadata)
+
+    if file_attributes["type"]:
+        # Block irrelevant content types
+        # Delete the uploaded files
+        # Return bad response
+        pass
+
     _content_manager.add_file(
         principal_id,
         f"uc_{hook_data['data']['uuid']}",
-        _get_file_attributes_from_uc_file(user_id, hook_data, metadata),
+        file_attributes,
     )
 
     return success()
@@ -179,6 +187,7 @@ def _get_file_attributes_from_uc_file(
         "type": content_type,
         "comment": "",
         "source": "uploadcare",
+        "mime": payload["data"]["content_info"]["mime"]["mime"],
     }
 
     if content_type == "image":

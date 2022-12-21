@@ -1,12 +1,21 @@
-from enum import Enum
+import logging
 from typing import Any, Literal, Optional, TypedDict, cast
 
 from shared.deletion import run_delete_file_event
-from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.dynamo_filter import EqFilter
-from shared.error import PreconditionError
+from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
+from shared.dynamo_filter import (
+    AndFilter,
+    BeginsWithFunctionFilter,
+    EqFilter,
+    Filter,
+    InFilter,
+)
+from shared.error import InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
 from shared.util import get_iso_time_string
+
+
+logger = logging.getLogger(__name__)
 
 
 ContentType = Literal["image", "video", "audio", "other"]
@@ -40,20 +49,18 @@ class _ContentRowKeys(TypedDict):
     last_modified: str
 
 
-class _ProjectedContentRow(_ContentRowKeys, _ContentTypeMixin):
+class RawFileRecord(_ContentRowKeys, _ContentTypeMixin):
     filename: str
     type: ContentType
+    mime: str
     nsfw: bool
     last_posted: Optional[str]
     tags: Optional[set[str]]
     times_posted: int
     size: int
     uploaded_by: str
-
-
-class RawFileRecord(_ProjectedContentRow):
-    comment: str
     source: ContentSource
+    comment: str
 
 
 class FileRecord(_ContentTypeMixin):
@@ -70,11 +77,17 @@ class FileRecord(_ContentTypeMixin):
     comment: str
 
 
+class Files(TypedDict):
+    files: list[FileRecord]
+    next_args: Optional[QueryOpArgs]
+
+
 class NewFileAttributes(_ContentTypeMixin):
     uploaded_by: str
     upload_date: str
     filename: str
     type: ContentType
+    mime: str
     nsfw: bool
     size: int
     tags: list[str]
@@ -90,10 +103,12 @@ class _MutableFileFields(TypedDict, total=False):
     tags: list[str]
 
 
-class FileSortBy(str, Enum):
-    NAME = "name"
-    UPLOAD_DATE = "upload_date"
-    LAST_POSTED = "last_posted"
+FileSortBy = Literal["name", "upload_date", "last_posted"]
+
+# class FileSortBy(str, Enum):
+#     NAME = "name"
+#     UPLOAD_DATE = "upload_date"
+#     LAST_POSTED = "last_posted"
 
 
 class _IndexInfo(TypedDict):
@@ -102,20 +117,22 @@ class _IndexInfo(TypedDict):
 
 
 _SORT_TO_INDEX_NAME: dict[FileSortBy, _IndexInfo] = {
-    FileSortBy.NAME: {"name": "ByFilename", "sk_name": "sk2"},
-    FileSortBy.UPLOAD_DATE: {"name": "ByUploadDate", "sk_name": "upload_date"},
-    FileSortBy.LAST_POSTED: {"name": "ByLastPostedDate", "sk_name": "last_posted"},
+    "name": {"name": "ByFilename", "sk_name": "sk2"},
+    "upload_date": {"name": "ByUploadDate", "sk_name": "upload_date"},
+    "last_posted": {"name": "ByLastPostedDate", "sk_name": "last_posted"},
 }
 
 
 class _Filters(TypedDict, total=False):
     filename_starts_with: str
-    uploaded_date_range: list[str]
-    type: ContentType
     nsfw: bool
-    last_posted_range: list[str]
     tags: list[str]
-    posted_to: list[str]
+    mime_types: list[str]
+    types: ContentType
+    # TODO: Future filters
+    # uploaded_date_range: list[str]
+    # last_posted_range: list[str]
+    # posted_to: list[str]
 
 
 class ContentFilesystem:
@@ -149,6 +166,7 @@ class ContentFilesystem:
             if file_attributes["tags"] != []
             else None,
             "type": file_attributes["type"],
+            "mime": file_attributes["mime"],
             "source": file_attributes["source"],
         }
 
@@ -309,19 +327,77 @@ class ContentFilesystem:
         ascending: bool,
         filters: _Filters,
     ):
-        # index_info = _SORT_TO_INDEX_NAME[sort_by]
+        index_info = _SORT_TO_INDEX_NAME[sort_by]
 
-        filter_contents: list[Any] = []
+        filter_contents: list[Filter] = []
+
+        filename_starts_with = filters.get("filename_starts_with")
+
+        if sort_by != "name" and filename_starts_with is not None:
+            filter_contents.append(
+                BeginsWithFunctionFilter("sk2", filename_starts_with.lower())
+            )
 
         if (nsfw_value := filters.get("nsfw")) is not None:
             filter_contents.append(EqFilter("nsfw", nsfw_value))
 
-        # args = QueryArgsBuilder(
-        #     _make_pkey(principal_id),
-        #     index_name=index_name,
-        #     ascending=ascending
-        # ).exact("")
-        # results = self._table_adapter.query(args)
+        if (mime_types := filters.get("mime_types")) is not None:
+            filter_contents.append(
+                InFilter("mime", [mime_type.lower() for mime_type in mime_types])
+            )
+
+        if (content_types := filters.get("types")) is not None:
+            filter_contents.append(
+                InFilter(
+                    "mime", [content_type.lower() for content_type in content_types]
+                )
+            )
+
+        if (tags := filters.get("tags")) is not None:
+            filter_contents.append(AndFilter([InFilter("tags", [tag]) for tag in tags]))
+
+        args_builder = QueryArgsBuilder(
+            _make_pkey(principal_id),
+            index_name=index_info["name"],
+            ascending=ascending,
+            filter=AndFilter(filter_contents) if filter_contents else None,
+        )
+
+        if sort_by == "name" and filename_starts_with is not None:
+            args = args_builder.begins_with(
+                index_info["sk_name"], filename_starts_with.lower()
+            )
+        else:
+            args = args_builder.all()
+
+        return self._get_files_common(args)
+
+    def get_files_subsequent(self, principal_id: str, query_args: QueryOpArgs):
+        # TODO: Probably should HMAC the cursor as well, have a common library for this
+        # Maybe a timestamp so that old cursors can't be used?
+        query_owner = query_args["partition_key"]["value"]
+        if query_owner != principal_id:
+            logger.warning(
+                "Security warning: Principal %s attempted to access a cursor belonging to principal %s; someone's probably meddling",
+                principal_id,
+                query_owner,
+            )
+            raise InvalidInputError("Bad cursor")
+
+        return self._get_files_common(query_args)
+
+    def _get_files_common(self, query_args: QueryOpArgs) -> Files:
+        raw_results = self._table_adapter.query(query_args)
+        results = cast(list[RawFileRecord], raw_results["Items"])
+        results = [_make_user_visible_file(record) for record in results]
+
+        if (last_key := raw_results.get("LastEvaluatedKey")) is None:
+            new_query_args = None
+        else:
+            new_query_args = query_args.copy()
+            new_query_args["last_key"] = last_key
+
+        return {"files": results, "next_args": new_query_args}
 
     def get_pending_posts_for_content(self, principal_id: str, file_id: str):
         pass

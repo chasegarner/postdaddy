@@ -621,6 +621,9 @@ class Controller(metaclass=abc.ABCMeta):
         # TODO: Don't let a user upload a URL if they've hit their storage limit?
         return self._uc_authorizer.get_signed_upload_parameters(principal)
 
+    def get_all_files(self, principal: Principal):
+        return self._content_manager.get_files(principal.id_key, "name", True, {})
+
     def update_content_filename(
         self, principal: Principal, content_id: str, new_filename: str
     ):

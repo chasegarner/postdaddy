@@ -100,3 +100,15 @@ def update_nsfw_status(context: RequestContext, principal: Principal):
 # @router.authorized_route("/context/update/transforms", method=HttpMethod.PUT)
 # def update_content_transforms(context: RequestContext, principal: Principal):
 #     pass
+
+
+@router.authorized_route("/content/all", method=HttpMethod.GET)
+def get_all_content(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    all_files_and_cursor = controller.get_all_files(principal)
+    return success(
+        {
+            "files": all_files_and_cursor["files"],
+            "cursor": all_files_and_cursor["next_args"],
+        }
+    )
