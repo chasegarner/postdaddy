@@ -41,5 +41,6 @@ declare namespace JSX {
     "lr-file-uploader-regular": any;
     "lr-file-uploader-minimal": any;
     "lr-file-uploader-inline": any;
+    "lr-upload-ctx-provider": any;
   }
 }
