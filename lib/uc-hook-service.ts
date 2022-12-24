@@ -1,9 +1,4 @@
-import {
-  HttpApi,
-  HttpMethod,
-  HttpNoneAuthorizer,
-} from "@aws-cdk/aws-apigatewayv2-alpha";
-import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
+import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { Duration, Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
@@ -14,11 +9,14 @@ import {
   DockerImageCode,
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
+import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
+import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
+import { SqsSendMessageIntegration } from "./sqs-http-integration";
 
 interface UcHookServiceStackProps extends StackProps {
   api: HttpApi;
@@ -74,28 +72,38 @@ export class UcHookServiceStack extends Stack {
       })
     );
 
-    const lambdaIntegration = new HttpLambdaIntegration(
-      "UcHookLambdaApiIntegration",
-      lambda
-    );
-
-    props.api.addRoutes({
-      path: "/{proxy+}",
-      integration: lambdaIntegration,
-      methods: [HttpMethod.OPTIONS],
-      authorizer: new HttpNoneAuthorizer(),
+    const ucHookDlq = new Queue(this, "UcHookDlq");
+    const ucHookQueue = new Queue(this, "UcHookQueue", {
+      // Should be six times the timeout of the processing lambda according to AWS documentation
+      visibilityTimeout: Duration.seconds(5 * 6),
+      deadLetterQueue: {
+        queue: ucHookDlq,
+        maxReceiveCount: 3,
+      },
     });
+
+    const sqsEventSource = new SqsEventSource(ucHookQueue, {
+      reportBatchItemFailures: true,
+      batchSize: 5,
+    });
+    lambda.addEventSource(sqsEventSource);
 
     props.api.addRoutes({
       path: "/content/{proxy+}",
-      integration: lambdaIntegration,
-      methods: [
-        HttpMethod.GET,
-        HttpMethod.PUT,
-        HttpMethod.POST,
-        HttpMethod.DELETE,
-        HttpMethod.PATCH,
-      ],
+      integration: new SqsSendMessageIntegration(this, "UcQueueIntegration", {
+        queue: ucHookQueue,
+        messageAttributeMapping: {
+          UserAgent: {
+            DataType: "String",
+            StringValue: "${request.header.user-agent}",
+          },
+          Signature: {
+            DataType: "String",
+            StringValue: "${request.header.X-Uc-Signature}",
+          },
+        },
+      }),
+      methods: [HttpMethod.POST],
     });
 
     props.contentFilesystemTable.grant(

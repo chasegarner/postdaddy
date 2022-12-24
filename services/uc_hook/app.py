@@ -16,7 +16,7 @@ from shared.routing import (
     success,
 )
 from shared.secret import get_secret, get_typed_secret
-from shared.types import LambdaApiGatewayEvent, LambdaContext
+from shared.types import LambdaContext, LambdaSqsEvent
 from shared.user import UserPool
 from shared.util import require
 
@@ -101,12 +101,22 @@ def _validate_hook(context: RequestContext):
 router = Router(development=_IN_DEV_STAGE, request_validator=_validate_hook)
 
 
-def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
-    try:
-        return router.run(event)
-    except Exception:
-        logger.exception("Completely unhandled exception")
-        raise
+def handler(event: LambdaSqsEvent, _context: LambdaContext) -> list[str]:
+    records = event["Records"]
+
+    for record in records:
+        logger.warning("Payload received, next line")
+        logger.warning(record)
+
+    return []
+
+
+# def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
+#     try:
+#         return router.run(event)
+#     except Exception:
+#         logger.exception("Completely unhandled exception")
+#         raise
 
 
 @router.route("/content/file/uploaded", method=HttpMethod.POST)

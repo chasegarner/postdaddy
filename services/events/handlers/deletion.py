@@ -20,6 +20,7 @@ def register_event_types():
         EventType.DELETE_SCHEDULED_POSTS: run_delete_scheduled_posts_event,
         EventType.DELETE_ACCOUNT: run_delete_account_event,
         EventType.DELETE_FILE: run_delete_file_event,
+        # EventType.REJECT_FILE_UPLOADCARE: _run_reject_file_event_uploadcare,
     }
 
 
