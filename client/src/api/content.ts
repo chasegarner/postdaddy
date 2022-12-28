@@ -1,4 +1,4 @@
-import { runGetRequest } from "../utils";
+import { runDeleteRequest, runGetRequest } from "../utils";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
@@ -23,16 +23,63 @@ export async function getContentUploadUrlParameters(): AsyncApiResponse<GetConte
   return makeApiResponse(response);
 }
 
-interface ContentFile {
+interface BaseContentFile {
   id: string;
+  upload_date: string;
+  last_modified: string;
+  filename: string;
+  nsfw: boolean;
+  url: string;
+  size: number;
+  last_posted: string | null;
+  tags: string[];
+  comment: string;
 }
 
-interface GetAllContentResponse {
+interface ImageContentFile extends BaseContentFile {
+  type: "image";
+  image: {
+    resolution: {
+      x: number;
+      y: number;
+    };
+    transforms: string;
+  };
+}
+
+interface VideoContentFile extends BaseContentFile {
+  type: "video";
+  video: {
+    resolution: {
+      x: number;
+      y: number;
+    };
+  };
+}
+
+export type ContentFile = ImageContentFile | VideoContentFile;
+
+export interface GetAllContentResponse {
   files: ContentFile[];
-  cursor: string;
+  cursor: string | undefined;
 }
 
-export async function getAllContent(): AsyncApiResponse<GetAllContentResponse> {
+export async function getAllContent(
+  cursor?: string
+): AsyncApiResponse<GetAllContentResponse> {
   const response = await runGetRequest(getApiEndpoint("content/all"));
+  return makeApiResponse(response);
+}
+
+interface DeleteContentFilesResponse extends GenericSuccessResponse {
+  files: string[];
+}
+
+export async function deleteFiles(
+  ids: string[]
+): AsyncApiResponse<DeleteContentFilesResponse> {
+  const response = await runDeleteRequest(getApiEndpoint("content"), {
+    files: ids,
+  });
   return makeApiResponse(response);
 }

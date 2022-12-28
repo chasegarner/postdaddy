@@ -21,10 +21,12 @@ import {
 
 LR.registerBlocks(LR);
 
-interface Props {}
+interface Props {
+  isOpen: boolean;
+  onClose: () => void;
+}
 
 export function Uploader(props: Props) {
-  const { isOpen, onOpen, onClose } = useDisclosure();
   let dataOutputRef = React.useRef<any>();
   const [params, setParams] = React.useState<
     SignedUploadParameters | undefined
@@ -74,8 +76,7 @@ export function Uploader(props: Props) {
 
   return (
     <>
-      <Button onClick={() => onOpen()}>Open Modal</Button>
-      <Modal size="4xl" isOpen={isOpen} onClose={onClose}>
+      <Modal size="4xl" isOpen={props.isOpen} onClose={props.onClose}>
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>Modal Title</ModalHeader>
@@ -100,7 +101,7 @@ export function Uploader(props: Props) {
           <ModalFooter></ModalFooter>
         </ModalContent>
       </Modal>
-      <div className={st.wrapper}>
+      {/* <div className={st.wrapper}>
         <lr-data-output
           ref={dataOutputRef}
           use-event
@@ -118,7 +119,7 @@ export function Uploader(props: Props) {
             />
           ))}
         </div>
-      </div>
+      </div> */}
     </>
   );
 }

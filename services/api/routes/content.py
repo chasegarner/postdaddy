@@ -112,3 +112,20 @@ def get_all_content(context: RequestContext, principal: Principal):
             "cursor": all_files_and_cursor["next_args"],
         }
     )
+
+
+class _DeleteFilesRequest(TypedDict):
+    files: list[str]
+
+
+@router.authorized_route("/content", method=HttpMethod.DELETE)
+def delete_files(context: RequestContext, principal: Principal):
+    request = trycast(_DeleteFilesRequest, context.body)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing content IDs")
+
+    controller = get_controller(principal)
+    controller.delete_content_files(principal, request["files"])
+
+    return success({"files": request["files"]})

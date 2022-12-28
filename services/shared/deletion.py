@@ -52,11 +52,3 @@ def run_delete_all_scheduled_posts_event(
         "payload": {"initiated_by": principal.user_id, "context": principal.context_id},
     }
     event_manager.run_event(principal.entity_id, payload)
-
-
-def run_delete_file_event(principal_id: str, event_manager: EventManager, file_id: str):
-    payload: DeleteFileEvent = {
-        "event_type": EventType.DELETE_FILE,
-        "payload": {"file_id": file_id},
-    }
-    event_manager.run_event(principal_id, payload)

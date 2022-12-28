@@ -2,7 +2,6 @@ import logging
 import time
 from typing import Any, Literal, Optional, TypedDict, cast
 
-from shared.deletion import run_delete_file_event
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.dynamo_filter import (
     AndFilter,
@@ -278,17 +277,15 @@ class ContentFilesystem:
             namespaced_metadata,
         )
 
-    def delete_file(self, principal_id: str, file_id: str):
+    def delete_files(self, principal_id: str, file_ids: list[str]):
         if not self._event_manager:
             raise PreconditionError(
                 "Unable to delete file; not connected to events system"
             )
-        file = self._get_raw_file(principal_id, file_id)
-        if not file:
-            return
-        self._table_adapter.delete(_make_pkey(principal_id), _make_skey(file_id))
+        self._table_adapter.batch_delete(
+            [{"pid": principal_id, "sk": file_id} for file_id in file_ids]
+        )
         # TODO: Delete the metadata? Maybe keep?
-        run_delete_file_event(principal_id, self._event_manager, file_id)
 
     def delete_file_metadata(
         self,
@@ -519,11 +516,3 @@ def _unnamespace_metadata(metadata: dict[str, Any]):
     return {
         key[3:]: value for key, value in metadata.items() if key not in {"pid", "sk"}
     }
-
-
-def _make_upload_status_skey_value(file_id: str) -> str:
-    return f"{file_id}_status"
-
-
-def _make_upload_status_skey(file_id: str) -> DynamoKey:
-    return {"name": "sk", "value": _make_upload_status_skey_value(file_id)}

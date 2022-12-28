@@ -664,6 +664,9 @@ class Controller(metaclass=abc.ABCMeta):
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
 
+    def delete_content_files(self, principal: Principal, file_ids: list[str]):
+        return self._content_manager.delete_files(principal.id_key, file_ids)
+
     def update_user_attributes(self, principal: Principal, attributes: dict[str, str]):
         return self._user_pool.update_user_attributes(principal.auth_token, attributes)
 
