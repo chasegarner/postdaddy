@@ -235,6 +235,7 @@ export class TableStack extends Stack {
       removalPolicy:
         props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
+      timeToLiveAttribute: "ttl",
     });
 
     // TODO: Restore this before prod, if comment size is unlimited

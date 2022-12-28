@@ -133,6 +133,7 @@ def handle_file_uploaded(message: Message):
     metadata = _get_metadata_from_payload(hook_data)
 
     file_uuid = hook_data["data"]["uuid"]
+    file_id = f"uc_{file_uuid}"
 
     principal_id, user_id = _uc_authorizer.get_id_key_and_uid_from_user_token(
         metadata["token"]
@@ -141,6 +142,7 @@ def handle_file_uploaded(message: Message):
     if not principal_id or not user_id:
         logger.info("Bad token")
         _uc_deleter.delete_file(file_uuid)
+        _content_manager.record_file_upload_status(file_id, "bad_token")
         return True
 
     file_attributes = _get_file_attributes_from_uc_file(user_id, hook_data, metadata)
@@ -151,13 +153,15 @@ def handle_file_uploaded(message: Message):
             "Deleting file since it's not an image or video; payload %s", hook_data
         )
         _uc_deleter.delete_file(file_uuid)
+        _content_manager.record_file_upload_status(file_id, "bad_type")
         return True
 
     _content_manager.add_file(
         principal_id,
-        f"uc_{file_uuid}",
+        file_id,
         file_attributes,
     )
+    _content_manager.record_file_upload_status(file_id, "success")
 
     return True
 
@@ -168,6 +172,13 @@ def handle_file_infected(message: Message):
         "Received file infected hook from Uploadcare; payload: %s", message.string_body
     )
     _log_request(message)
+    hook_data = _get_hook_payload(message)
+
+    file_uuid = hook_data["data"]["uuid"]
+    file_id = f"uc_{file_uuid}"
+
+    _content_manager.record_file_upload_status(file_id, "infected")
+
     return True
 
 

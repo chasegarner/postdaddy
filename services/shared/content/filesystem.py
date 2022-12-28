@@ -1,4 +1,5 @@
 import logging
+import time
 from typing import Any, Literal, Optional, TypedDict, cast
 
 from shared.deletion import run_delete_file_event
@@ -104,6 +105,17 @@ class _MutableFileFields(TypedDict, total=False):
 
 
 FileSortBy = Literal["name", "upload_date", "last_posted"]
+UploadStatusCode = Literal[
+    "success", "bad_token", "bad_type", "infected", "not_available"
+]
+
+
+class UploadStatusRow(TypedDict):
+    pid: str
+    sk: Literal["upload_status"]
+    code: UploadStatusCode
+    ttl: int
+
 
 # class FileSortBy(str, Enum):
 #     NAME = "name"
@@ -183,6 +195,30 @@ class ContentFilesystem:
                 raise PreconditionError("New video file is missing video attributes")
 
         self._table_adapter.write(record)
+
+    def record_file_upload_status(self, file_id: str, code: UploadStatusCode):
+        upload_status_row: UploadStatusRow = {
+            "pid": f"file_{file_id}",
+            "sk": "upload_status",
+            "code": code,
+            "ttl": int(time.time()) + (60 * 5),
+        }
+        self._table_adapter.write(upload_status_row)
+
+    def get_upload_status_codes(
+        self, file_ids: list[str]
+    ) -> dict[str, UploadStatusCode]:
+        results = self._table_adapter.batch_read(
+            [{"pid": f"file_{file_id}", "sk": "upload_status"} for file_id in file_ids]
+        )
+        results = cast(list[UploadStatusRow], results)
+        populated_results: dict[str, UploadStatusCode] = {
+            result["pid"].removeprefix("file_"): result["code"] for result in results
+        }
+        for file_id in file_ids:
+            if file_id not in populated_results:
+                populated_results[file_id] = "not_available"
+        return populated_results
 
     def update_file(self, principal_id: str, file_id: str, fields: _MutableFileFields):
         update_payload: dict[str, Any] = {}
@@ -483,3 +519,11 @@ def _unnamespace_metadata(metadata: dict[str, Any]):
     return {
         key[3:]: value for key, value in metadata.items() if key not in {"pid", "sk"}
     }
+
+
+def _make_upload_status_skey_value(file_id: str) -> str:
+    return f"{file_id}_status"
+
+
+def _make_upload_status_skey(file_id: str) -> DynamoKey:
+    return {"name": "sk", "value": _make_upload_status_skey_value(file_id)}
