@@ -1,6 +1,8 @@
 import logging
 from typing import Any, cast
 
+from shared.content.filesystem import RawFileRecord
+from shared.deletion import DeleteFileEvent
 from shared.dynamo import DynamoAdapter
 from shared.dynamo_stream import (
     DynamoRecordInfo,
@@ -35,6 +37,7 @@ logger = logging.getLogger(__name__)
 _POST_TABLE_NAME = require("POST_TABLE_NAME")
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
+_CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 
 _sqs_adapter = SqsAdapter(_EVENT_QUEUE_URL)
 _event_manager = EventManager(_sqs_adapter, DynamoAdapter(_EVENT_TABLE_NAME))
@@ -108,12 +111,35 @@ class PostHandler(TableEventHandler):
         return cast(DynamoStandalonePost, item)
 
 
+class FileHandler(TableEventHandler):
+    def __init__(self, event_manager: EventManager):
+        self._event_manager = event_manager
+
+    def handle_insert(self, record: DynamoRecordInfo):
+        pass
+
+    def handle_modify(self, record: DynamoRecordInfo):
+        pass
+
+    def handle_remove(self, record: DynamoRecordInfo):
+        old_item = self._cast(get_old_image(record))
+        payload: DeleteFileEvent = {
+            "event_type": EventType.DELETE_FILE,
+            "payload": {"file_id": old_item["sk"]},
+        }
+        self._event_manager.run_event(old_item["pid"], payload)
+
+    def _cast(self, item: dict[str, Any]):
+        return cast(RawFileRecord, item)
+
+
 def handler(event: StreamEvent, _context: LambdaContext):
     return _stream_hander.process_records(event)
 
 
 _TABLE_NAMES_TO_HANDLERS: dict[str, TableEventHandler] = {
     _POST_TABLE_NAME: PostHandler(_event_manager),
+    _CONTENT_FILESYSTEM_TABLE_NAME: FileHandler(_event_manager),
 }
 
 _stream_hander = DynamoStreamHandler(_TABLE_NAMES_TO_HANDLERS)

@@ -296,6 +296,7 @@ export class ApplicationStage extends Stage {
       eventQueue: tableStack.eventQueue,
       eventTable: tableStack.scheduledEventsTable,
       alarmTopic: tableStack.alarmTopic,
+      contentFilesystemTable: tableStack.contentFilesystemTable,
     });
   }
 }

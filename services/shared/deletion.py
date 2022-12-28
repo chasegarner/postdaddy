@@ -29,12 +29,12 @@ class DeleteAccountEvent(
     pass
 
 
-class _DeleteFileEventPayload(TypedDict):
+class DeleteFileEventPayload(TypedDict):
     file_id: str
 
 
 class DeleteFileEvent(
-    EventCore[_DeleteFileEventPayload, Literal[EventType.DELETE_FILE]]
+    EventCore[DeleteFileEventPayload, Literal[EventType.DELETE_FILE]]
 ):
     pass
 

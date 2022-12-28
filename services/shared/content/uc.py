@@ -4,6 +4,8 @@ import logging
 import time
 from typing import TypedDict
 
+from pyuploadcare import Uploadcare
+
 from shared.content import uc_types
 from shared.principal import Principal
 from shared.simple_enc import decrypt_and_ub64_str, encrypt_and_b64_str
@@ -80,3 +82,16 @@ def _generate_secure_signature(secret_key: str, message: str):
     return hmac.new(
         secret_key.encode("utf-8"), message.encode("utf-8"), hashlib.sha256
     ).hexdigest()
+
+
+class UcDeleter:
+    def __init__(self, uc_keys: uc_types.UcKeys):
+        self._uc_adapter = Uploadcare(uc_keys["public_key"], uc_keys["secret_key"])
+
+    def delete_file(self, file_uuid: str):
+        try:
+            self._uc_adapter.delete_files([file_uuid])
+        except Exception:
+            logger.exception(
+                "Failed to delete file with UUID %s from Uploadcare", file_uuid
+            )

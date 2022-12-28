@@ -4,7 +4,7 @@ from typing import TypedDict, cast
 from trycast import trycast  # type: ignore
 
 from shared.content.filesystem import ContentFilesystem, ContentType, NewFileAttributes
-from shared.content.uc import UcAuthorizer
+from shared.content.uc import UcAuthorizer, UcDeleter
 from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.dynamo import DynamoAdapter
 from shared.secret import get_secret, get_typed_secret
@@ -39,6 +39,8 @@ _uc_authorizer = UcAuthorizer(_uc_keys, _enc_key)
 _content_manager = ContentFilesystem(
     DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME), None
 )
+_uc_deleter = UcDeleter(_uc_keys)
+_allowed_content_types: frozenset[ContentType] = frozenset(["image", "video"])
 
 
 class ExpectedMetadata(TypedDict):
@@ -130,25 +132,30 @@ def handle_file_uploaded(message: Message):
     hook_data = _get_hook_payload(message)
     metadata = _get_metadata_from_payload(hook_data)
 
+    file_uuid = hook_data["data"]["uuid"]
+
     principal_id, user_id = _uc_authorizer.get_id_key_and_uid_from_user_token(
         metadata["token"]
     )
 
     if not principal_id or not user_id:
         logger.info("Bad token")
+        _uc_deleter.delete_file(file_uuid)
         return True
 
     file_attributes = _get_file_attributes_from_uc_file(user_id, hook_data, metadata)
 
-    if file_attributes["type"]:
-        # Block irrelevant content types
-        # Delete the uploaded files
-        # Return bad response
-        pass
+    if file_attributes["type"] not in _allowed_content_types:
+        # TODO: Signal the failure to the user accurately
+        logger.info(
+            "Deleting file since it's not an image or video; payload %s", hook_data
+        )
+        _uc_deleter.delete_file(file_uuid)
+        return True
 
     _content_manager.add_file(
         principal_id,
-        f"uc_{hook_data['data']['uuid']}",
+        f"uc_{file_uuid}",
         file_attributes,
     )
 
@@ -157,7 +164,9 @@ def handle_file_uploaded(message: Message):
 
 @router.route("/content/file/infected")
 def handle_file_infected(message: Message):
-    logger.info("Received file infected hook from Uploadcare")
+    logger.warning(
+        "Received file infected hook from Uploadcare; payload: %s", message.string_body
+    )
     _log_request(message)
     return True
 

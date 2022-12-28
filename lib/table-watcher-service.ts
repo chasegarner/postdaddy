@@ -22,6 +22,7 @@ import * as path from "path";
 interface TableWatcherServiceStackProps extends StackProps {
   stage: string;
   redditPostsTable: Table;
+  contentFilesystemTable: Table;
   eventQueue: Queue;
   eventTable: Table;
   alarmTopic: ITopic;
@@ -54,6 +55,7 @@ export class TableWatcherServiceStack extends Stack {
           POST_TABLE_NAME: props.redditPostsTable.tableName,
           EVENT_QUEUE_URL: props.eventQueue.queueUrl,
           EVENT_TABLE_NAME: props.eventTable.tableName,
+          CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         },
         timeout: Duration.seconds(20),
       }
@@ -104,6 +106,29 @@ export class TableWatcherServiceStack extends Stack {
               OldImage: {
                 type: {
                   S: FilterRule.isEqual("standalone"),
+                },
+              },
+            },
+          }),
+        ],
+      })
+    );
+
+    tableWatcherLambda.addEventSource(
+      new DynamoEventSource(props.contentFilesystemTable, {
+        startingPosition: StartingPosition.LATEST,
+        bisectBatchOnError: true,
+        reportBatchItemFailures: true,
+        maxBatchingWindow: Duration.seconds(5),
+        onFailure: new SqsDlq(deadLetterQueue),
+        retryAttempts: 5,
+        filters: [
+          FilterCriteria.filter({
+            eventName: FilterRule.isEqual("REMOVE"),
+            dynamodb: {
+              OldImage: {
+                filename: {
+                  S: FilterRule.exists(),
                 },
               },
             },

@@ -1,11 +1,10 @@
 import logging
 
-from pyuploadcare import Uploadcare
-
+from shared.content.uc import UcDeleter
 from shared.deletion import (
     DeleteAccountEvent,
     DeleteAllScheduledPostsEventPayload,
-    DeleteFileEvent,
+    DeleteFileEventPayload,
 )
 from shared.events.context import RunnerContext
 from shared.events.model import EventType
@@ -20,7 +19,6 @@ def register_event_types():
         EventType.DELETE_SCHEDULED_POSTS: run_delete_scheduled_posts_event,
         EventType.DELETE_ACCOUNT: run_delete_account_event,
         EventType.DELETE_FILE: run_delete_file_event,
-        # EventType.REJECT_FILE_UPLOADCARE: _run_reject_file_event_uploadcare,
     }
 
 
@@ -43,19 +41,14 @@ def run_delete_account_event(
 
 
 def run_delete_file_event(
-    context: RunnerContext, principal_id: str, event: DeleteFileEvent
+    context: RunnerContext, principal_id: str, event: DeleteFileEventPayload
 ):
-    file_id = event["payload"]["file_id"]
+    file_id = event["file_id"]
     logger.info(
         "Received file deletion event for user %s, file_id %s", principal_id, file_id
     )
     destination_prefix, raw_id = file_id.split("_", maxsplit=1)
     if destination_prefix == "uc":
-        uc_adapter = Uploadcare(
-            context.uc_secret["public_key"], context.uc_secret["secret_key"]
-        )
-        try:
-            uc_adapter.delete_files([raw_id])
-        except Exception:
-            logger.exception("Failed to delete a file from Uploadcare")
+        uc_deleter = UcDeleter(context.uc_secret)
+        uc_deleter.delete_file(raw_id)
     return True
