@@ -1,18 +1,23 @@
+import abc
 from dataclasses import dataclass
 import json
 import logging
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Generic, Optional, Type, TypeVar
 
-from shared.types import LambdaSqsEvent, SqsMessage, SqsMessageAttributes
+from trycast import trycast  # type: ignore
 
+from shared.types import LambdaSqsEvent, SqsMessageAttributes
+
+
+T = TypeVar("T")
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class Message:
-    body: dict[str, Any]
-    raw_body: str
+    json_body: dict[str, Any]
+    string_body: str
     _attributes: SqsMessageAttributes
 
     def get_attribute(self, attribute_name: str):
@@ -20,6 +25,9 @@ class Message:
         if not attribute_value:
             raise AttributeError(name=attribute_name)
         return attribute_value["stringValue"]
+
+    def get_body_as(self, type_: Type[T]) -> Optional[T]:
+        return trycast(type_, self.json_body)
 
     def get_attributes_string(self):
         return str(self._attributes)
@@ -29,9 +37,35 @@ RequestHandler = Callable[[Message], bool]
 RequestValidator = Callable[[Message], bool]
 
 
-class SqsRouter:
-    def __init__(self, *, validator: Optional[RequestValidator] = None):
+class RouteResolver(Generic[T], metaclass=abc.ABCMeta):
+    def store_route(self, handler: RequestHandler, match_type: T) -> None:
+        raise NotImplementedError
+
+    def retrieve_route(self, message: Message) -> Optional[RequestHandler]:
+        raise NotImplementedError
+
+
+class StringDictionaryRouteResolver(RouteResolver[str]):
+    def __init__(self, match_type_builder: Callable[[Message], Optional[str]]):
         self._routes: dict[str, RequestHandler] = {}
+        self._match_builder = match_type_builder
+
+    def store_route(self, handler: RequestHandler, match_type: str):
+        self._routes[match_type] = handler
+
+    def retrieve_route(self, message: Message):
+        match_data = self._match_builder(message)
+        return self._routes.get(match_data) if match_data else None
+
+
+class SqsRouter(Generic[T]):
+    def __init__(
+        self,
+        route_resolver: RouteResolver[T],
+        *,
+        validator: Optional[RequestValidator] = None
+    ):
+        self._resolver = route_resolver
         self._validator = validator
 
     def run(self, event: LambdaSqsEvent):
@@ -40,43 +74,45 @@ class SqsRouter:
         failures: list[str] = []
 
         for record in records:
-            completed_normally = self._run_route(record)
-            if not completed_normally:
+            try:
+                message = Message(
+                    json.loads(record["body"]),
+                    record["body"],
+                    record["messageAttributes"],
+                )
+                if not self._validate_message(message):
+                    continue
+                completed_normally = self._run_route(message)
+                if not completed_normally:
+                    failures.append(record["messageId"])
+            except:
+                logger.exception("Unhandled exception when handling an SQS event")
                 failures.append(record["messageId"])
 
-        return _generate_batch_item_failures(failures)
+        return {"batchItemFailures": _generate_batch_item_failures(failures)}
 
-    def _run_route(self, raw_message: SqsMessage):
-        message = Message(
-            json.loads(raw_message["body"]),
-            raw_message["body"],
-            raw_message["messageAttributes"],
-        )
+    def _validate_message(self, message: Message):
+        if self._validator:
+            return self._validator(message)
+        return True
+
+    def _run_route(self, message: Message):
         try:
-            route_handler = self._resolve_route(message)
+            route_handler = self._resolver.retrieve_route(message)
         except KeyError:
             logger.info("Route could not be resolved...")
             return True
         else:
             if not route_handler:
-                logger.info("Could not find route handler for %s", message.body)
+                logger.info("Could not find route handler for %s", message.json_body)
                 return True
             response = route_handler(message)
 
         return response
 
-    def _resolve_route(self, message: Message):
-        try:
-            target: str = message.body["hook"]["target"]
-        except KeyError:
-            return None
-        _domain, path = target.split("v1")
-        logger.info("Handling route: %s", path)
-        return self._routes.get(path)
-
-    def route(self, route: str):
+    def route(self, match_type: T):
         def decorator(f: RequestHandler):
-            self._routes[route] = f
+            self._resolver.store_route(f, match_type)
             return f
 
         return decorator

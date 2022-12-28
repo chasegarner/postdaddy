@@ -85,7 +85,7 @@ class _UcWebhookPayloadVirusScanV07(TypedDict):
     version: str
 
 
-class _UcWebhookPayloadAppdataV07(TypedDict):
+class _UcWebhookPayloadAppdataV07(TypedDict, total=False):
     uc_clamav_virus_scan: _UcWebhookPayloadVirusScanV07
 
 

@@ -8,7 +8,7 @@ from shared.content.uc import UcAuthorizer
 from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.dynamo import DynamoAdapter
 from shared.secret import get_secret, get_typed_secret
-from shared.sqs_routing import Message, SqsRouter
+from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.user import UserPool
 from shared.util import require
@@ -74,7 +74,7 @@ def _validate_hook(message: Message):
         return False
 
     signature_valid = _uc_authorizer.validate_webhook_signature(
-        message.raw_body, signature_header
+        message.string_body, signature_header
     )
 
     if not signature_valid:
@@ -82,7 +82,7 @@ def _validate_hook(message: Message):
         return False
 
     try:
-        hook_target: str = message.body["hook"]["target"]
+        hook_target: str = message.json_body["hook"]["target"]
     except:
         logger.info("Hook is in incorrect format")
         return False
@@ -94,21 +94,32 @@ def _validate_hook(message: Message):
     return True
 
 
-# router = PrincipalRouter(_build_user_from_metadata)
-router = SqsRouter(validator=_validate_hook)
+def _resolve_route(message: Message):
+    try:
+        target: str = message.json_body["hook"]["target"]
+    except KeyError:
+        logger.info("Could not find target in message payload")
+        return None
+
+    parts = target.split("/v1/", maxsplit=1)
+    if len(parts) != 2:
+        logger.info("Route path split has more than 2 parts")
+        return None
+
+    _domain, path = parts
+    resolved_path = f"/{path}"
+
+    logger.info("Resolved route path is %s", resolved_path)
+
+    return resolved_path
+
+
+route_resolver = StringDictionaryRouteResolver(_resolve_route)
+router = SqsRouter(route_resolver, validator=_validate_hook)
 
 
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
-    failures = router.run(event)
-    return {"batchItemFailures": failures}
-
-
-# def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
-#     try:
-#         return router.run(event)
-#     except Exception:
-#         logger.exception("Completely unhandled exception")
-#         raise
+    return router.run(event)
 
 
 @router.route("/content/file/uploaded")
@@ -152,17 +163,17 @@ def handle_file_infected(message: Message):
 
 
 def _log_request(context: Message):
-    logger.info("Body: %s", context.body)
+    logger.info("Body: %s", context.json_body)
     logger.info("Attributes: %s", context.get_attributes_string())
 
 
 def _get_hook_payload(context: Message):
-    payload = trycast(UcWebhookPayloadV07, context.body)
+    payload = context.get_body_as(UcWebhookPayloadV07)
     if not payload:
         logger.warn(
-            "Hook did not match modeled payload type. Payload is %s", context.body
+            "Hook did not match modeled payload type. Payload is %s", context.json_body
         )
-        return cast(UcWebhookPayloadV07, context.body)
+        return cast(UcWebhookPayloadV07, context.json_body)
     return payload
 
 
