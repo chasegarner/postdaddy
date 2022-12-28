@@ -1,4 +1,3 @@
-from http import HTTPStatus
 import logging
 from typing import TypedDict, cast
 
@@ -8,14 +7,8 @@ from shared.content.filesystem import ContentFilesystem, ContentType, NewFileAtt
 from shared.content.uc import UcAuthorizer
 from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.dynamo import DynamoAdapter
-from shared.routing import (
-    ErrorResponse,
-    HttpMethod,
-    RequestContext,
-    Router,
-    success,
-)
 from shared.secret import get_secret, get_typed_secret
+from shared.sqs_routing import Message, SqsRouter
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.user import UserPool
 from shared.util import require
@@ -73,42 +66,41 @@ class ExpectedMetadata(TypedDict):
 #     )
 
 
-def _validate_hook(context: RequestContext):
+def _validate_hook(message: Message):
     try:
-        signature_header: str = context.headers["X-Uc-Signature"]
+        signature_header: str = message.get_attribute("Signature")
     except:
-        return False, "Missing signature"
+        logger.info("Request missing signature")
+        return False
 
     signature_valid = _uc_authorizer.validate_webhook_signature(
-        context.raw_body, signature_header
+        message.raw_body, signature_header
     )
 
     if not signature_valid:
-        return False, "Bad signature"
+        logger.info("Request has bad signature")
+        return False
 
     try:
-        hook_target: str = context.body["hook"]["target"]
+        hook_target: str = message.body["hook"]["target"]
     except:
-        return False, "Bad hook format"
+        logger.info("Hook is in incorrect format")
+        return False
 
     if not _DOMAIN_NAME in hook_target:
-        return False, "Wrong domain"
+        logger.info("Wrong domain name in target")
+        return False
 
-    return True, ""
+    return True
 
 
 # router = PrincipalRouter(_build_user_from_metadata)
-router = Router(development=_IN_DEV_STAGE, request_validator=_validate_hook)
+router = SqsRouter(validator=_validate_hook)
 
 
-def handler(event: LambdaSqsEvent, _context: LambdaContext) -> list[str]:
-    records = event["Records"]
-
-    for record in records:
-        logger.warning("Payload received, next line")
-        logger.warning(record)
-
-    return []
+def handler(event: LambdaSqsEvent, _context: LambdaContext):
+    failures = router.run(event)
+    return {"batchItemFailures": failures}
 
 
 # def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
@@ -119,12 +111,12 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext) -> list[str]:
 #         raise
 
 
-@router.route("/content/file/uploaded", method=HttpMethod.POST)
-def handle_file_uploaded(context: RequestContext):
+@router.route("/content/file/uploaded")
+def handle_file_uploaded(message: Message):
     # TODO: Check if user is beyond file upload limits
     logger.info("Received file uploaded hook from Uploadcare")
-    _log_request(context)
-    hook_data = _get_hook_payload(context)
+    _log_request(message)
+    hook_data = _get_hook_payload(message)
     metadata = _get_metadata_from_payload(hook_data)
 
     principal_id, user_id = _uc_authorizer.get_id_key_and_uid_from_user_token(
@@ -132,7 +124,8 @@ def handle_file_uploaded(context: RequestContext):
     )
 
     if not principal_id or not user_id:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad token")
+        logger.info("Bad token")
+        return True
 
     file_attributes = _get_file_attributes_from_uc_file(user_id, hook_data, metadata)
 
@@ -148,23 +141,22 @@ def handle_file_uploaded(context: RequestContext):
         file_attributes,
     )
 
-    return success()
+    return True
 
 
-@router.route("/content/file/infected", method=HttpMethod.POST)
-def handle_file_infected(context: RequestContext):
+@router.route("/content/file/infected")
+def handle_file_infected(message: Message):
     logger.info("Received file infected hook from Uploadcare")
-    _log_request(context)
-    return success()
+    _log_request(message)
+    return True
 
 
-def _log_request(context: RequestContext):
+def _log_request(context: Message):
     logger.info("Body: %s", context.body)
-    logger.info("Headers: %s", context.headers)
-    logger.info("Params: %s", context.query_params)
+    logger.info("Attributes: %s", context.get_attributes_string())
 
 
-def _get_hook_payload(context: RequestContext):
+def _get_hook_payload(context: Message):
     payload = trycast(UcWebhookPayloadV07, context.body)
     if not payload:
         logger.warn(
@@ -179,7 +171,7 @@ def _get_metadata_from_payload(payload: UcWebhookPayloadV07):
     metadata = trycast(ExpectedMetadata, raw_metadata)
     if not metadata:
         logger.error("Incorrect metadata, received: %s", raw_metadata)
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Incorrect request metadata")
+        raise RuntimeError("Incorrect request metadata")
     return metadata
 
 

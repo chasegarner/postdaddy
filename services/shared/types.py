@@ -71,12 +71,23 @@ class _SqsAttributes(TypedDict):
     ApproximateFirstReceiveTimestamp: str
 
 
-class _SqsMessage(TypedDict):
+class _SqsMessageAttributeString(TypedDict):
+    stringValue: str
+    stringListValues: list[Any]
+    binaryListValues: list[Any]
+    dataType: Literal["String"]
+
+
+_SqsMessageAttribute = _SqsMessageAttributeString
+SqsMessageAttributes = dict[str, _SqsMessageAttribute]
+
+
+class SqsMessage(TypedDict):
     messageId: str
     receiptHandle: str
     body: str
     attributes: _SqsAttributes
-    messageAttributes: dict[str, str]
+    messageAttributes: SqsMessageAttributes
     md5OfBody: str
     eventSource: Literal["aws:sqs"]
     eventSourceARN: str
@@ -84,7 +95,7 @@ class _SqsMessage(TypedDict):
 
 
 class LambdaSqsEvent(TypedDict):
-    Records: list[_SqsMessage]
+    Records: list[SqsMessage]
 
 
 class LambdaContext:
