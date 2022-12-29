@@ -75,7 +75,7 @@ export const RPTable = <RowType, ErrorType = void>(
 
   return (
     <>
-      <Table position="relative" {...props.tableProps}>
+      <Table {...props.tableProps}>
         <Thead bgColor={"inherit"} {...props.tableHeadProps}>
           <Tr bgColor={"inherit"}>
             {props.leftFloatColumn && (

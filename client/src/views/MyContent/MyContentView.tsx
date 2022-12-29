@@ -1,4 +1,5 @@
 import {
+  Flex,
   HStack,
   IconButton,
   Stack,
@@ -217,11 +218,13 @@ function FilesTableView(props: FilesTableViewProps) {
   ];
 
   return (
-    <RPTable
-      columns={tableColumns}
-      keyGetter={(item) => item.id}
-      rows={props.files}
-    />
+    <Flex flex={1} overflowX="auto">
+      <RPTable
+        columns={tableColumns}
+        keyGetter={(item) => item.id}
+        rows={props.files}
+      />
+    </Flex>
   );
 }
 

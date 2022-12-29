@@ -25,6 +25,7 @@ import { CreateContentButton } from "./IconButtonSidebar/CreateContentButton";
 import { SupportDialog } from "../FeedbackDialog";
 import { SidebarItem } from "./SidebarItem";
 import { SidebarGroup } from "./SidebarGroup";
+import { ColorModePopover } from "../components/ColorModePopover";
 
 interface Props {
   setLoggedIn: (newValue: boolean) => void;
@@ -109,13 +110,15 @@ export function Sidebar(props: Props) {
         label="Contact Support"
         isDesktop={props.isDesktop}
       />
-      <SidebarItem
-        onClick={() => {}}
-        icon={<FiMoon />}
-        asIcon={FiMoon}
-        label="Color Mode"
-        isDesktop={props.isDesktop}
-      />
+      <ColorModePopover>
+        <SidebarItem
+          onClick={() => {}}
+          icon={<FiMoon />}
+          asIcon={FiMoon}
+          label="Color Mode"
+          isDesktop={props.isDesktop}
+        />
+      </ColorModePopover>
       <SidebarItem
         onClick={() => props.clickAction?.()}
         location={Paths.Settings}
