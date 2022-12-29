@@ -31,7 +31,7 @@ interface BaseContentFile {
   nsfw: boolean;
   url: string;
   size: number;
-  last_posted: string | null;
+  last_posted: string | "never";
   tags: string[];
   comment: string;
 }
@@ -65,9 +65,14 @@ export interface GetAllContentResponse {
 }
 
 export async function getAllContent(
+  by: "name" | "upload_date" | "last_posted",
+  order: "ascending" | "descending",
   cursor?: string
 ): AsyncApiResponse<GetAllContentResponse> {
-  const response = await runGetRequest(getApiEndpoint("content/all"));
+  const response = await runGetRequest(getApiEndpoint("content/all"), {
+    by,
+    order,
+  });
   return makeApiResponse(response);
 }
 

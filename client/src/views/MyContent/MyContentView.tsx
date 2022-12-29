@@ -5,6 +5,7 @@ import {
   useDisclosure,
   useToast,
 } from "@chakra-ui/react";
+import { DateTime } from "luxon";
 import React from "react";
 import { FaEllipsisH, FaTrash } from "react-icons/fa";
 import { ApiErrorType } from "../../api/base";
@@ -15,21 +16,45 @@ import {
   GetAllContentResponse,
 } from "../../api/content";
 import { useActionModal } from "../../components/ActionDialog";
+import { ContentPreview, ContentType } from "../../components/ContentPreview";
 import RPTable, { Column } from "../../components/RPTable";
 import { Uploader } from "../../components/uploader/Uploader";
 import { showApiError } from "../../context/NotificationContext";
+import { useDatePreferences } from "../../context/UserInfoContext";
 import { Paginator } from "../../utilities/new-page";
 import { ContentToolbar } from "./ContentToolbar";
+import { ContentSortBy, ContentSortOrder } from "./SortMenu";
+
+interface FileCursor {
+  sortBy: ContentSortBy;
+  sortOrder: ContentSortOrder;
+  cursor?: string;
+}
+
+const initialCursor: FileCursor = {
+  sortBy: "name",
+  sortOrder: "ascending",
+} as const;
 
 export function MyContentView() {
   const toast = useToast();
 
   const uploaderDisclosure = useDisclosure();
 
+  const [sortOrder, setSortOrder] =
+    React.useState<ContentSortOrder>("ascending");
+  const [sortBy, setSortBy] = React.useState<ContentSortBy>("name");
+
   async function requestMaker(
-    cursor: string | undefined
+    cursor: FileCursor
   ): Promise<[true, GetAllContentResponse] | [false, ApiErrorType]> {
-    const [success, response] = await getAllContent(cursor);
+    console.log(sortBy);
+    console.log(sortOrder);
+    const [success, response] = await getAllContent(
+      cursor.sortBy,
+      cursor.sortOrder,
+      cursor.cursor
+    );
     if (success) {
       return [true, response];
     }
@@ -42,9 +67,16 @@ export function MyContentView() {
 
   function cursorBuilder(
     response: GetAllContentResponse,
-    lastCursor: string | undefined
+    lastCursor: FileCursor
   ) {
-    return response.cursor === undefined ? false : response.cursor;
+    if (response.cursor === undefined) {
+      return false;
+    }
+    return {
+      sortBy: lastCursor.sortBy,
+      sortOrder: lastCursor.sortOrder,
+      cursor: response.cursor,
+    };
   }
 
   function onError(error: ApiErrorType) {
@@ -54,7 +86,7 @@ export function MyContentView() {
 
   function onSuccess(
     data: ContentFile[],
-    lastCursor: string | undefined,
+    lastCursor: FileCursor,
     hasNext: boolean
   ) {
     setFiles(data);
@@ -70,17 +102,29 @@ export function MyContentView() {
         onError,
         onSuccess,
       },
-      undefined
+      initialCursor
     )
   );
 
   React.useEffect(() => {
+    console.log("Reloading data");
+    setFiles(undefined);
+    filePaginator.reset({
+      sortBy,
+      sortOrder,
+    });
     filePaginator.loadData();
-  }, []);
+  }, [sortBy, sortOrder]);
 
   return (
     <Stack padding={6} spacing={6}>
-      <ContentToolbar onUploadClick={uploaderDisclosure.onOpen} />
+      <ContentToolbar
+        onUploadClick={uploaderDisclosure.onOpen}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onChangeSortBy={(value) => setSortBy(value)}
+        onChangeSortOrder={(value) => setSortOrder(value)}
+      />
       <Uploader
         isOpen={uploaderDisclosure.isOpen}
         onClose={uploaderDisclosure.onClose}
@@ -106,7 +150,19 @@ interface FilesTableViewProps {
 function FilesTableView(props: FilesTableViewProps) {
   const { showModal } = useActionModal();
 
+  const { timezone, use24HourTime } = useDatePreferences();
+
   const tableColumns: Column<ContentFile>[] = [
+    {
+      header: "",
+      transformer: (file) => (
+        <ContentPreview
+          initialContentType={ContentType.Image}
+          content={file.url}
+          nsfw={file.nsfw}
+        ></ContentPreview>
+      ),
+    },
     {
       header: "Filename",
       transformer: (file) => file.filename,
@@ -114,6 +170,20 @@ function FilesTableView(props: FilesTableViewProps) {
     {
       header: "Size",
       transformer: (file) => formatBytes(file.size),
+    },
+    {
+      header: "Upload Date",
+      transformer: (file) =>
+        makeDateString(file.upload_date, timezone, use24HourTime),
+    },
+    {
+      header: "Last Posted",
+      transformer: (file) => {
+        if (file.last_posted === "never") {
+          return "never";
+        }
+        return makeDateString(file.last_posted, timezone, use24HourTime);
+      },
     },
     {
       header: "",
@@ -153,4 +223,23 @@ function FilesTableView(props: FilesTableViewProps) {
       rows={props.files}
     />
   );
+}
+
+function makeDateString(
+  iso_date: string,
+  timezone: string | undefined,
+  use24HourTime: boolean
+) {
+  const userLang = navigator.language;
+  return DateTime.fromISO(iso_date)
+    .setZone(timezone)
+    .setLocale(userLang)
+    .toLocaleString({
+      year: "numeric",
+      day: "numeric",
+      month: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      hour12: !use24HourTime,
+    });
 }

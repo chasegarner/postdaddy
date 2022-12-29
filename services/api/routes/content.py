@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from trycast import trycast  # type: ignore
 
@@ -102,10 +102,22 @@ def update_nsfw_status(context: RequestContext, principal: Principal):
 #     pass
 
 
+class _GetAllContentRequest(TypedDict):
+    by: Literal["name", "upload_date", "last_posted"]
+    order: Literal["ascending", "descending"]
+
+
 @router.authorized_route("/content/all", method=HttpMethod.GET)
 def get_all_content(context: RequestContext, principal: Principal):
+    request = trycast(_GetAllContentRequest, context.query_params)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid sort parameters")
+
     controller = get_controller(principal)
-    all_files_and_cursor = controller.get_all_files(principal)
+    all_files_and_cursor = controller.get_all_files(
+        principal, request["by"], request["order"] == "ascending"
+    )
     return success(
         {
             "files": all_files_and_cursor["files"],

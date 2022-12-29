@@ -1,10 +1,15 @@
 import { Button, Divider, HStack, Stack } from "@chakra-ui/react";
 import React from "react";
-import { FaFilter, FaSortAmountDown } from "react-icons/fa";
+import { FaFilter } from "react-icons/fa";
 import { FiUpload } from "react-icons/fi";
+import { ContentSortBy, ContentSortOrder, SortMenu } from "./SortMenu";
 
 interface Props {
   onUploadClick: () => void;
+  sortBy: ContentSortBy;
+  sortOrder: ContentSortOrder;
+  onChangeSortBy: (value: ContentSortBy) => void;
+  onChangeSortOrder: (value: ContentSortOrder) => void;
 }
 
 export function ContentToolbar(props: Props) {
@@ -21,7 +26,12 @@ export function ContentToolbar(props: Props) {
           </Button>
         </HStack>
         <HStack>
-          <Button leftIcon={<FaSortAmountDown />}>Sort</Button>
+          <SortMenu
+            sortByValue={props.sortBy}
+            sortOrderValue={props.sortOrder}
+            onChangeSortBy={props.onChangeSortBy}
+            onChangeSortOrder={props.onChangeSortOrder}
+          />
           <Button leftIcon={<FaFilter />}>Filter</Button>
         </HStack>
       </HStack>

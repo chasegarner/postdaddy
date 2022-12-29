@@ -165,6 +165,20 @@ function useUserInfo() {
   return context;
 }
 
+function useDatePreferences() {
+  const userInfo = useUserInfo();
+  const settings = userInfo.state.userInfo.settings;
+
+  if (!settings) {
+    throw new Error("Settings not initialized yet");
+  }
+
+  return {
+    timezone: settings.timezone ?? undefined,
+    use24HourTime: settings.use_24_hour_time,
+  };
+}
+
 export async function reloadUserInfo(
   dispatch: Dispatch,
   reloadPage: boolean = false,
@@ -280,4 +294,4 @@ export function getInviteCount(state: UserState) {
     : 0;
 }
 
-export { UserInfoProvider, useUserInfo };
+export { UserInfoProvider, useUserInfo, useDatePreferences };

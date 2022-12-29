@@ -7,7 +7,11 @@ from zoneinfo import ZoneInfo
 
 from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
-from shared.content.filesystem import ContentFilesystem, FileDoesNotExistError
+from shared.content.filesystem import (
+    ContentFilesystem,
+    FileDoesNotExistError,
+    FileSortBy,
+)
 from shared.content.uc import UcAuthorizer
 from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.email import EmailUpdater
@@ -621,8 +625,8 @@ class Controller(metaclass=abc.ABCMeta):
         # TODO: Don't let a user upload a URL if they've hit their storage limit?
         return self._uc_authorizer.get_signed_upload_parameters(principal)
 
-    def get_all_files(self, principal: Principal):
-        return self._content_manager.get_files(principal.id_key, "name", True, {})
+    def get_all_files(self, principal: Principal, sort_by: FileSortBy, ascending: bool):
+        return self._content_manager.get_files(principal.id_key, sort_by, ascending, {})
 
     def update_content_filename(
         self, principal: Principal, content_id: str, new_filename: str
