@@ -26,12 +26,13 @@ import { showApiError } from "../../context/NotificationContext";
 
 interface Props {
   file: ContentFile;
-  updateFile: (updatedFile: ContentFile) => void;
+  fileIndex: number;
+  updateFile: (index: number, updatedFile: ContentFile) => void;
   setFileLoading: (loading: boolean) => void;
 }
 
 export function FileActionsMenu(props: Props) {
-  const { file, updateFile, setFileLoading } = props;
+  const { file, fileIndex, updateFile, setFileLoading } = props;
   const toast = useToast();
   const { pushModal } = useActionModal();
 
@@ -52,6 +53,7 @@ export function FileActionsMenu(props: Props) {
               pushModal(RenameFileModal, {
                 initialValue: file.filename,
                 file,
+                fileIndex,
                 updateFile,
                 setFileLoading,
               });
@@ -67,7 +69,7 @@ export function FileActionsMenu(props: Props) {
                 !file.nsfw
               );
               if (success) {
-                updateFile(response.file);
+                updateFile(fileIndex, response.file);
               } else {
                 showApiError(toast, "Failed to update NSFW status", response);
               }
@@ -88,7 +90,8 @@ export function FileActionsMenu(props: Props) {
 interface OwnRenameFileModalProps {
   initialValue: string;
   file: ContentFile;
-  updateFile: (updatedFile: ContentFile) => void;
+  fileIndex: number;
+  updateFile: (index: number, updatedFile: ContentFile) => void;
   setFileLoading: (loading: boolean) => void;
 }
 
@@ -108,7 +111,7 @@ function RenameFileModal(props: RenameFileModalProps) {
       newFilename
     );
     if (success) {
-      props.updateFile(response.file);
+      props.updateFile(props.fileIndex, response.file);
     } else {
       showApiError(toast, "Failed to update filename", response);
     }
@@ -122,7 +125,7 @@ function RenameFileModal(props: RenameFileModalProps) {
       title="Rename File"
       isOpen={props.isOpen}
       onClose={props.onClose}
-      okButtonTitle="Update Post"
+      okButtonTitle="Rename"
       okButtonAction={updateFilename}
       okButtonProps={{
         isDisabled: newFilename.trim() === "",

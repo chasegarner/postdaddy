@@ -93,6 +93,29 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
     }
   }
 
+  updateItem(index: number, data: DataType) {
+    if (index < 0) {
+      throw Error("Negative index for item update");
+    }
+
+    let runningItemCount = 0;
+    let destinationPageNumber = 0;
+    let indexInDestinationPage = 0;
+
+    for (let i = 0; i < this.pages.length; ++i) {
+      if (this.pages[i]!.length + runningItemCount > index) {
+        destinationPageNumber = i;
+        indexInDestinationPage = index - runningItemCount;
+        break;
+      }
+      runningItemCount += this.pages[i]!.length;
+    }
+
+    this.pages[destinationPageNumber]![indexInDestinationPage] = data;
+
+    return this.getData();
+  }
+
   private hasNext() {
     return (
       this.currentState === "loaded" || this.currentState === "subsequentLoad"

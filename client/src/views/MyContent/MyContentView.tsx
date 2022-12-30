@@ -8,7 +8,7 @@ import {
 } from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
-import { FaEllipsisH, FaTrash } from "react-icons/fa";
+import { FaTrash } from "react-icons/fa";
 import { ApiErrorType } from "../../api/base";
 import {
   ContentFile,
@@ -108,6 +108,10 @@ export function MyContentView() {
     )
   );
 
+  function updateFileData(index: number, file: ContentFile) {
+    setFiles(filePaginator.updateItem(index, file));
+  }
+
   React.useEffect(() => {
     console.log("Reloading data");
     setFiles(undefined);
@@ -131,7 +135,7 @@ export function MyContentView() {
         isOpen={uploaderDisclosure.isOpen}
         onClose={uploaderDisclosure.onClose}
       />
-      <FilesTableView files={files} />
+      <FilesTableView files={files} updateFile={updateFileData} />
     </Stack>
   );
 }
@@ -147,6 +151,7 @@ function formatBytes(a: number, b = 2) {
 
 interface FilesTableViewProps {
   files: ContentFile[] | undefined;
+  updateFile: (index: number, file: ContentFile) => void;
 }
 
 function FilesTableView(props: FilesTableViewProps) {
@@ -189,7 +194,7 @@ function FilesTableView(props: FilesTableViewProps) {
     },
     {
       header: "",
-      transformer: (file) => (
+      transformer: (file, index) => (
         <HStack>
           <IconButton
             icon={<FaTrash />}
@@ -211,7 +216,8 @@ function FilesTableView(props: FilesTableViewProps) {
           />
           <FileActionsMenu
             file={file}
-            updateFile={(file) => {}}
+            fileIndex={index}
+            updateFile={props.updateFile}
             setFileLoading={() => {}}
           />
         </HStack>
