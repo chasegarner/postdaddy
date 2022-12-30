@@ -14,6 +14,7 @@ import React, { useRef } from "react";
 import { FaEllipsisH } from "react-icons/fa";
 import {
   ContentFile,
+  deleteFiles,
   updateContentFilename,
   updateContentNsfw,
 } from "../../api/content";
@@ -22,19 +23,24 @@ import {
   ManagableDialogProps,
 } from "../../components/ActionDialog";
 import DialogBox from "../../components/DialogBox";
-import { showApiError } from "../../context/NotificationContext";
+import {
+  generateNotification,
+  NotificationType,
+  showApiError,
+} from "../../context/NotificationContext";
 
 interface Props {
   file: ContentFile;
   fileIndex: number;
   updateFile: (index: number, updatedFile: ContentFile) => void;
+  deleteFile: (index: number) => void;
   setFileLoading: (loading: boolean) => void;
 }
 
 export function FileActionsMenu(props: Props) {
   const { file, fileIndex, updateFile, setFileLoading } = props;
   const toast = useToast();
-  const { pushModal } = useActionModal();
+  const { showModal, pushModal } = useActionModal();
 
   return (
     <Menu>
@@ -80,7 +86,38 @@ export function FileActionsMenu(props: Props) {
           </MenuItem>
           <MenuDivider />
           <MenuItem>Download</MenuItem>
-          <MenuItem>Delete</MenuItem>
+          <MenuItem
+            onClick={() => {
+              showModal({
+                title: "Confirm Delete",
+                children: <>Delete file {`${file.filename}`}?</>,
+                action: async (close, setLoading) => {
+                  setLoading(true);
+                  const [success, response] = await deleteFiles([file.id]);
+                  if (success) {
+                    generateNotification(
+                      {
+                        title: "File delete successfully",
+                        description: `File "${file.filename}" was deleted successfully.`,
+                        type: NotificationType.Success,
+                        hasClose: true,
+                      },
+                      toast
+                    );
+                    props.deleteFile(fileIndex);
+                  } else {
+                    showApiError(toast, "Failed to delete file", response);
+                  }
+                  setLoading(false);
+                  close();
+                },
+                actionButtonText: `Delete "${file.filename}"`,
+                actionButtonProps: { colorScheme: "red" },
+              });
+            }}
+          >
+            Delete
+          </MenuItem>
         </MenuList>
       </Portal>
     </Menu>

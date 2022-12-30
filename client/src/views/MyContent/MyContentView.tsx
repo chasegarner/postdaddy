@@ -1,22 +1,12 @@
-import {
-  Flex,
-  HStack,
-  IconButton,
-  Stack,
-  useDisclosure,
-  useToast,
-} from "@chakra-ui/react";
+import { Flex, HStack, Stack, useDisclosure, useToast } from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
-import { FaTrash } from "react-icons/fa";
 import { ApiErrorType } from "../../api/base";
 import {
   ContentFile,
-  deleteFiles,
   getAllContent,
   GetAllContentResponse,
 } from "../../api/content";
-import { useActionModal } from "../../components/ActionDialog";
 import { ContentPreview, ContentType } from "../../components/ContentPreview";
 import RPTable, { Column } from "../../components/RPTable";
 import { Uploader } from "../../components/uploader/Uploader";
@@ -112,6 +102,10 @@ export function MyContentView() {
     setFiles(filePaginator.updateItem(index, file));
   }
 
+  function deleteFile(index: number) {
+    setFiles(filePaginator.deleteItem(index));
+  }
+
   React.useEffect(() => {
     console.log("Reloading data");
     setFiles(undefined);
@@ -135,7 +129,11 @@ export function MyContentView() {
         isOpen={uploaderDisclosure.isOpen}
         onClose={uploaderDisclosure.onClose}
       />
-      <FilesTableView files={files} updateFile={updateFileData} />
+      <FilesTableView
+        files={files}
+        updateFile={updateFileData}
+        deleteFile={deleteFile}
+      />
     </Stack>
   );
 }
@@ -151,12 +149,11 @@ function formatBytes(a: number, b = 2) {
 
 interface FilesTableViewProps {
   files: ContentFile[] | undefined;
+  deleteFile: (index: number) => void;
   updateFile: (index: number, file: ContentFile) => void;
 }
 
 function FilesTableView(props: FilesTableViewProps) {
-  const { showModal } = useActionModal();
-
   const { timezone, use24HourTime } = useDatePreferences();
 
   const tableColumns: Column<ContentFile>[] = [
@@ -196,28 +193,11 @@ function FilesTableView(props: FilesTableViewProps) {
       header: "",
       transformer: (file, index) => (
         <HStack>
-          <IconButton
-            icon={<FaTrash />}
-            aria-label={`Delete ${file.filename}`}
-            onClick={() =>
-              showModal({
-                title: "Confirm Delete",
-                children: <>Delete file {`${file.filename}`}?</>,
-                action: async (close, setLoading) => {
-                  setLoading(true);
-                  await deleteFiles([file.id]);
-                  setLoading(false);
-                  close();
-                },
-                actionButtonText: `Delete "${file.filename}"`,
-                actionButtonProps: { colorScheme: "red" },
-              })
-            }
-          />
           <FileActionsMenu
             file={file}
             fileIndex={index}
             updateFile={props.updateFile}
+            deleteFile={props.deleteFile}
             setFileLoading={() => {}}
           />
         </HStack>

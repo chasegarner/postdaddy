@@ -94,26 +94,48 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
   }
 
   updateItem(index: number, data: DataType) {
+    const itemPosition = this.findItemPositionForFlattenedIndex(index);
+
+    if (itemPosition !== undefined) {
+      const [pageNumber, indexInPage] = itemPosition;
+      this.pages[pageNumber]![indexInPage] = data;
+    } else {
+      // TODO: Report an issue somehow
+    }
+
+    return this.getData();
+  }
+
+  deleteItem(index: number) {
+    const itemPosition = this.findItemPositionForFlattenedIndex(index);
+
+    if (itemPosition !== undefined) {
+      const [pageNumber, indexInPage] = itemPosition;
+      this.pages[pageNumber]!.splice(indexInPage, 1);
+    } else {
+      // TODO: Report an issue somehow
+    }
+
+    return this.getData();
+  }
+
+  private findItemPositionForFlattenedIndex(
+    index: number
+  ): [pageNumber: number, indexInPage: number] | undefined {
     if (index < 0) {
       throw Error("Negative index for item update");
     }
 
     let runningItemCount = 0;
-    let destinationPageNumber = 0;
-    let indexInDestinationPage = 0;
 
     for (let i = 0; i < this.pages.length; ++i) {
       if (this.pages[i]!.length + runningItemCount > index) {
-        destinationPageNumber = i;
-        indexInDestinationPage = index - runningItemCount;
-        break;
+        return [i, index - runningItemCount];
       }
       runningItemCount += this.pages[i]!.length;
     }
 
-    this.pages[destinationPageNumber]![indexInDestinationPage] = data;
-
-    return this.getData();
+    return undefined;
   }
 
   private hasNext() {
