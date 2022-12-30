@@ -24,6 +24,7 @@ import { showApiError } from "../../context/NotificationContext";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import { Paginator } from "../../utilities/new-page";
 import { ContentToolbar } from "./ContentToolbar";
+import { FileActionsMenu } from "./FileActionsMenu";
 import { ContentSortBy, ContentSortOrder } from "./SortMenu";
 
 interface FileCursor {
@@ -208,9 +209,10 @@ function FilesTableView(props: FilesTableViewProps) {
               })
             }
           />
-          <IconButton
-            icon={<FaEllipsisH />}
-            aria-label={`See more for ${file.filename}`}
+          <FileActionsMenu
+            file={file}
+            updateFile={(file) => {}}
+            setFileLoading={() => {}}
           />
         </HStack>
       ),

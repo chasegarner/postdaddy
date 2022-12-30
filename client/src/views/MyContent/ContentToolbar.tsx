@@ -2,6 +2,7 @@ import { Button, Divider, HStack, Stack } from "@chakra-ui/react";
 import React from "react";
 import { FaFilter } from "react-icons/fa";
 import { FiUpload } from "react-icons/fi";
+import { ToggleButton } from "../../components/ToggleButton";
 import { ContentSortBy, ContentSortOrder, SortMenu } from "./SortMenu";
 
 interface Props {
@@ -32,7 +33,13 @@ export function ContentToolbar(props: Props) {
             onChangeSortBy={props.onChangeSortBy}
             onChangeSortOrder={props.onChangeSortOrder}
           />
-          <Button leftIcon={<FaFilter />}>Filter</Button>
+          <ToggleButton
+            leftIcon={<FaFilter />}
+            onOn={() => {}}
+            onOff={() => {}}
+          >
+            Filters
+          </ToggleButton>
         </HStack>
       </HStack>
       <Divider />

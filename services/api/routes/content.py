@@ -22,7 +22,7 @@ def get_signed_upload_url(context: RequestContext, principal: Principal):
 
 
 class _UpdateFilenameRequest(_BaseUpdateRequest):
-    filename: str
+    name: str
 
 
 def poll_for_file_completion(context: RequestContext, principal: Principal):
@@ -37,7 +37,7 @@ def update_filename(context: RequestContext, principal: Principal):
 
     controller = get_controller(principal)
     updated_file = controller.update_content_filename(
-        principal, request["id"], request["filename"]
+        principal, request["id"], request["name"]
     )
 
     return success({"file": updated_file})

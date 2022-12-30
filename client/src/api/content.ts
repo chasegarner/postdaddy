@@ -1,4 +1,4 @@
-import { runDeleteRequest, runGetRequest } from "../utils";
+import { runDeleteRequest, runGetRequest, runPutRequest } from "../utils";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
@@ -86,5 +86,34 @@ export async function deleteFiles(
   const response = await runDeleteRequest(getApiEndpoint("content"), {
     files: ids,
   });
+  return makeApiResponse(response);
+}
+
+interface UpdateContentFileResponse extends GenericSuccessResponse {
+  file: ContentFile;
+}
+
+export async function updateContentNsfw(
+  id: string,
+  nsfw: boolean
+): AsyncApiResponse<UpdateContentFileResponse> {
+  const response = await runPutRequest(getApiEndpoint("content/update/nsfw"), {
+    id,
+    nsfw,
+  });
+  return makeApiResponse(response);
+}
+
+export async function updateContentFilename(
+  id: string,
+  name: string
+): AsyncApiResponse<UpdateContentFileResponse> {
+  const response = await runPutRequest(
+    getApiEndpoint("content/update/filename"),
+    {
+      id,
+      name,
+    }
+  );
   return makeApiResponse(response);
 }
