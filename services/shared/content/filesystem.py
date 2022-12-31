@@ -1,6 +1,6 @@
 import logging
 import time
-from typing import Any, Literal, Optional, TypedDict, cast
+from typing import Any, Literal, Optional, TypedDict, Union, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.dynamo_filter import (
@@ -36,11 +36,6 @@ class _VideoProperties(TypedDict):
     resolution: _Resolution
 
 
-class _ContentTypeMixin(TypedDict, total=False):
-    image: _ImageProperties
-    video: _VideoProperties
-
-
 class _ContentRowKeys(TypedDict):
     pid: str
     sk: str
@@ -49,9 +44,8 @@ class _ContentRowKeys(TypedDict):
     last_modified: str
 
 
-class RawFileRecord(_ContentRowKeys, _ContentTypeMixin):
+class _BaseRawFileRecord(_ContentRowKeys):
     filename: str
-    type: ContentType
     mime: str
     nsfw: bool
     last_posted: Optional[str]
@@ -63,18 +57,64 @@ class RawFileRecord(_ContentRowKeys, _ContentTypeMixin):
     comment: str
 
 
-class FileRecord(_ContentTypeMixin):
+class _ImageRawFileRecord(_BaseRawFileRecord):
+    image: _ImageProperties
+    type: Literal["image"]
+
+
+class _VideoRawFileRecord(_BaseRawFileRecord):
+    video: _VideoProperties
+    type: Literal["video"]
+
+
+class _AudioRawFileRecord(_BaseRawFileRecord):
+    type: Literal["audio"]
+
+
+class _OtherRawFileRecord(_BaseRawFileRecord):
+    type: Literal["other"]
+
+
+RawFileRecord = Union[
+    _ImageRawFileRecord, _VideoRawFileRecord, _AudioRawFileRecord, _OtherRawFileRecord
+]
+
+
+class _FileRecordBase(TypedDict):
     id: str
     upload_date: str
     last_modified: str
     filename: str
-    type: ContentType
     nsfw: bool
     url: str
+    original_url: str
     size: int
     last_posted: Optional[str]
     tags: list[str]
     comment: str
+
+
+class _ImageFileRecord(_FileRecordBase):
+    type: Literal["image"]
+    image: _ImageProperties
+
+
+class _VideoFileRecord(_FileRecordBase):
+    type: Literal["video"]
+    video: _VideoProperties
+
+
+class _AudioFileRecord(_FileRecordBase):
+    type: Literal["audio"]
+
+
+class _OtherFileRecord(_FileRecordBase):
+    type: Literal["other"]
+
+
+FileRecord = Union[
+    _ImageFileRecord, _VideoFileRecord, _AudioFileRecord, _OtherFileRecord
+]
 
 
 class Files(TypedDict):
@@ -82,17 +122,42 @@ class Files(TypedDict):
     next_args: Optional[QueryOpArgs]
 
 
-class NewFileAttributes(_ContentTypeMixin):
+class NewFileAttributesBase(TypedDict):
     uploaded_by: str
     upload_date: str
     filename: str
-    type: ContentType
     mime: str
     nsfw: bool
     size: int
     tags: list[str]
     comment: str
     source: ContentSource
+
+
+class _ImageFileAttributes(NewFileAttributesBase):
+    type: Literal["image"]
+    image: _ImageProperties
+
+
+class _VideoFileAttributes(NewFileAttributesBase):
+    type: Literal["video"]
+    video: _VideoProperties
+
+
+class _AudioFileAttributes(NewFileAttributesBase):
+    type: Literal["audio"]
+
+
+class _OtherFileAttributes(NewFileAttributesBase):
+    type: Literal["other"]
+
+
+NewFileAttributes = Union[
+    _ImageFileAttributes,
+    _VideoFileAttributes,
+    _AudioFileAttributes,
+    _OtherFileAttributes,
+]
 
 
 class _MutableFileFields(TypedDict, total=False):
@@ -158,7 +223,7 @@ class ContentFilesystem:
     def add_file(
         self, principal_id: str, file_id: str, file_attributes: NewFileAttributes
     ):
-        record: RawFileRecord = {
+        base_record: _BaseRawFileRecord = {
             "pid": principal_id,
             "sk": file_id,
             "sk2": _compute_filename_sort_key(
@@ -176,22 +241,26 @@ class ContentFilesystem:
             "tags": set(file_attributes["tags"])
             if file_attributes["tags"] != []
             else None,
-            "type": file_attributes["type"],
             "mime": file_attributes["mime"],
             "source": file_attributes["source"],
         }
 
         if file_attributes["type"] == "image":
-            try:
-                record["image"] = file_attributes["image"]
-            except KeyError:
-                raise PreconditionError("New image file is missing image attributes")
-
-        if file_attributes["type"] == "video":
-            try:
-                record["video"] = file_attributes["video"]
-            except KeyError:
-                raise PreconditionError("New video file is missing video attributes")
+            record: RawFileRecord = {
+                **base_record,
+                "type": "image",
+                "image": file_attributes["image"],
+            }
+        elif file_attributes["type"] == "video":
+            record: RawFileRecord = {
+                **base_record,
+                "type": "video",
+                "video": file_attributes["video"],
+            }
+        elif file_attributes["type"] == "audio":
+            record: RawFileRecord = {**base_record, "type": "audio"}
+        else:
+            record: RawFileRecord = {**base_record, "type": "other"}
 
         self._table_adapter.write(record)
 
@@ -443,14 +512,14 @@ class ContentFilesystem:
 
 
 def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
-    user_visible_file: FileRecord = {
+    user_visible_file_base: _FileRecordBase = {
         "id": file_record["sk"],
         "upload_date": file_record["upload_date"],
         "last_modified": file_record["last_modified"],
         "filename": file_record["filename"],
-        "type": file_record["type"],
         "nsfw": file_record["nsfw"],
-        "url": _make_file_url(file_record),
+        "url": _make_edited_file_url(file_record),
+        "original_url": _make_file_url(file_record),
         "size": file_record["size"],
         "last_posted": file_record["last_posted"],
         "tags": list(file_record["tags"]) if file_record["tags"] is not None else [],
@@ -458,25 +527,36 @@ def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
     }
 
     if file_record["type"] == "image":
-        try:
-            user_visible_file["image"] = file_record["image"]
-        except KeyError:
-            raise PreconditionError(
-                "Image %s:%s doesn't contain image properties",
-                file_record["pid"],
-                file_record["sk"],
-            )
+        user_visible_file: FileRecord = {
+            **user_visible_file_base,
+            "type": "image",
+            "image": file_record["image"],
+        }
     elif file_record["type"] == "video":
-        try:
-            user_visible_file["video"] = file_record["video"]
-        except KeyError:
-            raise PreconditionError(
-                "Video %s:%s doesn't contain video properties",
-                file_record["pid"],
-                file_record["sk"],
-            )
+        user_visible_file: FileRecord = {
+            **user_visible_file_base,
+            "type": "video",
+            "video": file_record["video"],
+        }
+    elif file_record["type"] == "audio":
+        user_visible_file: FileRecord = {
+            **user_visible_file_base,
+            "type": "audio",
+        }
+    else:
+        user_visible_file: FileRecord = {**user_visible_file_base, "type": "other"}
 
     return user_visible_file
+
+
+def _make_edited_file_url(file_record: RawFileRecord):
+    if file_record["source"] == "uploadcare":
+        _prefix, uc_id = file_record["sk"].split("_")
+        if file_record["type"] == "image":
+            return f"https://ucarecdn.com/{uc_id}/" + file_record["image"]["transforms"]
+        else:
+            return f"https://ucarecdn.com/{uc_id}/"
+    return ""
 
 
 def _make_file_url(file_record: RawFileRecord):

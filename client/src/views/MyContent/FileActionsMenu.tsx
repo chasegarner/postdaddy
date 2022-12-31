@@ -85,7 +85,12 @@ export function FileActionsMenu(props: Props) {
             {file.nsfw ? "Unmark as NSFW" : "Mark as NSFW"}
           </MenuItem>
           <MenuDivider />
-          <MenuItem>Download</MenuItem>
+          <MenuItem onClick={() => window.open(file.url)}>Download</MenuItem>
+          {file.url !== file.original_url && (
+            <MenuItem onClick={() => window.open(file.original_url)}>
+              Download original
+            </MenuItem>
+          )}
           <MenuItem
             onClick={() => {
               showModal({

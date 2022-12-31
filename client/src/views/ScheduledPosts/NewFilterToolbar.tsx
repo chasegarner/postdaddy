@@ -3,7 +3,7 @@ import React from "react";
 import { MultiSelectOption } from "../../components/MultiSelectPopover";
 import { PostRow } from "../../model/posts";
 import { DateRange, getWithinOffsetDateRange } from "../../utilities/date";
-import { MultiSelectDropdown } from "./MultiSelectDropdown";
+import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
 
 interface Props {
   rows?: PostRow[];

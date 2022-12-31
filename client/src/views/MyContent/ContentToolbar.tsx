@@ -1,7 +1,8 @@
-import { Button, Divider, HStack, Stack } from "@chakra-ui/react";
+import { Button, Collapse, Divider, HStack, Stack } from "@chakra-ui/react";
 import React from "react";
 import { FaFilter } from "react-icons/fa";
 import { FiUpload } from "react-icons/fi";
+import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
 import { ToggleButton } from "../../components/ToggleButton";
 import { ContentSortBy, ContentSortOrder, SortMenu } from "./SortMenu";
 
@@ -14,6 +15,8 @@ interface Props {
 }
 
 export function ContentToolbar(props: Props) {
+  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(true);
+
   return (
     <Stack spacing={6}>
       <HStack justify={"space-between"}>
@@ -35,14 +38,51 @@ export function ContentToolbar(props: Props) {
           />
           <ToggleButton
             leftIcon={<FaFilter />}
-            onOn={() => {}}
-            onOff={() => {}}
+            onOn={() => setFilterToolbarOpen(true)}
+            onOff={() => setFilterToolbarOpen(false)}
           >
             Filters
           </ToggleButton>
         </HStack>
       </HStack>
-      <Divider />
+      <Stack spacing={0}>
+        <Collapse in={filterToolbarOpen} animateOpacity>
+          <FilterToolbar />
+        </Collapse>
+        <Divider />
+      </Stack>
     </Stack>
+  );
+}
+
+function FilterToolbar() {
+  return (
+    <HStack
+      width={"100%"}
+      spacing={6}
+      borderTop={"1px"}
+      borderColor={"chakra-border-color"}
+      justify="space-between"
+    >
+      <HStack spacing={0} flex={1}>
+        <MultiSelectDropdown
+          flex={1}
+          title="Tags"
+          options={[]}
+          selectedOptions={[]}
+          onOptionsChange={() => {}}
+        />
+      </HStack>
+      <HStack pr="6">
+        <Button
+          fontWeight={"semibold"}
+          size={"sm"}
+          colorScheme={"blue"}
+          variant="link"
+        >
+          Clear all
+        </Button>
+      </HStack>
+    </HStack>
   );
 }

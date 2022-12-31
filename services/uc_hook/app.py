@@ -3,7 +3,12 @@ from typing import TypedDict, cast
 
 from trycast import trycast  # type: ignore
 
-from shared.content.filesystem import ContentFilesystem, ContentType, NewFileAttributes
+from shared.content.filesystem import (
+    ContentFilesystem,
+    ContentType,
+    NewFileAttributes,
+    NewFileAttributesBase,
+)
 from shared.content.uc import UcAuthorizer, UcDeleter
 from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.dynamo import DynamoAdapter
@@ -210,14 +215,13 @@ def _get_file_attributes_from_uc_file(
     user_id: str, payload: UcWebhookPayloadV07, metadata: ExpectedMetadata
 ):
     content_type = cast(ContentType, payload["data"]["content_info"]["mime"]["type"])
-    attributes: NewFileAttributes = {
+    attributes_base: NewFileAttributesBase = {
         "uploaded_by": user_id,
         "upload_date": payload["data"]["datetime_uploaded"],
         "filename": payload["data"]["original_filename"],
         "size": payload["data"]["size"],
         "nsfw": False,  # metadata["nsfw"],
         "tags": [],  # metadata["initial_tags"],
-        "type": content_type,
         "comment": "",
         "source": "uploadcare",
         "mime": payload["data"]["content_info"]["mime"]["mime"],
@@ -225,20 +229,31 @@ def _get_file_attributes_from_uc_file(
 
     if content_type == "image":
         image_properties = payload["data"]["content_info"]["image"]  # type: ignore
-        attributes["image"] = {
-            "resolution": {
-                "x": image_properties["width"],
-                "y": image_properties["height"],
+        attributes: NewFileAttributes = {
+            **attributes_base,
+            "type": "image",
+            "image": {
+                "resolution": {
+                    "x": image_properties["width"],
+                    "y": image_properties["height"],
+                },
+                "transforms": "",
             },
-            "transforms": "",
         }
-
-    if content_type == "video":
+    elif content_type == "video":
         video_properties = payload["data"]["content_info"]["video"]  # type: ignore
         # TODO: Add duration as a property
         video_stream = video_properties["video"][0]
-        attributes["video"] = {
-            "resolution": {"x": video_stream["width"], "y": video_stream["height"]},
+        attributes: NewFileAttributes = {
+            **attributes_base,
+            "type": "video",
+            "video": {
+                "resolution": {"x": video_stream["width"], "y": video_stream["height"]},
+            },
         }
+    elif content_type == "audio":
+        attributes: NewFileAttributes = {**attributes_base, "type": "audio"}
+    else:
+        attributes: NewFileAttributes = {**attributes_base, "type": "other"}
 
     return attributes
