@@ -140,7 +140,7 @@ class RedditAccountInfo(TypedDict):
     is_verified: bool
     is_suspended: bool
     date_created: str
-    score: str
+    # score: str
     last_updated: str
 
 
@@ -418,7 +418,7 @@ class RedditConnectionsAccessor:
                 "is_verified": row["is_verified"],
                 "is_suspended": row["is_suspended"],
                 "date_created": row["date_account_created"],
-                "score": _compute_posting_score(row),
+                # "score": _compute_posting_score(row),
                 "last_updated": row["last_updated"],
             }
             for row in account_rows
@@ -465,5 +465,6 @@ def _make_keys(principal_id: str, account_name: str):
     return {"partition_key": partition_key, "sort_key": sort_key}
 
 
-def _compute_posting_score(row: AccountConnectionRecord):
-    return "green"
+# TODO: Implement Redditor score for likelihood of being banned/suspended/etc.
+# def _compute_posting_score(row: AccountConnectionRecord):
+#     return "green"

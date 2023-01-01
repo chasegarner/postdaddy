@@ -37,7 +37,7 @@ export interface RedditAccount {
   is_verified: boolean;
   is_suspended: boolean;
   date_created: string;
-  score: string;
+  // score: string;
   last_updated: string;
 }
 

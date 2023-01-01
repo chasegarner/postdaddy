@@ -109,7 +109,7 @@ export const AccountsTable = (props: Props) => {
         },
       },
       {
-        header: "Creation date",
+        header: "Creation Date",
         transformer: (account) => {
           const date = DateTime.fromISO(account.date_created);
           const durationAgo = date.toRelativeCalendar();
@@ -128,16 +128,16 @@ export const AccountsTable = (props: Props) => {
           return `${account.comment_karma + account.link_karma}`;
         },
       },
-      {
-        header: "Rating",
-        transformer: (account) => {
-          return (
-            <Badge size="sm" colorScheme={account.score}>
-              {account.score}
-            </Badge>
-          );
-        },
-      },
+      // {
+      //   header: "Rating",
+      //   transformer: (account) => {
+      //     return (
+      //       <Badge size="sm" colorScheme={account.score}>
+      //         {account.score}
+      //       </Badge>
+      //     );
+      //   },
+      // },
     ];
     if (!props.readOnly) {
       columns.push({
