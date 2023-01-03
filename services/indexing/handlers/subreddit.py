@@ -416,6 +416,13 @@ class SubredditHandler:
 
         return time_row
 
+    def force_request_indexing(self, subreddit_name: str, period: Period):
+        metadata_row = self._get_metadata_row(subreddit_name, period)
+        result = self._index_if_necessary(subreddit_name.lower(), period, metadata_row)
+        if result is None:
+            return "ready"
+        return result["status"]
+
     def _index_if_necessary(
         self,
         subreddit_name: str,
@@ -536,6 +543,16 @@ class SubredditHandler:
         raw_time_row = _find(results, _BEST_TIMES_SORT_KEY, HeatmapDataRow)
 
         return raw_metadata_row, raw_time_row
+
+    def _get_metadata_row(self, subreddit_name: str, period: Period):
+        row = self._table_adapter.read(
+            {
+                "name": "id",
+                "value": _make_subreddit_partition_key(subreddit_name, period),
+            },
+            {"name": "sort_key", "value": _METADATA_SORT_KEY},
+        )
+        return cast(Optional[SubredditMetadataRow], row)
 
     def _request_indexing(
         self, subreddit_name: str, period: Period, *, first_index: bool = False

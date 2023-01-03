@@ -7,6 +7,7 @@ from trycast import trycast  # type: ignore
 from indexing.handlers.autocomplete import SubredditAutocompleteHandler
 from indexing.handlers.redditor import RedditorHandler
 from indexing.handlers.subreddit import Period, SubredditHandler
+from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.common_routing import make_user_principal_builder, resolve_timezone
 from shared.dynamo import DynamoAdapter
 from shared.principal import Principal
@@ -53,6 +54,9 @@ _redditor_handler = RedditorHandler(_index_table_adapter, _event_queue_adapter)
 _subreddit_handler = SubredditHandler(_index_table_adapter, _event_queue_adapter)
 _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
     _index_table_adapter, _event_queue_adapter, _index_bot_secret
+)
+_subreddit_rules_handler = SubredditRulesHandler(
+    _index_table_adapter, _event_queue_adapter
 )
 _settings_accessor = SettingsAccessor(_SETTINGS_TABLE_NAME)
 
@@ -176,3 +180,55 @@ def get_subreddit_autocompletions(context: RequestContext):
     elif data["status"] == "unavailable":
         return respond(HTTPStatus.SERVICE_UNAVAILABLE, data)
     return success(data)
+
+
+@router.route("/public/reddit/data/subreddit/backfill/insights", method=HttpMethod.PUT)
+def backfill_subreddit_insights(context: RequestContext):
+    # TODO: Add a header with an encrypted password to protect the endpoint
+    request = trycast(SubredditDataRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Incorrect format")
+    result = _subreddit_handler.force_request_indexing(
+        request["name"].lower(), Period(request["period"])
+    )
+    return {"status": result}
+
+
+class _SubredditBackfillRequest(TypedDict):
+    name: str
+
+
+@router.route("/public/reddit/data/subreddit/backfill/rules", method=HttpMethod.PUT)
+def backfill_subreddit_rules(context: RequestContext):
+    # TODO: Add a header with an encrypted password to protect the endpoint
+    request = trycast(_SubredditBackfillRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Incorrect format")
+    result = _subreddit_rules_handler.get_rules(request["name"].lower())
+    if not result:
+        status = "pending"
+    elif result["code"] is not None:
+        status = "failed"
+    else:
+        status = "ready"
+
+    return {"status": status}
+
+
+@router.route(
+    "/public/reddit/data/subreddit/backfill/autocomplete", method=HttpMethod.PUT
+)
+def backfill_subreddit_autocomplete(context: RequestContext):
+    # TODO: Add a header with an encrypted password to protect the endpoint
+    request = trycast(_SubredditBackfillRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Incorrect format")
+
+    nsfw_data = _subreddit_autocomplete_handler.get_all_data(
+        request["name"].lower(), True
+    )
+    sfw_data = _subreddit_autocomplete_handler.get_all_data(
+        request["name"].lower(), False
+    )
+
+    return {"status": {"nsfw": nsfw_data["status"], "sfw": sfw_data["status"]}}
