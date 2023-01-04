@@ -1,11 +1,11 @@
 import abc
 from argparse import ArgumentParser
 import json
-import logging
 import pathlib
 import time
 from typing import Any, Generic, Iterable, Literal, TypeVar, TypedDict, cast, get_args
 
+from loguru import logger
 import requests
 
 
@@ -36,8 +36,7 @@ MAX_RETRY_COUNT = 5
 DEFAULT_PAUSE_TIME_BETWEEN_ITEMS_IN_SECONDS = 1
 DEFALT_PAUSE_TIME_BETWEEN_REQUESTS_IN_SECONDS = 5
 
-logger = logging.getLogger(__name__)
-logger.addHandler(logging.StreamHandler())
+logger.add("backfill_{time}.log")
 
 
 def main():
@@ -59,7 +58,7 @@ def main():
     success = backfiller.run(data)
 
     if success:
-        logger.info("Successfully backfilled %d items!", len(data))
+        logger.info("Successfully backfilled {} items!", len(data))
 
 
 def _load_file_source(source_data_path: pathlib.Path) -> list[str]:
@@ -120,15 +119,16 @@ class Backfiller(Generic[T], metaclass=abc.ABCMeta):
 
     def run(self, source: Iterable[T]):
         for item in source:
-            logger.info('Running item "%s"', item)
+            logger.info('Running item "{}"', item)
             succeeded = self._run_item(item)
             if not succeeded:
-                logger.fatal('Backfill failed for item "%s"; stopping', item)
+                logger.error('Backfill failed for item "{}"; stopping', item)
                 return False
             time.sleep(DEFAULT_PAUSE_TIME_BETWEEN_ITEMS_IN_SECONDS)
         return True
 
     def _run_item(self, request_data: T):
+        logger.info('Running request for data "{}"', request_data)
         retry_count = 0
         while retry_count < MAX_RETRY_COUNT:
             try:
@@ -141,7 +141,7 @@ class Backfiller(Generic[T], metaclass=abc.ABCMeta):
                 return False
             except Exception:
                 logger.exception(
-                    'Unhandled exception in backfiller while processing item "%s"; raising',
+                    'Unhandled exception in backfiller while processing item "{}"; raising',
                     request_data,
                 )
                 raise
@@ -152,7 +152,7 @@ class Backfiller(Generic[T], metaclass=abc.ABCMeta):
             time.sleep(DEFALT_PAUSE_TIME_BETWEEN_REQUESTS_IN_SECONDS)
 
         logger.error(
-            'Indexing failed for item "%s"; too many failed attempts', request_data
+            'Indexing failed for item "{}"; too many failed attempts', request_data
         )
         return False
 
@@ -177,7 +177,7 @@ class InsightsBackfiller(Backfiller[str]):
             return response.json()["status"]
         except KeyError:
             error_string = f'"status" field not found in insights response; HTTP {response.status_code}'
-            logger.error("%s; %s", error_string, response.text)
+            logger.error("{}; {}", error_string, response.text)
             raise NonRetryableError(error_string)
 
 
@@ -196,7 +196,7 @@ class RulesBackfiller(Backfiller[str]):
             return nsfw
         except KeyError:
             error_string = f'"status" field not found in rules response; HTTP {response.status_code}'
-            logger.error("%s; %s", error_string, response.text)
+            logger.error("{}; {}", error_string, response.text)
             raise NonRetryableError(error_string)
 
 
@@ -210,7 +210,7 @@ class AutocompleteBackfiller(Backfiller[str]):
             return response.json()["status"]
         except KeyError:
             error_string = f'"status" field not found in autocomplete response; HTTP {response.status_code}'
-            logger.error("%s; %s", error_string, response.text)
+            logger.error("{}; {}", error_string, response.text)
             raise NonRetryableError(error_string)
 
 
