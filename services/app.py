@@ -28,6 +28,12 @@ def authorizer_handler(event, context):
     return handler(event, context)
 
 
+def hmac_authorizer_handler(event, context):
+    from authorizer.hmac import handler
+
+    return handler(event, context)
+
+
 def authenticator_handler(event, context):
     from authenticator.app import handler
 

@@ -11,6 +11,7 @@ import {
   DockerImageFunction,
   Function,
 } from "aws-cdk-lib/aws-lambda";
+import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
 import * as path from "path";
@@ -19,10 +20,12 @@ interface AuthorizerServiceStackProps extends StackProps {
   stage: string;
   alarmTopic: ITopic;
   userPoolId: string;
+  appSecretKey: ISecret;
 }
 
 export class AuthorizerServiceStack extends Stack {
   private lambda: Function;
+  private hmacAuthorizerLambda: Function;
   private stage: string;
   constructor(
     scope: Construct,
@@ -83,6 +86,30 @@ export class AuthorizerServiceStack extends Stack {
         "The Lamba-based authorizer for the Reddit APIs is getting throttled.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
+
+    this.hmacAuthorizerLambda = new DockerImageFunction(
+      this,
+      "HmacAuthorizerLambda",
+      {
+        memorySize: 1024,
+        code: DockerImageCode.fromImageAsset(
+          path.join(__dirname, "..", "services"),
+          {
+            cmd: ["app.hmac_authorizer_handler"],
+          }
+        ),
+        // Required because Docker is building on an Apple ARM platform. Either an ARM target
+        // must be specified here or x86_64 must be specified to the Docker build command.
+        architecture: Architecture.ARM_64,
+        environment: {
+          STAGE: props.stage,
+          APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
+        },
+        timeout: Duration.seconds(5),
+      }
+    );
+
+    props.appSecretKey.grantRead(this.hmacAuthorizerLambda);
   }
 
   makeAuthorizer(id: string) {
@@ -95,5 +122,17 @@ export class AuthorizerServiceStack extends Stack {
         isDev ? "$request.header.Authorization" : "$request.header.Cookie",
       ],
     });
+  }
+
+  makeHmacAuthorizer(id: string) {
+    return new HttpLambdaAuthorizer(
+      `HmacAuthorizer-${id}`,
+      this.hmacAuthorizerLambda,
+      {
+        responseTypes: [HttpLambdaResponseType.SIMPLE],
+        resultsCacheTtl: Duration.seconds(0),
+        identitySource: ["$request.header.Authorization"],
+      }
+    );
   }
 }

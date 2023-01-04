@@ -125,6 +125,7 @@ export class ApplicationStage extends Stage {
         alarmTopic: tableStack.alarmTopic,
         userPoolId: userPoolStack.userPool.userPoolId,
         env: props.env,
+        appSecretKey: tableStack.encKeySecret,
       }
     );
 

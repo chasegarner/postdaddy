@@ -182,10 +182,10 @@ def get_subreddit_autocompletions(context: RequestContext):
     return success(data)
 
 
-@router.route("/public/reddit/data/subreddit/backfill/insights", method=HttpMethod.PUT)
+@router.route("/admin/reddit/data/subreddit/backfill/insights", method=HttpMethod.PUT)
 def backfill_subreddit_insights(context: RequestContext):
     # TODO: Add a header with an encrypted password to protect the endpoint
-    request = trycast(SubredditDataRequest, context.body)
+    request = trycast(SubredditDataRequest, context.query_params)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Incorrect format")
     result = _subreddit_handler.force_request_indexing(
@@ -198,10 +198,10 @@ class _SubredditBackfillRequest(TypedDict):
     name: str
 
 
-@router.route("/public/reddit/data/subreddit/backfill/rules", method=HttpMethod.PUT)
+@router.route("/admin/reddit/data/subreddit/backfill/rules", method=HttpMethod.PUT)
 def backfill_subreddit_rules(context: RequestContext):
     # TODO: Add a header with an encrypted password to protect the endpoint
-    request = trycast(_SubredditBackfillRequest, context.body)
+    request = trycast(_SubredditBackfillRequest, context.query_params)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Incorrect format")
     result = _subreddit_rules_handler.get_rules(request["name"].lower())
@@ -216,11 +216,11 @@ def backfill_subreddit_rules(context: RequestContext):
 
 
 @router.route(
-    "/public/reddit/data/subreddit/backfill/autocomplete", method=HttpMethod.PUT
+    "/admin/reddit/data/subreddit/backfill/autocomplete", method=HttpMethod.PUT
 )
 def backfill_subreddit_autocomplete(context: RequestContext):
     # TODO: Add a header with an encrypted password to protect the endpoint
-    request = trycast(_SubredditBackfillRequest, context.body)
+    request = trycast(_SubredditBackfillRequest, context.query_params)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Incorrect format")
 

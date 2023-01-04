@@ -1,8 +1,12 @@
 import abc
 from argparse import ArgumentParser
+import hashlib
+import hmac
 import json
 import pathlib
 import time
+import os
+import sys
 from typing import Any, Generic, Iterable, Literal, TypeVar, TypedDict, cast, get_args
 
 from loguru import logger
@@ -35,6 +39,11 @@ STAGES = get_args(Stage)
 MAX_RETRY_COUNT = 5
 DEFAULT_PAUSE_TIME_BETWEEN_ITEMS_IN_SECONDS = 1
 DEFALT_PAUSE_TIME_BETWEEN_REQUESTS_IN_SECONDS = 5
+
+try:
+    SECRET_KEY = os.environ["POSTDADDY_ADMIN_SECRET_KEY"]
+except KeyError:
+    sys.exit("Missing admin API secret in environmental variables")
 
 logger.add("backfill_{time}.log")
 
@@ -163,7 +172,7 @@ class Backfiller(Generic[T], metaclass=abc.ABCMeta):
 
 class InsightsBackfiller(Backfiller[str]):
 
-    URL_SUFFIX = "/public/reddit/data/subreddit/backfill/insights"
+    URL_SUFFIX = "/admin/reddit/data/subreddit/backfill/insights"
 
     def __init__(self, base_url: str, period: InsightPeriod):
         super().__init__(base_url)
@@ -183,7 +192,7 @@ class InsightsBackfiller(Backfiller[str]):
 
 class RulesBackfiller(Backfiller[str]):
 
-    URL_SUFFIX = "/public/reddit/data/subreddit/backfill/rules"
+    URL_SUFFIX = "/admin/reddit/data/subreddit/backfill/rules"
 
     def _request(self, request_data: str):
         response = _run_request(self._endpoint, {"name": request_data})
@@ -202,7 +211,7 @@ class RulesBackfiller(Backfiller[str]):
 
 class AutocompleteBackfiller(Backfiller[str]):
 
-    URL_SUFFIX = "/public/reddit/data/subreddit/backfill/autocomplete"
+    URL_SUFFIX = "/admin/reddit/data/subreddit/backfill/autocomplete"
 
     def _request(self, request_data: str):
         response = _run_request(self._endpoint, {"name": request_data})
@@ -215,7 +224,11 @@ class AutocompleteBackfiller(Backfiller[str]):
 
 
 def _run_request(endpoint: str, data: dict[str, Any]):
-    with requests.put(endpoint, json=data) as response:
+    raw_body = json.dumps(data)
+    signature = _generate_hmac(SECRET_KEY, raw_body)
+    with requests.put(
+        endpoint, params=data, headers={"Authorization": signature}
+    ) as response:
         try:
             return response
         except requests.exceptions.ConnectionError:
@@ -226,6 +239,12 @@ def _run_request(endpoint: str, data: dict[str, Any]):
             error_string = f'Request to endpoint "{endpoint}" failed'
             logger.exception(error_string)
             raise RetryableError(error_string, 20)
+
+
+def _generate_hmac(secret_key: str, message: str):
+    return hmac.new(
+        secret_key.encode("utf-8"), message.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
 
 
 class RetryableError(RuntimeError):

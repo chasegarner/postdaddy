@@ -84,6 +84,15 @@ export class IndexingServiceStack extends Stack {
       authorizer: new HttpNoneAuthorizer(),
     });
 
+    props.mainApi.addRoutes({
+      path: "/admin/reddit/data/{proxy+}",
+      integration: lambdaIntegration,
+      methods: [HttpMethod.PUT],
+      authorizer: props.authorizerServiceStack.makeHmacAuthorizer(
+        "IndexingApiAdminAuthorizer"
+      ),
+    });
+
     props.indexTable.grant(
       apiLambda,
       "dynamodb:Query",
