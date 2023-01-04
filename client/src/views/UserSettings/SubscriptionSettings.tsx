@@ -120,77 +120,79 @@ const DebugSubscriptionCard = () => {
                 </Text>
                 <Text color="muted">{setting.description}</Text>
               </Stack>
-              {userInfo.state.userInfo.settings && setting.type === "switch" && (
-                <HStack spacing={5}>
-                  {state[setting.internalName].loading && <Spinner />}
-                  <Switch
-                    isDisabled={state[setting.internalName].loading}
-                    onChange={async (event) => {
-                      dispatch({
-                        type: "submit",
-                        setting: setting.internalName,
-                        newValue: event.target.checked,
-                      });
-                      const [result] = await updateDebugSettings(
-                        {
-                          [setting.internalName as any]: event.target.checked,
-                        },
-                        userInfo.dispatch
-                      );
-                      generateUpdateNotification(setting, result, toast);
-                      dispatch({
-                        type: "completed",
-                        setting: setting.internalName,
-                      });
-                    }}
-                    defaultChecked={
-                      (setting.stateAccessor?.(
-                        userInfo.state,
-                        setting.internalName
-                      ) as boolean) ?? setting.defaultValue
-                    }
-                    size={"lg"}
-                  />
-                </HStack>
-              )}
-              {userInfo.state.userInfo.settings && setting.type === "select" && (
-                <HStack width={"40%"} spacing={5}>
-                  {state[setting.internalName].loading && <Spinner />}
-                  <Select
-                    isDisabled={state[setting.internalName].loading}
-                    onChange={async (event) => {
-                      dispatch({
-                        type: "submit",
-                        setting: setting.internalName,
-                        newValue: event.target.value,
-                      });
-                      const [result] = await updateDebugSettings(
-                        { [setting.internalName as any]: event.target.value },
-                        userInfo.dispatch
-                      );
-                      generateUpdateNotification(setting, result, toast);
-                      dispatch({
-                        type: "completed",
-                        setting: setting.internalName,
-                      });
-                    }}
-                    value={
-                      (state[setting.internalName].updatedValue as string) ??
-                      setting.stateAccessor?.(
-                        userInfo.state,
-                        setting.internalName
-                      ) ??
-                      setting.defaultValue
-                    }
-                  >
-                    {setting.options.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </Select>
-                </HStack>
-              )}
+              {userInfo.state.userInfo.settings &&
+                setting.type === "switch" && (
+                  <HStack spacing={5}>
+                    {state[setting.internalName].loading && <Spinner />}
+                    <Switch
+                      isDisabled={state[setting.internalName].loading}
+                      onChange={async (event) => {
+                        dispatch({
+                          type: "submit",
+                          setting: setting.internalName,
+                          newValue: event.target.checked,
+                        });
+                        const [result] = await updateDebugSettings(
+                          {
+                            [setting.internalName as any]: event.target.checked,
+                          },
+                          userInfo.dispatch
+                        );
+                        generateUpdateNotification(setting, result, toast);
+                        dispatch({
+                          type: "completed",
+                          setting: setting.internalName,
+                        });
+                      }}
+                      defaultChecked={
+                        (setting.stateAccessor?.(
+                          userInfo.state,
+                          setting.internalName
+                        ) as boolean) ?? setting.defaultValue
+                      }
+                      size={"lg"}
+                    />
+                  </HStack>
+                )}
+              {userInfo.state.userInfo.settings &&
+                setting.type === "select" && (
+                  <HStack width={"40%"} spacing={5}>
+                    {state[setting.internalName].loading && <Spinner />}
+                    <Select
+                      isDisabled={state[setting.internalName].loading}
+                      onChange={async (event) => {
+                        dispatch({
+                          type: "submit",
+                          setting: setting.internalName,
+                          newValue: event.target.value,
+                        });
+                        const [result] = await updateDebugSettings(
+                          { [setting.internalName as any]: event.target.value },
+                          userInfo.dispatch
+                        );
+                        generateUpdateNotification(setting, result, toast);
+                        dispatch({
+                          type: "completed",
+                          setting: setting.internalName,
+                        });
+                      }}
+                      value={
+                        (state[setting.internalName].updatedValue as string) ??
+                        setting.stateAccessor?.(
+                          userInfo.state,
+                          setting.internalName
+                        ) ??
+                        setting.defaultValue
+                      }
+                    >
+                      {setting.options.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </HStack>
+                )}
             </Stack>
           )
         )}
