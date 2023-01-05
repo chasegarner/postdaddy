@@ -65,6 +65,9 @@ _settings_accessor = SettingsAccessor(_SETTINGS_TABLE_NAME)
 
 @tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
+    tracer.put_annotation(
+        "operation", f'{event["requestContext"]["http"]["method"]} {event["rawPath"]}'
+    )
     try:
         return router.run(event)
     except Exception:

@@ -24,6 +24,9 @@ tracer = Tracer(service="MainApiService")
 @tracer.capture_lambda_handler  # type: ignore
 @with_lambda_profiler("MainApi")
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
+    tracer.put_annotation(
+        "operation", f'{event["requestContext"]["http"]["method"]} {event["rawPath"]}'
+    )
     try:
         return router.run(event)
     except Exception:

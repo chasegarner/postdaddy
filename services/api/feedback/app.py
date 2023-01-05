@@ -72,6 +72,9 @@ router = PrincipalRouter[Principal](
 # TODO: Also include user pay plan information in feedback bot
 @tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaApiGatewayEvent, _context: Any):
+    tracer.put_annotation(
+        "operation", f'{event["requestContext"]["http"]["method"]} {event["rawPath"]}'
+    )
     return router.run(event)
 
 

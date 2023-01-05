@@ -69,6 +69,9 @@ router = PrincipalRouter[Principal](
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
     global _app_config
     _app_config = get_main_configuration()
+    tracer.put_annotation(
+        "operation", f'{event["requestContext"]["http"]["method"]} {event["rawPath"]}'
+    )
     try:
         return router.run(event)
     except Exception:
