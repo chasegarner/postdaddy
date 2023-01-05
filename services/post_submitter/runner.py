@@ -1,6 +1,7 @@
 import json
 import logging
 
+from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
 from .events.delete import delete_if_necessary
@@ -34,6 +35,7 @@ REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 
 
 logger = logging.getLogger(__name__)
+tracer = Tracer(service="PostSubmitterService")
 
 
 _reddit_secret = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
@@ -51,6 +53,7 @@ _analytics_manager = AnalyticsManager(DynamoAdapter(POST_TABLE_NAME))
 # either). They should be pushed back 30 mins on failure? Maybe exp backoff times? (eg: 30, 1hr, 2hr, etc)
 
 
+@tracer.capture_lambda_handler  # type: ignore
 @with_lambda_profiler("PostSubmitter")
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     records = event["Records"]
@@ -81,6 +84,9 @@ def _run_event(
 ):
     principal_id = event_body["principal_id"]
     account_name = event_body["account"]
+    tracer.put_annotation("principal", principal_id)
+    tracer.put_annotation("reddit_account", account_name)
+    tracer.put_annotation("operation", event_body["event_type"])
     client = get_praw_via_accessor(
         reddit_secret=_reddit_secret,
         accessor=_accessor,
