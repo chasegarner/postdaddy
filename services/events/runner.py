@@ -3,6 +3,7 @@ import json
 import logging
 from typing import Any, Callable, Optional, cast
 
+from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
 from events.handlers import autoresponder, deletion, importer, teams
@@ -55,6 +56,7 @@ _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
+tracer = Tracer(service="EventRunnerService")
 
 _accessor = RedditConnectionsAccessor(
     accounts_table_name=REDDIT_ACCOUNTS_TABLE_NAME,
@@ -88,6 +90,7 @@ _all_event_handlers: dict[AllEventTypes, EventHandler] = {
 _next_runtime_handlers: dict[AllEventTypes, NextEventTimeHandler] = {}
 
 
+@tracer.capture_lambda_handler  # type: ignore
 @with_lambda_profiler("EventRunner")
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     records = event["Records"]

@@ -238,6 +238,7 @@ export class PaymentServiceStack extends Stack {
           SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         },
         timeout: Duration.seconds(20),
+        tracing: Tracing.ACTIVE,
       }
     );
 

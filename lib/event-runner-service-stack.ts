@@ -11,6 +11,7 @@ import {
   Architecture,
   DockerImageCode,
   DockerImageFunction,
+  Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { ISecret, Secret } from "aws-cdk-lib/aws-secretsmanager";
@@ -87,6 +88,7 @@ export class EventRunnerServiceStack extends Stack {
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
       },
       timeout: Duration.seconds(20),
+      tracing: Tracing.ACTIVE,
     });
 
     profilingGroup.grantPublish(lambda);

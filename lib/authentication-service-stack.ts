@@ -13,6 +13,7 @@ import {
   Architecture,
   DockerImageCode,
   DockerImageFunction,
+  Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { RetentionDays } from "aws-cdk-lib/aws-logs";
 import {
@@ -71,6 +72,7 @@ export class AuthenticationServiceStack extends Stack {
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
+      tracing: Tracing.ACTIVE,
     });
 
     // TODO: Update for production, setting a retention period

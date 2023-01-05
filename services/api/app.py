@@ -17,7 +17,6 @@ if require("STAGE") == "localstack":
 
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
-
 tracer = Tracer(service="MainApiService")
 
 

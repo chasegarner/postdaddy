@@ -2,6 +2,8 @@ import json
 import logging
 from typing import Any
 
+from aws_lambda_powertools import Tracer
+
 from .handler import (
     checkout_session_completed,
     customer_deleted,
@@ -22,6 +24,7 @@ _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
+tracer = Tracer(service="PaymentListenerService")
 
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 _stripe_manager = StripeManager(_stripe_secret)
@@ -30,6 +33,7 @@ _subscription_manager = SubscriptionManager(
 )
 
 
+@tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     records = event["Records"]
 

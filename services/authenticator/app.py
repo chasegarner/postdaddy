@@ -7,6 +7,7 @@ from urllib.parse import quote_plus
 import time
 from typing import Any, Optional, TypedDict, Union, cast
 
+from aws_lambda_powertools import Tracer
 from trycast import trycast  # type: ignore
 
 from .client import (
@@ -71,6 +72,7 @@ UNKNOWN_ERROR_STRING = "An unknown error occurred. Please try again later."
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
+tracer = Tracer(service="AuthenticationService")
 
 
 _client = HighLevelCognitoClient(
@@ -82,7 +84,11 @@ _client = HighLevelCognitoClient(
 router = Router(development=IN_DEV_STAGE, handle_exceptions=False)
 
 
+@tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaApiGatewayEvent, _context: Any):
+    tracer.put_annotation(
+        "operation", f'{event["requestContext"]["http"]["method"]} {event["rawPath"]}'
+    )
     try:
         response = router.run(event)
     except PreconditionError:
