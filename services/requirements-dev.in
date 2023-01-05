@@ -1,3 +1,4 @@
+aws-lambda-powertools[aws-sdk]
 hypothesis
 pip-tools
 pytest

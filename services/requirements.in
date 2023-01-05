@@ -1,6 +1,8 @@
 aws_embedded_metrics
+aws-lambda-powertools[tracer]
 boto3
 cachetools
+codeguru_profiler_agent
 cryptography
 marshmallow
 mypy_boto3_cognito_idp

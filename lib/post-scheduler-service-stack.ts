@@ -7,12 +7,17 @@ import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-al
 import { Duration, Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
+import {
+  ComputePlatform,
+  ProfilingGroup,
+} from "aws-cdk-lib/aws-codeguruprofiler";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
   Architecture,
   DockerImageCode,
   DockerImageFunction,
+  Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret, Secret } from "aws-cdk-lib/aws-secretsmanager";
@@ -56,6 +61,11 @@ export class PostSchedulerServiceStack extends Stack {
   ) {
     super(scope, id, props);
 
+    const profilingGroup = new ProfilingGroup(this, "MainApiProfilingGroup", {
+      profilingGroupName: "MainApi",
+      computePlatform: ComputePlatform.AWS_LAMBDA,
+    });
+
     const lambda = new DockerImageFunction(this, "RedditPostSchedulerLambda", {
       memorySize: 1024,
       code: DockerImageCode.fromImageAsset(
@@ -94,8 +104,10 @@ export class PostSchedulerServiceStack extends Stack {
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
+      tracing: Tracing.ACTIVE,
     });
 
+    profilingGroup.grantPublish(lambda);
     props.cursorEncSecret.grantRead(lambda);
 
     // TODO: Update for production, setting a retention period

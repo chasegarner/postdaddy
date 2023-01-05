@@ -1,5 +1,8 @@
 import logging
 
+from aws_lambda_powertools import Tracer
+from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
+
 from . import routes  # type: ignore
 from .router import router
 from shared.types import LambdaApiGatewayEvent, LambdaContext
@@ -15,7 +18,11 @@ if require("STAGE") == "localstack":
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
+tracer = Tracer(service="MainApiService")
 
+
+@tracer.capture_lambda_handler  # type: ignore
+@with_lambda_profiler("PDLambdaProfiling")
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
     try:
         return router.run(event)
