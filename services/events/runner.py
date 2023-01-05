@@ -3,6 +3,8 @@ import json
 import logging
 from typing import Any, Callable, Optional, cast
 
+from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
+
 from events.handlers import autoresponder, deletion, importer, teams
 from events.handlers.reddit import post
 from shared.content.uc_types import UcKeys
@@ -86,6 +88,7 @@ _all_event_handlers: dict[AllEventTypes, EventHandler] = {
 _next_runtime_handlers: dict[AllEventTypes, NextEventTimeHandler] = {}
 
 
+@with_lambda_profiler("EventRunner")
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     records = event["Records"]
 

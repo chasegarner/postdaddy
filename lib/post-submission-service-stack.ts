@@ -1,6 +1,10 @@
 import { Duration, Stack, StackProps } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
+import {
+  ComputePlatform,
+  ProfilingGroup,
+} from "aws-cdk-lib/aws-codeguruprofiler";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
 import {
   Architecture,
@@ -40,6 +44,15 @@ export class PostSubmissionServiceStack extends Stack {
       },
     });
 
+    const profilingGroup = new ProfilingGroup(
+      this,
+      "PostSubmissionProfilingGroup",
+      {
+        profilingGroupName: "PostSubmitter",
+        computePlatform: ComputePlatform.AWS_LAMBDA,
+      }
+    );
+
     const lambda = new DockerImageFunction(this, "PostSubmissionLambda", {
       memorySize: 1024,
       code: DockerImageCode.fromImageAsset(
@@ -61,6 +74,8 @@ export class PostSubmissionServiceStack extends Stack {
       },
       timeout: Duration.seconds(20),
     });
+
+    profilingGroup.grantPublish(lambda);
 
     // Granting individually so that "scan" isn't granted.
     props.redditAccountsTable.grant(

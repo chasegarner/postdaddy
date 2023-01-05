@@ -2,6 +2,8 @@ import json
 import logging
 from typing import Any
 
+from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
+
 from indexing.handlers.autocomplete import (
     SubredditAutocompleteIndexer,
     SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE,
@@ -41,6 +43,7 @@ _index_bot_sfw_secret = get_optional_typed_secret(
 )
 
 
+@with_lambda_profiler("IndexingLambda")
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     records = event["Records"]
 

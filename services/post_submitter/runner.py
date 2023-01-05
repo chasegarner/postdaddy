@@ -1,6 +1,8 @@
 import json
 import logging
 
+from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
+
 from .events.delete import delete_if_necessary
 from .events.post import post_to_reddit
 from .events.stats import update_post_stats
@@ -49,6 +51,7 @@ _analytics_manager = AnalyticsManager(DynamoAdapter(POST_TABLE_NAME))
 # either). They should be pushed back 30 mins on failure? Maybe exp backoff times? (eg: 30, 1hr, 2hr, etc)
 
 
+@with_lambda_profiler("PostSubmitter")
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     records = event["Records"]
     failures: list[str] = []

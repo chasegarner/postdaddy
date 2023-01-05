@@ -1,6 +1,10 @@
 import { Duration, Stack, StackProps } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
+import {
+  ComputePlatform,
+  ProfilingGroup,
+} from "aws-cdk-lib/aws-codeguruprofiler";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
@@ -44,6 +48,15 @@ export class EventRunnerServiceStack extends Stack {
   ) {
     super(scope, id, props);
 
+    const profilingGroup = new ProfilingGroup(
+      this,
+      "EventRunnerProfilingGroup",
+      {
+        profilingGroupName: "EventRunner",
+        computePlatform: ComputePlatform.AWS_LAMBDA,
+      }
+    );
+
     const lambda = new DockerImageFunction(this, "EventRunnerService", {
       memorySize: 1024,
       code: DockerImageCode.fromImageAsset(
@@ -75,6 +88,8 @@ export class EventRunnerServiceStack extends Stack {
       },
       timeout: Duration.seconds(20),
     });
+
+    profilingGroup.grantPublish(lambda);
 
     props.standardTopic.grantPublish(lambda);
     props.alarmTopic.grantPublish(lambda);

@@ -1,6 +1,7 @@
 import logging
 from typing import TypedDict, cast
 
+from aws_lambda_powertools import Tracer
 from trycast import trycast  # type: ignore
 
 from shared.content.filesystem import (
@@ -27,6 +28,7 @@ if require("STAGE") == "localstack":
 
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
+tracer = Tracer(service="UcHookService")
 
 
 _STAGE = require("STAGE")
@@ -118,6 +120,8 @@ def _resolve_route(message: Message):
 
     logger.info("Resolved route path is %s", resolved_path)
 
+    tracer.put_annotation("operation", f"{resolved_path}")
+
     return resolved_path
 
 
@@ -125,6 +129,7 @@ route_resolver = StringDictionaryRouteResolver(_resolve_route)
 router = SqsRouter(route_resolver, validator=_validate_hook)
 
 
+@tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
     return router.run(event)
 
@@ -140,6 +145,8 @@ def handle_file_uploaded(message: Message):
     file_uuid = hook_data["data"]["uuid"]
     file_id = f"uc_{file_uuid}"
 
+    tracer.put_metadata("file_id", file_id)
+
     principal_id, user_id = _uc_authorizer.get_id_key_and_uid_from_user_token(
         metadata["token"]
     )
@@ -148,7 +155,11 @@ def handle_file_uploaded(message: Message):
         logger.info("Bad token")
         _uc_deleter.delete_file(file_uuid)
         _content_manager.record_file_upload_status(file_id, "bad_token")
+        tracer.put_metadata("upload_status", "invalid_token")
         return True
+
+    tracer.put_annotation("user", user_id)
+    tracer.put_annotation("principal", principal_id)
 
     file_attributes = _get_file_attributes_from_uc_file(user_id, hook_data, metadata)
 
@@ -159,6 +170,7 @@ def handle_file_uploaded(message: Message):
         )
         _uc_deleter.delete_file(file_uuid)
         _content_manager.record_file_upload_status(file_id, "bad_type")
+        tracer.put_metadata("upload_status", "invalid_type")
         return True
 
     _content_manager.add_file(
@@ -167,6 +179,8 @@ def handle_file_uploaded(message: Message):
         file_attributes,
     )
     _content_manager.record_file_upload_status(file_id, "success")
+
+    tracer.put_metadata("upload_status", "approved")
 
     return True
 

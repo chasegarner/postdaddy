@@ -6,6 +6,10 @@ import {
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, Stack, StackProps } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
+import {
+  ComputePlatform,
+  ProfilingGroup,
+} from "aws-cdk-lib/aws-codeguruprofiler";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
 import {
   Architecture,
@@ -109,6 +113,15 @@ export class IndexingServiceStack extends Stack {
 
     props.settingsTable.grant(apiLambda, "dynamodb:GetItem");
 
+    const indexProfilingGroup = new ProfilingGroup(
+      this,
+      "IndexingLambdaProfilingGroup",
+      {
+        profilingGroupName: "IndexingLambda",
+        computePlatform: ComputePlatform.AWS_LAMBDA,
+      }
+    );
+
     const indexingLambda = new DockerImageFunction(this, "IndexingLambda", {
       memorySize: 1024,
       code: DockerImageCode.fromImageAsset(
@@ -127,6 +140,8 @@ export class IndexingServiceStack extends Stack {
       timeout: Duration.minutes(5),
       reservedConcurrentExecutions: 2,
     });
+
+    indexProfilingGroup.grantPublish(indexingLambda);
 
     const sqsEventSource = new SqsEventSource(props.indexingQueue, {
       reportBatchItemFailures: true,
