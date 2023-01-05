@@ -1,19 +1,38 @@
 import functools
 from http import HTTPStatus
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Literal, Optional, TypedDict, Union
 
+from aws_lambda_powertools import Tracer
 import pytz
 
 from shared.principal import AuthenticatedPrincipal, Principal, ProxyPrincipal
 from shared.routing import ErrorResponse, RequestContext, RouteHandler
 from shared.settings import UserSettings
 from shared.teams import TeamManager
-from shared.user import UserPool
+from shared.user import User, UserPool
+
+
+tracer = Tracer()
+
+
+class _SpoofedUser(TypedDict):
+    spoofed: Literal[True]
+    user: User
+    spoofing_user: User
+
+
+class _NonSpoofedUser(TypedDict):
+    spoofed: Literal[False]
+    user: User
+    spoofing_user: None
+
+
+AuthorizedUser = Union[_SpoofedUser, _NonSpoofedUser]
 
 
 def _build_authorized_user(
     user_pool: UserPool, auth_token: str, context: RequestContext
-):
+) -> AuthorizedUser:
     user = user_pool.get_user(auth_token)
     if not user:
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "User not found.")
@@ -21,8 +40,8 @@ def _build_authorized_user(
         spoofed_user = user_pool.get_user_via_username(context.headers["x-spoof"])
         if not spoofed_user:
             raise ErrorResponse(HTTPStatus.NOT_FOUND, "User not found.")
-        return spoofed_user, True
-    return user, False
+        return {"spoofed": True, "user": spoofed_user, "spoofing_user": user}
+    return {"spoofed": False, "user": user, "spoofing_user": None}
 
 
 def _build_principal(
@@ -32,14 +51,15 @@ def _build_principal(
 ):
     if not (auth_token := context.cookies.get("auth")):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
-    user, spoofed = _build_authorized_user(user_pool, auth_token, context)
+    authorized_user = _build_authorized_user(user_pool, auth_token, context)
+    user_id = authorized_user["user"].id
     try:
         assumed_entity = context.headers["x-as"]
     except KeyError:
-        assumed_entity = user.id
+        assumed_entity = user_id
 
     if assumed_entity.startswith("t"):
-        if not team_manager.is_user_in_team(user.id, assumed_entity):
+        if not team_manager.is_user_in_team(user_id, assumed_entity):
             # TODO: Make sure that entity_id is a UUID
             raise ErrorResponse(HTTPStatus.FORBIDDEN, "Access denied")
         # TODO: Check that a context is set, and that the user is associated with it
@@ -47,39 +67,54 @@ def _build_principal(
         if context_id is None:
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing context in request")
     else:
-        if assumed_entity != user.id:
+        if assumed_entity != user_id:
             raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
         context_id = "PERSONAL"
 
-    if spoofed:
-        return ProxyPrincipal(
-            entity_id=assumed_entity, context_id=context_id, user=user, _spoofed=spoofed
-        )
-
-    return AuthenticatedPrincipal(
-        entity_id=assumed_entity,
-        context_id=context_id,
-        user=user,
-        _auth_token=auth_token,
+    return _build_traced_principal(
+        assumed_entity, context_id, authorized_user, auth_token
     )
 
 
 def _build_user_principal(user_pool: UserPool, context: RequestContext):
     if not (auth_token := context.cookies.get("auth")):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
-    user, spoofed = _build_authorized_user(user_pool, auth_token, context)
+    authorized_user = _build_authorized_user(user_pool, auth_token, context)
 
-    if spoofed:
-        return ProxyPrincipal(
-            entity_id=user.id, context_id="PERSONAL", user=user, _spoofed=spoofed
-        )
-
-    return AuthenticatedPrincipal(
-        entity_id=user.id,
-        context_id="PERSONAL",
-        user=user,
-        _auth_token=auth_token,
+    return _build_traced_principal(
+        authorized_user["user"].id, "PERSONAL", authorized_user, auth_token
     )
+
+
+def _build_traced_principal(
+    assumed_entity: str,
+    context_id: str,
+    authorized_user: AuthorizedUser,
+    auth_token: str,
+):
+    if authorized_user["spoofed"] == True:  # Required for type inference
+        principal = ProxyPrincipal(
+            entity_id=assumed_entity,
+            context_id=context_id,
+            user=authorized_user["user"],
+            _spoofed=True,
+        )
+        tracer.put_metadata("spoofed", True)
+        tracer.put_metadata("spoofing_user", authorized_user["spoofing_user"].id)
+    else:
+        principal = AuthenticatedPrincipal(
+            entity_id=assumed_entity,
+            context_id=context_id,
+            user=authorized_user["user"],
+            _auth_token=auth_token,
+        )
+        tracer.put_metadata("spoofed", False)
+
+    tracer.put_annotation("user", principal.user_id)
+    tracer.put_annotation("principal", principal.id_key)
+    tracer.put_metadata("cognito_sub", principal.user.sub)
+
+    return principal
 
 
 def make_user_principal_builder(user_pool: UserPool):

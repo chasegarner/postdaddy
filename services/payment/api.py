@@ -6,6 +6,7 @@ import json
 import logging
 from typing import Any, TypedDict, cast
 
+from aws_lambda_powertools import Tracer
 import boto3
 from mypy_boto3_sqs import SQSClient
 
@@ -49,6 +50,7 @@ _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
+tracer = Tracer(service="PaymentService")
 
 _app_config: RootConfig
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
@@ -58,13 +60,12 @@ _subscription_manager = SubscriptionManager(
     _SUBSCRIPTION_TABLE_NAME, stripe_manager=_stripe_manager
 )
 _user_pool = UserPool(_USER_POOL_ID)
-
-
 router = PrincipalRouter[Principal](
     make_user_principal_builder(_user_pool), development=IN_DEV_STAGE
 )
 
 
+@tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
     global _app_config
     _app_config = get_main_configuration()

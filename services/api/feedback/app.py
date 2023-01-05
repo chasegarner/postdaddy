@@ -4,6 +4,7 @@ import logging
 import textwrap
 from typing import Any, Literal, TypedDict
 
+from aws_lambda_powertools import Tracer
 import requests
 from trycast import trycast  # type: ignore
 
@@ -60,6 +61,7 @@ USER_POOL_ID = require("USER_POOL_ID")
 
 logger = logging.getLogger(__name__)
 _user_pool = UserPool(USER_POOL_ID)
+tracer = Tracer(service="FeedbackService")
 
 router = PrincipalRouter[Principal](
     make_user_principal_builder(_user_pool), development=IN_DEV_STAGE
@@ -68,6 +70,7 @@ router = PrincipalRouter[Principal](
 
 # TODO: Add a metric per API for user for usage, throtting, and alarming purposes !!
 # TODO: Also include user pay plan information in feedback bot
+@tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaApiGatewayEvent, _context: Any):
     return router.run(event)
 

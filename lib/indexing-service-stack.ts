@@ -11,6 +11,7 @@ import {
   Architecture,
   DockerImageCode,
   DockerImageFunction,
+  Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { IHostedZone } from "aws-cdk-lib/aws-route53";
@@ -63,6 +64,7 @@ export class IndexingServiceStack extends Stack {
           SETTINGS_TABLE_NAME: props.settingsTable.tableName,
         },
         timeout: Duration.seconds(20),
+        tracing: Tracing.ACTIVE,
       }
     );
 

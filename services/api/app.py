@@ -22,7 +22,7 @@ tracer = Tracer(service="MainApiService")
 
 
 @tracer.capture_lambda_handler  # type: ignore
-@with_lambda_profiler("PDLambdaProfiling")
+@with_lambda_profiler("MainApi")
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
     try:
         return router.run(event)

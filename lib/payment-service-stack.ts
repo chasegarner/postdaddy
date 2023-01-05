@@ -14,6 +14,7 @@ import {
   Architecture,
   DockerImageCode,
   DockerImageFunction,
+  Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { RetentionDays } from "aws-cdk-lib/aws-logs";
@@ -77,6 +78,7 @@ export class PaymentServiceStack extends Stack {
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
+      tracing: Tracing.ACTIVE,
     });
 
     lambda.role?.attachInlinePolicy(

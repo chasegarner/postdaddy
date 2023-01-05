@@ -2,6 +2,7 @@ from http import HTTPStatus
 import logging
 from typing import TypedDict, Union
 
+from aws_lambda_powertools import Tracer
 from trycast import trycast  # type: ignore
 
 from indexing.handlers.autocomplete import SubredditAutocompleteHandler
@@ -39,6 +40,7 @@ _SETTINGS_TABLE_NAME = require("SETTINGS_TABLE_NAME")
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 
+tracer = Tracer(service="IndexingService")
 _user_pool = UserPool(_USER_POOL_ID)
 
 
@@ -61,6 +63,7 @@ _subreddit_rules_handler = SubredditRulesHandler(
 _settings_accessor = SettingsAccessor(_SETTINGS_TABLE_NAME)
 
 
+@tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
     try:
         return router.run(event)
