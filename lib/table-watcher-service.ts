@@ -44,7 +44,7 @@ export class TableWatcherServiceStack extends Stack {
         code: DockerImageCode.fromImageAsset(
           path.join(__dirname, "..", "services"),
           {
-            cmd: ["app.table_watcher_lambda"],
+            cmd: ["watcher.app.handler"],
           }
         ),
         // Required because Docker is building on an Apple ARM platform. Either an ARM target

@@ -51,7 +51,7 @@ export class IndexingServiceStack extends Stack {
         code: DockerImageCode.fromImageAsset(
           path.join(__dirname, "..", "services"),
           {
-            cmd: ["app.indexing_api_handler"],
+            cmd: ["indexing.api.handler"],
           }
         ),
         architecture: Architecture.ARM_64,
@@ -114,7 +114,7 @@ export class IndexingServiceStack extends Stack {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
         {
-          cmd: ["app.indexing_listener_handler"],
+          cmd: ["indexing.listener.handler"],
         }
       ),
       architecture: Architecture.ARM_64,

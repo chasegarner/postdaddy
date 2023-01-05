@@ -37,7 +37,7 @@ export class PostLoaderServiceStack extends Stack {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
         {
-          cmd: ["app.post_loader_handler"],
+          cmd: ["post_submitter.loader.handler"],
         }
       ),
       // Required because Docker is building on an Apple ARM platform. Either an ARM target

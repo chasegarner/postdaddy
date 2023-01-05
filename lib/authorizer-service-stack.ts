@@ -40,7 +40,7 @@ export class AuthorizerServiceStack extends Stack {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
         {
-          cmd: ["app.authorizer_handler"],
+          cmd: ["authorizer.app.handler"],
         }
       ),
       // Required because Docker is building on an Apple ARM platform. Either an ARM target
@@ -95,7 +95,7 @@ export class AuthorizerServiceStack extends Stack {
         code: DockerImageCode.fromImageAsset(
           path.join(__dirname, "..", "services"),
           {
-            cmd: ["app.hmac_authorizer_handler"],
+            cmd: ["authorizer.hmac.handler"],
           }
         ),
         // Required because Docker is building on an Apple ARM platform. Either an ARM target

@@ -45,7 +45,7 @@ export class PostSubmissionServiceStack extends Stack {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
         {
-          cmd: ["app.post_submission_handler"],
+          cmd: ["post_submitter.runner.handler"],
         }
       ),
       // Required because Docker is building on an Apple ARM platform. Either an ARM target

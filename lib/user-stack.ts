@@ -214,7 +214,7 @@ export class UserPoolStack extends Stack {
         code: DockerImageCode.fromImageAsset(
           path.join(__dirname, "..", "services"),
           {
-            cmd: ["app.user_pre_sign_up_handler"],
+            cmd: ["authenticator.pre_signup.handler"],
           }
         ),
         // Required because Docker is building on an Apple ARM platform. Either an ARM target
@@ -266,7 +266,7 @@ export class UserPoolStack extends Stack {
         code: DockerImageCode.fromImageAsset(
           path.join(__dirname, "..", "services"),
           {
-            cmd: ["app.user_post_pre_sign_up_handler"],
+            cmd: ["authenticator.post_pre_signup.handler"],
           }
         ),
         // Required because Docker is building on an Apple ARM platform. Either an ARM target
@@ -317,7 +317,7 @@ export class UserPoolStack extends Stack {
         code: DockerImageCode.fromImageAsset(
           path.join(__dirname, "..", "services"),
           {
-            cmd: ["app.post_authentication_handler"],
+            cmd: ["authenticator.post_authentication.handler"],
           }
         ),
         // Required because Docker is building on an Apple ARM platform. Either an ARM target

@@ -3,7 +3,6 @@
   "exclude": ["services/.tox"],
   "ignore": [
     "scripts/index_backfill/scrape_redditlist.py",
-    "services/app.py",
     "services/authorizer/app.py"
   ],
   "reportMissingTypeStubs": false,

@@ -36,7 +36,7 @@ export class EventLoaderServiceStack extends Stack {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
         {
-          cmd: ["app.event_loader_handler"],
+          cmd: ["events.loader.handler"],
         }
       ),
       // Required because Docker is building on an Apple ARM platform. Either an ARM target

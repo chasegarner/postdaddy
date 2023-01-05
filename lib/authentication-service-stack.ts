@@ -52,7 +52,7 @@ export class AuthenticationServiceStack extends Stack {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
         {
-          cmd: ["app.authenticator_handler"],
+          cmd: ["authenticator.app.handler"],
         }
       ),
       // Required because Docker is building on an Apple ARM platform. Either an ARM target

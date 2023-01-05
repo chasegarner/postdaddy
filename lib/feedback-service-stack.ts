@@ -42,7 +42,7 @@ export class FeedbackServiceStack extends Stack {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
         {
-          cmd: ["app.feedback_api_handler"],
+          cmd: ["api.feedback.app.handler"],
         }
       ),
       // Required because Docker is building on an Apple ARM platform. Either an ARM target

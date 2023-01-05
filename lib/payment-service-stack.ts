@@ -61,7 +61,7 @@ export class PaymentServiceStack extends Stack {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
         {
-          cmd: ["app.payment_initiator_handler"],
+          cmd: ["payment.api.handler"],
         }
       ),
       // Required because Docker is building on an Apple ARM platform. Either an ARM target
@@ -225,7 +225,7 @@ export class PaymentServiceStack extends Stack {
         code: DockerImageCode.fromImageAsset(
           path.join(__dirname, "..", "services"),
           {
-            cmd: ["app.payment_listener_handler"],
+            cmd: ["payment.listener.handler"],
           }
         ),
         // Required because Docker is building on an Apple ARM platform. Either an ARM target

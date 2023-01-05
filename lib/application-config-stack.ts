@@ -51,7 +51,7 @@ export class ApplicationConfigStack extends Stack {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
         {
-          cmd: ["app.config_validator_handler"],
+          cmd: ["config.validator.handler"],
         }
       ),
       architecture: Architecture.ARM_64,

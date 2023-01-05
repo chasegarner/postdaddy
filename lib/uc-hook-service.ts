@@ -39,7 +39,7 @@ export class UcHookServiceStack extends Stack {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
         {
-          cmd: ["app.uc_hook_handler"],
+          cmd: ["uc_hook.app.handler"],
         }
       ),
       // Required because Docker is building on an Apple ARM platform. Either an ARM target
