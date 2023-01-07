@@ -3,13 +3,19 @@ from typing import Any, Literal, Optional, TypedDict, cast
 
 from shared import dynamo_filter
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
-from shared.error import CursorError, DisallowedOperationError, ValidationError
+from shared.error import (
+    CursorError,
+    DisallowedOperationError,
+    PreconditionError,
+    ValidationError,
+)
 from shared.post_model import (
     CreatePostRequest,
     DynamoPostDeletion,
     DynamoStandalonePost,
     LifecycleStatus,
     PostStatus,
+    RawPostContent,
 )
 from shared.principal import Principal
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
@@ -338,6 +344,18 @@ class PostScheduler:
             {"name": "sort_key", "value": sort_key},
         )
 
+    def write_imgur_record(
+        self, principal_id: str, imgur_link: str, imgur_delete_hash: str
+    ):
+        self._engine.write(
+            {
+                "principal_id": principal_id,
+                "sort_key": f"imgur_upload_{get_iso_time_string()}_{imgur_delete_hash}",
+                "imgur_link": imgur_link,
+                "imgur_delete_hash": imgur_delete_hash,
+            }
+        )
+
 
 def _create_post_from_request(
     principal: Principal,
@@ -354,6 +372,15 @@ def _create_post_from_request(
     current_date = get_iso_time_string()
     deletion_options = request.get("deletion_options")
     inner_content = request["contents"]
+
+    if text := inner_content.get("content"):
+        content: RawPostContent = {"type": "text", "text": text}
+    elif link := inner_content.get("link"):
+        content = {"type": "link", "link": link}
+    elif file_id := inner_content.get("file_id"):
+        content = {"type": "media", "file_id": file_id}
+    else:
+        raise PreconditionError("Post content type could not be determined")
 
     dict_version: DynamoStandalonePost = {
         "principal_id": principal.entity_id,
@@ -381,14 +408,12 @@ def _create_post_from_request(
             "spoilers": inner_content["spoilers"],
             "original_content": inner_content["original_content"],
             "nsfw": inner_content["nsfw"],
-            "link": inner_content.get("link"),
             "flair": inner_content.get("flair"),
             "title": inner_content["title"],
-            "content": inner_content.get("content"),
+            "content": content,
             "subreddit": inner_content["subreddit"],
             "send_replies_to_inbox": inner_content["send_replies_to_inbox"],
             "comment": inner_content.get("comment"),
-            "file_id": inner_content.get("file_id"),
         },
         "from_csv": from_csv,
     }

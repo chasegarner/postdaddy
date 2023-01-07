@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import TypedDict, Literal, Optional
+from typing import TypedDict, Literal, Optional, Union
 
 
 class _CreatePostRequestPayload(TypedDict):
@@ -72,15 +72,27 @@ class _DefaultablePerSubredditPostOptions(TypedDict):
 
 
 class _PerSubredditPostOptions(TypedDict):
+    title: str
     subreddit: str
     flair: Optional[str]
 
 
-class _PostContent(TypedDict):
-    link: Optional[str]
-    title: str
-    content: Optional[str]
-    file_id: Optional[str]
+class _LinkContent(TypedDict):
+    type: Literal["link"]
+    link: str
+
+
+class _TextContent(TypedDict):
+    type: Literal["text"]
+    text: str
+
+
+class _MediaContent(TypedDict):
+    type: Literal["media"]
+    file_id: str
+
+
+RawPostContent = Union[_TextContent, _LinkContent, _MediaContent]
 
 
 class RawDeletionOptions(TypedDict):
@@ -88,9 +100,8 @@ class RawDeletionOptions(TypedDict):
     karma_threshold: Optional[int]
 
 
-class DynamoPostContent(
-    _PerSubredditPostOptions, _PostContent, _DefaultablePerSubredditPostOptions
-):
+class DynamoPostContent(_PerSubredditPostOptions, _DefaultablePerSubredditPostOptions):
+    content: RawPostContent
     comment: Optional[str]
 
 

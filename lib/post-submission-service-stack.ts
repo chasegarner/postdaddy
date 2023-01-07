@@ -26,6 +26,7 @@ interface PostSubmissionServiceStackProps extends StackProps {
   baseApiEndpoint: string;
   postTable: Table;
   alarmTopic: ITopic;
+  contentFilesystemTable: Table;
 }
 
 export class PostSubmissionServiceStack extends Stack {
@@ -72,6 +73,7 @@ export class PostSubmissionServiceStack extends Stack {
         REDDIT_SECRET_NAME: props.redditSecretName,
         BASE_API_ENDPOINT: props.baseApiEndpoint,
         POST_TABLE_NAME: props.postTable.tableName,
+        CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
@@ -94,6 +96,8 @@ export class PostSubmissionServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:PutItem"
     );
+
+    props.contentFilesystemTable.grant(lambda, "dynamodb:GetItem");
 
     const sqsEventSource = new SqsEventSource(this.queue, {
       reportBatchItemFailures: true,

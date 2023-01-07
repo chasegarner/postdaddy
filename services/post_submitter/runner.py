@@ -4,11 +4,13 @@ import logging
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
+from .context import SubmissionContext
 from .events.delete import delete_if_necessary
 from .events.post import post_to_reddit
 from .events.stats import update_post_stats
 from .model import NonRetryableError, SubmissionServiceMessageTypes
 from shared.analytics import AnalyticsManager
+from shared.content.filesystem import ContentFilesystem
 from shared.dynamo import DynamoAdapter
 from shared.events.model import generate_batch_item_failures
 from shared.metrics import timeit, use_metrics
@@ -32,6 +34,7 @@ BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
 DEBUG = STAGE != "prod"
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
+CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 
 
 logger = logging.getLogger(__name__)
@@ -46,6 +49,9 @@ _accessor = RedditConnectionsAccessor(
 )
 _scheduler = PostScheduler(POST_TABLE_NAME)
 _analytics_manager = AnalyticsManager(DynamoAdapter(POST_TABLE_NAME))
+_content_filesystem = ContentFilesystem(
+    DynamoAdapter(CONTENT_FILESYSTEM_TABLE_NAME), None
+)
 
 
 # TODO: If an event fails with an unhandled exception, it should be delated and noted as such.
@@ -59,10 +65,12 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     records = event["Records"]
     failures: list[str] = []
 
+    context = SubmissionContext(_scheduler, _content_filesystem, _analytics_manager)
+
     for record in records:
         try:
             event_body: SubmissionServiceMessageTypes = json.loads(record["body"])
-            _run_event(event_body, _scheduler, _analytics_manager)
+            _run_event(event_body, context)
         except NonRetryableError as e:
             logger.exception("Failed to handle a post event")
             if (
@@ -79,8 +87,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
 def _run_event(
     event_body: SubmissionServiceMessageTypes,
-    scheduler: PostScheduler,
-    analytics_manager: AnalyticsManager,
+    context: SubmissionContext,
 ):
     principal_id = event_body["principal_id"]
     account_name = event_body["account"]
@@ -102,7 +109,7 @@ def _run_event(
                 metrics.put_metric("Count", 1)
                 metrics.set_property("PostUuid", event_body["id"])
                 with timeit() as time_results:
-                    post_to_reddit(client, event_body, scheduler, analytics_manager)
+                    post_to_reddit(client, event_body, context)
                 metrics.put_metric("Duration", time_results.time, "Seconds")
                 metrics.put_metric("Success", 1)
             elif event_body["event_type"] == "deletion":
@@ -111,14 +118,14 @@ def _run_event(
                 )
                 metrics.put_metric("Count", 1)
                 with timeit() as time_results:
-                    delete_if_necessary(client, event_body, analytics_manager)
+                    delete_if_necessary(client, event_body, context)
                 metrics.put_metric("Duration", time_results.time, "Seconds")
                 metrics.put_metric("Success", 1)
             elif event_body["event_type"] == "update-stats":
                 metrics.put_dimensions({"Operation": "UpdatePostStats"})
                 metrics.put_metric("Count", 1)
                 with timeit() as time_results:
-                    result = update_post_stats(client, event_body, analytics_manager)
+                    result = update_post_stats(client, event_body, context)
                 metrics.put_metric("Duration", time_results.time, "Seconds")
                 metrics.put_metric("Success" if result else "Failure", 1)
             else:

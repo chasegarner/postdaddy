@@ -35,6 +35,7 @@ interface BaseContentFile {
   last_posted: string | "never";
   tags: string[];
   comment: string;
+  mime: string;
 }
 
 interface ImageContentFile extends BaseContentFile {

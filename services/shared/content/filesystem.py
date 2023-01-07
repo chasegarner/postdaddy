@@ -92,6 +92,7 @@ class _FileRecordBase(TypedDict):
     last_posted: Optional[str]
     tags: list[str]
     comment: str
+    mime: str
 
 
 class _ImageFileRecord(_FileRecordBase):
@@ -524,6 +525,7 @@ def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
         "last_posted": file_record["last_posted"],
         "tags": list(file_record["tags"]) if file_record["tags"] is not None else [],
         "comment": file_record["comment"],
+        "mime": file_record["mime"],
     }
 
     if file_record["type"] == "image":
@@ -547,6 +549,21 @@ def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
         user_visible_file: FileRecord = {**user_visible_file_base, "type": "other"}
 
     return user_visible_file
+
+
+class UploadcareFileGetter:
+    def __init__(self):
+        pass
+
+    def get_original_url(self, file_record: RawFileRecord):
+        pass
+
+    def get_transformed_url(self, file_record: RawFileRecord):
+        pass
+
+    def _get_uc_id(self, file_record: RawFileRecord):
+        _prefix, uc_id = file_record["sk"].split("_")
+        return uc_id
 
 
 def _make_edited_file_url(file_record: RawFileRecord):

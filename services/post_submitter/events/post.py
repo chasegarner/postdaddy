@@ -1,28 +1,54 @@
 import logging
-from typing import TypedDict, cast
+import pathlib
+from typing import TypedDict, Union, cast
 
 import praw
 from praw import exceptions
 from praw import models as praw_models
 from prawcore import exceptions as pc_exceptions
+import requests
 
+from post_submitter.context import SubmissionContext
+from post_submitter.imgur import Imgur
 from post_submitter.model import NewPostPayload, NonRetryableError
-from shared.analytics import AnalyticsManager, PostDetails
-from shared.scheduler import PostScheduler
+from shared.analytics import PostDetails
 from shared.util import get_iso_time_string, now
 
 
-class _PrawSubmitOptionalArguments(TypedDict, total=False):
-    selftext: str
-    url: str
+class _PrawSubmitArgumentsBaseOptional(TypedDict, total=False):
     flair_id: str
 
 
-class PrawSubmitArguments(_PrawSubmitOptionalArguments):
+class PrawSubmitArgumentsBase(_PrawSubmitArgumentsBaseOptional):
     title: str
     send_replies: bool
     nsfw: bool
     spoiler: bool
+
+
+class PrawSubmitTextContentArguments(PrawSubmitArgumentsBase):
+    selftext: str
+
+
+class PrawSubmitLinkContentArguments(PrawSubmitArgumentsBase):
+    url: str
+
+
+class PrawSubmitImageArguments(PrawSubmitArgumentsBase):
+    image_path: str
+
+
+class PrawSubmitVideoArguments(PrawSubmitArgumentsBase):
+    video_path: str
+    videogif: bool
+
+
+PrawSubmitArguments = Union[
+    PrawSubmitTextContentArguments,
+    PrawSubmitLinkContentArguments,
+    PrawSubmitImageArguments,
+    PrawSubmitVideoArguments,
+]
 
 
 _RETRYABLE_REDDIT_ERRORS = {"RATELIMIT", "SUBREDDIT_RATELIMIT"}
@@ -57,20 +83,43 @@ logger = logging.getLogger(__name__)
 def post_to_reddit(
     client: praw.Reddit,
     body: NewPostPayload,
-    scheduler: PostScheduler,
-    analytics_manager: AnalyticsManager,
+    context: SubmissionContext,
 ):
     subreddit: praw_models.Subreddit = client.subreddit(body["contents"]["subreddit"])
-    formatted_post = _format_post_for_praw(body, subreddit)
 
     try:
-        logger.warn("Submitting post via PRAW: %s", formatted_post)
-        submission = subreddit.submit(**formatted_post)  # type: ignore
+        submission_arguments = _prepare_post_for_praw(body, subreddit, context)
+    except:
+        logger.exception("Failed to prepare args to PRAW; probably a media file issue")
+        context.scheduler.mark_post_as_failed(
+            body["principal_id"],
+            body["sort_key"],
+            f"Failed to prepare the post; application error",
+        )
+        return
+
+    if submission_arguments is None:
+        logger.error("File likely not found for submission")
+        context.scheduler.mark_post_as_failed(
+            body["principal_id"],
+            body["sort_key"],
+            f"Failed to prepare the post; application error",
+        )
+        return
+
+    logger.warn("Submitting post via PRAW: %s", submission_arguments)
+    try:
+        if "image_path" in submission_arguments:
+            submission = subreddit.submit_image(**submission_arguments)  # type: ignore
+        elif "video_path" in submission_arguments:
+            submission = subreddit.submit_video(**submission_arguments)  # type: ignore
+        else:
+            submission = subreddit.submit(**submission_arguments)  # type: ignore
     except pc_exceptions.ServerError:
         logger.error(
             f"Got a 500 back from Reddit, rescheduling to run in 5 minutes; id: {body['id']}"
         )
-        scheduler.reschedule_post(
+        context.scheduler.reschedule_post(
             body["principal_id"], body["sort_key"], retry_interval_in_seconds=300
         )
         return
@@ -80,12 +129,12 @@ def post_to_reddit(
         error_type = e.items[0].error_type
         if error_type in _RETRYABLE_REDDIT_ERRORS:
             # TODO: This should respect retry/rate limiting settings.
-            scheduler.reschedule_post(
+            context.scheduler.reschedule_post(
                 body["principal_id"], body["sort_key"], retry_interval_in_seconds=900
             )
             return
         else:
-            scheduler.mark_post_as_failed(
+            context.scheduler.mark_post_as_failed(
                 body["principal_id"], body["sort_key"], str(e)
             )
             if error_type in _NONRETRYABLE_REDDIT_ERRORS:
@@ -97,7 +146,7 @@ def post_to_reddit(
         logger.exception(
             "PRAW got an exception, this is probably because of a token problem"
         )
-        scheduler.mark_post_as_failed(
+        context.scheduler.mark_post_as_failed(
             body["principal_id"],
             body["sort_key"],
             f"Bad token; please relink Reddit account \"{body['account']}\" and reschedule the post",
@@ -116,8 +165,8 @@ def post_to_reddit(
         except:
             pass
         logger.error("SQS formatted post: %s", body)
-        logger.error("PRAW formatted post: %s", formatted_post)
-        scheduler.mark_post_as_failed(
+        logger.error("PRAW formatted post: %s", submission_arguments)
+        context.scheduler.mark_post_as_failed(
             body["principal_id"],
             body["sort_key"],
             f"Application error; code {body['id']}",
@@ -125,7 +174,7 @@ def post_to_reddit(
         raise NonRetryableError(str(e), send_to_dlq=True)
     except Exception as e:
         logger.error(f"Caught a completely unexpected exception; body {body['id']}")
-        scheduler.mark_post_as_failed(
+        context.scheduler.mark_post_as_failed(
             body["principal_id"],
             body["sort_key"],
             f"Application error; code {body['id']}",
@@ -146,7 +195,7 @@ def post_to_reddit(
         except Exception as e:
             logger.exception("Posting a comment failed")
 
-    scheduler.mark_post_as_succeeded(
+    context.scheduler.mark_post_as_succeeded(
         body["principal_id"],
         body["sort_key"],
         post_date,
@@ -154,7 +203,7 @@ def post_to_reddit(
     )
 
     # TODO: Having to reload the entire post here just to get the new keys is wasteful
-    post = scheduler.get_post(body["principal_id"], body["sort_key"])
+    post = context.scheduler.get_post(body["principal_id"], body["sort_key"])
 
     if not post:
         raise RuntimeError("No way we can get here if the previous call succeeds")
@@ -184,7 +233,7 @@ def post_to_reddit(
             reddit_content_id=submission.id,
         )
 
-    analytics_sort_key = analytics_manager.write_analytics_row_for_post(
+    analytics_sort_key = context.analytics.write_analytics_row_for_post(
         body["principal_id"],
         body["context_id"],
         body["id"],
@@ -194,7 +243,7 @@ def post_to_reddit(
     )
 
     if body["deletion_options"]:
-        scheduler.schedule_post_deletion(
+        context.scheduler.schedule_post_deletion(
             body["principal_id"],
             analytics_sort_key,
             body["account"],
@@ -205,27 +254,77 @@ def post_to_reddit(
         )
 
 
-def _format_post_for_praw(
-    dynamo_formatted_post: NewPostPayload, subreddit: praw_models.Subreddit
+def _prepare_post_for_praw(
+    dynamo_formatted_post: NewPostPayload,
+    subreddit: praw_models.Subreddit,
+    context: SubmissionContext,
 ):
-    post_content: PrawSubmitArguments = {
+    base_post_content: PrawSubmitArgumentsBase = {
         "title": dynamo_formatted_post["contents"]["title"],
         "nsfw": dynamo_formatted_post["contents"]["nsfw"],
         "spoiler": dynamo_formatted_post["contents"]["spoilers"],
         "send_replies": dynamo_formatted_post["contents"]["send_replies_to_inbox"],
     }
-    if content := dynamo_formatted_post["contents"].get("content"):
-        post_content["selftext"] = content
-    if link := dynamo_formatted_post["contents"].get("link"):
-        post_content["url"] = link
     if flair_content := dynamo_formatted_post["contents"].get("flair"):
         flair_id = _resolve_flair_id(flair_content, subreddit)
         if flair_id:
-            post_content["flair_id"] = flair_id
+            base_post_content["flair_id"] = flair_id
 
-    # If the post doesn't have content or a link, assume it's a title-only selfpost.
-    if "selftext" not in post_content and "url" not in post_content:
-        post_content["selftext"] = ""
+    inner_content = dynamo_formatted_post["contents"]["content"]
+    principal_id = dynamo_formatted_post["principal_id"]
+
+    if inner_content["type"] == "media":
+        file_record = context.filesystem.get_file_info(
+            principal_id, inner_content["file_id"]
+        )
+        if not file_record:
+            return None
+        use_imgur = file_record["nsfw"] or subreddit.over18
+        file_path = _get_file_path(inner_content["file_id"], file_record["url"])
+
+        if use_imgur:
+            imgur = Imgur("4682dce69de7062")
+            if file_record["mime"] == "image/gif":
+                result = imgur.upload_video(file_path, True)
+                if result["success"] == False:
+                    return None
+            elif file_record["type"] == "image":
+                result = imgur.upload_image(file_path)
+                if result["success"] == False:
+                    return None
+            else:
+                result = imgur.upload_video(file_path, False)
+                if result["success"] == False:
+                    return None
+            context.scheduler.write_imgur_record(
+                principal_id, result["data"]["link"], result["data"]["deletehash"]
+            )
+            post_content = {**base_post_content, "url": result["data"]["link"]}
+        else:
+            if file_record["mime"] == "image/gif":
+                post_content = {
+                    **base_post_content,
+                    "video_path": file_path,
+                    "videogif": True,
+                }
+            elif file_record["type"] == "image":
+                post_content = {**base_post_content, "image_path": file_path}
+            else:
+                post_content = {
+                    **base_post_content,
+                    "video_path": file_path,
+                    "videogif": False,
+                }
+    elif inner_content["type"] == "text":
+        post_content: PrawSubmitArguments = {
+            **base_post_content,
+            "selftext": inner_content["text"],
+        }
+    else:
+        post_content: PrawSubmitArguments = {
+            **base_post_content,
+            "url": inner_content["link"],
+        }
 
     return post_content
 
@@ -242,3 +341,23 @@ def _resolve_flair_id(flair_content: str, subreddit: praw_models.Subreddit):
     except Exception:
         # TODO: Add caveat output id
         return None
+
+
+def _get_file_path(file_id: str, file_url: str):
+    local_file_match = pathlib.Path(f"/tmp/{file_id}")
+    if not local_file_match.exists():
+        _download_file(file_url, local_file_match)
+    return str(local_file_match)
+
+
+def _download_file(url: str, save_to_path: pathlib.Path):
+    # NOTE the stream=True parameter below
+    with requests.get(url, stream=True) as r:
+        r.raise_for_status()
+        with open(save_to_path, "wb") as f:
+            for chunk in r.iter_content(chunk_size=8192):
+                # If you have chunk encoded response uncomment if
+                # and set chunk_size parameter to None.
+                # if chunk:
+                f.write(chunk)
+    return save_to_path
