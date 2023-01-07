@@ -193,9 +193,6 @@ class CompoundFilterBase(metaclass=abc.ABCMeta):
     def build(self, attribute_helper: _AttributeHelper) -> str:
         if len(self.filters) < 1:
             raise PreconditionError("No filters in compound filter")
-        if len(self.filters) == 1:
-            the_filter = self.filters[0]
-            return the_filter.build(attribute_helper)
         return f" {self.operator} ".join(
             f"({filter.build(attribute_helper)})" for filter in self.filters
         )

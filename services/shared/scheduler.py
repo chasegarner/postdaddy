@@ -274,14 +274,19 @@ class PostScheduler:
         )
 
     def mark_post_as_succeeded(
-        self, principal_id: str, sort_key: str, posted_date: str, url: str
+        self,
+        principal_id: str,
+        sort_key: str,
+        posted_date: str,
+        url: str,
+        caveats: list[str],
     ):
         return self._update_post_status(
             principal_id,
             sort_key,
             LifecycleStatus.COMPLETED,
             PostStatus.COMPLETED,
-            {"posted_date": posted_date, "url": url},
+            {"posted_date": posted_date, "url": url, "caveats": caveats},
         )
 
     def mark_post_as_failed(self, principal_id: str, sort_key: str, reason: str):
@@ -416,6 +421,7 @@ def _create_post_from_request(
             "comment": inner_content.get("comment"),
         },
         "from_csv": from_csv,
+        "caveats": [],
     }
     if deletion_options is not None:
         dict_version["deletion_options"] = {

@@ -8,6 +8,7 @@ from .context import SubmissionContext
 from .events.delete import delete_if_necessary
 from .events.post import post_to_reddit
 from .events.stats import update_post_stats
+from .imgur import Imgur
 from .model import NonRetryableError, SubmissionServiceMessageTypes
 from shared.analytics import AnalyticsManager
 from shared.content.filesystem import ContentFilesystem
@@ -35,6 +36,7 @@ DEBUG = STAGE != "prod"
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
+IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
 
 
 logger = logging.getLogger(__name__)
@@ -52,6 +54,7 @@ _analytics_manager = AnalyticsManager(DynamoAdapter(POST_TABLE_NAME))
 _content_filesystem = ContentFilesystem(
     DynamoAdapter(CONTENT_FILESYSTEM_TABLE_NAME), None
 )
+_imgur_uploader = Imgur(IMGUR_CLIENT_ID)
 
 
 # TODO: If an event fails with an unhandled exception, it should be delated and noted as such.
@@ -65,7 +68,9 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     records = event["Records"]
     failures: list[str] = []
 
-    context = SubmissionContext(_scheduler, _content_filesystem, _analytics_manager)
+    context = SubmissionContext(
+        _scheduler, _content_filesystem, _imgur_uploader, _analytics_manager
+    )
 
     for record in records:
         try:

@@ -49,6 +49,8 @@ export class EventRunnerServiceStack extends Stack {
   ) {
     super(scope, id, props);
 
+    const imgurClientId = "4682dce69de7062";
+
     const profilingGroup = new ProfilingGroup(
       this,
       "EventRunnerProfilingGroup",
@@ -86,6 +88,7 @@ export class EventRunnerServiceStack extends Stack {
         IMPORT_REDDIT_POST_TABLE_NAME: props.importRedditPostTable.tableName,
         UC_SECRET_NAME: props.ucSecret.secretName,
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
+        IMGUR_CLIENT_ID: imgurClientId,
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,

@@ -130,6 +130,7 @@ class _DynamoPostBase(TypedDict):
     service: Literal["reddit"]
     url: Optional[str]
     failure_reason: Optional[str]
+    caveats: list[str]
 
 
 class UserEditableFieldsDynamoStandalonePost(_DynamoPostParameters):

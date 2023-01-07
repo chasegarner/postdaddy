@@ -1,6 +1,6 @@
 import logging
 import pathlib
-from typing import TypedDict, Union, cast
+from typing import Literal, TypedDict, Union, cast
 
 import praw
 from praw import exceptions
@@ -9,10 +9,12 @@ from prawcore import exceptions as pc_exceptions
 import requests
 
 from post_submitter.context import SubmissionContext
-from post_submitter.imgur import Imgur
 from post_submitter.model import NewPostPayload, NonRetryableError
 from shared.analytics import PostDetails
 from shared.util import get_iso_time_string, now
+
+
+PostCaveats = Literal["missing_flair", "comment_failed"]
 
 
 class _PrawSubmitArgumentsBaseOptional(TypedDict, total=False):
@@ -86,9 +88,10 @@ def post_to_reddit(
     context: SubmissionContext,
 ):
     subreddit: praw_models.Subreddit = client.subreddit(body["contents"]["subreddit"])
+    caveats: list[PostCaveats] = []
 
     try:
-        submission_arguments = _prepare_post_for_praw(body, subreddit, context)
+        submission_arguments = _prepare_post_for_praw(body, subreddit, context, caveats)
     except:
         logger.exception("Failed to prepare args to PRAW; probably a media file issue")
         context.scheduler.mark_post_as_failed(
@@ -194,12 +197,14 @@ def post_to_reddit(
             submission.reply(comment)
         except Exception as e:
             logger.exception("Posting a comment failed")
+            caveats.append("comment_failed")
 
     context.scheduler.mark_post_as_succeeded(
         body["principal_id"],
         body["sort_key"],
         post_date,
         submission.permalink,
+        caveats,
     )
 
     # TODO: Having to reload the entire post here just to get the new keys is wasteful
@@ -258,6 +263,7 @@ def _prepare_post_for_praw(
     dynamo_formatted_post: NewPostPayload,
     subreddit: praw_models.Subreddit,
     context: SubmissionContext,
+    caveats: list[PostCaveats],
 ):
     base_post_content: PrawSubmitArgumentsBase = {
         "title": dynamo_formatted_post["contents"]["title"],
@@ -265,9 +271,10 @@ def _prepare_post_for_praw(
         "spoiler": dynamo_formatted_post["contents"]["spoilers"],
         "send_replies": dynamo_formatted_post["contents"]["send_replies_to_inbox"],
     }
-    if flair_content := dynamo_formatted_post["contents"].get("flair"):
-        flair_id = _resolve_flair_id(flair_content, subreddit)
-        if flair_id:
+    if flair_id := _get_flair(dynamo_formatted_post, subreddit):
+        if flair_id == "missing":
+            caveats.append("missing_flair")
+        else:
             base_post_content["flair_id"] = flair_id
 
     inner_content = dynamo_formatted_post["contents"]["content"]
@@ -283,17 +290,16 @@ def _prepare_post_for_praw(
         file_path = _get_file_path(inner_content["file_id"], file_record["url"])
 
         if use_imgur:
-            imgur = Imgur("4682dce69de7062")
             if file_record["mime"] == "image/gif":
-                result = imgur.upload_video(file_path, True)
+                result = context.imgur_uploader.upload_video(file_path, True)
                 if result["success"] == False:
                     return None
             elif file_record["type"] == "image":
-                result = imgur.upload_image(file_path)
+                result = context.imgur_uploader.upload_image(file_path)
                 if result["success"] == False:
                     return None
             else:
-                result = imgur.upload_video(file_path, False)
+                result = context.imgur_uploader.upload_video(file_path, False)
                 if result["success"] == False:
                     return None
             context.scheduler.write_imgur_record(
@@ -329,7 +335,10 @@ def _prepare_post_for_praw(
     return post_content
 
 
-def _resolve_flair_id(flair_content: str, subreddit: praw_models.Subreddit):
+def _get_flair(dynamo_formatted_post: NewPostPayload, subreddit: praw_models.Subreddit):
+    flair_content = dynamo_formatted_post["contents"].get("flair")
+    if not flair_content:
+        return None
     try:
         choices = list(subreddit.flair.link_templates.user_selectable())
     except (pc_exceptions.PrawcoreException, exceptions.PRAWException):
@@ -339,8 +348,12 @@ def _resolve_flair_id(flair_content: str, subreddit: praw_models.Subreddit):
             "flair_template_id"
         ]
     except Exception:
-        # TODO: Add caveat output id
-        return None
+        logger.warn(
+            "Subreddit %s missing flair with text %s",
+            subreddit.display_name,
+            flair_content,
+        )
+        return "missing"
 
 
 def _get_file_path(file_id: str, file_url: str):
