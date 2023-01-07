@@ -235,7 +235,7 @@ export const createStandalonePostSchema = (
   const commentMaxLength = 10000;
 
   return Yup.object().shape({
-    type: Yup.string().oneOf(["text", "link", "image"]),
+    type: Yup.string().oneOf(["text", "link", "media"]),
     title: Yup.string()
       .trim()
       .min(
@@ -268,9 +268,9 @@ export const createStandalonePostSchema = (
             .urlStartsWithOneOf(rules?.subreddit.link_whitelist ?? [])
             .excludeUrls(rules?.subreddit.link_blacklist ?? []),
       }),
-    imageLink: Yup.string().when("type", {
-      is: "image",
-      then: (schema) => schema.url().required(),
+    fileId: Yup.string().when("type", {
+      is: "media",
+      then: (schema) => schema.required(),
     }),
     subreddit: Yup.string()
       .trim()

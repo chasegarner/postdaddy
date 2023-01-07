@@ -25,7 +25,7 @@ import { FormMoreOptions } from "./controls/FormMoreOptions";
 import { FormPostTypeRadio } from "./controls/FormPostTypeRadio";
 import { CreatePostViewBase } from "./CreatePostViewBase";
 
-type PostType = "text" | "link" | "image";
+type PostType = "text" | "link" | "media";
 
 interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   initialValues: Yup.InferType<T>;
@@ -132,7 +132,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
                 </Flex>
                 <Flex
                   direction={"column"}
-                  display={showIf(managed.formik.values.type, "image")}
+                  display={showIf(managed.formik.values.type, "media")}
                 >
                   <FormImageInput formik={managed.formik} />
                 </Flex>

@@ -231,6 +231,7 @@ export class ApplicationStage extends Stage {
         baseApiEndpoint,
         postTable: tableStack.postTable,
         alarmTopic: tableStack.alarmTopic,
+        contentFilesystemTable: tableStack.contentFilesystemTable,
       }
     );
 

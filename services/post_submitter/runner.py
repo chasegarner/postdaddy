@@ -95,6 +95,7 @@ def _run_event(
     context: SubmissionContext,
 ):
     principal_id = event_body["principal_id"]
+    entity_id, _context_id = principal_id.split("_")
     account_name = event_body["account"]
     tracer.put_annotation("principal", principal_id)
     tracer.put_annotation("reddit_account", account_name)
@@ -102,7 +103,7 @@ def _run_event(
     client = get_praw_via_accessor(
         reddit_secret=_reddit_secret,
         accessor=_accessor,
-        principal_id=principal_id,
+        principal_id=entity_id,
         account_name=account_name,
     )
     with use_metrics() as metrics:

@@ -25,7 +25,7 @@ export function FormPostTypeRadio(props: Props) {
           !props.reactive ||
           (updatedValue === "text" &&
             (props.validationRules?.subreddit.text_enabled ?? true)) ||
-          (updatedValue === "image" &&
+          (updatedValue === "media" &&
             (props.validationRules?.subreddit.images_enabled ?? true)) ||
           (updatedValue === "link" &&
             (props.validationRules?.subreddit.links_enabled ?? true))
@@ -60,9 +60,9 @@ export function FormPostTypeRadio(props: Props) {
           props.validationRules?.subreddit.images_enabled === false
         }
         leftIcon={<FiImage />}
-        value="image"
+        value="media"
       >
-        Image
+        Media
       </RadioButton>
     </RadioButtonGroup>
   );

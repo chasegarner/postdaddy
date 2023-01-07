@@ -160,8 +160,7 @@ export function BulkImportConfirmView() {
         return (
           <PostPreview
             title={title}
-            link={data.contents.link}
-            excerpt={data.contents.content}
+            contents={data.contents.content}
             showPreview={true}
             nsfw={data.contents.nsfw}
             titleError={data.errors?.title?.join("; ")}
@@ -735,9 +734,14 @@ function convertPostStubToYupFormat(
 
   return {
     title: stub.contents.title,
-    content: stub.contents.content ?? "",
-    link: stub.contents.link ?? "",
-    imageLink: undefined,
+    content:
+      stub.contents.content.type === "text" ? stub.contents.content.text : "",
+    link:
+      stub.contents.content.type === "link" ? stub.contents.content.link : "",
+    fileId:
+      stub.contents.content.type === "media"
+        ? stub.contents.content.file_id
+        : "",
     subreddit: stub.contents.subreddit,
     nsfw: stub.contents.nsfw,
     originalContent: stub.contents.original_content,
@@ -746,7 +750,7 @@ function convertPostStubToYupFormat(
     hour,
     minute,
     day,
-    type: stub.contents.link !== null ? "link" : "text",
+    type: stub.contents.content.type,
     account: stub.account,
     autodeletionKarmaThreshold: stub.deletion_options?.karma_threshold ?? 10,
     autodeletionIntervalInHours: stub.deletion_options?.interval_in_hours ?? 24,

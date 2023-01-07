@@ -12,6 +12,7 @@ import {
 } from "@chakra-ui/react";
 import React, { useRef } from "react";
 import { FaEllipsisH } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 import {
   ContentFile,
   deleteFiles,
@@ -28,6 +29,7 @@ import {
   NotificationType,
   showApiError,
 } from "../../context/NotificationContext";
+import { Paths } from "../../routes";
 
 interface Props {
   file: ContentFile;
@@ -40,6 +42,7 @@ interface Props {
 export function FileActionsMenu(props: Props) {
   const { file, fileIndex, updateFile, setFileLoading } = props;
   const toast = useToast();
+  const navigate = useNavigate();
   const { showModal, pushModal } = useActionModal();
 
   return (
@@ -51,7 +54,13 @@ export function FileActionsMenu(props: Props) {
       />
       <Portal>
         <MenuList>
-          <MenuItem>Create new post...</MenuItem>
+          <MenuItem
+            onClick={() => {
+              navigate(Paths.CreatePost + `?content=${file.id}`);
+            }}
+          >
+            Create new post...
+          </MenuItem>
           <MenuItem>Edit image...</MenuItem>
           <MenuDivider />
           <MenuItem

@@ -110,8 +110,7 @@ export function DayView(props: Props) {
                     return (
                       <PostPreview
                         title={data.contents.title}
-                        link={data.contents.link}
-                        excerpt={data.contents.content}
+                        contents={data.contents.content}
                         showPreview={true}
                         subreddit={data.contents.subreddit}
                         accountName={data.account}

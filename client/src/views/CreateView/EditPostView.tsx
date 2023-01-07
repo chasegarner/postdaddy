@@ -144,10 +144,16 @@ export function EditPostView() {
       showSecondaryButton={false}
       showCancelButton={true}
       initialValues={{
-        type: existingPost.contents.link !== null ? "link" : "text",
+        type: existingPost.contents.content.type,
         title: existingPost.contents.title,
-        link: existingPost.contents.link ?? "",
-        imageLink: "",
+        link:
+          existingPost.contents.content.type === "link"
+            ? existingPost.contents.content.link
+            : "",
+        fileId:
+          existingPost.contents.content.type === "media"
+            ? existingPost.contents.content.file_id
+            : "",
         subreddit: existingPost.contents.subreddit,
         nsfw: existingPost.contents.nsfw,
         spoilers: existingPost.contents.spoilers,
@@ -157,7 +163,10 @@ export function EditPostView() {
         day: day,
         hour: hours,
         minute: minutes,
-        content: existingPost.contents.content ?? "",
+        content:
+          existingPost.contents.content.type === "text"
+            ? existingPost.contents.content.text
+            : "",
         postDeletionEnabled,
         postDeletionKarmaThresholdEnabled,
         autodeletionIntervalInHours,

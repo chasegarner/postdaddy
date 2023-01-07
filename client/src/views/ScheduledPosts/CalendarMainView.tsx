@@ -18,6 +18,7 @@ import "../../calendar.css";
 import { ContentPreview, ContentType } from "../../components/ContentPreview";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { DateTime } from "luxon";
+import { PostPreview } from "./PostPreview";
 
 interface Event {
   date: Date;
@@ -91,20 +92,12 @@ export function CalendarMainView(props: Props) {
                   }}
                 >
                   {data.map((item, index) => (
-                    <ContentPreview
+                    <PostPreview
+                      title={item.row.contents.title}
+                      contents={item.row.contents.content}
+                      showPreview={true}
                       nsfw={item.row.contents.nsfw}
-                      content={
-                        item.row.contents.link ??
-                        item.row.contents.content ??
-                        ""
-                      }
-                      initialContentType={
-                        item.row.contents.content === null
-                          ? ContentType.Image
-                          : ContentType.Text
-                      }
-                      onClick={() => props.onEditClick(item.row)}
-                    ></ContentPreview>
+                    />
                   ))}
                 </Flex>
               )}

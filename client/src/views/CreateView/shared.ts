@@ -106,12 +106,14 @@ export function buildCreatePostRequestFromFormState(
 ): CreateStandalonePostPayload {
   let link: string | null = null;
   let content: string | null = null;
+  let fileId: string | null = null;
   switch (state.type) {
     case "link":
       link = state.link;
       break;
-    case "image":
-      link = state.imageLink;
+    case "media":
+      fileId = state.fileId;
+      break;
     case "text":
       if (validationRules.subreddit.text_body_mode !== "title_only") {
         content = state.content;
@@ -154,6 +156,7 @@ export function buildCreatePostRequestFromFormState(
       title: state.title,
       content,
       link,
+      file_id: fileId,
       subreddit: state.subreddit,
       nsfw: state.nsfw,
       spoilers: spoilers,

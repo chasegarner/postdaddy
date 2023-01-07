@@ -38,6 +38,8 @@ export class PostSubmissionServiceStack extends Stack {
   ) {
     super(scope, id, props);
 
+    const imgurClientId = "4682dce69de7062";
+
     const scheduledPostDql = new Queue(this, "ScheduledPostDQL");
     this.queue = new Queue(this, "ScheduledPostQueue", {
       deadLetterQueue: {
@@ -74,6 +76,7 @@ export class PostSubmissionServiceStack extends Stack {
         BASE_API_ENDPOINT: props.baseApiEndpoint,
         POST_TABLE_NAME: props.postTable.tableName,
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
+        IMGUR_CLIENT_ID: imgurClientId,
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,

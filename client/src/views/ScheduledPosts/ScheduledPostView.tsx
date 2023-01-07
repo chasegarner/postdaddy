@@ -67,8 +67,7 @@ export function ScheduledPostView() {
               return (
                 <PostPreview
                   title={data.contents.title}
-                  link={data.contents.link}
-                  excerpt={data.contents.content}
+                  contents={data.contents.content}
                   showPreview={true}
                   nsfw={data.contents.nsfw}
                 />

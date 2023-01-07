@@ -2,11 +2,11 @@ import { Box, HStack, Img, Stack, Text } from "@chakra-ui/react";
 import * as React from "react";
 import { ContentPreview, ContentType } from "../../components/ContentPreview";
 import { HelpCircle } from "../../components/HelpCircle";
+import { PostBodyContents } from "../../model/posts";
 
 interface Props {
   title: string;
-  link?: string | null;
-  excerpt: string | null;
+  contents: PostBodyContents;
   showPreview: boolean;
   accountName?: string;
   subreddit?: string;
@@ -18,8 +18,7 @@ interface Props {
 export const PostPreview = (props: Props) => {
   const {
     title,
-    link,
-    excerpt,
+    contents,
     showPreview,
     accountName,
     subreddit,
@@ -27,20 +26,22 @@ export const PostPreview = (props: Props) => {
     titleError,
     contentError,
   } = props;
+  const link = contents.type === "link" ? contents.link : undefined;
+  const excerpt = contents.type === "text" ? contents.text : undefined;
   return (
     <Stack overflow={"hidden"} direction="row" spacing="4" align="center">
       {showPreview && (
         <Box flexShrink={0} h="10" w="10">
-          {link &&
+          {contents.type === "link" &&
             ContentPreview({
               initialContentType: ContentType.Image,
-              content: link,
+              content: contents.link,
               nsfw,
             })}
-          {!link &&
+          {contents.type === "text" &&
             ContentPreview({
               initialContentType: ContentType.Text,
-              content: excerpt ?? "",
+              content: contents.text,
               nsfw,
             })}
         </Box>

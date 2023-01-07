@@ -1,10 +1,28 @@
 // Maps up with the backend service response
 
 interface ContentBase {
-  link: string | null;
-  content: string | null;
+  // link: string | null;
+  // content: string | null;
+  // file_id: string | null;
   nsfw: boolean;
 }
+
+interface TextContent {
+  type: "text";
+  text: string;
+}
+
+interface LinkContent {
+  type: "link";
+  link: string;
+}
+
+interface MediaContent {
+  type: "media";
+  file_id: string;
+}
+
+export type PostBodyContents = TextContent | LinkContent | MediaContent;
 
 interface Metadata {
   id: string;
@@ -27,6 +45,7 @@ export interface PostContent extends ContentBase {
   send_replies_to_inbox: boolean;
   spoilers: boolean;
   comment: string | null;
+  content: PostBodyContents;
 }
 
 export type LifecycleStatus = "scheduled" | "completed" | "attention";
@@ -79,18 +98,7 @@ export interface PostStub {
   marked_as_deleted: boolean;
   marked_as_scheduled: boolean;
   id: string;
-  contents: {
-    title: string;
-    content: string | null;
-    link: string | null;
-    subreddit: string;
-    flair: string | null;
-    spoilers: boolean;
-    original_content: boolean;
-    nsfw: boolean;
-    send_replies_to_inbox: boolean;
-    comment: string | null;
-  };
+  contents: PostContent;
   deletion_options: {
     interval_in_hours: number;
     karma_threshold: number | null;

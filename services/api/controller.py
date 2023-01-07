@@ -159,10 +159,10 @@ class Controller(metaclass=abc.ABCMeta):
         )
 
     def delete_scheduled_post(self, principal: Principal, post_id: str):
-        self._post_scheduler.delete_post(principal.entity_id, post_id)
+        self._post_scheduler.delete_post(principal.id_key, post_id)
 
     def get_standalone_post(self, principal: Principal, post_id: str):
-        return self._post_scheduler.get_post(principal.entity_id, post_id)
+        return self._post_scheduler.get_post(principal.id_key, post_id)
 
     def get_all_posts(
         self,
@@ -176,7 +176,7 @@ class Controller(metaclass=abc.ABCMeta):
         all: bool,
     ):
         return self._post_scheduler.get_posts(
-            principal.entity_id,
+            principal.id_key,
             principal.context_id,
             status,
             accounts,
@@ -188,13 +188,11 @@ class Controller(metaclass=abc.ABCMeta):
         )
 
     def get_all_posts_subsequent(self, principal: Principal, cursor: str):
-        return self._post_scheduler.get_posts_subsequent_page(
-            principal.entity_id, cursor
-        )
+        return self._post_scheduler.get_posts_subsequent_page(principal.id_key, cursor)
 
     def get_failed_post_count(self, principal: Principal):
         return self._post_scheduler.get_failure_count(
-            principal.entity_id, principal.context_id
+            principal.id_key, principal.context_id
         )
 
     def can_schedule_post(

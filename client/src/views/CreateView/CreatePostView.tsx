@@ -24,6 +24,9 @@ export function CreatePostView() {
     ? getPathFromSearch(returnToParam)
     : Paths.ScheduledPosts;
 
+  const contentParam = searchParams.get("content");
+  const fileId = contentParam ?? "";
+
   const toast = useToast();
   return (
     <StandalonePostForm
@@ -34,10 +37,10 @@ export function CreatePostView() {
       showSecondaryButton={true}
       showCancelButton={false}
       initialValues={{
-        type: "link",
+        type: fileId === "" ? "link" : "media",
         title: "",
         link: "",
-        imageLink: "",
+        fileId: fileId,
         subreddit: "",
         nsfw: false,
         spoilers: false,

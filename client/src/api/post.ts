@@ -15,7 +15,8 @@ import {
 export interface CreateStandalonePostPayload {
   account: string;
   scheduled_date: string;
-  contents: PostContent;
+  // TODO: PostContent groups the body content with the type of content, and the API does not. Standardize this.
+  contents: any; // PostContent;
   deletion_options: DeletionOptions | undefined;
 }
 

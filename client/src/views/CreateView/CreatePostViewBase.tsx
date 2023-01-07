@@ -170,7 +170,7 @@ function updateFormWithNewRules(
   if (!newRules.subreddit.spoilers_enabled) {
     formik.setFieldValue("spoilers", false);
   }
-  if (!newRules.subreddit.images_enabled && formik.values.type === "image") {
+  if (!newRules.subreddit.images_enabled && formik.values.type === "media") {
     formik.setFieldValue(
       "type",
       newRules.subreddit.links_enabled ? "link" : "text"
