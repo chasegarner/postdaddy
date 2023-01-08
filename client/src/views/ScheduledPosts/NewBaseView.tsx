@@ -1,23 +1,18 @@
 import React from "react";
 import {
   Box,
-  Button,
   Collapse,
   Divider,
-  Flex,
   HStack,
   Stack,
+  Text,
   useToast,
 } from "@chakra-ui/react";
-import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
-import ConfirmDialog from "../../components/ConfirmDialog";
 import {
   generateNotification,
   NotificationType,
   showApiError,
 } from "../../context/NotificationContext";
-import { runDeleteRequest } from "../../utils";
 import { LifecycleStatus, PostRow } from "../../model/posts";
 import { FilterToolbar } from "./NewFilterToolbar";
 import { DateRange } from "../../utilities/date";
@@ -38,6 +33,7 @@ import {
 import { FaFilter, FaListUl, FaRegCalendarAlt } from "react-icons/fa";
 import DateRangePickerButton from "../../components/DateRangePickerButton";
 import { ToggleButton } from "../../components/ToggleButton";
+import { useActionModal } from "../../components/ActionDialog";
 
 type LoadingState =
   | "uninitialized"
@@ -74,20 +70,16 @@ interface Props {
 export function BaseView(props: Props) {
   const location = useLocation();
 
+  const { showModal } = useActionModal();
+
   React.useEffect(() => {
     setLoadTrigger("uninitialized");
   }, [location]);
 
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [isOpen, setIsOpen] = React.useState(false);
   const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(true);
-  const [queuedForDeletion, setQueuedForDeletion] = React.useState<
-    PostRow | undefined
-  >(undefined);
-  const [awaitingDeletion, setAwaitingDeletion] = React.useState(false);
   const toast = useToast();
-  const userInfo = useUserInfo();
 
   const [loadTrigger, setLoadTrigger] =
     React.useState<LoadingState>("uninitialized");
@@ -149,8 +141,38 @@ export function BaseView(props: Props) {
       : pageGetter.getRows();
 
   function promptDeleteRow(row: PostRow) {
-    setIsOpen(true);
-    setQueuedForDeletion(row);
+    showModal({
+      title: "Delete this post?",
+      children: (
+        <Text>
+          {`The post titled "${row.content.title}" will be deleted from the queue. This action cannot be undone.`}
+        </Text>
+      ),
+      action: async (close, setLoading) => {
+        setLoading(true);
+        const [success, response] = await deletePost(row.id);
+
+        if (success) {
+          setLoadTrigger("uninitialized");
+          generateNotification(
+            {
+              title: "Post Deleted",
+              description: "Post deleted successfully.",
+              type: NotificationType.Informational,
+              hasClose: true,
+            },
+            toast
+          );
+          close();
+        } else {
+          showApiError(toast, "Failed to delete post.", response);
+        }
+
+        setLoading(false);
+      },
+      actionButtonText: "Delete",
+      actionButtonProps: { colorScheme: "red" },
+    });
   }
 
   function updateDateRange(range: DateRange | undefined) {
@@ -200,6 +222,7 @@ export function BaseView(props: Props) {
               leftIcon={<FaFilter />}
               onOn={() => setFilterToolbarOpen(true)}
               onOff={() => setFilterToolbarOpen(false)}
+              initialState={filterToolbarOpen}
             >
               Filters
             </ToggleButton>
@@ -246,45 +269,6 @@ export function BaseView(props: Props) {
                       : undefined,
                 }
               )}
-            <ConfirmDialog
-              title="Delete this post?"
-              description={`The post titled "${queuedForDeletion?.content.title}" will be deleted from the queue. This action cannot be undone.`}
-              isOpen={isOpen}
-              okAction={async () => {
-                // TODO: This design is bad.
-                if (queuedForDeletion === undefined) {
-                  return;
-                }
-                setAwaitingDeletion(true);
-                const [success, response] = await deletePost(
-                  queuedForDeletion.id
-                );
-                if (success) {
-                  setIsOpen(false);
-                  setQueuedForDeletion(undefined);
-                  setAwaitingDeletion(false);
-                  setLoadTrigger("uninitialized");
-                  generateNotification(
-                    {
-                      title: "Post Deleted",
-                      description: "Post deleted successfully.",
-                      type: NotificationType.Informational,
-                      hasClose: true,
-                    },
-                    toast
-                  );
-                  // TODO: Idk why this is here
-                  reloadUserInfo(userInfo.dispatch);
-                } else {
-                  showApiError(toast, "Failed to delete post.", response);
-                }
-              }}
-              cancelAction={() => {
-                setIsOpen(false);
-                setQueuedForDeletion(undefined);
-              }}
-              awaiting={awaitingDeletion}
-            ></ConfirmDialog>
           </Box>
         </Box>
       </Box>

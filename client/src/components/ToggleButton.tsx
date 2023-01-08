@@ -5,10 +5,11 @@ interface Props extends Omit<ButtonProps, "onClick"> {
   toggleColor?: ButtonProps["backgroundColor"];
   onOn?: () => void;
   onOff?: () => void;
+  initialState?: boolean;
 }
 
 export function ToggleButton(props: Props) {
-  const [toggle, setToggle] = useBoolean();
+  const [toggle, setToggle] = useBoolean(props.initialState ?? false);
 
   const { onOn, onOff, toggleColor, ...buttonProps } = props;
 
