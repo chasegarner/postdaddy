@@ -42,7 +42,7 @@ class UcAuthorizer:
         logger.info(
             'AUDIT: Upload signature "%s" generated for principal "%s", user "%s"',
             signature,
-            principal.id_key,
+            principal.id,
             principal.user.email,
         )
 
@@ -55,7 +55,7 @@ class UcAuthorizer:
         return signature == f"v1={calculated_signature}"
 
     def _make_user_id_token(self, principal: Principal):
-        token = f"{principal.id_key}{_USER_TOKEN_SEPARATOR}{principal.user_id}{_USER_TOKEN_SEPARATOR}{get_iso_time_string()}"
+        token = f"{principal.id}{_USER_TOKEN_SEPARATOR}{principal.user_id}{_USER_TOKEN_SEPARATOR}{get_iso_time_string()}"
         return encrypt_and_b64_str(token, self._enc_key)
 
     def get_id_key_and_uid_from_user_token(self, user_token: str):

@@ -111,7 +111,7 @@ def _build_traced_principal(
         tracer.put_metadata("spoofed", False)
 
     tracer.put_annotation("user", principal.user_id)
-    tracer.put_annotation("principal", principal.id_key)
+    tracer.put_annotation("principal", principal.id)
     tracer.put_metadata("cognito_sub", principal.user.sub)
 
     return principal

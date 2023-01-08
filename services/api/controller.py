@@ -137,7 +137,7 @@ class Controller(metaclass=abc.ABCMeta):
             duplicates = RedditMetadataManager(
                 self._content_manager
             ).get_all_file_post_instances_for_subreddit(
-                principal.id_key, file_id, post["contents"]["subreddit"]
+                principal.id, file_id, post["contents"]["subreddit"]
             )
             # TODO: Make thorough error messaging
             if duplicates:
@@ -159,10 +159,10 @@ class Controller(metaclass=abc.ABCMeta):
         )
 
     def delete_scheduled_post(self, principal: Principal, post_id: str):
-        self._post_scheduler.delete_post(principal.id_key, post_id)
+        self._post_scheduler.delete_post(principal.id, post_id)
 
     def get_standalone_post(self, principal: Principal, post_id: str):
-        return self._post_scheduler.get_post(principal.id_key, post_id)
+        return self._post_scheduler.get_post(principal.id, post_id)
 
     def get_all_posts(
         self,
@@ -176,7 +176,7 @@ class Controller(metaclass=abc.ABCMeta):
         all: bool,
     ):
         return self._post_scheduler.get_posts(
-            principal.id_key,
+            principal.id,
             principal.context_id,
             status,
             accounts,
@@ -188,11 +188,11 @@ class Controller(metaclass=abc.ABCMeta):
         )
 
     def get_all_posts_subsequent(self, principal: Principal, cursor: str):
-        return self._post_scheduler.get_posts_subsequent_page(principal.id_key, cursor)
+        return self._post_scheduler.get_posts_subsequent_page(principal.id, cursor)
 
     def get_failed_post_count(self, principal: Principal):
         return self._post_scheduler.get_failure_count(
-            principal.id_key, principal.context_id
+            principal.id, principal.context_id
         )
 
     def can_schedule_post(
@@ -297,7 +297,7 @@ class Controller(metaclass=abc.ABCMeta):
         }
 
     def get_file_usage_stats(self, principal: Principal):
-        return self._usage_manager.get_file_quota_info(principal.id_key)
+        return self._usage_manager.get_file_quota_info(principal.id)
 
     def get_base_settings(self, principal: Principal):
         return self._settings_accessor.get_settings(principal.user_id)
@@ -624,14 +624,14 @@ class Controller(metaclass=abc.ABCMeta):
         return self._uc_authorizer.get_signed_upload_parameters(principal)
 
     def get_all_files(self, principal: Principal, sort_by: FileSortBy, ascending: bool):
-        return self._content_manager.get_files(principal.id_key, sort_by, ascending, {})
+        return self._content_manager.get_files(principal.id, sort_by, ascending, {})
 
     def update_content_filename(
         self, principal: Principal, content_id: str, new_filename: str
     ):
         try:
             return self._content_manager.update_file(
-                principal.id_key, content_id, {"filename": new_filename}
+                principal.id, content_id, {"filename": new_filename}
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
@@ -641,7 +641,7 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         try:
             return self._content_manager.update_file(
-                principal.id_key, content_id, {"tags": tags}
+                principal.id, content_id, {"tags": tags}
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
@@ -651,7 +651,7 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         try:
             return self._content_manager.update_file(
-                principal.id_key, content_id, {"comment": new_comment}
+                principal.id, content_id, {"comment": new_comment}
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
@@ -661,13 +661,13 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         try:
             return self._content_manager.update_file(
-                principal.id_key, content_id, {"nsfw": new_status}
+                principal.id, content_id, {"nsfw": new_status}
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
 
     def delete_content_files(self, principal: Principal, file_ids: list[str]):
-        return self._content_manager.delete_files(principal.id_key, file_ids)
+        return self._content_manager.delete_files(principal.id, file_ids)
 
     def update_user_attributes(self, principal: Principal, attributes: dict[str, str]):
         return self._user_pool.update_user_attributes(principal.auth_token, attributes)

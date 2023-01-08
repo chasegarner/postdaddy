@@ -70,7 +70,7 @@ class PostScheduler:
         complete_post = _create_post_from_request(
             principal, post, False, existing_post_id
         )
-        existing_post = self.get_post(principal.id_key, complete_post["sort_key"])
+        existing_post = self.get_post(principal.id, complete_post["sort_key"])
         if not existing_post:
             raise ValidationError("Post with update request does not exist")
 
@@ -86,7 +86,7 @@ class PostScheduler:
 
         # We can skip recomputing composite_key here since it's been recomputed in its base form
         self._update_post_internal(
-            principal.id_key, complete_post["sort_key"], updated_content
+            principal.id, complete_post["sort_key"], updated_content
         )
         return complete_post
 
@@ -388,7 +388,7 @@ def _create_post_from_request(
         raise PreconditionError("Post content type could not be determined")
 
     dict_version: DynamoStandalonePost = {
-        "principal_id": principal.id_key,
+        "principal_id": principal.id,
         "sort_key": f"{post_type}_{post_id}",
         "composite_key": f"{secondary_post_type}_{lifecycle_status}_{principal.context_id}_{scheduled_date}_{post_id}",
         "calendar_key": f"{secondary_post_type}_{principal.context_id}_{scheduled_date}_{post_id}",

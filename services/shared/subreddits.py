@@ -265,7 +265,7 @@ def _make_pid_key(principal: Principal) -> DynamoKey:
 
 
 def _make_pid_string(principal: Principal) -> str:
-    return principal.id_key
+    return principal.id
 
 
 def _make_subreddit_sort_key(subreddit_name: str) -> DynamoKey:

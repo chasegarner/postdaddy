@@ -20,7 +20,7 @@ class Principal(metaclass=abc.ABCMeta):
         raise NotImplementedError
 
     @property
-    def id_key(self):
+    def id(self):
         return f"{self.entity_id}_{self.context_id}"
 
     @property
