@@ -197,9 +197,15 @@ class DynamoAdapter:
         self.table_name = table_name
         self.table = self.dynamodb.Table(table_name)
 
-    def read(self, partition_key: DynamoKey, sort_key: Optional[DynamoKey] = None):
+    def read(
+        self,
+        partition_key: DynamoKey,
+        sort_key: Optional[DynamoKey] = None,
+        *,
+        consistent: bool = False,
+    ):
         key = _build_keys(partition_key, sort_key)
-        return self.table.get_item(Key=key).get("Item")
+        return self.table.get_item(Key=key, ConsistentRead=consistent).get("Item")
 
     def read_typed(
         self, keys: Union[TypedDict, dict[str, str]], type_: Type[T]

@@ -92,7 +92,12 @@ class PostScheduler:
         self._update_post_internal(
             principal.id, complete_post["sort_key"], updated_content
         )
-        return _make_user_visible_post(complete_post)
+
+        updated_content = cast(DynamoStandalonePost, updated_content)
+
+        merged_post: DynamoStandalonePost = {**existing_post, **updated_content}
+
+        return _make_user_visible_post(merged_post)
 
     def _update_post_internal(
         self, principal_id: str, sort_key: str, values_to_update: dict[str, Any]

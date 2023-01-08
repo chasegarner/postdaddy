@@ -328,7 +328,7 @@ def _build_stub(
         "scheduled_date": row["scheduled_date"],
         "content": {
             "title": row["title"],
-            "content": row.get("content"),
+            "text": row.get("content"),
             "link": row.get("link"),
             "subreddit": row["subreddit"],
             # TODO: This value should have a global default in settings
