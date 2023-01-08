@@ -15,7 +15,9 @@ from shared.post_model import (
     DynamoStandalonePost,
     LifecycleStatus,
     PostStatus,
+    PostType,
     RawPostContent,
+    UserVisiblePost,
 )
 from shared.principal import Principal
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
@@ -37,7 +39,7 @@ class _AllPostsBase(TypedDict, total=False):
 
 
 class AllPosts(_AllPostsBase):
-    posts: list[DynamoStandalonePost]
+    posts: list[UserVisiblePost]
 
 
 class PostScheduler:
@@ -50,27 +52,29 @@ class PostScheduler:
         self._engine = engine(table_name)
         self._enc_key = enc_key if enc_key else None
 
-    def schedule_post(self, post: DynamoStandalonePost):
-        self._engine.write(post)
-
-    def scheduled_post_new(self, principal: Principal, post_request: CreatePostRequest):
+    def schedule_post(self, principal: Principal, post_request: CreatePostRequest):
         complete_post = _create_post_from_request(principal, post_request, False)
         self._engine.write(complete_post)
-        return complete_post
+        return _make_user_visible_post(complete_post)
 
     def schedule_posts(self, posts: list[DynamoStandalonePost]):
         casted_posts = cast(list[dict[str, Any]], posts)
         self._engine.batch_write(casted_posts)
 
     def update_post_as_user(
-        self, principal: Principal, post: CreatePostRequest, existing_post_id: str
+        self, principal: Principal, post: CreatePostRequest, user_visible_post_id: str
     ):
+        try:
+            existing_sort_key = _decode_post_id(user_visible_post_id)
+            _prefix, existing_post_id = existing_sort_key.split("_")
+        except:
+            return None
         # Ensure existing post exists
         # TODO: This should probably happen higher in the stack
         complete_post = _create_post_from_request(
             principal, post, False, existing_post_id
         )
-        existing_post = self.get_post(principal.id, complete_post["sort_key"])
+        existing_post = self.get_raw_post(principal.id, complete_post["sort_key"])
         if not existing_post:
             raise ValidationError("Post with update request does not exist")
 
@@ -88,7 +92,7 @@ class PostScheduler:
         self._update_post_internal(
             principal.id, complete_post["sort_key"], updated_content
         )
-        return complete_post
+        return _make_user_visible_post(complete_post)
 
     def _update_post_internal(
         self, principal_id: str, sort_key: str, values_to_update: dict[str, Any]
@@ -100,7 +104,14 @@ class PostScheduler:
             strict_update=True,
         )
 
-    def get_post(self, principal_id: str, sort_key: str):
+    def get_post(self, principal_id: str, user_visible_post_id: str):
+        sort_key = _decode_post_id(user_visible_post_id)
+        post = self.get_raw_post(principal_id, sort_key)
+        if not post:
+            return None
+        return _make_user_visible_post(post)
+
+    def get_raw_post(self, principal_id: str, sort_key: str):
         post = self._engine.read(
             {"name": "principal_id", "value": principal_id},
             {"name": "sort_key", "value": sort_key},
@@ -116,7 +127,7 @@ class PostScheduler:
         additional_values: dict[str, Any],
     ):
         # TODO: This burns a read with every update. Is there a better way?
-        row = self.get_post(principal_id, sort_key)
+        row = self.get_raw_post(principal_id, sort_key)
 
         if not row:
             raise RuntimeError(
@@ -219,14 +230,24 @@ class PostScheduler:
     def _make_get_post_query(self, query: QueryOpArgs, all: bool):
         if all:
             all_posts = list(self._engine.query_all(query))
-            rv = {"posts": cast(list[DynamoStandalonePost], all_posts)}
+            rv = {
+                "posts": [
+                    _make_user_visible_post(post)
+                    for post in cast(list[DynamoStandalonePost], all_posts)
+                ]
+            }
         else:
             if self._enc_key is None:
                 raise ValueError(
                     "Internal error. Cursor encryption key was not defined."
                 )
             results = self._engine.query(query)
-            rv: AllPosts = {"posts": cast(list[DynamoStandalonePost], results["Items"])}
+            rv: AllPosts = {
+                "posts": [
+                    _make_user_visible_post(post)
+                    for post in cast(list[DynamoStandalonePost], results["Items"])
+                ]
+            }
             query["last_key"] = results.get("LastEvaluatedKey")
             if results.get("LastEvaluatedKey") is not None:
                 rv["cursor"] = encrypt_and_b64_json(
@@ -250,10 +271,11 @@ class PostScheduler:
             return "10+"
         return str(len(results))
 
-    def delete_post(self, principal_id: str, post_id: str):
+    def delete_post(self, principal_id: str, user_visible_post_id: str):
+        sort_key = _decode_post_id(user_visible_post_id)
         self._engine.delete_conditionally(
             {"name": "principal_id", "value": principal_id},
-            {"name": "sort_key", "value": post_id},
+            {"name": "sort_key", "value": sort_key},
             {
                 "property_name": "lifecycle",
                 "value": LifecycleStatus.COMPLETED,
@@ -261,17 +283,17 @@ class PostScheduler:
             },
         )
 
-    def delete_all_scheduled_posts(self, principal_id: str, context: str):
-        posts = self.get_posts(
-            principal_id, context, "scheduled", [], [], 50, "ascending", None, True
-        )
-        logger.warn("Posts to delete: %s", posts)
-        self._engine.batch_delete(
-            [
-                {"principal_id": post["principal_id"], "sort_key": post["sort_key"]}
-                for post in posts["posts"]
-            ]
-        )
+    # def delete_all_scheduled_posts(self, principal_id: str, context: str):
+    #     posts = self.get_posts(
+    #         principal_id, context, "scheduled", [], [], 50, "ascending", None, True
+    #     )
+    #     logger.warn("Posts to delete: %s", posts)
+    #     self._engine.batch_delete(
+    #         [
+    #             {"principal_id": post["principal_id"], "sort_key": post["sort_key"]}
+    #             for post in posts["posts"]
+    #         ]
+    #     )
 
     def mark_post_as_succeeded(
         self,
@@ -368,7 +390,7 @@ def _create_post_from_request(
     from_csv: bool,
     existing_post_id: Optional[str] = None,
 ) -> DynamoStandalonePost:
-    post_type = "standalone"
+    post_type = PostType.STANDALONE
     secondary_post_type = "post"
 
     post_id = existing_post_id or make_short_uuid()
@@ -376,7 +398,7 @@ def _create_post_from_request(
     scheduled_date = request["scheduled_date"]
     current_date = get_iso_time_string()
     deletion_options = request.get("deletion_options")
-    inner_content = request["contents"]
+    inner_content = request["content"]
 
     if text := inner_content.get("content"):
         content: RawPostContent = {"type": "text", "text": text}
@@ -397,7 +419,7 @@ def _create_post_from_request(
         "date_updated": current_date,
         "created_by": principal.user_id,
         "lifecycle": lifecycle_status,
-        "status": "scheduled",
+        "status": PostStatus.SCHEDULED,
         "context_id": principal.context_id,
         "last_updated_by": principal.user_id,
         "date_created": current_date,
@@ -409,13 +431,13 @@ def _create_post_from_request(
         "url": None,
         "failure_reason": None,
         "deletion_options": None,
-        "contents": {
+        "content": {
             "spoilers": inner_content["spoilers"],
             "original_content": inner_content["original_content"],
             "nsfw": inner_content["nsfw"],
             "flair": inner_content.get("flair"),
             "title": inner_content["title"],
-            "content": content,
+            "body": content,
             "subreddit": inner_content["subreddit"],
             "send_replies_to_inbox": inner_content["send_replies_to_inbox"],
             "comment": inner_content.get("comment"),
@@ -429,3 +451,39 @@ def _create_post_from_request(
             "interval_in_hours": deletion_options["interval_in_hours"],
         }
     return dict_version
+
+
+def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
+    return {
+        "id": _encode_post_id(post),
+        "content": post["content"],
+        "date_created": post["date_created"],
+        "date_updated": post["date_updated"],
+        "date_scheduled": post["scheduled_date"],
+        "date_posted": post["posted_date"],
+        "status": post["status"],
+        "lifecycle": post["lifecycle"],
+        "link": post["url"],
+        "failure_reason": post["failure_reason"],
+        "caveats": post["caveats"],
+        "deletion_options": post["deletion_options"],
+        "account": post["account"],
+    }
+
+
+def _encode_post_id(post: DynamoStandalonePost):
+    prefix = _TYPE_TO_ENCODING_PREFIX[post["type"]]
+    return f"{prefix}{post['id']}"
+
+
+def _decode_post_id(id: str):
+    prefix, short_post_id = id[:1], id[1:]
+    type_ = _ENCODING_PREFIX_TO_TYPE[prefix]
+    return f"{type_}_{short_post_id}"
+
+
+_TYPE_TO_ENCODING_PREFIX = {"standalone": "s"}
+
+_ENCODING_PREFIX_TO_TYPE = {
+    value: key for key, value in _TYPE_TO_ENCODING_PREFIX.items()
+}

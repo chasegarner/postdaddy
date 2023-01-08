@@ -6,9 +6,22 @@ from shared.user import User
 
 
 @dataclass(frozen=True)
-class Principal(metaclass=abc.ABCMeta):
+class SimplePrincipal:
     entity_id: str
     context_id: str
+
+    @property
+    def id(self):
+        return f"{self.entity_id}_{self.context_id}"
+
+    @classmethod
+    def from_id(cls, id_key: str):
+        entity_id, context_id = id_key.split("_")
+        return cls(entity_id, context_id)
+
+
+@dataclass(frozen=True)
+class Principal(SimplePrincipal, metaclass=abc.ABCMeta):
     user: User
 
     @abc.abstractproperty
@@ -18,10 +31,6 @@ class Principal(metaclass=abc.ABCMeta):
     @abc.abstractproperty
     def auth_token(self) -> str:
         raise NotImplementedError
-
-    @property
-    def id(self):
-        return f"{self.entity_id}_{self.context_id}"
 
     @property
     def user_id(self):

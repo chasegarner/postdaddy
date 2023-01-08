@@ -329,7 +329,7 @@ export const createStandalonePostSchema = (
           hour === getCurrentHour(timezone) + 1,
         then: (schema) => schema.min(getCurrentMinute(timezone) + 2 - 60),
       }),
-    content: Yup.string()
+    text: Yup.string()
       .trim()
       .when("type", {
         is: "text",
@@ -341,11 +341,11 @@ export const createStandalonePostSchema = (
             )
             .mustBeEmptyIf(
               rules?.subreddit.text_body_mode === "title_only",
-              "Body content is not allowed on this subreddit."
+              "Body text is not allowed on this subreddit."
             )
             .requiredConditionally(
               rules?.subreddit.text_body_mode === "required",
-              "Body content is required on this subreddit."
+              "Body text is required on this subreddit."
             )
             .min(
               textMinLength,

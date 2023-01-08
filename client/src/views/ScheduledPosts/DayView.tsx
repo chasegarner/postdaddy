@@ -109,12 +109,12 @@ export function DayView(props: Props) {
                   transformer: (data: PostRow) => {
                     return (
                       <PostPreview
-                        title={data.contents.title}
-                        contents={data.contents.content}
+                        title={data.content.title}
+                        contents={data.content.body}
                         showPreview={true}
-                        subreddit={data.contents.subreddit}
+                        subreddit={data.content.subreddit}
                         accountName={data.account}
-                        nsfw={data.contents.nsfw}
+                        nsfw={data.content.nsfw}
                       />
                     );
                   },
@@ -123,7 +123,7 @@ export function DayView(props: Props) {
                   header: "Time",
                   accessor: "scheduled_date",
                   transformer: (row: PostRow) => {
-                    const date = row.scheduled_date;
+                    const date = row.date_scheduled;
                     const userLang = navigator.language;
                     return DateTime.fromISO(date)
                       .setZone(timezone)
@@ -145,14 +145,14 @@ export function DayView(props: Props) {
                         row
                       );
                     }
-                    if (row.url) {
+                    if (row.link) {
                       return (
                         <IconButton
                           variant={"ghost"}
                           aria-label="view on Reddit"
                           icon={<FiExternalLink />}
                           onClick={() =>
-                            row.url && window.open(row.url, "_blank")
+                            row.link && window.open(row.link, "_blank")
                           }
                         />
                       );

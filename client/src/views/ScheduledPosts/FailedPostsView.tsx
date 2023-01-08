@@ -44,10 +44,10 @@ export function FailedPostsView() {
             transformer: (data: PostRow) => {
               return (
                 <PostPreview
-                  title={data.contents.title}
-                  contents={data.contents.content}
+                  title={data.content.title}
+                  contents={data.content.body}
                   showPreview={true}
-                  nsfw={data.contents.nsfw}
+                  nsfw={data.content.nsfw}
                 />
               );
             },
@@ -56,11 +56,11 @@ export function FailedPostsView() {
             header: "Post Context",
             accessor: "account",
             transformer: (row) => {
-              const date = row.scheduled_date;
+              const date = row.date_scheduled;
               const userLang = navigator.language;
               return (
                 <Stack>
-                  <Text>{`${row.account} -> r/${row.contents.subreddit}`}</Text>
+                  <Text>{`${row.account} -> r/${row.content.subreddit}`}</Text>
                   <Text>
                     {DateTime.fromISO(date)
                       .setLocale(userLang)

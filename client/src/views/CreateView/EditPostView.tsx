@@ -43,9 +43,9 @@ export function EditPostView() {
   }, [params]);
 
   async function loadPost(postId: string) {
-    const [success, post, code] = await getPost(postId);
+    const [success, response, code] = await getPost(postId);
     if (success) {
-      setExistingPost(post);
+      setExistingPost(response.post);
     } else {
       setError(code);
     }
@@ -120,7 +120,7 @@ export function EditPostView() {
   }
 
   const { day, hours, minutes } = splitDate(
-    existingPost.scheduled_date,
+    existingPost.date_scheduled,
     timezone
   );
 
@@ -144,35 +144,35 @@ export function EditPostView() {
       showSecondaryButton={false}
       showCancelButton={true}
       initialValues={{
-        type: existingPost.contents.content.type,
-        title: existingPost.contents.title,
+        type: existingPost.content.body.type,
+        title: existingPost.content.title,
         link:
-          existingPost.contents.content.type === "link"
-            ? existingPost.contents.content.link
+          existingPost.content.body.type === "link"
+            ? existingPost.content.body.link
             : "",
         fileId:
-          existingPost.contents.content.type === "media"
-            ? existingPost.contents.content.file_id
+          existingPost.content.body.type === "media"
+            ? existingPost.content.body.file_id
             : "",
-        subreddit: existingPost.contents.subreddit,
-        nsfw: existingPost.contents.nsfw,
-        spoilers: existingPost.contents.spoilers,
-        originalContent: existingPost.contents.original_content,
-        repliesToInbox: existingPost.contents.send_replies_to_inbox,
+        subreddit: existingPost.content.subreddit,
+        nsfw: existingPost.content.nsfw,
+        spoilers: existingPost.content.spoilers,
+        originalContent: existingPost.content.original_content,
+        repliesToInbox: existingPost.content.send_replies_to_inbox,
         account: (existingPost as any).account,
         day: day,
         hour: hours,
         minute: minutes,
-        content:
-          existingPost.contents.content.type === "text"
-            ? existingPost.contents.content.text
+        text:
+          existingPost.content.body.type === "text"
+            ? existingPost.content.body.text
             : "",
         postDeletionEnabled,
         postDeletionKarmaThresholdEnabled,
         autodeletionIntervalInHours,
         autodeletionKarmaThreshold,
-        addComment: existingPost.contents.comment !== null,
-        comment: existingPost.contents.comment ?? "",
+        addComment: existingPost.content.comment !== null,
+        comment: existingPost.content.comment ?? "",
       }}
       onSubmit={async (state, validationRules) => {
         const success = await submitForm(

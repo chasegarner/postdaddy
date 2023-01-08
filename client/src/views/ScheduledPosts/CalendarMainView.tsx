@@ -50,7 +50,7 @@ export function CalendarMainView(props: Props) {
     props.posts === undefined
       ? []
       : props.posts.map((post) => {
-          const date = DateTime.fromISO(post.scheduled_date)
+          const date = DateTime.fromISO(post.date_scheduled)
             .setZone(timezone)
             .setZone("local", { keepLocalTime: true })
             .toJSDate();
@@ -93,10 +93,10 @@ export function CalendarMainView(props: Props) {
                 >
                   {data.map((item, index) => (
                     <PostPreview
-                      title={item.row.contents.title}
-                      contents={item.row.contents.content}
+                      title={item.row.content.title}
+                      contents={item.row.content.body}
                       showPreview={true}
-                      nsfw={item.row.contents.nsfw}
+                      nsfw={item.row.content.nsfw}
                     />
                   ))}
                 </Flex>
@@ -110,7 +110,7 @@ export function CalendarMainView(props: Props) {
         onClose={dayViewDisclosure.onClose}
         posts={props.posts?.filter(
           (row) =>
-            DateTime.fromISO(row.scheduled_date).setZone(timezone).day ===
+            DateTime.fromISO(row.date_scheduled).setZone(timezone).day ===
             selectedDate?.day
         )}
         date={selectedDate}

@@ -1,4 +1,4 @@
-import { DeletionOptions, PostContent, PostRow } from "../model/posts";
+import { DeletionOptions, PostRow } from "../model/posts";
 import {
   runDeleteRequest,
   runGetRequest,
@@ -16,7 +16,7 @@ export interface CreateStandalonePostPayload {
   account: string;
   scheduled_date: string;
   // TODO: PostContent groups the body content with the type of content, and the API does not. Standardize this.
-  contents: any; // PostContent;
+  content: any; // PostContent;
   deletion_options: DeletionOptions | undefined;
 }
 
@@ -58,7 +58,13 @@ interface DeleteScheduledPostsResponse {
   status: "enqueued";
 }
 
-export async function getPost(postId: string): AsyncApiResponse<PostRow> {
+interface GetPostsResponse extends GenericSuccessResponse {
+  post: PostRow;
+}
+
+export async function getPost(
+  postId: string
+): AsyncApiResponse<GetPostsResponse> {
   const response = await runGetRequest(getApiEndpoint("reddit/posts"), {
     id: postId,
   });

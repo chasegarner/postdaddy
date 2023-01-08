@@ -23,7 +23,7 @@ interface Props {
 export function FilterToolbar(props: Props) {
   const [allSeenSubreddits] = React.useState<Set<string>>(new Set());
   props.rows?.forEach((value) =>
-    allSeenSubreddits.add(value.contents.subreddit)
+    allSeenSubreddits.add(value.content.subreddit)
   );
 
   const availableSubreddits = Array.from(allSeenSubreddits).sort();

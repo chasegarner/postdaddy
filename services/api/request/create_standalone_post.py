@@ -20,7 +20,7 @@ from shared.util import get_iso_time_string
 
 class InnerStandalonePostRequestSchema(Schema):
     title = shared_fields.title_field()
-    content = shared_fields.content_field()
+    text = shared_fields.content_field()
     link = shared_fields.link_field()
     file_id = fields.String(missing=lambda: None, allow_none=True)
     subreddit = shared_fields.subreddit_field()
@@ -50,13 +50,13 @@ class InnerStandalonePostRequestSchema(Schema):
     def validate_local_semantics(self, data: dict[str, Any], **kwargs: Any):
         # Validate content, link, or file_id but not more than one
         ensure_one = [
-            data.get("content") is not None,
+            data.get("text") is not None,
             data.get("link") is not None,
             data.get("file_id") is not None,
         ]
         if ensure_one.count(True) > 1:
             raise MValidationError(
-                "Post may contain text content, a link, or a file reference, but not more that one",
+                "Post may contain text, a link, or a file reference, but not more that one",
                 "link",
             )
         return data
@@ -70,7 +70,7 @@ class _DeletionOptionsSchema(Schema):
 class _CreateStandalonePostRequestSchema(Schema):
     account = shared_fields.reddit_account_field()
     scheduled_date = fields.DateTime(required=True)
-    contents = fields.Nested(InnerStandalonePostRequestSchema, required=True)
+    content = fields.Nested(InnerStandalonePostRequestSchema, required=True)
     deletion_options = fields.Nested(_DeletionOptionsSchema, required=False)
     ignore_warnings = shared_fields.generic_boolean_field(required=False)
 

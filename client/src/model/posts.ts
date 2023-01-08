@@ -45,7 +45,7 @@ export interface PostContent extends ContentBase {
   send_replies_to_inbox: boolean;
   spoilers: boolean;
   comment: string | null;
-  content: PostBodyContents;
+  body: PostBodyContents;
 }
 
 export type LifecycleStatus = "scheduled" | "completed" | "attention";
@@ -57,16 +57,19 @@ export type PostStatus =
   | "failed"
   | "canceled";
 
-export interface PostRow extends Metadata {
-  contents: PostContent;
-  lifecycle: LifecycleStatus;
+export interface PostRow {
+  id: string;
+  content: PostContent;
+  date_created: string;
+  date_updated: string;
+  date_scheduled: string;
+  date_posted: string | null;
   status: PostStatus;
-  scheduled_date: string;
-  posted_date: string | null;
-  url: string | null;
-  account: string;
+  lifecycle: LifecycleStatus;
+  link: string | null;
   failure_reason: string | null;
   deletion_options: DeletionOptions | null;
+  account: string;
 }
 
 export interface PostData {
@@ -98,7 +101,7 @@ export interface PostStub {
   marked_as_deleted: boolean;
   marked_as_scheduled: boolean;
   id: string;
-  contents: PostContent;
+  content: PostContent;
   deletion_options: {
     interval_in_hours: number;
     karma_threshold: number | null;

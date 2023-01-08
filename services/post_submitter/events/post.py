@@ -87,7 +87,7 @@ def post_to_reddit(
     body: NewPostPayload,
     context: SubmissionContext,
 ):
-    subreddit: praw_models.Subreddit = client.subreddit(body["contents"]["subreddit"])
+    subreddit: praw_models.Subreddit = client.subreddit(body["content"]["subreddit"])
     caveats: list[PostCaveats] = []
 
     try:
@@ -192,7 +192,7 @@ def post_to_reddit(
     # if body["contents"]["original_content"]:
     #     submission.mod.set_original_content()
 
-    if comment := body["contents"]["comment"]:
+    if comment := body["content"]["comment"]:
         try:
             submission.reply(comment)
         except Exception as e:
@@ -208,7 +208,7 @@ def post_to_reddit(
     )
 
     # TODO: Having to reload the entire post here just to get the new keys is wasteful
-    post = context.scheduler.get_post(body["principal_id"], body["sort_key"])
+    post = context.scheduler.get_raw_post(body["principal_id"], body["sort_key"])
 
     if not post:
         raise RuntimeError("No way we can get here if the previous call succeeds")
@@ -232,8 +232,8 @@ def post_to_reddit(
             score=0,
             comment_count=1 if comment else 0,
             account=post["account"],
-            title=post["contents"]["title"],
-            subreddit_name=post["contents"]["subreddit"],
+            title=post["content"]["title"],
+            subreddit_name=post["content"]["subreddit"],
             posted_utc=int(now().timestamp()),
             reddit_content_id=submission.id,
         )
@@ -266,10 +266,10 @@ def _prepare_post_for_praw(
     caveats: list[PostCaveats],
 ):
     base_post_content: PrawSubmitArgumentsBase = {
-        "title": dynamo_formatted_post["contents"]["title"],
-        "nsfw": dynamo_formatted_post["contents"]["nsfw"],
-        "spoiler": dynamo_formatted_post["contents"]["spoilers"],
-        "send_replies": dynamo_formatted_post["contents"]["send_replies_to_inbox"],
+        "title": dynamo_formatted_post["content"]["title"],
+        "nsfw": dynamo_formatted_post["content"]["nsfw"],
+        "spoiler": dynamo_formatted_post["content"]["spoilers"],
+        "send_replies": dynamo_formatted_post["content"]["send_replies_to_inbox"],
     }
     if flair_id := _get_flair(dynamo_formatted_post, subreddit):
         if flair_id == "missing":
@@ -277,7 +277,7 @@ def _prepare_post_for_praw(
         else:
             base_post_content["flair_id"] = flair_id
 
-    inner_content = dynamo_formatted_post["contents"]["content"]
+    inner_content = dynamo_formatted_post["content"]["body"]
     principal_id = dynamo_formatted_post["principal_id"]
 
     if inner_content["type"] == "media":
@@ -336,7 +336,7 @@ def _prepare_post_for_praw(
 
 
 def _get_flair(dynamo_formatted_post: NewPostPayload, subreddit: praw_models.Subreddit):
-    flair_content = dynamo_formatted_post["contents"].get("flair")
+    flair_content = dynamo_formatted_post["content"].get("flair")
     if not flair_content:
         return None
     try:

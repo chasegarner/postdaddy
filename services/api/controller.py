@@ -108,7 +108,7 @@ class Controller(metaclass=abc.ABCMeta):
         # return the warnings if any exist.
         self._validate_single_post(principal, post_request)
         if self.can_schedule_post(principal, post_request["scheduled_date"]):
-            full_post = self._post_scheduler.scheduled_post_new(principal, post_request)
+            full_post = self._post_scheduler.schedule_post(principal, post_request)
         else:
             subscription_expired = not self.subscription(
                 principal
@@ -133,11 +133,11 @@ class Controller(metaclass=abc.ABCMeta):
 
     def _get_post_warnings(self, principal: Principal, post: CreatePostRequest):
         warnings: list[str] = []
-        if file_id := post["contents"]["file_id"]:
+        if file_id := post["content"]["file_id"]:
             duplicates = RedditMetadataManager(
                 self._content_manager
             ).get_all_file_post_instances_for_subreddit(
-                principal.id, file_id, post["contents"]["subreddit"]
+                principal.id, file_id, post["content"]["subreddit"]
             )
             # TODO: Make thorough error messaging
             if duplicates:
@@ -454,7 +454,7 @@ class Controller(metaclass=abc.ABCMeta):
                     row["errors"] = _extend_errors(
                         row.get("errors"), field_name, field_errors
                     )
-            row["contents"]["subreddit"] = post_errors.subreddit_name
+            row["content"]["subreddit"] = post_errors.subreddit_name
 
             yield row
 
@@ -560,7 +560,7 @@ class Controller(metaclass=abc.ABCMeta):
                     "Could not schedule post. Exceeds the post limit of your subscription."
                 ]
                 continue
-            self._post_scheduler.scheduled_post_new(principal, post)
+            self._post_scheduler.schedule_post(principal, post)
             self._importer.mark_post_as_scheduled(
                 principal.entity_id, principal.context_id, import_id, post["csv_index"]
             )

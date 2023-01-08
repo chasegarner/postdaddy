@@ -42,10 +42,10 @@ export function CompletedPostView() {
             transformer: (data: PostRow) => {
               return (
                 <PostPreview
-                  title={data.contents.title}
-                  contents={data.contents.content}
+                  title={data.content.title}
+                  contents={data.content.body}
                   showPreview={true}
-                  nsfw={data.contents.nsfw}
+                  nsfw={data.content.nsfw}
                 />
               );
             },
@@ -57,7 +57,7 @@ export function CompletedPostView() {
           {
             header: "Subreddit",
             transformer: (row) => {
-              return `r/${row.contents.subreddit}`;
+              return `r/${row.content.subreddit}`;
             },
           },
           {
@@ -83,7 +83,7 @@ export function CompletedPostView() {
             ),
             accessor: "posted_date",
             transformer: (row: PostRow) => {
-              const date = row.posted_date;
+              const date = row.date_posted;
               const userLang = navigator.language;
               if (date === null) {
                 return "";
@@ -118,11 +118,11 @@ export function CompletedPostView() {
                   aria-label="view on Reddit"
                   icon={<FiExternalLink />}
                   onClick={() =>
-                    row.url &&
+                    row.link &&
                     window.open(
                       (useOldReddit
                         ? "https://old.reddit.com"
-                        : "https://reddit.com") + row.url,
+                        : "https://reddit.com") + row.link,
                       "_blank"
                     )
                   }

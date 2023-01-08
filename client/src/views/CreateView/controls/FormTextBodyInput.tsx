@@ -18,8 +18,8 @@ export function FormTextBodyInput(props: Props) {
   return (
     <FormControl
       isInvalid={
-        props.formik.touched.content === true &&
-        props.formik.errors.content !== undefined
+        props.formik.touched.text === true &&
+        props.formik.errors.text !== undefined
       }
     >
       <FormLabel htmlFor="content">Post Content</FormLabel>
@@ -32,9 +32,7 @@ export function FormTextBodyInput(props: Props) {
         }
         {...props.formik.getFieldProps("content")}
       ></Textarea>
-      <FormErrorMessage>
-        {props.formik.errors.content as string}
-      </FormErrorMessage>
+      <FormErrorMessage>{props.formik.errors.text as string}</FormErrorMessage>
     </FormControl>
   );
 }

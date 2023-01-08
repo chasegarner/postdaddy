@@ -326,7 +326,7 @@ def _build_stub(
         "deletion_options": None,
         "account": row["account"],
         "scheduled_date": row["scheduled_date"],
-        "contents": {
+        "content": {
             "title": row["title"],
             "content": row.get("content"),
             "link": row.get("link"),

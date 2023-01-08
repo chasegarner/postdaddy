@@ -8,7 +8,8 @@ from shared.deletion import (
 )
 from shared.events.context import RunnerContext
 from shared.events.model import EventType
-from shared.scheduler import PostScheduler
+
+# from shared.scheduler import PostScheduler
 
 
 logger = logging.getLogger(__name__)
@@ -28,9 +29,9 @@ def run_delete_scheduled_posts_event(
     event: DeleteAllScheduledPostsEventPayload,
 ):
     logger.warn("Delete all scheduled post event received")
-    PostScheduler(context.post_table_name).delete_all_scheduled_posts(
-        principal_id, event["context"]
-    )
+    # PostScheduler(context.post_table_name).delete_all_scheduled_posts(
+    #     principal_id, event["context"]
+    # )
     return True
 
 

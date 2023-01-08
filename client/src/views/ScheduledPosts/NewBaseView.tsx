@@ -248,7 +248,7 @@ export function BaseView(props: Props) {
               )}
             <ConfirmDialog
               title="Delete this post?"
-              description={`The post titled "${queuedForDeletion?.contents.title}" will be deleted from the queue. This action cannot be undone.`}
+              description={`The post titled "${queuedForDeletion?.content.title}" will be deleted from the queue. This action cannot be undone.`}
               isOpen={isOpen}
               okAction={async () => {
                 // TODO: This design is bad.

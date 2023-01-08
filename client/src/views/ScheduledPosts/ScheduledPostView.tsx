@@ -66,10 +66,10 @@ export function ScheduledPostView() {
             transformer: (data: PostRow) => {
               return (
                 <PostPreview
-                  title={data.contents.title}
-                  contents={data.contents.content}
+                  title={data.content.title}
+                  contents={data.content.body}
                   showPreview={true}
-                  nsfw={data.contents.nsfw}
+                  nsfw={data.content.nsfw}
                 />
               );
             },
@@ -81,7 +81,7 @@ export function ScheduledPostView() {
           {
             header: "Subreddit",
             transformer: (row) => {
-              return `r/${row.contents.subreddit}`;
+              return `r/${row.content.subreddit}`;
             },
           },
           {
@@ -107,7 +107,7 @@ export function ScheduledPostView() {
             ),
             accessor: "scheduled_date",
             transformer: (row: PostRow) => {
-              const date = row.scheduled_date;
+              const date = row.date_scheduled;
               const userLang = navigator.language;
               return DateTime.fromISO(date)
                 .setLocale(userLang)

@@ -9,7 +9,7 @@ class _CreatePostRequestPayload(TypedDict):
     nsfw: bool
     spoilers: bool
     original_content: bool
-    content: Optional[str]
+    text: Optional[str]
     link: Optional[str]
     file_id: Optional[str]
     comment: Optional[str]
@@ -28,7 +28,7 @@ class _CreatePostRequestOptional(TypedDict, total=False):
 class CreatePostRequest(_CreatePostRequestOptional):
     account: str
     scheduled_date: str
-    contents: _CreatePostRequestPayload
+    content: _CreatePostRequestPayload
     deletion_options: Optional[_DeletionOptions]
 
 
@@ -46,7 +46,9 @@ class UpdatePendingImportRequest(TypedDict):
     index: int
 
 
-## From model.py
+class PostType(str, Enum):
+    STANDALONE = "standalone"
+    CONTENT = "content"
 
 
 class LifecycleStatus(str, Enum):
@@ -101,7 +103,7 @@ class RawDeletionOptions(TypedDict):
 
 
 class DynamoPostContent(_PerSubredditPostOptions, _DefaultablePerSubredditPostOptions):
-    content: RawPostContent
+    body: RawPostContent
     comment: Optional[str]
 
 
@@ -120,13 +122,13 @@ class _DynamoPostBase(TypedDict):
     fire_date: str
     date_updated: str
     created_by: str
-    status: str
-    lifecycle: str
+    status: PostStatus
+    lifecycle: LifecycleStatus
     last_updated_by: str
     date_created: str
     posted_date: Optional[str]
     id: str
-    type: Literal["standalone", "content"]
+    type: PostType
     service: Literal["reddit"]
     url: Optional[str]
     failure_reason: Optional[str]
@@ -134,7 +136,7 @@ class _DynamoPostBase(TypedDict):
 
 
 class UserEditableFieldsDynamoStandalonePost(_DynamoPostParameters):
-    contents: DynamoPostContent
+    content: DynamoPostContent
 
 
 class DynamoStandalonePost(_DynamoPostBase, UserEditableFieldsDynamoStandalonePost):
@@ -151,3 +153,22 @@ class DynamoPostDeletion(TypedDict):
     fire_date: str
     composite_key: str
     type: Literal["deletion"]
+
+
+# TODO Maybe: Can make these typed union, one per PostStatus
+class UserVisiblePost(TypedDict):
+    id: str
+    content: DynamoPostContent
+    date_created: str
+    date_updated: str
+    date_scheduled: str
+    date_posted: Optional[str]
+    # created_by: str
+    # last_updated_by: str
+    status: PostStatus
+    lifecycle: LifecycleStatus
+    link: Optional[str]
+    failure_reason: Optional[str]
+    caveats: list[str]
+    deletion_options: Optional[RawDeletionOptions]
+    account: str

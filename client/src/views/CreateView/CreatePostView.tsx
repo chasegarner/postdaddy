@@ -50,7 +50,7 @@ export function CreatePostView() {
         day: initialDate,
         hour: undefined as unknown as number,
         minute: undefined,
-        content: "",
+        text: "",
         postDeletionEnabled: false,
         postDeletionKarmaThresholdEnabled: false,
         autodeletionIntervalInHours: 24,

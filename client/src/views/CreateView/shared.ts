@@ -105,7 +105,7 @@ export function buildCreatePostRequestFromFormState(
   timezone: string | undefined
 ): CreateStandalonePostPayload {
   let link: string | null = null;
-  let content: string | null = null;
+  let text: string | null = null;
   let fileId: string | null = null;
   switch (state.type) {
     case "link":
@@ -116,7 +116,7 @@ export function buildCreatePostRequestFromFormState(
       break;
     case "text":
       if (validationRules.subreddit.text_body_mode !== "title_only") {
-        content = state.content;
+        text = state.text;
       }
       break;
   }
@@ -152,9 +152,9 @@ export function buildCreatePostRequestFromFormState(
       state.minute,
       timezone
     ),
-    contents: {
+    content: {
       title: state.title,
-      content,
+      text,
       link,
       file_id: fileId,
       subreddit: state.subreddit,

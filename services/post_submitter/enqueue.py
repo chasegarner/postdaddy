@@ -182,6 +182,6 @@ def _encode_v0_message(
         "id": dynamo_formatted_post["id"],
         "sort_key": dynamo_formatted_post["sort_key"],
         "account": dynamo_formatted_post["account"],
-        "contents": dynamo_formatted_post["contents"],
+        "content": dynamo_formatted_post["content"],
         "deletion_options": dynamo_formatted_post["deletion_options"],
     }

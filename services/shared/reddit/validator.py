@@ -73,7 +73,7 @@ class ContentValidator:
             raise PreconditionError("Shouldn't be able to get here...")
 
         cached_rules = self._rules_handler.get_batch(
-            [name["contents"]["subreddit"] for name in posts]
+            [name["content"]["subreddit"] for name in posts]
         )
 
         self._known_rules = {**self._known_rules, **cached_rules}
@@ -84,7 +84,7 @@ class ContentValidator:
         reddit_secret: RedditSecret,
         refresh_token: RefreshToken,
     ):
-        subreddit_name = post["contents"]["subreddit"]
+        subreddit_name = post["content"]["subreddit"]
         rules = self._known_rules.get(subreddit_name)
         if rules:
             if rules["rules"]:
@@ -135,7 +135,7 @@ class ContentValidator:
         *,
         allow_cached: bool = False,
     ):
-        subreddit_name = post["contents"]["subreddit"]
+        subreddit_name = post["content"]["subreddit"]
         if self._rules_handler and allow_cached:
             rules = self._get_cached_rules(
                 subreddit_name, post["account"], reddit_secret, refresh_token
@@ -171,20 +171,20 @@ class ContentValidator:
     ):
         errors: dict[str, list[str]] = {}
         title_errors = list(
-            _validate_title(post["contents"]["title"], subreddit_name, subreddit_rules)
+            _validate_title(post["content"]["title"], subreddit_name, subreddit_rules)
         )
 
         if title_errors:
             errors["title"] = title_errors
 
-        if text_content := post["contents"].get("content"):
+        if text_content := post["content"].get("content"):
             text_errors = list(
                 _validate_text(text_content, subreddit_name, subreddit_rules)
             )
             if text_errors:
                 errors["content"] = text_errors
 
-        if link := post["contents"].get("link"):
+        if link := post["content"].get("link"):
             link_errors = list(_validate_link(link, subreddit_name, subreddit_rules))
             if link_errors:
                 errors["link"] = link_errors
@@ -389,19 +389,19 @@ def _validate_metadata(
     rules: SubredditSpecificRules,
 ):
     errors: dict[str, list[str]] = {}
-    if not rules["original_content_enabled"] and post["contents"]["original_content"]:
+    if not rules["original_content_enabled"] and post["content"]["original_content"]:
         errors["oc"] = [
             f"Cannot use the original content flag in subreddit r/{subreddit_name}"
         ]
-    if rules["original_content_required"] and not post["contents"]["original_content"]:
+    if rules["original_content_required"] and not post["content"]["original_content"]:
         errors["oc"] = [
             f"Must use the original content flag in subreddit r/{subreddit_name}"
         ]
-    if not rules["flair_enabled"] and post["contents"].get("flair"):
+    if not rules["flair_enabled"] and post["content"].get("flair"):
         errors["flair"] = [
             f"User-selected flair is not allowed in subreddit r/{subreddit_name}"
         ]
-    if not rules["spoilers_enabled"] and post["contents"]["spoilers"]:
+    if not rules["spoilers_enabled"] and post["content"]["spoilers"]:
         errors["spoiler"] = [
             f"Spoilers flag is not allowed in subreddit r/{subreddit_name}"
         ]

@@ -138,16 +138,16 @@ export function BulkImportConfirmView() {
   }
 
   const usingFlair =
-    postData.find((post) => post.contents.flair !== null) !== undefined;
+    postData.find((post) => post.content.flair !== null) !== undefined;
   const usingDeletions =
     postData.find((post) => post.deletion_options != null) !== undefined;
   const usingComments =
-    postData.find((post) => post.contents.comment != null) !== undefined;
+    postData.find((post) => post.content.comment != null) !== undefined;
   const usingOc =
-    postData.find((post) => post.contents.original_content === true) !==
+    postData.find((post) => post.content.original_content === true) !==
     undefined;
   const usingSpoilers =
-    postData.find((post) => post.contents.spoilers === true) !== undefined;
+    postData.find((post) => post.content.spoilers === true) !== undefined;
 
   const columns: Column<PostStub, string[]>[] = [
     {
@@ -156,13 +156,13 @@ export function BulkImportConfirmView() {
         data.errors?.title || data.errors?.content || data.errors?.link,
       transformer: (data) => {
         const title =
-          data.contents.title.trim() === "" ? "(empty)" : data.contents.title;
+          data.content.title.trim() === "" ? "(empty)" : data.content.title;
         return (
           <PostPreview
             title={title}
-            contents={data.contents.content}
+            contents={data.content.body}
             showPreview={true}
-            nsfw={data.contents.nsfw}
+            nsfw={data.content.nsfw}
             titleError={data.errors?.title?.join("; ")}
             contentError={
               data.errors?.content?.join("; ") || data.errors?.link?.join("; ")
@@ -175,11 +175,11 @@ export function BulkImportConfirmView() {
       header: "Subreddit",
       errors: (data) => data.errors?.subreddit,
       transformer: (data) => {
-        return `r/${data.contents.subreddit}`;
+        return `r/${data.content.subreddit}`;
       },
       errorTransformer: (data, errors) => (
         <InvalidFieldComponent
-          content={`r/${data.contents.subreddit}`}
+          content={`r/${data.content.subreddit}`}
           errors={errors}
         />
       ),
@@ -207,11 +207,11 @@ export function BulkImportConfirmView() {
       header: "Send Replies",
       errors: (data) => data.errors?.send_replies,
       transformer: (data) => {
-        return <BooleanDisplay value={data.contents.send_replies_to_inbox} />;
+        return <BooleanDisplay value={data.content.send_replies_to_inbox} />;
       },
       errorTransformer: (data, errors) => (
         <InvalidFieldComponent
-          content={`${data.contents.send_replies_to_inbox}`}
+          content={`${data.content.send_replies_to_inbox}`}
           errors={errors}
         />
       ),
@@ -221,11 +221,11 @@ export function BulkImportConfirmView() {
       header: "NSFW",
       errors: (data) => data.errors?.nsfw,
       transformer: (data) => {
-        return <BooleanDisplay value={data.contents.nsfw} />;
+        return <BooleanDisplay value={data.content.nsfw} />;
       },
       errorTransformer: (data, errors) => (
         <InvalidFieldComponent
-          content={`${data.contents.nsfw}`}
+          content={`${data.content.nsfw}`}
           errors={errors}
         />
       ),
@@ -238,11 +238,11 @@ export function BulkImportConfirmView() {
       header: "Spoilers",
       errors: (data) => data.errors?.spoiler,
       transformer: (data) => {
-        return <BooleanDisplay value={data.contents.spoilers} />;
+        return <BooleanDisplay value={data.content.spoilers} />;
       },
       errorTransformer: (data, errors) => (
         <InvalidFieldComponent
-          content={`${data.contents.spoilers}`}
+          content={`${data.content.spoilers}`}
           errors={errors}
         />
       ),
@@ -255,11 +255,11 @@ export function BulkImportConfirmView() {
       header: "OC",
       errors: (data) => data.errors?.oc,
       transformer: (data) => {
-        return <BooleanDisplay value={data.contents.original_content} />;
+        return <BooleanDisplay value={data.content.original_content} />;
       },
       errorTransformer: (data, errors) => (
         <InvalidFieldComponent
-          content={`${data.contents.original_content}`}
+          content={`${data.content.original_content}`}
           errors={errors}
         />
       ),
@@ -272,10 +272,10 @@ export function BulkImportConfirmView() {
       header: "Flair",
       errors: (data) => data.errors?.account,
       transformer: (data) => {
-        return data.contents.flair;
+        return data.content.flair;
       },
       errorTransformer: (data, errors) => (
-        <InvalidFieldComponent content={data.contents.flair} errors={errors} />
+        <InvalidFieldComponent content={data.content.flair} errors={errors} />
       ),
     });
   }
@@ -286,13 +286,10 @@ export function BulkImportConfirmView() {
       maxWidth: "sm",
       errors: (data) => data.errors?.comment,
       transformer: (data) => {
-        return data.contents.comment ?? <Icon as={FaMinus} />;
+        return data.content.comment ?? <Icon as={FaMinus} />;
       },
       errorTransformer: (data, errors) => (
-        <InvalidFieldComponent
-          content={data.contents.comment}
-          errors={errors}
-        />
+        <InvalidFieldComponent content={data.content.comment} errors={errors} />
       ),
     });
   }
@@ -733,31 +730,26 @@ function convertPostStubToYupFormat(
   const day = display.set({ hour: 0, minute: 0 }).toJSDate();
 
   return {
-    title: stub.contents.title,
-    content:
-      stub.contents.content.type === "text" ? stub.contents.content.text : "",
-    link:
-      stub.contents.content.type === "link" ? stub.contents.content.link : "",
-    fileId:
-      stub.contents.content.type === "media"
-        ? stub.contents.content.file_id
-        : "",
-    subreddit: stub.contents.subreddit,
-    nsfw: stub.contents.nsfw,
-    originalContent: stub.contents.original_content,
-    spoilers: stub.contents.spoilers,
-    repliesToInbox: stub.contents.send_replies_to_inbox,
+    title: stub.content.title,
+    text: stub.content.body.type === "text" ? stub.content.body.text : "",
+    link: stub.content.body.type === "link" ? stub.content.body.link : "",
+    fileId: stub.content.body.type === "media" ? stub.content.body.file_id : "",
+    subreddit: stub.content.subreddit,
+    nsfw: stub.content.nsfw,
+    originalContent: stub.content.original_content,
+    spoilers: stub.content.spoilers,
+    repliesToInbox: stub.content.send_replies_to_inbox,
     hour,
     minute,
     day,
-    type: stub.contents.content.type,
+    type: stub.content.body.type,
     account: stub.account,
     autodeletionKarmaThreshold: stub.deletion_options?.karma_threshold ?? 10,
     autodeletionIntervalInHours: stub.deletion_options?.interval_in_hours ?? 24,
     postDeletionEnabled: stub.deletion_options !== null,
     postDeletionKarmaThresholdEnabled:
       typeof stub.deletion_options?.karma_threshold === "number",
-    addComment: stub.contents.comment !== null,
-    comment: stub.contents.comment ?? "",
+    addComment: stub.content.comment !== null,
+    comment: stub.content.comment ?? "",
   };
 }

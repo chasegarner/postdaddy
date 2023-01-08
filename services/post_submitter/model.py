@@ -11,7 +11,7 @@ class NewPostPayload(TypedDict):
     sort_key: str
     id: str
     account: str
-    contents: shared_model.DynamoPostContent
+    content: shared_model.DynamoPostContent
     deletion_options: Optional[shared_model.RawDeletionOptions]
 
 
