@@ -1,10 +1,7 @@
 import React from "react";
 
-import * as LR from "@uploadcare/blocks";
-import "@uploadcare/blocks/web/lr-basic.min.css";
-import st from "./Uploader.module.css";
 import {
-  Button,
+  Box,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -12,12 +9,14 @@ import {
   ModalFooter,
   ModalHeader,
   ModalOverlay,
-  useDisclosure,
 } from "@chakra-ui/react";
 import {
   getContentUploadUrlParameters,
   SignedUploadParameters,
 } from "../../api/content";
+import * as LR from "@uploadcare/blocks";
+import "@uploadcare/blocks/web/lr-basic.min.css";
+import st from "./Uploader.module.css";
 
 LR.registerBlocks(LR);
 
@@ -83,18 +82,22 @@ export function Uploader(props: Props) {
           <ModalCloseButton />
           <ModalBody>
             {params && (
-              <lr-file-uploader-inline
-                class={classNames}
-                style={{
-                  "--cfg-secure-signature": `"${params.signature}"`,
-                  "--cfg-secure-expire": `${params.expire}`,
-                }}
-              >
-                <lr-upload-ctx-provider
-                  ctx-name="uploader"
-                  ref={uploaderRef}
-                ></lr-upload-ctx-provider>
-              </lr-file-uploader-inline>
+              <Box display={"flex"} flexDir={"row"} minHeight={"30vh"}>
+                <lr-file-uploader-inline
+                  css-src="https://unpkg.com/@uploadcare/blocks@0.14.3/web/file-uploader-inline.min.css"
+                  class={classNames}
+                  style={{
+                    "--cfg-secure-signature": `"${params.signature}"`,
+                    "--cfg-secure-expire": `${params.expire}`,
+                    flex: 1,
+                  }}
+                >
+                  <lr-upload-ctx-provider
+                    ctx-name="uploader"
+                    ref={uploaderRef}
+                  ></lr-upload-ctx-provider>
+                </lr-file-uploader-inline>
+              </Box>
             )}
           </ModalBody>
 

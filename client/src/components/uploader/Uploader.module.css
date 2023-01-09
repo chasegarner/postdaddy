@@ -22,6 +22,6 @@
     --cfg-accept: "";
     --cfg-store: 1;
     --cfg-camera-mirror: 0;
-    --cfg-source-list: "local, url, camera, dropbox, gdrive";
+    --cfg-source-list: "file, camera, url, facebook, gdrive, gphotos, dropbox, instagram, onedrive, box";
     --cfg-max-files: 10;
   }
