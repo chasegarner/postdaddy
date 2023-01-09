@@ -14,7 +14,7 @@ interface Props {
   selectedSubreddits: string[];
   updateSelectedSubreddits: (s: string[]) => void;
   resetTable: () => void;
-  onDateRangeChange: (range: DateRange | undefined) => void;
+  onDateRangeChange: (range: DateRange) => void;
   onClickRefresh: () => void;
   showDateRange: boolean;
   usePastDates: boolean;

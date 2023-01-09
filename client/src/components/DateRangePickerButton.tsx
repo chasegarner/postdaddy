@@ -3,17 +3,33 @@ import React, { useRef, useState } from "react";
 import FocusTrap from "focus-trap-react";
 import { DateRange, DayPicker } from "react-day-picker";
 import { usePopper } from "react-popper";
-import { Box, Button, Stack } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  Stack,
+  useBreakpointValue,
+  useColorModeValue,
+} from "@chakra-ui/react";
 import { FaRegCalendarAlt } from "react-icons/fa";
+import { DateTime } from "luxon";
+
+interface RequiredDateRange {
+  to: Date;
+  from: Date;
+}
 
 interface Props {
-  fromDate?: Date;
-  toDate?: Date;
-  onRangeChanged: (range: DateRange | undefined) => void;
+  fromDate: Date;
+  toDate: Date;
+  onRangeChanged: (range: RequiredDateRange) => void;
 }
 
 export default function DateRangePickerButton(props: Props) {
   const [isPopperOpen, setIsPopperOpen] = useState(false);
+  const [internalRange, setInternalRange] = useState<DateRange | undefined>({
+    to: props.toDate,
+    from: props.fromDate,
+  });
 
   const popperRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -25,20 +41,34 @@ export default function DateRangePickerButton(props: Props) {
     placement: "bottom-start",
   });
 
+  const backgroundColor = useColorModeValue("white", "gray.800");
+  const numberOfMonths = useBreakpointValue({ base: 1, lg: 2 });
+
   const closePopper = () => {
     setIsPopperOpen(false);
     buttonRef?.current?.focus();
+    setInternalRange({ to: props.toDate, from: props.fromDate });
   };
 
   const handleButtonClick = () => {
+    setInternalRange({ to: props.toDate, from: props.fromDate });
     setIsPopperOpen(true);
   };
 
-  const [range, setRange] = useState<DateRange | undefined>(undefined);
-
   function onRangeChanged(theRange: DateRange | undefined) {
-    setRange(theRange);
-    props.onRangeChanged(theRange);
+    setInternalRange(theRange);
+
+    if (
+      theRange !== undefined &&
+      theRange.from !== undefined &&
+      theRange.to !== undefined
+    ) {
+      const requiredRange: RequiredDateRange = {
+        from: theRange.from,
+        to: theRange.to,
+      };
+      props.onRangeChanged(requiredRange);
+    }
   }
 
   return (
@@ -48,10 +78,11 @@ export default function DateRangePickerButton(props: Props) {
           backgroundColor={"transparent"}
           onClick={handleButtonClick}
           leftIcon={<FaRegCalendarAlt />}
+          borderColor={"chakra-border-color"}
+          borderWidth="1px"
         >
           <>
-            {range?.from?.toISOString() ?? "(none)"}-
-            {range?.to?.toISOString() ?? "(none)"}
+            {makeShortDate(props.fromDate)} - {makeShortDate(props.toDate)}
           </>
         </Button>
       </Stack>
@@ -65,32 +96,40 @@ export default function DateRangePickerButton(props: Props) {
             onDeactivate: closePopper,
           }}
         >
-          <div
+          <Box
             tabIndex={-1}
+            backgroundColor={backgroundColor}
             style={{
               ...popper.styles["popper"],
-              backgroundColor: "#FFF",
               zIndex: "1000",
             }}
             className="dialog-sheet"
             {...popper.attributes["popper"]}
             ref={setPopperElement}
             role="dialog"
+            boxShadow={useColorModeValue("sm", "sm-dark")}
+            borderRadius={"lg"}
           >
             <DayPicker
+              numberOfMonths={numberOfMonths}
               initialFocus={isPopperOpen}
               mode="range"
-              selected={range}
+              selected={internalRange}
               onSelect={onRangeChanged}
-              // min={1}
-              // max={60}
-              fromDate={props.fromDate}
-              toDate={props.toDate}
+              max={60}
               captionLayout="dropdown"
             />
-          </div>
+          </Box>
         </FocusTrap>
       )}
     </Box>
   );
+}
+
+function makeShortDate(date: Date | undefined) {
+  return date
+    ? DateTime.fromJSDate(date)
+        .setLocale(navigator.language)
+        .toLocaleString(DateTime.DATE_SHORT)
+    : "(none)";
 }

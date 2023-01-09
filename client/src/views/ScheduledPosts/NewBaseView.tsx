@@ -15,7 +15,12 @@ import {
 } from "../../context/NotificationContext";
 import { LifecycleStatus, PostRow } from "../../model/posts";
 import { FilterToolbar } from "./NewFilterToolbar";
-import { DateRange } from "../../utilities/date";
+import {
+  DateRange,
+  getSimpleDateFromString,
+  getWeekDateRange,
+  makeIsoStringDateRange,
+} from "../../utilities/date";
 import {
   createSearchParams,
   useLocation,
@@ -35,6 +40,7 @@ import { ToggleButton } from "../../components/ToggleButton";
 import { useActionModal } from "../../components/ActionDialog";
 import { Paginator } from "../../utilities/new-page";
 import { ApiErrorType } from "../../api/base";
+import { useDatePreferences } from "../../context/UserInfoContext";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -66,7 +72,7 @@ interface Props {
     rows: PostRow[] | undefined,
     sortOrder: SortOrder,
     promptDeleteRow: (row: PostRow) => void,
-    updateDateRange: (range: DateRange | undefined) => void,
+    updateDateRange: (range: DateRange) => void,
     toggleSortOrder: () => void,
     paginationInfo: PaginationInfo
   ) => React.ReactNode;
@@ -124,13 +130,14 @@ export function _BaseView(props: InnerProps) {
   const location = useLocation();
 
   const { showModal } = useActionModal();
+  const { timezone } = useDatePreferences();
 
   const [posts, setPosts] = React.useState<PostRow[] | undefined>();
   const [loadingPosts, setLoadingPosts] = React.useState(false);
   const [hasNext, setHasNext] = React.useState(false);
 
-  const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
-    undefined
+  const [dateRange, setDateRange] = React.useState<DateRange>(
+    getWeekDateRange(timezone)
   );
 
   const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(true);
@@ -281,17 +288,12 @@ export function _BaseView(props: InnerProps) {
         <HStack mx={6} my={6} justify={"space-between"}>
           <HStack>
             <DateRangePickerButton
+              fromDate={getSimpleDateFromString(dateRange.start)}
+              toDate={getSimpleDateFromString(dateRange.end)}
               onRangeChanged={(range) => {
-                if (
-                  range !== undefined &&
-                  range.from !== undefined &&
-                  range.to !== undefined
-                ) {
-                  setDateRange({
-                    start: range.from?.toISOString(),
-                    end: range.to?.toISOString(),
-                  });
-                }
+                setDateRange(
+                  makeIsoStringDateRange(range.from, range.to, timezone)
+                );
               }}
             />
           </HStack>

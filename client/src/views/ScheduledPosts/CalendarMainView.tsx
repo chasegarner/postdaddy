@@ -29,7 +29,7 @@ interface Props {
   posts?: PostRow[];
   onDeleteClick: (post: PostRow) => void;
   onEditClick: (post: PostRow) => void;
-  updateDateRange: (range: DateRange | undefined) => void;
+  updateDateRange: (range: DateRange) => void;
 }
 
 export function CalendarMainView(props: Props) {

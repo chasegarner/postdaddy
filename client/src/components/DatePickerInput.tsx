@@ -178,6 +178,7 @@ export default function DatePickerInput(props: Props) {
             {...popper.attributes["popper"]}
             ref={setPopperElement}
             role="dialog"
+            boxShadow={useColorModeValue("sm", "sm-dark")}
           >
             <DayPicker
               numberOfMonths={numberOfMonths}

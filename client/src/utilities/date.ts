@@ -35,8 +35,8 @@ export function getTodayDateRange(): DateRange {
 }
 
 // TODO: Support Sunday as first day of week as a setting.
-export function getWeekDateRange(): DateRange {
-  return getDateRange(DateTime.now(), "week");
+export function getWeekDateRange(timezone?: string): DateRange {
+  return getDateRange(DateTime.now().setZone(timezone), "week");
 }
 
 export function getMonthDateRange(
@@ -99,4 +99,28 @@ export function nowWithTimezoneOffset(timezone: string | undefined) {
   return DateTime.now()
     .setZone(timezone)
     .setZone("local", { keepLocalTime: true });
+}
+
+export function makeIsoStringDateRange(
+  start: Date,
+  end: Date,
+  timezone: string | undefined
+): DateRange {
+  const startDate = DateTime.fromJSDate(start).setZone(timezone, {
+    keepLocalTime: true,
+  });
+  const endDate = DateTime.fromJSDate(end)
+    .setZone(timezone, { keepLocalTime: true })
+    .endOf("day");
+
+  return {
+    start: startDate.toISO(),
+    end: endDate.toISO(),
+  };
+}
+
+export function getSimpleDateFromString(isoDate: string) {
+  return DateTime.fromISO(isoDate, { setZone: true })
+    .setZone("local", { keepLocalTime: true })
+    .toJSDate();
 }
