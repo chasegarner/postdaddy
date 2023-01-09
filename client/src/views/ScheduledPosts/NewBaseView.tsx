@@ -42,6 +42,19 @@ export interface PaginationInfo {
   loadNextPage?: () => void;
 }
 
+interface PostCursor {
+  order: SortOrder;
+  selectedAccounts: string[];
+  selectedSubreddits: string[];
+  cursor?: string;
+}
+
+const initialCursor: PostCursor = {
+  selectedAccounts: [],
+  selectedSubreddits: [],
+  order: "ascending",
+};
+
 interface Props {
   title: string;
   description: string;
@@ -59,20 +72,55 @@ interface Props {
   ) => React.ReactNode;
 }
 
-interface PostCursor {
-  order: SortOrder;
+interface InnerProps extends Props {
+  sortOrder: SortOrder;
+  setSortOrder: (order: SortOrder) => void;
   selectedAccounts: string[];
+  setSelectedAccounts: (accounts: string[]) => void;
   selectedSubreddits: string[];
-  cursor?: string;
+  setSelectedSubreddits: (subreddits: string[]) => void;
 }
 
-const initialCursor: PostCursor = {
-  selectedAccounts: [],
-  selectedSubreddits: [],
-  order: "ascending",
-};
-
 export function BaseView(props: Props) {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const selectedAccounts = searchParams.get("account")?.split(",") ?? [];
+  const setSelectedAccounts = (accounts: string[]) => {
+    const value = accounts.length === 0 ? undefined : accounts?.join(",");
+    setSearchParams(appendSearchParams({ account: value }, searchParams));
+  };
+
+  const selectedSubreddits = searchParams.get("subreddit")?.split(",") ?? [];
+  const setSelectedSubreddits = (subreddits: string[]) => {
+    const value = subreddits.length === 0 ? undefined : subreddits?.join(",");
+    setSearchParams(appendSearchParams({ subreddit: value }, searchParams));
+  };
+
+  let rawSortOrder = searchParams.get("order");
+
+  if (rawSortOrder !== "ascending" && rawSortOrder !== "descending") {
+    rawSortOrder = null;
+  }
+
+  const sortOrder = rawSortOrder ?? props.initialSortOrder;
+  const setSortOrder = (order: SortOrder | undefined) => {
+    setSearchParams(appendSearchParams({ order: order }, searchParams));
+  };
+
+  return (
+    <_BaseView
+      sortOrder={sortOrder}
+      setSortOrder={setSortOrder}
+      selectedAccounts={selectedAccounts}
+      setSelectedAccounts={setSelectedAccounts}
+      selectedSubreddits={selectedSubreddits}
+      setSelectedSubreddits={setSelectedSubreddits}
+      {...props}
+    />
+  );
+}
+
+export function _BaseView(props: InnerProps) {
   const location = useLocation();
 
   const { showModal } = useActionModal();
@@ -80,8 +128,6 @@ export function BaseView(props: Props) {
   const [posts, setPosts] = React.useState<PostRow[] | undefined>();
   const [loadingPosts, setLoadingPosts] = React.useState(false);
   const [hasNext, setHasNext] = React.useState(false);
-
-  const [searchParams, setSearchParams] = useSearchParams();
 
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
     undefined
@@ -165,42 +211,30 @@ export function BaseView(props: Props) {
 
   async function resetPaginator() {
     paginator.reset({
-      selectedAccounts: selectedAccounts ?? [],
-      selectedSubreddits: selectedSubreddits ?? [],
-      order: sortOrder as SortOrder,
+      selectedAccounts: props.selectedAccounts,
+      selectedSubreddits: props.selectedSubreddits,
+      order: props.sortOrder,
       cursor: undefined,
     });
     await loadNext();
   }
 
   function toggleSortOrder() {
-    setSortOrder(sortOrder === "ascending" ? "descending" : "ascending");
+    props.setSortOrder(
+      props.sortOrder === "ascending" ? "descending" : "ascending"
+    );
   }
-
-  const selectedAccounts = searchParams.get("account")?.split(",") ?? undefined;
-  const updateSelectedAccounts = (accounts: string[] | undefined) => {
-    setSearchParams(
-      appendSearchParams({ account: accounts?.join(",") }, searchParams)
-    );
-  };
-
-  const selectedSubreddits =
-    searchParams.get("subreddit")?.split(",") ?? undefined;
-  const updateSelectedSubreddits = (subreddits: string[] | undefined) => {
-    setSearchParams(
-      appendSearchParams({ subreddit: subreddits?.join(",") }, searchParams)
-    );
-  };
-
-  const sortOrder = searchParams.get("order") ?? props.initialSortOrder;
-  const setSortOrder = (order: SortOrder | undefined) => {
-    setSearchParams(appendSearchParams({ order: order }, searchParams));
-  };
 
   React.useEffect(() => {
     setPosts(undefined);
     resetPaginator();
-  }, [location, dateRange, selectedSubreddits, selectedAccounts, sortOrder]);
+  }, [
+    location,
+    dateRange,
+    props.selectedSubreddits,
+    props.selectedAccounts,
+    props.sortOrder,
+  ]);
 
   const currentLocation = useLocation();
   const past = currentLocation.pathname === Paths.CompletedPosts;
@@ -282,10 +316,12 @@ export function BaseView(props: Props) {
         </HStack>
         <Collapse in={filterToolbarOpen} animateOpacity>
           <FilterToolbar
-            selectedAccounts={selectedAccounts}
-            updateSelectedAccounts={updateSelectedAccounts}
-            selectedSubreddits={selectedSubreddits}
-            onSubredditsChange={updateSelectedSubreddits}
+            accounts={[]}
+            selectedAccounts={props.selectedAccounts}
+            updateSelectedAccounts={props.setSelectedAccounts}
+            subreddits={[]}
+            selectedSubreddits={props.selectedSubreddits}
+            updateSelectedSubreddits={props.setSelectedSubreddits}
             onDateRangeChange={setDateRange}
             resetTable={() => resetPaginator()}
             rows={posts}
@@ -302,7 +338,7 @@ export function BaseView(props: Props) {
             {props.children &&
               props.children(
                 posts,
-                sortOrder as SortOrder,
+                props.sortOrder,
                 promptDeleteRow,
                 setDateRange,
                 toggleSortOrder,

@@ -7,10 +7,12 @@ import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
 
 interface Props {
   rows?: PostRow[];
-  selectedAccounts: string[] | undefined;
-  updateSelectedAccounts: (s: string[] | undefined) => void;
-  selectedSubreddits: string[] | undefined;
-  onSubredditsChange: (s: string[] | undefined) => void;
+  accounts: string[];
+  selectedAccounts: string[];
+  updateSelectedAccounts: (s: string[]) => void;
+  subreddits: string[];
+  selectedSubreddits: string[];
+  updateSelectedSubreddits: (s: string[]) => void;
   resetTable: () => void;
   onDateRangeChange: (range: DateRange | undefined) => void;
   onClickRefresh: () => void;
@@ -19,10 +21,6 @@ interface Props {
 }
 
 export function FilterToolbar(props: Props) {
-  const [selectedSubreddits, setSelectedSubreddits] = React.useState<string[]>(
-    []
-  );
-
   const [allSeenSubreddits] = React.useState<Set<string>>(new Set());
   props.rows?.forEach((value) =>
     allSeenSubreddits.add(value.content.subreddit)
@@ -72,17 +70,15 @@ export function FilterToolbar(props: Props) {
           flex={1}
           title="Reddit Account"
           options={[]}
-          selectedOptions={[]}
-          onOptionsChange={() => {}}
+          selectedOptions={props.selectedAccounts}
+          onOptionsChange={props.updateSelectedAccounts}
         />
         <MultiSelectDropdown
           flex={1}
           title="Subreddit"
           options={options}
-          selectedOptions={selectedSubreddits}
-          onOptionsChange={(newSelectedSubreddits) =>
-            setSelectedSubreddits(newSelectedSubreddits)
-          }
+          selectedOptions={props.selectedSubreddits}
+          onOptionsChange={props.updateSelectedSubreddits}
         />
         <MultiSelectDropdown
           flex={1}
