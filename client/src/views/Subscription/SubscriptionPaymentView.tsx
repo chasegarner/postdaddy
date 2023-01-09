@@ -172,7 +172,6 @@ export function PaymentInfoColumn(props: Props2) {
         if (paymentIntent === undefined) {
           return;
         }
-        console.log(paymentIntent.amount);
         switch (paymentIntent.status) {
           case "succeeded":
             setMessage("Payment succeeded!");

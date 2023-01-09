@@ -36,18 +36,10 @@ export const SubscriptionSelectView = () => {
     loadSubscriptionPrices();
   }, []);
 
-  if (!prices) {
-    return (
-      <Center>
-        <Spinner size={"xl"} />
-      </Center>
-    );
-  }
-
   const cadence: keyof Prices = monthly ? "monthly" : "annual";
 
   return (
-    <Box as="section" bg={mode("gray.50", "gray.800")} py="20">
+    <Box as="section" py="6">
       <Heading as="h1" size="xl" fontWeight="bold" textAlign={{ sm: "center" }}>
         Save time with PostDaddy!
       </Heading>
@@ -67,7 +59,7 @@ export const SubscriptionSelectView = () => {
         mt="8"
         mb={10}
       />
-      {prices.sale !== undefined && (
+      {prices && prices.sale !== undefined && (
         <NiceBanner title={prices.sale.info.title} icon={FaStar}>
           {prices.sale.info.description}
         </NiceBanner>
@@ -82,8 +74,8 @@ export const SubscriptionSelectView = () => {
         <PricingCard
           name="Personal"
           description="For Reddit power users."
-          price={prices.prices[cadence].personal}
-          salePrice={prices.sale?.prices[cadence].personal}
+          price={prices?.prices[cadence].personal}
+          salePrice={prices?.sale?.prices[cadence].personal}
           monthly={monthly}
           features={[
             "Schedule up to 150 posts per month",
@@ -94,10 +86,10 @@ export const SubscriptionSelectView = () => {
           tier="personal"
         />
         <PricingCard
-          name="Personal Premium"
+          name="Premium"
           description="Ideal for solo entrepraneurs."
-          price={prices.prices[cadence].premium}
-          salePrice={prices.sale?.prices[cadence].premium}
+          price={prices?.prices[cadence].premium}
+          salePrice={prices?.sale?.prices[cadence].premium}
           monthly={monthly}
           features={[
             "Schedule up to 1,000 posts per month",
@@ -111,8 +103,8 @@ export const SubscriptionSelectView = () => {
         <PricingCard
           name="Small Business"
           description="Combine the power of search with the job board at a discounted rate."
-          price={prices.prices[cadence].small_business}
-          salePrice={prices.sale?.prices[cadence].small_business}
+          price={prices?.prices[cadence].small_business}
+          salePrice={prices?.sale?.prices[cadence].small_business}
           monthly={monthly}
           features={[
             "Schedule unlimited posts per month",
@@ -127,8 +119,8 @@ export const SubscriptionSelectView = () => {
         <PricingCard
           name="Enterprise"
           description="Combine the power of search with the job board at a discounted rate."
-          price={prices.prices[cadence].enterprise}
-          salePrice={prices.sale?.prices[cadence].enterprise}
+          price={prices?.prices[cadence].enterprise}
+          salePrice={prices?.sale?.prices[cadence].enterprise}
           monthly={monthly}
           features={[
             "Schedule unlimited posts per month",

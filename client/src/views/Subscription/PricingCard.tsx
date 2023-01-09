@@ -8,6 +8,7 @@ import {
   List,
   ListItem,
   ListItemProps,
+  Spinner,
   Stack,
   Text,
   useColorModeValue as mode,
@@ -60,14 +61,29 @@ const PopularBadge = (props: BoxProps) => (
 );
 
 interface PriceDisplayProps {
-  currency: string;
-  price: number;
+  currency: string | undefined;
+  price: number | undefined;
   monthly: boolean;
   salePrice?: number;
 }
 
 const PriceDisplay = (props: PriceDisplayProps) => {
   const { currency, price, salePrice, monthly } = props;
+
+  if (price === undefined || currency === undefined) {
+    return (
+      <Flex
+        w="100%"
+        align="center"
+        justify="center"
+        my="5"
+        fontWeight="extrabold"
+      >
+        <Spinner />
+      </Flex>
+    );
+  }
+
   if (salePrice) {
     return (
       <Flex
@@ -162,7 +178,7 @@ interface PricingCardProps extends BoxProps {
   popular?: boolean;
   name: string;
   description: string;
-  price: number;
+  price: number | undefined;
   salePrice?: number;
   monthly: boolean;
   tier: SubscriptionTier;
@@ -193,6 +209,28 @@ export const PricingCard = (props: PricingCardProps) => {
             <Text align="center" fontSize="2xl" fontWeight="bold">
               {name}
             </Text>
+            <PriceDisplay
+              monthly={monthly}
+              currency="$"
+              price={price}
+              salePrice={salePrice}
+            />
+            <Button
+              minH="3.5rem"
+              rounded="lg"
+              fontWeight="bold"
+              colorScheme={"green"}
+              mt="8"
+              w="100%"
+              onClick={() => {
+                navigate(
+                  Paths.CreateNewSubscription +
+                    `?tier=${tier}&period=${monthly ? "monthly" : "annual"}`
+                );
+              }}
+            >
+              Upgrade Now
+            </Button>
             <Text
               align="center"
               mt="2"
@@ -202,12 +240,6 @@ export const PricingCard = (props: PricingCardProps) => {
             >
               {description}
             </Text>
-            <PriceDisplay
-              monthly={monthly}
-              currency="$"
-              price={price}
-              salePrice={salePrice}
-            />
           </Flex>
 
           <List stylePosition="outside" mt="8" spacing={4}>
@@ -216,23 +248,6 @@ export const PricingCard = (props: PricingCardProps) => {
             ))}
           </List>
         </Box>
-
-        <Button
-          minH="3.5rem"
-          rounded="lg"
-          fontWeight="bold"
-          colorScheme={popular ? "blue" : "gray"}
-          mt="8"
-          w="100%"
-          onClick={() => {
-            navigate(
-              Paths.CreateNewSubscription +
-                `?tier=${tier}&period=${monthly ? "monthly" : "annual"}`
-            );
-          }}
-        >
-          Get Started
-        </Button>
       </Stack>
     </PricingWrapper>
   );
