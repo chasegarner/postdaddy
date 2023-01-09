@@ -2,8 +2,11 @@ import {
   Box,
   Button,
   Center,
+  Container,
   Spinner,
   Stack,
+  Text,
+  useBreakpointValue,
   useColorModeValue as mode,
 } from "@chakra-ui/react";
 import * as React from "react";
@@ -15,19 +18,28 @@ import {
   useStripe,
   useElements,
 } from "@stripe/react-stripe-js";
-import { Appearance, StripeElementsOptions } from "@stripe/stripe-js";
+import {
+  Appearance,
+  PaymentIntent,
+  StripeElementsOptions,
+} from "@stripe/stripe-js";
 import { PaymentPeriod, SubscriptionTier } from "../../model/subscriptions";
-import { getPaymentIntent } from "../../api/subscriptions";
+import { initiatePayment } from "../../api/subscriptions";
 import { useStripeContext } from "../../context/StripeContext";
-import { useSearchParams } from "react-router-dom";
-
-interface Props {
-  selectedTier: SubscriptionTier;
-  selectedPeriod: PaymentPeriod;
-}
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { ProcessLayout } from "../../layout/ProcessLayout";
+import { Paths } from "../../routes";
 
 export function HighLevelSubscriptionPaymentView() {
   const [queryParams] = useSearchParams();
+  const [clientSecret, setClientSecret] = React.useState<string | undefined>();
+  const stripeContext = useStripeContext();
+  const navigate = useNavigate();
+
+  React.useEffect(() => {
+    loadPaymentInfo();
+  }, []);
+
   const period = queryParams.get("period") as any;
   const tier = queryParams.get("tier") as any;
 
@@ -35,17 +47,8 @@ export function HighLevelSubscriptionPaymentView() {
     return <></>;
   }
 
-  return (
-    <SubscriptionPaymentView selectedTier={tier} selectedPeriod={period} />
-  );
-}
-
-export function SubscriptionPaymentView(props: Props) {
-  async function loadPaymentIntent() {
-    const [success, response] = await getPaymentIntent(
-      props.selectedTier,
-      props.selectedPeriod
-    );
+  async function loadPaymentInfo() {
+    const [success, response] = await initiatePayment(tier, period);
     if (success) {
       setClientSecret(response.client_secret);
     } else {
@@ -53,44 +56,80 @@ export function SubscriptionPaymentView(props: Props) {
     }
   }
 
-  const [clientSecret, setClientSecret] = React.useState<string | undefined>();
+  let inner: React.ReactNode;
 
-  React.useEffect(() => {
-    loadPaymentIntent();
-  }, []);
+  if (
+    !clientSecret ||
+    !stripeContext ||
+    stripeContext.state.stripe === undefined ||
+    stripeContext.state.stripe === null
+  ) {
+    inner = (
+      <Center height={"90vh"}>
+        <Spinner size={"xl"} />
+      </Center>
+    );
+  } else {
+    inner = (
+      <SubscriptionPaymentView
+        clientSecret={clientSecret}
+        stripe={stripeContext.state.stripe}
+        selectedTier={tier}
+        selectedPeriod={period}
+      />
+    );
+  }
 
+  function returnToSubscriptionSelect() {
+    navigate(Paths.Subscription);
+  }
+
+  return (
+    <ProcessLayout
+      title={"Confirm Subscription"}
+      backButtonText="Return to app"
+      backButtonAction={returnToSubscriptionSelect}
+    >
+      {inner}
+    </ProcessLayout>
+  );
+}
+
+interface Props {
+  selectedTier: SubscriptionTier;
+  selectedPeriod: PaymentPeriod;
+  clientSecret: string;
+  stripe: NonNullable<ReturnType<typeof useStripeContext>["state"]["stripe"]>;
+}
+
+function SubscriptionPaymentView(props: Props) {
   // Initialize an instance of stripe.
-  const stripeContext = useStripeContext();
   const appearance: Appearance = {
     theme: "stripe",
   };
 
   const options: StripeElementsOptions = {
-    clientSecret,
+    clientSecret: props.clientSecret,
     appearance,
   };
 
-  if (
-    stripeContext.state.stripe === null ||
-    stripeContext.state.stripe === undefined
-  ) {
-    return null;
-  }
-
-  if (clientSecret === undefined) {
-    return (
-      <Center height={"90vh"}>
-        <Spinner size={"xl"} />
-      </Center>
-    );
-  }
+  const inner = (
+    <Stack
+      flexDir={useBreakpointValue(
+        { base: "column", xl: "row" },
+        { ssr: false }
+      )}
+      justify={"center"}
+      width={"100%"}
+    >
+      <PriceSummaryView />
+      <PaymentInfoColumn {...props} clientSecret={props.clientSecret} />
+    </Stack>
+  );
 
   return (
-    <Elements options={options} stripe={stripeContext.state.stripe}>
-      <SubscriptionPaymentViewInner
-        {...props}
-        clientSecret={clientSecret}
-      ></SubscriptionPaymentViewInner>
+    <Elements options={options} stripe={props.stripe}>
+      {inner}
     </Elements>
   );
 }
@@ -99,12 +138,23 @@ interface Props2 extends Props {
   clientSecret: string;
 }
 
-export function SubscriptionPaymentViewInner(props: Props2) {
+function PriceSummaryView() {
+  return (
+    <Stack>
+      <Text>This is where the price summary will go...</Text>
+    </Stack>
+  );
+}
+
+export function PaymentInfoColumn(props: Props2) {
   const stripe = useStripe();
   const elements = useElements();
 
   const [message, setMessage] = React.useState<string | undefined>();
   const [loading, setLoading] = React.useState(false);
+  const [paymentIntent, setPaymentIntent] = React.useState<
+    PaymentIntent | undefined
+  >();
 
   React.useEffect(() => {
     if (!stripe) {
@@ -118,9 +168,11 @@ export function SubscriptionPaymentViewInner(props: Props2) {
     stripe
       .retrievePaymentIntent(props.clientSecret)
       .then(({ paymentIntent }) => {
+        setPaymentIntent(paymentIntent);
         if (paymentIntent === undefined) {
           return;
         }
+        console.log(paymentIntent.amount);
         switch (paymentIntent.status) {
           case "succeeded":
             setMessage("Payment succeeded!");
@@ -179,21 +231,37 @@ export function SubscriptionPaymentViewInner(props: Props2) {
     );
   }
 
+  const formatter = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: paymentIntent?.currency ?? "USD",
+  });
+
   return (
-    <Box as="section" bg={mode("gray.50", "gray.800")} pt="10">
-      <NiceBanner boxProps={{ mb: 6 }} icon={FiThumbsUp} title="Good timing!">
-        You're saving X percent on PostDaddy!
-      </NiceBanner>
-      <form id="payment-form" onSubmit={handleSubmit}>
-        <Stack spacing={6}>
-          <PaymentElement id="payment-element" />
-          <Button colorScheme={"blue"} id="submit" isLoading={loading}>
-            Pay now
-          </Button>
-          {/* Show any error or success messages */}
-          {message && <div id="payment-message">{message}</div>}
-        </Stack>
-      </form>
-    </Box>
+    <Container maxW={"container.sm"}>
+      <Box as="section" bg={mode("gray.50", "gray.800")} pt="10">
+        <NiceBanner boxProps={{ mb: 6 }} icon={FiThumbsUp} title="Good timing!">
+          You're saving X percent on PostDaddy!
+        </NiceBanner>
+        <form id="payment-form" onSubmit={handleSubmit}>
+          <Stack spacing={6}>
+            <PaymentElement id="payment-element" />
+            <Button
+              colorScheme={"blue"}
+              id="submit"
+              isLoading={loading || paymentIntent === undefined}
+            >
+              Subscribe & Pay{" "}
+              {formatter.format((paymentIntent?.amount ?? 0) / 100)}
+            </Button>
+            <Text>
+              Your subscription will renew every month on the 31st. You can
+              cancel your subscription any time in Subscription settings.
+            </Text>
+            {/* Show any error or success messages */}
+            {message && <div id="payment-message">{message}</div>}
+          </Stack>
+        </form>
+      </Box>
+    </Container>
   );
 }

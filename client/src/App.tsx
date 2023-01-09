@@ -171,10 +171,6 @@ export const App = () => {
           <Route path={Paths.Subscription} element={<UserView />} />
           <Route path={Paths.Teams} element={<UserView />} />
           <Route path={Paths.ManageTeam} element={<ManageTeam />} />
-          <Route
-            path={Paths.CreateNewSubscription}
-            element={<HighLevelSubscriptionPaymentView />}
-          />
           <Route path="*" element={<NotFoundView />} />
         </Route>
         <Route
@@ -187,6 +183,19 @@ export const App = () => {
               exit={{ opacity: 0 }}
             >
               <BulkImportConfirmView />
+            </motion.div>
+          }
+        />
+        <Route
+          path={Paths.CreateNewSubscription}
+          element={
+            <motion.div
+              key={"importLayout"}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <HighLevelSubscriptionPaymentView />
             </motion.div>
           }
         />

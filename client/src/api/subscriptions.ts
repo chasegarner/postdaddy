@@ -31,7 +31,7 @@ export async function getSubscriptionPrices(): AsyncApiResponse<GetSubscriptionP
   return makeApiResponse(response);
 }
 
-export async function getPaymentIntent(
+export async function initiatePayment(
   tier: SubscriptionTier,
   period: PaymentPeriod
 ): AsyncApiResponse<GetPaymentIntentResponse> {
