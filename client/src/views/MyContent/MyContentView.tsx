@@ -40,8 +40,6 @@ export function MyContentView() {
   async function requestMaker(
     cursor: FileCursor
   ): Promise<[true, GetAllContentResponse] | [false, ApiErrorType]> {
-    console.log(sortBy);
-    console.log(sortOrder);
     const [success, response] = await getAllContent(
       cursor.sortBy,
       cursor.sortOrder,

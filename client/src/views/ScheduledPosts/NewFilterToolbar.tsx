@@ -2,15 +2,15 @@ import { Button, HStack } from "@chakra-ui/react";
 import React from "react";
 import { MultiSelectOption } from "../../components/MultiSelectPopover";
 import { PostRow } from "../../model/posts";
-import { DateRange, getWithinOffsetDateRange } from "../../utilities/date";
+import { DateRange } from "../../utilities/date";
 import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
 
 interface Props {
   rows?: PostRow[];
-  selectedAccount: string | undefined;
-  updateSelectedAccount: (s: string | undefined) => void;
-  selectedSubreddit: string | undefined;
-  onSubredditChange: (s: string | undefined) => void;
+  selectedAccounts: string[] | undefined;
+  updateSelectedAccounts: (s: string[] | undefined) => void;
+  selectedSubreddits: string[] | undefined;
+  onSubredditsChange: (s: string[] | undefined) => void;
   resetTable: () => void;
   onDateRangeChange: (range: DateRange | undefined) => void;
   onClickRefresh: () => void;

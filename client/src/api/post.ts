@@ -1,4 +1,4 @@
-import { DeletionOptions, PostRow } from "../model/posts";
+import { DeletionOptions, PostRow, PostStatus } from "../model/posts";
 import {
   runDeleteRequest,
   runGetRequest,
@@ -58,16 +58,47 @@ interface DeleteScheduledPostsResponse {
   status: "enqueued";
 }
 
-interface GetPostsResponse extends GenericSuccessResponse {
+interface GetPostResponse extends GenericSuccessResponse {
   post: PostRow;
 }
 
 export async function getPost(
   postId: string
-): AsyncApiResponse<GetPostsResponse> {
+): AsyncApiResponse<GetPostResponse> {
   const response = await runGetRequest(getApiEndpoint("reddit/posts"), {
     id: postId,
   });
+  return makeApiResponse(response);
+}
+
+interface GetPostsFirstRequestArguments {
+  all?: "true" | "false";
+  order?: "acending" | "descending";
+  status?: PostStatus;
+  accounts?: string[];
+  subreddits?: string[];
+}
+
+interface GetPostsSubsequentRequestArguments {
+  cursor: string;
+}
+
+export type GetPostsRequestArguments =
+  | GetPostsFirstRequestArguments
+  | GetPostsSubsequentRequestArguments;
+
+export interface GetPostsResponse extends GenericSuccessResponse {
+  posts: PostRow[];
+  cursor: string | null;
+}
+
+export async function getPosts(
+  args: GetPostsRequestArguments
+): AsyncApiResponse<GetPostsResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("reddit/posts"),
+    args as any
+  );
   return makeApiResponse(response);
 }
 

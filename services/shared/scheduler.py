@@ -34,12 +34,9 @@ from shared.util import (
 logger = logging.getLogger(__name__)
 
 
-class _AllPostsBase(TypedDict, total=False):
-    cursor: str
-
-
-class AllPosts(_AllPostsBase):
+class AllPosts(TypedDict):
     posts: list[UserVisiblePost]
+    cursor: Optional[str]
 
 
 class PostScheduler:
@@ -239,7 +236,8 @@ class PostScheduler:
                 "posts": [
                     _make_user_visible_post(post)
                     for post in cast(list[DynamoStandalonePost], all_posts)
-                ]
+                ],
+                "cursor": None,
             }
         else:
             if self._enc_key is None:
@@ -247,17 +245,20 @@ class PostScheduler:
                     "Internal error. Cursor encryption key was not defined."
                 )
             results = self._engine.query(query)
+            query["last_key"] = results.get("LastEvaluatedKey")
+            if results.get("LastEvaluatedKey") is not None:
+                cursor = encrypt_and_b64_json(
+                    cast(dict[str, Any], query), self._enc_key
+                )
+            else:
+                cursor = None
             rv: AllPosts = {
                 "posts": [
                     _make_user_visible_post(post)
                     for post in cast(list[DynamoStandalonePost], results["Items"])
-                ]
+                ],
+                "cursor": cursor,
             }
-            query["last_key"] = results.get("LastEvaluatedKey")
-            if results.get("LastEvaluatedKey") is not None:
-                rv["cursor"] = encrypt_and_b64_json(
-                    cast(dict[str, Any], query), self._enc_key
-                )
         return rv
 
     def get_failure_count(self, principal_id: str, context: str):

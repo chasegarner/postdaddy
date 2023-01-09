@@ -22,9 +22,8 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { Paths } from "../../routes";
-import { PageGetter } from "../../utilities/page";
 import { SortOrder } from "./PostTableView";
-import { deletePost } from "../../api/post";
+import { deletePost, getPosts, GetPostsResponse } from "../../api/post";
 import { ViewMode } from "../../model/app-context";
 import {
   RadioButton,
@@ -34,15 +33,8 @@ import { FaFilter, FaListUl, FaRegCalendarAlt } from "react-icons/fa";
 import DateRangePickerButton from "../../components/DateRangePickerButton";
 import { ToggleButton } from "../../components/ToggleButton";
 import { useActionModal } from "../../components/ActionDialog";
-
-type LoadingState =
-  | "uninitialized"
-  | "initial_loading"
-  | "subsequent_loading"
-  | "loaded_fully"
-  | "partially_loaded"
-  | "initial_failure"
-  | "subsequent_failure";
+import { Paginator } from "../../utilities/new-page";
+import { ApiErrorType } from "../../api/base";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -62,83 +54,156 @@ interface Props {
     sortOrder: SortOrder,
     promptDeleteRow: (row: PostRow) => void,
     updateDateRange: (range: DateRange | undefined) => void,
-    changeSortOrder: () => void,
+    toggleSortOrder: () => void,
     paginationInfo: PaginationInfo
   ) => React.ReactNode;
 }
+
+interface PostCursor {
+  order: SortOrder;
+  selectedAccounts: string[];
+  selectedSubreddits: string[];
+  cursor?: string;
+}
+
+const initialCursor: PostCursor = {
+  selectedAccounts: [],
+  selectedSubreddits: [],
+  order: "ascending",
+};
 
 export function BaseView(props: Props) {
   const location = useLocation();
 
   const { showModal } = useActionModal();
 
-  React.useEffect(() => {
-    setLoadTrigger("uninitialized");
-  }, [location]);
+  const [posts, setPosts] = React.useState<PostRow[] | undefined>();
+  const [loadingPosts, setLoadingPosts] = React.useState(false);
+  const [hasNext, setHasNext] = React.useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(true);
-  const toast = useToast();
-
-  const [loadTrigger, setLoadTrigger] =
-    React.useState<LoadingState>("uninitialized");
-  const [pageGetter] = React.useState(
-    new PageGetter({
-      paginationKeyAccessor: (data) => data.cursor,
-      pageDataAccessor: (data) => data.posts,
-    })
-  );
-
-  const selectedAccount = searchParams.get("account") ?? undefined;
-  const updateSelectedAccount = (account: string | undefined) => {
-    setSearchParams(appendSearchParams({ account: account }, searchParams));
-  };
-
-  const selectedSubreddit = searchParams.get("subreddit") ?? undefined;
-  const updateSelectedSubreddit = (subreddit: string | undefined) => {
-    setSearchParams(appendSearchParams({ subreddit: subreddit }, searchParams));
-  };
 
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
     undefined
   );
+
+  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(true);
+  const toast = useToast();
+
+  async function requestMaker(
+    cursor: PostCursor
+  ): Promise<[true, GetPostsResponse] | [false, ApiErrorType]> {
+    const [success, response] = await getPosts(
+      cursor.cursor
+        ? { cursor: cursor.cursor }
+        : buildQueryArgs(
+            cursor.order,
+            props.status,
+            cursor.selectedAccounts,
+            cursor.selectedSubreddits,
+            dateRange,
+            props.viewMode
+          )
+    );
+    if (success) {
+      return [true, response];
+    }
+    return [false, response];
+  }
+
+  function dataLoader(response: GetPostsResponse) {
+    return response.posts;
+  }
+
+  function cursorBuilder(
+    response: GetPostsResponse,
+    lastCursor: PostCursor
+  ): PostCursor | false {
+    if (response.cursor === null) {
+      return false;
+    }
+    return {
+      selectedSubreddits: lastCursor.selectedSubreddits,
+      selectedAccounts: lastCursor.selectedAccounts,
+      order: lastCursor.order,
+      cursor: response.cursor,
+    };
+  }
+
+  function onError(error: ApiErrorType) {
+    showApiError(toast, "Failed to load posts", error);
+    return true;
+  }
+
+  function onSuccess(
+    posts: PostRow[],
+    lastCursor: PostCursor,
+    hasNext: boolean
+  ) {
+    setPosts(posts);
+    setHasNext(hasNext);
+  }
+
+  const [paginator] = React.useState(
+    new Paginator(
+      {
+        requestMaker,
+        dataLoader,
+        cursorBuilder,
+        onError,
+        onSuccess,
+      },
+      initialCursor
+    )
+  );
+
+  async function loadNext() {
+    setLoadingPosts(true);
+    await paginator.loadData();
+    setLoadingPosts(false);
+  }
+
+  async function resetPaginator() {
+    paginator.reset({
+      selectedAccounts: selectedAccounts ?? [],
+      selectedSubreddits: selectedSubreddits ?? [],
+      order: sortOrder as SortOrder,
+      cursor: undefined,
+    });
+    await loadNext();
+  }
+
+  function toggleSortOrder() {
+    setSortOrder(sortOrder === "ascending" ? "descending" : "ascending");
+  }
+
+  const selectedAccounts = searchParams.get("account")?.split(",") ?? undefined;
+  const updateSelectedAccounts = (accounts: string[] | undefined) => {
+    setSearchParams(
+      appendSearchParams({ account: accounts?.join(",") }, searchParams)
+    );
+  };
+
+  const selectedSubreddits =
+    searchParams.get("subreddit")?.split(",") ?? undefined;
+  const updateSelectedSubreddits = (subreddits: string[] | undefined) => {
+    setSearchParams(
+      appendSearchParams({ subreddit: subreddits?.join(",") }, searchParams)
+    );
+  };
 
   const sortOrder = searchParams.get("order") ?? props.initialSortOrder;
   const setSortOrder = (order: SortOrder | undefined) => {
     setSearchParams(appendSearchParams({ order: order }, searchParams));
   };
 
+  React.useEffect(() => {
+    setPosts(undefined);
+    resetPaginator();
+  }, [location, dateRange, selectedSubreddits, selectedAccounts, sortOrder]);
+
   const currentLocation = useLocation();
   const past = currentLocation.pathname === Paths.CompletedPosts;
-
-  const onRowLoadSuccess = (hasMore: boolean) =>
-    setLoadTrigger(hasMore ? "partially_loaded" : "loaded_fully");
-
-  React.useEffect(() => {
-    if (loadTrigger === "uninitialized") {
-      const qArgs = buildQueryArgs(
-        sortOrder as SortOrder,
-        props.status,
-        selectedAccount,
-        selectedSubreddit,
-        dateRange,
-        props.viewMode
-      );
-      setLoadTrigger("initial_loading");
-      pageGetter.makeGetRequest("/posts", qArgs, onRowLoadSuccess, () =>
-        setLoadTrigger("initial_failure")
-      );
-    } else if (loadTrigger === "subsequent_loading") {
-      pageGetter.makeSubsequentRequest(onRowLoadSuccess, () =>
-        setLoadTrigger("subsequent_failure")
-      );
-    }
-  }, [loadTrigger]);
-  const rows =
-    loadTrigger === "uninitialized" || loadTrigger === "initial_loading"
-      ? undefined
-      : pageGetter.getRows();
 
   function promptDeleteRow(row: PostRow) {
     showModal({
@@ -153,7 +218,6 @@ export function BaseView(props: Props) {
         const [success, response] = await deletePost(row.id);
 
         if (success) {
-          setLoadTrigger("uninitialized");
           generateNotification(
             {
               title: "Post Deleted",
@@ -164,6 +228,8 @@ export function BaseView(props: Props) {
             toast
           );
           close();
+          paginator.reset(initialCursor);
+          await resetPaginator();
         } else {
           showApiError(toast, "Failed to delete post.", response);
         }
@@ -173,20 +239,6 @@ export function BaseView(props: Props) {
       actionButtonText: "Delete",
       actionButtonProps: { colorScheme: "red" },
     });
-  }
-
-  function updateDateRange(range: DateRange | undefined) {
-    setDateRange(range);
-    setLoadTrigger("uninitialized");
-  }
-
-  function changeSortOrder() {
-    setSortOrder(sortOrder === "descending" ? "ascending" : "descending");
-    setLoadTrigger("uninitialized");
-  }
-
-  function loadMoreRows() {
-    setLoadTrigger("subsequent_loading");
   }
 
   return (
@@ -201,7 +253,7 @@ export function BaseView(props: Props) {
                   range.from !== undefined &&
                   range.to !== undefined
                 ) {
-                  updateDateRange({
+                  setDateRange({
                     start: range.from?.toISOString(),
                     end: range.to?.toISOString(),
                   });
@@ -230,17 +282,14 @@ export function BaseView(props: Props) {
         </HStack>
         <Collapse in={filterToolbarOpen} animateOpacity>
           <FilterToolbar
-            selectedAccount={selectedAccount}
-            updateSelectedAccount={updateSelectedAccount}
-            selectedSubreddit={selectedSubreddit}
-            onSubredditChange={(newSubreddit) => {
-              updateSelectedSubreddit(newSubreddit);
-              setLoadTrigger("uninitialized");
-            }}
-            onDateRangeChange={updateDateRange}
-            resetTable={() => setLoadTrigger("uninitialized")}
-            rows={rows}
-            onClickRefresh={() => setLoadTrigger("uninitialized")}
+            selectedAccounts={selectedAccounts}
+            updateSelectedAccounts={updateSelectedAccounts}
+            selectedSubreddits={selectedSubreddits}
+            onSubredditsChange={updateSelectedSubreddits}
+            onDateRangeChange={setDateRange}
+            resetTable={() => resetPaginator()}
+            rows={posts}
+            onClickRefresh={() => resetPaginator()}
             showDateRange={props.viewMode !== "calendar"}
             usePastDates={past}
           />
@@ -252,21 +301,15 @@ export function BaseView(props: Props) {
           <Box overflowX="auto">
             {props.children &&
               props.children(
-                rows,
+                posts,
                 sortOrder as SortOrder,
                 promptDeleteRow,
-                updateDateRange,
-                changeSortOrder,
+                setDateRange,
+                toggleSortOrder,
                 {
-                  isLoadingNextPage: loadTrigger === "subsequent_loading",
-                  hasMorePages:
-                    loadTrigger === "partially_loaded" ||
-                    loadTrigger === "subsequent_loading",
-                  loadNextPage:
-                    loadTrigger === "partially_loaded" ||
-                    loadTrigger === "subsequent_loading"
-                      ? loadMoreRows
-                      : undefined,
+                  isLoadingNextPage: loadingPosts,
+                  hasMorePages: hasNext,
+                  loadNextPage: loadNext,
                 }
               )}
           </Box>
@@ -279,12 +322,12 @@ export function BaseView(props: Props) {
 function buildQueryArgs(
   sortOrder: SortOrder,
   status: string | undefined,
-  selectedAccount: string | undefined,
-  selectedSubreddit: string | undefined,
+  selectedAccounts: string[] | undefined,
+  selectedSubreddits: string[] | undefined,
   dateRange: DateRange | undefined,
   viewMode: ViewMode
-): Record<string, string> {
-  const queryArgs: Record<string, string> = {};
+): Record<string, string | string[]> {
+  const queryArgs: Record<string, string | string[]> = {};
 
   queryArgs["order"] = sortOrder;
 
@@ -292,12 +335,12 @@ function buildQueryArgs(
     queryArgs["status"] = status;
   }
 
-  if (selectedAccount) {
-    queryArgs["accounts"] = selectedAccount;
+  if (selectedAccounts) {
+    queryArgs["accounts"] = selectedAccounts;
   }
 
-  if (selectedSubreddit) {
-    queryArgs["subreddits"] = selectedSubreddit;
+  if (selectedSubreddits) {
+    queryArgs["subreddits"] = selectedSubreddits;
   }
 
   if (viewMode === "calendar") {
