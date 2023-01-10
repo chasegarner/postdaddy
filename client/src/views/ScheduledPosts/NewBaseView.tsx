@@ -30,17 +30,14 @@ import { Paths } from "../../routes";
 import { SortOrder } from "./PostTableView";
 import { deletePost, getPosts, GetPostsResponse } from "../../api/post";
 import { ViewMode } from "../../model/app-context";
-import {
-  RadioButton,
-  RadioButtonGroup,
-} from "../../components/RadioButtonGroup";
-import { FaFilter, FaListUl, FaRegCalendarAlt } from "react-icons/fa";
+import { FaFilter } from "react-icons/fa";
 import DateRangePickerButton from "../../components/DateRangePickerButton";
 import { ToggleButton } from "../../components/ToggleButton";
 import { useActionModal } from "../../components/ActionDialog";
 import { Paginator } from "../../utilities/new-page";
 import { ApiErrorType } from "../../api/base";
 import { useDatePreferences } from "../../context/UserInfoContext";
+import { SwitchViewDropdown } from "./components/SwitchViewDropdown";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -287,6 +284,7 @@ export function _BaseView(props: InnerProps) {
       <Stack>
         <HStack mx={6} my={6} justify={"space-between"}>
           <HStack>
+            <SwitchViewDropdown />
             <DateRangePickerButton
               fromDate={getSimpleDateFromString(dateRange.start)}
               toDate={getSimpleDateFromString(dateRange.end)}
@@ -298,14 +296,6 @@ export function _BaseView(props: InnerProps) {
             />
           </HStack>
           <HStack>
-            <RadioButtonGroup>
-              <RadioButton leftIcon={<FaListUl />} value="list">
-                List
-              </RadioButton>
-              <RadioButton leftIcon={<FaRegCalendarAlt />} value="list">
-                Calendar
-              </RadioButton>
-            </RadioButtonGroup>
             <ToggleButton
               leftIcon={<FaFilter />}
               onOn={() => setFilterToolbarOpen(true)}
@@ -325,11 +315,7 @@ export function _BaseView(props: InnerProps) {
             selectedSubreddits={props.selectedSubreddits}
             updateSelectedSubreddits={props.setSelectedSubreddits}
             onDateRangeChange={setDateRange}
-            resetTable={() => resetPaginator()}
             rows={posts}
-            onClickRefresh={() => resetPaginator()}
-            showDateRange={props.viewMode !== "calendar"}
-            usePastDates={past}
           />
         </Collapse>
       </Stack>
