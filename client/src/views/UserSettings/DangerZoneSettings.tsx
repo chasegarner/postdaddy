@@ -26,7 +26,8 @@ export function buildOptions(): ActionOption[] {
     {
       name: "Delete PostDaddy account",
       description:
-        "Deletes your account, all content, any teams you own, all scheduled posts, and all data associated with your account.",
+        // "Deletes your account, all content, any teams you own, all scheduled posts, and all data associated with your account.",
+        "Deletes your account, all content, all scheduled posts, and all data associated with your account.",
       actionLabel: "Delete account",
       buttonColorScheme: "red",
       onClick: () => alert("Clicked"),

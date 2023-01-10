@@ -23,16 +23,15 @@ import {
   TagCloseButton,
   TagLabel,
   Text,
-  Textarea,
   useBreakpointValue,
   useColorModeValue,
   useDisclosure,
   useToast,
 } from "@chakra-ui/react";
-import { replace, useFormik } from "formik";
+import { useFormik } from "formik";
 import React from "react";
 import { BsPlusLg } from "react-icons/bs";
-import { FiMenu, FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiMenu, FiPlus } from "react-icons/fi";
 import { Card } from "../../components/Card";
 import DialogBox from "../../components/DialogBox";
 import RPTable, { Column } from "../../components/RPTable";
@@ -42,13 +41,10 @@ import {
   showApiError,
 } from "../../context/NotificationContext";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
-import { runDeleteRequest, runGetRequest, runPostRequest } from "../../utils";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import * as Yup from "yup";
-import request from "superagent";
 import { getActiveContextId, getActiveTeam } from "../../team";
 import { NotPermittedView } from "../../components/NotPermittedView";
-import { Paths } from "../../routes";
 import { AccountsTable } from "../UserSettings/RedditAccountSettings";
 import {
   ActionOption,

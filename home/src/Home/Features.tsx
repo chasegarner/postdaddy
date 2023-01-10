@@ -21,12 +21,12 @@ const features = [
     description: "Schedule posts on Reddit up to 5 years in advance!",
     icon: FiCalendar,
   },
-  {
-    name: "Collaborate with Teams",
-    description:
-      "Invite your team members to create content, and set permissions on what your teammates can do.",
-    icon: FiUsers,
-  },
+  // {
+  //   name: "Collaborate with Teams",
+  //   description:
+  //     "Invite your team members to create content, and set permissions on what your teammates can do.",
+  //   icon: FiUsers,
+  // },
   {
     name: "Discover Trends",
     description:

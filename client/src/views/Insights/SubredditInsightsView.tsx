@@ -303,12 +303,12 @@ function TopContentCreators(props: TopContentCreatorProps) {
     {
       header: "Creator",
       transformer: (row) => (
-        <Link
-          as={RouterLink}
-          to={Paths.CreatorInsights + `?user=${row.author}`}
-        >
-          <Text fontWeight={"medium"}>{row.author}</Text>
-        </Link>
+        // <Link
+        //   as={RouterLink}
+        //   to={Paths.CreatorInsights + `?user=${row.author}`}
+        // >
+        <Text fontWeight={"medium"}>{row.author}</Text>
+        // </Link>
       ),
     },
     {
@@ -350,12 +350,12 @@ function ConsistentContentCreators(props: ConsistentContentCreatorsProps) {
     {
       header: "Creator",
       transformer: (row) => (
-        <Link
-          as={RouterLink}
-          to={Paths.CreatorInsights + `?user=${row.author}`}
-        >
-          <Text fontWeight={"medium"}>{row.author}</Text>
-        </Link>
+        // <Link
+        //   as={RouterLink}
+        //   to={Paths.CreatorInsights + `?user=${row.author}`}
+        // >
+        <Text fontWeight={"medium"}>{row.author}</Text>
+        // </Link>
       ),
     },
     {

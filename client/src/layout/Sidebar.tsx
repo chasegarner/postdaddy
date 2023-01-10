@@ -12,13 +12,11 @@ import {
   FiMoon,
   FiSettings,
   FiTrendingUp,
-  FiUsers,
 } from "react-icons/fi";
 import { useLocation } from "react-router-dom";
 import { Paths } from "../routes";
 import { getInviteCount, useUserInfo } from "../context/UserInfoContext";
 import { logout } from "../api/logout";
-import { isTeamAdmin, isTeamSelected } from "../team";
 import { FaChartBar, FaImages, FaRegCalendarAlt } from "react-icons/fa";
 import { RiLayoutMasonryFill } from "react-icons/ri";
 import { CreateContentButton } from "./IconButtonSidebar/CreateContentButton";
@@ -128,7 +126,7 @@ export function Sidebar(props: Props) {
         label="Settings"
         isDesktop={props.isDesktop}
       />
-      {isTeamSelected() && isTeamAdmin(userInfo) && (
+      {/* {isTeamSelected() && isTeamAdmin(userInfo) && (
         <SidebarItem
           onClick={() => props.clickAction?.()}
           location={Paths.ManageTeam}
@@ -138,7 +136,7 @@ export function Sidebar(props: Props) {
           label="Manage Team"
           isDesktop={props.isDesktop}
         />
-      )}
+      )} */}
       <SidebarItem
         onClick={() => {
           props.setLoggedIn(false);

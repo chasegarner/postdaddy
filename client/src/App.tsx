@@ -11,8 +11,6 @@ import { CompletedPostView } from "./views/ScheduledPosts/CompletedPostView";
 import { ConfirmEmailView } from "./views/ConfirmEmailView";
 import { LoadingView } from "./views/LoadingView";
 import { FailedPostsView } from "./views/ScheduledPosts/FailedPostsView";
-import { AutoResponderView } from "./views/AutoResponder/AutoResponderView";
-import { ManageTeam } from "./views/ManageTeam/ManageTeam";
 import { NotFoundView } from "./components/NotFoundView";
 import {
   Button,
@@ -26,10 +24,8 @@ import { logout } from "./api/logout";
 import { loadStripeContext, useStripeContext } from "./context/StripeContext";
 import { HighLevelSubscriptionPaymentView } from "./views/Subscription/SubscriptionPaymentView";
 import { SubredditInsightsView } from "./views/Insights/SubredditInsightsView";
-import { CreatorInsightsView } from "./views/Insights/CreatorInsightsView";
 import { clearAllSpoofing } from "./team";
 import { BulkImportHomeView } from "./views/BulkImport/BulkImportHomeView";
-import { ProcessLayout } from "./layout/ProcessLayout";
 import { BulkImportConfirmView } from "./views/BulkImport/BulkImportConfirmView";
 import { motion, AnimatePresence } from "framer-motion";
 import { CondensedSidebarLayout } from "./layout/AppLayout";
@@ -148,16 +144,16 @@ export const App = () => {
           <Route path={Paths.Calendar} element={<CalendarView />} />
           <Route path={Paths.ImportPosts} element={<BulkImportHomeView />} />
           <Route path={Paths.PostAnalytics} element={<PostAnalyticsView />} />
-          <Route path={Paths.AutoResponder} element={<AutoResponderView />} />
+          {/* <Route path={Paths.AutoResponder} element={<AutoResponderView />} /> */}
           <Route path={Paths.MyContent} element={<MyContentView />} />
           <Route
             path={Paths.SubredditInsights}
             element={<SubredditInsightsView />}
           />
-          <Route
+          {/* <Route
             path={Paths.CreatorInsights}
             element={<CreatorInsightsView />}
-          />
+          /> */}
           <Route
             path={Paths.Inspiration}
             element={<ContentInspirationView />}
@@ -169,8 +165,8 @@ export const App = () => {
           <Route path={Paths.UserPreferences} element={<UserView />} />
           <Route path={Paths.RedditAccounts} element={<UserView />} />
           <Route path={Paths.Subscription} element={<UserView />} />
-          <Route path={Paths.Teams} element={<UserView />} />
-          <Route path={Paths.ManageTeam} element={<ManageTeam />} />
+          {/* <Route path={Paths.Teams} element={<UserView />} />
+          <Route path={Paths.ManageTeam} element={<ManageTeam />} /> */}
           <Route path="*" element={<NotFoundView />} />
         </Route>
         <Route

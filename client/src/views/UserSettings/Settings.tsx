@@ -1,15 +1,12 @@
 import {
-  Badge,
   Container,
   Divider,
-  Flex,
   Stack,
   Tab,
   TabList,
   TabPanel,
   TabPanels,
   Tabs,
-  Text,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { PersonalDetails } from "./PersonalDetails";
@@ -19,18 +16,13 @@ import { AccountPreferences } from "./AccountPreferences";
 import { SubscriptionSettings } from "./SubscriptionSettings";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
-import { TeamSettings } from "./TeamSettings";
-import {
-  getInviteCount,
-  hasPendingInvites,
-  useUserInfo,
-} from "../../context/UserInfoContext";
+import { useUserInfo } from "../../context/UserInfoContext";
 
 const TabToPath: Partial<Record<Paths, number>> = {
   [Paths.UserPreferences]: 0,
   [Paths.RedditAccounts]: 1,
-  [Paths.Teams]: 2,
-  [Paths.Subscription]: 3,
+  // [Paths.Teams]: 2,
+  [Paths.Subscription]: 2,
 };
 
 const UserSettings = () => {
@@ -38,16 +30,16 @@ const UserSettings = () => {
   const navigate = useNavigate();
   const [tabIndex, setTabIndex] = React.useState<number | undefined>();
   const userInfo = useUserInfo();
-  const inviteCount = getInviteCount(userInfo.state);
+  // const inviteCount = getInviteCount(userInfo.state);
 
   function handleTabChange(index: number) {
     if (index === 0) {
       navigate(Paths.UserPreferences);
     } else if (index === 1) {
       navigate(Paths.RedditAccounts);
-    } else if (index === 2) {
-      navigate(Paths.Teams);
-    } else if (index == 3) {
+      // } else if (index === 2) {
+      //   navigate(Paths.Teams);
+    } else if (index == 2) {
       navigate(Paths.Subscription);
     }
   }
@@ -74,14 +66,14 @@ const UserSettings = () => {
         <TabList>
           <Tab>Account Settings</Tab>
           <Tab>Connected Accounts</Tab>
-          <Tab>
+          {/* <Tab>
             Teams &amp; Invites{" "}
             {inviteCount > 0 && (
               <Badge colorScheme={"blue"} ml={2}>
                 {inviteCount}
               </Badge>
             )}
-          </Tab>
+          </Tab> */}
           <Tab>Subscription</Tab>
         </TabList>
         <Divider mt={5} mb={6} />
@@ -96,9 +88,9 @@ const UserSettings = () => {
           <TabPanel>
             <RedditAccountSettings />
           </TabPanel>
-          <TabPanel>
+          {/* <TabPanel>
             <TeamSettings />
-          </TabPanel>
+          </TabPanel> */}
           <TabPanel>
             <SubscriptionSettings />
           </TabPanel>
