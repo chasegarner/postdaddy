@@ -1,12 +1,9 @@
 import {
-  Avatar,
-  Badge,
   Box,
   Button,
   ButtonGroup,
   FormControl,
   FormErrorMessage,
-  FormHelperText,
   FormLabel,
   HStack,
   IconButton,
@@ -16,13 +13,11 @@ import {
   MenuDivider,
   MenuItem,
   MenuList,
-  Select,
   Skeleton,
   Stack,
   StackProps,
   Text,
   Textarea,
-  Tooltip,
   useBreakpointValue,
   useColorModeValue,
   useDisclosure,
@@ -30,7 +25,7 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { BsPlusLg } from "react-icons/bs";
-import { FiCheck, FiTrash2, FiX } from "react-icons/fi";
+import { FiCheck, FiX } from "react-icons/fi";
 import RPTable, { Column } from "../../components/RPTable";
 import {
   generateNotification,
@@ -42,14 +37,11 @@ import {
   reloadUserInfo,
   useUserInfo,
 } from "../../context/UserInfoContext";
-import { runDeleteRequest, runPostRequest, runPutRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
-import ConfirmDialog from "../../components/ConfirmDialog";
 import * as Yup from "yup";
 import { useFormik } from "formik";
 import DialogBox from "../../components/DialogBox";
-import request from "superagent";
 import { ChevronDownIcon } from "@chakra-ui/icons";
 import { attemptSwitchTeam, getActiveTeamId, unsetTeam } from "../../team";
 import { useNavigate } from "react-router-dom";
@@ -61,6 +53,7 @@ import {
   respondToInvite,
 } from "../../api/team";
 import { Invite, Team } from "../../model/app-context";
+import { useActionModal } from "../../components/ActionDialog";
 
 export const TeamSettings = (props: StackProps) => {
   const userInfo = useUserInfo();
@@ -86,11 +79,6 @@ export const TeamSettings = (props: StackProps) => {
 const TeamsTable = () => {
   const disclosure = useDisclosure();
   const isMobile = useBreakpointValue({ base: true, md: false });
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
-  const [selectedTeam, setSelectedTeam] = React.useState<Team | undefined>(
-    undefined
-  );
-  const [isDeleting, setIsDeleting] = React.useState(false);
 
   const userData = useUserInfo();
   const timezone = userData.state.userInfo.settings?.timezone ?? undefined;
@@ -98,112 +86,149 @@ const TeamsTable = () => {
   const toast = useToast();
   const userInfo = useUserInfo();
 
+  const { showModal } = useActionModal();
+
   const navigate = useNavigate();
 
-  function buildColumns(onClickDelete: (team: Team) => void): Column<Team>[] {
-    return [
-      {
-        header: "Team",
-        transformer: (team) => {
-          return (
-            <HStack spacing="3">
-              <Box>
-                <Text fontWeight="medium">{team.name}</Text>
-                <Text color="muted">{team.description}</Text>
-              </Box>
-            </HStack>
-          );
-        },
+  const columns: Column<Team>[] = [
+    {
+      header: "Team",
+      transformer: (team) => {
+        return (
+          <HStack spacing="3">
+            <Box>
+              <Text fontWeight="medium">{team.name}</Text>
+              <Text color="muted">{team.description}</Text>
+            </Box>
+          </HStack>
+        );
       },
-      {
-        header: "Role",
-        accessor: "role",
-      },
-      {
-        header: "",
-        transformer: (team) => {
-          const isActiveTeam = getActiveTeamId() === team.id;
-          return (
-            <HStack spacing="1">
-              <Menu>
-                <MenuButton as={Button} rightIcon={<ChevronDownIcon />}>
-                  Actions
-                </MenuButton>
-                <MenuList>
-                  {!isActiveTeam && (
-                    <MenuItem
-                      onClick={() =>
-                        attemptSwitchTeam(
-                          team.id,
-                          team.contexts[0]?.id,
-                          userInfo
-                        )
-                      }
-                    >
-                      Switch to team
-                    </MenuItem>
-                  )}
-                  {isActiveTeam && (
-                    <MenuItem onClick={() => unsetTeam(userInfo)}>
-                      Return to personal account
-                    </MenuItem>
-                  )}
-                  <MenuDivider />
-                  {team.role !== "member" && (
-                    <MenuItem
-                      onClick={async () => {
-                        await attemptSwitchTeam(
-                          team.id,
-                          team.contexts[0]?.id,
-                          userInfo
-                        );
-                        navigate(Paths.ManageTeam);
-                      }}
-                    >
-                      Manage team
-                    </MenuItem>
-                  )}
-                  {team.role !== "owner" && (
-                    <MenuItem
-                      onClick={async () => {
-                        const [success, response] = await leaveTeam(team.id);
-                        if (success) {
-                          generateNotification(
-                            {
-                              title: "Left team.",
-                              description: `Left team "${team.name}".`,
-                              type: NotificationType.Success,
-                              hasClose: true,
-                            },
-                            toast
-                          );
-                          if (getActiveTeamId() === team.id) {
-                            unsetTeam(userInfo);
-                          } else {
-                            reloadUserInfo(userInfo.dispatch);
-                          }
-                        } else {
-                          showApiError(
-                            toast,
-                            "Could not leave team.",
-                            response
-                          );
-                        }
-                      }}
-                    >
-                      Leave Team
-                    </MenuItem>
-                  )}
-                  <MenuItem onClick={() => onClickDelete(team)}>
-                    Delete team
+    },
+    {
+      header: "Role",
+      accessor: "role",
+    },
+    {
+      header: "",
+      transformer: (team) => {
+        const isActiveTeam = getActiveTeamId() === team.id;
+        return (
+          <HStack spacing="1">
+            <Menu>
+              <MenuButton as={Button} rightIcon={<ChevronDownIcon />}>
+                Actions
+              </MenuButton>
+              <MenuList>
+                {!isActiveTeam && (
+                  <MenuItem
+                    onClick={() =>
+                      attemptSwitchTeam(team.id, team.contexts[0]?.id, userInfo)
+                    }
+                  >
+                    Switch to team
                   </MenuItem>
-                </MenuList>
-              </Menu>
-            </HStack>
-          );
-        },
+                )}
+                {isActiveTeam && (
+                  <MenuItem onClick={() => unsetTeam(userInfo)}>
+                    Return to personal account
+                  </MenuItem>
+                )}
+                <MenuDivider />
+                {team.role !== "member" && (
+                  <MenuItem
+                    onClick={async () => {
+                      await attemptSwitchTeam(
+                        team.id,
+                        team.contexts[0]?.id,
+                        userInfo
+                      );
+                      navigate(Paths.ManageTeam);
+                    }}
+                  >
+                    Manage team
+                  </MenuItem>
+                )}
+                {team.role !== "owner" && (
+                  <MenuItem
+                    onClick={async () => {
+                      const [success, response] = await leaveTeam(team.id);
+                      if (success) {
+                        generateNotification(
+                          {
+                            title: "Left team.",
+                            description: `Left team "${team.name}".`,
+                            type: NotificationType.Success,
+                            hasClose: true,
+                          },
+                          toast
+                        );
+                        if (getActiveTeamId() === team.id) {
+                          unsetTeam(userInfo);
+                        } else {
+                          reloadUserInfo(userInfo.dispatch);
+                        }
+                      } else {
+                        showApiError(toast, "Could not leave team.", response);
+                      }
+                    }}
+                  >
+                    Leave Team
+                  </MenuItem>
+                )}
+                <MenuItem onClick={() => showDeletionModal(team)}>
+                  Delete team
+                </MenuItem>
+              </MenuList>
+            </Menu>
+          </HStack>
+        );
       },
-    ];
+    },
+  ];
+
+  /* TODO: On a connection deletion, the user can have 3 options. Leave all scheduled posts as is, reassign posts to a different account, or delete all associated with the account. */
+  function showDeletionModal(team: Team) {
+    showModal({
+      title: "Delete Team?",
+      children: (
+        <>
+          <Text
+            mb={2}
+          >{`The team "${team.name}" and all of its scheduled posts, content, statistics, and history will all be deleted.`}</Text>
+          <Text mb={2}>
+            Your subscription for this team will NOT be canceled. You can cancel
+            the subscription in Subscription Settings after you delete the team.
+          </Text>
+          <Text mb={2}>You cannot undo this. Continue?</Text>
+        </>
+      ),
+      action: async (close, setLoading) => {
+        setLoading(true);
+        const [success, response] = await deleteTeam(team.id);
+        setLoading(false);
+        if (success) {
+          close();
+          generateNotification(
+            {
+              title: "Team deleted successfully!",
+              description: `Deleted team "${team.name}".`,
+              type: NotificationType.Success,
+              hasClose: true,
+            },
+            toast
+          );
+          if (getActiveTeamId() === team.id) {
+            unsetTeam(userInfo);
+          } else {
+            reloadUserInfo(userInfo.dispatch);
+          }
+        } else {
+          showApiError(toast, "Could not delete team.", response);
+        }
+      },
+      actionButtonText: `Delete "${team.name}"`,
+      actionButtonProps: { colorScheme: "red" },
+    });
   }
 
   return (
@@ -220,10 +245,7 @@ const TeamsTable = () => {
             <Box overflowX="auto">
               <RPTable
                 rows={userData.state.userInfo.teams}
-                columns={buildColumns((accountName) => {
-                  setIsDeleteDialogOpen(true);
-                  setSelectedTeam(accountName);
-                })}
+                columns={columns}
                 keyGetter={(row) => row.id}
                 loadingRowCount={3}
               ></RPTable>
@@ -250,56 +272,6 @@ const TeamsTable = () => {
           </Stack>
         </Skeleton>
       </Box>
-      {/* TODO: On a connection deletion, the user can have 3 options. Leave all scheduled posts as is, reassign posts to a different account, or delete all associated with the account. */}
-      <ConfirmDialog
-        title="Delete team?"
-        description={
-          <>
-            <Text
-              mb={2}
-            >{`The team "${selectedTeam?.name}" and all of its scheduled posts, content, statistics, and history will all be deleted.`}</Text>
-            <Text mb={2}>
-              Your subscription for this team will NOT be canceled. You can
-              cancel the subscription in Subscription Settings after you delete
-              the team.
-            </Text>
-            <Text mb={2}>You cannot undo this. Continue?</Text>
-          </>
-        }
-        actionName={`Delete "${selectedTeam?.name}"`}
-        isOpen={isDeleteDialogOpen}
-        // TODO: ConfirmDialog is designed poorly since it could potentially be opened when the state value is undefined.
-        okAction={async () => {
-          setIsDeleting(true);
-          const [success, response] = await deleteTeam(selectedTeam!.id);
-          setIsDeleting(false);
-          if (success) {
-            generateNotification(
-              {
-                title: "Team deleted successfully!",
-                description: `Deleted team.`,
-                type: NotificationType.Success,
-                hasClose: true,
-              },
-              toast
-            );
-            setSelectedTeam(undefined);
-            setIsDeleteDialogOpen(false);
-            if (getActiveTeamId() === selectedTeam?.id) {
-              unsetTeam(userInfo);
-            } else {
-              reloadUserInfo(userInfo.dispatch);
-            }
-          } else {
-            showApiError(toast, "Could not delete team.", response);
-          }
-        }}
-        cancelAction={() => {
-          setIsDeleteDialogOpen(false);
-          setSelectedTeam(undefined);
-        }}
-        awaiting={isDeleting}
-      ></ConfirmDialog>
       <TeamInfoDialog
         initialValues={emptyTeamState}
         isOpen={disclosure.isOpen}
@@ -422,12 +394,6 @@ const emptyTeamState: TeamState = {
 
 const InvitesTable = () => {
   const disclosure = useDisclosure();
-  const isMobile = useBreakpointValue({ base: true, md: false });
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
-  const [selectedTeam, setSelectedTeam] = React.useState<Team | undefined>(
-    undefined
-  );
-  const [isDeleting, setIsDeleting] = React.useState(false);
 
   const userData = useUserInfo();
   const use12Hour =
