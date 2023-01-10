@@ -142,7 +142,7 @@ export function BulkImportConfirmView() {
   const usingDeletions =
     postData.find((post) => post.deletion_options != null) !== undefined;
   const usingComments =
-    postData.find((post) => post.content.comment != null) !== undefined;
+    postData.find((post) => post.content.comments.length > 0) !== undefined;
   const usingOc =
     postData.find((post) => post.content.original_content === true) !==
     undefined;
@@ -286,10 +286,13 @@ export function BulkImportConfirmView() {
       maxWidth: "sm",
       errors: (data) => data.errors?.comment,
       transformer: (data) => {
-        return data.content.comment ?? <Icon as={FaMinus} />;
+        return data.content.comments[0]?.body ?? <Icon as={FaMinus} />;
       },
       errorTransformer: (data, errors) => (
-        <InvalidFieldComponent content={data.content.comment} errors={errors} />
+        <InvalidFieldComponent
+          content={data.content.comments[0]?.body}
+          errors={errors}
+        />
       ),
     });
   }
@@ -749,7 +752,7 @@ function convertPostStubToYupFormat(
     postDeletionEnabled: stub.deletion_options !== null,
     postDeletionKarmaThresholdEnabled:
       typeof stub.deletion_options?.karma_threshold === "number",
-    addComment: stub.content.comment !== null,
-    comment: stub.content.comment ?? "",
+    addComment: stub.content.comments.length > 0,
+    comment: stub.content.comments[0]?.body ?? "",
   };
 }

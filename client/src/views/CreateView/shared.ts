@@ -162,7 +162,7 @@ export function buildCreatePostRequestFromFormState(
       spoilers: spoilers,
       original_content: originalContent,
       send_replies_to_inbox: state.repliesToInbox,
-      comment: state.addComment ? state.comment : null,
+      comments: state.addComment ? [{ body: state.comment }] : null,
       flair: null,
     },
     deletion_options: deletionOptions,

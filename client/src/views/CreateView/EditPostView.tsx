@@ -136,6 +136,9 @@ export function EditPostView() {
       ? selectedDeletionOptions.karma_threshold
       : 10;
 
+  const hasComment = existingPost.content.comments.length > 0;
+  const commentBody = existingPost.content.comments[0]?.body ?? "";
+
   return (
     <StandalonePostForm
       title="Edit Post"
@@ -171,8 +174,8 @@ export function EditPostView() {
         postDeletionKarmaThresholdEnabled,
         autodeletionIntervalInHours,
         autodeletionKarmaThreshold,
-        addComment: existingPost.content.comment !== null,
-        comment: existingPost.content.comment ?? "",
+        addComment: hasComment,
+        comment: commentBody,
       }}
       onSubmit={async (state, validationRules) => {
         const success = await submitForm(

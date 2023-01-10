@@ -416,6 +416,7 @@ def _create_post_from_request(
     else:
         raise PreconditionError("Post content type could not be determined")
 
+    comments = inner_content.get("comments")
     dict_version: DynamoStandalonePost = {
         "principal_id": principal.id,
         "sort_key": f"{post_type}_{post_id}",
@@ -447,7 +448,7 @@ def _create_post_from_request(
             "body": content,
             "subreddit": inner_content["subreddit"],
             "send_replies_to_inbox": inner_content["send_replies_to_inbox"],
-            "comment": inner_content.get("comment"),
+            "comments": comments if comments else [],
         },
         "from_csv": from_csv,
         "caveats": [],

@@ -3,7 +3,7 @@ from datetime import datetime
 import re
 from typing import Any
 
-from marshmallow import fields, validate, ValidationError as MValidationError
+from marshmallow import fields, Schema, validate, ValidationError as MValidationError
 
 from shared.util import is_in_future_with_minute_offset
 
@@ -54,9 +54,9 @@ def subreddit_field():
     )
 
 
-def reddit_account_field():
+def reddit_account_field(required: bool = True):
     return fields.String(
-        required=True,
+        required=required,
         validate=validate.Regexp(
             _USERNAME_REGEX, error="Reddit account name is invalid"
         ),
@@ -84,11 +84,19 @@ def deletion_karma_threshold_field():
     )
 
 
-def post_comment_field():
-    return fields.String(
-        validate=validate.Length(min=5, max=10_000),
-        missing=lambda: None,
+class _CommentSchema(Schema):
+    body = fields.String(validate=validate.Length(min=5, max=10_000), required=True)
+    account = reddit_account_field(required=False)
+
+
+def post_comments_field():
+    return fields.List(
+        fields.Nested(_CommentSchema),
         allow_none=True,
+        missing=lambda: None,
+        validate=validate.Length(
+            max=1, error="Maximum comments is limited to {max} for now"
+        ),
     )
 
 

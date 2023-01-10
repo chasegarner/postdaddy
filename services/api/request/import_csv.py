@@ -143,7 +143,7 @@ class _CsvEntrySchema(Schema):
     link = shared_fields.link_field()
     subreddit = shared_fields.subreddit_field()
     account = shared_fields.reddit_account_field()
-    comment = shared_fields.post_comment_field()
+    comments = shared_fields.post_comments_field()
     send_replies = shared_fields.generic_boolean_field()
     nsfw = shared_fields.generic_boolean_field(required=False)
     spoiler = shared_fields.generic_boolean_field(required=False)
@@ -321,7 +321,7 @@ def _validate_csv_row(
 def _build_stub(
     row: CsvEntry, index: int, errors: Optional[dict[str, list[str]]] = None
 ) -> CsvCreatePostRequest:
-
+    comment_body = row.get("comment")
     request: CsvCreatePostRequest = {
         "deletion_options": None,
         "account": row["account"],
@@ -337,7 +337,7 @@ def _build_stub(
             "nsfw": row.get("nsfw", False),
             # TODO: For some Subreddits, OC is required. This will need to be dynamically computed per subreddit?
             "original_content": row.get("oc", False),
-            "comment": row.get("comment"),
+            "comments": [{"body": comment_body}] if comment_body else [],
             "flair": None,  # TODO
             "file_id": None,  # TODO
         },

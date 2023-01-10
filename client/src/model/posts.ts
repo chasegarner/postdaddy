@@ -37,6 +37,11 @@ export interface DeletionOptions {
   karma_threshold: number | null;
 }
 
+interface Comment {
+  body: string;
+  account?: string;
+}
+
 export interface PostContent extends ContentBase {
   title: string;
   subreddit: string;
@@ -44,7 +49,7 @@ export interface PostContent extends ContentBase {
   original_content: boolean;
   send_replies_to_inbox: boolean;
   spoilers: boolean;
-  comment: string | null;
+  comments: Comment[];
   body: PostBodyContents;
 }
 

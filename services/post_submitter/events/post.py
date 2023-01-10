@@ -192,12 +192,17 @@ def post_to_reddit(
     # if body["contents"]["original_content"]:
     #     submission.mod.set_original_content()
 
-    if comment := body["content"]["comment"]:
-        try:
-            submission.reply(comment)
-        except Exception as e:
-            logger.exception("Posting a comment failed")
-            caveats.append("comment_failed")
+    if comments := body["content"]["comments"]:
+        for comment in comments:
+            account = comment.get("account")
+            if account and account.lower() != body["account"].lower():
+                logger.error("Posting comments as another account is not supported yet")
+                continue
+            try:
+                submission.reply(comment)
+            except Exception as e:
+                logger.exception("Posting a comment failed")
+                caveats.append("comment_failed")
 
     context.scheduler.mark_post_as_succeeded(
         body["principal_id"],
@@ -230,7 +235,7 @@ def post_to_reddit(
         )
         details = PostDetails(
             score=0,
-            comment_count=1 if comment else 0,
+            comment_count=len(comments),
             account=post["account"],
             title=post["content"]["title"],
             subreddit_name=post["content"]["subreddit"],

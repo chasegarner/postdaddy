@@ -2,6 +2,14 @@ from enum import Enum
 from typing import TypedDict, Literal, Optional, Union
 
 
+class _BaseComment(TypedDict, total=False):
+    account: str
+
+
+class _Comment(_BaseComment):
+    body: str
+
+
 class _CreatePostRequestPayload(TypedDict):
     title: str
     subreddit: str
@@ -12,7 +20,7 @@ class _CreatePostRequestPayload(TypedDict):
     text: Optional[str]
     link: Optional[str]
     file_id: Optional[str]
-    comment: Optional[str]
+    comments: Optional[list[_Comment]]
     flair: Optional[str]
 
 
@@ -104,7 +112,7 @@ class RawDeletionOptions(TypedDict):
 
 class DynamoPostContent(_PerSubredditPostOptions, _DefaultablePerSubredditPostOptions):
     body: RawPostContent
-    comment: Optional[str]
+    comments: list[_Comment]
 
 
 class _DynamoPostParameters(TypedDict):

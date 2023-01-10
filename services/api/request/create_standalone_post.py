@@ -28,7 +28,7 @@ class InnerStandalonePostRequestSchema(Schema):
     nsfw = shared_fields.generic_boolean_field()
     spoilers = shared_fields.generic_boolean_field()
     original_content = shared_fields.generic_boolean_field()
-    comment = shared_fields.post_comment_field()
+    comments = shared_fields.post_comments_field()
     # TODO: Flesh this out more
     flair = fields.String(allow_none=True, missing=lambda: None)
 
