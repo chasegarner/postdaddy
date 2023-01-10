@@ -57,7 +57,7 @@ export function AutoCompleteInput<T>(props: Props<T>) {
       }) => {
         return (
           <Box {...getRootProps()}>
-            <InputGroup size={props.size ?? "md"}>
+            <InputGroup zIndex={1000} size={props.size ?? "md"}>
               {props.leftAddonText !== undefined && (
                 <InputLeftAddon>{props.leftAddonText}</InputLeftAddon>
               )}
@@ -103,7 +103,6 @@ export function AutoCompleteInput<T>(props: Props<T>) {
                     <List
                       mt={2}
                       position="absolute"
-                      zIndex={100}
                       borderRadius="lg"
                       backgroundColor={"bg-surface"}
                       width="100%"
@@ -145,7 +144,6 @@ export function AutoCompleteInput<T>(props: Props<T>) {
                       px={3}
                       mt={2}
                       position="absolute"
-                      zIndex={100}
                       borderRadius="lg"
                       backgroundColor={"bg-surface"}
                       width="100%"
