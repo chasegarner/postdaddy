@@ -18,7 +18,6 @@ import { FilterToolbar } from "./NewFilterToolbar";
 import {
   DateRange,
   getSimpleDateFromString,
-  getWeekDateRange,
   makeIsoStringDateRange,
 } from "../../utilities/date";
 import {
@@ -29,7 +28,6 @@ import {
 import { Paths } from "../../routes";
 import { SortOrder } from "./PostTableView";
 import { deletePost, getPosts, GetPostsResponse } from "../../api/post";
-import { ViewMode } from "../../model/app-context";
 import { FaFilter } from "react-icons/fa";
 import DateRangePickerButton from "../../components/DateRangePickerButton";
 import { ToggleButton } from "../../components/ToggleButton";
@@ -58,12 +56,17 @@ const initialCursor: PostCursor = {
   order: "ascending",
 };
 
+interface DateRangeOptions {
+  mode: "any" | "past" | "future";
+  initialRange: DateRange;
+  managed: boolean;
+}
+
+// TODO: Add filtering by status on calendar view
 interface Props {
-  title: string;
-  description: string;
   status: LifecycleStatus | undefined;
-  viewMode: ViewMode;
-  headerContent?: React.ReactNode;
+  paginate: boolean;
+  dateRangeOptions: DateRangeOptions | undefined;
   initialSortOrder: SortOrder;
   children?: (
     rows: PostRow[] | undefined,
@@ -133,8 +136,8 @@ export function _BaseView(props: InnerProps) {
   const [loadingPosts, setLoadingPosts] = React.useState(false);
   const [hasNext, setHasNext] = React.useState(false);
 
-  const [dateRange, setDateRange] = React.useState<DateRange>(
-    getWeekDateRange(timezone)
+  const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
+    props.dateRangeOptions?.initialRange
   );
 
   const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(true);
@@ -152,7 +155,7 @@ export function _BaseView(props: InnerProps) {
             cursor.selectedAccounts,
             cursor.selectedSubreddits,
             dateRange,
-            props.viewMode
+            props.paginate
           )
     );
     if (success) {
@@ -285,15 +288,17 @@ export function _BaseView(props: InnerProps) {
         <HStack mx={6} my={6} justify={"space-between"}>
           <HStack>
             <SwitchViewDropdown />
-            <DateRangePickerButton
-              fromDate={getSimpleDateFromString(dateRange.start)}
-              toDate={getSimpleDateFromString(dateRange.end)}
-              onRangeChanged={(range) => {
-                setDateRange(
-                  makeIsoStringDateRange(range.from, range.to, timezone)
-                );
-              }}
-            />
+            {dateRange && props.dateRangeOptions?.managed === false && (
+              <DateRangePickerButton
+                fromDate={getSimpleDateFromString(dateRange.start)}
+                toDate={getSimpleDateFromString(dateRange.end)}
+                onRangeChanged={(range) => {
+                  setDateRange(
+                    makeIsoStringDateRange(range.from, range.to, timezone)
+                  );
+                }}
+              />
+            )}
           </HStack>
           <HStack>
             <ToggleButton
@@ -314,7 +319,6 @@ export function _BaseView(props: InnerProps) {
             subreddits={[]}
             selectedSubreddits={props.selectedSubreddits}
             updateSelectedSubreddits={props.setSelectedSubreddits}
-            onDateRangeChange={setDateRange}
             rows={posts}
           />
         </Collapse>
@@ -328,7 +332,7 @@ export function _BaseView(props: InnerProps) {
                 posts,
                 props.sortOrder,
                 promptDeleteRow,
-                setDateRange,
+                dateRange !== undefined ? setDateRange : () => {},
                 toggleSortOrder,
                 {
                   isLoadingNextPage: loadingPosts,
@@ -349,7 +353,7 @@ function buildQueryArgs(
   selectedAccounts: string[] | undefined,
   selectedSubreddits: string[] | undefined,
   dateRange: DateRange | undefined,
-  viewMode: ViewMode
+  paginate: boolean
 ): Record<string, string | string[]> {
   const queryArgs: Record<string, string | string[]> = {};
 
@@ -367,13 +371,13 @@ function buildQueryArgs(
     queryArgs["subreddits"] = selectedSubreddits;
   }
 
-  if (viewMode === "calendar") {
-    queryArgs["all"] = "true";
-  }
-
   if (dateRange) {
     queryArgs["start"] = dateRange["start"];
     queryArgs["end"] = dateRange["end"];
+  }
+
+  if (!paginate) {
+    queryArgs["all"] = "true";
   }
 
   return queryArgs;

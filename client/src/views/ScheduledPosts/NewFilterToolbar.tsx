@@ -2,7 +2,6 @@ import { Button, HStack } from "@chakra-ui/react";
 import React from "react";
 import { MultiSelectOption } from "../../components/MultiSelectPopover";
 import { PostRow } from "../../model/posts";
-import { DateRange } from "../../utilities/date";
 import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
 
 interface Props {
@@ -13,7 +12,6 @@ interface Props {
   subreddits: string[];
   selectedSubreddits: string[];
   updateSelectedSubreddits: (s: string[]) => void;
-  onDateRangeChange: (range: DateRange) => void;
 }
 
 export function FilterToolbar(props: Props) {

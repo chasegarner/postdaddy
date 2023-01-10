@@ -1,40 +1,29 @@
 import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { BaseView } from "./NewBaseView";
-import { Button, ButtonGroup } from "@chakra-ui/react";
-import { RiAddFill, RiArrowRightDownLine } from "react-icons/ri";
-import { Paths } from "../../routes";
 import { CalendarMainView } from "./CalendarMainView";
+import { DateTime } from "luxon";
+import { useDatePreferences } from "../../context/UserInfoContext";
+import { getMonthDateRange } from "../../utilities/date";
 
 export function CalendarView() {
   const navigate = useNavigate();
+  const { timezone } = useDatePreferences();
+
+  let [currentMonth, _setCurrentMonth] = React.useState<DateTime>(
+    DateTime.now().startOf("month").setZone(timezone)
+  );
+
   return (
     <BaseView
-      title="Calendar"
-      description="See your scheduled posts."
       status={undefined}
-      viewMode="calendar"
+      dateRangeOptions={{
+        mode: "any",
+        initialRange: getMonthDateRange(currentMonth, timezone),
+        managed: true,
+      }}
+      paginate={false}
       initialSortOrder="ascending"
-      headerContent={
-        <ButtonGroup size="sm">
-          {/* <Button
-            variant="outline"
-            iconSpacing="1"
-            leftIcon={<RiArrowRightDownLine fontSize="1.25em" />}
-          >
-            Import from CSV
-          </Button> */}
-          <Button
-            as={Link}
-            to={Paths.CreatePost + "?returnTo=calendar"}
-            colorScheme={"blue"}
-            iconSpacing="1"
-            leftIcon={<RiAddFill fontSize="1.25em" />}
-          >
-            {"New Post"}
-          </Button>
-        </ButtonGroup>
-      }
     >
       {(rows, sortOrder, promptDeleteRow, updateDateRange, changeSortOrder) => (
         <CalendarMainView
@@ -49,7 +38,12 @@ export function CalendarView() {
           onDeleteClick={(row) => {
             promptDeleteRow(row);
           }}
-          updateDateRange={updateDateRange}
+          currentMonth={currentMonth}
+          setCurrentMonth={(month: DateTime) => {
+            _setCurrentMonth(month);
+            updateDateRange(getMonthDateRange(month, timezone));
+          }}
+          timezone={timezone}
         />
       )}
     </BaseView>

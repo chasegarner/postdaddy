@@ -1,19 +1,18 @@
 import React from "react";
 import PostTableView from "./PostTableView";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { BaseView } from "./NewBaseView";
-import { Button, ButtonGroup, HStack, IconButton } from "@chakra-ui/react";
-import { RiAddFill, RiArrowRightDownLine } from "react-icons/ri";
-import { Paths } from "../../routes";
+import { HStack, IconButton } from "@chakra-ui/react";
 import { PostTable } from "./PostTable";
 import { AlternativeTableContent } from "./AlternativeTableContent";
 import { Column } from "../../components/RPTable";
 import { PostRow } from "../../model/posts";
 import { PostPreview } from "./PostPreview";
 import { useUserInfo } from "../../context/UserInfoContext";
-import { FiArrowDown, FiArrowUp, FiEdit, FiTrash2 } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp } from "react-icons/fi";
 import { generateEndButtons } from "./common";
 import { DateTime } from "luxon";
+import { getWeekDateRangeFromStartDate } from "../../utilities/date";
 
 export function ScheduledPostView() {
   const userInfo = useUserInfo();
@@ -25,31 +24,14 @@ export function ScheduledPostView() {
 
   return (
     <BaseView
-      title="Scheduled Posts"
-      description="See your scheduled posts."
       status="scheduled"
-      viewMode="list"
+      dateRangeOptions={{
+        mode: "future",
+        initialRange: getWeekDateRangeFromStartDate(timezone),
+        managed: false,
+      }}
+      paginate={true}
       initialSortOrder="ascending"
-      headerContent={
-        <ButtonGroup size="sm">
-          {/* <Button
-            variant="outline"
-            iconSpacing="1"
-            leftIcon={<RiArrowRightDownLine fontSize="1.25em" />}
-          >
-            Import from CSV
-          </Button> */}
-          <Button
-            as={Link}
-            to={Paths.CreatePost}
-            colorScheme={"blue"}
-            iconSpacing="1"
-            leftIcon={<RiAddFill fontSize="1.25em" />}
-          >
-            {"New Post"}
-          </Button>
-        </ButtonGroup>
-      }
     >
       {(
         rows,

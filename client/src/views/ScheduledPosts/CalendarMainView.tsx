@@ -3,11 +3,7 @@ import { Flex, Stack, useDisclosure } from "@chakra-ui/react";
 import { CalendarToolbar } from "./CalendarToolbar";
 import { PostRow } from "../../model/posts";
 import { DayView } from "./DayView";
-import {
-  DateRange,
-  getMonthDateRange,
-  offsetDateByDays,
-} from "../../utilities/date";
+import { offsetDateByDays } from "../../utilities/date";
 import {
   MonthlyBody,
   MonthlyDay,
@@ -15,8 +11,6 @@ import {
 } from "@zach.codes/react-calendar";
 
 import "../../calendar.css";
-import { ContentPreview, ContentType } from "../../components/ContentPreview";
-import { useUserInfo } from "../../context/UserInfoContext";
 import { DateTime } from "luxon";
 import { PostPreview } from "./PostPreview";
 
@@ -29,16 +23,20 @@ interface Props {
   posts?: PostRow[];
   onDeleteClick: (post: PostRow) => void;
   onEditClick: (post: PostRow) => void;
-  updateDateRange: (range: DateRange) => void;
+  currentMonth: DateTime;
+  setCurrentMonth: (dt: DateTime) => void;
+  timezone: string | undefined;
 }
 
 export function CalendarMainView(props: Props) {
-  const userInfo = useUserInfo();
-  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
-
-  let [currentMonth, setCurrentMonth] = React.useState<DateTime>(
-    DateTime.now().startOf("month").setZone(timezone)
-  );
+  const {
+    currentMonth,
+    setCurrentMonth,
+    posts,
+    onDeleteClick,
+    onEditClick,
+    timezone,
+  } = props;
 
   const dayViewDisclosure = useDisclosure();
   const [selectedDate, setSelectedDate] = React.useState<DateTime | undefined>(
@@ -47,9 +45,9 @@ export function CalendarMainView(props: Props) {
 
   // TODO: Timezone transform
   const transformedPosts: Event[] =
-    props.posts === undefined
+    posts === undefined
       ? []
-      : props.posts.map((post) => {
+      : posts.map((post) => {
           const date = DateTime.fromISO(post.date_scheduled)
             .setZone(timezone)
             .setZone("local", { keepLocalTime: true })
@@ -59,10 +57,6 @@ export function CalendarMainView(props: Props) {
             row: post,
           };
         });
-
-  React.useEffect(() => {
-    props.updateDateRange(getMonthDateRange(currentMonth, timezone));
-  }, [currentMonth]);
 
   return (
     <>
@@ -108,7 +102,7 @@ export function CalendarMainView(props: Props) {
       <DayView
         isOpen={dayViewDisclosure.isOpen}
         onClose={dayViewDisclosure.onClose}
-        posts={props.posts?.filter(
+        posts={posts?.filter(
           (row) =>
             DateTime.fromISO(row.date_scheduled).setZone(timezone).day ===
             selectedDate?.day
@@ -128,8 +122,8 @@ export function CalendarMainView(props: Props) {
           }
           setSelectedDate(newDate);
         }}
-        onDeleteClick={props.onDeleteClick}
-        onEditClick={props.onEditClick}
+        onDeleteClick={onDeleteClick}
+        onEditClick={onEditClick}
       />
     </>
   );

@@ -10,6 +10,7 @@ import { useUserInfo } from "../../context/UserInfoContext";
 import { PostPreview } from "./PostPreview";
 import { Column } from "../../components/RPTable";
 import { DateTime } from "luxon";
+import { getWeekDateRangeFromStartDate } from "../../utilities/date";
 
 export function CompletedPostView() {
   const userInfo = useUserInfo();
@@ -21,10 +22,13 @@ export function CompletedPostView() {
 
   return (
     <BaseView
-      title="Completed Posts"
-      description="See completed posts and their statistics."
       status="completed"
-      viewMode="list"
+      dateRangeOptions={{
+        mode: "past",
+        initialRange: getWeekDateRangeFromStartDate(timezone, -6),
+        managed: false,
+      }}
+      paginate={true}
       initialSortOrder="descending"
     >
       {(
