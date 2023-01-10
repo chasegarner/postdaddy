@@ -7,11 +7,9 @@ import {
   PopoverHeader,
   PopoverTrigger,
   Stack,
-  Text,
   Tooltip,
   useDisclosure,
   useInterval,
-  useToast,
 } from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
@@ -19,8 +17,8 @@ import { FaMagic } from "react-icons/fa";
 import {
   CondensedBestTime,
   getSubredditBestTimes,
+  GetSubredditTimesFailedReason,
 } from "../../../api/subreddits";
-import { showApiError } from "../../../context/NotificationContext";
 import { useUserInfo } from "../../../context/UserInfoContext";
 
 interface Props {
@@ -39,6 +37,7 @@ type ComponentState =
   | "loading"
   | "waiting"
   | "error"
+  | "unavailable"
   | "loaded";
 
 export function OptimalTimesPicker(props: Props) {
@@ -46,16 +45,19 @@ export function OptimalTimesPicker(props: Props) {
     CondensedBestTime[][] | undefined
   >(undefined);
   const [state, setState] = React.useState<ComponentState>("uninitialized");
+  const [failedReason, setFailedReason] = React.useState<
+    GetSubredditTimesFailedReason | undefined
+  >();
 
   const { isOpen, onToggle, onClose } = useDisclosure();
 
-  const toast = useToast();
   const userInfo = useUserInfo();
   const use24HourTime =
     userInfo.state.userInfo.settings?.use_24_hour_time ?? false;
 
   async function loadNewBestTimes() {
     setBestTimes(undefined);
+    setFailedReason(undefined);
 
     if (!props.subreddit || !props.date) {
       setState("uninitialized");
@@ -65,19 +67,18 @@ export function OptimalTimesPicker(props: Props) {
     setState("loading");
     const [success, response] = await getSubredditBestTimes(props.subreddit);
 
-    if (!success || response.status === "failed") {
+    if (!success) {
       setState("error");
-      showApiError(
-        toast,
-        "Failed to load best time suggestions",
-        !success ? response : (response as any).reason
-      );
+      console.error("Failed to load best time suggestions: %s", response);
       return;
     }
 
     if (response.status === "ready") {
       setState("loaded");
       setBestTimes(response.times);
+    } else if (response.status === "failed") {
+      setState("unavailable");
+      setFailedReason(response.reason);
     } else {
       setState("waiting");
     }
@@ -107,11 +108,26 @@ export function OptimalTimesPicker(props: Props) {
     props.date === undefined ||
     props.subreddit === undefined
   ) {
+    let statusMessage: string;
+    switch (state) {
+      case "unavailable":
+        statusMessage = `Best times unavailable: r/${props.subreddit} ${
+          failedToLoadMessages[failedReason ?? "error"]
+        }`;
+        break;
+      case "error":
+        statusMessage = "Failed to load";
+        break;
+      case "loading":
+      case "waiting":
+        statusMessage = "Loading...";
+        break;
+      default:
+        statusMessage =
+          "Select a subreddit and a date to select from best times";
+    }
     return (
-      <Tooltip
-        label="Select a subreddit and a date to select from best times"
-        hasArrow
-      >
+      <Tooltip label={statusMessage} hasArrow>
         <span>{bestTimesButton}</span>
       </Tooltip>
     );
@@ -164,6 +180,14 @@ export function OptimalTimesPicker(props: Props) {
     </Popover>
   );
 }
+
+const failedToLoadMessages: Record<GetSubredditTimesFailedReason, string> = {
+  no_exist: "does not exist",
+  quarantined: "is quarantined",
+  private: "is private",
+  banned: "is banned",
+  error: "failed to load",
+} as const;
 
 function formatTime(time: CondensedBestTime, use24HourTime: boolean) {
   const hour = `${time.h}`.padStart(2, "0");

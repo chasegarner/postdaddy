@@ -25,9 +25,16 @@ interface GetSubredditTimesPendingResponse {
   status: "pending";
 }
 
+export type GetSubredditTimesFailedReason =
+  | "no_exist"
+  | "banned"
+  | "private"
+  | "quarantined"
+  | "error";
+
 interface GetSubredditTimesFailedResponse {
   status: "failed";
-  reason: string;
+  reason: GetSubredditTimesFailedReason;
 }
 
 export type GetSubredditTimesResponse =
