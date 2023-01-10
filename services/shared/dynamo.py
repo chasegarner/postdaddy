@@ -5,6 +5,7 @@ import logging
 from typing import (
     Any,
     Generator,
+    Iterable,
     Mapping,
     NamedTuple,
     Optional,
@@ -375,10 +376,10 @@ class DynamoAdapter:
             Item=formatted_item, ConditionExpression=condition_expression
         )
 
-    def batch_write(self, items: list[dict[str, Any]]):
+    def batch_write(self, items: Iterable[Union[TypedDict, dict[str, Any]]]):
         with self.table.batch_writer() as writer:
             for item in items:
-                writer.put_item(item)
+                writer.put_item(cast(dict[str, Any], item))
 
     def delete(self, partition_key: DynamoKey, sort_key: DynamoKey):
         primary_key = {
@@ -429,7 +430,7 @@ class DynamoAdapter:
             ConditionExpression=condition_str,
         )
 
-    def batch_delete(self, items: list[dict[str, Any]]):
+    def batch_delete(self, items: Iterable[dict[str, Any]]):
         with self.table.batch_writer() as writer:
             for item in items:
                 writer.delete_item(item)

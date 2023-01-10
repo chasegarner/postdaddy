@@ -108,7 +108,7 @@ class Controller(metaclass=abc.ABCMeta):
         # return the warnings if any exist.
         self._validate_single_post(principal, post_request)
         if self.can_schedule_post(principal, post_request["scheduled_date"]):
-            full_post = self._post_scheduler.schedule_post(principal, post_request)
+            full_post = self._post_scheduler.schedule_posts(principal, [post_request])
         else:
             subscription_expired = not self.subscription(
                 principal
@@ -532,6 +532,7 @@ class Controller(metaclass=abc.ABCMeta):
         target_timezone: str,
     ):
         accepted: list[int] = []
+        to_schedule: list[CsvCreatePostRequest] = []
         errors: dict[int, list[str]] = {}
         all_posts = self._importer.get_imported_posts_from_session(
             principal.entity_id, principal.context_id, import_id
@@ -560,11 +561,13 @@ class Controller(metaclass=abc.ABCMeta):
                     "Could not schedule post. Exceeds the post limit of your subscription."
                 ]
                 continue
-            self._post_scheduler.schedule_post(principal, post)
+            to_schedule.append(post)
             self._importer.mark_post_as_scheduled(
                 principal.entity_id, principal.context_id, import_id, post["csv_index"]
             )
             accepted.append(post["csv_index"])
+
+        self._post_scheduler.schedule_posts(principal, to_schedule)
 
         if not errors:
             self._importer.complete_import_session(

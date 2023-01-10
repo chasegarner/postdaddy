@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Literal, Optional, TypedDict, cast
+from typing import Any, Iterable, Literal, Optional, TypedDict, cast
 
 from shared import dynamo_filter
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
@@ -49,14 +49,15 @@ class PostScheduler:
         self._engine = engine(table_name)
         self._enc_key = enc_key if enc_key else None
 
-    def schedule_post(self, principal: Principal, post_request: CreatePostRequest):
-        complete_post = _create_post_from_request(principal, post_request, False)
-        self._engine.write(complete_post)
-        return _make_user_visible_post(complete_post)
-
-    def schedule_posts(self, posts: list[DynamoStandalonePost]):
-        casted_posts = cast(list[dict[str, Any]], posts)
-        self._engine.batch_write(casted_posts)
+    def schedule_posts(
+        self, principal: Principal, post_requests: Iterable[CreatePostRequest]
+    ):
+        complete_posts = [
+            _create_post_from_request(principal, post_request, False)
+            for post_request in post_requests
+        ]
+        self._engine.batch_write(complete_posts)
+        return [_make_user_visible_post(post) for post in complete_posts]
 
     def update_post_as_user(
         self, principal: Principal, post: CreatePostRequest, user_visible_post_id: str
