@@ -8,7 +8,6 @@ import {
   Icon,
   IconButton,
   Stack,
-  Switch,
   Text,
   Tooltip,
   useToast,
@@ -42,7 +41,7 @@ import { HelpCircle } from "../../components/HelpCircle";
 import RPTable, { Column, FloatingColumn } from "../../components/RPTable";
 import { showApiError } from "../../context/NotificationContext";
 import { useUserInfo } from "../../context/UserInfoContext";
-import { PostStub } from "../../model/posts";
+import { PostBodyContents, PostStub } from "../../model/posts";
 import {
   UpdatePostDialogContents,
   UpdatePostDialogContentsProps,
@@ -142,7 +141,9 @@ export function BulkImportConfirmView() {
   const usingDeletions =
     postData.find((post) => post.deletion_options != null) !== undefined;
   const usingComments =
-    postData.find((post) => post.content.comments.length > 0) !== undefined;
+    postData.find((post) =>
+      post.content.comments ? post.content.comments.length > 0 : false
+    ) !== undefined;
   const usingOc =
     postData.find((post) => post.content.original_content === true) !==
     undefined;
@@ -157,10 +158,11 @@ export function BulkImportConfirmView() {
       transformer: (data) => {
         const title =
           data.content.title.trim() === "" ? "(empty)" : data.content.title;
+        const contents = buildContentField(data);
         return (
           <PostPreview
             title={title}
-            contents={data.content.body}
+            contents={contents}
             showPreview={true}
             nsfw={data.content.nsfw}
             titleError={data.errors?.title?.join("; ")}
@@ -286,11 +288,11 @@ export function BulkImportConfirmView() {
       maxWidth: "sm",
       errors: (data) => data.errors?.comment,
       transformer: (data) => {
-        return data.content.comments[0]?.body ?? <Icon as={FaMinus} />;
+        return data.content.comments?.[0]?.body ?? <Icon as={FaMinus} />;
       },
       errorTransformer: (data, errors) => (
         <InvalidFieldComponent
-          content={data.content.comments[0]?.body}
+          content={data.content.comments?.[0]?.body}
           errors={errors}
         />
       ),
@@ -732,11 +734,13 @@ function convertPostStubToYupFormat(
 
   const day = display.set({ hour: 0, minute: 0 }).toJSDate();
 
+  const { type } = buildContentField(stub);
+
   return {
     title: stub.content.title,
-    text: stub.content.body.type === "text" ? stub.content.body.text : "",
-    link: stub.content.body.type === "link" ? stub.content.body.link : "",
-    fileId: stub.content.body.type === "media" ? stub.content.body.file_id : "",
+    text: stub.content.text,
+    link: stub.content.link,
+    fileId: stub.content.file_id,
     subreddit: stub.content.subreddit,
     nsfw: stub.content.nsfw,
     originalContent: stub.content.original_content,
@@ -745,14 +749,35 @@ function convertPostStubToYupFormat(
     hour,
     minute,
     day,
-    type: stub.content.body.type,
+    type,
     account: stub.account,
     autodeletionKarmaThreshold: stub.deletion_options?.karma_threshold ?? 10,
     autodeletionIntervalInHours: stub.deletion_options?.interval_in_hours ?? 24,
     postDeletionEnabled: stub.deletion_options !== null,
     postDeletionKarmaThresholdEnabled:
       typeof stub.deletion_options?.karma_threshold === "number",
-    addComment: stub.content.comments.length > 0,
-    comment: stub.content.comments[0]?.body ?? "",
+    addComment: stub.content.comments
+      ? stub.content.comments.length > 0
+      : false,
+    comment: stub.content.comments?.[0]?.body ?? "",
   };
+}
+
+function buildContentField(stub: PostStub): PostBodyContents {
+  if (stub.content.link !== null) {
+    return {
+      type: "link",
+      link: stub.content.link,
+    };
+  } else if (stub.content.file_id !== null) {
+    return {
+      type: "media",
+      file_id: stub.content.file_id,
+    };
+  } else {
+    return {
+      type: "text",
+      text: stub.content.text ?? "",
+    };
+  }
 }

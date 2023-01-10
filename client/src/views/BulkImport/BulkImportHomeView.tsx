@@ -70,21 +70,6 @@ export function BulkImportHomeView() {
 
   return (
     <>
-      <Stack
-        direction={{ base: "column", md: "row" }}
-        alignItems={{ base: "flex-start", md: "flex-end" }}
-        justify={"space-between"}
-        mb={4}
-      >
-        <HeadingGroup
-          title="Bulk Scheduler"
-          description="Import posts in bulk with a spreadsheet."
-        />
-        <Button size={"sm"} leftIcon={<FiDownload />}>
-          Download Template
-        </Button>
-      </Stack>
-      <Divider mb={4} />
       <Box as="section" py="4">
         <Box maxW={{ base: "xl", md: "7xl" }} mx="auto">
           <Stack spacing={6}>

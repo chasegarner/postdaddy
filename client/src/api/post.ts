@@ -1,4 +1,9 @@
-import { DeletionOptions, PostRow, PostStatus } from "../model/posts";
+import {
+  DeletionOptions,
+  PostRequestContent,
+  PostRow,
+  PostStatus,
+} from "../model/posts";
 import {
   runDeleteRequest,
   runGetRequest,
@@ -16,7 +21,7 @@ export interface CreateStandalonePostPayload {
   account: string;
   scheduled_date: string;
   // TODO: PostContent groups the body content with the type of content, and the API does not. Standardize this.
-  content: any; // PostContent;
+  content: PostRequestContent;
   deletion_options: DeletionOptions | undefined;
 }
 

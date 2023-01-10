@@ -5,7 +5,6 @@ import {
   generateNotification,
   NotificationType,
 } from "../../context/NotificationContext";
-import { runPostRequest } from "../../utils";
 import { Formik, FormikProps } from "formik";
 import * as Yup from "yup";
 import { updatePassword } from "../../api/user";

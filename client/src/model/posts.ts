@@ -1,12 +1,5 @@
 // Maps up with the backend service response
 
-interface ContentBase {
-  // link: string | null;
-  // content: string | null;
-  // file_id: string | null;
-  nsfw: boolean;
-}
-
 interface TextContent {
   type: "text";
   text: string;
@@ -42,7 +35,21 @@ interface Comment {
   account?: string;
 }
 
-export interface PostContent extends ContentBase {
+export interface PostRequestContent {
+  title: string;
+  subreddit: string;
+  send_replies_to_inbox: boolean;
+  nsfw: boolean;
+  spoilers: boolean;
+  original_content: boolean;
+  comments: Comment[] | null;
+  flair: string | null;
+  text: string | null;
+  link: string | null;
+  file_id: string | null;
+}
+
+export interface PostContent {
   title: string;
   subreddit: string;
   flair: string | null;
@@ -51,6 +58,7 @@ export interface PostContent extends ContentBase {
   spoilers: boolean;
   comments: Comment[];
   body: PostBodyContents;
+  nsfw: boolean;
 }
 
 export type LifecycleStatus = "scheduled" | "completed" | "attention";
@@ -87,7 +95,7 @@ enum ContentStatus {
   archived = "ARCHIVED",
 }
 
-export interface ReusableContent extends ContentBase, Metadata {
+export interface ReusableContent extends Metadata {
   status: ContentStatus;
   content_title: string;
   default_post_title: string;
@@ -95,6 +103,7 @@ export interface ReusableContent extends ContentBase, Metadata {
   default_original_content: boolean;
   default_send_replies_to_inbox: boolean;
   default_spoilers: boolean;
+  nsfw: boolean;
 }
 
 // TODO: Add comment support
@@ -106,7 +115,7 @@ export interface PostStub {
   marked_as_deleted: boolean;
   marked_as_scheduled: boolean;
   id: string;
-  content: PostContent;
+  content: PostRequestContent;
   deletion_options: {
     interval_in_hours: number;
     karma_threshold: number | null;

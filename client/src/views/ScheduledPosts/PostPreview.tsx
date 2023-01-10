@@ -79,8 +79,3 @@ export const PostPreview = (props: Props) => {
     </Stack>
   );
 };
-
-function isImage(link: string) {
-  return true;
-  return link.endsWith(".jpg");
-}
