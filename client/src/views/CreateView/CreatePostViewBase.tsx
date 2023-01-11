@@ -89,6 +89,7 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
     if (subreddit.trim() === "" || subreddit.trim().length < 3) {
       setValidationRules(undefined);
       setLastSubreddit(undefined);
+      setLinkFlair(undefined);
       return;
     }
 

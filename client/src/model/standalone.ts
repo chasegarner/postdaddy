@@ -398,6 +398,7 @@ export const createStandalonePostSchema = (
         is: true,
         then: (schema) => schema.required(),
       }),
+    flairId: Yup.string().optional(),
   });
 };
 

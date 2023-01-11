@@ -176,6 +176,7 @@ export function EditPostView() {
         autodeletionKarmaThreshold,
         addComment: hasComment,
         comment: commentBody,
+        flairId: existingPost.content.flair ?? undefined,
       }}
       onSubmit={async (state, validationRules) => {
         const success = await submitForm(

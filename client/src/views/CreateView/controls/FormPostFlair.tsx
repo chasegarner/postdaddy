@@ -1,6 +1,7 @@
 import { FormControl, FormLabel, Select } from "@chakra-ui/react";
 import React from "react";
 import { LinkFlair } from "../../../api/subreddits";
+import { FlairSelect } from "../components/FlairSelect";
 import { FormikType } from "../shared";
 
 interface Props {
@@ -9,23 +10,26 @@ interface Props {
 }
 
 export function FormPostFlair(props: Props) {
+  React.useEffect(() => {
+    if (props.linkFlair !== undefined && !getSelectedFlair()) {
+      props.formik.setFieldValue("flairId", undefined);
+    }
+  }, [props.linkFlair]);
+
+  function getSelectedFlair() {
+    return props.linkFlair?.find(
+      (currentFlair) => currentFlair.id === props.formik.values.flairId
+    );
+  }
+
   return (
     <FormControl>
       <FormLabel>Flair</FormLabel>
-      <Select
-        backgroundColor="bg-surface"
-        isDisabled={
-          props.linkFlair === undefined || props.linkFlair.length === 0
-        }
-      >
-        <option>(none)</option>
-        {props.linkFlair &&
-          props.linkFlair.map((item) => {
-            return (
-              <option key={item.id}>{item.t === "t" ? item.v : item.f}</option>
-            );
-          })}
-      </Select>
+      <FlairSelect
+        flair={props.linkFlair}
+        selectedFlair={getSelectedFlair()}
+        onSelect={(flair) => props.formik.setFieldValue("flairId", flair?.id)}
+      />
     </FormControl>
   );
 }
