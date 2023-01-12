@@ -160,7 +160,7 @@ function FilesTableView(props: FilesTableViewProps) {
       transformer: (file) => (
         <ContentPreview
           initialContentType={ContentType.Image}
-          content={file.url + "-/preview/-/quality/smart_retina/-/format/auto/"}
+          content={file.preview_url}
           nsfw={file.nsfw}
         ></ContentPreview>
       ),

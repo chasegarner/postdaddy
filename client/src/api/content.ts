@@ -31,6 +31,7 @@ interface BaseContentFile {
   nsfw: boolean;
   url: string;
   original_url: string;
+  preview_url: string;
   size: number;
   last_posted: string | "never";
   tags: string[];

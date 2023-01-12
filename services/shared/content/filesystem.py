@@ -88,6 +88,7 @@ class _FileRecordBase(TypedDict):
     nsfw: bool
     url: str
     original_url: str
+    preview_url: str
     size: int
     last_posted: Optional[str]
     tags: list[str]
@@ -513,14 +514,16 @@ class ContentFilesystem:
 
 
 def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
+    url_maker = UploadcareFileGetter()
     user_visible_file_base: _FileRecordBase = {
         "id": file_record["sk"],
         "upload_date": file_record["upload_date"],
         "last_modified": file_record["last_modified"],
         "filename": file_record["filename"],
         "nsfw": file_record["nsfw"],
-        "url": _make_edited_file_url(file_record),
-        "original_url": _make_file_url(file_record),
+        "url": url_maker.get_transformed_url(file_record),
+        "original_url": url_maker.get_original_url(file_record),
+        "preview_url": url_maker.get_preview_url(file_record),
         "size": file_record["size"],
         "last_posted": file_record["last_posted"],
         "tags": list(file_record["tags"]) if file_record["tags"] is not None else [],
@@ -556,31 +559,27 @@ class UploadcareFileGetter:
         pass
 
     def get_original_url(self, file_record: RawFileRecord):
-        pass
+        file_id = self._get_uc_id(file_record)
+        return f"https://ucarecdn.com/{file_id}/"
 
     def get_transformed_url(self, file_record: RawFileRecord):
-        pass
+        if file_record["type"] == "image":
+            return (
+                self.get_original_url(file_record) + file_record["image"]["transforms"]
+            )
+        return self.get_original_url(file_record)
+
+    def get_preview_url(self, file_record: RawFileRecord):
+        if file_record["type"] == "image":
+            return (
+                self.get_original_url(file_record)
+                + "-/preview/-/quality/smart_retina/-/format/auto/"
+            )
+        return self.get_original_url(file_record)
 
     def _get_uc_id(self, file_record: RawFileRecord):
         _prefix, uc_id = file_record["sk"].split("_")
         return uc_id
-
-
-def _make_edited_file_url(file_record: RawFileRecord):
-    if file_record["source"] == "uploadcare":
-        _prefix, uc_id = file_record["sk"].split("_")
-        if file_record["type"] == "image":
-            return f"https://ucarecdn.com/{uc_id}/" + file_record["image"]["transforms"]
-        else:
-            return f"https://ucarecdn.com/{uc_id}/"
-    return ""
-
-
-def _make_file_url(file_record: RawFileRecord):
-    if file_record["source"] == "uploadcare":
-        _prefix, uc_id = file_record["sk"].split("_")
-        return f"https://ucarecdn.com/{uc_id}/"
-    return ""
 
 
 def _compute_filename_sort_key(filename: str, upload_date: str):
