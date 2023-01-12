@@ -5,8 +5,9 @@ import { PostRow } from "../../model/posts";
 
 export function generateEndButtons(
   onEditClick: (row: PostRow) => void,
-  onDeleteClick: (row: PostRow) => void,
-  data: PostRow
+  onDeleteClick: (row: PostRow, index: number) => void,
+  data: PostRow,
+  index: number
 ) {
   if (data.lifecycle === "completed") {
     return null;
@@ -29,7 +30,7 @@ export function generateEndButtons(
           variant="ghost"
           aria-label="Delete post"
           onClick={() => {
-            onDeleteClick(data);
+            onDeleteClick(data, index);
           }}
         />
       )}

@@ -40,7 +40,7 @@ interface Props {
   posts?: PostRow[];
   onNextClick?: (lastDate: DateTime) => void;
   onPreviousClick?: (lastDate: DateTime) => void;
-  onDeleteClick: (post: PostRow) => void;
+  onDeleteClick: (post: PostRow, index: number) => void;
   onEditClick: (post: PostRow) => void;
 }
 
@@ -137,12 +137,13 @@ export function DayView(props: Props) {
                 },
                 {
                   header: "",
-                  transformer: (row) => {
+                  transformer: (row, index) => {
                     if (row.lifecycle === "scheduled") {
                       return generateEndButtons(
                         props.onEditClick,
                         props.onDeleteClick,
-                        row
+                        row,
+                        index
                       );
                     }
                     if (row.link) {

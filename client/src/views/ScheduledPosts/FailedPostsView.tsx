@@ -95,12 +95,13 @@ export function FailedPostsView() {
           },
           {
             header: "",
-            transformer: (postData) => {
+            transformer: (postData, index) => {
               return generateEndButtons(
                 (row) =>
                   navigate(`/posts/edit/${row["id"]}`, { replace: false }),
                 promptDeleteRow,
-                postData
+                postData,
+                index
               );
             },
           },

@@ -71,7 +71,7 @@ interface Props {
   children?: (
     rows: PostRow[] | undefined,
     sortOrder: SortOrder,
-    promptDeleteRow: (row: PostRow) => void,
+    promptDeleteRow: (row: PostRow, index: number) => void,
     updateDateRange: (range: DateRange) => void,
     toggleSortOrder: () => void,
     paginationInfo: PaginationInfo
@@ -244,9 +244,8 @@ export function _BaseView(props: InnerProps) {
   ]);
 
   const currentLocation = useLocation();
-  const past = currentLocation.pathname === Paths.CompletedPosts;
 
-  function promptDeleteRow(row: PostRow) {
+  function promptDeleteRow(row: PostRow, index: number) {
     showModal({
       title: "Delete this post?",
       children: (
@@ -269,8 +268,7 @@ export function _BaseView(props: InnerProps) {
             toast
           );
           close();
-          paginator.reset(initialCursor);
-          await resetPaginator();
+          setPosts(paginator.deleteItem(index));
         } else {
           showApiError(toast, "Failed to delete post.", response);
         }

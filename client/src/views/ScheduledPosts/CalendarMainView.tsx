@@ -21,7 +21,7 @@ interface Event {
 
 interface Props {
   posts?: PostRow[];
-  onDeleteClick: (post: PostRow) => void;
+  onDeleteClick: (post: PostRow, index: number) => void;
   onEditClick: (post: PostRow) => void;
   currentMonth: DateTime;
   setCurrentMonth: (dt: DateTime) => void;
