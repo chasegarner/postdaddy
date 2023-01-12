@@ -34,7 +34,7 @@ import { ToggleButton } from "../../components/ToggleButton";
 import { useActionModal } from "../../components/ActionDialog";
 import { Paginator } from "../../utilities/new-page";
 import { ApiErrorType } from "../../api/base";
-import { useDatePreferences } from "../../context/UserInfoContext";
+import { useDatePreferences, useUserInfo } from "../../context/UserInfoContext";
 import { SwitchViewDropdown } from "./components/SwitchViewDropdown";
 
 export interface PaginationInfo {
@@ -93,13 +93,19 @@ export function BaseView(props: Props) {
   const selectedAccounts = searchParams.get("account")?.split(",") ?? [];
   const setSelectedAccounts = (accounts: string[]) => {
     const value = accounts.length === 0 ? undefined : accounts?.join(",");
-    setSearchParams(appendSearchParams({ account: value }, searchParams));
+    value === undefined
+      ? searchParams.delete("account")
+      : searchParams.set("account", value);
+    setSearchParams(searchParams);
   };
 
   const selectedSubreddits = searchParams.get("subreddit")?.split(",") ?? [];
   const setSelectedSubreddits = (subreddits: string[]) => {
     const value = subreddits.length === 0 ? undefined : subreddits?.join(",");
-    setSearchParams(appendSearchParams({ subreddit: value }, searchParams));
+    value === undefined
+      ? searchParams.delete("subreddit")
+      : searchParams.set("subreddit", value);
+    setSearchParams(searchParams);
   };
 
   let rawSortOrder = searchParams.get("order");
@@ -110,7 +116,10 @@ export function BaseView(props: Props) {
 
   const sortOrder = rawSortOrder ?? props.initialSortOrder;
   const setSortOrder = (order: SortOrder | undefined) => {
-    setSearchParams(appendSearchParams({ order: order }, searchParams));
+    order === undefined
+      ? searchParams.delete("order")
+      : searchParams.set("order", order);
+    setSearchParams(searchParams);
   };
 
   return (
@@ -130,6 +139,7 @@ export function _BaseView(props: InnerProps) {
   const location = useLocation();
 
   const { showModal } = useActionModal();
+  const userInfo = useUserInfo();
   const { timezone } = useDatePreferences();
 
   const [posts, setPosts] = React.useState<PostRow[] | undefined>();
@@ -311,7 +321,11 @@ export function _BaseView(props: InnerProps) {
         </HStack>
         <Collapse in={filterToolbarOpen} animateOpacity>
           <FilterToolbar
-            accounts={[]}
+            accounts={
+              userInfo.state.currentPlan.redditAccounts?.map(
+                (account) => account.username
+              ) ?? []
+            }
             selectedAccounts={props.selectedAccounts}
             updateSelectedAccounts={props.setSelectedAccounts}
             subreddits={[]}
@@ -379,19 +393,4 @@ function buildQueryArgs(
   }
 
   return queryArgs;
-}
-
-function appendSearchParams(obj: any, searchParams: URLSearchParams) {
-  const sp = createSearchParams(searchParams);
-  Object.entries(obj).forEach(([key, value]) => {
-    if (Array.isArray(value)) {
-      sp.delete(key);
-      value.forEach((v) => sp.append(key, v));
-    } else if (value === undefined) {
-      sp.delete(key);
-    } else {
-      sp.set(key, value as any);
-    }
-  });
-  return sp;
 }

@@ -51,7 +51,12 @@ export function FilterToolbar(props: Props) {
         <MultiSelectDropdown
           flex={1}
           title="Reddit Account"
-          options={[]}
+          options={props.accounts.map((accountName) => {
+            return {
+              displayName: accountName,
+              value: accountName.toLowerCase(),
+            };
+          })}
           selectedOptions={props.selectedAccounts}
           onOptionsChange={props.updateSelectedAccounts}
         />
