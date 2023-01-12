@@ -28,6 +28,17 @@ export function FilterToolbar(props: Props) {
     };
   });
 
+  const filterFields = [props.selectedAccounts, props.selectedSubreddits];
+
+  function areFiltersEnabled() {
+    return filterFields.some((filterValues) => filterValues.length > 0);
+  }
+
+  function clearFilters() {
+    props.updateSelectedAccounts([]);
+    props.updateSelectedSubreddits([]);
+  }
+
   return (
     <HStack
       width={"100%"}
@@ -65,6 +76,8 @@ export function FilterToolbar(props: Props) {
           size={"sm"}
           colorScheme={"blue"}
           variant="link"
+          isDisabled={!areFiltersEnabled()}
+          onClick={clearFilters}
         >
           Clear all
         </Button>

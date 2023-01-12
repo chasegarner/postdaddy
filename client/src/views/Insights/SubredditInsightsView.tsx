@@ -29,8 +29,6 @@ import {
 import RPTable, { Column } from "../../components/RPTable";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
-import { Link as RouterLink } from "react-router-dom";
-import { Paths } from "../../routes";
 import { WordFrequencyChart } from "./components/WordFrequencyChart";
 import { generateSeries } from "./series";
 import { TopTitlesTable } from "./components/TopTitlesTable";
