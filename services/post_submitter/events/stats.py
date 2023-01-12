@@ -5,7 +5,7 @@ from praw import models as praw_models
 
 from post_submitter.context import SubmissionContext
 from post_submitter.model import UpdateStatsPayload
-from shared.analytics import PostStats
+from shared.analytics import DeletionCause, PostStats
 
 
 logger = logging.getLogger(__name__)
@@ -34,11 +34,25 @@ def update_post_stats(
         )
         return False
     else:
+        if not body["deleted"] and submission.removed_by_category:
+            context.analytics.mark_as_deleted(
+                body["principal_id"],
+                body["sort_key"],
+                DeletionCause.DELETED_ON_REDDIT
+                if submission.removed_by_category == "deleted"
+                else DeletionCause.REMOVED_ON_REDDIT,
+            )
+            deleted = True
+        elif body["deleted"]:
+            deleted = True
+        else:
+            deleted = False
         context.analytics.update_analytics_row_for_post(
             body["principal_id"],
             body["sort_key"],
             body["posted_date"],
             body["current_times_refreshed"],
             post_details,
+            deleted,
         )
         return True

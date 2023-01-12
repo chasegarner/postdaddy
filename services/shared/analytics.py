@@ -32,9 +32,10 @@ class PostDetails(PostStats):
 
 
 class DeletionCause(Enum):
-    GENERIC = "other"
     DELETED_BY_AUTODELETE = "autodelete"
-    DELETED_IN_APP = "in-app"
+    DELETED_IN_APP = "app"
+    DELETED_ON_REDDIT = "deleted"
+    REMOVED_ON_REDDIT = "removed"
 
 
 class PostAnalyticsRow(TypedDict):
@@ -153,6 +154,7 @@ class AnalyticsManager:
         post_date: str,
         current_times_refreshed: Union[int, Decimal],
         post_stats: PostStats,
+        deleted: bool,
     ):
         self._adapter.update(
             {"name": "principal_id", "value": principal_id},
@@ -162,7 +164,7 @@ class AnalyticsManager:
                 "comment_count": post_stats.comment_count,
                 "last_refreshed": get_iso_time_string(),
                 "times_refreshed": current_times_refreshed + 1,
-                "fire_date": _get_next_fire_date(post_date),
+                "fire_date": None if deleted else _get_next_fire_date(post_date),
             },
         )
 
@@ -185,14 +187,13 @@ class AnalyticsManager:
             },
         )
 
-    def mark_as_autodeleted(self, principal_id: str, sort_key: str):
+    def mark_as_deleted(self, principal_id: str, sort_key: str, reason: DeletionCause):
         self._adapter.update(
             {"name": "principal_id", "value": principal_id},
             {"name": "sort_key", "value": sort_key},
             {
-                "fire_date": None,
                 "deleted": True,
-                "deletion_cause": DeletionCause.DELETED_BY_AUTODELETE,
+                "deletion_cause": reason,
             },
         )
 

@@ -23,6 +23,7 @@ class UpdateStatsPayload(TypedDict):
     current_times_refreshed: Union[int, Decimal]
     reddit_post_id: str
     posted_date: str
+    deleted: bool
 
 
 class ConditionalDeletePostPayload(TypedDict):
