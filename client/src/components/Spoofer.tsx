@@ -6,7 +6,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import DialogBox from "./DialogBox";
+import { DialogBox } from "./DialogBox";
 import * as Yup from "yup";
 import { useFormik } from "formik";
 import { useUserInfo } from "../context/UserInfoContext";

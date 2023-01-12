@@ -1,7 +1,7 @@
 import { ButtonProps, ModalProps, useDisclosure } from "@chakra-ui/react";
 import React from "react";
 import { actionStackStore } from "../utilities/ActionStack/action-stack.store";
-import DialogBox from "./DialogBox";
+import { DialogBox } from "./DialogBox";
 
 interface ModalOptions {
   title: string;

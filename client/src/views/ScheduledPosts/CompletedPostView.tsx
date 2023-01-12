@@ -1,5 +1,5 @@
 import React from "react";
-import PostTableView from "./PostTableView";
+import { PostTableView } from "./PostTableView";
 import { BaseView } from "./NewBaseView";
 import { PostTable } from "./PostTable";
 import { AlternativeTableContent } from "./AlternativeTableContent";

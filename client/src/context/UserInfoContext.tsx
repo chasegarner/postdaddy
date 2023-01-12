@@ -179,7 +179,7 @@ function useDatePreferences() {
 
 export async function reloadUserInfo(
   dispatch: Dispatch,
-  reloadPage: boolean = false,
+  reloadPage = false,
   onFail?: () => void
 ): AsyncApiResponse<ApplicationContextResponse> {
   if (reloadPage) {

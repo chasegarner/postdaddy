@@ -8,11 +8,9 @@ import {
   Tooltip,
 } from "@chakra-ui/react";
 import React from "react";
-import { Link as RouterLink } from "react-router-dom";
-import { FiCopy, FiExternalLink } from "react-icons/fi";
+import { FiExternalLink } from "react-icons/fi";
 import RPTable, { Column } from "../../../components/RPTable";
 import { TopTitleDataWithAuthor } from "../../../model/insights";
-import { Paths } from "../../../routes";
 import { FaRegCopy } from "react-icons/fa";
 
 type Variant = "subreddit" | "creator";

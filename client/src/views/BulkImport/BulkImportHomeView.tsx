@@ -1,8 +1,6 @@
 import {
   Box,
-  Button,
   Code,
-  Divider,
   Grid,
   GridItem,
   Heading,
@@ -21,8 +19,8 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { FaCheck, FaMinus, FaTimes } from "react-icons/fa";
-import { FiDownload, FiTrash2 } from "react-icons/fi";
+import { FaMinus } from "react-icons/fa";
+import { FiTrash2 } from "react-icons/fi";
 import {
   useNavigate,
   useSearchParams,
@@ -48,7 +46,6 @@ import { HeadingGroup } from "../UserSettings/HeadingGroup";
 
 export function BulkImportHomeView() {
   const toast = useToast();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [openImportSessions, setOpenImportSessions] = React.useState<
     BulkImportSession[] | undefined | "failed"
   >();
@@ -257,11 +254,9 @@ export function BulkImportHomeView() {
 }
 
 function makeDuplicatesString(error: DuplicateColumnsError) {
-  let errorMessage: string = "";
-  for (const info of error.duplicates) {
-    errorMessage += ` ${info[0]} appears ${info[1]} time(s).`;
-  }
-  return errorMessage;
+  return error.duplicates
+    .map(([name, count]) => `${name} appears ${count} time(s).`)
+    .join(" ");
 }
 
 interface InstructionRow {

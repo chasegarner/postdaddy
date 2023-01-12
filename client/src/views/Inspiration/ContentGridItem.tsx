@@ -18,7 +18,6 @@ import {
   FaComment,
   FaExclamationTriangle,
   FaPlay,
-  FaSquareFull,
   FaThumbsUp,
   FaYoutube,
 } from "react-icons/fa";

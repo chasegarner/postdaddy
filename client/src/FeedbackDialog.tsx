@@ -11,7 +11,7 @@ import {
 } from "@chakra-ui/react";
 import { useFormik } from "formik";
 import React, { useRef, useState } from "react";
-import DialogBox from "./components/DialogBox";
+import { DialogBox } from "./components/DialogBox";
 import {
   generateNotification,
   NotificationType,

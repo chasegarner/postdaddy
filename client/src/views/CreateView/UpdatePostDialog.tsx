@@ -3,7 +3,7 @@ import React from "react";
 import * as Yup from "yup";
 import { updatePendingPost } from "../../api/bulk";
 import { ManagableDialogProps } from "../../components/ActionDialog";
-import DialogBox from "../../components/DialogBox";
+import { DialogBox } from "../../components/DialogBox";
 import { showApiError } from "../../context/NotificationContext";
 import { PostStub } from "../../model/posts";
 import {

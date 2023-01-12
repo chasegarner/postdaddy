@@ -1,5 +1,5 @@
 import React from "react";
-import RPTable, { Column } from "../../components/RPTable";
+import { RPTable, Column } from "../../components/RPTable";
 import { PostRow } from "../../model/posts";
 
 type DateMode = "date" | "time" | "none";

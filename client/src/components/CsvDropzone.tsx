@@ -131,12 +131,9 @@ export function CsvDropzone(props: CsvDropzoneProps) {
 }
 
 async function getFileChecksum(fileData: string) {
-  let normalizedLineEndings: string;
-  if (!fileData.includes("\r\n")) {
-    normalizedLineEndings = fileData.replace(/\n/g, "\r\n");
-  } else {
-    normalizedLineEndings = fileData;
-  }
+  const normalizedLineEndings: string = fileData.includes("\r\n")
+    ? fileData
+    : fileData.replace(/\n/g, "\r\n");
   const data = new TextEncoder().encode(normalizedLineEndings);
   return await md5(data);
 }

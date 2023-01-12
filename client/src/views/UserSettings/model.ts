@@ -37,7 +37,7 @@ interface TempValue<T> {
 
 export type State<Model, T> = Record<keyof Model, TempValue<T>>;
 
-interface BaseAction<Model, T> {
+interface BaseAction<Model, _T> {
   setting: keyof Model;
 }
 

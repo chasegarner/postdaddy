@@ -112,7 +112,7 @@ export const App = () => {
     );
   }
 
-  if (loggedIn === undefined || loggedIn == false) {
+  if (!loggedIn) {
     return <LoadingView />;
   }
 

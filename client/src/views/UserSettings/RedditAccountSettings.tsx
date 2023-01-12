@@ -1,6 +1,5 @@
 import {
   Avatar,
-  Badge,
   Box,
   Button,
   ButtonGroup,
@@ -18,7 +17,7 @@ import {
 import * as React from "react";
 import { BsPlusLg } from "react-icons/bs";
 import { FiTrash2 } from "react-icons/fi";
-import RPTable, { Column } from "../../components/RPTable";
+import { RPTable, Column } from "../../components/RPTable";
 import {
   generateNotification,
   NotificationType,
@@ -33,7 +32,7 @@ import {
 import { runDeleteRequest, runPostRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
-import ConfirmDialog from "../../components/ConfirmDialog";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { isTeamSelected } from "../../team";
 import { connectRedditAccount } from "../../api/reddit";
 import { RedditAccount } from "../../model/app-context";
