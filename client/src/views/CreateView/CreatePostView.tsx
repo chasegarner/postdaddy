@@ -10,14 +10,20 @@ import { StandalonePostForm } from "./StandalonePostForm";
 export function CreatePostView() {
   const userInfo = useUserInfo();
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
-  const initialDateParam = searchParams.get("initialDate");
-  const defaultDate = nowWithTimezoneOffset(timezone).toJSDate();
-  const initialDate = initialDateParam
-    ? fromMonthDay(initialDateParam) ?? defaultDate
-    : defaultDate;
-  initialDate.setHours(0, 0, 0, 0);
+  const initialHour = getInitialHour(searchParams.get("hour"));
+  const initialMinutes = getInitialMinutes(searchParams.get("minutes"));
+
+  const initialDate =
+    getNextDayOfWeek(
+      searchParams.get("dayOfWeek"),
+      timezone,
+      initialHour,
+      initialMinutes
+    ) ?? getInitialDate(searchParams.get("initialDate"), timezone);
+
+  const initialSubreddit = searchParams.get("subreddit") ?? "";
 
   const returnToParam = searchParams.get("returnTo");
   const returnTo = returnToParam
@@ -41,15 +47,15 @@ export function CreatePostView() {
         title: "",
         link: "",
         fileId: fileId,
-        subreddit: "",
+        subreddit: initialSubreddit,
         nsfw: false,
         spoilers: false,
         originalContent: false,
         repliesToInbox: false,
         account: "",
         day: initialDate,
-        hour: undefined as unknown as number,
-        minute: undefined,
+        hour: initialHour as unknown as number,
+        minute: initialMinutes,
         text: "",
         postDeletionEnabled: false,
         postDeletionKarmaThresholdEnabled: false,
@@ -64,4 +70,98 @@ export function CreatePostView() {
       onSubmitLocation={returnTo}
     />
   );
+}
+
+function getNextDayOfWeek(
+  dayOfWeekParam: string | null,
+  timezone: string | undefined,
+  initialHour: number | undefined,
+  initialMinutes: number | undefined
+) {
+  if (dayOfWeekParam === null) {
+    return undefined;
+  }
+
+  const targetDayOfWeek = Number(dayOfWeekParam);
+
+  if (
+    Number.isNaN(targetDayOfWeek) ||
+    targetDayOfWeek < 0 ||
+    targetDayOfWeek > 6
+  ) {
+    return undefined;
+  }
+
+  const today = nowWithTimezoneOffset(timezone);
+
+  const targetDayOfWeekWithIsoOffset = targetDayOfWeek + 1;
+
+  if (today.weekday === targetDayOfWeekWithIsoOffset) {
+    const hourIsInPast = initialHour !== undefined && today.hour > initialHour;
+    const minuteInTheHourIsInPast =
+      initialHour !== undefined &&
+      initialMinutes !== undefined &&
+      today.hour === initialHour &&
+      today.minute >= initialMinutes;
+    if (hourIsInPast || minuteInTheHourIsInPast) {
+      const initialDate = today.plus({ days: 7 });
+      return initialDate
+        .set({ hour: 0, minute: 0, second: 0, millisecond: 0 })
+        .toJSDate();
+    }
+  }
+
+  const newDate = today.plus({
+    days: (targetDayOfWeekWithIsoOffset - today.weekday + 7) % 7,
+  });
+  return newDate
+    .set({ hour: 0, minute: 0, second: 0, millisecond: 0 })
+    .toJSDate();
+}
+
+function getInitialDate(
+  initialDateParam: string | null,
+  timezone: string | undefined
+) {
+  const defaultDate = nowWithTimezoneOffset(timezone).toJSDate();
+
+  const initialDate = initialDateParam
+    ? fromMonthDay(initialDateParam) ?? defaultDate
+    : defaultDate;
+  initialDate.setHours(0, 0, 0, 0);
+
+  return initialDate;
+}
+
+function getInitialHour(hourParam: string | null) {
+  if (hourParam === null) {
+    return undefined;
+  }
+
+  const hourValue = Number(hourParam);
+
+  if (!Number.isNaN(hourValue) && hourValue >= 0 && hourValue <= 23) {
+    return hourValue;
+  }
+
+  return undefined;
+}
+
+function getInitialMinutes(minutesParam: string | null) {
+  if (minutesParam == null) {
+    return undefined;
+  }
+
+  const minutes = Number(minutesParam);
+
+  if (
+    !Number.isNaN(minutes) &&
+    minutes >= 0 &&
+    minutes <= 60 &&
+    minutes % 5 == 0
+  ) {
+    return minutes;
+  }
+
+  return undefined;
 }

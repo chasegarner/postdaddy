@@ -5,6 +5,7 @@ import { useColorMode } from "@chakra-ui/react";
 
 interface Props {
   series: ApexAxisChartSeries;
+  onSquareClick?: (seriesIndex: number, dataPointIndex: number) => void;
 }
 
 export function BestTimesHeatmap(props: Props) {
@@ -28,6 +29,11 @@ export function BestTimesHeatmap(props: Props) {
       },
       zoom: {
         enabled: false,
+      },
+      events: {
+        click: function (event, chartContext, config) {
+          props.onSquareClick?.(config.seriesIndex, config.dataPointIndex);
+        },
       },
     },
     dataLabels: {

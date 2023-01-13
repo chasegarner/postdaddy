@@ -17,7 +17,7 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FiExternalLink } from "react-icons/fi";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   getSubredditData,
   GetSubredditInsightsResponse,
@@ -38,6 +38,7 @@ import { SubredditSelectionInput } from "./components/SubredditSelectionInput";
 import { Card } from "../../components/Card";
 import { NGramTable } from "./components/NGramTable";
 import { IndexLoader } from "../../components/IndexLoader";
+import { Paths } from "../../routes";
 
 function getLastSubreddit() {
   return localStorage.getItem("last-analyzed-subreddit") ?? "mildlyinteresting";
@@ -52,6 +53,7 @@ type View = "times" | "creators" | "titles" | "similar";
 export function SubredditInsightsView() {
   const userInfo = useUserInfo();
   const settings = userInfo.state.userInfo.settings;
+  const navigate = useNavigate();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [subredditName, setSubredditName] = React.useState(getLastSubreddit());
@@ -141,7 +143,19 @@ export function SubredditInsightsView() {
             </TabList>
             <TabPanels>
               <TabPanel px="0">
-                <BestTimesHeatmap series={series.heatmapSeries} />
+                <BestTimesHeatmap
+                  series={series.heatmapSeries}
+                  onSquareClick={(seriesIndex, dataPointIndex) =>
+                    navigate(
+                      makeCreatePostPath(
+                        currentSubreddit,
+                        dayOfWeekMappingToSeriesSunday[seriesIndex]!,
+                        dataPointIndex,
+                        0
+                      )
+                    )
+                  }
+                />
               </TabPanel>
               <TabPanel px="0">
                 <BestHoursBarChart series={series.hourlyColumnSeries} />
@@ -386,3 +400,23 @@ function ConsistentContentCreators(props: ConsistentContentCreatorsProps) {
     />
   );
 }
+
+function makeCreatePostPath(
+  subreddit: string,
+  dayOfWeek: number,
+  hour: number,
+  minute: number
+) {
+  return `${Paths.CreatePost}?subreddit=${subreddit}&dayOfWeek=${dayOfWeek}&hour=${hour}&minutes=${minute}`;
+}
+
+// TODO: Need one for Monday as first day of the week
+const dayOfWeekMappingToSeriesSunday: Record<number, number> = {
+  0: 5,
+  1: 4,
+  2: 3,
+  3: 2,
+  4: 1,
+  5: 0,
+  6: 6,
+};
