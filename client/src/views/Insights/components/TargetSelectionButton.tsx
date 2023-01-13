@@ -21,7 +21,10 @@ export function TargetSelectionButton(props: Props) {
   return (
     <FormControl isInvalid={props.isInvalid}>
       <Grid
-        templateColumns={useBreakpointValue({ base: "1fr", sm: "4fr 1fr" })}
+        templateColumns={useBreakpointValue(
+          { base: "1fr", sm: "4fr 1fr" },
+          { ssr: false }
+        )}
         gap={"5"}
         mb="3"
       >

@@ -26,7 +26,10 @@ export const PostTableView = (props: Props) => {
     <Box
       bg="bg-surface"
       boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
-      borderRadius={useBreakpointValue({ base: "none", md: "lg" })}
+      borderRadius={useBreakpointValue(
+        { base: "none", md: "lg" },
+        { ssr: false }
+      )}
       my={{ base: "4", md: "8" }}
     >
       <Stack spacing="5">

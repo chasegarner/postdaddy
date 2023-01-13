@@ -1,11 +1,7 @@
 import {
   Box,
   BoxProps,
-  Button,
-  CloseButton,
-  Container,
   Icon,
-  IconProps,
   Square,
   Stack,
   Text,
@@ -23,7 +19,10 @@ interface Props {
 }
 
 export const NiceBanner = (props: Props) => {
-  const isMobile = useBreakpointValue({ base: true, md: false });
+  const isMobile = useBreakpointValue(
+    { base: true, md: false },
+    { ssr: false }
+  );
 
   return (
     <Box

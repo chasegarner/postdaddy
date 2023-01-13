@@ -1,9 +1,4 @@
-import {
-  As,
-  ButtonProps,
-  IconButtonProps,
-  useBreakpointValue,
-} from "@chakra-ui/react";
+import { As, ButtonProps, IconButtonProps } from "@chakra-ui/react";
 import React from "react";
 import { SidebarLink } from "../components/SidebarLink";
 import { LinkSidebarButton } from "./IconButtonSidebar/LinkSidebarButton";

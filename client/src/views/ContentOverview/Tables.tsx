@@ -56,12 +56,18 @@ const completedTestRows: CompletedInfo[] = [
 ];
 
 export const ScheduledContentTable = () => {
-  const isMobile = useBreakpointValue({ base: true, md: false });
+  const isMobile = useBreakpointValue(
+    { base: true, md: false },
+    { ssr: false }
+  );
   return (
     <Box
       bg="bg-surface"
       boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
-      borderRadius={useBreakpointValue({ base: "none", md: "lg" })}
+      borderRadius={useBreakpointValue(
+        { base: "none", md: "lg" },
+        { ssr: false }
+      )}
     >
       <Skeleton isLoaded={true}>
         <Stack spacing="5">
@@ -138,12 +144,18 @@ const columns: Column<ScheduleInfo>[] = [
 ];
 
 export const CompletedContentTable = () => {
-  const isMobile = useBreakpointValue({ base: true, md: false });
+  const isMobile = useBreakpointValue(
+    { base: true, md: false },
+    { ssr: false }
+  );
   return (
     <Box
       bg="bg-surface"
       boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
-      borderRadius={useBreakpointValue({ base: "none", md: "lg" })}
+      borderRadius={useBreakpointValue(
+        { base: "none", md: "lg" },
+        { ssr: false }
+      )}
     >
       <Skeleton isLoaded={true}>
         <Stack spacing="5">

@@ -78,7 +78,10 @@ export const TeamSettings = (props: StackProps) => {
 
 const TeamsTable = () => {
   const disclosure = useDisclosure();
-  const isMobile = useBreakpointValue({ base: true, md: false });
+  const isMobile = useBreakpointValue(
+    { base: true, md: false },
+    { ssr: false }
+  );
 
   const userData = useUserInfo();
   const timezone = userData.state.userInfo.settings?.timezone ?? undefined;
@@ -236,7 +239,10 @@ const TeamsTable = () => {
       <Box
         bg="bg-surface"
         boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
-        borderRadius={useBreakpointValue({ base: "none", md: "lg" })}
+        borderRadius={useBreakpointValue(
+          { base: "none", md: "lg" },
+          { ssr: false }
+        )}
       >
         <Skeleton
           isLoaded={userData.state.currentPlan.redditAccounts !== undefined}
@@ -488,7 +494,10 @@ const InvitesTable = () => {
       <Box
         bg="bg-surface"
         boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
-        borderRadius={useBreakpointValue({ base: "none", md: "lg" })}
+        borderRadius={useBreakpointValue(
+          { base: "none", md: "lg" },
+          { ssr: false }
+        )}
       >
         <Skeleton
           isLoaded={userData.state.currentPlan.redditAccounts !== undefined}

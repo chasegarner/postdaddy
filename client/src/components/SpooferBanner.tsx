@@ -18,7 +18,10 @@ import { clearAllSpoofing } from "../team";
 interface Props extends BoxProps {}
 
 export const SpooferBanner = (props: Props) => {
-  const isMobile = useBreakpointValue({ base: true, md: false });
+  const isMobile = useBreakpointValue(
+    { base: true, md: false },
+    { ssr: false }
+  );
   const userInfo = useUserInfo();
 
   const [loading, setLoading] = React.useState(false);

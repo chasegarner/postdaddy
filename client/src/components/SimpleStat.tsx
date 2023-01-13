@@ -27,7 +27,9 @@ export const SimpleStat = (props: Props) => {
         <Text fontSize="sm" color="muted">
           {label}
         </Text>
-        <Heading size={useBreakpointValue({ base: "sm", md: "md" })}>
+        <Heading
+          size={useBreakpointValue({ base: "sm", md: "md" }, { ssr: false })}
+        >
           {value}
         </Heading>
       </Stack>

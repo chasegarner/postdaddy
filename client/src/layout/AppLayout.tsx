@@ -24,7 +24,8 @@ interface Props {
 }
 
 export const CondensedSidebarLayout = (props: Props) => {
-  const isDesktop = useBreakpointValue({ base: false, md: true }) ?? true;
+  const isDesktop =
+    useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? true;
   const userInfo = useUserInfo();
   const toast = useToast();
   const spoofDisclosure = useDisclosure();

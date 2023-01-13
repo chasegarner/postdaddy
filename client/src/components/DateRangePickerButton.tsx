@@ -42,7 +42,7 @@ export default function DateRangePickerButton(props: Props) {
   });
 
   const backgroundColor = useColorModeValue("white", "gray.800");
-  const numberOfMonths = useBreakpointValue({ base: 1, lg: 2 });
+  const numberOfMonths = useBreakpointValue({ base: 1, lg: 2 }, { ssr: false });
 
   const closePopper = () => {
     setIsPopperOpen(false);

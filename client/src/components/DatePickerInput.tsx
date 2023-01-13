@@ -49,7 +49,7 @@ export default function DatePickerInput(props: Props) {
     null
   );
 
-  const numberOfMonths = useBreakpointValue({ base: 1, lg: 2 });
+  const numberOfMonths = useBreakpointValue({ base: 1, lg: 2 }, { ssr: false });
 
   const backgroundColor = useColorModeValue("white", "gray.800");
 
