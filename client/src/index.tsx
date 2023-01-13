@@ -9,6 +9,8 @@ import { UserInfoProvider } from "./context/UserInfoContext";
 import { StripeProvider } from "./context/StripeContext";
 import { ActionStackProvider } from "./utilities/ActionStack/action-stack.provider";
 import { buttonTheme } from "./styles/button";
+import { ErrorBoundary } from "./ErrorBoundary";
+import { MainErrorBoundary } from "./layout/MainErrorBoundary";
 
 const storedColorMode = localStorage.getItem("chakra-ui-color-mode") as any;
 
@@ -52,20 +54,22 @@ fetch("/config.json")
     const root = createRoot(container);
     root.render(
       // <React.StrictMode>
-      <BrowserRouter>
-        <ChakraProvider theme={theTheme}>
-          <UserInfoProvider>
-            <StripeProvider>
-              <ActionStackProvider>
-                <ColorModeScript
-                  initialColorMode={storedColorMode ?? "system"}
-                />
-                <App />
-              </ActionStackProvider>
-            </StripeProvider>
-          </UserInfoProvider>
-        </ChakraProvider>
-      </BrowserRouter>
+      <ChakraProvider theme={theTheme}>
+        <BrowserRouter>
+          <ErrorBoundary fallback={<MainErrorBoundary />}>
+            <UserInfoProvider>
+              <StripeProvider>
+                <ActionStackProvider>
+                  <ColorModeScript
+                    initialColorMode={storedColorMode ?? "system"}
+                  />
+                  <App />
+                </ActionStackProvider>
+              </StripeProvider>
+            </UserInfoProvider>
+          </ErrorBoundary>
+        </BrowserRouter>
+      </ChakraProvider>
       // </React.StrictMode>
     );
   });
