@@ -53,6 +53,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Paths } from "../../routes";
 import { ProcessLayout } from "../../layout/ProcessLayout";
 import { LoadingView } from "../LoadingView";
+import { setPageTitle } from "../../utils";
 
 export function BulkImportConfirmView() {
   const toast = useToast();
@@ -129,6 +130,7 @@ export function BulkImportConfirmView() {
   }
 
   React.useEffect(() => {
+    setPageTitle("Import Posts");
     loadPosts();
   }, []);
 

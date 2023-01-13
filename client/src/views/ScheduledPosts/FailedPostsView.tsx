@@ -12,6 +12,7 @@ import { Column } from "../../components/RPTable";
 import { generateEndButtons } from "./common";
 import { useNavigate } from "react-router-dom";
 import { DateTime } from "luxon";
+import { setPageTitle } from "../../utils";
 
 export function FailedPostsView() {
   const userInfo = useUserInfo();
@@ -20,6 +21,10 @@ export function FailedPostsView() {
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
 
   const navigate = useNavigate();
+
+  React.useEffect(() => {
+    setPageTitle("Failed Posts");
+  }, []);
 
   return (
     <BaseView

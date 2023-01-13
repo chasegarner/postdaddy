@@ -39,6 +39,7 @@ import { Card } from "../../components/Card";
 import { NGramTable } from "./components/NGramTable";
 import { IndexLoader } from "../../components/IndexLoader";
 import { Paths } from "../../routes";
+import { setPageTitle } from "../../utils";
 
 function getLastSubreddit() {
   return localStorage.getItem("last-analyzed-subreddit") ?? "mildlyinteresting";
@@ -78,6 +79,14 @@ export function SubredditInsightsView() {
     React.useState<GetSubredditInsightsResponse | undefined>();
   const [subredditContentResponse, setSubredditContentResponse] =
     React.useState<GetSubredditMediaResponse | undefined>();
+
+  React.useEffect(() => {
+    setPageTitle(
+      subredditStatisticsResponse
+        ? `Insights: r/${currentSubreddit}`
+        : "Subreddit Insights"
+    );
+  }, [subredditStatisticsResponse]);
 
   async function loadHeatmapData() {
     const subredditToLoad = searchParams.get("name");

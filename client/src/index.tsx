@@ -11,6 +11,7 @@ import { ActionStackProvider } from "./utilities/ActionStack/action-stack.provid
 import { buttonTheme } from "./styles/button";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { MainErrorBoundary } from "./layout/MainErrorBoundary";
+import { AnimatePresence } from "framer-motion";
 
 const storedColorMode = localStorage.getItem("chakra-ui-color-mode") as any;
 
@@ -25,6 +26,7 @@ const theTheme = extendTheme(
   theme
 );
 
+window.APP_NAME = "PostDaddy";
 window.MAIN_ENDPOINT_BASE = "web.null";
 window.AUTH_ENDPOINT_BASE = "web.null";
 window.PAYMENT_ENDPOINT_BASE = "web.null";
@@ -63,7 +65,9 @@ fetch("/config.json")
                   <ColorModeScript
                     initialColorMode={storedColorMode ?? "system"}
                   />
-                  <App />
+                  <AnimatePresence mode="wait">
+                    <App />
+                  </AnimatePresence>
                 </ActionStackProvider>
               </StripeProvider>
             </UserInfoProvider>

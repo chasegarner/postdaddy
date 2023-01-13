@@ -16,6 +16,7 @@ import { getPost } from "../../api/post";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { Paths } from "../../routes";
+import { setPageTitle } from "../../utils";
 import { getPathFromSearch, submitForm } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 
@@ -26,7 +27,7 @@ export function EditPostView() {
     undefined
   );
 
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
   const userInfo = useUserInfo();
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
@@ -37,6 +38,10 @@ export function EditPostView() {
     : Paths.ScheduledPosts;
 
   const toast = useToast();
+
+  React.useEffect(() => {
+    setPageTitle("Edit Post");
+  }, []);
 
   React.useEffect(() => {
     loadPost(params["postId"]!);

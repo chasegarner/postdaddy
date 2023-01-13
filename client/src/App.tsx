@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { CreatePostView } from "./views/CreateView/CreatePostView";
 import { ScheduledPostView } from "./views/ScheduledPosts/ScheduledPostView";
 import { reloadUserInfo, useUserInfo } from "./context/UserInfoContext";
@@ -32,6 +32,7 @@ import { CondensedSidebarLayout } from "./layout/AppLayout";
 import { PostAnalyticsView } from "./views/PostAnalytics/PostAnalyticsView";
 import { ContentInspirationView } from "./views/Inspiration/ContentInspirationView";
 import { MyContentView } from "./views/MyContent/MyContentView";
+import { resetPageTitle } from "./utils";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -117,87 +118,79 @@ export const App = () => {
   }
 
   return (
-    <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
+    <Routes location={location} key={location.pathname}>
+      <Route
+        path="/"
+        element={
+          <motion.div
+            key={"mainLayout"}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <CondensedSidebarLayout setLoggedIn={setLoggedIn} />
+          </motion.div>
+        }
+      >
+        <Route index element={<Navigate to={Paths.ScheduledPosts} replace />} />
+        <Route path={Paths.CreatePost} element={<CreatePostView />} />
+        <Route path={Paths.EditPost} element={<EditPostView />} />
+        <Route path={Paths.ScheduledPosts} element={<ScheduledPostView />} />
+        <Route path={Paths.CompletedPosts} element={<CompletedPostView />} />
+        <Route path={Paths.FailedPosts} element={<FailedPostsView />} />
+        <Route path={Paths.Calendar} element={<CalendarView />} />
+        <Route path={Paths.ImportPosts} element={<BulkImportHomeView />} />
+        <Route path={Paths.PostAnalytics} element={<PostAnalyticsView />} />
+        {/* <Route path={Paths.AutoResponder} element={<AutoResponderView />} /> */}
+        <Route path={Paths.MyContent} element={<MyContentView />} />
         <Route
-          path="/"
-          element={
-            <motion.div
-              key={"mainLayout"}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <CondensedSidebarLayout setLoggedIn={setLoggedIn} />
-            </motion.div>
-          }
-        >
-          <Route
-            index
-            element={<Navigate to={Paths.ScheduledPosts} replace />}
-          />
-          <Route path={Paths.CreatePost} element={<CreatePostView />} />
-          <Route path={Paths.EditPost} element={<EditPostView />} />
-          <Route path={Paths.ScheduledPosts} element={<ScheduledPostView />} />
-          <Route path={Paths.CompletedPosts} element={<CompletedPostView />} />
-          <Route path={Paths.FailedPosts} element={<FailedPostsView />} />
-          <Route path={Paths.Calendar} element={<CalendarView />} />
-          <Route path={Paths.ImportPosts} element={<BulkImportHomeView />} />
-          <Route path={Paths.PostAnalytics} element={<PostAnalyticsView />} />
-          {/* <Route path={Paths.AutoResponder} element={<AutoResponderView />} /> */}
-          <Route path={Paths.MyContent} element={<MyContentView />} />
-          <Route
-            path={Paths.SubredditInsights}
-            element={<SubredditInsightsView />}
-          />
-          {/* <Route
+          path={Paths.SubredditInsights}
+          element={<SubredditInsightsView />}
+        />
+        {/* <Route
             path={Paths.CreatorInsights}
             element={<CreatorInsightsView />}
           /> */}
-          <Route
-            path={Paths.Inspiration}
-            element={<ContentInspirationView />}
-          />
-          <Route
-            path={Paths.Settings}
-            element={<Navigate to={Paths.UserPreferences} replace />}
-          />
-          <Route path={Paths.UserPreferences} element={<UserView />} />
-          <Route path={Paths.RedditAccounts} element={<UserView />} />
-          <Route path={Paths.Subscription} element={<UserView />} />
-          {/* <Route path={Paths.Teams} element={<UserView />} />
+        <Route path={Paths.Inspiration} element={<ContentInspirationView />} />
+        <Route
+          path={Paths.Settings}
+          element={<Navigate to={Paths.UserPreferences} replace />}
+        />
+        <Route path={Paths.UserPreferences} element={<UserView />} />
+        <Route path={Paths.RedditAccounts} element={<UserView />} />
+        <Route path={Paths.Subscription} element={<UserView />} />
+        {/* <Route path={Paths.Teams} element={<UserView />} />
           <Route path={Paths.ManageTeam} element={<ManageTeam />} /> */}
-          <Route path="*" element={<NotFoundView />} />
-        </Route>
-        <Route
-          path={Paths.ImportPostsConfirm}
-          element={
-            <motion.div
-              key={"importLayout"}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <BulkImportConfirmView />
-            </motion.div>
-          }
-        />
-        <Route
-          path={Paths.CreateNewSubscription}
-          element={
-            <motion.div
-              key={"importLayout"}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <HighLevelSubscriptionPaymentView />
-            </motion.div>
-          }
-        />
-        <Route path={Paths.ConfirmEmail} element={<ConfirmEmailView />} />
-      </Routes>
-    </AnimatePresence>
+        <Route path="*" element={<NotFoundView />} />
+      </Route>
+      <Route
+        path={Paths.ImportPostsConfirm}
+        element={
+          <motion.div
+            key={"importLayout"}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <BulkImportConfirmView />
+          </motion.div>
+        }
+      />
+      <Route
+        path={Paths.CreateNewSubscription}
+        element={
+          <motion.div
+            key={"importLayout"}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <HighLevelSubscriptionPaymentView />
+          </motion.div>
+        }
+      />
+      <Route path={Paths.ConfirmEmail} element={<ConfirmEmailView />} />
+    </Routes>
   );
 };
 

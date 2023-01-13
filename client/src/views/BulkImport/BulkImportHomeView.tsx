@@ -42,6 +42,7 @@ import {
   showApiError,
 } from "../../context/NotificationContext";
 import { Paths } from "../../routes";
+import { setPageTitle } from "../../utils";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 
 export function BulkImportHomeView() {
@@ -53,6 +54,7 @@ export function BulkImportHomeView() {
   const navigate = useNavigate();
 
   React.useEffect(() => {
+    setPageTitle("Import Posts");
     getSessions();
   }, []);
 

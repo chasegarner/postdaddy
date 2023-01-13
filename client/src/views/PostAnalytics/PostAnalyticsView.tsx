@@ -15,6 +15,7 @@ import ReactApexChart from "react-apexcharts";
 import { AllPostAnalytics, getAllPostAnalytics } from "../../api/analytics";
 import { Card } from "../../components/Card";
 import RPTable, { Column } from "../../components/RPTable";
+import { setPageTitle } from "../../utils";
 import { FilterToolbar } from "../ScheduledPosts/FilterToolbar";
 
 interface TopPostData {
@@ -50,6 +51,7 @@ export function PostAnalyticsView() {
   >();
 
   React.useEffect(() => {
+    setPageTitle("Post Analytics");
     getAllPostAnalytics({});
   }, []);
 

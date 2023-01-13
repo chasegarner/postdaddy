@@ -7,7 +7,7 @@ import {
   NotificationType,
 } from "../context/NotificationContext";
 import { reloadUserInfo, useUserInfo } from "../context/UserInfoContext";
-import { runPostRequest } from "../utils";
+import { resetPageTitle, runPostRequest } from "../utils";
 import { LoadingView } from "./LoadingView";
 
 export function ConfirmEmailView() {
@@ -17,6 +17,7 @@ export function ConfirmEmailView() {
   const userInfo = useUserInfo();
 
   React.useEffect(() => {
+    resetPageTitle();
     confirmEmail();
   }, []);
 

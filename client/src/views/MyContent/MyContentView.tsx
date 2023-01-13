@@ -13,6 +13,7 @@ import { Uploader } from "../../components/uploader/Uploader";
 import { showApiError } from "../../context/NotificationContext";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import { Paginator } from "../../utilities/new-page";
+import { setPageTitle } from "../../utils";
 import { ContentToolbar } from "./ContentToolbar";
 import { FileActionsMenu } from "./FileActionsMenu";
 import { ContentSortBy, ContentSortOrder } from "./SortMenu";
@@ -36,6 +37,10 @@ export function MyContentView() {
   const [sortOrder, setSortOrder] =
     React.useState<ContentSortOrder>("ascending");
   const [sortBy, setSortBy] = React.useState<ContentSortBy>("name");
+
+  React.useEffect(() => {
+    setPageTitle("My Content");
+  }, []);
 
   async function requestMaker(
     cursor: FileCursor

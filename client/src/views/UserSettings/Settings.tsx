@@ -17,12 +17,21 @@ import { SubscriptionSettings } from "./SubscriptionSettings";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
 import { useUserInfo } from "../../context/UserInfoContext";
+import { setPageTitle } from "../../utils";
 
 const TabToPath: Partial<Record<Paths, number>> = {
   [Paths.UserPreferences]: 0,
   [Paths.RedditAccounts]: 1,
   // [Paths.Teams]: 2,
   [Paths.Subscription]: 2,
+};
+
+const tabToPageTitle: Partial<Record<Paths, string>> = {
+  [Paths.Settings]: "Settings",
+  [Paths.UserPreferences]: "Settings",
+  [Paths.RedditAccounts]: "Connected Accounts",
+  [Paths.Subscription]: "Manage Subscription",
+  [Paths.Teams]: "Teams and Invites",
 };
 
 const UserSettings = () => {
@@ -45,6 +54,7 @@ const UserSettings = () => {
   }
 
   React.useEffect(() => {
+    setPageTitle(tabToPageTitle[location.pathname as Paths] ?? "Settings");
     setTabIndex(TabToPath[location.pathname as Paths]);
   }, [tabIndex, location]);
 

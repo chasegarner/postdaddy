@@ -29,6 +29,7 @@ import { useStripeContext } from "../../context/StripeContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ProcessLayout } from "../../layout/ProcessLayout";
 import { Paths } from "../../routes";
+import { setPageTitle } from "../../utils";
 
 export function HighLevelSubscriptionPaymentView() {
   const [queryParams] = useSearchParams();
@@ -37,6 +38,7 @@ export function HighLevelSubscriptionPaymentView() {
   const navigate = useNavigate();
 
   React.useEffect(() => {
+    setPageTitle("Subscribe");
     loadPaymentInfo();
   }, []);
 

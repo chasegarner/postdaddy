@@ -29,6 +29,7 @@ import { showApiError } from "../../context/NotificationContext";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { SubredditMediaData } from "../../model/insights";
 import { Paginator } from "../../utilities/new-page";
+import { setPageTitle } from "../../utils";
 import { LoadingView } from "../LoadingView";
 import { ContentGallery } from "./ContentGallery";
 import { StarButton } from "./StarButton";
@@ -241,6 +242,12 @@ function _ContentInspirationView(props: Props) {
     contentPaginator.loadData();
     getUserSubredditInfoCall();
   }, [props.period, props.subreddit]);
+
+  React.useEffect(() => {
+    setPageTitle(
+      userSubredditInfo ? `Inspiration: r/${props.subreddit}` : "Inspiration"
+    );
+  }, [userSubredditInfo]);
 
   return (
     <Stack>

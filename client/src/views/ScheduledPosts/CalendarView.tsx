@@ -5,6 +5,7 @@ import { CalendarMainView } from "./CalendarMainView";
 import { DateTime } from "luxon";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import { getMonthDateRange } from "../../utilities/date";
+import { setPageTitle } from "../../utils";
 
 export function CalendarView() {
   const navigate = useNavigate();
@@ -13,6 +14,10 @@ export function CalendarView() {
   let [currentMonth, _setCurrentMonth] = React.useState<DateTime>(
     DateTime.now().startOf("month").setZone(timezone)
   );
+
+  React.useEffect(() => {
+    setPageTitle("Calendar");
+  }, []);
 
   return (
     <BaseView

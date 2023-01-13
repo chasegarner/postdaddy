@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { Paths } from "../../routes";
 import { fromMonthDay, nowWithTimezoneOffset } from "../../utilities/date";
+import { setPageTitle } from "../../utils";
 import { getPathFromSearch, submitForm } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 
@@ -34,6 +35,11 @@ export function CreatePostView() {
   const fileId = contentParam ?? "";
 
   const toast = useToast();
+
+  React.useEffect(() => {
+    setPageTitle("Create Post");
+  }, []);
+
   return (
     <StandalonePostForm
       title="Create Post"

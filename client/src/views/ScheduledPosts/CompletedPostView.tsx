@@ -11,6 +11,7 @@ import { PostPreview } from "./PostPreview";
 import { Column } from "../../components/RPTable";
 import { DateTime } from "luxon";
 import { getWeekDateRangeFromStartDate } from "../../utilities/date";
+import { setPageTitle } from "../../utils";
 
 export function CompletedPostView() {
   const userInfo = useUserInfo();
@@ -19,6 +20,10 @@ export function CompletedPostView() {
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
   const useOldReddit =
     userInfo.state.userInfo.settings?.link_to_old_reddit ?? false;
+
+  React.useEffect(() => {
+    setPageTitle("Completed Posts");
+  }, []);
 
   return (
     <BaseView

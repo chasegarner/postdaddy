@@ -13,6 +13,7 @@ import { FiArrowDown, FiArrowUp } from "react-icons/fi";
 import { generateEndButtons } from "./common";
 import { DateTime } from "luxon";
 import { getWeekDateRangeFromStartDate } from "../../utilities/date";
+import { setPageTitle } from "../../utils";
 
 export function ScheduledPostView() {
   const userInfo = useUserInfo();
@@ -21,6 +22,10 @@ export function ScheduledPostView() {
   const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
 
   const navigate = useNavigate();
+
+  React.useEffect(() => {
+    setPageTitle("Scheduled Posts");
+  }, []);
 
   return (
     <BaseView

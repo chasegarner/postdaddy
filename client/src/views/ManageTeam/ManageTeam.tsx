@@ -62,6 +62,7 @@ import {
 } from "../../api/team";
 import { Team } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
+import { setPageTitle } from "../../utils";
 
 export function ManageTeam() {
   const userInfo = useUserInfo();
@@ -104,6 +105,11 @@ function TeamDetails(props: TeamDetailsProps) {
   const [updatedDescription, setUpdatedDescription] = React.useState(
     props.team.description
   );
+
+  React.useEffect(() => {
+    setPageTitle("Manage Team");
+  }, []);
+
   return (
     <Stack as="section" spacing="6">
       <HeadingGroup title="Team Details" size={"xs"} />
