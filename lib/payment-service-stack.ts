@@ -146,6 +146,7 @@ export class PaymentServiceStack extends Stack {
           "Content-Type",
           "x-auth",
           "x-refresh",
+          "x-csrf",
           "x-id",
         ],
         allowMethods: [

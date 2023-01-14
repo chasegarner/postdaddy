@@ -50,9 +50,12 @@ export class AuthorizerServiceStack extends Stack {
         STAGE: props.stage,
         REGION: props.env!.region!,
         USER_POOL_ID: props.userPoolId,
+        APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
       },
       timeout: Duration.seconds(20),
     });
+
+    props.appSecretKey.grantRead(this.lambda);
 
     const alarmSnsTopic = Topic.fromTopicArn(
       this,

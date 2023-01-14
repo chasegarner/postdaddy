@@ -144,6 +144,8 @@ function makeBaseRequest(
     request.set("x-refresh", Cookies.get("refresh") ?? "");
   }
 
+  request.set("x-csrf", Cookies.get("csrf") ?? "");
+
   return request;
 }
 
@@ -180,6 +182,7 @@ function storeCredentialsIfLocalhost(result: request.Response) {
     Cookies.set("auth", result.body["auth"]);
     Cookies.set("refresh", result.body["refresh"]);
     Cookies.set("logged-in", result.body["logged-in"]);
+    Cookies.set("csrf", result.body["csrf"]);
   }
 }
 

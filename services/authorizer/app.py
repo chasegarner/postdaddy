@@ -7,6 +7,8 @@ from jwt import exceptions as jwt_exceptions
 
 from .key_fetch import get_known_key, UnknownKeyError
 from shared.routing import CaseInsensitiveStringMapping, load_cookies
+from shared.secret import get_secret
+from shared.simple_hmac import validate_hmac
 from shared.types import LambdaApiGatewayEvent
 from shared.util import require
 
@@ -20,22 +22,28 @@ if STAGE == "localstack":
 
 REGION = require("REGION")
 USER_POOL_ID = require("USER_POOL_ID")
+APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")
 ISSUER = f"https://cognito-idp.{REGION}.amazonaws.com/{USER_POOL_ID}"
 DEBUG = STAGE != "prod"
 
 logger = logging.getLogger(__name__)
+_secret_key = get_secret(APP_SECRET_KEY_NAME)["key"]
 
 
 def handler(event: LambdaApiGatewayEvent, _context: Any):
-    cookies = load_cookies(
-        event.get("cookies", []), CaseInsensitiveStringMapping(event["headers"]), DEBUG
-    )
+    headers = CaseInsensitiveStringMapping(event["headers"])
+    cookies = load_cookies(event.get("cookies", []), headers, DEBUG)
 
     if not (token := cookies.get("auth")):
         return {"isAuthorized": False}
 
+    if not (anti_csrf := headers.get("x-csrf")):
+        return {"isAuthorized": False}
+
     valid_jwt = validate_jwt(token)
-    return {"isAuthorized": valid_jwt}
+    valid_csrf = validate_hmac(_secret_key, token, anti_csrf)
+
+    return {"isAuthorized": valid_jwt and valid_csrf}
 
 
 def validate_jwt(raw_token: str):

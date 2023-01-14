@@ -90,6 +90,7 @@ export class ApplicationStage extends Stage {
       pendingAuthorizationsTable: tableStack.pendingAuthorizationsTable,
       alarmTopic: tableStack.alarmTopic,
       passwordResetTable: tableStack.passwordResetTable,
+      appSecretKey: tableStack.encKeySecret,
     });
 
     if (props.publishWebsites) {

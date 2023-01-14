@@ -52,7 +52,9 @@ export function makeApiResponse<T, E = ApiErrorType>(
   const wasSuccessful = successCodes.has(response.status);
   return [
     wasSuccessful,
-    wasSuccessful ? response.body : response.body["error"],
+    wasSuccessful
+      ? response.body
+      : response.body["error"] ?? response.body["message"] ?? response.body,
     response.status,
   ];
 }

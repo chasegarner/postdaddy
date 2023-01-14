@@ -15,6 +15,9 @@ export function storeCredentialsIfLocalhost(
     Cookies.set("logged-in", "true", {
       domain: window.location.hostname,
     });
+    Cookies.set("csrf", result.data.csrf, {
+      domain: window.location.hostname,
+    });
   }
 }
 

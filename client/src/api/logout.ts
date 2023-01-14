@@ -28,4 +28,5 @@ function clearLoginCookies() {
   });
   Cookies.remove("refresh", { domain });
   Cookies.remove("logged-in", { domain });
+  Cookies.remove("csrf", { domain });
 }

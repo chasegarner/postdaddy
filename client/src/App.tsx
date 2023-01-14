@@ -27,18 +27,19 @@ import { SubredditInsightsView } from "./views/Insights/SubredditInsightsView";
 import { clearAllSpoofing } from "./team";
 import { BulkImportHomeView } from "./views/BulkImport/BulkImportHomeView";
 import { BulkImportConfirmView } from "./views/BulkImport/BulkImportConfirmView";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { CondensedSidebarLayout } from "./layout/AppLayout";
 import { PostAnalyticsView } from "./views/PostAnalytics/PostAnalyticsView";
 import { ContentInspirationView } from "./views/Inspiration/ContentInspirationView";
 import { MyContentView } from "./views/MyContent/MyContentView";
-import { resetPageTitle } from "./utils";
+import { AuthorizationErrorView } from "./views/Errors/AuthorizationErrorView";
+import { ApiErrorType } from "./api/base";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
     undefined
   );
-  const [problem, setProblem] = React.useState<any | undefined>();
+  const [problem, setProblem] = React.useState<ApiErrorType | undefined>();
 
   const userInfo = useUserInfo();
   const stripeInfo = useStripeContext();
@@ -100,17 +101,7 @@ export const App = () => {
   }
 
   if (problem) {
-    return (
-      <Center height={"90vh"}>
-        <Stack>
-          <Heading size={"md"}>Error</Heading>
-          <Code>{JSON.stringify(problem)}</Code>
-          <Button colorScheme={"red"} onClick={() => logout()}>
-            Logout
-          </Button>
-        </Stack>
-      </Center>
-    );
+    return <AuthorizationErrorView problem={problem} />;
   }
 
   if (!loggedIn) {

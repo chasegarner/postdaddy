@@ -21,6 +21,7 @@ import {
   IAliasRecordTarget,
   RecordTarget,
 } from "aws-cdk-lib/aws-route53";
+import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
 import * as path from "path";
@@ -35,6 +36,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   pendingAuthorizationsTable: Table;
   alarmTopic: ITopic;
   passwordResetTable: Table;
+  appSecretKey: ISecret;
 }
 
 export class AuthenticationServiceStack extends Stack {
@@ -69,6 +71,7 @@ export class AuthenticationServiceStack extends Stack {
           props.pendingAuthorizationsTable.tableName,
         SIGNUP_TOPIC_ARN: signupAlertSnsTopic.topicArn,
         PASSWORD_RESET_TABLE_NAME: props.passwordResetTable.tableName,
+        APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -105,6 +108,8 @@ export class AuthenticationServiceStack extends Stack {
       })
     );
 
+    props.appSecretKey.grantRead(lambda);
+
     props.pendingAuthorizationsTable.grant(
       lambda,
       "dynamodb:GetItem",
@@ -138,7 +143,13 @@ export class AuthenticationServiceStack extends Stack {
 
     const api = new HttpApi(this, "RPAuthenticationHttpApi", {
       corsPreflight: {
-        allowHeaders: ["Authorization", "Content-Type", "x-auth", "x-refresh"],
+        allowHeaders: [
+          "Authorization",
+          "Content-Type",
+          "x-auth",
+          "x-refresh",
+          "x-csrf",
+        ],
         allowMethods: [
           CorsHttpMethod.GET,
           CorsHttpMethod.POST,

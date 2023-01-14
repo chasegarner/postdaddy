@@ -10,7 +10,7 @@ import { StripeProvider } from "./context/StripeContext";
 import { ActionStackProvider } from "./utilities/ActionStack/action-stack.provider";
 import { buttonTheme } from "./styles/button";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { MainErrorBoundary } from "./layout/MainErrorBoundary";
+import { ApplicationErrorView } from "./views/Errors/ApplicationErrorView";
 import { AnimatePresence } from "framer-motion";
 
 const storedColorMode = localStorage.getItem("chakra-ui-color-mode") as any;
@@ -58,7 +58,7 @@ fetch("/config.json")
       // <React.StrictMode>
       <ChakraProvider theme={theTheme}>
         <BrowserRouter>
-          <ErrorBoundary fallback={<MainErrorBoundary />}>
+          <ErrorBoundary fallback={<ApplicationErrorView />}>
             <UserInfoProvider>
               <StripeProvider>
                 <ActionStackProvider>

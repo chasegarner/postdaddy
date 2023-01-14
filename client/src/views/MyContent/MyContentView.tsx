@@ -110,7 +110,6 @@ export function MyContentView() {
   }
 
   React.useEffect(() => {
-    console.log("Reloading data");
     setFiles(undefined);
     filePaginator.reset({
       sortBy,

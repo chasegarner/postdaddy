@@ -37,6 +37,8 @@ from shared.routing import (
     respond,
     respond_with_cookies,
 )
+from shared.secret import get_secret
+from shared.simple_hmac import generate_hmac
 from shared.types import LambdaApiGatewayEvent
 from shared.user import UserPool
 from shared.util import require
@@ -58,14 +60,17 @@ MAIN_APPLICATION_URL = f"https://app.{DOMAIN_NAME}/"
 LOGIN_URL = f"https://{DOMAIN_NAME}/login"
 CLIENT_ID = require("CLIENT_ID")
 CLIENT_SECRET = require("CLIENT_SECRET")
+ANTI_CSRF_COOKIE_NAME = "csrf"
 LOGGED_IN_COOKIE_NAME = "logged-in"
 USER_POOL_ID = require("USER_POOL_ID")
 EMAIL_VERIFICATION_TABLE_NAME = require("EMAIL_VERIFICATION_TABLE_NAME")
 SIGNUP_TOPIC_ARN = require("SIGNUP_TOPIC_ARN")
 PASSWORD_RESET_TABLE_NAME = require("PASSWORD_RESET_TABLE_NAME")
+APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")
 EMPTY_COOKIES = {
     **Tokens.empty().as_cookies(DOMAIN_NAME, True),
     LOGGED_IN_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
+    ANTI_CSRF_COOKIE_NAME: Cookie("", DOMAIN_NAME, False, 0, "/"),
 }
 UNKNOWN_ERROR_STRING = "An unknown error occurred. Please try again later."
 
@@ -73,6 +78,7 @@ UNKNOWN_ERROR_STRING = "An unknown error occurred. Please try again later."
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 tracer = Tracer(service="AuthenticationService")
+_secret_key = get_secret(APP_SECRET_KEY_NAME)["key"]
 
 
 _client = HighLevelCognitoClient(
@@ -220,6 +226,13 @@ def _respond_with_login_cookies(tokens: Tokens, redirect_url: Optional[str] = No
         LOGGED_IN_COOKIE_NAME: Cookie(
             "true", DOMAIN_NAME, False, SECONDS_IN_A_MONTH, "/"
         ),
+        ANTI_CSRF_COOKIE_NAME: Cookie(
+            generate_hmac(_secret_key, tokens.auth),
+            DOMAIN_NAME,
+            False,
+            SECONDS_IN_A_MONTH,
+            "/",
+        ),
     }
     if redirect_url:
         return redirect_found_with_cookies(
@@ -314,6 +327,13 @@ def refresh_token(context: RequestContext):
         **new_tokens.as_cookies(DOMAIN_NAME, False),
         LOGGED_IN_COOKIE_NAME: Cookie(
             "true", DOMAIN_NAME, False, SECONDS_IN_A_MONTH, "/"
+        ),
+        ANTI_CSRF_COOKIE_NAME: Cookie(
+            generate_hmac(_secret_key, new_tokens.auth),
+            DOMAIN_NAME,
+            False,
+            SECONDS_IN_A_MONTH,
+            "/",
         ),
     }
 

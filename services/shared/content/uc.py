@@ -1,5 +1,3 @@
-import hashlib
-import hmac
 import logging
 import time
 from typing import TypedDict
@@ -9,6 +7,7 @@ from pyuploadcare import Uploadcare
 from shared.content import uc_types
 from shared.principal import Principal
 from shared.simple_enc import decrypt_and_ub64_str, encrypt_and_b64_str
+from shared.simple_hmac import generate_hmac
 from shared.util import get_iso_time_string
 
 
@@ -33,9 +32,7 @@ class UcAuthorizer:
         self, principal: Principal
     ) -> UcUploadRequestParameters:
         expiry_time = _make_expiry_time()
-        signature = _generate_secure_signature(
-            self._keys["secret_key"], str(expiry_time)
-        )
+        signature = generate_hmac(self._keys["secret_key"], str(expiry_time))
         user_token = self._make_user_id_token(principal)
 
         # This can be used to trace users who upload files via sketchy means (without the correct metadata)
@@ -49,7 +46,7 @@ class UcAuthorizer:
         return {"signature": signature, "expire": expiry_time, "token": user_token}
 
     def validate_webhook_signature(self, webhook_body: str, signature: str):
-        calculated_signature = _generate_secure_signature(
+        calculated_signature = generate_hmac(
             self._keys["signing_secret_key"], webhook_body
         )
         return signature == f"v1={calculated_signature}"
@@ -76,12 +73,6 @@ class UcAuthorizer:
 
 def _make_expiry_time(interval: int = _THIRTY_MINUTES_IN_SECONDS):
     return int(time.time()) + interval
-
-
-def _generate_secure_signature(secret_key: str, message: str):
-    return hmac.new(
-        secret_key.encode("utf-8"), message.encode("utf-8"), hashlib.sha256
-    ).hexdigest()
 
 
 class UcDeleter:

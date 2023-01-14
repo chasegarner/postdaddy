@@ -1,16 +1,11 @@
-import { Button, Heading, HStack, Stack, Text } from "@chakra-ui/react";
+import { Button, Heading, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { FaRedo } from "react-icons/fa";
+import { FullScreenErrorLayout } from "../../layout/FullScreenErrorLayout";
 
-export function MainErrorBoundary() {
+export function ApplicationErrorView() {
   return (
-    <Stack
-      spacing={"8"}
-      height={"100vh"}
-      backgroundColor={"blue.300"}
-      align={"center"}
-      justify="center"
-    >
+    <FullScreenErrorLayout>
       <Stack align={"center"}>
         <Stack align={"center"} spacing={0}>
           <Heading fontWeight={"bold"}>Ouch.</Heading>
@@ -32,6 +27,6 @@ export function MainErrorBoundary() {
       >
         Reload PostDaddy
       </Button>
-    </Stack>
+    </FullScreenErrorLayout>
   );
 }

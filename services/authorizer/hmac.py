@@ -1,11 +1,10 @@
-import hashlib
-import hmac
 import json
 import logging
 from typing import Any
 
 from shared.routing import CaseInsensitiveStringMapping
 from shared.secret import get_secret
+from shared.simple_hmac import validate_hmac
 from shared.types import LambdaApiGatewayEvent
 from shared.util import require
 
@@ -40,16 +39,3 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
     is_valid = validate_hmac(_secret_key, raw_params, supplied_hmac)
 
     return {"isAuthorized": is_valid}
-
-
-def validate_hmac(secret_key: str, message: str, supplied_hmac: str):
-    computed_hmac = _generate_hmac(secret_key, message)
-    logger.debug("Supplied HMAC is %s", supplied_hmac)
-    logger.debug("Computed HMAC is %s", computed_hmac)
-    return computed_hmac == supplied_hmac
-
-
-def _generate_hmac(secret_key: str, message: str):
-    return hmac.new(
-        secret_key.encode("utf-8"), message.encode("utf-8"), hashlib.sha256
-    ).hexdigest()

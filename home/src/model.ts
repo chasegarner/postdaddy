@@ -39,4 +39,5 @@ export type LoginErrorType = CodeLoginErrorType | MessageLoginErrorType;
 export interface LocalLoginResponseType {
   auth: string;
   refresh: string;
+  csrf: string;
 }

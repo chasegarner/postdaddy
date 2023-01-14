@@ -47,6 +47,7 @@ export class BaseApiStack extends Stack {
           "Content-Type",
           "x-auth",
           "x-refresh",
+          "x-csrf",
           "x-id",
           "x-as",
           "x-context",
