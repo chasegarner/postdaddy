@@ -398,7 +398,7 @@ class ContentFilesystem:
         args = QueryArgsBuilder(_make_pkey(principal_id)).begins_with(
             "sk", _make_metadata_skey_value(file_id, metadata_key_prefix)
         )
-        results = self._table_adapter.query_all(args, task_name="QueryFileMetadata")
+        results = self._table_adapter.query_all(args)
         results = cast(list[dict[str, Any]], results)
         return [_unnamespace_metadata(metadata) for metadata in results]
 

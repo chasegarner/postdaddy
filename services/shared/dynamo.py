@@ -209,10 +209,14 @@ class DynamoAdapter:
         return self.table.get_item(Key=key, ConsistentRead=consistent).get("Item")
 
     def read_typed(
-        self, keys: Union[TypedDict, dict[str, str]], type_: Type[T]
+        self,
+        keys: Union[TypedDict, dict[str, str]],
+        type_: Type[T],
+        *,
+        consistent: bool = False,
     ) -> Optional[T]:
         keys_u = cast(dict[str, Any], keys)
-        data = self.table.get_item(Key=keys_u).get("Item")
+        data = self.table.get_item(Key=keys_u, ConsistentRead=consistent).get("Item")
         if data is None:
             return None
         # TODO: Only run trycast in beta? And normal cast in prod? Or maybe emit a log error but keep going?
@@ -230,27 +234,32 @@ class DynamoAdapter:
         partition_key: DynamoKey,
         sort_key: DynamoKey,
         type_: Type[T],
+        consistent: bool = False,
     ) -> Optional[T]:
         args = QueryArgsBuilder(
             partition_key=partition_key, limit=1, index_name=index_name
         ).exact(sort_key_name=sort_key["name"], sort_key_value=sort_key["value"])
-        result = self.query(args)["Items"]
+        result = self.query(args, consistent=consistent)["Items"]
 
         if len(result) < 1:
             return None
 
         return cast(type_, result[0])
 
-    def batch_read(self, keys: list[Mapping[str, Any]]):
-        return [item for sublist in self._batch_read(keys) for item in sublist]
+    def batch_read(self, keys: list[Mapping[str, Any]], *, consistent: bool = False):
+        return [
+            item for sublist in self._batch_read(keys, consistent) for item in sublist
+        ]
 
-    def _batch_read(self, keys: list[Mapping[str, Any]]):
+    def _batch_read(self, keys: list[Mapping[str, Any]], consistent: bool):
         for chunk in _chunk(keys, 100):
-            yield self._batch_read_chunk(chunk)
+            yield self._batch_read_chunk(chunk, consistent)
 
-    def _batch_read_chunk(self, keys: list[Mapping[str, Any]]):
+    def _batch_read_chunk(self, keys: list[Mapping[str, Any]], consistent: bool):
         response = self.dynamodb.batch_get_item(
-            RequestItems={self.table_name: {"Keys": keys}}
+            RequestItems={
+                self.table_name: {"Keys": keys, "ConsistentRead": consistent}
+            },
         )
         return response["Responses"][self.table_name]
 
@@ -264,7 +273,7 @@ class DynamoAdapter:
 
             return list(itertools.chain.from_iterable(results))
 
-    def query(self, args: QueryOpArgs):
+    def query(self, args: QueryOpArgs, *, consistent: bool = False):
         kwargs = {}
         if args["limit"]:
             kwargs["Limit"] = args["limit"]
@@ -280,6 +289,7 @@ class DynamoAdapter:
             }
             kwargs["FilterExpression"] = expression.expression_string
         kwargs["ScanIndexForward"] = args["ascending"]
+        kwargs["ConsistentRead"] = consistent
         return self.table.query(
             ExpressionAttributeValues={
                 ":partition_key": args["partition_key"]["value"],
@@ -289,10 +299,12 @@ class DynamoAdapter:
             **kwargs,
         )
 
-    def query_all_parallel(self, args: ParallelQueryOpArgs, task_name: str):
+    def query_all_parallel(
+        self, args: ParallelQueryOpArgs, *, consistent: bool = False, task_name: str
+    ):
         with futures.ThreadPoolExecutor() as executor:
             results = executor.map(
-                self.query_all,
+                self._query_all,
                 [
                     {
                         "ascending": args["ascending"],
@@ -306,6 +318,7 @@ class DynamoAdapter:
                     }
                     for query_range in args["additional_attribute_value_ranges"]
                 ],
+                itertools.repeat(consistent),
                 itertools.repeat(True),
                 itertools.repeat(task_name),
                 timeout=15,
@@ -313,12 +326,17 @@ class DynamoAdapter:
 
             return list(itertools.chain.from_iterable([result for result in results]))
 
-    def query_all(
-        self, args: QueryOpArgs, is_parallel: bool = False, task_name: str = ""
-    ):
-        yield from self._query_all(args, is_parallel, task_name)
+    def query_all(self, args: QueryOpArgs, *, consistent: bool = False):
+        return self._query_all(args, consistent, False, "")
 
-    def _query_all(self, args: QueryOpArgs, is_parallel: bool, task_name: str):
+    def _query_all(
+        self, args: QueryOpArgs, consistent: bool, is_parallel: bool, task_name: str
+    ):
+        yield from self._query_all_impl(args, consistent, is_parallel, task_name)
+
+    def _query_all_impl(
+        self, args: QueryOpArgs, consistent: bool, is_parallel: bool, task_name: str
+    ):
         query_count = 0
         kwargs = {}
         if args["limit"]:
@@ -332,6 +350,7 @@ class DynamoAdapter:
                 **expression.attribute_values,
             }
             kwargs["FilterExpression"] = expression.expression_string
+        kwargs["ConsistentRead"] = consistent
         last_key: Optional[dict[str, str]] = None
         while True:
             query_count += 1
