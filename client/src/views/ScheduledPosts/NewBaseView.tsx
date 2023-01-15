@@ -47,14 +47,9 @@ interface PostCursor {
   order: SortOrder;
   selectedAccounts: string[];
   selectedSubreddits: string[];
+  dateRange: DateRange | undefined;
   cursor?: string;
 }
-
-const initialCursor: PostCursor = {
-  selectedAccounts: [],
-  selectedSubreddits: [],
-  order: "ascending",
-};
 
 interface DateRangeOptions {
   mode: "any" | "past" | "future";
@@ -164,7 +159,7 @@ export function _BaseView(props: InnerProps) {
             props.status,
             cursor.selectedAccounts,
             cursor.selectedSubreddits,
-            dateRange,
+            cursor.dateRange,
             props.paginate
           )
     );
@@ -189,6 +184,7 @@ export function _BaseView(props: InnerProps) {
       selectedSubreddits: lastCursor.selectedSubreddits,
       selectedAccounts: lastCursor.selectedAccounts,
       order: lastCursor.order,
+      dateRange: lastCursor.dateRange,
       cursor: response.cursor,
     };
   }
@@ -207,6 +203,16 @@ export function _BaseView(props: InnerProps) {
     setHasNext(hasNext);
   }
 
+  function makeInitialCursor() {
+    return {
+      selectedAccounts: props.selectedAccounts,
+      selectedSubreddits: props.selectedSubreddits,
+      order: props.sortOrder,
+      dateRange: dateRange ?? props.dateRangeOptions?.initialRange,
+      cursor: undefined,
+    };
+  }
+
   const [paginator] = React.useState(
     new Paginator(
       {
@@ -216,7 +222,7 @@ export function _BaseView(props: InnerProps) {
         onError,
         onSuccess,
       },
-      initialCursor
+      makeInitialCursor()
     )
   );
 
@@ -227,12 +233,7 @@ export function _BaseView(props: InnerProps) {
   }
 
   async function resetPaginator() {
-    paginator.reset({
-      selectedAccounts: props.selectedAccounts,
-      selectedSubreddits: props.selectedSubreddits,
-      order: props.sortOrder,
-      cursor: undefined,
-    });
+    paginator.reset(makeInitialCursor());
     await loadNext();
   }
 

@@ -1,4 +1,5 @@
 from http import HTTPStatus
+import logging
 
 from api.controller import Controller
 from api.request import create_standalone_post, get_posts_request
@@ -13,6 +14,9 @@ from shared.routing import (
     respond,
     success,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 @router.authorized_route("/reddit/posts", method=HttpMethod.GET)
