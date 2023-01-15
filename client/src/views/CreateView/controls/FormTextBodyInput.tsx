@@ -22,15 +22,15 @@ export function FormTextBodyInput(props: Props) {
         props.formik.errors.text !== undefined
       }
     >
-      <FormLabel htmlFor="content">Post Content</FormLabel>
+      <FormLabel htmlFor="text">Post Content</FormLabel>
       <Textarea
-        id="content"
+        id="text"
         backgroundColor={"bg-surface"}
         isDisabled={
           props.reactive &&
           props.validationRules?.subreddit.text_body_mode === "title_only"
         }
-        {...props.formik.getFieldProps("content")}
+        {...props.formik.getFieldProps("text")}
       ></Textarea>
       <FormErrorMessage>{props.formik.errors.text as string}</FormErrorMessage>
     </FormControl>

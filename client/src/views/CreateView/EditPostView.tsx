@@ -148,7 +148,7 @@ export function EditPostView() {
     <StandalonePostForm
       title="Edit Post"
       actionName="Update"
-      showPostType={false}
+      showPostType={true}
       showSecondaryButton={false}
       showCancelButton={true}
       initialValues={{
