@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from shared.content.filesystem import ContentFilesystem
+from shared.content.tags import TagManager
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailSender
@@ -30,6 +31,10 @@ class RunnerContext:
         return ContentFilesystem(
             DynamoAdapter(self.content_filesystem_table_name), self.event_manager
         )
+
+    @cached_property
+    def tag_manager(self):
+        return TagManager(DynamoAdapter(self.content_filesystem_table_name))
 
     @cached_property
     def team_manager(self):

@@ -640,11 +640,15 @@ class Controller(metaclass=abc.ABCMeta):
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
 
     def update_content_tags(
-        self, principal: Principal, content_id: str, tags: list[str]
+        self,
+        principal: Principal,
+        content_ids: list[str],
+        tags_to_add: list[str],
+        tags_to_delete: list[str],
     ):
         try:
-            return self._content_manager.update_file(
-                principal.id, content_id, {"tags": tags}
+            return self._content_manager.update_file_tags(
+                principal.id, content_ids, tags_to_add, tags_to_delete
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")

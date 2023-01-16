@@ -562,6 +562,25 @@ class DynamoAdapter:
             partition_key, sort_key, value_to_decrement, -1, min_value
         )
 
+    def update_string_set(
+        self,
+        partition_key: DynamoKey,
+        sort_key: Optional[DynamoKey],
+        set_name: str,
+        items_to_add: Optional[set[str]],
+        items_to_delete: Optional[set[str]],
+    ):
+        return self.table.update_item(
+            Key=_build_keys(partition_key, sort_key),
+            UpdateExpression="ADD #the_set :add  DELETE #the_set :delete",
+            ExpressionAttributeNames={"#the_set": set_name},
+            ExpressionAttributeValues={
+                ":add": items_to_add or set(),
+                ":delete": items_to_delete or set(),
+            },
+            ReturnValues="NONE",
+        )
+
 
 def _build_keys(partition_key: DynamoKey, sort_key: Optional[DynamoKey] = None):
     key = {

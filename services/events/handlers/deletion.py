@@ -4,8 +4,8 @@ from shared.content.uc import UcDeleter
 from shared.deletion import (
     DeleteAccountEvent,
     DeleteAllScheduledPostsEventPayload,
-    DeleteFileEventPayload,
 )
+from shared.events.content import DeleteFileEventPayload
 from shared.events.context import RunnerContext
 from shared.events.model import EventType
 
@@ -44,7 +44,7 @@ def run_delete_account_event(
 def run_delete_file_event(
     context: RunnerContext, principal_id: str, event: DeleteFileEventPayload
 ):
-    file_id = event["file_id"]
+    file_id = event["deleted_file"]["sk"]
     logger.info(
         "Received file deletion event for user %s, file_id %s", principal_id, file_id
     )

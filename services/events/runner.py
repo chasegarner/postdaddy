@@ -6,7 +6,7 @@ from typing import Any, Callable, Optional, cast
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
-from events.handlers import autoresponder, deletion, importer, teams
+from events.handlers import autoresponder, deletion, importer, tags, teams
 from events.handlers.reddit import post
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
@@ -86,6 +86,7 @@ _all_event_handlers: dict[AllEventTypes, EventHandler] = {
     **teams.register_event_types(),
     **importer.register_event_types(),
     **post.register_event_types(),
+    **tags.register_event_types(),
 }
 _next_runtime_handlers: dict[AllEventTypes, NextEventTimeHandler] = {}
 

@@ -43,22 +43,24 @@ def update_filename(context: RequestContext, principal: Principal):
     return success({"file": updated_file})
 
 
-class _UpdateTagsRequest(_BaseUpdateRequest):
-    tags: list[str]
+class _UpdateTagsRequest(TypedDict):
+    content: list[str]
+    add: list[str]
+    delete: list[str]
 
 
 @router.authorized_route("/content/update/tags", method=HttpMethod.PUT)
 def update_tags(context: RequestContext, principal: Principal):
     request = trycast(_UpdateTagsRequest, context.body)
     if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected id and tags")
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected ids and tags")
 
     controller = get_controller(principal)
-    updated_file = controller.update_content_tags(
-        principal, request["id"], request["tags"]
+    errors = controller.update_content_tags(
+        principal, request["content"], request["add"], request["delete"]
     )
 
-    return success({"file": updated_file})
+    return success({"success": request["content"], "errors": errors})
 
 
 class _UpdateCommentRequest(_BaseUpdateRequest):

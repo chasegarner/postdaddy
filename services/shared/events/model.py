@@ -21,6 +21,8 @@ class EventType(str, Enum):
     SEND_INVITE = "send-invite"
     DELETE_CONTEXT = "delete-context"
     DELETE_TEAM = "delete-team"
+    CREATE_FILE = "create-file"
+    UPDATE_FILE = "update-file"
     DELETE_FILE = "delete-file"
 
     # TODO: Use these to update content filesystem metadata if using media posts

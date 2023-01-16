@@ -120,3 +120,20 @@ export async function updateContentFilename(
   );
   return makeApiResponse(response);
 }
+
+interface UpdateTagsResponse extends GenericSuccessResponse {
+  ids: string[];
+}
+
+export async function updateTags(
+  ids: string[],
+  tagsToAdd: string[],
+  tagsToDelete: string[]
+): AsyncApiResponse<UpdateTagsResponse> {
+  const response = await runPutRequest("content/update/tags", {
+    content: ids,
+    add: tagsToAdd,
+    delete: tagsToDelete,
+  });
+  return makeApiResponse(response);
+}

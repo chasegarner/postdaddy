@@ -167,7 +167,7 @@ class _MutableFileFields(TypedDict, total=False):
     nsfw: bool
     transforms: str  # TODO
     comment: str
-    tags: list[str]
+    tags: list[str]  # TODO: Remove here?
 
 
 FileSortBy = Literal["name", "upload_date", "last_posted"]
@@ -313,9 +313,6 @@ class ContentFilesystem:
         if (new_comment := fields.get("comment")) is not None:
             update_payload["comment"] = new_comment
 
-        if (new_tags := fields.get("tags")) is not None:
-            update_payload["tags"] = set(new_tags)
-
         # If there are no updates to the file, just return the original file
         if not update_payload:
             return _make_user_visible_file(file)
@@ -347,6 +344,28 @@ class ContentFilesystem:
             _make_metadata_skey(file_id, metadata_key),
             namespaced_metadata,
         )
+
+    def update_file_tags(
+        self,
+        principal_id: str,
+        file_ids: list[str],
+        tags_to_add: list[str],
+        tags_to_delete: list[str],
+    ):
+        error_ids: list[str] = []
+        for file_id in file_ids:
+            try:
+                self._table_adapter.update_string_set(
+                    _make_pkey(principal_id),
+                    _make_skey(file_id),
+                    "tags",
+                    set(tags_to_add),
+                    set(tags_to_delete),
+                )
+            except:
+                logger.exception("Failed to update file tags")
+                error_ids.append(file_id)
+        return error_ids
 
     def delete_files(self, principal_id: str, file_ids: list[str]):
         if not self._event_manager:

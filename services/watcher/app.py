@@ -2,7 +2,6 @@ import logging
 from typing import Any, cast
 
 from shared.content.filesystem import RawFileRecord
-from shared.deletion import DeleteFileEvent
 from shared.dynamo import DynamoAdapter
 from shared.dynamo_stream import (
     DynamoRecordInfo,
@@ -13,6 +12,7 @@ from shared.dynamo_stream import (
     get_old_image,
 )
 from shared.event_manager import EventManager
+from shared.events.content import CreateFileEvent, DeleteFileEvent, UpdateFileEvent
 from shared.events.model import EventType
 from shared.events.reddit import (
     RedditPostCreatedEvent,
@@ -116,16 +116,27 @@ class FileHandler(TableEventHandler):
         self._event_manager = event_manager
 
     def handle_insert(self, record: DynamoRecordInfo):
-        pass
+        new_item = self._cast(get_new_image(record))
+        payload: CreateFileEvent = {
+            "event_type": EventType.CREATE_FILE,
+            "payload": {"created_file": new_item},
+        }
+        self._event_manager.run_event(new_item["pid"], payload)
 
     def handle_modify(self, record: DynamoRecordInfo):
-        pass
+        old_item = self._cast(get_old_image(record))
+        new_item = self._cast(get_new_image(record))
+        payload: UpdateFileEvent = {
+            "event_type": EventType.UPDATE_FILE,
+            "payload": {"previous_version": old_item, "current_version": new_item},
+        }
+        self._event_manager.run_event(new_item["pid"], payload)
 
     def handle_remove(self, record: DynamoRecordInfo):
         old_item = self._cast(get_old_image(record))
         payload: DeleteFileEvent = {
             "event_type": EventType.DELETE_FILE,
-            "payload": {"file_id": old_item["sk"]},
+            "payload": {"deleted_file": old_item},
         }
         self._event_manager.run_event(old_item["pid"], payload)
 

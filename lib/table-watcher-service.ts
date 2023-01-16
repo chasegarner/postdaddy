@@ -124,6 +124,26 @@ export class TableWatcherServiceStack extends Stack {
         retryAttempts: 5,
         filters: [
           FilterCriteria.filter({
+            eventName: FilterRule.isEqual("INSERT"),
+            dynamodb: {
+              OldImage: {
+                filename: {
+                  S: FilterRule.exists(),
+                },
+              },
+            },
+          }),
+          FilterCriteria.filter({
+            eventName: FilterRule.isEqual("MODIFY"),
+            dynamodb: {
+              OldImage: {
+                filename: {
+                  S: FilterRule.exists(),
+                },
+              },
+            },
+          }),
+          FilterCriteria.filter({
             eventName: FilterRule.isEqual("REMOVE"),
             dynamodb: {
               OldImage: {
