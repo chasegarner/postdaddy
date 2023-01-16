@@ -2,6 +2,7 @@ import logging
 import time
 from typing import Any, Literal, Optional, TypedDict, Union, cast
 
+from shared.content.tags import Tag, TagManager
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.dynamo_filter import (
     AndFilter,
@@ -91,7 +92,7 @@ class _FileRecordBase(TypedDict):
     preview_url: str
     size: int
     last_posted: Optional[str]
-    tags: list[str]
+    tags: list[Tag]
     comment: str
     mime: str
 
@@ -167,7 +168,6 @@ class _MutableFileFields(TypedDict, total=False):
     nsfw: bool
     transforms: str  # TODO
     comment: str
-    tags: list[str]  # TODO: Remove here?
 
 
 FileSortBy = Literal["name", "upload_date", "last_posted"]
@@ -217,9 +217,11 @@ class ContentFilesystem:
     def __init__(
         self,
         table_adapter: DynamoAdapter,
+        tag_manager: TagManager,
         event_manager: Optional[EventManager],
     ):
         self._table_adapter = table_adapter
+        self._tag_manager = tag_manager
         self._event_manager = event_manager
 
     def add_file(
@@ -315,7 +317,7 @@ class ContentFilesystem:
 
         # If there are no updates to the file, just return the original file
         if not update_payload:
-            return _make_user_visible_file(file)
+            return self._make_user_visible_files(principal_id, [file])[0]
 
         update_payload["last_modified"] = get_iso_time_string()
 
@@ -352,6 +354,11 @@ class ContentFilesystem:
         tags_to_add: list[str],
         tags_to_delete: list[str],
     ):
+        all_exist = self._tag_manager.verify_tags_exist(
+            principal_id, tags_to_add + tags_to_delete
+        )
+        if not all_exist:
+            raise InvalidInputError("Referenced tags don't all exist")
         error_ids: list[str] = []
         for file_id in file_ids:
             try:
@@ -391,7 +398,7 @@ class ContentFilesystem:
         raw_file = self._get_raw_file(principal_id, file_id)
         if not raw_file:
             return None
-        return _make_user_visible_file(raw_file)
+        return self._make_user_visible_files(principal_id, [raw_file])[0]
 
     def _get_raw_file(self, principal_id: str, file_id: str):
         raw_file = self._table_adapter.read(
@@ -493,7 +500,7 @@ class ContentFilesystem:
         else:
             args = args_builder.all()
 
-        return self._get_files_common(args)
+        return self._get_files_common(principal_id, args)
 
     def get_files_subsequent(self, principal_id: str, query_args: QueryOpArgs):
         # TODO: Probably should HMAC the cursor as well, have a common library for this
@@ -507,12 +514,12 @@ class ContentFilesystem:
             )
             raise InvalidInputError("Bad cursor")
 
-        return self._get_files_common(query_args)
+        return self._get_files_common(principal_id, query_args)
 
-    def _get_files_common(self, query_args: QueryOpArgs) -> Files:
+    def _get_files_common(self, principal_id: str, query_args: QueryOpArgs) -> Files:
         raw_results = self._table_adapter.query(query_args)
         results = cast(list[RawFileRecord], raw_results["Items"])
-        results = [_make_user_visible_file(record) for record in results]
+        results = self._make_user_visible_files(principal_id, results)
 
         if (last_key := raw_results.get("LastEvaluatedKey")) is None:
             new_query_args = None
@@ -531,8 +538,25 @@ class ContentFilesystem:
         # Update "last_posted" time
         pass
 
+    def _make_user_visible_files(
+        self, principal_id: str, file_records: list[RawFileRecord]
+    ):
+        seen_tag_ids: set[str] = set()
+        for file_record in file_records:
+            file_tags = file_record["tags"]
+            if file_tags:
+                seen_tag_ids.update(file_tags)
+        full_tags = self._tag_manager.get_specified_tags(principal_id, seen_tag_ids)
+        seen_tags: dict[str, Tag] = {tag["id"]: tag for tag in full_tags}
+        return [
+            _make_user_visible_file(file_record, seen_tags)
+            for file_record in file_records
+        ]
 
-def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
+
+def _make_user_visible_file(
+    file_record: RawFileRecord, known_tags: dict[str, Tag]
+) -> FileRecord:
     url_maker = UploadcareFileGetter()
     user_visible_file_base: _FileRecordBase = {
         "id": file_record["sk"],
@@ -545,7 +569,9 @@ def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
         "preview_url": url_maker.get_preview_url(file_record),
         "size": file_record["size"],
         "last_posted": file_record["last_posted"],
-        "tags": list(file_record["tags"]) if file_record["tags"] is not None else [],
+        "tags": [known_tags[tag] for tag in file_record["tags"] if tag in known_tags]
+        if file_record["tags"]
+        else [],
         "comment": file_record["comment"],
         "mime": file_record["mime"],
     }

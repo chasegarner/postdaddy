@@ -10,6 +10,7 @@ from shared.content.filesystem import (
     NewFileAttributes,
     NewFileAttributesBase,
 )
+from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer, UcDeleter
 from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.dynamo import DynamoAdapter
@@ -43,9 +44,9 @@ _enc_key = get_secret(_ENC_KEY_SECRET_NAME)["key"].encode("ascii")
 _user_pool = UserPool(_USER_POOL_ID)
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
 _uc_authorizer = UcAuthorizer(_uc_keys, _enc_key)
-_content_manager = ContentFilesystem(
-    DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME), None
-)
+_content_dynamo_adapter = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
+_tag_manager = TagManager(_content_dynamo_adapter)
+_content_manager = ContentFilesystem(_content_dynamo_adapter, _tag_manager, None)
 _uc_deleter = UcDeleter(_uc_keys)
 _allowed_content_types: frozenset[ContentType] = frozenset(["image", "video"])
 

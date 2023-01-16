@@ -29,7 +29,9 @@ class RunnerContext:
     @cached_property
     def content_filesystem(self):
         return ContentFilesystem(
-            DynamoAdapter(self.content_filesystem_table_name), self.event_manager
+            DynamoAdapter(self.content_filesystem_table_name),
+            self.tag_manager,
+            self.event_manager,
         )
 
     @cached_property

@@ -5,6 +5,7 @@ from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager
 from shared.common_routing import make_principal_builder
 from shared.content.filesystem import ContentFilesystem
+from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
@@ -97,8 +98,10 @@ _subreddit_manager = SubredditManager(
 )
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
 _uc_authorizer = UcAuthorizer(_uc_keys, _enc_key)
+_content_dynamo_adapter = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
+_tag_manager = TagManager(_content_dynamo_adapter)
 _content_manager = ContentFilesystem(
-    DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME), _event_manager
+    _content_dynamo_adapter, _tag_manager, _event_manager
 )
 
 

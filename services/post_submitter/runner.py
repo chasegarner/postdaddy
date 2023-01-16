@@ -12,6 +12,7 @@ from .imgur import Imgur
 from .model import NonRetryableError, SubmissionServiceMessageTypes
 from shared.analytics import AnalyticsManager
 from shared.content.filesystem import ContentFilesystem
+from shared.content.tags import TagManager
 from shared.dynamo import DynamoAdapter
 from shared.events.model import generate_batch_item_failures
 from shared.metrics import timeit, use_metrics
@@ -51,8 +52,9 @@ _accessor = RedditConnectionsAccessor(
 )
 _scheduler = PostScheduler(POST_TABLE_NAME)
 _analytics_manager = AnalyticsManager(DynamoAdapter(POST_TABLE_NAME))
+_content_dynamo_adapter = DynamoAdapter(CONTENT_FILESYSTEM_TABLE_NAME)
 _content_filesystem = ContentFilesystem(
-    DynamoAdapter(CONTENT_FILESYSTEM_TABLE_NAME), None
+    _content_dynamo_adapter, TagManager(_content_dynamo_adapter), None
 )
 _imgur_uploader = Imgur(IMGUR_CLIENT_ID)
 

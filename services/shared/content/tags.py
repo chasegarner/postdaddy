@@ -1,12 +1,12 @@
 import re
-from typing import Optional, TypedDict, cast
+from typing import Collection, Optional, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.error import InvalidInputError, LimitError
 from shared.util import make_short_uuid
 
 
-class RawTag(TypedDict):
+class _RawTag(TypedDict):
     pid: str
     sk: str
     sk2: str
@@ -15,7 +15,7 @@ class RawTag(TypedDict):
     file_count: int
 
 
-class UserVisibleTag(TypedDict):
+class Tag(TypedDict):
     id: str
     tag_name: str
     hex_color: str
@@ -39,7 +39,7 @@ class TagManager:
         _validate_tag_value(text_value)
         _validate_tag_color(hex_color)
         tag_id = make_short_uuid()
-        new_tag: RawTag = {
+        new_tag: _RawTag = {
             "pid": principal_id,
             "sk": _make_sk_string(tag_id),
             "sk2": _make_sk2_string(text_value, tag_id),
@@ -85,7 +85,7 @@ class TagManager:
             _make_pkey(principal_id),
             _make_sk(tag_id),
         )
-        return cast(Optional[RawTag], tag)
+        return cast(Optional[_RawTag], tag)
 
     def get_tags(self, principal_id: str):
         tags = self._get_tags(principal_id)
@@ -93,7 +93,14 @@ class TagManager:
 
     def _get_tags(self, principal_id: str):
         args = QueryArgsBuilder(_make_pkey(principal_id)).begins_with("sk", "tag_")
-        return cast(list[RawTag], self._table_adapter.query_all(args))
+        return cast(list[_RawTag], self._table_adapter.query_all(args))
+
+    def get_specified_tags(self, principal_id: str, tag_ids: Collection[str]):
+        raw_tags = self._table_adapter.batch_read(
+            [{"pid": principal_id, "sk": _make_sk_string(id)} for id in tag_ids]
+        )
+        raw_tags = cast(list[_RawTag], raw_tags)
+        return [_build_user_facing_tag(tag) for tag in raw_tags]
 
     def delete_tag(self, principal_id: str, tag_id: str):
         existing_tag = self._get_tag(principal_id, tag_id)
@@ -120,6 +127,10 @@ class TagManager:
             "file_count",
         )
 
+    def verify_tags_exist(self, principal_id: str, tag_ids: Collection[str]):
+        retrieved_tags = self.get_specified_tags(principal_id, tag_ids)
+        return len(retrieved_tags) == len(tag_ids)
+
 
 def _validate_tag_value(tag_name: str):
     if tag_name.strip() == "":
@@ -133,7 +144,7 @@ def _validate_tag_color(hex_color: str):
         raise InvalidInputError("Invalid hex color value")
 
 
-def _build_user_facing_tag(tag: RawTag) -> UserVisibleTag:
+def _build_user_facing_tag(tag: _RawTag) -> Tag:
     _prefix, tag_id = tag["sk"].split("_")
     return {
         "id": tag_id,
