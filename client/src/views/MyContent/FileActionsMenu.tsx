@@ -14,7 +14,7 @@ import { useNavigate } from "react-router-dom";
 import {
   ContentFile,
   deleteFiles,
-  Tag,
+  ContentTag,
   updateContentNsfw,
 } from "../../api/content";
 import { useActionModal } from "../../components/ActionDialog";
@@ -33,7 +33,7 @@ interface Props {
   updateFile: (index: number, updatedFile: ContentFile) => void;
   deleteFile: (index: number) => void;
   setFileLoading: (loading: boolean) => void;
-  tags: Tag[] | undefined;
+  tags: ContentTag[] | undefined;
   createTag: (name: string) => Promise<boolean>;
 }
 

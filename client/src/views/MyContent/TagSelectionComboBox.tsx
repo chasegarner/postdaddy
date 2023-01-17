@@ -1,28 +1,86 @@
 import {
+  Box,
   Input,
   InputGroup,
   InputLeftElement,
   ListItem,
+  ListItemProps,
+  Stack,
+  Tag,
+  TagCloseButton,
+  TagLabel,
   Text,
   UnorderedList,
+  useColorModeValue,
 } from "@chakra-ui/react";
 import { useCombobox, useMultipleSelection } from "downshift";
 import React from "react";
 import { FiTag } from "react-icons/fi";
-import { Tag } from "../../api/content";
+import { ContentTag } from "../../api/content";
 
 interface Props {
-  allTags: Tag[];
+  allTags: ContentTag[];
   createTag: (name: string) => Promise<boolean>;
 }
 
+interface TagListItem {
+  type: "tag";
+  tag: ContentTag;
+}
+
+interface ActionListItem {
+  type: "action";
+  action: () => void;
+  key: string;
+  renderer: () => string;
+}
+
+type SelectionItem = TagListItem | ActionListItem;
+
 export function TagSelectionComboBox(props: Props) {
   const [inputValue, setInputValue] = React.useState("");
-  const [selectedItems, setSelectedItems] = React.useState<Tag[]>([]);
-  // const items = React.useMemo(
-  //   () => getFilteredBooks(selectedItems, inputValue),
-  //   [selectedItems, inputValue],
-  // )
+  const [selectedItems, setSelectedItems] = React.useState<ContentTag[]>([]);
+  const items = React.useMemo(
+    () => generateItems(selectedItems, inputValue),
+    [selectedItems, inputValue]
+  );
+
+  function generateItems(
+    selectedTags: ContentTag[],
+    inputValue: string
+  ): SelectionItem[] {
+    console.log("Rendering");
+    const cleanedInputValue = inputValue.trim();
+    const availableActions: ActionListItem[] = [];
+    const isInputNew =
+      props.allTags.find(
+        (tag) => tag.name.toLowerCase() === cleanedInputValue.toLowerCase()
+      ) === undefined;
+    if (cleanedInputValue !== "" && isInputNew) {
+      availableActions.push({
+        type: "action",
+        action: async () => await props.createTag(cleanedInputValue),
+        key: "create-tag",
+        renderer: () => `Create tag "${cleanedInputValue}"`,
+      });
+    }
+
+    return [
+      ...props.allTags
+        .filter((tag) => !selectedTags.includes(tag))
+        .filter(
+          (item) =>
+            cleanedInputValue === "" ||
+            item.name.toLowerCase().startsWith(cleanedInputValue.toLowerCase())
+        )
+        .sort((a, b) => (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1))
+        .map((tag) => {
+          return { type: "tag" as any, tag };
+        }),
+      ...availableActions,
+    ];
+  }
+
   const {
     getSelectedItemProps,
     getDropdownProps,
@@ -53,9 +111,13 @@ export function TagSelectionComboBox(props: Props) {
     getItemProps,
     selectedItem,
   } = useCombobox({
-    items: props.allTags,
+    items: items,
     itemToString(item) {
-      return item ? item.name : "";
+      return item
+        ? item.type === "tag"
+          ? item.tag.name
+          : item.renderer()
+        : "";
     },
     defaultHighlightedIndex: 0, // after selection, highlight the first item.
     selectedItem: null,
@@ -83,12 +145,16 @@ export function TagSelectionComboBox(props: Props) {
         case useCombobox.stateChangeTypes.InputKeyDownEnter:
         case useCombobox.stateChangeTypes.ItemClick:
           if (newSelectedItem) {
-            setSelectedItems([...selectedItems, newSelectedItem]);
+            if (newSelectedItem.type === "tag") {
+              setSelectedItems([...selectedItems, newSelectedItem.tag]);
+            } else {
+              newSelectedItem.action();
+            }
           }
           break;
 
         case useCombobox.stateChangeTypes.InputChange:
-          if (newInputValue) {
+          if (newInputValue !== undefined) {
             setInputValue(newInputValue);
           }
 
@@ -99,101 +165,98 @@ export function TagSelectionComboBox(props: Props) {
     },
   });
 
-  function makeListItem(item: Tag, index: number) {
+  const listItemStyles: ListItemProps = {
+    width: "inherit",
+    py: 2,
+    px: 3,
+    cursor: "pointer",
+    _first: {
+      borderTopRadius: "lg",
+    },
+    _last: {
+      borderBottomRadius: "lg",
+    },
+  };
+
+  function makeListItem(item: SelectionItem, index: number) {
     return (
       <ListItem
-        width={"inherit"}
-        py={2}
-        px={3}
-        {...getItemProps({
-          index,
-          item,
-        })}
-        cursor="pointer"
+        {...listItemStyles}
         backgroundColor={index === highlightedIndex ? "blue.200" : "bg-surface"}
-        _first={{
-          borderTopRadius: "lg",
-        }}
-        _last={{
-          borderBottomRadius: "lg",
-        }}
-        key={`${item.id}${index}`}
+        key={`${item.type === "tag" ? item.tag.id : item.key}${index}`}
         {...getItemProps({ item, index })}
       >
-        <Text>{item.name}</Text>
+        <Text>{item.type === "tag" ? item.tag.name : item.renderer()}</Text>
         <Text fontSize={"sm"} color="gray.700">
-          {item.id}
+          {item.type === "tag" ? item.tag.id : ""}
         </Text>
       </ListItem>
     );
   }
 
   return (
-    <div className="w-[592px]">
-      <div className="flex flex-col gap-1">
-        <div className="shadow-sm bg-white inline-flex gap-2 items-center flex-wrap p-1.5">
-          {selectedItems.map(function renderSelectedItem(
-            selectedItemForRender,
-            index
-          ) {
-            return (
-              <span
-                className="bg-gray-100 rounded-md px-1 focus:bg-red-400"
-                key={`selected-item-${index}`}
-                {...getSelectedItemProps({
-                  selectedItem: selectedItemForRender,
-                  index,
-                })}
-              >
-                {selectedItemForRender.name}
-                <span
-                  className="px-1 cursor-pointer"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeSelectedItem(selectedItemForRender);
-                  }}
-                >
-                  &#10005;
-                </span>
-              </span>
-            );
-          })}
-          <div className="flex gap-0.5 grow">
-            <InputGroup>
-              <InputLeftElement
-                pointerEvents="none"
-                children={<FiTag color="gray.300" />}
-              />
-              <Input
-                placeholder="Add a tag"
-                {...getInputProps(
-                  getDropdownProps({ preventKeyAction: isOpen })
-                )}
-              />
-            </InputGroup>
-          </div>
-        </div>
-      </div>
-      <UnorderedList
-        mt={2}
-        position="absolute"
-        borderRadius="lg"
-        backgroundColor={"bg-surface"}
+    <Stack>
+      <InputGroup>
+        <InputLeftElement
+          pointerEvents="none"
+          children={<FiTag color="gray.300" />}
+        />
+        <Input
+          placeholder="Add a tag"
+          {...getInputProps(getDropdownProps({ preventKeyAction: isOpen }))}
+        />
+      </InputGroup>
+      <Box
+        position={"relative"}
         width="100%"
-        {...getMenuProps()}
+        display={"flex"}
+        flexDirection="column"
+        flexGrow={1}
       >
-        {isOpen &&
-          props.allTags.map((item, index) => makeListItem(item, index))}
-        {isOpen && (
-          <ListItem
-            onClick={async () => {
-              await props.createTag(inputValue);
-            }}
-          >
-            Create tag "{inputValue}"
-          </ListItem>
-        )}
-      </UnorderedList>
-    </div>
+        <UnorderedList
+          mt={2}
+          position="absolute"
+          borderRadius="lg"
+          backgroundColor={"bg-surface"}
+          width="100%"
+          zIndex={1000}
+          boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
+          maxH={"48"}
+          overflowY="scroll"
+          {...getMenuProps()}
+          margin={0}
+        >
+          {isOpen && items.map((item, index) => makeListItem(item, index))}
+        </UnorderedList>
+      </Box>
+      <Box minH={"5vh"}>
+        {selectedItems.map(function renderSelectedItem(
+          selectedItemForRender,
+          index
+        ) {
+          return (
+            <Tag
+              size={"lg"}
+              borderRadius="full"
+              variant="solid"
+              colorScheme="green"
+              key={`selected-item-${index}`}
+              {...getSelectedItemProps({
+                selectedItem: selectedItemForRender,
+                index,
+              })}
+            >
+              <TagLabel>{selectedItemForRender.name}</TagLabel>
+              <TagCloseButton
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeSelectedItem(selectedItemForRender);
+                }}
+              />
+            </Tag>
+          );
+        })}
+      </Box>
+    </Stack>
   );
 }

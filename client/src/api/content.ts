@@ -143,7 +143,7 @@ export async function updateTags(
   return makeApiResponse(response);
 }
 
-export interface Tag {
+export interface ContentTag {
   id: string;
   name: string;
   color: string;
@@ -151,7 +151,7 @@ export interface Tag {
 }
 
 interface GetAllTagsResponse extends GenericSuccessResponse {
-  tags: Tag[];
+  tags: ContentTag[];
 }
 
 export async function getAllTags(): AsyncApiResponse<GetAllTagsResponse> {
@@ -160,7 +160,7 @@ export async function getAllTags(): AsyncApiResponse<GetAllTagsResponse> {
 }
 
 interface CreateTagResponse {
-  created: Tag;
+  created: ContentTag;
 }
 
 export async function createTag(

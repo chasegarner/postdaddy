@@ -1,12 +1,12 @@
 import { Stack, Text } from "@chakra-ui/react";
 import React from "react";
-import { Tag } from "../../api/content";
+import { ContentTag } from "../../api/content";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import DialogBox from "../../components/DialogBox";
 import RPTable, { Column } from "../../components/RPTable";
 
 interface OwnManageTagsModalProps {
-  tags: Tag[] | undefined;
+  tags: ContentTag[] | undefined;
 }
 
 type ManageTagsModalProps = ManagableDialogProps & OwnManageTagsModalProps;
@@ -14,7 +14,7 @@ type ManageTagsModalProps = ManagableDialogProps & OwnManageTagsModalProps;
 export function ManageTagsModal(props: ManageTagsModalProps) {
   const initialFocusRef = React.useRef<any>();
 
-  const columns: Column<Tag>[] = [
+  const columns: Column<ContentTag>[] = [
     {
       header: "Name",
       transformer: (tag) => tag.name,
@@ -35,7 +35,11 @@ export function ManageTagsModal(props: ManageTagsModalProps) {
       modalProps={{ size: "3xl", initialFocusRef }}
     >
       <Stack>
-        <RPTable columns={columns} keyGetter={(tag) => tag.id} />
+        <RPTable
+          rows={props.tags}
+          columns={columns}
+          keyGetter={(tag) => tag.id}
+        />
       </Stack>
     </DialogBox>
   );

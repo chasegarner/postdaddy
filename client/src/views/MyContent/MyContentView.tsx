@@ -8,7 +8,7 @@ import {
   getAllContent,
   GetAllContentResponse,
   getAllTags,
-  Tag,
+  ContentTag,
 } from "../../api/content";
 import { useActionModal } from "../../components/ActionDialog";
 import { ContentPreview, ContentType } from "../../components/ContentPreview";
@@ -40,7 +40,7 @@ export function MyContentView() {
   const uploaderDisclosure = useDisclosure();
   const { pushModal } = useActionModal();
 
-  const [fileTags, setFileTags] = React.useState<Tag[] | undefined>();
+  const [fileTags, setFileTags] = React.useState<ContentTag[] | undefined>();
 
   const [sortOrder, setSortOrder] =
     React.useState<ContentSortOrder>("ascending");
@@ -176,7 +176,7 @@ function formatBytes(a: number, b = 2) {
 
 interface FilesTableViewProps {
   files: ContentFile[] | undefined;
-  tags: Tag[] | undefined;
+  tags: ContentTag[] | undefined;
   deleteFile: (index: number) => void;
   updateFile: (index: number, file: ContentFile) => void;
 }

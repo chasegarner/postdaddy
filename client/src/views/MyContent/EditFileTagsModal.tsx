@@ -11,13 +11,13 @@ import {
   Text,
 } from "@chakra-ui/react";
 import React from "react";
-import { ContentFile, Tag } from "../../api/content";
+import { ContentFile, ContentTag } from "../../api/content";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import { TagSelectionComboBox } from "./TagSelectionComboBox";
 
 interface OwnEditFileTagsModalProps {
   targetFile: ContentFile;
-  allTags: Tag[] | undefined;
+  allTags: ContentTag[] | undefined;
   createTag: (name: string) => Promise<boolean>;
 }
 
