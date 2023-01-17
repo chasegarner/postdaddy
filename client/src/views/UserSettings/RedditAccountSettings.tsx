@@ -29,14 +29,13 @@ import {
   reloadUserInfo,
   useUserInfo,
 } from "../../context/UserInfoContext";
-import { runDeleteRequest, runPostRequest } from "../../utils";
+import { runDeleteRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { isTeamSelected } from "../../team";
-import { connectRedditAccount } from "../../api/reddit";
+import { connectRedditAccount, removeRedditAccount } from "../../api/reddit";
 import { RedditAccount } from "../../model/app-context";
-import { getApiEndpoint } from "../../api/base";
+import { useActionModal } from "../../components/ActionDialog";
 
 export const RedditAccountSettings = (props: StackProps) => {
   const userData = useUserInfo();
@@ -70,12 +69,11 @@ export const AccountsTable = (props: Props) => {
     { base: true, md: false },
     { ssr: false }
   );
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
-  const [selectedAccount, setSelectedAccount] = React.useState("");
-  const [isDeleting, setIsDeleting] = React.useState(false);
 
   const userData = useUserInfo();
   const timezone = userData.state.userInfo.settings?.timezone ?? undefined;
+
+  const { showModal } = useActionModal();
 
   const {
     numberOfConnectedRedditAccounts,
@@ -152,8 +150,51 @@ export const AccountsTable = (props: Props) => {
                 variant="ghost"
                 aria-label="Delete account"
                 onClick={() => {
-                  setIsDeleteDialogOpen(true);
-                  setSelectedAccount(account.username);
+                  {
+                    /* TODO: On a connection deletion, the user can have 3 options. Leave all scheduled posts as is, reassign posts to a different account, or delete all associated with the account. */
+                  }
+                  showModal({
+                    title: "Delete Reddit account connection?",
+                    children: (
+                      <Stack>
+                        <Text>
+                          The connection to Reddit account "{account.username}"
+                          will be deleted. All content currently scheduled for
+                          this account will fail to post unless they are
+                          assigned a new account before the scheduled post date.
+                        </Text>
+                        <Text>This account may be reconnected later.</Text>
+                      </Stack>
+                    ),
+                    action: async (close, setLoading) => {
+                      setLoading(true);
+                      const [success, response] = await removeRedditAccount(
+                        account.username
+                      );
+                      setLoading(false);
+                      if (success) {
+                        reloadUserInfo(userData.dispatch);
+                        generateNotification(
+                          {
+                            title: "Reddit Account Unlinked",
+                            description: `Removed Reddit account "${account.username}" successfully.`,
+                            type: NotificationType.Informational,
+                            hasClose: true,
+                          },
+                          toast
+                        );
+                        close();
+                      } else {
+                        showApiError(
+                          toast,
+                          "Failed to unlink Reddit account",
+                          response
+                        );
+                      }
+                    },
+                    actionButtonText: `Delete "${account.username}"`,
+                    actionButtonProps: { colorScheme: "red" },
+                  });
                 }}
               />
             </HStack>
@@ -223,51 +264,6 @@ export const AccountsTable = (props: Props) => {
           </Stack>
         </Skeleton>
       </Box>
-      {/* TODO: On a connection deletion, the user can have 3 options. Leave all scheduled posts as is, reassign posts to a different account, or delete all associated with the account. */}
-      <ConfirmDialog
-        title="Delete Reddit account connection?"
-        description={
-          <>
-            <Text
-              mb={2}
-            >{`The connection to Reddit account "${selectedAccount}" will be deleted. All content currently scheduled for this account will fail to post unless they are assigned a new account before the scheduled post date.`}</Text>
-            <Text mb={2}>This account may be reconnected later.</Text>
-          </>
-        }
-        actionName={`Delete "${selectedAccount}"`}
-        isOpen={isDeleteDialogOpen}
-        okAction={() => {
-          setIsDeleting(true);
-          callDelete(
-            selectedAccount,
-            () => {
-              setIsDeleteDialogOpen(false);
-              setIsDeleting(false);
-              reloadUserInfo(userData.dispatch);
-              generateNotification(
-                {
-                  title: "Reddit Account Unlinked",
-                  description: `Removed Reddit account "${selectedAccount}" successfully.`,
-                  type: NotificationType.Informational,
-                  hasClose: true,
-                },
-                toast
-              );
-            },
-            (error) => {
-              setIsDeleteDialogOpen(false);
-              setIsDeleting(false);
-              alert(error);
-            }
-          );
-          setSelectedAccount("");
-        }}
-        cancelAction={() => {
-          setIsDeleteDialogOpen(false);
-          setSelectedAccount("");
-        }}
-        awaiting={isDeleting}
-      ></ConfirmDialog>
     </>
   );
 };
@@ -279,28 +275,5 @@ async function addRedditAccount(toast: ReturnType<typeof useToast>) {
     window.location = response.redirect_uri as unknown as Location;
   } else {
     showApiError(toast, "Could not connect Reddit account.", response);
-  }
-}
-
-async function callDelete(
-  account: string,
-  success: () => void,
-  failure: (error: Error | string) => void
-) {
-  try {
-    await runDeleteRequest(getApiEndpoint("reddit/account"), {
-      account: account,
-    });
-    success();
-  } catch (error) {
-    let narrowedError: string | Error;
-    if (error instanceof Error) {
-      narrowedError = error;
-    } else if (typeof error === "string") {
-      narrowedError = error;
-    } else {
-      narrowedError = "An error occurred";
-    }
-    failure(narrowedError);
   }
 }

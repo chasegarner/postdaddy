@@ -1,4 +1,4 @@
-import { runPostRequest } from "../utils";
+import { runDeleteRequest, runPostRequest } from "../utils";
 import { AsyncApiResponse, getApiEndpoint, makeApiResponse } from "./base";
 
 interface ConnectRedditAccountResponse {
@@ -9,5 +9,18 @@ export async function connectRedditAccount(): AsyncApiResponse<ConnectRedditAcco
   const response = await runPostRequest(
     getApiEndpoint("reddit/connect-account")
   );
+  return makeApiResponse(response);
+}
+
+interface RemoveRedditAccountResponse {
+  deleted: string;
+}
+
+export async function removeRedditAccount(
+  username: string
+): AsyncApiResponse<RemoveRedditAccountResponse> {
+  const response = await runDeleteRequest(getApiEndpoint("reddit/account"), {
+    username,
+  });
   return makeApiResponse(response);
 }

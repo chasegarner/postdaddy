@@ -1,5 +1,7 @@
 from http import HTTPStatus
-from typing import cast
+from typing import TypedDict, cast
+
+from trycast import trycast  # type: ignore
 
 from api.router import (
     DOMAIN_NAME,
@@ -20,6 +22,7 @@ from shared.routing import (
     RequestContext,
     redirect_found,
     respond,
+    success,
 )
 
 
@@ -73,11 +76,19 @@ def _validate_reddit_response(context: RequestContext):
     return cast(AuthorizationResponse, context.query_params)
 
 
+class _DeleteRedditAccountConnectionRequest(TypedDict):
+    username: str
+
+
 @router.authorized_route("/reddit/account", method=HttpMethod.DELETE)
 def delete_reddit_account_connection(context: RequestContext, principal: Principal):
+    request = trycast(_DeleteRedditAccountConnectionRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing username")
+
     controller = get_controller(principal)
-    controller.delete_reddit_account_connection(principal, context.body["account"])
-    return respond(HTTPStatus.OK, {"deleted": context.body["account"]})
+    controller.delete_reddit_account_connection(principal, request["username"])
+    return success({"deleted": request["username"]})
 
 
 @router.authorized_route("/reddit/context/accounts", method=HttpMethod.GET)
