@@ -143,3 +143,32 @@ def delete_files(context: RequestContext, principal: Principal):
     controller.delete_content_files(principal, request["files"])
 
     return success({"files": request["files"]})
+
+
+@router.authorized_route("/content/tags", method=HttpMethod.GET)
+def get_all_tags(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    tags = controller.get_all_content_tags(principal)
+
+    return success({"tags": tags})
+
+
+class _CreateTagRequest(TypedDict):
+    value: str
+    color: str
+
+
+@router.authorized_route("/content/tags", method=HttpMethod.POST)
+def create_tag(context: RequestContext, principal: Principal):
+    request = trycast(_CreateTagRequest, context.body)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing value or color")
+
+    controller = get_controller(principal)
+
+    new_tag = controller.create_content_tag(
+        principal, request["value"], request["color"]
+    )
+
+    return success({"created": new_tag})

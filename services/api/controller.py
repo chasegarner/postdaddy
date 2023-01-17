@@ -12,6 +12,7 @@ from shared.content.filesystem import (
     FileDoesNotExistError,
     FileSortBy,
 )
+from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
 from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.email import EmailUpdater
@@ -79,6 +80,7 @@ class Controller(metaclass=abc.ABCMeta):
         user_pool: UserPool,
         uc_authorizer: UcAuthorizer,
         content_manager: ContentFilesystem,
+        tag_manager: TagManager,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -96,6 +98,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._user_pool = user_pool
         self._uc_authorizer = uc_authorizer
         self._content_manager = content_manager
+        self._tag_manager = tag_manager
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -629,6 +632,9 @@ class Controller(metaclass=abc.ABCMeta):
     def get_all_files(self, principal: Principal, sort_by: FileSortBy, ascending: bool):
         return self._content_manager.get_files(principal.id, sort_by, ascending, {})
 
+    def get_all_content_tags(self, principal: Principal):
+        return self._tag_manager.get_tags(principal.id)
+
     def update_content_filename(
         self, principal: Principal, content_id: str, new_filename: str
     ):
@@ -678,6 +684,9 @@ class Controller(metaclass=abc.ABCMeta):
 
     def update_user_attributes(self, principal: Principal, attributes: dict[str, str]):
         return self._user_pool.update_user_attributes(principal.auth_token, attributes)
+
+    def create_content_tag(self, principal: Principal, value: str, color: str):
+        return self._tag_manager.create_tag(principal.id, value, color)
 
     def request_update_email_address(
         self,

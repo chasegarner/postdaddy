@@ -1,13 +1,11 @@
 import {
   IconButton,
-  Input,
   Menu,
   MenuButton,
   MenuDivider,
   MenuItem,
   MenuList,
   Portal,
-  Stack,
   useToast,
 } from "@chakra-ui/react";
 import React, { useRef } from "react";
@@ -16,20 +14,18 @@ import { useNavigate } from "react-router-dom";
 import {
   ContentFile,
   deleteFiles,
-  updateContentFilename,
+  Tag,
   updateContentNsfw,
 } from "../../api/content";
-import {
-  useActionModal,
-  ManagableDialogProps,
-} from "../../components/ActionDialog";
-import DialogBox from "../../components/DialogBox";
+import { useActionModal } from "../../components/ActionDialog";
 import {
   generateNotification,
   NotificationType,
   showApiError,
 } from "../../context/NotificationContext";
 import { Paths } from "../../routes";
+import { EditFileTagsModal } from "./EditFileTagsModal";
+import { RenameFileModal } from "./RenameFileModal";
 
 interface Props {
   file: ContentFile;
@@ -37,6 +33,8 @@ interface Props {
   updateFile: (index: number, updatedFile: ContentFile) => void;
   deleteFile: (index: number) => void;
   setFileLoading: (loading: boolean) => void;
+  tags: Tag[] | undefined;
+  createTag: (name: string) => Promise<boolean>;
 }
 
 export function FileActionsMenu(props: Props) {
@@ -61,7 +59,7 @@ export function FileActionsMenu(props: Props) {
           >
             Create new post...
           </MenuItem>
-          <MenuItem>Edit image...</MenuItem>
+          {/* <MenuItem>Edit image...</MenuItem> */}
           <MenuDivider />
           <MenuItem
             onClick={() => {
@@ -75,6 +73,17 @@ export function FileActionsMenu(props: Props) {
             }}
           >
             Rename...
+          </MenuItem>
+          <MenuItem
+            onClick={() =>
+              pushModal(EditFileTagsModal, {
+                targetFile: file,
+                allTags: props.tags,
+                createTag: props.createTag,
+              })
+            }
+          >
+            Update tags...
           </MenuItem>
           <MenuItem
             onClick={async () => {
@@ -135,68 +144,5 @@ export function FileActionsMenu(props: Props) {
         </MenuList>
       </Portal>
     </Menu>
-  );
-}
-
-interface OwnRenameFileModalProps {
-  initialValue: string;
-  file: ContentFile;
-  fileIndex: number;
-  updateFile: (index: number, updatedFile: ContentFile) => void;
-  setFileLoading: (loading: boolean) => void;
-}
-
-type RenameFileModalProps = ManagableDialogProps & OwnRenameFileModalProps;
-
-function RenameFileModal(props: RenameFileModalProps) {
-  const toast = useToast();
-  const [newFilename, setNewFilename] = React.useState(props.initialValue);
-  const [loading, setLoading] = React.useState(false);
-  const initialFocusRef = useRef<any>();
-
-  async function updateFilename() {
-    setLoading(true);
-    props.setFileLoading(true);
-    const [success, response] = await updateContentFilename(
-      props.file.id,
-      newFilename
-    );
-    if (success) {
-      props.updateFile(props.fileIndex, response.file);
-    } else {
-      showApiError(toast, "Failed to update filename", response);
-    }
-    setLoading(false);
-    props.setFileLoading(false);
-    props.onClose();
-  }
-
-  return (
-    <DialogBox
-      title="Rename File"
-      isOpen={props.isOpen}
-      onClose={props.onClose}
-      okButtonTitle="Rename"
-      okButtonAction={updateFilename}
-      okButtonProps={{
-        isDisabled: newFilename.trim() === "",
-      }}
-      awaiting={loading}
-      modalProps={{ size: "md", initialFocusRef }}
-    >
-      <Stack>
-        <Input
-          ref={initialFocusRef}
-          value={newFilename}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              updateFilename();
-            }
-          }}
-          onChange={(e) => setNewFilename(e.target.value)}
-          readOnly={loading}
-        ></Input>
-      </Stack>
-    </DialogBox>
   );
 }

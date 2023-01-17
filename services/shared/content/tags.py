@@ -1,5 +1,5 @@
 import re
-from typing import Collection, Optional, TypedDict, cast
+from typing import Collection, Generator, Optional, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.error import InvalidInputError, LimitError
@@ -17,8 +17,8 @@ class _RawTag(TypedDict):
 
 class Tag(TypedDict):
     id: str
-    tag_name: str
-    hex_color: str
+    name: str
+    color: str
     file_count: int
 
 
@@ -51,7 +51,7 @@ class TagManager:
         return _build_user_facing_tag(new_tag)
 
     def _get_tag_count(self, principal_id: str):
-        return len(self._get_tags(principal_id))
+        return len(list(self._get_tags(principal_id)))
 
     def update_tag(
         self,
@@ -93,7 +93,7 @@ class TagManager:
 
     def _get_tags(self, principal_id: str):
         args = QueryArgsBuilder(_make_pkey(principal_id)).begins_with("sk", "tag_")
-        return cast(list[_RawTag], self._table_adapter.query_all(args))
+        return cast(Generator[_RawTag, None, None], self._table_adapter.query_all(args))
 
     def get_specified_tags(self, principal_id: str, tag_ids: Collection[str]):
         raw_tags = self._table_adapter.batch_read(
@@ -148,8 +148,8 @@ def _build_user_facing_tag(tag: _RawTag) -> Tag:
     _prefix, tag_id = tag["sk"].split("_")
     return {
         "id": tag_id,
-        "tag_name": tag["tag_name"],
-        "hex_color": tag["hex_color"],
+        "name": tag["tag_name"],
+        "color": tag["hex_color"],
         "file_count": tag["file_count"],
     }
 

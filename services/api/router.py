@@ -133,6 +133,7 @@ def _build_user_controller():
         user_pool=user_pool,
         uc_authorizer=_uc_authorizer,
         content_manager=_content_manager,
+        tag_manager=_tag_manager,
     )
 
 
@@ -154,6 +155,7 @@ def _build_team_controller():
         user_pool=user_pool,
         uc_authorizer=_uc_authorizer,
         content_manager=_content_manager,
+        tag_manager=_tag_manager,
     )
 
 

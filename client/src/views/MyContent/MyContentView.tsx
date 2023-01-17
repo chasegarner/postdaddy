@@ -4,9 +4,13 @@ import React from "react";
 import { ApiErrorType } from "../../api/base";
 import {
   ContentFile,
+  createTag,
   getAllContent,
   GetAllContentResponse,
+  getAllTags,
+  Tag,
 } from "../../api/content";
+import { useActionModal } from "../../components/ActionDialog";
 import { ContentPreview, ContentType } from "../../components/ContentPreview";
 import RPTable, { Column } from "../../components/RPTable";
 import { Uploader } from "../../components/uploader/Uploader";
@@ -16,6 +20,7 @@ import { Paginator } from "../../utilities/new-page";
 import { setPageTitle } from "../../utils";
 import { ContentToolbar } from "./ContentToolbar";
 import { FileActionsMenu } from "./FileActionsMenu";
+import { ManageTagsModal } from "./ManageTagsModal";
 import { ContentSortBy, ContentSortOrder } from "./SortMenu";
 
 interface FileCursor {
@@ -33,12 +38,26 @@ export function MyContentView() {
   const toast = useToast();
 
   const uploaderDisclosure = useDisclosure();
+  const { pushModal } = useActionModal();
+
+  const [fileTags, setFileTags] = React.useState<Tag[] | undefined>();
 
   const [sortOrder, setSortOrder] =
     React.useState<ContentSortOrder>("ascending");
   const [sortBy, setSortBy] = React.useState<ContentSortBy>("name");
 
+  async function loadFileTags() {
+    const [success, response] = await getAllTags();
+
+    if (success) {
+      setFileTags(response.tags);
+    } else {
+      showApiError(toast, "Failed to load file tags", response);
+    }
+  }
+
   React.useEffect(() => {
+    loadFileTags();
     setPageTitle("My Content");
   }, []);
 
@@ -122,6 +141,11 @@ export function MyContentView() {
     <Stack padding={6} spacing={6}>
       <ContentToolbar
         onUploadClick={uploaderDisclosure.onOpen}
+        onManageTagsClick={() =>
+          pushModal(ManageTagsModal, {
+            tags: fileTags,
+          })
+        }
         sortBy={sortBy}
         sortOrder={sortOrder}
         onChangeSortBy={(value) => setSortBy(value)}
@@ -133,6 +157,7 @@ export function MyContentView() {
       />
       <FilesTableView
         files={files}
+        tags={fileTags}
         updateFile={updateFileData}
         deleteFile={deleteFile}
       />
@@ -151,6 +176,7 @@ function formatBytes(a: number, b = 2) {
 
 interface FilesTableViewProps {
   files: ContentFile[] | undefined;
+  tags: Tag[] | undefined;
   deleteFile: (index: number) => void;
   updateFile: (index: number, file: ContentFile) => void;
 }
@@ -201,6 +227,14 @@ function FilesTableView(props: FilesTableViewProps) {
             updateFile={props.updateFile}
             deleteFile={props.deleteFile}
             setFileLoading={() => {}}
+            tags={props.tags}
+            createTag={async (value) => {
+              const [success, response] = await createTag(value, "#13005A");
+              if (success) {
+                return true;
+              }
+              return false;
+            }}
           />
         </HStack>
       ),

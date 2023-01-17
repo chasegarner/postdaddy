@@ -1,4 +1,9 @@
-import { runDeleteRequest, runGetRequest, runPutRequest } from "../utils";
+import {
+  runDeleteRequest,
+  runGetRequest,
+  runPostRequest,
+  runPutRequest,
+} from "../utils";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
@@ -134,6 +139,37 @@ export async function updateTags(
     content: ids,
     add: tagsToAdd,
     delete: tagsToDelete,
+  });
+  return makeApiResponse(response);
+}
+
+export interface Tag {
+  id: string;
+  name: string;
+  color: string;
+  file_count: number;
+}
+
+interface GetAllTagsResponse extends GenericSuccessResponse {
+  tags: Tag[];
+}
+
+export async function getAllTags(): AsyncApiResponse<GetAllTagsResponse> {
+  const response = await runGetRequest(getApiEndpoint("content/tags"));
+  return makeApiResponse(response);
+}
+
+interface CreateTagResponse {
+  created: Tag;
+}
+
+export async function createTag(
+  value: string,
+  color: string
+): AsyncApiResponse<CreateTagResponse> {
+  const response = await runPostRequest(getApiEndpoint("content/tags"), {
+    value,
+    color,
   });
   return makeApiResponse(response);
 }

@@ -1,6 +1,6 @@
 import { Button, Collapse, Divider, HStack, Stack } from "@chakra-ui/react";
 import React from "react";
-import { FaFilter } from "react-icons/fa";
+import { FaFilter, FaTags } from "react-icons/fa";
 import { FiUpload } from "react-icons/fi";
 import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
 import { ToggleButton } from "../../components/ToggleButton";
@@ -8,6 +8,7 @@ import { ContentSortBy, ContentSortOrder, SortMenu } from "./SortMenu";
 
 interface Props {
   onUploadClick: () => void;
+  onManageTagsClick: () => void;
   sortBy: ContentSortBy;
   sortOrder: ContentSortOrder;
   onChangeSortBy: (value: ContentSortBy) => void;
@@ -27,6 +28,9 @@ export function ContentToolbar(props: Props) {
             onClick={props.onUploadClick}
           >
             Upload
+          </Button>
+          <Button leftIcon={<FaTags />} onClick={props.onManageTagsClick}>
+            Manage Tags
           </Button>
         </HStack>
         <HStack>

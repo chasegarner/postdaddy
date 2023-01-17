@@ -229,7 +229,7 @@ class ContentFilesystem:
     ):
         base_record: _BaseRawFileRecord = {
             "pid": principal_id,
-            "sk": file_id,
+            "sk": _make_skey_value(file_id),
             "sk2": _compute_filename_sort_key(
                 file_attributes["filename"], file_attributes["upload_date"]
             ),
@@ -380,7 +380,10 @@ class ContentFilesystem:
                 "Unable to delete file; not connected to events system"
             )
         self._table_adapter.batch_delete(
-            [{"pid": principal_id, "sk": file_id} for file_id in file_ids]
+            [
+                {"pid": principal_id, "sk": _make_skey_value(file_id)}
+                for file_id in file_ids
+            ]
         )
         # TODO: Delete the metadata? Maybe keep?
 
@@ -462,8 +465,12 @@ class ContentFilesystem:
         filter_contents: list[Filter] = []
 
         filename_starts_with = filters.get("filename_starts_with")
+        if filename_starts_with:
+            filename_starts_with = f"file_{filename_starts_with}"
+        else:
+            filename_starts_with = "file_"
 
-        if sort_by != "name" and filename_starts_with is not None:
+        if sort_by != "name":
             filter_contents.append(
                 BeginsWithFunctionFilter("sk2", filename_starts_with.lower())
             )
@@ -493,7 +500,7 @@ class ContentFilesystem:
             filter=AndFilter(filter_contents) if filter_contents else None,
         )
 
-        if sort_by == "name" and filename_starts_with is not None:
+        if sort_by == "name":
             args = args_builder.begins_with(
                 index_info["sk_name"], filename_starts_with.lower()
             )
@@ -558,8 +565,9 @@ def _make_user_visible_file(
     file_record: RawFileRecord, known_tags: dict[str, Tag]
 ) -> FileRecord:
     url_maker = UploadcareFileGetter()
+    _file_prefix, file_id = file_record["sk"].split("_", maxsplit=1)
     user_visible_file_base: _FileRecordBase = {
-        "id": file_record["sk"],
+        "id": file_id,
         "upload_date": file_record["upload_date"],
         "last_modified": file_record["last_modified"],
         "filename": file_record["filename"],
@@ -623,12 +631,12 @@ class UploadcareFileGetter:
         return self.get_original_url(file_record)
 
     def _get_uc_id(self, file_record: RawFileRecord):
-        _prefix, uc_id = file_record["sk"].split("_")
+        _file_prefix, _uc_prefix, uc_id = file_record["sk"].split("_")
         return uc_id
 
 
 def _compute_filename_sort_key(filename: str, upload_date: str):
-    return f"{filename.lower()}_{upload_date}"
+    return f"file_{filename.lower()}_{upload_date}"
 
 
 class FileDoesNotExistError(Exception):
@@ -642,7 +650,11 @@ def _make_pkey(principal_id: str) -> DynamoKey:
 
 
 def _make_skey(file_id: str) -> DynamoKey:
-    return {"name": "sk", "value": file_id}
+    return {"name": "sk", "value": _make_skey_value(file_id)}
+
+
+def _make_skey_value(file_id: str) -> str:
+    return f"file_{file_id}"
 
 
 def _make_metadata_skey(file_id: str, metadata_key: str) -> DynamoKey:
@@ -650,7 +662,7 @@ def _make_metadata_skey(file_id: str, metadata_key: str) -> DynamoKey:
 
 
 def _make_metadata_skey_value(file_id: str, metadata_key: str) -> str:
-    return f"{file_id}_md_{metadata_key.lower()}"
+    return f"md_{file_id}_{metadata_key.lower()}"
 
 
 def _unnamespace_metadata(metadata: dict[str, Any]):
