@@ -283,6 +283,7 @@ class DynamoAdapter:
             kwargs["IndexName"] = args["index_name"]
         if args["filter"]:
             expression = build_filter_expression(args["filter"])
+            kwargs["ExpressionAttributeNames"] = expression.attribute_names
             args["additional_attribute_values"] = {
                 **args["additional_attribute_values"],
                 **expression.attribute_values,
@@ -345,6 +346,7 @@ class DynamoAdapter:
             kwargs["IndexName"] = args["index_name"]
         if args["filter"]:
             expression = build_filter_expression(args["filter"])
+            kwargs["ExpressionAttributeNames"] = expression.attribute_names
             args["additional_attribute_values"] = {
                 **args["additional_attribute_values"],
                 **expression.attribute_values,
