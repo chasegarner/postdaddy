@@ -7,15 +7,14 @@ import {
   Stack,
   useBreakpointValue,
   useDisclosure,
-  useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
+import { useHotkeys } from "react-hotkeys-hook";
 import { Outlet } from "react-router-dom";
 import { Spoofer } from "../components/Spoofer";
 import { SpooferBanner } from "../components/SpooferBanner";
 import { VerifyEmailBanner } from "../components/VerifyEmailBanner";
 import { useUserInfo } from "../context/UserInfoContext";
-import { useKeyPress } from "../hooks/keys";
 import { Navbar } from "./Navbar";
 import { Sidebar } from "./Sidebar";
 
@@ -27,16 +26,11 @@ export const CondensedSidebarLayout = (props: Props) => {
   const isDesktop =
     useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? true;
   const userInfo = useUserInfo();
-  const toast = useToast();
   const spoofDisclosure = useDisclosure();
 
-  useKeyPress(
-    {
-      key: "P",
-      modifier: "ctrl",
-    },
-    () => userInfo.state.userInfo.spoofer && spoofDisclosure.onOpen()
-  );
+  if (userInfo.state.userInfo.spoofer) {
+    useHotkeys("meta+shift+p", () => spoofDisclosure.onOpen());
+  }
 
   return (
     <>
