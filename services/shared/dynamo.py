@@ -18,10 +18,10 @@ from typing import (
 
 from botocore.exceptions import ClientError
 import boto3
-from trycast import trycast  # type: ignore
 
 from shared.dynamo_filter import build_filter_expression, DynamoDbBaseTypes, Filter
 from shared.metrics import use_metrics
+from shared.tc import trycast
 
 
 logger = logging.getLogger(__name__)

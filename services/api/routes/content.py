@@ -1,12 +1,11 @@
 from http import HTTPStatus
 from typing import Literal, TypedDict
 
-from trycast import trycast  # type: ignore
-
 from api.router import get_controller, router
 from shared.common_routing import require_verified_email
 from shared.principal import Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
+from shared.tc import trycast
 
 
 class _BaseUpdateRequest(TypedDict):

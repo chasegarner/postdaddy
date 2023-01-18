@@ -1,8 +1,6 @@
 from http import HTTPStatus
 from typing import TypedDict, cast
 
-from trycast import trycast  # type: ignore
-
 from api.router import (
     DOMAIN_NAME,
     get_controller,
@@ -23,6 +21,7 @@ from shared.routing import (
     respond,
     success,
 )
+from shared.tc import trycast
 
 
 def _build_user_from_reddit_response(context: RequestContext):

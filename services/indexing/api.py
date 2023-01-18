@@ -3,7 +3,6 @@ import logging
 from typing import TypedDict, Union
 
 from aws_lambda_powertools import Tracer
-from trycast import trycast  # type: ignore
 
 from indexing.handlers.autocomplete import SubredditAutocompleteHandler
 from indexing.handlers.redditor import RedditorHandler
@@ -24,6 +23,7 @@ from shared.routing import (
 from shared.secret import get_optional_typed_secret
 from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
+from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import UserPool
 from shared.util import require

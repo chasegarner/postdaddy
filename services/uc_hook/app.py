@@ -2,7 +2,6 @@ import logging
 from typing import TypedDict, cast
 
 from aws_lambda_powertools import Tracer
-from trycast import trycast  # type: ignore
 
 from shared.content.filesystem import (
     ContentFilesystem,
@@ -16,6 +15,7 @@ from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.dynamo import DynamoAdapter
 from shared.secret import get_secret, get_typed_secret
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
+from shared.tc import trycast
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.user import UserPool
 from shared.util import require

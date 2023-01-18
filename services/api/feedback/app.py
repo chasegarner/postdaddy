@@ -6,7 +6,6 @@ from typing import Any, Literal, TypedDict
 
 from aws_lambda_powertools import Tracer
 import requests
-from trycast import trycast  # type: ignore
 
 from shared.common_routing import make_user_principal_builder, require_verified_email
 from shared.principal import AuthenticatedPrincipal
@@ -18,6 +17,7 @@ from shared.routing import (
     success,
 )
 from shared.secret import get_typed_secret
+from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent
 from shared.user import User, UserPool
 from shared.util import require

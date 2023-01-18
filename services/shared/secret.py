@@ -3,7 +3,8 @@ from typing import Optional, Type, TypeVar, cast
 
 import boto3
 from mypy_boto3_secretsmanager import SecretsManagerClient
-from trycast import trycast  # type: ignore
+
+from shared.tc import trycast
 
 
 T = TypeVar("T")

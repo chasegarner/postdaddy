@@ -1,12 +1,11 @@
 from http import HTTPStatus
 from typing import TypedDict
 
-from trycast import trycast  # type: ignore
-
 from api.router import get_controller, router
 from shared.error import ResourceNotFoundError
 from shared.principal import Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
+from shared.tc import trycast
 
 
 @router.authorized_route("/reddit/subreddits/list/drafts", method=HttpMethod.GET)

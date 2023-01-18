@@ -8,7 +8,6 @@ import time
 from typing import Any, Optional, TypedDict, Union, cast
 
 from aws_lambda_powertools import Tracer
-from trycast import trycast  # type: ignore
 
 from .client import (
     AuthorizationError,
@@ -39,6 +38,7 @@ from shared.routing import (
 )
 from shared.secret import get_secret
 from shared.simple_hmac import generate_hmac
+from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent
 from shared.user import UserPool
 from shared.util import require

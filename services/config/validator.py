@@ -5,11 +5,11 @@ import logging
 from typing import Any, TypedDict, cast
 
 import pytz
-from trycast import trycast  # type: ignore
 
 from shared.config import PriceLookupKeys, PricingModel, RootConfig, Sale
 from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
+from shared.tc import trycast
 from shared.util import convert_simple_date_to_datetime, require
 
 

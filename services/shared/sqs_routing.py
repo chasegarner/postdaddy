@@ -4,8 +4,7 @@ import json
 import logging
 from typing import Any, Callable, Generic, Optional, Type, TypeVar
 
-from trycast import trycast  # type: ignore
-
+from shared.tc import trycast
 from shared.types import LambdaSqsEvent, SqsMessageAttributes
 
 
