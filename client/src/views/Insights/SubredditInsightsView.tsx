@@ -3,11 +3,18 @@ import {
   Box,
   Center,
   Container,
+  Grid,
+  GridItem,
   Heading,
+  HStack,
   IconButton,
   Link,
   Spinner,
   Stack,
+  Stat,
+  StatHelpText,
+  StatLabel,
+  StatNumber,
   Tab,
   TabList,
   TabPanel,
@@ -40,6 +47,7 @@ import { NGramTable } from "./components/NGramTable";
 import { IndexLoader } from "../../components/IndexLoader";
 import { Paths } from "../../routes";
 import { setPageTitle } from "../../utils";
+import { DateTime } from "luxon";
 
 function getLastSubreddit() {
   return localStorage.getItem("last-analyzed-subreddit") ?? "mildlyinteresting";
@@ -140,51 +148,106 @@ export function SubredditInsightsView() {
     );
     content = (
       <>
-        <Heading fontWeight={"medium"} fontSize={"2xl"}>
-          Best times to post on r/{currentSubreddit}:
-        </Heading>
-        <Card>
-          <Tabs>
-            <TabList>
-              <Tab>By Day and Hour</Tab>
-              <Tab>By Hour</Tab>
-              <Tab>By Day</Tab>
-            </TabList>
-            <TabPanels>
-              <TabPanel px="0">
-                <BestTimesHeatmap
-                  series={series.heatmapSeries}
-                  onSquareClick={(seriesIndex, dataPointIndex) =>
-                    navigate(
-                      makeCreatePostPath(
-                        currentSubreddit,
-                        dayOfWeekMappingToSeriesSunday[seriesIndex]!,
-                        dataPointIndex,
-                        0
+        <Stack>
+          <Heading fontWeight={"medium"} fontSize={"2xl"}>
+            Best times to post on r/{currentSubreddit}:
+          </Heading>
+
+          <Card>
+            <Tabs>
+              <TabList>
+                <Tab>By Day and Hour</Tab>
+                <Tab>By Hour</Tab>
+                <Tab>By Day</Tab>
+              </TabList>
+              <TabPanels>
+                <TabPanel px="0">
+                  <BestTimesHeatmap
+                    series={series.heatmapSeries}
+                    onSquareClick={(seriesIndex, dataPointIndex) =>
+                      navigate(
+                        makeCreatePostPath(
+                          currentSubreddit,
+                          dayOfWeekMappingToSeriesSunday[seriesIndex]!,
+                          dataPointIndex,
+                          0
+                        )
                       )
-                    )
-                  }
-                />
-              </TabPanel>
-              <TabPanel px="0">
-                <BestHoursBarChart series={series.hourlyColumnSeries} />
-              </TabPanel>
-              <TabPanel px="0">
-                <BestDaysPieChart
-                  series={series.dailyPieSeries}
-                  subredditName={currentSubreddit}
-                />
-              </TabPanel>
-            </TabPanels>
-          </Tabs>
-        </Card>
-        {/* <Card>
-            {series.bestTimesSeries?.map((bestTime, index) => (
-              <Text key={index}>
-                {bestTime.day}-{bestTime.hour}-{bestTime.minute}
-              </Text>
-            ))}
-          </Card> */}
+                    }
+                  />
+                </TabPanel>
+                <TabPanel px="0">
+                  <BestHoursBarChart series={series.hourlyColumnSeries} />
+                </TabPanel>
+                <TabPanel px="0">
+                  <BestDaysPieChart
+                    series={series.dailyPieSeries}
+                    subredditName={currentSubreddit}
+                  />
+                </TabPanel>
+              </TabPanels>
+            </Tabs>
+          </Card>
+        </Stack>
+        <Stack>
+          <Heading fontWeight={"medium"} fontSize={"2xl"}>
+            Overall best times to post on r/{currentSubreddit}:
+          </Heading>
+          <Grid
+            templateColumns={{ base: "1fr 1fr 1fr", lg: "1fr 1fr 1fr 1fr 1fr" }}
+            gap={5}
+          >
+            {series.bestTimesSeries?.splice(5).map((bestTime, index) => {
+              const x = DateTime.now()
+                .startOf("week")
+                .plus({ days: bestTime.day })
+                .set({
+                  hour: bestTime.hour,
+                  minute: bestTime.minute,
+                  second: 0,
+                  millisecond: 0,
+                });
+              return (
+                <GridItem>
+                  <Card flex={1}>
+                    <Stat key={index}>
+                      <StatLabel>#{index + 1} best</StatLabel>
+                      <StatNumber>
+                        <Text>
+                          {x.setLocale(navigator.language).toLocaleString({
+                            weekday: "long",
+                          })}
+                        </Text>
+                        <Text whiteSpace={"nowrap"}>
+                          {x.setLocale(navigator.language).toLocaleString({
+                            hour: "numeric",
+                            minute: "numeric",
+                            hour12: !settings.use_24_hour_time,
+                          })}
+                        </Text>
+                      </StatNumber>
+                      <StatHelpText
+                        as={Link}
+                        onClick={() =>
+                          navigate(
+                            makeCreatePostPath(
+                              currentSubreddit,
+                              bestTime.day,
+                              bestTime.hour,
+                              bestTime.minute
+                            )
+                          )
+                        }
+                      >
+                        Schedule Post
+                      </StatHelpText>
+                    </Stat>
+                  </Card>
+                </GridItem>
+              );
+            })}
+          </Grid>
+        </Stack>
         <Stack spacing={6} direction={{ base: "column", xl: "row" }}>
           <Stack flex={2}>
             <Heading fontWeight={"medium"} fontSize={"2xl"}>
