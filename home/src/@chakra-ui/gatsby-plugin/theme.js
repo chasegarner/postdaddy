@@ -3,7 +3,7 @@ import { theme } from "@chakra-ui/pro-theme";
 
 const theTheme = extendTheme(
   {
-    colors: { ...theme["colors"], brand: theme["colors"].blue },
+    colors: { ...theme["colors"] },
     config: {
       initialColorMode: "light",
       useSystemColorMode: false,
