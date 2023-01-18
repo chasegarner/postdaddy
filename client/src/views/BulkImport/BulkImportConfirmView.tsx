@@ -440,7 +440,9 @@ export function BulkImportConfirmView() {
   );
 
   const validCount = nonDeletedPosts.filter(
-    (item) => item.errors === undefined && !item.marked_as_scheduled
+    (item) =>
+      (item.errors === undefined || item.errors === null) &&
+      !item.marked_as_scheduled
   ).length;
   const invalidCount = nonDeletedPosts.length - validCount;
   const allValid = validCount === nonDeletedPosts.length;
@@ -731,26 +733,28 @@ function convertPostStubToYupFormat(
     keepLocalTime: true,
   });
 
-  const hour = display.get("hour");
-  const minute = display.get("minute");
+  const hour = display.isValid ? display.get("hour") : undefined;
+  const minute = display.isValid ? display.get("minute") : undefined;
 
-  const day = display.set({ hour: 0, minute: 0 }).toJSDate();
+  const day = display.isValid
+    ? display.set({ hour: 0, minute: 0 }).toJSDate()
+    : undefined;
 
   const { type } = buildContentField(stub);
 
   return {
     title: stub.content.title,
     text: stub.content.text,
-    link: stub.content.link,
-    fileId: stub.content.file_id,
+    link: stub.content.link ?? "",
+    fileId: stub.content.file_id ?? "",
     subreddit: stub.content.subreddit,
     nsfw: stub.content.nsfw,
     originalContent: stub.content.original_content,
     spoilers: stub.content.spoilers,
     repliesToInbox: stub.content.send_replies_to_inbox,
-    hour,
+    hour: hour as number,
     minute,
-    day,
+    day: day as Date,
     type,
     account: stub.account,
     autodeletionKarmaThreshold: stub.deletion_options?.karma_threshold ?? 10,

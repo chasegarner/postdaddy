@@ -1,3 +1,4 @@
+from decimal import Decimal
 from enum import Enum
 from typing import TypedDict, Literal, Optional, Union
 
@@ -41,7 +42,7 @@ class CreatePostRequest(_CreatePostRequestOptional):
 
 
 class CsvCreatePostRequest(CreatePostRequest):
-    csv_index: int
+    csv_index: Union[int, Decimal]
     errors: Optional[dict[str, list[str]]]
     edited_after_upload: bool
     marked_as_scheduled: bool

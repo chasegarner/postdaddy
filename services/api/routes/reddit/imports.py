@@ -189,4 +189,4 @@ def update_pending_post(context: RequestContext, principal: Principal):
         principal, request["import_id"], request["index"], request["post"]
     )
 
-    return success({"updated": {**existing_post, **updated_post}})
+    return success({"updated": {**existing_post, "errors": None, **updated_post}})

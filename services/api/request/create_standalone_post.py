@@ -89,7 +89,7 @@ class _CreateStandalonePostRequestSchema(Schema):
         return data
 
 
-class _UpdatePendingPostRequest(Schema):
+class _UpdatePendingPostRequestSchema(Schema):
     post = fields.Nested(_CreateStandalonePostRequestSchema, required=True)
     import_id = fields.String(required=True)
     index = fields.Integer(required=True)
@@ -110,7 +110,8 @@ def validate_standalone_post_request(context: RequestContext):
 def validate_update_pending_post_request(context: RequestContext):
     try:
         validated_body = cast(
-            UpdatePendingImportRequest, _UpdatePendingPostRequest().load(context.body)
+            UpdatePendingImportRequest,
+            _UpdatePendingPostRequestSchema().load(context.body),
         )
     except MValidationError as e:
         raise ValidationError(e.messages)  # type: ignore

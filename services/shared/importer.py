@@ -264,7 +264,7 @@ class RedditPostImporter:
         self._handle.update(
             _build_principal_id_key(principal_id, context_id),
             _build_pending_post_key(import_session_id, index),
-            {**new_post, "edited_after_upload": True},
+            {**new_post, "errors": None, "edited_after_upload": True},
         )
         # TODO: Update the last updated time and user
 
@@ -303,7 +303,7 @@ def _add_table_keys_to_post_stubs(
             principal_id, context_id
         )
         post_with_keys[_SESSION_KEY_NAME] = _build_pending_post_string(
-            import_session_id, post["csv_index"]
+            import_session_id, int(post["csv_index"])
         )
     new_posts = cast(list[CsvCreatePostRequestWithKeys], posts)
     return new_posts
