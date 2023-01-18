@@ -5,7 +5,7 @@ from shared.error import PreconditionError
 
 
 REQUIRED_COLUMNS = frozenset(
-    ["title", "content", "link", "subreddit", "account", "post_at"]
+    ["title", "text", "link", "subreddit", "account", "post_at"]
 )
 
 
@@ -17,7 +17,7 @@ OPTIONAL_COLUMNS = frozenset(
         "spoiler",
         "oc",
         "delete_after",
-        "deletion_threshold",
+        "delete_if_below",
         "flair",
     ]
 )

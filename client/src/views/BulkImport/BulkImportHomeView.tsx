@@ -1,5 +1,6 @@
 import {
   Box,
+  Button,
   Code,
   Grid,
   GridItem,
@@ -8,6 +9,8 @@ import {
   Icon,
   IconButton,
   Link,
+  ListItem,
+  OrderedList,
   Skeleton,
   Stack,
   Tab,
@@ -20,7 +23,7 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FaMinus } from "react-icons/fa";
-import { FiTrash2 } from "react-icons/fi";
+import { FiDownload, FiTrash2 } from "react-icons/fi";
 import {
   useNavigate,
   useSearchParams,
@@ -77,75 +80,101 @@ export function BulkImportHomeView() {
                 <Stack height={"100%"} spacing={4}>
                   <Heading size={"xs"}>Upload Posts</Heading>
                   <Card height={"100%"}>
-                    <CsvDropzone
-                      onUploadComplete={(sessionId) =>
-                        navigate(
-                          Paths.ImportPostsConfirm + `?session=${sessionId}`
-                        )
-                      }
-                      onUploadFailure={(
-                        error: ServerError | string,
-                        filename: string
-                      ) => {
-                        let title: string;
-                        let description: string;
-                        if (typeof error === "string") {
-                          title = error;
-                          description = "";
-                        } else if (error.type === "csv") {
-                          title = "Incorrect columns in CSV file";
-                          if (
-                            error.unknown.length > 0 &&
-                            error.missing.length > 0
-                          ) {
-                            description = `The uploaded CSV file "${filename}" is missing required columns (${makeGrammaticalList(
-                              error.missing
-                            )}) and contains invalid ones (${makeGrammaticalList(
-                              error.unknown
-                            )}).`;
-                          } else if (error.unknown.length > 0) {
-                            description = `The uploaded CSV file "${filename}" contains invalid columns (${makeGrammaticalList(
-                              error.unknown
-                            )}).`;
-                          } else {
-                            description = `The uploaded CSV file "${filename}" is missing required columns (${makeGrammaticalList(
-                              error.missing
-                            )}).`;
-                          }
-                        } else if (error.type === "badcsv") {
-                          title = "Invalid CSV file";
-                          description = `Uploaded file "${filename}" is not a valid CSV file.`;
-                        } else if (error.type === "bad-token") {
-                          title = "Problem with upload";
-                          description = "Uploaded data could not be verified.";
-                        } else if (error.type === "conflict") {
-                          title = "Conflicting column headers";
-                          description = `The uploaded CSV file "${filename}" contains conflicting columns ${makeGrammaticalList(
-                            error.fields
-                          )}. Only one may be specified.`;
-                        } else if (error.type === "duplicate-columns") {
-                          title = "Duplicate column headers";
-                          description = `The uploaded CSV file "${filename}" contains duplicate columns.${makeDuplicatesString(
-                            error
-                          )}`;
-                        } else {
-                          title = "Unknown error";
-                          description = "An unknown error occurred";
+                    <Stack spacing={6}>
+                      <HStack justify={"space-between"}>
+                        <Text fontWeight={"medium"} fontSize={"xl"}>
+                          How to Use
+                        </Text>
+                        <Button size={"sm"} leftIcon={<FiDownload />}>
+                          Download Template
+                        </Button>
+                      </HStack>
+                      <OrderedList spacing={1.5} listStylePosition={"inside"}>
+                        <ListItem>Download the CSV template file.</ListItem>
+                        <ListItem>
+                          Add details for each post to the template. See
+                          documentation below for instructions for each column.
+                        </ListItem>
+                        <ListItem>
+                          If using spreadsheet software like Excel or Numbers,
+                          save or export the file as a .CSV file.
+                        </ListItem>
+                        <ListItem>
+                          Upload the completed CSV file below to begin the
+                          import process.
+                        </ListItem>
+                      </OrderedList>
+                      <CsvDropzone
+                        onUploadComplete={(sessionId) =>
+                          navigate(
+                            Paths.ImportPostsConfirm + `?session=${sessionId}`
+                          )
                         }
-                        generateNotification(
-                          {
-                            title,
-                            description,
-                            type: NotificationType.Error,
-                            hasClose: true,
-                          },
-                          toast,
-                          false
-                        );
-                      }}
-                      onDeleteClick={() => {}}
-                      dropzoneProps={{ centerProps: { height: "100%" } }}
-                    />
+                        onUploadFailure={(
+                          error: ServerError | string,
+                          filename: string
+                        ) => {
+                          let title: string;
+                          let description: string;
+                          if (typeof error === "string") {
+                            title = error;
+                            description = "";
+                          } else if (error.type === "csv") {
+                            title = "Incorrect columns in CSV file";
+                            if (
+                              error.unknown.length > 0 &&
+                              error.missing.length > 0
+                            ) {
+                              description = `The uploaded CSV file "${filename}" is missing required columns (${makeGrammaticalList(
+                                error.missing
+                              )}) and contains invalid ones (${makeGrammaticalList(
+                                error.unknown
+                              )}).`;
+                            } else if (error.unknown.length > 0) {
+                              description = `The uploaded CSV file "${filename}" contains invalid columns (${makeGrammaticalList(
+                                error.unknown
+                              )}).`;
+                            } else {
+                              description = `The uploaded CSV file "${filename}" is missing required columns (${makeGrammaticalList(
+                                error.missing
+                              )}).`;
+                            }
+                          } else if (error.type === "badcsv") {
+                            title = "Invalid CSV file";
+                            description = `Uploaded file "${filename}" is not a valid CSV file.`;
+                          } else if (error.type === "bad-token") {
+                            title = "Problem with upload";
+                            description =
+                              "Uploaded data could not be verified.";
+                          } else if (error.type === "conflict") {
+                            title = "Conflicting column headers";
+                            description = `The uploaded CSV file "${filename}" contains conflicting columns ${makeGrammaticalList(
+                              error.fields
+                            )}. Only one may be specified.`;
+                          } else if (error.type === "duplicate-columns") {
+                            title = "Duplicate column headers";
+                            description = `The uploaded CSV file "${filename}" contains duplicate columns.${makeDuplicatesString(
+                              error
+                            )}`;
+                          } else {
+                            title = "Unknown error";
+                            description = "An unknown error occurred";
+                          }
+                          generateNotification(
+                            {
+                              title,
+                              description,
+                              type: NotificationType.Error,
+                              hasClose: true,
+                            },
+                            toast,
+                            false
+                          );
+                        }}
+                        onDeleteClick={() => {}}
+                        dropzoneProps={{ centerProps: { height: "100%" } }}
+                      />
+                    </Stack>
                   </Card>
                 </Stack>
               </GridItem>
@@ -277,7 +306,7 @@ const requiredRows: InstructionRow[] = [
     example: "Look at this cute doggo!",
   },
   {
-    columnName: "content",
+    columnName: "text",
     description: (
       <Stack spacing={4}>
         <Text>Text content for the post.</Text>
@@ -356,15 +385,15 @@ const optionalRows: InstructionRow[] = [
       <Stack spacing={4}>
         <Text>Amount of time after which to delete a post.</Text>
         <Text>
-          If <Code>deletion_threshold</Code> is specified, it will delete only
-          if the score is less than the amount specified in the field.
+          If <Code>delete_if_below</Code> is specified, it will delete only if
+          the score is less than the amount specified in the field.
         </Text>
       </Stack>
     ),
     example: "TBD",
   },
   {
-    columnName: "deletion_threshold",
+    columnName: "delete_if_below",
     description: (
       <Stack spacing={4}>
         <Text>
@@ -380,22 +409,23 @@ const optionalRows: InstructionRow[] = [
   },
   {
     columnName: "comment",
-    description: "First comment for the post.",
+    description:
+      "Comment added to the post immediately after the post is published. Made by the same user making the post. Leave empty for no comment.",
     example: "TBD",
   },
-  {
-    columnName: "comment_user",
-    description: (
-      <Stack spacing={4}>
-        <Text>Name of the account with which to post the comment.</Text>
-        <Text>
-          If not specified, defaults to the user selected in the{" "}
-          <Code>account</Code> field.
-        </Text>
-      </Stack>
-    ),
-    example: "TBD",
-  },
+  // {
+  //   columnName: "comment_user",
+  //   description: (
+  //     <Stack spacing={4}>
+  //       <Text>Name of the account with which to post the comment.</Text>
+  //       <Text>
+  //         If not specified, defaults to the user selected in the{" "}
+  //         <Code>account</Code> field.
+  //       </Text>
+  //     </Stack>
+  //   ),
+  //   example: "TBD",
+  // },
 ];
 
 const requiredFieldColumns: Column<InstructionRow>[] = [
@@ -427,7 +457,7 @@ const optionalFieldColumns: Column<InstructionRow>[] = [
     transformer: (row) => <Code>{row.columnName}</Code>,
   },
   {
-    header: "Default Value",
+    header: "Default Value (if empty)",
     transformer: (row) =>
       row.default ? <Code>{row.default}</Code> : <Icon as={FaMinus} />,
   },
@@ -441,11 +471,6 @@ const optionalFieldColumns: Column<InstructionRow>[] = [
       ),
     whiteSpace: "normal",
     minWidth: "250px",
-  },
-  {
-    header: "Example",
-    transformer: (row) => <Text>{row.example}</Text>,
-    whiteSpace: "normal",
   },
 ];
 

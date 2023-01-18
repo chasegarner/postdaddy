@@ -3,6 +3,7 @@ from datetime import datetime
 import logging
 from typing import Any, Callable, Mapping, Optional, TypedDict, Union, cast
 
+from dateutil import parser as du_parser
 from marshmallow import (
     fields,
     EXCLUDE,
@@ -46,7 +47,7 @@ class DeleteImportSessionRequest(TypedDict):
 
 class _OptionalCsvEntryFields(TypedDict, total=False):
     delete_after: int
-    deletion_threshold: int
+    delete_if_below: int
     flair: str
     comment: str
     send_replies: bool
@@ -59,7 +60,7 @@ class CsvEntry(_OptionalCsvEntryFields):
     title: str
     subreddit: str
     account: str
-    content: str
+    text: str
     link: str
     scheduled_date: str
 
@@ -99,7 +100,7 @@ REQUIRED_COLUMNS = frozenset(["title", "subreddit", "account", "post_at"])
 KNOWN_KEYS = frozenset(
     [
         "title",
-        "content",
+        "text",
         "link",
         "subreddit",
         "account",
@@ -109,7 +110,7 @@ KNOWN_KEYS = frozenset(
         "spoiler",
         "oc",
         "delete_after",
-        "deletion_threshold",
+        "delete_if_below",
         "post_at",
         "flair",
     ]
@@ -133,13 +134,16 @@ class PostAtField(fields.DateTime):
             cleaned_string = value.strip().lower()
             if cleaned_string in SPECIAL_DATE_VALUES:
                 return cleaned_string
-        dt: datetime = super()._deserialize(value, attr, data, **kwargs)  # type: ignore
+        try:
+            dt = du_parser.parse(value)
+        except:
+            raise MValidationError("Scheduled date not found or recognized")
         return get_iso_time_string(dt)
 
 
 class _CsvEntrySchema(Schema):
     title = shared_fields.title_field()
-    content = shared_fields.content_field()
+    text = shared_fields.text_content_field()
     link = shared_fields.link_field()
     subreddit = shared_fields.subreddit_field()
     account = shared_fields.reddit_account_field()
@@ -149,7 +153,7 @@ class _CsvEntrySchema(Schema):
     spoiler = shared_fields.generic_boolean_field(required=False)
     oc = shared_fields.generic_boolean_field(required=False)
     delete_after = shared_fields.deletion_inverval_in_hours_field(required=False)
-    deletion_threshold = shared_fields.deletion_karma_threshold_field()
+    delete_if_below = shared_fields.deletion_karma_threshold_field()
     scheduled_date = PostAtField(required=True)
     flair = fields.String(required=False)  # TODO
 
@@ -167,11 +171,11 @@ class _CsvEntrySchema(Schema):
         _delete_fields_if_empty_string(
             data,
             [
-                "content",
+                "text",
                 "link",
                 "comment",
                 "delete_after",
-                "deletion_threshold",
+                "delete_if_below",
                 "flair",
             ],
         )
@@ -187,7 +191,7 @@ class _CsvEntrySchema(Schema):
     @validates_schema
     def validate_local_semantics(self, data: dict[str, Any], **kwargs: Any):
         # Validate content or link but not both
-        if data.get("content") and data.get("link"):
+        if data.get("text") and data.get("link"):
             raise MValidationError(
                 "Post may contain text content or a link, but not both", "link"
             )
@@ -272,9 +276,13 @@ def _clean_csv_headers(csv_data: str):
             (["user"], "account"),
             (["replies"], "send_replies"),
             (["remove_at"], "delete_after"),
-            (["delete_threshold", "remove_min_upvotes"], "deletion_threshold"),
+            (
+                ["delete_threshold", "deletion_threshold", "remove_min_upvotes"],
+                "delete_if_below",
+            ),
             (["spoilers"], "spoiler"),
             (["original_content"], "oc"),
+            (["content"], "text"),
         ],
         internal_transforms=[("post_at", "scheduled_date")],
     ).normalize()
@@ -328,7 +336,7 @@ def _build_stub(
         "scheduled_date": row["scheduled_date"],
         "content": {
             "title": row["title"],
-            "text": row.get("content"),
+            "text": row.get("text"),
             "link": row.get("link"),
             "subreddit": row["subreddit"],
             # TODO: This value should have a global default in settings
@@ -348,10 +356,10 @@ def _build_stub(
         "marked_as_deleted": False,
     }
 
-    if interval := row.get("deletion_threshold"):
+    if interval := row.get("delete_if_below"):
         request["deletion_options"] = {
             "interval_in_hours": interval,
-            "karma_threshold": row.get("deletion_threshold"),
+            "karma_threshold": row.get("delete_if_below"),
         }
 
     return request

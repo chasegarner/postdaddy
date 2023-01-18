@@ -20,7 +20,7 @@ from shared.util import get_iso_time_string
 
 class InnerStandalonePostRequestSchema(Schema):
     title = shared_fields.title_field()
-    text = shared_fields.content_field()
+    text = shared_fields.text_content_field()
     link = shared_fields.link_field()
     file_id = fields.String(missing=lambda: None, allow_none=True)
     subreddit = shared_fields.subreddit_field()

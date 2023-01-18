@@ -31,7 +31,7 @@ def title_field():
     )
 
 
-def content_field():
+def text_content_field():
     return fields.String(
         validate=validate.Length(
             max=_CONTENT_SIZE_LIMIT, error="Post content cannot exceed {max} characters"

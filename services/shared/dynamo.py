@@ -263,11 +263,14 @@ class DynamoAdapter:
         )
         return response["Responses"][self.table_name]
 
-    def batch_read_parallel(self, keys: list[Mapping[str, Any]]):
+    def batch_read_parallel(
+        self, keys: list[Mapping[str, Any]], consistent: bool = False
+    ):
         with futures.ThreadPoolExecutor() as executor:
             results = executor.map(
                 self._batch_read_chunk,
                 [chunk for chunk in _chunk(keys, 100)],
+                itertools.repeat(consistent),
                 timeout=10,
             )
 
