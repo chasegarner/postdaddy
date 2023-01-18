@@ -19,7 +19,6 @@ interface LoadUserInfoAction {
   type: "load";
   email: string;
   emailVerified: boolean;
-  username: string;
   name: string | null;
   spoofer?: boolean;
   spoofed?: boolean;
@@ -57,7 +56,6 @@ export interface UserState {
   userInfo: {
     email?: string;
     emailVerified?: boolean;
-    username?: string;
     name?: string;
     profilePicture?: string;
     provider?: string;
@@ -97,7 +95,6 @@ function userInfoReducer(state: UserState, action: Action): UserState {
         userInfo: {
           email: action.email,
           emailVerified: action.emailVerified,
-          username: action.username,
           name: action.name === null ? undefined : action.name,
           teams: action.teams,
           invites: action.invites,
@@ -207,7 +204,6 @@ export async function reloadUserInfo(
     emailVerified: data.email_verified,
     spoofer: data.spoofer,
     spoofed: data.spoofed,
-    username: data.username,
     name: data.name,
     redditAccounts: data.current_plan_info.reddit_accounts,
     teams: data.teams,

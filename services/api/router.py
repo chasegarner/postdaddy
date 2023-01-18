@@ -161,6 +161,6 @@ def _build_team_controller():
 
 user_controller = _build_user_controller()
 team_controller = _build_team_controller()
-router = PrincipalRouter[Principal](
+router = PrincipalRouter(
     make_principal_builder(user_pool, _team_manager), development=IN_DEV_STAGE
 )

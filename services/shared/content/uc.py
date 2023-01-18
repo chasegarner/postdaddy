@@ -37,10 +37,9 @@ class UcAuthorizer:
 
         # This can be used to trace users who upload files via sketchy means (without the correct metadata)
         logger.info(
-            'AUDIT: Upload signature "%s" generated for principal "%s", user "%s"',
+            'AUDIT: Upload signature "%s" generated for principal "%s"',
             signature,
             principal.id,
-            principal.user.email,
         )
 
         return {"signature": signature, "expire": expiry_time, "token": user_token}

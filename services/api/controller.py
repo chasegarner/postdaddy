@@ -48,7 +48,7 @@ from shared.subscription import (
 from shared.teams import TeamManager, TeamMetadata
 from shared.types import DateRange
 from shared.usage import UsageManager
-from shared.user import UserPool
+from shared.user import User, UserPool
 from shared.util import (
     get_datetime_from_iso_string,
     get_gravitar,
@@ -261,7 +261,7 @@ class Controller(metaclass=abc.ABCMeta):
                 False,
             )
         url = self._reddit_accessor.initiate_account_connection(
-            principal.entity_id, principal.user.sub
+            principal.entity_id, principal.user_id
         )
         return url
 
@@ -690,31 +690,27 @@ class Controller(metaclass=abc.ABCMeta):
 
     def request_update_email_address(
         self,
-        principal: Principal,
-        existing_email: str,
+        user: User,
         new_email: str,
-        existing_email_verified: bool,
     ):
         return self._email_updater.update_email_address(
-            principal.user_id,
-            principal.user.sub,
+            user.id,
+            user.sub,
             new_email,
-            existing_email,
-            existing_email_verified,
+            user.email,
+            user.email_verified,
         )
 
-    def resend_confirm_email_update_email(self, principal: Principal):
-        if not principal.user.email_verified:
-            self._email_updater.resend_confirm_email_message(
-                principal.user_id, principal.user.email
-            )
+    def resend_confirm_email_update_email(self, user: User):
+        if not user.email_verified:
+            self._email_updater.resend_confirm_email_message(user.id, user.email)
 
-    def confirm_update_email_address(self, principal: Principal, confirmation_id: str):
+    def confirm_update_email_address(self, user: User, confirmation_id: str):
         return self._email_updater.confirm_change_record(
-            principal.user_id,
-            principal.user.sub,
+            user.id,
+            user.sub,
             confirmation_id,
-            principal.user.email_verified,
+            user.email_verified,
         )
 
     def update_user_password(

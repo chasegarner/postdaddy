@@ -13,7 +13,7 @@ from mypy_boto3_sqs import SQSClient
 from .price import PricingManager
 from shared.common_routing import make_user_principal_builder
 from shared.config import RootConfig, get_main_configuration
-from shared.principal import Principal
+from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import (
     ErrorResponse,
     HttpMethod,
@@ -60,7 +60,7 @@ _subscription_manager = SubscriptionManager(
     _SUBSCRIPTION_TABLE_NAME, stripe_manager=_stripe_manager
 )
 _user_pool = UserPool(_USER_POOL_ID)
-router = PrincipalRouter[Principal](
+router = PrincipalRouter(
     make_user_principal_builder(_user_pool), development=IN_DEV_STAGE
 )
 
@@ -87,7 +87,7 @@ def get_prices(context: RequestContext):
 
 @router.authorized_route("/subscription/initiate", method=HttpMethod.POST)
 # @require_verified_email
-def initiate_subscription(context: RequestContext, principal: Principal):
+def initiate_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
     # if user has personal subscription
     # disallow this
     try:
@@ -104,15 +104,14 @@ def initiate_subscription(context: RequestContext, principal: Principal):
         pricing_config=_app_config["pricing"], subscription_type=tier, period=period
     )
 
-    customer_id = _subscription_manager.get_stripe_id_for_user(
-        principal.user.id, principal.user.email
-    )
+    user = principal.user
+    customer_id = _subscription_manager.get_stripe_id_for_user(user.id, user.email)
 
     # TODO: Make a temporary subscription row in Dynamo (with TTL) to avoid poluting Stripe with incomplete subscriptions
     subscription_info = _stripe_manager.create_subscription(
         customer_id,
         price_id,
-        metadata={"user_id": principal.user.id},
+        metadata={"user_id": principal.user_id},
     )
 
     return success(subscription_info)
@@ -120,27 +119,29 @@ def initiate_subscription(context: RequestContext, principal: Principal):
 
 @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
 def cancel_subscription(context: RequestContext, principal: Principal):
-    _subscription_manager.cancel_subscription(principal.user.id)
+    _subscription_manager.cancel_subscription(principal.user_id)
     return success()
 
 
 @router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
 def undo_cancel_subscription(context: RequestContext, principal: Principal):
-    _subscription_manager.undo_cancel_subscription(principal.user.id)
+    _subscription_manager.undo_cancel_subscription(principal.user_id)
     return success()
 
 
 @router.authorized_route("/subscription/payment/change", method=HttpMethod.GET)
-def initiate_change_payment_method(context: RequestContext, principal: Principal):
+def initiate_change_payment_method(
+    context: RequestContext, principal: AuthenticatedPrincipal
+):
     if ":8081" in DOMAIN_NAME:
         scheme = "http"
     else:
         scheme = "https"
-    customer_id = _subscription_manager.get_stripe_id_for_user(
-        principal.user.id, principal.user.email
-    )
+
+    user = principal.user
+    customer_id = _subscription_manager.get_stripe_id_for_user(user.id, user.email)
     subscription_id = _subscription_manager.get_stripe_subscription_id(
-        principal.user.id
+        principal.user_id
     )
     if not subscription_id:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")

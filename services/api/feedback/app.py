@@ -9,7 +9,7 @@ import requests
 from trycast import trycast  # type: ignore
 
 from shared.common_routing import make_user_principal_builder, require_verified_email
-from shared.principal import Principal
+from shared.principal import AuthenticatedPrincipal
 from shared.routing import (
     HttpMethod,
     PrincipalRouter,
@@ -63,7 +63,7 @@ logger = logging.getLogger(__name__)
 _user_pool = UserPool(USER_POOL_ID)
 tracer = Tracer(service="FeedbackService")
 
-router = PrincipalRouter[Principal](
+router = PrincipalRouter(
     make_user_principal_builder(_user_pool), development=IN_DEV_STAGE
 )
 
@@ -80,7 +80,7 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
 
 @router.authorized_route("/support/request", method=HttpMethod.POST)
 @require_verified_email
-def submit_report_request(context: RequestContext, principal: Principal):
+def submit_report_request(context: RequestContext, principal: AuthenticatedPrincipal):
     contents = trycast(SupportPayload, context.body)
 
     if not contents:

@@ -1,7 +1,7 @@
 from http import HTTPStatus
 
 from api.router import get_controller, router
-from shared.principal import Principal
+from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 
 
@@ -16,19 +16,17 @@ def update_account_information(context: RequestContext, principal: Principal):
 
 
 @router.authorized_route("/user/email/update", method=HttpMethod.PUT)
-def update_email_address(context: RequestContext, principal: Principal):
+def update_email_address(context: RequestContext, principal: AuthenticatedPrincipal):
     controller = get_controller(principal)
     controller.request_update_email_address(
-        principal,
-        principal.user.email,
+        principal.user,
         context.body["new_email"],
-        principal.user.email_verified,
     )
     return respond(HTTPStatus.OK)
 
 
 @router.authorized_route("/user/email/confirm", method=HttpMethod.POST)
-def confirm_email_address(context: RequestContext, principal: Principal):
+def confirm_email_address(context: RequestContext, principal: AuthenticatedPrincipal):
     if "auth_id" not in context.body:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad email confirmation")
 
@@ -36,15 +34,19 @@ def confirm_email_address(context: RequestContext, principal: Principal):
         auth_id = context.body["auth_id"]
     except KeyError:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
-    result = get_controller(principal).confirm_update_email_address(principal, auth_id)
+    result = get_controller(principal).confirm_update_email_address(
+        principal.user, auth_id
+    )
     if not result:
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "Invalid email update")
     return respond(HTTPStatus.OK)
 
 
 @router.authorized_route("/user/email/resend-verify", method=HttpMethod.POST)
-def resend_confirmation_email(context: RequestContext, principal: Principal):
-    get_controller(principal).resend_confirm_email_update_email(principal)
+def resend_confirmation_email(
+    context: RequestContext, principal: AuthenticatedPrincipal
+):
+    get_controller(principal).resend_confirm_email_update_email(principal.user)
     return respond(HTTPStatus.OK)
 
 

@@ -1,5 +1,6 @@
 import abc
 from dataclasses import dataclass
+from typing import Optional
 
 from shared.error import PreconditionError
 from shared.user import User
@@ -22,8 +23,6 @@ class SimplePrincipal:
 
 @dataclass(frozen=True)
 class Principal(SimplePrincipal, metaclass=abc.ABCMeta):
-    user: User
-
     @abc.abstractproperty
     def spoofed(self) -> bool:
         raise NotImplementedError
@@ -32,14 +31,38 @@ class Principal(SimplePrincipal, metaclass=abc.ABCMeta):
     def auth_token(self) -> str:
         raise NotImplementedError
 
-    @property
-    def user_id(self):
-        return self.user.id
+    @abc.abstractproperty
+    def user_id(self) -> str:
+        raise NotImplementedError
 
 
 @dataclass(frozen=True)
 class AuthenticatedPrincipal(Principal):
-    _auth_token: str
+    _user: User
+    _auth_token: Optional[str] = None
+
+    @property
+    def spoofed(self):
+        return self._auth_token is None
+
+    @property
+    def auth_token(self):
+        if not self._auth_token:
+            raise PreconditionError("No auth token for spoofed user")
+        return self._auth_token
+
+    @property
+    def user(self):
+        return self._user
+
+    @property
+    def user_id(self):
+        return self._user.id
+
+
+@dataclass(frozen=True)
+class ProxyPrincipal(Principal):
+    _user_id: str
 
     @property
     def spoofed(self):
@@ -47,17 +70,8 @@ class AuthenticatedPrincipal(Principal):
 
     @property
     def auth_token(self):
-        return self._auth_token
-
-
-@dataclass(frozen=True)
-class ProxyPrincipal(Principal):
-    _spoofed: bool
-
-    @property
-    def spoofed(self):
-        return self._spoofed
-
-    @property
-    def auth_token(self):
         raise PreconditionError("No auth token available for proxy user")
+
+    @property
+    def user_id(self):
+        return self._user_id

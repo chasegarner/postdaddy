@@ -8,7 +8,6 @@ from api.router import (
     get_controller,
     PENDING_AUTHORIZATIONS_TABLE_NAME,
     router,
-    user_pool,
 )
 from shared.common_routing import require_verified_email
 from shared.principal import Principal, ProxyPrincipal
@@ -37,14 +36,10 @@ def _build_user_from_reddit_response(context: RequestContext):
         raise ErrorResponse(
             HTTPStatus.NOT_FOUND, "Connection request expired or not found"
         )
-    user = user_pool.get_user_via_username(user_info["user_sub"])
-    if not user:
-        raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "User not found")
     return ProxyPrincipal(
         entity_id=user_info["principal_id"],
         context_id="dummy_context",
-        user=user,
-        _spoofed=False,
+        _user_id=user_info["user_id"],
     )
 
 
@@ -56,12 +51,12 @@ def stage_reddit_connection(context: RequestContext, principal: Principal):
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
 
 
-@router.authorized_route(
+@router.authorized_route_non_default(
     "/reddit/interactive/accept-connection",
     method=HttpMethod.GET,
     principal_builder=_build_user_from_reddit_response,
 )
-def connect_reddit_account(context: RequestContext, principal: Principal):
+def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
     response = _validate_reddit_response(context)
     controller = get_controller(principal)
     controller.connect_reddit_account(principal, response)

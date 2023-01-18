@@ -152,6 +152,7 @@ RequestContext = NamedTuple(
 )
 
 PrincipalType = TypeVar("PrincipalType")
+OtherPrincipalType = TypeVar("OtherPrincipalType")
 
 
 PrincipalBuilder = Callable[[RequestContext], PrincipalType]
@@ -294,18 +295,30 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
         route: str,
         *,
         method: HttpMethod,
-        principal_builder: Optional[PrincipalBuilder[PrincipalType]] = None,
     ):
-        def decorator(f: RouteHandler[PrincipalType]):
+        def decoratort(f: RouteHandler[PrincipalType]):
             if self._authenticated_routes.get(route) is None:
                 self._authenticated_routes[route] = {}
             # TODO: Exception on duplicate route
-            if principal_builder:
-                self._authenticated_routes[route][method] = RouteOptions(
-                    cast(Any, f), principal_builder
-                )
-            else:
-                self._authenticated_routes[route][method] = f
+            self._authenticated_routes[route][method] = f
+            return f
+
+        return decoratort
+
+    def authorized_route_non_default(
+        self,
+        route: str,
+        *,
+        method: HttpMethod,
+        principal_builder: PrincipalBuilder[OtherPrincipalType],
+    ):
+        def decorator(f: RouteHandler[OtherPrincipalType]):
+            if self._authenticated_routes.get(route) is None:
+                self._authenticated_routes[route] = {}
+            # TODO: Exception on duplicate route
+            self._authenticated_routes[route][method] = RouteOptions(
+                cast(Any, f), principal_builder
+            )
             return f
 
         return decorator

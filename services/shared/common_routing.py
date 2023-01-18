@@ -5,7 +5,7 @@ from typing import Any, Callable, Literal, Optional, TypedDict, Union
 from aws_lambda_powertools import Tracer
 import pytz
 
-from shared.principal import AuthenticatedPrincipal, Principal, ProxyPrincipal
+from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, RequestContext, RouteHandler
 from shared.settings import UserSettings
 from shared.teams import TeamManager
@@ -93,11 +93,10 @@ def _build_traced_principal(
     auth_token: str,
 ):
     if authorized_user["spoofed"] == True:  # Required for type inference
-        principal = ProxyPrincipal(
+        principal = AuthenticatedPrincipal(
             entity_id=assumed_entity,
             context_id=context_id,
-            user=authorized_user["user"],
-            _spoofed=True,
+            _user=authorized_user["user"],
         )
         tracer.put_metadata("spoofed", True)
         tracer.put_metadata("spoofing_user", authorized_user["spoofing_user"].id)
@@ -105,7 +104,7 @@ def _build_traced_principal(
         principal = AuthenticatedPrincipal(
             entity_id=assumed_entity,
             context_id=context_id,
-            user=authorized_user["user"],
+            _user=authorized_user["user"],
             _auth_token=auth_token,
         )
         tracer.put_metadata("spoofed", False)
@@ -137,10 +136,10 @@ def disallow_spoofer(func: RouteHandler[Principal]):
 
 
 def require_verified_email(
-    function_to_wrap: Callable[[RequestContext, Principal], dict[str, Any]]
+    function_to_wrap: Callable[[RequestContext, AuthenticatedPrincipal], dict[str, Any]]
 ):
     @functools.wraps(function_to_wrap)
-    def wrapper(context: RequestContext, principal: Principal):
+    def wrapper(context: RequestContext, principal: AuthenticatedPrincipal):
         if not principal.user.email_verified:
             raise ErrorResponse(
                 HTTPStatus.FORBIDDEN, "You must verify your email address to do that."

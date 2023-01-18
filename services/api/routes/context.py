@@ -4,26 +4,26 @@ from typing import Union, cast
 from api.controller import TeamController
 from api.request import debug_request
 from api.router import get_controller, IN_DEV_STAGE, router
-from shared.principal import Principal
+from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.util import get_gravitar
 
 
 @router.authorized_route("/context", method=HttpMethod.GET)
-def get_context(context: RequestContext, principal: Principal):
+def get_context(context: RequestContext, principal: AuthenticatedPrincipal):
     controller = get_controller(principal)
+    user = principal.user
     accounts = controller.get_connected_reddit_accounts(principal)
     associations = controller.get_memberships_and_invites(
         principal,
-        principal.user_id if principal.user.email_verified else principal.user.email,
+        user.id if user.email_verified else user.email,
     )
     subscription = controller.subscription(principal)
     body = {
-        "email": principal.user.email,
-        "email_verified": principal.user.email_verified,
-        "username": principal.user_id,
-        "name": principal.user.name,
-        "profile_picture": get_gravitar(principal.user.email),
+        "email": user.email,
+        "email_verified": user.email_verified,
+        "name": user.name,
+        "profile_picture": get_gravitar(user.email),
         "teams": associations["memberships"],
         "invites": associations["invites"],
         "settings": controller.get_base_settings(principal),
@@ -39,9 +39,8 @@ def get_context(context: RequestContext, principal: Principal):
             "current_price": subscription.price,
             "period": subscription.period,
         },
-        "provider": principal.user.provider,
     }
-    if principal.user.can_spoof():
+    if user.can_spoof():
         body["spoofer"] = True
     if principal.spoofed:
         body["spoofed"] = True
