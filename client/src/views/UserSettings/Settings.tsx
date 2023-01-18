@@ -59,13 +59,7 @@ const UserSettings = () => {
   }, [tabIndex, location]);
 
   return (
-    <Container mt={4} maxW={"7xl"}>
-      <Stack
-        direction={{ base: "column", md: "row" }}
-        alignItems={{ base: "flex-start", md: "flex-end" }}
-        justify={"space-between"}
-        mb={4}
-      ></Stack>
+    <Container my={8} maxW={"7xl"}>
       <Tabs
         index={tabIndex}
         onChange={handleTabChange}

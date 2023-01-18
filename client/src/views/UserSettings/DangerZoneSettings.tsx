@@ -11,18 +11,18 @@ import { HeadingGroup } from "./HeadingGroup";
 
 export function buildOptions(): ActionOption[] {
   return [
-    {
-      name: "Delete all scheduled posts",
-      description:
-        "Deletes all currently scheduled posts from the queue. Does not delete content or records of completed posts.",
-      actionLabel: "Delete posts",
-      buttonColorScheme: "blue",
-      onClick: async () => {
-        const [result, response, code] = await deleteScheduledPosts();
-        alert(code);
-      },
-      implemented: true,
-    },
+    // {
+    //   name: "Delete all scheduled posts",
+    //   description:
+    //     "Deletes all currently scheduled posts from the queue. Does not delete content or records of completed posts.",
+    //   actionLabel: "Delete posts",
+    //   buttonColorScheme: "blue",
+    //   onClick: async () => {
+    //     const [result, response, code] = await deleteScheduledPosts();
+    //     alert(code);
+    //   },
+    //   implemented: true,
+    // },
     {
       name: "Delete PostDaddy account",
       description:
@@ -32,6 +32,8 @@ export function buildOptions(): ActionOption[] {
       buttonColorScheme: "red",
       onClick: () => alert("Clicked"),
       implemented: false,
+      notImplementedTooltip:
+        "Please email support@postdaddy.com to delete your account.",
     },
   ];
 }

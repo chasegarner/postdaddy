@@ -15,6 +15,7 @@ export interface ActionOption {
   buttonColorScheme?: ButtonProps["colorScheme"];
   onClick?: () => void;
   implemented: boolean;
+  notImplementedTooltip?: string;
 }
 
 interface Props {
@@ -41,7 +42,7 @@ export function ActionOptionStack(props: Props) {
           {!option.implemented && (
             <Tooltip
               hasArrow={true}
-              label="Not implemented."
+              label={option.notImplementedTooltip ?? "Not implemented."}
               fontSize="sm"
               shouldWrapChildren
               mt="1"
