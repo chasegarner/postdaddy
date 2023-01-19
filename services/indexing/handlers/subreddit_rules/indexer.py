@@ -6,11 +6,13 @@ from typing import (
     Optional,
 )
 
+from indexing.handlers.sources.indexing_bot import get_subreddit_flair
 from indexing.handlers.subreddit_rules import model
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask
 from shared.dynamo import DynamoAdapter
 from shared.reddit.authorization import ScriptAppRedditSecret
+from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator import ContentValidator
 from shared.reddit.validator_model import (
     SubredditAccessError,
@@ -27,6 +29,7 @@ logger = logging.getLogger(__name__)
 class SubredditRuleTypes:
     rules: Optional[SubredditSpecificRules]
     code: Optional[SubredditErrorCode]
+    flair: Optional[list[UserVisibleLinkFlair]]
 
 
 class SubredditRulesDataBuilderTask(
@@ -36,6 +39,7 @@ class SubredditRulesDataBuilderTask(
         self._subreddit_name = subreddit_name
         self._failed = False
         self._data: Optional[SubredditRuleTypes] = None
+        self._flair: Optional[UserVisibleLinkFlair] = None
 
     @property
     def _partition_key(self):
@@ -59,6 +63,7 @@ class SubredditRulesDataBuilderTask(
                 "rules": None,
                 "index_version": 1,
                 "code": None,
+                "flair": [],
             }
             adapter.write(metadata_row)
         else:
@@ -84,6 +89,7 @@ class SubredditRulesDataBuilderTask(
                 "rules": self._data.rules,
                 "code": None,
                 "index_version": 1,
+                "flair": self._data.flair if self._data.flair is not None else [],
             }
         else:
             metadata_row: model.SubredditRulesDataRow = {
@@ -94,6 +100,7 @@ class SubredditRulesDataBuilderTask(
                 "rules": None,
                 "code": self._data.code,
                 "index_version": 1,
+                "flair": [],
             }
         adapter.write(metadata_row)
 
@@ -127,7 +134,8 @@ class SubredditRulesIndexer(
         result = validator.provide_rules_from_script(
             self._subreddit_name, None, self._secret
         )
+        flair = get_subreddit_flair(self._subreddit_name, self._secret)
         if "reason" in result:
             result = cast(SubredditAccessError, result)
-            return iter([SubredditRuleTypes(None, result["reason"])])
-        return iter([SubredditRuleTypes(result["subreddit"], None)])
+            return iter([SubredditRuleTypes(None, result["reason"], None)])
+        return iter([SubredditRuleTypes(result["subreddit"], None, flair)])

@@ -1,8 +1,9 @@
 import logging
-from typing import Literal, Optional, TypedDict, Union, cast
+from typing import Literal, TypedDict, Union, cast
+
+import requests
 
 from shared.reddit import make_reddit_api_url
-from shared.reddit.authorization import RedditConnectionsAccessor
 
 
 logger = logging.getLogger(__name__)
@@ -83,33 +84,22 @@ class UserVisibleRichTextFlair(BaseUserVisibleFlair):
 UserVisibleLinkFlair = Union[UserVisibleTextOnlyFlair, UserVisibleRichTextFlair]
 
 
-class FlairGetter:
-    def __init__(self, accessor: RedditConnectionsAccessor):
-        self._accessor = accessor
-
-    def get_flair_for_subreddit(
-        self, principal_id: str, subreddit: str, account_name: Optional[str] = None
-    ) -> Optional[list[UserVisibleLinkFlair]]:
-        if account_name:
-            session = self._accessor.get_authorized_session(principal_id, account_name)
-        else:
-            session = self._accessor.get_non_specific_authorized_session(principal_id)
-            if not session:
-                return None
-
-        with session.get(
-            make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2")
-        ) as response:
-            if response.status_code != 200:
-                return []
-            data = response.json()
-
-        data = cast(LinkFlairV2ResponseData, data)
-
-        if "kind" in data:
+def get_flair_for_subreddit(
+    session: requests.Session, subreddit: str
+) -> list[UserVisibleLinkFlair]:
+    with session.get(
+        make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2")
+    ) as response:
+        if response.status_code != 200:
             return []
+        data = response.json()
 
-        return _render_flair(data)
+    data = cast(LinkFlairV2ResponseData, data)
+
+    if "kind" in data:
+        return []
+
+    return _render_flair(data)
 
 
 def _render_flair(flairs: list[LinkFlairV2Item]) -> list[UserVisibleLinkFlair]:

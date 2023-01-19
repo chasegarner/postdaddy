@@ -32,7 +32,7 @@ from shared.reddit.authorization import (
     RefreshToken,
 )
 from shared.reddit.file_metadata import RedditMetadataManager
-from shared.reddit.flair import FlairGetter
+from shared.reddit.flair import get_flair_for_subreddit
 from shared.reddit.validator import ContentValidator
 
 # TODO: controller has no business importing from the routing library
@@ -346,10 +346,20 @@ class Controller(metaclass=abc.ABCMeta):
         subreddit_name: str,
         reddit_account_name: Optional[str],
     ):
-        flair_getter = FlairGetter(self._reddit_accessor)
-        result = flair_getter.get_flair_for_subreddit(
-            principal.entity_id, subreddit_name, reddit_account_name
-        )
+        if reddit_account_name:
+            session = self._reddit_accessor.get_authorized_session(
+                principal.entity_id, reddit_account_name
+            )
+        else:
+            session = self._reddit_accessor.get_non_specific_authorized_session(
+                principal.entity_id
+            )
+            if not session:
+                raise ErrorResponse(
+                    HTTPStatus.FORBIDDEN,
+                    "You must connect at least one Reddit account to do this",
+                )
+        result = get_flair_for_subreddit(session, subreddit_name)
         if result is None:
             raise ErrorResponse(
                 HTTPStatus.FORBIDDEN,
@@ -381,7 +391,7 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         validator = ContentValidator(self._rules_handler)
         logger.debug("Loading cached subreddit rules for import ID %s", import_id)
-        validator.preload_rules(cast(Any, entries))
+        validator.preload_rules(cast(list[CreatePostRequest], entries))
         logger.debug(
             "Finished loading cached subreddit rules for import ID %s", import_id
         )

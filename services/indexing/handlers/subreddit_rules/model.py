@@ -7,6 +7,7 @@ from typing import (
 )
 
 from indexing.task import RunInfoProtocol
+from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator_model import SubredditErrorCode, SubredditSpecificRules
 
 
@@ -24,6 +25,7 @@ class SubredditRulesDataRow(TypedDict):
     index_version: int
     rules: Optional[SubredditSpecificRules]
     code: Optional[SubredditErrorCode]
+    flair: list[UserVisibleLinkFlair]
 
 
 @dataclass
