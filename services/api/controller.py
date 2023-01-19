@@ -793,7 +793,7 @@ class Controller(metaclass=abc.ABCMeta):
         return self._post_scheduler.get_imgur_posts(principal.id)
 
     def delete_imgur_post(self, principal: Principal, imgur_link: str):
-        pass  # TODO
+        return self._post_scheduler.delete_imgur_post(principal.id, imgur_link)
 
 
 class UserController(Controller):

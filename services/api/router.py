@@ -12,6 +12,7 @@ from shared.dynamo import DynamoAdapter
 from shared.email import EmailUpdater, EmailSender
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
+from shared.imgur import ImgurClient
 from shared.principal import Principal
 from shared.reddit.authorization import (
     RedditConnectionsAccessor,
@@ -56,6 +57,7 @@ _INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
 _SUBREDDIT_MANAGEMENT_TABLE_NAME = require("SUBREDDIT_MANAGEMENT_TABLE_NAME")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _UC_SECRET_NAME = require("UC_SECRET_NAME")
+_IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +65,9 @@ user_pool = UserPool(_USER_POOL_ID)
 _enc_key = get_secret(_CURSOR_ENC_KEY_NAME)["key"].encode("ascii")
 _event_queue = SqsAdapter(_EVENT_QUEUE_URL)
 _event_manager = EventManager(_event_queue, DynamoAdapter(_EVENT_TABLE_NAME))
-_post_scheduler = PostScheduler(_POST_TABLE_NAME, _enc_key)
+_post_scheduler = PostScheduler(
+    _POST_TABLE_NAME, enc_key=_enc_key, imgur_client=ImgurClient(_IMGUR_CLIENT_ID)
+)
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
 _reddit_connections_accessor = RedditConnectionsAccessor(
     accounts_table_name=_REDDIT_ACCOUNTS_TABLE_NAME,

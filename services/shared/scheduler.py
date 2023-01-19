@@ -9,6 +9,7 @@ from shared.error import (
     PreconditionError,
     ValidationError,
 )
+from shared.imgur import ImgurClient
 from shared.post_model import (
     CreatePostRequest,
     DynamoPostDeletion,
@@ -30,6 +31,8 @@ from shared.util import (
     now,
 )
 
+
+_IMGUR_POST_PREFIX = "imgur_upload_"
 
 logger = logging.getLogger(__name__)
 
@@ -62,10 +65,13 @@ class PostScheduler:
     def __init__(
         self,
         table_name: str,
+        *,
+        imgur_client: ImgurClient,
         enc_key: Optional[bytes] = None,
         engine: type[DynamoAdapter] = DynamoAdapter,
     ):
         self._engine = engine(table_name)
+        self._imgur_client = imgur_client
         self._enc_key = enc_key if enc_key else None
 
     def schedule_posts(
@@ -407,8 +413,8 @@ class PostScheduler:
     ):
         imgur_record: RawImgurRecord = {
             "principal_id": principal_id,
-            "sort_key": imgur_link,
-            "composite_key": f"imgur_upload_{get_iso_time_string()}_{imgur_delete_hash}",
+            "sort_key": f"{_IMGUR_POST_PREFIX}{imgur_link}",
+            "composite_key": f"{_IMGUR_POST_PREFIX}{get_iso_time_string()}_{imgur_delete_hash}",
             "attached_to": attached_to,
             "posted_as": posted_as,
             "imgur_delete_hash": imgur_delete_hash,
@@ -422,7 +428,7 @@ class PostScheduler:
         query_args = QueryArgsBuilder(
             {"name": "principal_id", "value": principal_id},
             index_name="GroupLookupIndex",
-        ).begins_with("composite_key", "imgur_upload_")
+        ).begins_with("composite_key", _IMGUR_POST_PREFIX)
         return self._get_imgur_posts(query_args, self._enc_key)
 
     def get_imgur_posts_subsequent(self, principal_id: str, cursor: str):
@@ -456,6 +462,26 @@ class PostScheduler:
             ],
             "cursor": cursor,
         }
+
+    def delete_imgur_post(self, principal_id: str, link: str):
+        partition_key: DynamoKey = {"name": "principal_id", "value": principal_id}
+        sort_key: DynamoKey = {
+            "name": "sort_key",
+            "value": f"{_IMGUR_POST_PREFIX}{link}",
+        }
+
+        imgur_record = cast(
+            Optional[RawImgurRecord], self._engine.read(partition_key, sort_key)
+        )
+        if not imgur_record:
+            return
+
+        result = self._imgur_client.delete_image(imgur_record["imgur_delete_hash"])
+
+        if result["success"] == True:  # tc
+            self._engine.delete(partition_key, sort_key)
+        else:
+            return result["data"]["error"]
 
 
 def _create_post_from_request(

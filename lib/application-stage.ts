@@ -57,6 +57,7 @@ export class ApplicationStage extends Stage {
       countryWhitelistForConvenience
     );
     const redditSecretName = "RedditApplication";
+    const imgurClientId = "4682dce69de7062";
 
     const stripePublishableKey = props.stageConfig.stripePublishableKey;
 
@@ -202,6 +203,7 @@ export class ApplicationStage extends Stage {
       subredditManagementTable: tableStack.subredditManagementTable,
       contentFilesystemTable: tableStack.contentFilesystemTable,
       ucSecret: tableStack.ucSecret,
+      imgurClientId,
     });
 
     new FeedbackServiceStack(this, "FeedbackService", {
@@ -233,6 +235,7 @@ export class ApplicationStage extends Stage {
         postTable: tableStack.postTable,
         alarmTopic: tableStack.alarmTopic,
         contentFilesystemTable: tableStack.contentFilesystemTable,
+        imgurClientId,
       }
     );
 

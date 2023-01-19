@@ -64,7 +64,7 @@ class ImgurSuccessDeleteResponse(TypedDict):
 ImgurDeleteResponse = Union[ImgurSuccessDeleteResponse, ImgurFailureResponse]
 
 
-class Imgur:
+class ImgurClient:
     def __init__(self, client_id: str, session: Optional[requests.Session] = None):
         self._client_id = client_id
         self._session = session or requests

@@ -51,6 +51,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
   contentFilesystemTable: Table;
   ucSecret: ISecret;
   cursorEncSecret: ISecret;
+  imgurClientId: string;
 }
 
 export class PostSchedulerServiceStack extends Stack {
@@ -101,6 +102,7 @@ export class PostSchedulerServiceStack extends Stack {
           props.subredditManagementTable.tableName,
         UC_SECRET_NAME: props.ucSecret.secretName,
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
+        IMGUR_CLIENT_ID: props.imgurClientId,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),

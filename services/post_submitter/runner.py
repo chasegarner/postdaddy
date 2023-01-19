@@ -8,13 +8,13 @@ from .context import SubmissionContext
 from .events.delete import delete_if_necessary
 from .events.post import post_to_reddit
 from .events.stats import update_post_stats
-from .imgur import Imgur
 from .model import NonRetryableError, SubmissionServiceMessageTypes
 from shared.analytics import AnalyticsManager
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.dynamo import DynamoAdapter
 from shared.events.model import generate_batch_item_failures
+from shared.imgur import ImgurClient
 from shared.metrics import timeit, use_metrics
 from shared.reddit.accessor import get_praw_via_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
@@ -50,13 +50,13 @@ _accessor = RedditConnectionsAccessor(
     base_api_endpoint=BASE_API_ENDPOINT,
     reddit_secret=_reddit_secret,
 )
-_scheduler = PostScheduler(POST_TABLE_NAME)
+_imgur_uploader = ImgurClient(IMGUR_CLIENT_ID)
+_scheduler = PostScheduler(POST_TABLE_NAME, imgur_client=_imgur_uploader)
 _analytics_manager = AnalyticsManager(DynamoAdapter(POST_TABLE_NAME))
 _content_dynamo_adapter = DynamoAdapter(CONTENT_FILESYSTEM_TABLE_NAME)
 _content_filesystem = ContentFilesystem(
     _content_dynamo_adapter, TagManager(_content_dynamo_adapter), None
 )
-_imgur_uploader = Imgur(IMGUR_CLIENT_ID)
 
 
 # TODO: If an event fails with an unhandled exception, it should be delated and noted as such.
