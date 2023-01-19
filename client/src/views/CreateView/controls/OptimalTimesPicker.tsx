@@ -91,7 +91,7 @@ export function OptimalTimesPicker(props: Props) {
   const bestTimesButton = (
     <Button
       colorScheme={props.bestTimeUsed ? "purple" : "gray"}
-      disabled={state !== "loaded"}
+      isDisabled={state !== "loaded"}
       leftIcon={<FaMagic />}
       isLoading={state === "loading" || state === "waiting"}
       loadingText={"Best times"}

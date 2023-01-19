@@ -114,12 +114,12 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
                 clearSubredditError={managed.clearSubredditError}
                 lastSubreddit={managed.lastSubreddit}
               />
-              <FormTitleInput formik={managed.formik} />
               <FormPostTypeRadio
                 formik={managed.formik}
                 validationRules={managed.validationRules}
                 reactive={false}
               />
+              <FormTitleInput formik={managed.formik} />
               {managed.formik.values.type === "text" && (
                 <FormTextBodyInput
                   formik={managed.formik}
@@ -130,12 +130,10 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
               {managed.formik.values.type === "link" && (
                 <FormLinkInput formik={managed.formik} />
               )}
-              {managed.linkFlair && managed.linkFlair.length > 0 && (
-                <FormPostFlair
-                  formik={managed.formik}
-                  linkFlair={managed.linkFlair}
-                />
-              )}
+              <FormPostFlair
+                formik={managed.formik}
+                linkFlair={managed.linkFlair}
+              />
               <FormDateInput
                 formik={managed.formik}
                 timezone={managed.timezone}
