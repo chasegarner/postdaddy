@@ -5,6 +5,7 @@ from typing import Literal, Optional, Union, cast
 
 from praw import models as praw_models, Reddit
 from prawcore import exceptions as pc_exceptions
+from requests import Session
 
 from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from indexing.handlers.subreddit_rules.model import SubredditRulesDataRow
@@ -16,6 +17,7 @@ from shared.reddit.authorization import (
     RefreshToken,
     ScriptAppRedditSecret,
 )
+from shared.reddit.flair import UserVisibleLinkFlair, get_flair_for_subreddit
 from shared.reddit.validator_model import (
     ClientSideValidationRules,
     PostRequirements,
@@ -49,6 +51,7 @@ class ContentValidator:
         self._known_rules_per_user: dict[
             str, Union[ClientSideValidationRules, SubredditAccessError]
         ] = {}
+        self._known_flair_per_user: dict[str, list[UserVisibleLinkFlair]] = {}
 
     # def validate_content(self, post_contents, subreddit: str):
     #     # TODO: If user is moderator, restrictions may not apply
@@ -304,6 +307,79 @@ class ContentValidator:
         if username and subreddit.display_name.startswith("u_"):
             if subreddit.display_name != f"u_{username}":
                 return {"reason": SubredditErrorCode.USER}
+
+    def validate_post_flair_id(self, flair_id: str, subreddit_name: str):
+        # TODO: Validate post flair ID for posts being created/edited manually
+        pass
+
+    def validate_post_flair(
+        self,
+        session: Session,
+        case_sensitive_account_name: str,
+        post: CreatePostRequest,
+    ):
+        subreddit_name = post["content"]["subreddit"]
+        flair_to_find = post["content"]["flair"]
+
+        if flair_to_find is None:
+            return ""
+
+        # Check if there's a cached version of flair for the current account and search
+        # for a match.
+        known_rules_key = f"{case_sensitive_account_name}_{subreddit_name}"
+        if user_cached := self._known_flair_per_user.get(known_rules_key):
+            return _attempt_match_flair(user_cached, flair_to_find)
+
+        # Check if there's a cached version of flair loaded from the index and look for
+        # a match from there.
+        if rules := self._known_rules.get(subreddit_name):
+            index_cached_flair = rules["flair"]
+            if flair_id := _attempt_match_flair(index_cached_flair, flair_to_find):
+                return flair_id
+
+        # If flair isn't in the index or if a flair isn't found for a given account in the cache,
+        # load the flairs as the user as a last ditch effort. Cache the results so they
+        # can be used again without an API lookup.
+        manually_loaded_flair: list[UserVisibleLinkFlair] = get_flair_for_subreddit(
+            session, subreddit_name
+        )
+        self._known_flair_per_user[known_rules_key] = manually_loaded_flair
+
+        return _attempt_match_flair(manually_loaded_flair, flair_to_find)
+
+
+def _attempt_match_flair(known_flair: list[UserVisibleLinkFlair], search: str):
+    search = search.strip()
+
+    if search == "":
+        return ""
+
+    if match := _exact_match_flair(known_flair, search):
+        return match
+    return _best_match_flair(known_flair, search)
+
+
+def _exact_match_flair(known_flair: list[UserVisibleLinkFlair], search: str):
+    for flair in known_flair:
+        if flair["t"] == "t":
+            if flair["v"] == search:
+                return flair["id"]
+        else:
+            if flair["f"] == search:
+                return flair["id"]
+
+
+def _best_match_flair(known_flair: list[UserVisibleLinkFlair], search: str):
+    search = search.lower()
+    for flair in known_flair:
+        if flair["t"] == "t":
+            flair_text = flair["v"].lower()
+            if flair_text.startswith(search):
+                return flair["id"]
+        else:
+            flair_text = flair["f"]
+            if search in flair_text:
+                return flair["id"]
 
 
 def _get_text_body_mode(original: Literal["none", "notAllowed", "required"]):

@@ -346,7 +346,7 @@ def _build_stub(
             # TODO: For some Subreddits, OC is required. This will need to be dynamically computed per subreddit?
             "original_content": row.get("oc", False),
             "comments": [{"body": comment_body}] if comment_body else [],
-            "flair": None,  # TODO
+            "flair": row.get("flair"),
             "file_id": None,  # TODO
         },
         "csv_index": index,

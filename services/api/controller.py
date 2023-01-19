@@ -5,6 +5,8 @@ import logging
 from typing import Any, cast, Literal, Optional, Union
 from zoneinfo import ZoneInfo
 
+import requests
+
 from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
 from shared.content.filesystem import (
@@ -397,6 +399,7 @@ class Controller(metaclass=abc.ABCMeta):
         )
 
         tokens: dict[str, Optional[RefreshToken]] = {}
+        sessions: dict[str, Optional[requests.Session]] = {}
 
         for row in entries:
 
@@ -445,22 +448,43 @@ class Controller(metaclass=abc.ABCMeta):
                     token = None
                 tokens[row["account"]] = token
 
-            if not token:
+            try:
+                session = sessions[row["account"]]
+            except KeyError:
+                try:
+                    session = self._reddit_accessor.get_authorized_session(
+                        principal.entity_id, row["account"]
+                    )
+                except ResourceNotFoundError:
+                    session = None
+
+            if not token or not session:
                 row["errors"] = _append_error(
                     row.get("errors"),
                     "account",
                     "Reddit account not linked with PostDaddy",
                 )
                 token = None
+                session = None
             else:
                 row["account"] = token.account_name
 
-            if had_non_dynamic_errors or token is None:
+            if had_non_dynamic_errors or token is None or session is None:
                 # If we already have errors in a post, don't bother attempting to perform semantic validation
                 yield row
                 continue
 
             post_errors = validator.quick_validate(row, self._reddit_secret, token)
+
+            if row["content"]["flair"]:
+                flair_id = validator.validate_post_flair(
+                    session, token.account_name, row
+                )
+                if flair_id:
+                    row["content"]["flair"] = flair_id
+                else:
+                    post_errors.errors["flair"] = ["Flair does not not exist"]
+
             errors = post_errors.errors
             if errors:
                 for field_name, field_errors in errors.items():

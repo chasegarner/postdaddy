@@ -766,6 +766,7 @@ function convertPostStubToYupFormat(
       ? stub.content.comments.length > 0
       : false,
     comment: stub.content.comments?.[0]?.body ?? "",
+    flairId: stub.content.flair ?? undefined,
   };
 }
 

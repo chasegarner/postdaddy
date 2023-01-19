@@ -70,18 +70,18 @@ class BaseUserVisibleFlair(TypedDict):
     m: bool
 
 
-class UserVisibleTextOnlyFlair(BaseUserVisibleFlair):
+class _UserVisibleTextOnlyFlair(BaseUserVisibleFlair):
     t: Literal["t"]
     v: str
 
 
-class UserVisibleRichTextFlair(BaseUserVisibleFlair):
+class _UserVisibleRichTextFlair(BaseUserVisibleFlair):
     t: Literal["rt"]
     v: list[str]
     f: str
 
 
-UserVisibleLinkFlair = Union[UserVisibleTextOnlyFlair, UserVisibleRichTextFlair]
+UserVisibleLinkFlair = Union[_UserVisibleTextOnlyFlair, _UserVisibleRichTextFlair]
 
 
 def get_flair_for_subreddit(
