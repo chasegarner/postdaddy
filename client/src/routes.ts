@@ -22,4 +22,5 @@ export enum Paths {
   PostAnalytics = "/posts/analytics",
   Inspiration = "/inspiration",
   MyContent = "/content",
+  Privacy = "/settings/privacy",
 }

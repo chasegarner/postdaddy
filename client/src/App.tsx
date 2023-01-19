@@ -150,6 +150,7 @@ export const App = () => {
         <Route path={Paths.UserPreferences} element={<UserView />} />
         <Route path={Paths.RedditAccounts} element={<UserView />} />
         <Route path={Paths.Subscription} element={<UserView />} />
+        <Route path={Paths.Privacy} element={<UserView />} />
         {/* <Route path={Paths.Teams} element={<UserView />} />
           <Route path={Paths.ManageTeam} element={<ManageTeam />} /> */}
         <Route path="*" element={<NotFoundView />} />

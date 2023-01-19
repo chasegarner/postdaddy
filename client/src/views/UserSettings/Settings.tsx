@@ -18,12 +18,14 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { setPageTitle } from "../../utils";
+import { PrivacySettings } from "./PrivacySettings";
 
 const TabToPath: Partial<Record<Paths, number>> = {
   [Paths.UserPreferences]: 0,
   [Paths.RedditAccounts]: 1,
   // [Paths.Teams]: 2,
   [Paths.Subscription]: 2,
+  [Paths.Privacy]: 3,
 };
 
 const tabToPageTitle: Partial<Record<Paths, string>> = {
@@ -32,6 +34,7 @@ const tabToPageTitle: Partial<Record<Paths, string>> = {
   [Paths.RedditAccounts]: "Connected Accounts",
   [Paths.Subscription]: "Manage Subscription",
   [Paths.Teams]: "Teams and Invites",
+  [Paths.Privacy]: "Privacy",
 };
 
 const UserSettings = () => {
@@ -48,8 +51,10 @@ const UserSettings = () => {
       navigate(Paths.RedditAccounts);
       // } else if (index === 2) {
       //   navigate(Paths.Teams);
-    } else if (index == 2) {
+    } else if (index === 2) {
       navigate(Paths.Subscription);
+    } else if (index === 3) {
+      navigate(Paths.Privacy);
     }
   }
 
@@ -79,6 +84,7 @@ const UserSettings = () => {
             )}
           </Tab> */}
           <Tab>Subscription</Tab>
+          <Tab>Privacy</Tab>
         </TabList>
         <Divider mt={5} mb={6} />
         <TabPanels>
@@ -97,6 +103,9 @@ const UserSettings = () => {
           </TabPanel> */}
           <TabPanel>
             <SubscriptionSettings />
+          </TabPanel>
+          <TabPanel>
+            <PrivacySettings />
           </TabPanel>
         </TabPanels>
       </Tabs>

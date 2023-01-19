@@ -308,7 +308,11 @@ def _prepare_post_for_praw(
                 if result["success"] == False:
                     return None
             context.scheduler.write_imgur_record(
-                principal_id, result["data"]["link"], result["data"]["deletehash"]
+                principal_id,
+                dynamo_formatted_post["sort_key"],
+                dynamo_formatted_post["account"],
+                result["data"]["link"],
+                result["data"]["deletehash"],
             )
             post_content = {**base_post_content, "url": result["data"]["link"]}
         else:

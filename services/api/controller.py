@@ -753,6 +753,14 @@ class Controller(metaclass=abc.ABCMeta):
             ],
         }
 
+    def get_imgur_posts(self, principal: Principal, cursor: Optional[str]):
+        if cursor:
+            return self._post_scheduler.get_imgur_posts_subsequent(principal.id, cursor)
+        return self._post_scheduler.get_imgur_posts(principal.id)
+
+    def delete_imgur_post(self, principal: Principal, imgur_link: str):
+        pass  # TODO
+
 
 class UserController(Controller):
     def can_access_reddit_account(self, principal: Principal, account_name: str):

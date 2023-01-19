@@ -39,6 +39,25 @@ class AllPosts(TypedDict):
     cursor: Optional[str]
 
 
+class RawImgurRecord(TypedDict):
+    principal_id: str
+    sort_key: str
+    composite_key: str
+    posted_as: str
+    attached_to: str
+    imgur_delete_hash: str
+
+
+class ImgurRecord(TypedDict):
+    link: str
+    posted_as: str
+
+
+class ImgurRecords(TypedDict):
+    records: list[ImgurRecord]
+    cursor: Optional[str]
+
+
 class PostScheduler:
     def __init__(
         self,
@@ -379,16 +398,64 @@ class PostScheduler:
         )
 
     def write_imgur_record(
-        self, principal_id: str, imgur_link: str, imgur_delete_hash: str
+        self,
+        principal_id: str,
+        attached_to: str,
+        posted_as: str,
+        imgur_link: str,
+        imgur_delete_hash: str,
     ):
-        self._engine.write(
-            {
-                "principal_id": principal_id,
-                "sort_key": f"imgur_upload_{get_iso_time_string()}_{imgur_delete_hash}",
-                "imgur_link": imgur_link,
-                "imgur_delete_hash": imgur_delete_hash,
-            }
-        )
+        imgur_record: RawImgurRecord = {
+            "principal_id": principal_id,
+            "sort_key": imgur_link,
+            "composite_key": f"imgur_upload_{get_iso_time_string()}_{imgur_delete_hash}",
+            "attached_to": attached_to,
+            "posted_as": posted_as,
+            "imgur_delete_hash": imgur_delete_hash,
+        }
+        self._engine.write(imgur_record)
+
+    def get_imgur_posts(self, principal_id: str):
+        if not self._enc_key:
+            raise PreconditionError("Missing key")
+
+        query_args = QueryArgsBuilder(
+            {"name": "principal_id", "value": principal_id},
+            index_name="GroupLookupIndex",
+        ).begins_with("composite_key", "imgur_upload_")
+        return self._get_imgur_posts(query_args, self._enc_key)
+
+    def get_imgur_posts_subsequent(self, principal_id: str, cursor: str):
+        if self._enc_key is None:
+            raise ValueError("Internal error. Cursor key is not defined.")
+        try:
+            query = cast(QueryOpArgs, decrypt_and_ub64_json(cursor, self._enc_key))
+        except:
+            raise CursorError("Invalid cursor")
+
+        if query["partition_key"]["value"] != principal_id:
+            raise DisallowedOperationError("Invalid cursor")
+
+        return self._get_imgur_posts(query, self._enc_key)
+
+    def _get_imgur_posts(self, query_args: QueryOpArgs, key: bytes) -> ImgurRecords:
+        results = self._engine.query(query_args)
+
+        if results.get("LastEvaluatedKey") is not None:
+            query_args["last_key"] = results.get("LastEvaluatedKey")
+            cursor = encrypt_and_b64_json(cast(dict[str, Any], query_args), key)
+        else:
+            cursor = None
+
+        items = cast(list[RawImgurRecord], results["Items"])
+
+        return {
+            "records": [
+                {"link": item["sort_key"], "posted_as": item["posted_as"]}
+                for item in items
+            ],
+            "cursor": cursor,
+        }
 
 
 def _create_post_from_request(
