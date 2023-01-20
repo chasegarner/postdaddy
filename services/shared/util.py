@@ -7,6 +7,7 @@ import uuid
 from zoneinfo import ZoneInfo
 
 from dateutil.relativedelta import relativedelta
+import pytz
 import shortuuid
 
 
@@ -14,6 +15,10 @@ def now(zone_aware: bool = True):
     if zone_aware:
         return datetime.utcnow().replace(tzinfo=timezone.utc)
     return datetime.utcnow()
+
+
+def tz_now(timezone: str):
+    return datetime.utcnow().replace(tzinfo=pytz.timezone(timezone))
 
 
 def get_iso_time_string(date: Optional[datetime] = None):

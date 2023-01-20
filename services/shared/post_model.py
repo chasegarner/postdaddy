@@ -47,6 +47,7 @@ class CsvCreatePostRequest(CreatePostRequest):
     edited_after_upload: bool
     marked_as_scheduled: bool
     marked_as_deleted: bool
+    use_best_time: bool
 
 
 class UpdatePendingImportRequest(TypedDict):

@@ -14,6 +14,7 @@ from marshmallow import (
 )
 
 from . import normalize_csv, shared as shared_fields
+from api.date_query import resolve_date_from_query
 from shared.error import PreconditionError, ValidationError
 from shared.post_model import CsvCreatePostRequest
 from shared.routing import RequestContext
@@ -117,11 +118,6 @@ KNOWN_KEYS = frozenset(
 )
 
 
-SPECIAL_DATE_VALUES = frozenset(
-    ["best", "best_2nd", "best_3rd", "best_morning", "best_afternoon", "best_night"]
-)
-
-
 class PostAtField(fields.DateTime):
     def _deserialize(
         self,
@@ -132,8 +128,13 @@ class PostAtField(fields.DateTime):
     ):
         if isinstance(value, str):
             cleaned_string = value.strip().lower()
-            if cleaned_string in SPECIAL_DATE_VALUES:
-                return cleaned_string
+            if cleaned_string.startswith("best_"):
+                resolved_date = resolve_date_from_query(
+                    cleaned_string.removeprefix("best_")
+                )
+                if not resolved_date:
+                    raise MValidationError("Unrecognized best date format")
+                return get_iso_time_string(resolved_date) + "_best"
         try:
             dt = du_parser.parse(value)
         except:
@@ -330,10 +331,16 @@ def _build_stub(
     row: CsvEntry, index: int, errors: Optional[dict[str, list[str]]] = None
 ) -> CsvCreatePostRequest:
     comment_body = row.get("comment")
+    if row["scheduled_date"].endswith("_best"):
+        row["scheduled_date"] = row["scheduled_date"].removesuffix("_best")
+        use_best = True
+    else:
+        use_best = False
     request: CsvCreatePostRequest = {
         "deletion_options": None,
         "account": row["account"],
         "scheduled_date": row["scheduled_date"],
+        "use_best_time": use_best,
         "content": {
             "title": row["title"],
             "text": row.get("text"),
