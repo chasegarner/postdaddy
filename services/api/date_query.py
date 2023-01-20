@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 import re
-from typing import Literal, cast, get_args
+from typing import Literal, Optional, cast, get_args
 
 import pytz
 
@@ -27,10 +27,10 @@ QueryLiteral = Literal[
 ]
 
 _KNOWN_LITERALS: frozenset[str] = frozenset(get_args(QueryLiteral))
-_IN_N_DAYS_RE = re.compile(r"(?:in_)?([0-9]+)_days")
-_EXACT_DATE_RE = re.compile(r"([0-9]{4})-([0-1]?[0-9])-([0-3]{1}?[0-9])")
+_IN_N_DAYS_RE = re.compile(r"(?:in_)?([0-9]+)_day(?:s)?")
+_EXACT_DATE_RE = re.compile(r"([0-9]{4})(?:-|/)([0-1]?[0-9])(?:-|/)([0-9]{1,2})")
 _OFFSET_WEEKDAY_RE = re.compile(
-    r"(?:in_)?([0-9]+)_(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s"
+    r"(?:in_)?([0-9]+)_(monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:s)?"
 )
 _WEEKDAY_NAME_TO_INT = {
     "monday": 0,
@@ -43,8 +43,9 @@ _WEEKDAY_NAME_TO_INT = {
 }
 
 
-def resolve_date_from_query(query: str):
-    today = now()
+def resolve_date_from_query(query: str, today: Optional[datetime] = None):
+    if not today:
+        today = now()
 
     if query in _KNOWN_LITERALS:
         return _resolve_literal_query(today, cast(QueryLiteral, query))
@@ -62,6 +63,8 @@ def resolve_date_from_query(query: str):
         except KeyError:
             return None
         return get_next_date_from_weekday_and_week_offset(today, weekday, offset)
+
+    return None
 
 
 def _resolve_literal_query(today: datetime, query: QueryLiteral):
@@ -125,3 +128,13 @@ def get_exact_date(year: int, month: int, day: int, timezone: str):
         return datetime(year, month, day, tzinfo=pytz.timezone(timezone))
     except ValueError:
         return None
+
+
+# TODO: Best Time Ranges
+
+# best_within_4_days
+# best_next_4_days (compatibility with PP/SR)
+
+# best_this_week
+# best_next_week
+# best_in_2_weeks
