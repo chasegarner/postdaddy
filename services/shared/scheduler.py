@@ -457,7 +457,10 @@ class PostScheduler:
 
         return {
             "records": [
-                {"link": item["sort_key"], "posted_as": item["posted_as"]}
+                {
+                    "link": item["sort_key"].replace(_IMGUR_POST_PREFIX, ""),
+                    "posted_as": item["posted_as"],
+                }
                 for item in items
             ],
             "cursor": cursor,

@@ -273,7 +273,7 @@ export function _BaseView(props: InnerProps) {
             {
               title: "Post Deleted",
               description: "Post deleted successfully.",
-              type: NotificationType.Informational,
+              type: NotificationType.Success,
               hasClose: true,
             },
             toast

@@ -1,4 +1,4 @@
-import { runGetRequest } from "../utils";
+import { runDeleteRequest, runGetRequest } from "../utils";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
@@ -11,8 +11,11 @@ export interface ImgurPost {
   posted_as: string;
 }
 
-interface GetImgurPostsResponse extends GenericSuccessResponse {
-  posts: ImgurPost[];
+export interface GetImgurPostsResponse extends GenericSuccessResponse {
+  posts: {
+    records: ImgurPost[];
+    cursor: string | null;
+  };
 }
 
 export async function getImgurPosts(
@@ -20,6 +23,19 @@ export async function getImgurPosts(
 ): AsyncApiResponse<GetImgurPostsResponse> {
   const response = await runGetRequest(getApiEndpoint("imgur/posts"), {
     cursor,
+  });
+  return makeApiResponse(response);
+}
+
+interface DeleteImgurPostResponse extends GenericSuccessResponse {
+  deleted: string;
+}
+
+export async function deleteImgurPost(
+  link: string
+): AsyncApiResponse<DeleteImgurPostResponse> {
+  const response = await runDeleteRequest(getApiEndpoint("imgur/posts"), {
+    link,
   });
   return makeApiResponse(response);
 }

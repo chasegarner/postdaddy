@@ -18,7 +18,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { setPageTitle } from "../../utils";
-import { PrivacySettings } from "./PrivacySettings";
+import { PrivacySettings } from "./Privacy/PrivacySettings";
 
 const TabToPath: Partial<Record<Paths, number>> = {
   [Paths.UserPreferences]: 0,
