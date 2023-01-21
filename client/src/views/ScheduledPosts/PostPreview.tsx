@@ -71,7 +71,10 @@ export const PostPreview = (props: Props) => {
           >
             {subreddit && accountName
               ? `r/${subreddit} as ${accountName}`
-              : link ?? excerpt ?? "(title only)"}
+              : link ??
+                (excerpt === "" || excerpt === undefined
+                  ? "(title only)"
+                  : excerpt)}
           </Text>
           {contentError && <HelpCircle helpContent={contentError} />}
         </HStack>

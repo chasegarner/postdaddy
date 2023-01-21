@@ -230,7 +230,7 @@ class Controller(metaclass=abc.ABCMeta):
         else:
             date_range = None
         return self._analytics_manager.get_all_analytics(
-            principal.entity_id,
+            principal.id,
             principal.context_id,
             ZoneInfo(target_timezone),
             date_range,

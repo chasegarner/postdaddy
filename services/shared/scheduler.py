@@ -503,7 +503,7 @@ def _create_post_from_request(
     deletion_options = request.get("deletion_options")
     inner_content = request["content"]
 
-    if text := inner_content.get("text"):
+    if (text := inner_content.get("text")) is not None:
         content: RawPostContent = {"type": "text", "text": text}
     elif link := inner_content.get("link"):
         content = {"type": "link", "link": link}

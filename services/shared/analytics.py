@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 from decimal import Decimal
 from enum import Enum
+import logging
 from typing import cast, Optional, TypedDict, Union
 
 from shared import dynamo_filter
@@ -14,6 +15,9 @@ from shared.util import (
     get_iso_time_string_from_epoch,
     now,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -119,25 +123,25 @@ class AnalyticsManager:
     ):
         posted_date = get_iso_time_string_from_epoch(post_details.posted_utc)
         sort_key = f"analytics_{context_id}_{posted_date}_{parent_id}"
-        analytics: PostAnalyticsRow = {
+        analytics_row: PostAnalyticsRow = {
             "principal_id": principal_id,
             "sort_key": sort_key,
             "calendar_key": f"{parent_calendar_key}_analytics",
             "composite_key": f"{parent_composite_key}_analytics",
-            "account": post_details.account,
-            "post_title": post_details.title,
-            "subreddit": post_details.subreddit_name,
-            "score": post_details.score,
-            "comment_count": post_details.comment_count,
+            "account": str(post_details.account),
+            "post_title": str(post_details.title),
+            "subreddit": str(post_details.subreddit_name),
+            "score": int(post_details.score),
+            "comment_count": int(post_details.comment_count),
             "posted_date": posted_date,
             "last_refreshed": get_iso_time_string(),
             "times_refreshed": 0,
             "deleted": False,
             "deletion_cause": None,
-            "fire_date": None,
-            "reddit_id": post_details.reddit_content_id,
+            "fire_date": _get_next_fire_date(posted_date),
+            "reddit_id": str(post_details.reddit_content_id),
         }
-        self._adapter.write(analytics)
+        self._adapter.write(analytics_row)
         return sort_key
 
     def request_update_for_post(self, principal_id: str, sort_key: str):
