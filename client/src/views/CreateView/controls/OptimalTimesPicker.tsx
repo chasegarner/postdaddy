@@ -1,4 +1,5 @@
 import {
+  Box,
   Button,
   Popover,
   PopoverArrow,
@@ -141,43 +142,45 @@ export function OptimalTimesPicker(props: Props) {
   const dayOfWeek = (props.date.getDay() + 6) % 7;
 
   return (
-    <Popover
-      returnFocusOnClose={false}
-      isOpen={isOpen}
-      onClose={onClose}
-      closeOnBlur={true}
-      placement="left"
-    >
-      <PopoverTrigger>{bestTimesButton}</PopoverTrigger>
-      <PopoverContent>
-        <PopoverArrow />
-        <PopoverHeader>Best times for {formattedDate}</PopoverHeader>
-        <PopoverBody>
-          <Stack>
-            {bestTimes![dayOfWeek]?.map((time, index) => {
-              const timeString = formatTime(time, use24HourTime);
-              const isSelected =
-                props.bestTimeUsed &&
-                props.currentHour === time.h &&
-                props.currentMinute === time.m;
-              // TODO: If date is today, and time is passed, filter it
-              return (
-                <Button
-                  colorScheme={isSelected ? "purple" : "gray"}
-                  key={timeString}
-                  onClick={() => {
-                    props.onTimeChange(time.h, time.m);
-                    onClose();
-                  }}
-                >
-                  #{index + 1}: {timeString}
-                </Button>
-              );
-            })}
-          </Stack>
-        </PopoverBody>
-      </PopoverContent>
-    </Popover>
+    <Box zIndex={1001}>
+      <Popover
+        returnFocusOnClose={false}
+        isOpen={isOpen}
+        onClose={onClose}
+        closeOnBlur={true}
+        placement="left"
+      >
+        <PopoverTrigger>{bestTimesButton}</PopoverTrigger>
+        <PopoverContent>
+          <PopoverArrow />
+          <PopoverHeader>Best times for {formattedDate}</PopoverHeader>
+          <PopoverBody>
+            <Stack>
+              {bestTimes![dayOfWeek]?.map((time, index) => {
+                const timeString = formatTime(time, use24HourTime);
+                const isSelected =
+                  props.bestTimeUsed &&
+                  props.currentHour === time.h &&
+                  props.currentMinute === time.m;
+                // TODO: If date is today, and time is passed, filter it
+                return (
+                  <Button
+                    colorScheme={isSelected ? "purple" : "gray"}
+                    key={timeString}
+                    onClick={() => {
+                      props.onTimeChange(time.h, time.m);
+                      onClose();
+                    }}
+                  >
+                    #{index + 1}: {timeString}
+                  </Button>
+                );
+              })}
+            </Stack>
+          </PopoverBody>
+        </PopoverContent>
+      </Popover>
+    </Box>
   );
 }
 
