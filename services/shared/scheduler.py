@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Iterable, Literal, Optional, TypedDict, cast
+from typing import Any, Iterable, Literal, Optional, TypedDict, Union, cast
 
 from shared import dynamo_filter
 from shared.analytics import PostAnalyticsRow
@@ -239,7 +239,7 @@ class PostScheduler:
                 "composite_key" if status else "calendar_key", base_key
             )
 
-        return self._make_get_post_query(query_args, all)
+        return self._make_get_post_query(principal_id, query_args, all)
 
     def get_posts_subsequent_page(self, principal_id: str, cursor: str):
         if self._enc_key is None:
@@ -254,16 +254,26 @@ class PostScheduler:
         key: DynamoKey = {"name": "principal_id", "value": principal_id}
         query["partition_key"] = key
 
-        return self._make_get_post_query(query, False)
+        return self._make_get_post_query(principal_id, query, False)
 
-    def _make_get_post_query(self, query: QueryOpArgs, all: bool):
+    def _make_get_post_query(self, principal_id: str, query: QueryOpArgs, all: bool):
+        index_name = query["index_name"]
+        if not index_name:
+            raise PreconditionError("Missing index")
+        key_name = (
+            "composite_key" if index_name == "GroupLookupIndex" else "calendar_key"
+        )
         if all:
             all_posts = list(self._engine.query_all(query))
+            posts = self._build_posts(
+                principal_id,
+                cast(list[Union[DynamoStandalonePost, PostAnalyticsRow]], all_posts),
+                index_name,
+                key_name,
+                query["ascending"],
+            )
             rv = {
-                "posts": [
-                    _make_user_visible_post(post)
-                    for post in cast(list[DynamoStandalonePost], all_posts)
-                ],
+                "posts": posts,
                 "cursor": None,
             }
         else:
@@ -272,6 +282,16 @@ class PostScheduler:
                     "Internal error. Cursor encryption key was not defined."
                 )
             results = self._engine.query(query)
+            posts = self._build_posts(
+                principal_id,
+                cast(
+                    list[Union[DynamoStandalonePost, PostAnalyticsRow]],
+                    results["Items"],
+                ),
+                index_name,
+                key_name,
+                query["ascending"],
+            )
             query["last_key"] = results.get("LastEvaluatedKey")
             if results.get("LastEvaluatedKey") is not None:
                 cursor = encrypt_and_b64_json(
@@ -280,13 +300,150 @@ class PostScheduler:
             else:
                 cursor = None
             rv: AllPosts = {
-                "posts": [
-                    _make_user_visible_post(post)
-                    for post in cast(list[DynamoStandalonePost], results["Items"])
-                ],
+                "posts": posts,
                 "cursor": cursor,
             }
         return rv
+
+    # I hate this solution but it'll do for now
+    def _build_posts(
+        self,
+        principal_id: str,
+        raw_rows: list[Union[DynamoStandalonePost, PostAnalyticsRow]],
+        index_name: str,
+        key_name: str,
+        ascending: bool,
+    ):
+        if ascending:
+            return self._build_posts_ascending(
+                principal_id, raw_rows, index_name, key_name
+            )
+        return self._build_posts_descending(
+            principal_id, raw_rows, index_name, key_name
+        )
+
+    def _build_posts_ascending(
+        self,
+        principal_id: str,
+        raw_rows: list[Union[DynamoStandalonePost, PostAnalyticsRow]],
+        index_name: str,
+        key_name: str,
+    ):
+        posts: list[UserVisiblePost] = []
+        last_post: Optional[DynamoStandalonePost] = None
+
+        for i in range(len(raw_rows)):
+            current_row = raw_rows[i]
+
+            if current_row["type"] == "standalone":
+                last_post = current_row
+                if current_row["lifecycle"] == LifecycleStatus.COMPLETED:
+                    logger.warn(
+                        "Content id %s has lifecycle completed", current_row["id"]
+                    )
+                    # On a query boundary. This batch contains the completed row, but not its corresponding analytics,
+                    # so pull in the analytics as a separate operation.
+                    if i == (len(raw_rows) - 1):
+                        logger.warn("Content id %s is on a boundary", current_row["id"])
+                        analytics = self._engine.read_from_index(
+                            index_name=index_name,
+                            partition_key={
+                                "name": "principal_id",
+                                "value": principal_id,
+                            },
+                            sort_key={
+                                "name": key_name,
+                                "value": current_row[key_name] + "_analytics",
+                            },
+                            type_=PostAnalyticsRow,
+                        )
+                        if analytics:
+                            logger.warn("Analytics not found for content on boundary")
+                            posts.append(
+                                _make_user_visible_completed_post(
+                                    current_row, analytics
+                                )
+                            )
+                        else:
+                            logger.warn("Analytics found for content on boundary")
+                            posts.append(_make_user_visible_post(current_row))
+                    else:
+                        # If for some reason a completed post has no analytics row, go ahead and add it
+                        next_row = raw_rows[i + 1]
+                        if next_row["type"] != "analytics":
+                            posts.append(_make_user_visible_post(current_row))
+                            logger.warn(
+                                "No analytics row found for id %s", current_row["id"]
+                            )
+                else:
+                    logger.warn("Content id %s is not completed", current_row["id"])
+                    posts.append(_make_user_visible_post(current_row))
+            elif current_row["type"] == "analytics":
+                if last_post:
+                    logger.warn("Found analytics row %s", current_row["sort_key"])
+                    posts.append(
+                        _make_user_visible_completed_post(last_post, current_row)
+                    )
+                else:
+                    # This should only happen if our cursor starts on an analytics row
+                    logger.warn("Query started on an analytics row")
+                    pass
+                last_post = None
+
+        return posts
+
+    def _build_posts_descending(
+        self,
+        principal_id: str,
+        raw_rows: list[Union[DynamoStandalonePost, PostAnalyticsRow]],
+        index_name: str,
+        key_name: str,
+    ):
+        posts: list[UserVisiblePost] = []
+        last_analytics: Optional[PostAnalyticsRow] = None
+
+        for i in range(len(raw_rows)):
+            current_row = raw_rows[i]
+
+            if current_row["type"] == "standalone":
+                if current_row["lifecycle"] == LifecycleStatus.COMPLETED:
+                    if last_analytics:
+                        posts.append(
+                            _make_user_visible_completed_post(
+                                current_row, last_analytics
+                            )
+                        )
+                    else:
+                        posts.append(_make_user_visible_post(current_row))
+                else:
+                    posts.append(_make_user_visible_post(current_row))
+                last_analytics = None
+            elif current_row["type"] == "analytics":
+                last_analytics = current_row
+                if i == (len(raw_rows) - 1):
+                    logger.warn(
+                        "Analytics id %s is on a boundary", current_row["sort_key"]
+                    )
+                    row_key: str = current_row[key_name]
+                    completed_post = self._engine.read_from_index(
+                        index_name=index_name,
+                        partition_key={"name": "principal_id", "value": principal_id},
+                        sort_key={
+                            "name": key_name,
+                            "value": row_key.removesuffix("_analytics"),
+                        },
+                        type_=DynamoStandalonePost,
+                    )
+                    if completed_post:
+                        posts.append(
+                            _make_user_visible_completed_post(
+                                completed_post, current_row
+                            )
+                        )
+                    else:
+                        logger.error("Found orphaned analytics row %s", current_row)
+
+        return posts
 
     def get_failure_count(self, principal_id: str, context: str):
         results = self.get_posts(
