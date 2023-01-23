@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, tzinfo
 from decimal import Decimal
 from enum import Enum
 import logging
-from typing import cast, Optional, TypedDict, Union
+from typing import Literal, Optional, TypedDict, Union, cast
 
 from shared import dynamo_filter
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
@@ -66,6 +66,7 @@ class PostAnalyticsRow(TypedDict):
     deletion_cause: Optional[DeletionCause]
     fire_date: Optional[str]
     reddit_id: str
+    type: Literal["analytics"]
 
 
 class BaseAnalytics(TypedDict):
@@ -140,6 +141,7 @@ class AnalyticsManager:
             "deletion_cause": None,
             "fire_date": _get_next_fire_date(posted_date),
             "reddit_id": str(post_details.reddit_content_id),
+            "type": "analytics",
         }
         self._adapter.write(analytics_row)
         return sort_key

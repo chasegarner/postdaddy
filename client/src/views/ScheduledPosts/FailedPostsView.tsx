@@ -5,7 +5,7 @@ import { PostTable } from "./PostTable";
 import { AlternativeTableContent } from "./AlternativeTableContent";
 import { HStack, IconButton, Stack, Text } from "@chakra-ui/react";
 import { FiHelpCircle } from "react-icons/fi";
-import { PostRow } from "../../model/posts";
+import { FailedPostRow } from "../../model/posts";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { PostPreview } from "./PostPreview";
 import { Column } from "../../components/RPTable";
@@ -41,11 +41,11 @@ export function FailedPostsView() {
         changeSortOrder,
         paginationInfo
       ) => {
-        const columns: Column<PostRow>[] = [
+        const columns: Column<FailedPostRow>[] = [
           {
             header: "Content",
             accessor: "content",
-            transformer: (data: PostRow) => {
+            transformer: (data: FailedPostRow) => {
               return (
                 <PostPreview
                   title={data.content.title}

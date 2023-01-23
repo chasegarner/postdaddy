@@ -72,20 +72,44 @@ export type PostStatus =
   | "failed"
   | "canceled";
 
-export interface PostRow {
+interface PostRowBase {
   id: string;
   content: PostContent;
   date_created: string;
   date_updated: string;
   date_scheduled: string;
-  date_posted: string | null;
-  status: PostStatus;
-  lifecycle: LifecycleStatus;
-  link: string | null;
-  failure_reason: string | null;
   deletion_options: DeletionOptions | null;
   account: string;
 }
+
+export interface ScheduledPostRow extends PostRowBase {
+  lifecycle: "scheduled";
+  status: "scheduled" | "rescheduled" | "pending";
+}
+
+type DeletionCause = "autodelete" | "app" | "deleted" | "removed";
+
+export interface CompletedPostRow extends PostRowBase {
+  lifecycle: "completed";
+  status: "completed";
+  date_posted: string;
+  link: string;
+  caveats: string[];
+  score: number;
+  comments: number;
+  last_refreshed: string;
+  deleted: boolean;
+  deletion_cause: DeletionCause | null;
+}
+
+export interface FailedPostRow extends PostRowBase {
+  lifecycle: "attention";
+  status: "canceled" | "failed";
+  date_attempted: string;
+  failure_reason: string;
+}
+
+export type PostRow = ScheduledPostRow | CompletedPostRow | FailedPostRow;
 
 export interface PostData {
   posts: PostRow[];

@@ -2,6 +2,7 @@ import logging
 from typing import Any, Iterable, Literal, Optional, TypedDict, cast
 
 from shared import dynamo_filter
+from shared.analytics import PostAnalyticsRow
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.error import (
     CursorError,
@@ -11,12 +12,12 @@ from shared.error import (
 )
 from shared.imgur import ImgurClient
 from shared.post_model import (
+    CompletedUserVisiblePost,
     CreatePostRequest,
     DynamoPostDeletion,
     DynamoStandalonePost,
     LifecycleStatus,
     PostStatus,
-    PostType,
     RawPostContent,
     UserVisiblePost,
 )
@@ -493,7 +494,7 @@ def _create_post_from_request(
     from_csv: bool,
     existing_post_id: Optional[str] = None,
 ) -> DynamoStandalonePost:
-    post_type = PostType.STANDALONE
+    post_type = "standalone"
     secondary_post_type = "post"
 
     post_id = existing_post_id or make_short_uuid()
@@ -558,20 +559,57 @@ def _create_post_from_request(
 
 
 def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
+    if post["lifecycle"] == LifecycleStatus.SCHEDULED:
+        return {
+            "id": _encode_post_id(post),
+            "content": post["content"],
+            "date_created": post["date_created"],
+            "date_updated": post["date_updated"],
+            "date_scheduled": post["scheduled_date"],
+            "status": cast(Any, post["status"]),
+            "lifecycle": LifecycleStatus.SCHEDULED,
+            "deletion_options": post["deletion_options"],
+            "account": post["account"],
+        }
+    elif post["lifecycle"] == LifecycleStatus.ATTENTION:
+        return {
+            "id": _encode_post_id(post),
+            "content": post["content"],
+            "date_created": post["date_created"],
+            "date_updated": post["date_updated"],
+            "date_scheduled": post["scheduled_date"],
+            "status": cast(Any, post["status"]),
+            "lifecycle": LifecycleStatus.ATTENTION,
+            "deletion_options": post["deletion_options"],
+            "account": post["account"],
+            "date_attempted": post["fire_date"],
+            "failure_reason": cast(str, post["failure_reason"]),
+        }
+    else:
+        return _make_user_visible_completed_post(post, None)
+
+
+def _make_user_visible_completed_post(
+    post: DynamoStandalonePost, analytics: Optional[PostAnalyticsRow]
+) -> CompletedUserVisiblePost:
     return {
         "id": _encode_post_id(post),
         "content": post["content"],
         "date_created": post["date_created"],
         "date_updated": post["date_updated"],
         "date_scheduled": post["scheduled_date"],
-        "date_posted": post["posted_date"],
-        "status": post["status"],
-        "lifecycle": post["lifecycle"],
-        "link": post["url"],
-        "failure_reason": post["failure_reason"],
-        "caveats": post["caveats"],
+        "date_posted": post["fire_date"],
+        "status": cast(Any, post["status"]),
+        "lifecycle": LifecycleStatus.COMPLETED,
         "deletion_options": post["deletion_options"],
         "account": post["account"],
+        "link": cast(str, post["url"]),
+        "caveats": post["caveats"],
+        "score": analytics["score"] if analytics else 0,
+        "comments": analytics["comment_count"] if analytics else 0,
+        "last_refreshed": analytics["last_refreshed"] if analytics else "never",
+        "deleted": analytics["deleted"] if analytics else False,
+        "deletion_cause": analytics["deletion_cause"] if analytics else None,
     }
 
 

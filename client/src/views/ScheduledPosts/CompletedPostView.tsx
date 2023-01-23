@@ -5,7 +5,7 @@ import { PostTable } from "./PostTable";
 import { AlternativeTableContent } from "./AlternativeTableContent";
 import { HStack, IconButton } from "@chakra-ui/react";
 import { FiArrowDown, FiArrowUp, FiExternalLink } from "react-icons/fi";
-import { PostRow } from "../../model/posts";
+import { CompletedPostRow } from "../../model/posts";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { PostPreview } from "./PostPreview";
 import { Column } from "../../components/RPTable";
@@ -44,11 +44,11 @@ export function CompletedPostView() {
         changeSortOrder,
         paginationInfo
       ) => {
-        const columns: Column<PostRow>[] = [
+        const columns: Column<CompletedPostRow>[] = [
           {
             header: "Content",
             accessor: "content",
-            transformer: (data: PostRow) => {
+            transformer: (data) => {
               return (
                 <PostPreview
                   title={data.content.title}
@@ -91,7 +91,7 @@ export function CompletedPostView() {
               </HStack>
             ),
             accessor: "posted_date",
-            transformer: (row: PostRow) => {
+            transformer: (row) => {
               const date = row.date_posted;
               const userLang = navigator.language;
               if (date === null) {

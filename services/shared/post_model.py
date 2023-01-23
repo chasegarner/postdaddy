@@ -2,6 +2,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import TypedDict, Literal, Optional, Union
 
+from shared.analytics import DeletionCause
 from shared.reddit.flair import UserVisibleLinkFlair
 
 
@@ -67,9 +68,7 @@ class UpdatePendingImportRequest(TypedDict):
     index: int
 
 
-class PostType(str, Enum):
-    STANDALONE = "standalone"
-    CONTENT = "content"
+PostType = Literal["standalone", "content"]
 
 
 class LifecycleStatus(str, Enum):
@@ -176,20 +175,43 @@ class DynamoPostDeletion(TypedDict):
     type: Literal["deletion"]
 
 
-# TODO Maybe: Can make these typed union, one per PostStatus
-class UserVisiblePost(TypedDict):
+class UserVisiblePostBase(TypedDict):
     id: str
     content: DynamoPostContent
     date_created: str
     date_updated: str
     date_scheduled: str
-    date_posted: Optional[str]
-    # created_by: str
-    # last_updated_by: str
-    status: PostStatus
-    lifecycle: LifecycleStatus
-    link: Optional[str]
-    failure_reason: Optional[str]
-    caveats: list[str]
     deletion_options: Optional[RawDeletionOptions]
     account: str
+    # created_by: str
+    # last_updated_by: str
+
+
+class ScheduledUserVisiblePost(UserVisiblePostBase):
+    status: Literal[PostStatus.SCHEDULED, PostStatus.RESCHEDULED, PostStatus.PENDING]
+    lifecycle: Literal[LifecycleStatus.SCHEDULED]
+
+
+class CompletedUserVisiblePost(UserVisiblePostBase):
+    date_posted: str
+    lifecycle: Literal[LifecycleStatus.COMPLETED]
+    status: Literal[PostStatus.COMPLETED]
+    link: str
+    caveats: list[str]
+    score: Union[int, Decimal]
+    comments: Union[int, Decimal]
+    last_refreshed: str
+    deleted: bool
+    deletion_cause: Optional[DeletionCause]
+
+
+class FailedUserVisiblePost(UserVisiblePostBase):
+    lifecycle: Literal[LifecycleStatus.ATTENTION]
+    status: Literal[PostStatus.CANCELED, PostStatus.FAILED]
+    date_attempted: str
+    failure_reason: str
+
+
+UserVisiblePost = Union[
+    ScheduledUserVisiblePost, CompletedUserVisiblePost, FailedUserVisiblePost
+]

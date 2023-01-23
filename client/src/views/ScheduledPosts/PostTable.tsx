@@ -1,12 +1,11 @@
 import React from "react";
 import { RPTable, Column } from "../../components/RPTable";
-import { PostRow } from "../../model/posts";
 
 type DateMode = "date" | "time" | "none";
 
 interface Props {
-  posts?: PostRow[] | "error";
-  columns: Column<PostRow>[];
+  posts?: any[] | "error";
+  columns: Column<any>[];
   alternateContent?: React.ReactNode;
 }
 
