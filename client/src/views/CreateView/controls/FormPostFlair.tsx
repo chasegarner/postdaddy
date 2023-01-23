@@ -7,6 +7,7 @@ import { FormikType } from "../shared";
 interface Props {
   formik: FormikType;
   linkFlair: LinkFlair[] | undefined;
+  onSelect?: (flair: LinkFlair | undefined) => void;
 }
 
 export function FormPostFlair(props: Props) {
@@ -28,7 +29,10 @@ export function FormPostFlair(props: Props) {
       <FlairSelect
         flair={props.linkFlair}
         selectedFlair={getSelectedFlair()}
-        onSelect={(flair) => props.formik.setFieldValue("flairId", flair?.id)}
+        onSelect={(flair) => {
+          props.formik.setFieldValue("flairId", flair?.id);
+          props.onSelect?.(flair);
+        }}
       />
     </FormControl>
   );

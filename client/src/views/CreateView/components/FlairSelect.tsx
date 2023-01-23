@@ -46,7 +46,7 @@ export function FlairSelect(props: Props) {
   );
 }
 
-function buildFlair(flair: LinkFlair) {
+export function buildFlair(flair: LinkFlair) {
   const baseStyles: TextProps =
     flair.bg !== ""
       ? {

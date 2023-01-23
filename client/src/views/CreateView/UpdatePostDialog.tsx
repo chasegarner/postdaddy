@@ -2,6 +2,7 @@ import { Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import * as Yup from "yup";
 import { updatePendingPost } from "../../api/bulk";
+import { LinkFlair } from "../../api/subreddits";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import { DialogBox } from "../../components/DialogBox";
 import { showApiError } from "../../context/NotificationContext";
@@ -31,9 +32,14 @@ export interface UpdatePostDialogContentsProps<
   T extends CreateStandalonePostSchema
 > {
   initialValues: Yup.InferType<T>;
+  initialFlair: LinkFlair | null;
   importId: string;
   index: number;
-  updateRow: (newRow: PostStub, index: number) => void;
+  updateRow: (
+    newRow: PostStub,
+    index: number,
+    newFlair: LinkFlair | null
+  ) => void;
 }
 
 type Props<T extends CreateStandalonePostSchema> =
@@ -44,10 +50,14 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
 ) {
   const toast = useToast();
   const [loading, setLoading] = React.useState(false);
+  const [flair, setFlair] = React.useState<LinkFlair | null>(
+    props.initialFlair
+  );
 
   async function updatePost(
     state: CreateStandalonePostState,
-    validationRules: RedditPostValidationRules
+    validationRules: RedditPostValidationRules,
+    newFlair: LinkFlair | null
   ) {
     setLoading(true);
 
@@ -64,7 +74,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
     );
 
     if (success) {
-      props.updateRow(response.updated, props.index);
+      props.updateRow(response.updated, props.index, newFlair);
       props.onClose();
     } else {
       showApiError(toast, "Failed to update pending post.", response);
@@ -90,7 +100,11 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
               if (managed.validationRules === undefined) {
                 return;
               }
-              await updatePost(managed.formik.values, managed.validationRules);
+              await updatePost(
+                managed.formik.values,
+                managed.validationRules,
+                flair
+              );
             }}
             okButtonProps={{
               isDisabled:
@@ -133,6 +147,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
               <FormPostFlair
                 formik={managed.formik}
                 linkFlair={managed.linkFlair}
+                onSelect={(flair) => setFlair(flair ?? null)}
               />
               <FormDateInput
                 formik={managed.formik}

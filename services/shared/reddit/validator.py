@@ -322,7 +322,7 @@ class ContentValidator:
         flair_to_find = post["content"]["flair"]
 
         if flair_to_find is None:
-            return ""
+            return "", None
 
         # Check if there's a cached version of flair for the current account and search
         # for a match.
@@ -348,38 +348,47 @@ class ContentValidator:
         return _attempt_match_flair(manually_loaded_flair, flair_to_find)
 
 
-def _attempt_match_flair(known_flair: list[UserVisibleLinkFlair], search: str):
+def _attempt_match_flair(
+    known_flair: list[UserVisibleLinkFlair], search: str
+) -> tuple[Optional[str], Optional[UserVisibleLinkFlair]]:
     search = search.strip()
 
     if search == "":
-        return ""
+        return "", None
 
     if match := _exact_match_flair(known_flair, search):
         return match
-    return _best_match_flair(known_flair, search)
+    if match := _best_match_flair(known_flair, search):
+        return match
+
+    return None, None
 
 
-def _exact_match_flair(known_flair: list[UserVisibleLinkFlair], search: str):
+def _exact_match_flair(
+    known_flair: list[UserVisibleLinkFlair], search: str
+) -> Optional[tuple[str, UserVisibleLinkFlair]]:
     for flair in known_flair:
         if flair["t"] == "t":
-            if flair["v"] == search:
-                return flair["id"]
+            if flair["v"] == search or flair["id"] == search:
+                return flair["id"], flair
         else:
-            if flair["f"] == search:
-                return flair["id"]
+            if flair["f"] == search or flair["id"] == search:
+                return flair["id"], flair
 
 
-def _best_match_flair(known_flair: list[UserVisibleLinkFlair], search: str):
+def _best_match_flair(
+    known_flair: list[UserVisibleLinkFlair], search: str
+) -> Optional[tuple[str, UserVisibleLinkFlair]]:
     search = search.lower()
     for flair in known_flair:
         if flair["t"] == "t":
             flair_text = flair["v"].lower()
             if flair_text.startswith(search):
-                return flair["id"]
+                return flair["id"], flair
         else:
             flair_text = flair["f"]
             if search in flair_text:
-                return flair["id"]
+                return flair["id"], flair
 
 
 def _get_text_body_mode(original: Literal["none", "notAllowed", "required"]):

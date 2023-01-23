@@ -1,5 +1,7 @@
 // Maps up with the backend service response
 
+import { LinkFlair } from "../api/subreddits";
+
 interface TextContent {
   type: "text";
   text: string;
@@ -116,6 +118,7 @@ export interface PostStub {
   marked_as_scheduled: boolean;
   id: string;
   content: PostRequestContent;
+  flair: string | null;
   deletion_options: {
     interval_in_hours: number;
     karma_threshold: number | null;
@@ -135,5 +138,12 @@ export interface PostStub {
     deletion_threshold?: string[];
     scheduled_date?: string[];
     comment?: string[];
+  };
+}
+
+export interface ValidatedPostStub {
+  data: PostStub;
+  display: {
+    flair: LinkFlair | null;
   };
 }

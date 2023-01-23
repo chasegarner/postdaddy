@@ -2,6 +2,8 @@ from decimal import Decimal
 from enum import Enum
 from typing import TypedDict, Literal, Optional, Union
 
+from shared.reddit.flair import UserVisibleLinkFlair
+
 
 class _BaseComment(TypedDict, total=False):
     account: str
@@ -48,6 +50,15 @@ class CsvCreatePostRequest(CreatePostRequest):
     marked_as_scheduled: bool
     marked_as_deleted: bool
     use_best_time: bool
+
+
+class CsvCreatePostRequestDisplayData(TypedDict):
+    flair: Optional[UserVisibleLinkFlair]
+
+
+class CsvValidatedPostStub(TypedDict):
+    data: CsvCreatePostRequest
+    display: CsvCreatePostRequestDisplayData
 
 
 class UpdatePendingImportRequest(TypedDict):

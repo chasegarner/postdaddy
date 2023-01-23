@@ -1,4 +1,4 @@
-import { PostStub } from "../model/posts";
+import { PostStub, ValidatedPostStub } from "../model/posts";
 import {
   runDeleteRequest,
   runGetRequest,
@@ -96,7 +96,7 @@ export async function uploadAndImportPosts(
 
 export interface GetImportedPostsResponse extends GenericSuccessResponse {
   session: BulkImportSession;
-  posts: PostStub[];
+  posts: ValidatedPostStub[];
 }
 
 // TODO: Add typing for returned items

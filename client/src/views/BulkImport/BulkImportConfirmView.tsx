@@ -41,7 +41,11 @@ import { HelpCircle } from "../../components/HelpCircle";
 import RPTable, { Column, FloatingColumn } from "../../components/RPTable";
 import { showApiError } from "../../context/NotificationContext";
 import { useUserInfo } from "../../context/UserInfoContext";
-import { PostBodyContents, PostStub } from "../../model/posts";
+import {
+  PostBodyContents,
+  PostStub,
+  ValidatedPostStub,
+} from "../../model/posts";
 import {
   UpdatePostDialogContents,
   UpdatePostDialogContentsProps,
@@ -54,6 +58,8 @@ import { Paths } from "../../routes";
 import { ProcessLayout } from "../../layout/ProcessLayout";
 import { LoadingView } from "../LoadingView";
 import { setPageTitle } from "../../utils";
+import { LinkFlair } from "../../api/subreddits";
+import { buildFlair } from "../CreateView/components/FlairSelect";
 
 export function BulkImportConfirmView() {
   const toast = useToast();
@@ -139,37 +145,42 @@ export function BulkImportConfirmView() {
   }
 
   const usingFlair =
-    postData.find((post) => post.content.flair !== null) !== undefined;
+    postData.find((post) => post.data.content.flair !== null) !== undefined;
   const usingDeletions =
-    postData.find((post) => post.deletion_options != null) !== undefined;
+    postData.find((post) => post.data.deletion_options != null) !== undefined;
   const usingComments =
     postData.find((post) =>
-      post.content.comments ? post.content.comments.length > 0 : false
+      post.data.content.comments ? post.data.content.comments.length > 0 : false
     ) !== undefined;
   const usingOc =
-    postData.find((post) => post.content.original_content === true) !==
+    postData.find((post) => post.data.content.original_content === true) !==
     undefined;
   const usingSpoilers =
-    postData.find((post) => post.content.spoilers === true) !== undefined;
+    postData.find((post) => post.data.content.spoilers === true) !== undefined;
 
-  const columns: Column<PostStub, string[]>[] = [
+  const columns: Column<ValidatedPostStub, string[]>[] = [
     {
       header: "Content",
-      errors: (data) =>
-        data.errors?.title || data.errors?.content || data.errors?.link,
-      transformer: (data) => {
+      errors: (stub) =>
+        stub.data.errors?.title ||
+        stub.data.errors?.content ||
+        stub.data.errors?.link,
+      transformer: (stub) => {
         const title =
-          data.content.title.trim() === "" ? "(empty)" : data.content.title;
-        const contents = buildContentField(data);
+          stub.data.content.title.trim() === ""
+            ? "(empty)"
+            : stub.data.content.title;
+        const contents = buildContentField(stub.data);
         return (
           <PostPreview
             title={title}
             contents={contents}
             showPreview={true}
-            nsfw={data.content.nsfw}
-            titleError={data.errors?.title?.join("; ")}
+            nsfw={stub.data.content.nsfw}
+            titleError={stub.data.errors?.title?.join("; ")}
             contentError={
-              data.errors?.content?.join("; ") || data.errors?.link?.join("; ")
+              stub.data.errors?.content?.join("; ") ||
+              stub.data.errors?.link?.join("; ")
             }
           />
         );
@@ -177,45 +188,50 @@ export function BulkImportConfirmView() {
     },
     {
       header: "Subreddit",
-      errors: (data) => data.errors?.subreddit,
-      transformer: (data) => {
-        return `r/${data.content.subreddit}`;
+      errors: (stub) => stub.data.errors?.subreddit,
+      transformer: (stub) => {
+        return `r/${stub.data.content.subreddit}`;
       },
-      errorTransformer: (data, errors) => (
+      errorTransformer: (stub, errors) => (
         <InvalidFieldComponent
-          content={`r/${data.content.subreddit}`}
+          content={`r/${stub.data.content.subreddit}`}
           errors={errors}
         />
       ),
     },
     {
       header: "Account",
-      errors: (data) => data.errors?.account,
-      transformer: (data) => {
-        return data.account;
+      errors: (stub) => stub.data.errors?.account,
+      transformer: (stub) => {
+        return stub.data.account;
       },
-      errorTransformer: (data, errors) => (
-        <InvalidFieldComponent content={data.account} errors={errors} />
+      errorTransformer: (stub, errors) => (
+        <InvalidFieldComponent content={stub.data.account} errors={errors} />
       ),
     },
     {
       header: "Scheduled Date",
       accessor: "scheduled_date",
-      transformer: (data) => transformDate(data),
-      errors: (data) => data.errors?.scheduled_date,
-      errorTransformer: (data, errors) => (
-        <InvalidFieldComponent content={transformDate(data)} errors={errors} />
+      transformer: (stub) => transformDate(stub.data),
+      errors: (stub) => stub.data.errors?.scheduled_date,
+      errorTransformer: (stub, errors) => (
+        <InvalidFieldComponent
+          content={transformDate(stub.data)}
+          errors={errors}
+        />
       ),
     },
     {
       header: "Send Replies",
-      errors: (data) => data.errors?.send_replies,
-      transformer: (data) => {
-        return <BooleanDisplay value={data.content.send_replies_to_inbox} />;
+      errors: (stub) => stub.data.errors?.send_replies,
+      transformer: (stub) => {
+        return (
+          <BooleanDisplay value={stub.data.content.send_replies_to_inbox} />
+        );
       },
-      errorTransformer: (data, errors) => (
+      errorTransformer: (stub, errors) => (
         <InvalidFieldComponent
-          content={`${data.content.send_replies_to_inbox}`}
+          content={`${stub.data.content.send_replies_to_inbox}`}
           errors={errors}
         />
       ),
@@ -223,13 +239,13 @@ export function BulkImportConfirmView() {
     },
     {
       header: "NSFW",
-      errors: (data) => data.errors?.nsfw,
-      transformer: (data) => {
-        return <BooleanDisplay value={data.content.nsfw} />;
+      errors: (stub) => stub.data.errors?.nsfw,
+      transformer: (stub) => {
+        return <BooleanDisplay value={stub.data.content.nsfw} />;
       },
-      errorTransformer: (data, errors) => (
+      errorTransformer: (stub, errors) => (
         <InvalidFieldComponent
-          content={`${data.content.nsfw}`}
+          content={`${stub.data.content.nsfw}`}
           errors={errors}
         />
       ),
@@ -240,13 +256,13 @@ export function BulkImportConfirmView() {
   if (usingSpoilers) {
     columns.push({
       header: "Spoilers",
-      errors: (data) => data.errors?.spoiler,
-      transformer: (data) => {
-        return <BooleanDisplay value={data.content.spoilers} />;
+      errors: (stub) => stub.data.errors?.spoiler,
+      transformer: (stub) => {
+        return <BooleanDisplay value={stub.data.content.spoilers} />;
       },
-      errorTransformer: (data, errors) => (
+      errorTransformer: (stub, errors) => (
         <InvalidFieldComponent
-          content={`${data.content.spoilers}`}
+          content={`${stub.data.content.spoilers}`}
           errors={errors}
         />
       ),
@@ -257,13 +273,13 @@ export function BulkImportConfirmView() {
   if (true) {
     columns.push({
       header: "OC",
-      errors: (data) => data.errors?.oc,
-      transformer: (data) => {
-        return <BooleanDisplay value={data.content.original_content} />;
+      errors: (stub) => stub.data.errors?.oc,
+      transformer: (stub) => {
+        return <BooleanDisplay value={stub.data.content.original_content} />;
       },
-      errorTransformer: (data, errors) => (
+      errorTransformer: (stub, errors) => (
         <InvalidFieldComponent
-          content={`${data.content.original_content}`}
+          content={`${stub.data.content.original_content}`}
           errors={errors}
         />
       ),
@@ -274,12 +290,17 @@ export function BulkImportConfirmView() {
   if (usingFlair) {
     columns.push({
       header: "Flair",
-      errors: (data) => data.errors?.account,
-      transformer: (data) => {
-        return data.content.flair;
+      errors: (stub) => stub.data.errors?.account,
+      transformer: (stub) => {
+        return stub.display.flair
+          ? buildFlair(stub.display.flair)
+          : stub.data.content.flair;
       },
-      errorTransformer: (data, errors) => (
-        <InvalidFieldComponent content={data.content.flair} errors={errors} />
+      errorTransformer: (stub, errors) => (
+        <InvalidFieldComponent
+          content={stub.data.content.flair}
+          errors={errors}
+        />
       ),
     });
   }
@@ -288,13 +309,13 @@ export function BulkImportConfirmView() {
     columns.push({
       header: "Comment",
       maxWidth: "sm",
-      errors: (data) => data.errors?.comment,
-      transformer: (data) => {
-        return data.content.comments?.[0]?.body ?? <Icon as={FaMinus} />;
+      errors: (stub) => stub.data.errors?.comment,
+      transformer: (stub) => {
+        return stub.data.content.comments?.[0]?.body ?? <Icon as={FaMinus} />;
       },
-      errorTransformer: (data, errors) => (
+      errorTransformer: (stub, errors) => (
         <InvalidFieldComponent
-          content={data.content.comments?.[0]?.body}
+          content={stub.data.content.comments?.[0]?.body}
           errors={errors}
         />
       ),
@@ -304,61 +325,72 @@ export function BulkImportConfirmView() {
   if (usingDeletions) {
     columns.push({
       header: "Delete After",
-      errors: (data) => data.errors?.delete_after,
-      transformer: (data) => {
+      errors: (stub) => stub.data.errors?.delete_after,
+      transformer: (stub) => {
         return (
-          <BasicTimeDisplay hours={data.deletion_options?.interval_in_hours} />
+          <BasicTimeDisplay
+            hours={stub.data.deletion_options?.interval_in_hours}
+          />
         );
       },
-      errorTransformer: (data, errors) => (
+      errorTransformer: (stub, errors) => (
         <InvalidFieldComponent
-          content={`${data.deletion_options!.interval_in_hours!}`}
+          content={`${stub.data.deletion_options!.interval_in_hours!}`}
           errors={errors}
         />
       ),
     });
     columns.push({
       header: "Delete If Less Than",
-      errors: (data) => data.errors?.deletion_threshold,
-      transformer: (data) => {
-        const threshold = data.deletion_options?.karma_threshold;
+      errors: (stub) => stub.data.errors?.deletion_threshold,
+      transformer: (stub) => {
+        const threshold = stub.data.deletion_options?.karma_threshold;
         return typeof threshold === "number" ? (
           `${threshold} point${threshold === 1 ? "" : "s"}`
         ) : (
           <Icon as={FaMinus} />
         );
       },
-      errorTransformer: (data, errors) => (
+      errorTransformer: (stub, errors) => (
         <InvalidFieldComponent
-          content={`${data.deletion_options!.karma_threshold!}`}
+          content={`${stub.data.deletion_options!.karma_threshold!}`}
           errors={errors}
         />
       ),
     });
   }
 
-  const leftFloatingColumn: FloatingColumn<PostStub> = {
+  const leftFloatingColumn: FloatingColumn<ValidatedPostStub> = {
     header: "#",
-    builder: (row) => `${row.csv_index}`,
+    builder: (row) => `${row.data.csv_index}`,
   };
 
-  function updateRow(postStub: PostStub, index: number) {
+  function updateRow(
+    postStub: PostStub,
+    index: number,
+    newFlair: LinkFlair | null
+  ) {
     setImportSessionResponse(
       update(importSessionResponse, {
         posts: {
           [index - 1]: {
-            $set: postStub,
+            $set: {
+              data: postStub,
+              display: {
+                flair: newFlair,
+              },
+            },
           },
         },
       })
     );
   }
 
-  const rightFloatingColumn: FloatingColumn<PostStub> = {
+  const rightFloatingColumn: FloatingColumn<ValidatedPostStub> = {
     builder: (row) => (
       <>
         <ButtonGroup>
-          {row.marked_as_scheduled && (
+          {row.data.marked_as_scheduled && (
             <Stack pl={8} justify={"center"} align={"center"}>
               <Tooltip label="Previously imported.">
                 <span>
@@ -372,49 +404,56 @@ export function BulkImportConfirmView() {
               </Tooltip>
             </Stack>
           )}
-          {!row.marked_as_deleted && !row.marked_as_scheduled && (
+          {!row.data.marked_as_deleted && !row.data.marked_as_scheduled && (
             <>
               <IconButton
-                aria-label={`Edit row ${row.csv_index}`}
+                aria-label={`Edit row ${row.data.csv_index}`}
                 icon={<FiEdit />}
                 onClick={() => {
                   const ownProps: UpdatePostDialogContentsProps<CreateStandalonePostSchema> =
                     {
                       initialValues: convertPostStubToYupFormat(
-                        row,
+                        row.data,
                         normalizedTimezone
                       ),
                       importId: importId,
-                      index: row.csv_index,
+                      index: row.data.csv_index,
+                      initialFlair: row.display.flair,
                       updateRow,
                     };
                   return pushModal(UpdatePostDialogContents, ownProps);
                 }}
               />
               <IconButton
-                aria-label={`Delete row ${row.csv_index}`}
+                aria-label={`Delete row ${row.data.csv_index}`}
                 icon={<FiTrash2 />}
                 onClick={async () => {
                   setImportSessionResponse(
                     update(importSessionResponse, {
                       posts: {
-                        [row.csv_index - 1]: {
-                          $set: { ...row, marked_as_deleted: true },
+                        [row.data.csv_index - 1]: {
+                          $set: {
+                            ...row,
+                            data: { ...row.data, marked_as_deleted: true },
+                          },
                         },
                       },
                     })
                   );
                   const [success, response] = await deletePendingPost(
                     importSessionResponse.session.import_id,
-                    row.csv_index
+                    row.data.csv_index
                   );
                   if (!success) {
                     showApiError(toast, "Failed to delete rows.", response);
                     setImportSessionResponse(
                       update(importSessionResponse, {
                         posts: {
-                          [row.csv_index - 1]: {
-                            $set: { ...row, marked_as_deleted: false },
+                          [row.data.csv_index - 1]: {
+                            $set: {
+                              ...row,
+                              data: { ...row.data, marked_as_deleted: false },
+                            },
                           },
                         },
                       })
@@ -424,9 +463,9 @@ export function BulkImportConfirmView() {
               />
             </>
           )}
-          {row.marked_as_deleted && (
+          {row.data.marked_as_deleted && (
             <IconButton
-              aria-label={`Restore row ${row.csv_index}`}
+              aria-label={`Restore row ${row.data.csv_index}`}
               icon={<FaTrashRestore />}
             />
           )}
@@ -436,19 +475,20 @@ export function BulkImportConfirmView() {
   };
 
   const nonDeletedPosts = postData.filter(
-    (post) => post.marked_as_deleted === false && !post.marked_as_scheduled
+    (post) =>
+      post.data.marked_as_deleted === false && !post.data.marked_as_scheduled
   );
 
   const validCount = nonDeletedPosts.filter(
     (item) =>
-      (item.errors === undefined || item.errors === null) &&
-      !item.marked_as_scheduled
+      (item.data.errors === undefined || item.data.errors === null) &&
+      !item.data.marked_as_scheduled
   ).length;
   const invalidCount = nonDeletedPosts.length - validCount;
   const allValid = validCount === nonDeletedPosts.length;
   const canSubmit = validCount > 0;
   const postsModifiedCount = nonDeletedPosts.filter(
-    (post) => post.edited_after_upload === true
+    (post) => post.data.edited_after_upload === true
   ).length;
 
   async function showConfirmImportDialog(importId: string) {
@@ -534,7 +574,7 @@ export function BulkImportConfirmView() {
   const lastRow = (pageNumber + 1) * 100;
 
   const allNonDeletedRows = postData.filter(
-    (row) => row.marked_as_deleted === false
+    (row) => row.data.marked_as_deleted === false
   );
   const visibleRows = allNonDeletedRows.slice(firstRow, lastRow);
 
@@ -637,7 +677,7 @@ export function BulkImportConfirmView() {
             <RPTable
               columns={columns}
               rows={visibleRows}
-              keyGetter={(row) => row.id}
+              keyGetter={(row) => row.data.id}
               leftFloatColumn={leftFloatingColumn}
               rightFloatColumn={rightFloatingColumn}
               stickyHeaders={true}

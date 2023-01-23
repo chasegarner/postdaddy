@@ -2,7 +2,7 @@ import abc
 from datetime import datetime
 from http import HTTPStatus
 import logging
-from typing import Any, cast, Literal, Optional, Union
+from typing import Any, cast, Generator, Literal, Optional, Union
 from zoneinfo import ZoneInfo
 
 import requests
@@ -25,7 +25,12 @@ from shared.error import (
 )
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
-from shared.post_model import CreatePostRequest, CsvCreatePostRequest
+from shared.post_model import (
+    CreatePostRequest,
+    CsvCreatePostRequest,
+    CsvCreatePostRequestDisplayData,
+    CsvValidatedPostStub,
+)
 from shared.principal import Principal
 from shared.reddit.authorization import (
     AuthorizationResponse,
@@ -390,7 +395,7 @@ class Controller(metaclass=abc.ABCMeta):
         entries: list[CsvCreatePostRequest],
         import_id: str,
         target_timezone: str,
-    ):
+    ) -> Generator[CsvValidatedPostStub, None, None]:
         validator = ContentValidator(self._rules_handler)
         logger.debug("Loading cached subreddit rules for import ID %s", import_id)
         validator.preload_rules(cast(list[CreatePostRequest], entries))
@@ -405,7 +410,7 @@ class Controller(metaclass=abc.ABCMeta):
 
             # This is here for partially completed import cases
             if row["marked_as_scheduled"]:
-                yield row
+                yield {"data": row, "display": {"flair": None}}
                 continue
 
             non_dynamic_errors = row.get("errors")
@@ -422,7 +427,7 @@ class Controller(metaclass=abc.ABCMeta):
                 )
 
                 if non_dynamic_errors.get("account"):
-                    yield row
+                    yield {"data": row, "display": {"flair": None}}
                     continue
 
             try:
@@ -471,17 +476,19 @@ class Controller(metaclass=abc.ABCMeta):
 
             if had_non_dynamic_errors or token is None or session is None:
                 # If we already have errors in a post, don't bother attempting to perform semantic validation
-                yield row
+                yield {"data": row, "display": {"flair": None}}
                 continue
 
             post_errors = validator.quick_validate(row, self._reddit_secret, token)
 
+            display: CsvCreatePostRequestDisplayData = {"flair": None}
             if row["content"]["flair"]:
-                flair_id = validator.validate_post_flair(
+                flair_id, flair = validator.validate_post_flair(
                     session, token.account_name, row
                 )
                 if flair_id:
                     row["content"]["flair"] = flair_id
+                    display["flair"] = flair
                 else:
                     post_errors.errors["flair"] = ["Flair does not not exist"]
 
@@ -493,7 +500,7 @@ class Controller(metaclass=abc.ABCMeta):
                     )
             row["content"]["subreddit"] = post_errors.subreddit_name
 
-            yield row
+            yield {"data": row, "display": display}
 
     def get_open_import_sessions(
         self,
@@ -584,7 +591,8 @@ class Controller(metaclass=abc.ABCMeta):
             import_id,
             target_timezone,
         )
-        for post in all_posts:
+        for post_stub in all_posts:
+            post = post_stub["data"]
             csv_index = int(post["csv_index"])
             if post.get("errors"):
                 errors[csv_index] = ["Cannot import a post that contains errors."]
