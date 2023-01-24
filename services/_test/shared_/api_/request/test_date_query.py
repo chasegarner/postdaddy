@@ -123,20 +123,19 @@ def test_get_next_date(weekday_offset: int, week_offset: int):
         start_date, (weekday_offset + 1) % 7, 0
     )
 
-    match start_date.weekday():
-        case 0:
-            assert next_day.weekday() == 1
-        case 1:
-            assert next_day.weekday() == 2
-        case 2:
-            assert next_day.weekday() == 3
-        case 3:
-            assert next_day.weekday() == 4
-        case 4:
-            assert next_day.weekday() == 5
-        case 5:
-            assert next_day.weekday() == 6
-        case 6:
-            assert next_day.weekday() == 0
-        case _:
-            pytest.fail("Invalid day calculation")
+    if start_date.weekday() == 0:
+        assert next_day.weekday() == 1
+    elif start_date.weekday() == 1:
+        assert next_day.weekday() == 2
+    elif start_date.weekday() == 2:
+        assert next_day.weekday() == 3
+    elif start_date.weekday() == 3:
+        assert next_day.weekday() == 4
+    elif start_date.weekday() == 4:
+        assert next_day.weekday() == 5
+    elif start_date.weekday() == 5:
+        assert next_day.weekday() == 6
+    elif start_date.weekday() == 6:
+        assert next_day.weekday() == 0
+    else:
+        pytest.fail("Invalid day calculation")
