@@ -5,6 +5,7 @@ import {
   HStack,
   Select,
   Stack,
+  Text,
   useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
@@ -240,7 +241,8 @@ function _ContentInspirationView(props: Props) {
     setContent(undefined);
     contentPaginator.reset(defaultCursor);
     contentPaginator.loadData();
-    getUserSubredditInfoCall();
+    // TODO: Restore when working on SR manager
+    // getUserSubredditInfoCall();
   }, [props.period, props.subreddit]);
 
   React.useEffect(() => {
@@ -338,28 +340,56 @@ function _ContentInspirationView(props: Props) {
         )}
         {!indexing && !subredditUnavailableReason && content !== undefined && (
           <>
-            <ContentGallery data={content} />
-            {hasNext && (
-              <Button
-                mt="6"
-                width={"100%"}
-                colorScheme={"blue"}
-                size="lg"
-                isLoading={loadingMore}
-                loadingText="Loading more..."
-                onClick={async () => {
-                  setLoadingMore(true);
-                  await contentPaginator.loadData();
-                  setLoadingMore(false);
-                }}
-              >
-                Load More
-              </Button>
+            {content.length > 0 && (
+              <>
+                <ContentGallery data={content} />
+                {hasNext && (
+                  <Button
+                    mt="6"
+                    width={"100%"}
+                    colorScheme={"blue"}
+                    size="lg"
+                    isLoading={loadingMore}
+                    loadingText="Loading more..."
+                    onClick={async () => {
+                      setLoadingMore(true);
+                      await contentPaginator.loadData();
+                      setLoadingMore(false);
+                    }}
+                  >
+                    Load More
+                  </Button>
+                )}
+              </>
+            )}
+            {content.length === 0 && (
+              <NoContentView subreddit={props.subreddit} />
             )}
           </>
         )}
         {subredditUnavailableReason && <>{subredditUnavailableReason}</>}
       </Box>
+    </Stack>
+  );
+}
+
+interface NoContentViewProps {
+  subreddit: string;
+}
+
+function NoContentView(props: NoContentViewProps) {
+  return (
+    <Stack align={"center"} justify="center" height={"25vh"}>
+      <Text fontWeight={"semibold"} fontSize={"3xl"}>
+        No Content
+      </Text>
+      <Text maxW="lg" align={"center"}>
+        <Box display={"inline"} fontWeight={"medium"}>
+          r/{props.subreddit}
+        </Box>{" "}
+        has no content in the selected timeframe, or it may be a text-only
+        subreddit.
+      </Text>
     </Stack>
   );
 }
