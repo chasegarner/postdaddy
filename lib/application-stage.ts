@@ -16,6 +16,7 @@ import { PaymentServiceStack } from "./payment-service-stack";
 import { PostLoaderServiceStack } from "./post-loader-service-stack";
 import { PostSchedulerServiceStack } from "./post-scheduler-service-stack";
 import { PostSubmissionServiceStack } from "./post-submission-service-stack";
+import { RumMonitorStack } from "./rum-monitor-stack";
 import { StageConfig } from "./stage-config";
 import { TableStack } from "./table-stack";
 import { TableWatcherServiceStack } from "./table-watcher-service";
@@ -116,8 +117,13 @@ export class ApplicationStage extends Stage {
         authApiEndpoint,
         paymentApiEndpoint,
         stripePublishableKey,
+        rum: props.stageConfig.rum,
       });
     }
+
+    new RumMonitorStack(this, "RumMonitorStack", {
+      webDomainName,
+    });
 
     const authorizerServiceStack = new AuthorizerServiceStack(
       this,

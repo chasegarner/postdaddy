@@ -12,6 +12,7 @@ import { buttonTheme } from "./styles/button";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { ApplicationErrorView } from "./views/Errors/ApplicationErrorView";
 import { AnimatePresence } from "framer-motion";
+import { AwsRum, AwsRumConfig } from "aws-rum-web";
 
 const storedColorMode = localStorage.getItem("chakra-ui-color-mode") as any;
 
@@ -33,12 +34,29 @@ window.PAYMENT_ENDPOINT_BASE = "web.null";
 window.APP_DOMAIN_NAME = "web.null";
 window.STRIPE_PUBLISHABLE_KEY = null;
 
+interface EnabledRumConfig {
+  enabled: true;
+  config: {
+    applicationId: string;
+    applicationVersion: string;
+    applicationRegion: string;
+    innerConfig: AwsRumConfig;
+  };
+}
+
+interface DisabledRumConfig {
+  enabled: false;
+}
+
+type RumConfig = EnabledRumConfig | DisabledRumConfig;
+
 interface Config {
   main_endpoint: string;
   auth_endpoint: string;
   payment_endpoint: string;
   domain: string;
   stripe_publishable_key: string;
+  rum: RumConfig;
 }
 
 fetch("/config.json")
@@ -51,6 +69,17 @@ fetch("/config.json")
     window.PAYMENT_ENDPOINT_BASE = data["payment_endpoint"];
     window.APP_DOMAIN_NAME = data["domain"];
     window.STRIPE_PUBLISHABLE_KEY = data["stripe_publishable_key"];
+
+    const rum = data.rum;
+
+    if (rum.enabled) {
+      createRum(
+        rum.config.applicationId,
+        rum.config.applicationVersion,
+        rum.config.applicationRegion,
+        rum.config.innerConfig
+      );
+    }
 
     const container = document.querySelector("#root")!;
     const root = createRoot(container);
@@ -77,6 +106,24 @@ fetch("/config.json")
       // </React.StrictMode>
     );
   });
+
+function createRum(
+  applicationId: string,
+  applicationVersion: string,
+  applicationRegion: string,
+  config: AwsRumConfig
+) {
+  try {
+    const awsRum: AwsRum = new AwsRum(
+      applicationId,
+      applicationVersion,
+      applicationRegion,
+      config
+    );
+  } catch (error) {
+    console.error(error);
+  }
+}
 
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))

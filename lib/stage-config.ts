@@ -1,5 +1,29 @@
 import { readFileSync } from "fs";
 
+interface EnabledRumConfig {
+  enabled: true;
+  config: {
+    applicationId: string;
+    applicationVersion: string;
+    applicationRegion: string;
+    innerConfig: {
+      sessionSampleRate: number;
+      guestRoleArn: string;
+      identityPoolId: string;
+      endpoint: string;
+      telemetries: string[];
+      allowCookies: boolean;
+      enableXRay: boolean;
+    };
+  };
+}
+
+interface DisabledRumConfig {
+  enabled: false;
+}
+
+export type RumConfig = EnabledRumConfig | DisabledRumConfig;
+
 export interface StageConfig {
   account: string;
   region: string;
@@ -14,6 +38,7 @@ export interface StageConfig {
   hostedZoneId: string;
   stripePublishableKey: string;
   codestarRoleArn: string;
+  rum: RumConfig;
 }
 
 export function getStageConfig(stageName: string): StageConfig {

@@ -8,6 +8,7 @@ import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import { BucketDeployment, Source } from "aws-cdk-lib/aws-s3-deployment";
 import { Construct } from "constructs";
+import { RumConfig } from "./stage-config";
 
 interface WebClientAppStackProps extends StackProps {
   webDomainName: string;
@@ -19,6 +20,7 @@ interface WebClientAppStackProps extends StackProps {
   cloudfrontCertificateArn: string;
   hostedZone: IHostedZone;
   countryWhitelist: string[];
+  rum: RumConfig;
 }
 
 export class WebClientAppStack extends Stack {
@@ -76,6 +78,7 @@ export class WebClientAppStack extends Stack {
           payment_endpoint: props.paymentApiEndpoint,
           stripe_publishable_key: props.stripePublishableKey,
           domain: props.webDomainName,
+          rum: props.rum,
         }),
       ],
       destinationBucket: deploymentBucket,
