@@ -54,7 +54,7 @@ export function FilterToolbar(props: Props) {
           options={props.accounts.map((accountName) => {
             return {
               displayName: accountName,
-              value: accountName.toLowerCase(),
+              value: accountName,
             };
           })}
           selectedOptions={props.selectedAccounts}

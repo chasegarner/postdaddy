@@ -195,13 +195,17 @@ class PostScheduler:
                 [
                     dynamo_filter.OrFilter(
                         [
-                            dynamo_filter.EqFilter("account", account)
+                            dynamo_filter.EqFilter(
+                                "normalized_account", account.lower()
+                            )
                             for account in accounts
                         ]
                     ),
                     dynamo_filter.OrFilter(
                         [
-                            dynamo_filter.EqFilter("contents.subreddit", subreddit)
+                            dynamo_filter.EqFilter(
+                                "contents.normalized_subreddit", subreddit.lower()
+                            )
                             for subreddit in subreddits
                         ]
                     ),
@@ -209,12 +213,17 @@ class PostScheduler:
             )
         elif accounts and not subreddits:
             filter = dynamo_filter.OrFilter(
-                [dynamo_filter.EqFilter("account", account) for account in accounts]
+                [
+                    dynamo_filter.EqFilter("normalized_account", account.lower())
+                    for account in accounts
+                ]
             )
         elif subreddits and not accounts:
             filter = dynamo_filter.OrFilter(
                 [
-                    dynamo_filter.EqFilter("contents.subreddit", subreddit)
+                    dynamo_filter.EqFilter(
+                        "contents.normalized_subreddit", subreddit.lower()
+                    )
                     for subreddit in subreddits
                 ]
             )
@@ -687,6 +696,7 @@ def _create_post_from_request(
         "date_created": current_date,
         "posted_date": None,
         "account": request["account"],
+        "normalized_account": request["account"].lower(),
         "id": post_id,
         "type": post_type,
         "service": "reddit",
@@ -701,6 +711,7 @@ def _create_post_from_request(
             "title": inner_content["title"],
             "body": content,
             "subreddit": inner_content["subreddit"],
+            "normalized_subreddit": inner_content["subreddit"].lower(),
             "send_replies_to_inbox": inner_content["send_replies_to_inbox"],
             "comments": comments if comments else [],
         },

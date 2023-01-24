@@ -71,6 +71,9 @@ class ContentValidator:
         if errors.errors:
             raise ValidationError(errors.errors)
 
+        # Get the correct capitalization for the subreddit name
+        post["content"]["subreddit"] = errors.subreddit_name
+
     def preload_rules(self, posts: list[CreatePostRequest]):
         if not self._rules_handler:
             raise PreconditionError("Shouldn't be able to get here...")

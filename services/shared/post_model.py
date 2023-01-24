@@ -96,6 +96,7 @@ class _DefaultablePerSubredditPostOptions(TypedDict):
 class _PerSubredditPostOptions(TypedDict):
     title: str
     subreddit: str
+    normalized_subreddit: str
     flair: Optional[str]
 
 
@@ -153,6 +154,7 @@ class _DynamoPostBase(TypedDict):
     url: Optional[str]
     failure_reason: Optional[str]
     caveats: list[str]
+    normalized_account: str
 
 
 class UserEditableFieldsDynamoStandalonePost(_DynamoPostParameters):
