@@ -109,7 +109,9 @@ class Controller(metaclass=abc.ABCMeta):
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
-        return self._subscription_manager.get_subscription(principal.entity_id)
+        return self._subscription_manager.get_subscription_or_default(
+            principal.entity_id
+        )
 
     def schedule_standalone_post(
         self, principal: Principal, post_request: CreatePostRequest

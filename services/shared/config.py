@@ -1,5 +1,5 @@
 import logging
-from typing import Literal, Optional, TypedDict
+from typing import Literal, Optional, TypedDict, Union
 
 import requests
 
@@ -34,7 +34,11 @@ class PricingModel(TypedDict):
 
 
 PaymentPeriod = Literal["monthly", "annual"]
-SubscriptionTypeLiteral = Literal["personal", "premium", "small_business", "enterprise"]
+PersonalSubscriptionTypeLiteral = Literal["personal", "premium"]
+TeamSubscriptionTypeLiteral = Literal["small_business", "enterprise"]
+SubscriptionTypeLiteral = Union[
+    PersonalSubscriptionTypeLiteral, TeamSubscriptionTypeLiteral
+]
 
 
 class StageList(TypedDict):

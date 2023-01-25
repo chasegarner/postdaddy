@@ -182,19 +182,25 @@ class StripeManager:
 
     def change_subscription(
         self,
-        old_subscription: Any,
+        subscription_id: str,
         new_price_id: str,
-        metadata_to_merge: dict[str, Any],
+        metadata_to_merge: Optional[dict[str, Any]] = None,
     ):
+        if metadata_to_merge is None:
+            metadata_to_merge = {}
+        existing_subscription = stripe.Subscription.retrieve(subscription_id)
         stripe.Subscription.modify(
-            old_subscription.id,
+            subscription_id,
             cancel_at_period_end=False,
             proration_behavior="create_prorations",
             items=[
                 {
-                    "id": old_subscription["items"]["data"][0].id,
+                    "id": existing_subscription["items"]["data"][0].id,
                     "price": new_price_id,
-                    "metadata": {**old_subscription["metadata"], **metadata_to_merge},
+                    "metadata": {
+                        **existing_subscription["metadata"],
+                        **metadata_to_merge,
+                    },
                 }
             ],
         )

@@ -30,4 +30,4 @@ def validate_debug_request(request: RequestContext, is_team: bool):
     except (KeyError, ValueError):
         subscription = None
 
-    return DebugRequest(subscription, SubscriptionPeriod.MONTHLY)
+    return DebugRequest(subscription, "monthly")

@@ -194,6 +194,8 @@ export function PaymentInfoColumn(props: Props2) {
   const handleSubmit = async (e: any) => {
     e.preventDefault();
 
+    console.log("Submitting payment...");
+
     if (!stripe || !elements) {
       // Stripe.js has not yet loaded.
       // Make sure to disable form submission until Stripe.js has loaded.
@@ -247,6 +249,7 @@ export function PaymentInfoColumn(props: Props2) {
           <Stack spacing={6}>
             <PaymentElement id="payment-element" />
             <Button
+              type="submit"
               colorScheme={"blue"}
               id="submit"
               isLoading={loading || paymentIntent === undefined}

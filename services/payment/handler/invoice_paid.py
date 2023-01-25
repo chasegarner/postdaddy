@@ -223,6 +223,13 @@ def handle(raw_event: dict[str, Any], subscription_manager: SubscriptionManager)
     if billing_reason == KnownBillingReason.SUBSCRIPTION_CREATED:
         logger.info("Received subscription invoice paid event; nothing to do")
     elif billing_reason == KnownBillingReason.SUBSCRIPTION_UPDATED:
-        logger.info("Received subscription updated event; nothing to do")
+        stripe_customer_id = event["data"]["object"]["customer"]
+        stripe_subscription_id = event["data"]["object"]["subscription"]
+        logger.info(
+            "Received invoice paid method for stripe customer %s, subscription %s; updating subscription expiration date",
+            stripe_customer_id,
+            stripe_subscription_id,
+        )
+        subscription_manager.update_subscription_end_date(stripe_subscription_id)
     else:
         logger.error("Unhandled event %s", billing_reason)

@@ -3,6 +3,7 @@ from dateutil.relativedelta import relativedelta
 from enum import Enum
 from typing import Literal, Optional, TypedDict, Union, cast
 
+from shared.config import PaymentPeriod as SubscriptionPeriod
 from shared.dynamo import DynamoAdapter
 from shared.error import InvalidInputError, PreconditionError
 from shared.stripe import StripeManager
@@ -12,11 +13,6 @@ from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 _CUSTOMER_KEY = "stripe_customer"
 _SUBSCRIPTION_KEY = "subscription"
 _FREE_PERSONAL_POST_COUNT = 5
-
-
-class SubscriptionPeriod(str, Enum):
-    MONTHLY = "monthly"
-    YEARLY = "annual"
 
 
 class PersonalSubscriptionTypes(str, Enum):
@@ -234,6 +230,23 @@ class SubscriptionManager:
             {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
         )
 
+    def update_subscription_end_date(
+        self,
+        stripe_subscription_id: str,
+    ):
+        existing_subscription = self._get_subscription_row_from_stripe_id(
+            stripe_subscription_id
+        )
+        self._data_handle.update(
+            {"name": "id", "value": existing_subscription["id"]},
+            {"name": "composite_key", "value": existing_subscription["composite_key"]},
+            {
+                "expiry_date": _compute_expiry_date_string(
+                    0, existing_subscription["period"]
+                ),
+            },
+        )
+
     def update_subscription_card_info(
         self,
         subscription_id: str,
@@ -261,6 +274,22 @@ class SubscriptionManager:
         )
 
     def get_subscription(self, principal_id: str):
+        is_team = principal_id.startswith("t")
+        subscription_row = self._get_subscription_row(principal_id)
+        if not subscription_row:
+            return None
+
+        return Subscription(
+            principal_id=principal_id,
+            type_=subscription_row["tier"],
+            expiry_date=subscription_row["expiry_date"],
+            personal=not is_team,
+            canceled=subscription_row["canceled"],
+            period=subscription_row["period"],
+            amount=subscription_row["amount"],
+        )
+
+    def get_subscription_or_default(self, principal_id: str):
         is_team = principal_id.startswith("t")
         subscription_row = self._get_subscription_row(principal_id)
         if not subscription_row or subscription_row["deleted"]:
@@ -402,9 +431,9 @@ class SubscriptionManager:
 
 def _compute_expiry_date_string(start_epoch: int, duration: SubscriptionPeriod):
     beginning_of_today = now().replace(hour=0, minute=0, second=0, microsecond=0)
-    if duration == SubscriptionPeriod.MONTHLY:
+    if duration == "monthly":
         expiry_datetime = beginning_of_today + relativedelta(months=1, days=1)
-    elif duration == SubscriptionPeriod.YEARLY:
+    elif duration == "annual":
         expiry_datetime = beginning_of_today + relativedelta(years=1, days=1)
     else:
         raise RuntimeError("Unrecognized subscription time period")

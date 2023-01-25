@@ -12,7 +12,11 @@ from mypy_boto3_sqs import SQSClient
 
 from .price import PricingManager
 from shared.common_routing import make_user_principal_builder
-from shared.config import RootConfig, get_main_configuration
+from shared.config import (
+    PersonalSubscriptionTypeLiteral,
+    RootConfig,
+    get_main_configuration,
+)
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import (
     ErrorResponse,
@@ -24,7 +28,8 @@ from shared.routing import (
 )
 from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
-from shared.subscription import SubscriptionManager
+from shared.subscription import SubscriptionManager, SubscriptionPeriod
+from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import UserPool
 from shared.util import require
@@ -152,6 +157,48 @@ def initiate_change_payment_method(
         cancel_url=f"{scheme}://app.{DOMAIN_NAME}/settings/subscription",
     )
     return success({"session_id": session_id})
+
+
+class _ModifySubscriptionRequest(TypedDict):
+    tier: PersonalSubscriptionTypeLiteral
+    period: SubscriptionPeriod
+
+
+@router.authorized_route("/subscription/modify", method=HttpMethod.PUT)
+def modify_subscription(context: RequestContext, principal: Principal):
+    request = trycast(_ModifySubscriptionRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
+
+    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
+
+    if not existing_subscription:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
+
+    if (
+        existing_subscription.period == request["period"]
+        and existing_subscription.type == request["tier"]
+    ):
+        raise ErrorResponse(
+            HTTPStatus.BAD_REQUEST, "Subscription already has the same tier and period"
+        )
+
+    price_id = _pricing_manager.get_price_id_for_product_types(
+        pricing_config=_app_config["pricing"],
+        subscription_type=request["tier"],
+        period=request["period"],
+    )
+
+    subscription_id = _subscription_manager.get_stripe_subscription_id(
+        principal.user_id
+    )
+
+    if not subscription_id:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")
+
+    _stripe_manager.change_subscription(subscription_id, price_id)
+
+    return success()
 
 
 @router.route("/process-event", method=HttpMethod.POST)
