@@ -3,6 +3,8 @@
 import logging
 from typing import Any, Iterable, Literal, Optional, TypedDict, cast
 
+from shared.dynamo import DynamoAdapter
+
 import stripe
 from stripe import error as stripe_error
 
@@ -113,12 +115,65 @@ class _PaymentMethod(TypedDict):
     card: Optional[_Card]
 
 
+_CUSTOMER_KEY = "stripe_customer"
+
+
+class CustomerRow(TypedDict):
+    id: str
+    composite_key: Literal["stripe_customer"]
+    stripe_id: str
+
+
+class StripeSynchronizationError(Exception):
+    pass
+
+
 logger = logging.getLogger(__name__)
 
 
 class StripeManager:
-    def __init__(self, keys: StripeKeys):
+    def __init__(self, keys: StripeKeys, table_adapter: DynamoAdapter):
         self._keys = keys
+        self._table_adapter = table_adapter
+
+    def get_stripe_id_for_user(self, user_id: str, email_address: str):
+        customer_row = self._get_stripe_info_for_user(user_id)
+        if customer_row:
+            return customer_row["stripe_id"]
+        customer = self._create_customer(
+            metadata={"user_id": user_id}, email_address=email_address
+        )
+        self._table_adapter.write(
+            {"id": user_id, "composite_key": _CUSTOMER_KEY, "stripe_id": customer}
+        )
+        return customer
+
+    def _get_stripe_info_for_user(self, user_id: str):
+        data = self._table_adapter.read(
+            {"name": "id", "value": user_id},
+            {"name": "composite_key", "value": _CUSTOMER_KEY},
+        )
+        return cast(Optional[CustomerRow], data)
+
+    def delete_stripe_customer(self, customer_id: str):
+        customer_row = self._get_customer_row_from_stripe_id(customer_id)
+        self._table_adapter.delete(
+            {"name": "id", "value": customer_row["id"]},
+            {"name": "composite_key", "value": _CUSTOMER_KEY},
+        )
+
+    def _get_customer_row_from_stripe_id(self, customer_id: str):
+        customer = self._table_adapter.read_from_index(
+            index_name="ByStripeId",
+            partition_key={"name": "stripe_id", "value": customer_id},
+            sort_key={"name": "composite_key", "value": _CUSTOMER_KEY},
+            type_=CustomerRow,
+        )
+        if not customer:
+            raise StripeSynchronizationError(
+                f'Could not find a customer row for customer id: "{customer_id}"'
+            )
+        return customer
 
     def get_prices_by_lookup_keys(self, keys: Iterable[object]):
         key_list = list(keys)
@@ -141,11 +196,11 @@ class StripeManager:
         )
         return results
 
-    def create_customer(
+    def _create_customer(
         self,
         *,
         email_address: Optional[str] = None,
-        metadata: Optional[dict[str, str]] = None
+        metadata: Optional[dict[str, str]] = None,
     ):
         result = cast(
             StripeCustomerResponse,
@@ -238,7 +293,7 @@ class StripeManager:
         customer_id: str,
         subscription_id: str,
         success_url: str,
-        cancel_url: str
+        cancel_url: str,
     ) -> str:
         session = stripe.checkout.Session.create(
             payment_method_types=["card"],

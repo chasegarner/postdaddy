@@ -79,7 +79,7 @@ _reddit_post_importer = RedditPostImporter(
     DynamoAdapter(_IMPORT_REDDIT_POST_TABLE_NAME)
 )
 _settings_accessor = SettingsAccessor(_SETTINGS_TABLE_NAME)
-_subscription_manager = SubscriptionManager(_SUBSCRIPTION_TABLE_NAME)
+_subscription_manager = SubscriptionManager(DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
 _team_manager = TeamManager(
     _TEAM_TABLE_NAME,
     user_pool,

@@ -93,9 +93,9 @@ def handle(
     #     subscription_manager.handle_subscription_change()
 
     if previous_attributes.get("cancel_at_period_end") is True:
-        subscription_manager.confirm_subscription_restored(subscription_id)
+        subscription_manager.restore_subscription(subscription_id)
     elif previous_attributes.get("cancel_at_period_end") is False:
-        subscription_manager.confirm_subscription_canceled(subscription_id)
+        subscription_manager.cancel_subscription(subscription_id)
 
     if previous_attributes.get("default_payment_method"):
         _update_cached_card_information(

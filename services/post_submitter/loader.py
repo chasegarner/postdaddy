@@ -1,6 +1,7 @@
 import logging
 
 from .enqueue import PostEnqueuer
+from shared.dynamo import DynamoAdapter
 from shared.subscription import SubscriptionManager
 from shared.types import (
     LambdaContext,
@@ -35,7 +36,7 @@ def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
     event_iso_date = event["time"]
 
     usage_manager = UsageManager(USAGE_TABLE_NAME)
-    subscription_manager = SubscriptionManager(SUBSCRIPTION_TABLE_NAME)
+    subscription_manager = SubscriptionManager(DynamoAdapter(SUBSCRIPTION_TABLE_NAME))
 
     logger.info("Running post enqueue event for %s", event_iso_date)
     PostEnqueuer(

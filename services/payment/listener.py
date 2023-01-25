@@ -11,6 +11,7 @@ from .handler import (
     subscription_deleted,
     subscription_updated,
 )
+from shared.dynamo import DynamoAdapter
 from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
 from shared.subscription import SubscriptionManager
@@ -27,10 +28,9 @@ logging.getLogger().setLevel(logging.INFO)
 tracer = Tracer(service="PaymentListenerService")
 
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
-_stripe_manager = StripeManager(_stripe_secret)
-_subscription_manager = SubscriptionManager(
-    _SUBSCRIPTION_TABLE_NAME, stripe_manager=_stripe_manager
-)
+_subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
+_stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)
+_subscription_manager = SubscriptionManager(_subscription_table_adapter)
 
 
 @tracer.capture_lambda_handler  # type: ignore
@@ -70,7 +70,7 @@ def _handle_stripe_event(
         logger.info("Received a subscription.deleted event")
         subscription_deleted.handle(event, subscription_manager, stripe_manager)
     elif event["type"] == "customer.deleted":
-        customer_deleted.handle(event, subscription_manager)
+        customer_deleted.handle(event, stripe_manager)
     elif event["type"] == "checkout.session.completed":
         checkout_session_completed.handle(event, subscription_manager, stripe_manager)
     else:

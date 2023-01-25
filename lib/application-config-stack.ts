@@ -5,6 +5,7 @@ import {
   CfnDeploymentStrategy,
   CfnEnvironment,
 } from "aws-cdk-lib/aws-appconfig";
+import { Table } from "aws-cdk-lib/aws-dynamodb";
 import { Effect, PolicyStatement, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import {
   Architecture,
@@ -19,6 +20,7 @@ import path = require("path");
 interface ApplicationConfigStackProps extends StackProps {
   pipelineName: string;
   stripeSecret: ISecret;
+  subscriptionTable: Table;
 }
 
 // TODO: Can I attach an alarm to failed config validation?
@@ -57,10 +59,12 @@ export class ApplicationConfigStack extends Stack {
       architecture: Architecture.ARM_64,
       environment: {
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
+        SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
       },
     });
 
     props.stripeSecret.grantRead(lambda);
+    props.subscriptionTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
 
     const permission: Permission = {
       action: "lambda:InvokeFunction",

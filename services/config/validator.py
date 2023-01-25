@@ -7,6 +7,7 @@ from typing import Any, TypedDict, cast
 import pytz
 
 from shared.config import PriceLookupKeys, PricingModel, RootConfig, Sale
+from shared.dynamo import DynamoAdapter
 from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
 from shared.tc import trycast
@@ -14,8 +15,9 @@ from shared.util import convert_simple_date_to_datetime, require
 
 
 _STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
+_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
-_stripe_manager = StripeManager(_stripe_secret)
+_stripe_manager = StripeManager(_stripe_secret, DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
 
 
 logger = logging.getLogger(__name__)

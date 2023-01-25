@@ -6,12 +6,10 @@ from typing import Literal, Optional, TypedDict, Union, cast
 
 from shared.config import PaymentPeriod as SubscriptionPeriod
 from shared.dynamo import DynamoAdapter
-from shared.error import InvalidInputError, PreconditionError
-from shared.stripe import StripeManager
+from shared.error import InvalidInputError
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 
-_CUSTOMER_KEY = "stripe_customer"
 _SUBSCRIPTION_KEY = "subscription"
 _FREE_PERSONAL_POST_COUNT = 5
 
@@ -30,12 +28,6 @@ class TeamSubscriptionTypes(str, Enum):
 
 
 SubscriptionType = Union[PersonalSubscriptionTypes, TeamSubscriptionTypes]
-
-
-class CustomerRow(TypedDict):
-    id: str
-    composite_key: Literal["stripe_customer"]
-    stripe_id: str
 
 
 class BasicCardPaymentInfo(TypedDict):
@@ -64,16 +56,6 @@ class _SubscriptionRow(TypedDict):
     deleted: bool
     amount: Amount
     card_info: Optional[BasicCardPaymentInfo]
-
-
-class StripeCustomerRow(TypedDict):
-    id: str  # user_id
-    composite_key: Literal["stripe"]
-    stripe_id: str
-
-
-class StripeSynchronizationError(Exception):
-    pass
 
 
 class Subscription:
@@ -162,40 +144,9 @@ class Subscription:
 class SubscriptionManager:
     def __init__(
         self,
-        subscription_table_name: str,
-        *,
-        stripe_manager: Optional[StripeManager] = None,
+        table_adapter: DynamoAdapter,
     ):
-        self._data_handle = DynamoAdapter(subscription_table_name)
-        self._stripe_manager = stripe_manager
-
-    def get_stripe_id_for_user(self, user_id: str, email_address: str):
-        if not self._stripe_manager:
-            raise PreconditionError("Stripe manager not instantiated")
-        customer_row = self._get_stripe_info_for_user(user_id)
-        if customer_row:
-            return customer_row["stripe_id"]
-        customer = self._stripe_manager.create_customer(
-            metadata={"user_id": user_id}, email_address=email_address
-        )
-        self._data_handle.write(
-            {"id": user_id, "composite_key": _CUSTOMER_KEY, "stripe_id": customer}
-        )
-        return customer
-
-    def _get_stripe_info_for_user(self, user_id: str):
-        data = self._data_handle.read(
-            {"name": "id", "value": user_id},
-            {"name": "composite_key", "value": _CUSTOMER_KEY},
-        )
-        return cast(Optional[StripeCustomerRow], data)
-
-    def delete_stripe_customer(self, customer_id: str):
-        customer_row = self._get_customer_row_from_stripe_id(customer_id)
-        self._data_handle.delete(
-            {"name": "id", "value": customer_row["id"]},
-            {"name": "composite_key", "value": _CUSTOMER_KEY},
-        )
+        self._data_handle = table_adapter
 
     def write_subscription(
         self,
@@ -356,21 +307,7 @@ class SubscriptionManager:
         # TODO: If a customer changes their subscription, make sure that canceled is reset to False if they previously canceled
         pass
 
-    def cancel_subscription(self, principal_id: str):
-        if not self._stripe_manager:
-            raise PreconditionError("Stripe manager not instantiated")
-        row = self._get_subscription_row(principal_id)
-        if not row:
-            raise PreconditionError("Can't cancel a subscription that doesn't exist")
-        if row["canceled"]:
-            raise InvalidInputError("Subscription is already canceled")
-        try:
-            self._stripe_manager.cancel_subscription_at_period_end(row["stripe_id"])
-        except:
-            # There's probably a better type to use here
-            raise PreconditionError("Stripe failed to cancel the subscription")
-
-    def confirm_subscription_canceled(self, subscription_id: str):
+    def cancel_subscription(self, subscription_id: str):
         subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
         self._data_handle.update(
             {"name": "id", "value": subscription_row["id"]},
@@ -378,22 +315,7 @@ class SubscriptionManager:
             {"canceled": True},
         )
 
-    def undo_cancel_subscription(self, principal_id: str):
-        if not self._stripe_manager:
-            raise PreconditionError("Stripe manager not instantiated")
-        row = self._get_subscription_row(principal_id)
-        if not row:
-            raise PreconditionError(
-                "Can't undo cancel on a subscription that doesn't exist"
-            )
-        if not row["canceled"]:
-            raise InvalidInputError("Subscription isn't canceled")
-        try:
-            self._stripe_manager.undo_subscription_cancellation(row["stripe_id"])
-        except:
-            raise PreconditionError("Stripe couldn't undo cancel the subscription")
-
-    def confirm_subscription_restored(self, subscription_id: str):
+    def restore_subscription(self, subscription_id: str):
         subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
         self._data_handle.update(
             {"name": "id", "value": subscription_row["id"]},
@@ -409,25 +331,12 @@ class SubscriptionManager:
             type_=_SubscriptionRow,
         )
         if not subscription_row:
-            raise StripeSynchronizationError(
+            raise InvalidInputError(
                 f'Could not find a subscription row for subscription id: "{subscription_id}"'
             )
         return subscription_row
 
-    def _get_customer_row_from_stripe_id(self, customer_id: str):
-        customer = self._data_handle.read_from_index(
-            index_name="ByStripeId",
-            partition_key={"name": "stripe_id", "value": customer_id},
-            sort_key={"name": "composite_key", "value": _CUSTOMER_KEY},
-            type_=CustomerRow,
-        )
-        if not customer:
-            raise StripeSynchronizationError(
-                f'Could not find a customer row for customer id: "{customer_id}"'
-            )
-        return customer
-
-    def mark_subscription_as_deleted(self, subscription_id: str):
+    def delete_subscription(self, subscription_id: str):
         subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
         self._data_handle.update(
             {"name": "id", "value": subscription_row["id"]},

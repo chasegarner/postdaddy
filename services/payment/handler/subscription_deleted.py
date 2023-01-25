@@ -2,8 +2,9 @@ import logging
 from typing import Any, Literal, Optional, TypedDict, cast
 
 from payment.handler.types import RequestData
+from shared.error import InvalidInputError
 from shared.stripe import StripeManager
-from shared.subscription import StripeSynchronizationError, SubscriptionManager
+from shared.subscription import SubscriptionManager
 
 
 logger = logging.getLogger(__name__)
@@ -40,8 +41,8 @@ def handle(
     subscription = event["data"]["object"]
 
     try:
-        subscription_manager.mark_subscription_as_deleted(subscription["id"])
-    except StripeSynchronizationError:
+        subscription_manager.delete_subscription(subscription["id"])
+    except InvalidInputError:
         logger.exception(
             "Subscription row not found for delete subscription event; this might be a problem"
         )

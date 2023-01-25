@@ -17,6 +17,7 @@ from shared.config import (
     RootConfig,
     get_main_configuration,
 )
+from shared.dynamo import DynamoAdapter
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import (
     ErrorResponse,
@@ -59,10 +60,11 @@ tracer = Tracer(service="PaymentService")
 
 _app_config: RootConfig
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
-_stripe_manager = StripeManager(_stripe_secret)
+_subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
+_stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)
 _pricing_manager = PricingManager(_stripe_manager)
 _subscription_manager = SubscriptionManager(
-    _SUBSCRIPTION_TABLE_NAME, stripe_manager=_stripe_manager
+    _subscription_table_adapter,
 )
 _user_pool = UserPool(_USER_POOL_ID)
 router = PrincipalRouter(
@@ -93,8 +95,11 @@ def get_prices(context: RequestContext):
 @router.authorized_route("/subscription/initiate", method=HttpMethod.POST)
 # @require_verified_email
 def initiate_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
-    # if user has personal subscription
-    # disallow this
+    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
+
+    if existing_subscription is not None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
+
     try:
         tier = context.body["tier"]
     except KeyError:
@@ -110,7 +115,7 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     )
 
     user = principal.user
-    customer_id = _subscription_manager.get_stripe_id_for_user(user.id, user.email)
+    customer_id = _stripe_manager.get_stripe_id_for_user(user.id, user.email)
 
     # TODO: Make a temporary subscription row in Dynamo (with TTL) to avoid poluting Stripe with incomplete subscriptions
     subscription_info = _stripe_manager.create_subscription(
@@ -124,13 +129,41 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
 
 @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
 def cancel_subscription(context: RequestContext, principal: Principal):
-    _subscription_manager.cancel_subscription(principal.user_id)
+    subscription_id = _subscription_manager.get_stripe_subscription_id(
+        principal.user_id
+    )
+
+    if not subscription_id:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+
+    try:
+        _stripe_manager.cancel_subscription_at_period_end(subscription_id)
+    except:
+        logger.exception("Error cancelling subscription for user %s", principal.user_id)
+        raise ErrorResponse(
+            HTTPStatus.INTERNAL_SERVER_ERROR, "Error cancelling subscription"
+        )
+
     return success()
 
 
 @router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
 def undo_cancel_subscription(context: RequestContext, principal: Principal):
-    _subscription_manager.undo_cancel_subscription(principal.user_id)
+    subscription_id = _subscription_manager.get_stripe_subscription_id(
+        principal.user_id
+    )
+
+    if not subscription_id:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
+
+    try:
+        _stripe_manager.undo_subscription_cancellation(subscription_id)
+    except:
+        logger.exception("Error restoring subscription for user %s", principal.user_id)
+        raise ErrorResponse(
+            HTTPStatus.INTERNAL_SERVER_ERROR, "Error restoring subscription"
+        )
+
     return success()
 
 
@@ -144,7 +177,7 @@ def initiate_change_payment_method(
         scheme = "https"
 
     user = principal.user
-    customer_id = _subscription_manager.get_stripe_id_for_user(user.id, user.email)
+    customer_id = _stripe_manager.get_stripe_id_for_user(user.id, user.email)
     subscription_id = _subscription_manager.get_stripe_subscription_id(
         principal.user_id
     )
