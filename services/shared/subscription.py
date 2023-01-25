@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from dateutil.relativedelta import relativedelta
+from decimal import Decimal
 from enum import Enum
 from typing import Literal, Optional, TypedDict, Union, cast
 
@@ -46,7 +47,12 @@ class BasicCardPaymentInfo(TypedDict):
     expiry_year: int
 
 
-class SubscriptionRow(TypedDict):
+class Amount(TypedDict):
+    currency: str
+    value: Union[int, Decimal]
+
+
+class _SubscriptionRow(TypedDict):
     id: str
     composite_key: Literal["subscription"]
     stripe_id: str
@@ -56,7 +62,7 @@ class SubscriptionRow(TypedDict):
     period: SubscriptionPeriod
     canceled: bool
     deleted: bool
-    amount: int
+    amount: Amount
     card_info: Optional[BasicCardPaymentInfo]
 
 
@@ -81,6 +87,7 @@ class Subscription:
         canceled: bool,
         period: Optional[SubscriptionPeriod],
         amount: Optional[int],
+        currency: Optional[str],
     ):
         self._owner = principal_id
         self._type = type_
@@ -89,6 +96,7 @@ class Subscription:
         self._canceled = canceled
         self._period = period
         self._amount = amount or 0
+        self._currency = currency or "usd"
 
     @property
     def type(self):
@@ -96,7 +104,10 @@ class Subscription:
 
     @property
     def price(self):
-        return f"${(self._amount // 100):.2f}"
+        return {
+            "value": self._amount,
+            "currency": self._currency,
+        }
 
     @property
     def reddit_account_connection_limit(self):
@@ -194,11 +205,17 @@ class SubscriptionManager:
         type: SubscriptionType,
         duration: SubscriptionPeriod,
         amount: int,
+        currency: str,
     ):
         if type in {PersonalSubscriptionTypes.NONE, TeamSubscriptionTypes.NONE}:
             return self._delete_subscription(principal_id)
         return self._write_subscription(
-            principal_id, stripe_subscription_id, type, duration, amount
+            principal_id,
+            stripe_subscription_id,
+            type,
+            duration,
+            amount,
+            currency,
         )
 
     def _write_subscription(
@@ -208,8 +225,9 @@ class SubscriptionManager:
         type: SubscriptionType,
         duration: SubscriptionPeriod,
         amount: int,
+        currency: str,
     ):
-        subscription_row: SubscriptionRow = {
+        subscription_row: _SubscriptionRow = {
             "id": principal_id,
             "composite_key": _SUBSCRIPTION_KEY,
             "expiry_date": _compute_expiry_date_string(0, duration),
@@ -219,8 +237,11 @@ class SubscriptionManager:
             "period": duration,
             "owner": principal_id,
             "deleted": False,
-            "amount": amount,
             "card_info": None,
+            "amount": {
+                "value": amount,
+                "currency": currency,
+            },
         }
         self._data_handle.write(subscription_row)
 
@@ -286,7 +307,8 @@ class SubscriptionManager:
             personal=not is_team,
             canceled=subscription_row["canceled"],
             period=subscription_row["period"],
-            amount=subscription_row["amount"],
+            amount=int(subscription_row["amount"]["value"]),
+            currency=subscription_row["amount"]["currency"],
         )
 
     def get_subscription_or_default(self, principal_id: str):
@@ -303,6 +325,7 @@ class SubscriptionManager:
                 canceled=False,
                 period=None,
                 amount=None,
+                currency=None,
             )
 
         return Subscription(
@@ -312,7 +335,8 @@ class SubscriptionManager:
             personal=not is_team,
             canceled=subscription_row["canceled"],
             period=subscription_row["period"],
-            amount=subscription_row["amount"],
+            amount=int(subscription_row["amount"]["value"]),
+            currency=subscription_row["amount"]["currency"],
         )
 
     def _get_subscription_row(self, principal_id: str):
@@ -320,7 +344,7 @@ class SubscriptionManager:
             {"name": "id", "value": principal_id},
             {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
         )
-        return cast(Optional[SubscriptionRow], subscription_row)
+        return cast(Optional[_SubscriptionRow], subscription_row)
 
     def get_stripe_subscription_id(self, principal_id: str):
         row = self._get_subscription_row(principal_id)
@@ -382,7 +406,7 @@ class SubscriptionManager:
             index_name="ByStripeId",
             partition_key={"name": "stripe_id", "value": subscription_id},
             sort_key={"name": "composite_key", "value": _SUBSCRIPTION_KEY},
-            type_=SubscriptionRow,
+            type_=_SubscriptionRow,
         )
         if not subscription_row:
             raise StripeSynchronizationError(

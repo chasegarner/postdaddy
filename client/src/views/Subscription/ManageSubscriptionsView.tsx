@@ -15,8 +15,10 @@ import {
   undoCancelSubscription,
 } from "../../api/subscriptions";
 import { useActionModal } from "../../components/ActionDialog";
+import { Card } from "../../components/Card";
 import { useStripeContext } from "../../context/StripeContext";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
+import { PriceDisplay } from "./PriceDisplay";
 
 export function ManageSubscriptionsView() {
   const { showModal } = useActionModal();
@@ -41,7 +43,15 @@ export function ManageSubscriptionsView() {
 
   return (
     <Stack spacing={3}>
-      <Text>
+      <Card>
+        <Text>Subscription</Text>
+        <PriceDisplay
+          monthly={subscriptionInfo.period === "monthly"}
+          currency={subscriptionInfo.currentPrice?.currency}
+          price={subscriptionInfo.currentPrice?.value}
+        />
+      </Card>
+      {/* <Text>
         You're currently subscribed to the {subscriptionInfo.planType} plan for{" "}
         {subscriptionInfo.currentPrice}/{subscriptionInfo.period}.{" "}
         {subscriptionInfo.subscriptionCanceled
@@ -72,7 +82,7 @@ export function ManageSubscriptionsView() {
             alert(error.message);
           }
         }}
-      />
+      /> */}
       {!subscriptionInfo.subscriptionCanceled && (
         <OptionCard
           title="Cancel Subscription"

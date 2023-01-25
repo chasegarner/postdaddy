@@ -8,6 +8,11 @@ import {
 import { runGetRequest } from "../utils";
 import { AsyncApiResponse, getApiEndpoint, makeApiResponse } from "./base";
 
+export interface Price {
+  value: number;
+  currency: string;
+}
+
 export interface ApplicationContextResponse {
   email: string;
   email_verified: boolean;
@@ -31,7 +36,7 @@ export interface ApplicationContextResponse {
     post_failure_count: string;
     canceled: boolean;
     next_renew_date: string;
-    current_price: string;
+    current_price: Price;
     period: string | null;
   };
 }

@@ -3,6 +3,7 @@ import { AsyncApiResponse } from "../api/base";
 import {
   ApplicationContextResponse,
   getApplicationContext,
+  Price,
 } from "../api/context";
 import {
   AllSwitches,
@@ -37,7 +38,7 @@ interface LoadUserInfoAction {
   };
   subscriptionCanceled: boolean;
   nextRenewDate: string;
-  currentPrice: string;
+  currentPrice: Price;
   period: string;
 }
 
@@ -73,7 +74,7 @@ export interface UserState {
     postFailureCount?: string;
     subscriptionCanceled?: boolean;
     nextRenewDate?: string;
-    currentPrice?: string;
+    currentPrice?: Price;
     period?: string;
   };
   ready: boolean;
