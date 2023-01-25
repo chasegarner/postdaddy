@@ -11,7 +11,21 @@
   "stripePublishableKey": "pk_test_51KNMYgCmjpxNSDINVJ1uwyfggajBCcSgROFgYG7kIEbP5OrAx1P8AH0IVQ2K3AEB16EgGM9RUDtIHg5A9juruFkb00vLcVUx8S",
   "codestarRoleArn": "arn:aws:codestar-connections:us-west-2:257527685719:connection/f9efebab-79db-45b3-9104-bea431bb9301",
   "rum": {
-    "enabled": false
+    "enabled": true,
+    "config": {
+      "applicationId": "2cabdf30-cc97-4b27-ad38-60cc3c6a5cdd",
+      "applicationVersion": "1.0.0",
+      "applicationRegion": "us-west-2",
+      "innerConfig": {
+        "sessionSampleRate": 1,
+        "guestRoleArn": "arn:aws:iam::257527685719:role/Beta-RumMonitorStack-RumIdentityPoolUnauthenticate-1KZIKRO9B9E92",
+        "identityPoolId": "us-west-2:db19ccaf-5772-4308-a515-52a297974c02",
+        "endpoint": "https://dataplane.rum.us-west-2.amazonaws.com",
+        "telemetries": ["errors", "performance", "http"],
+        "allowCookies": true,
+        "enableXRay": true
+      }
+    }
   },
   "countryWhitelistPerCapita": [
     "LI",
