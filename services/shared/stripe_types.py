@@ -38,10 +38,61 @@ class PendingUpdate(TypedDict):
     subscription_items: list[_PendingUpdateSubscriptionItem]
 
 
+class _Recurring(TypedDict):
+    aggregate_usage: Any
+    interval: str
+    interval_count: int
+    trial_period_days: Optional[int]
+    usage_type: str
+
+
+class Price(TypedDict):
+    id: str
+    object: Literal["price"]
+    active: bool
+    billing_scheme: str
+    created: int
+    currency: str
+    custom_unit_amount: Optional[str]
+    livemode: bool
+    lookup_key: str
+    metadata: dict[str, str]
+    nickname: Optional[str]
+    product: str
+    recurring: Optional[_Recurring]
+    tax_behavior: str
+    tiers_mode: Optional[str]
+    transform_quantity: Optional[int]
+    type: str
+    unit_amount: int
+    unit_amount_decimal: str
+
+
+class _SubscriptionItem(TypedDict):
+    id: str
+    object: Literal["subscription_item"]
+    billing_thresholds: Any
+    created: int
+    metadata: dict[str, str]
+    price: Price
+    quantity: int
+    subscription: str
+    tax_rates: list[Any]
+
+
+class _SubscriptionItems(TypedDict):
+    object: Literal["list"]
+    data: list[_SubscriptionItem]
+    has_more: bool
+    url: str
+
+
 class Subscription(TypedDict):
     id: str
     cancel_at_period_end: bool
+    customer: str
     default_payment_method: Optional[str]
+    items: _SubscriptionItems
     metadata: dict[str, Any]
     plan: _FullPlan
     pending_update: Optional[PendingUpdate]
@@ -73,36 +124,6 @@ class _AutomaticTax(TypedDict):
 class _Period(TypedDict):
     start: int
     end: int
-
-
-class _Recurring(TypedDict):
-    aggregate_usage: Any
-    interval: str
-    interval_count: int
-    trial_period_days: Optional[int]
-    usage_type: str
-
-
-class Price(TypedDict):
-    id: str
-    object: Literal["price"]
-    active: bool
-    billing_scheme: str
-    created: int
-    currency: str
-    custom_unit_amount: Optional[str]
-    livemode: bool
-    lookup_key: str
-    metadata: dict[str, str]
-    nickname: Optional[str]
-    product: str
-    recurring: Optional[_Recurring]
-    tax_behavior: str
-    tiers_mode: Optional[str]
-    transform_quantity: Optional[int]
-    type: str
-    unit_amount: int
-    unit_amount_decimal: str
 
 
 class _LineData(TypedDict):

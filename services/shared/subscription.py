@@ -6,7 +6,7 @@ from typing import Any, Literal, Optional, TypedDict, Union, cast
 
 from shared.config import PaymentPeriod as SubscriptionPeriod
 from shared.dynamo import DynamoAdapter
-from shared.error import InvalidInputError
+from shared.error import InvalidInputError, PreconditionError
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 
@@ -301,9 +301,38 @@ class SubscriptionManager:
             return None
         return row["stripe_id"]
 
-    def change_subscription(self, principal_id: str, new_tier: SubscriptionType):
+    def change_subscription(
+        self,
+        principal_id: str,
+        new_tier: SubscriptionType,
+        new_period: SubscriptionPeriod,
+        amount: int,
+        currency: str,
+    ):
         # TODO: If a customer changes their subscription, make sure that canceled is reset to False if they previously canceled
-        pass
+        existing_subscription = self._get_subscription_row(principal_id)
+
+        if not existing_subscription:
+            raise PreconditionError(
+                "No subscription found for principal %s", principal_id
+            )
+
+        updates: dict[str, Any] = {
+            "tier": new_tier,
+            "period": new_period,
+            "amount": {
+                "value": amount,
+                "currency": currency,
+            },
+        }
+
+        if existing_subscription["period"] != new_period:
+            updates["expiry_date"] = _compute_expiry_date_string(0, new_period)
+        self._data_handle.update(
+            {"name": "id", "value": principal_id},
+            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            updates,
+        )
 
     def cancel_subscription(self, subscription_id: str):
         subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)

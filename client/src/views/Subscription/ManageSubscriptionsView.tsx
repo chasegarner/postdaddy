@@ -10,6 +10,7 @@ import {
 import { DateTime } from "luxon";
 import React from "react";
 import { FaChevronRight } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 import {
   cancelSubscription,
   initiatePaymentMethodChange,
@@ -19,12 +20,14 @@ import { useActionModal } from "../../components/ActionDialog";
 import { Card } from "../../components/Card";
 import { useStripeContext } from "../../context/StripeContext";
 import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
+import { Paths } from "../../routes";
 import { PriceDisplay } from "./PriceDisplay";
 
 export function ManageSubscriptionsView() {
   const [paymentChangeLoading, setPaymentChangeLoading] = React.useState(false);
 
   const { showModal } = useActionModal();
+  const navigate = useNavigate();
 
   const userInfo = useUserInfo();
   const subscriptionInfo = userInfo.state.currentPlan;
@@ -59,7 +62,9 @@ export function ManageSubscriptionsView() {
             price={subscriptionInfo.currentPrice?.value}
           />
           <HStack>
-            <Button>Change Subscription</Button>
+            <Button onClick={() => navigate(Paths.ChangeSubscription)}>
+              Change Subscription
+            </Button>
             {!subscriptionInfo.subscriptionCanceled && (
               <Button
                 colorScheme={"red"}

@@ -1,11 +1,13 @@
 # pyright: reportUnknownMemberType=false
 
 import logging
+import time
 from typing import Any, Iterable, Literal, Optional, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter
 from shared.stripe_types import (
     Customer,
+    Invoice,
     PaymentMethod,
     Price,
     SetupIntent,
@@ -149,32 +151,67 @@ class StripeManager:
             ),
         }
 
+    def preview_proration(self, subscription_id: str, new_price_id: str):
+        proration_date = int(time.time())
+        existing_subscription = self._get_subscription(subscription_id)
+        items = [
+            {
+                "id": existing_subscription["items"]["data"][0]["id"],
+                "price": new_price_id,
+            }
+        ]
+
+        invoice = cast(
+            Invoice,
+            stripe.Invoice.upcoming(
+                customer=existing_subscription["customer"],
+                subscription=existing_subscription["id"],
+                subscription_items=items,
+                subscription_proration_date=proration_date,
+            ),
+        )
+
+        return invoice
+
+    def _get_subscription(self, subscription_id: str):
+        return cast(
+            Subscription,
+            stripe.Subscription.retrieve(
+                subscription_id, api_key=self._keys["secret_key"]
+            ),
+        )
+
     def change_subscription(
         self,
         subscription_id: str,
         new_price_id: str,
+        proration_date: Optional[int] = None,
         metadata_to_merge: Optional[dict[str, Any]] = None,
     ):
+        if proration_date is None:
+            proration_date = int(time.time())
         if metadata_to_merge is None:
             metadata_to_merge = {}
-        existing_subscription = stripe.Subscription.retrieve(subscription_id)
+        existing_subscription = self._get_subscription(subscription_id)
         subscription = cast(
             Subscription,
             stripe.Subscription.modify(
                 subscription_id,
-                cancel_at_period_end=False,
+                # cancel_at_period_end=False,
                 payment_behavior="pending_if_incomplete",
                 proration_behavior="always_invoice",
+                proration_date=proration_date,
                 items=[
                     {
-                        "id": existing_subscription["items"]["data"][0].id,
+                        "id": existing_subscription["items"]["data"][0]["id"],
                         "price": new_price_id,
-                        "metadata": {
-                            **existing_subscription["metadata"],
-                            **metadata_to_merge,
-                        },
+                        # "metadata": {
+                        #     **existing_subscription["metadata"],
+                        #     **metadata_to_merge,
+                        # },
                     }
                 ],
+                api_key=self._keys["secret_key"],
             ),
         )
         if subscription["pending_update"] is not None:

@@ -72,10 +72,21 @@ def handle(
         )
         return
 
-    # if previous_attributes.get("plan"):
-    #     new_plan = event["data"]["object"]["plan"]
-    #     new_plan_metadata = new_plan["metadata"]
-    #     subscription_manager.handle_subscription_change()
+    # Handles subscription upgrades and downgrades
+    if previous_attributes.get("plan"):
+        user_id = event["data"]["object"]["metadata"]["user_id"]
+        logger.info(
+            "Received subscription tier/period change event for user %s", user_id
+        )
+        new_plan = event["data"]["object"]["plan"]
+        new_plan_metadata = new_plan["metadata"]
+        subscription_manager.change_subscription(
+            user_id,
+            new_plan_metadata["tier"],
+            new_plan_metadata["period"],
+            new_plan["amount"],
+            new_plan["currency"],
+        )
 
     # Synchronizes Stripe cancellation state with the application.
     if (
@@ -100,11 +111,15 @@ def _provision_service(
     subscription: Subscription, subscription_manager: SubscriptionManager
 ):
     subscription_metadata = subscription["metadata"]
+    user_id = subscription_metadata["user_id"]
+
+    logger.info("Provisioning subscription for user %s", user_id)
+
     price_metadata = subscription["plan"]["metadata"]
     amount = subscription["plan"]["amount"]
     subscription_id = subscription["id"]
     subscription_manager.write_subscription(
-        principal_id=subscription_metadata["user_id"],
+        principal_id=user_id,
         stripe_subscription_id=subscription_id,
         type=price_metadata["tier"],
         duration=price_metadata["period"],

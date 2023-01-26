@@ -12,15 +12,7 @@ import { ConfirmEmailView } from "./views/ConfirmEmailView";
 import { LoadingView } from "./views/LoadingView";
 import { FailedPostsView } from "./views/ScheduledPosts/FailedPostsView";
 import { NotFoundView } from "./components/NotFoundView";
-import {
-  Button,
-  Center,
-  Code,
-  Heading,
-  Stack,
-  useColorMode,
-} from "@chakra-ui/react";
-import { logout } from "./api/logout";
+import { useColorMode } from "@chakra-ui/react";
 import { loadStripeContext, useStripeContext } from "./context/StripeContext";
 import { HighLevelSubscriptionPaymentView } from "./views/Subscription/SubscriptionPaymentView";
 import { SubredditInsightsView } from "./views/Insights/SubredditInsightsView";
@@ -34,6 +26,7 @@ import { ContentInspirationView } from "./views/Inspiration/ContentInspirationVi
 import { MyContentView } from "./views/MyContent/MyContentView";
 import { AuthorizationErrorView } from "./views/Errors/AuthorizationErrorView";
 import { ApiErrorType } from "./api/base";
+import { ChangeSubscriptionView } from "./views/Subscription/ChangeSubscriptionView";
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -150,6 +143,10 @@ export const App = () => {
         <Route path={Paths.UserPreferences} element={<UserView />} />
         <Route path={Paths.RedditAccounts} element={<UserView />} />
         <Route path={Paths.Subscription} element={<UserView />} />
+        <Route
+          path={Paths.ChangeSubscription}
+          element={<ChangeSubscriptionView />}
+        />
         <Route path={Paths.Privacy} element={<UserView />} />
         {/* <Route path={Paths.Teams} element={<UserView />} />
           <Route path={Paths.ManageTeam} element={<ManageTeam />} /> */}
