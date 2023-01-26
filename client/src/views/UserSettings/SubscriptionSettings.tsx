@@ -10,6 +10,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
+import { useNavigate } from "react-router-dom";
 import { updateDebugSettings } from "../../api/settings";
 import { Card } from "../../components/Card";
 import { LimitsCard } from "../../components/UsageCard";
@@ -19,6 +20,7 @@ import {
 } from "../../context/NotificationContext";
 import { useUserInfo } from "../../context/UserInfoContext";
 import { DebugSettings } from "../../model/app-context";
+import { Paths } from "../../routes";
 import { getActiveTeamId } from "../../team";
 import { ManageSubscriptionsView } from "../Subscription/ManageSubscriptionsView";
 import { SubscriptionSelectView } from "../Subscription/SubscriptionSelectView";
@@ -66,8 +68,19 @@ const teamSettings: Setting<DebugSettings>[] = [
 
 export const SubscriptionSettings = (props: StackProps) => {
   const userInfo = useUserInfo();
+  const navigate = useNavigate();
+
   if (userInfo.state.currentPlan.planType === "none") {
-    return <SubscriptionSelectView />;
+    return (
+      <SubscriptionSelectView
+        selectAction={(tier, monthly) => {
+          navigate(
+            Paths.CreateNewSubscription +
+              `?tier=${tier}&period=${monthly ? "monthly" : "annual"}`
+          );
+        }}
+      />
+    );
   }
   return (
     <Stack as="section" spacing="6" {...props}>

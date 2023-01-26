@@ -1,9 +1,7 @@
 import {
   Box,
-  Center,
   Heading,
   SimpleGrid,
-  Spinner,
   Text,
   useColorModeValue as mode,
   useToast,
@@ -17,7 +15,11 @@ import { Prices, SubscriptionPrices } from "../../model/subscriptions";
 import { getSubscriptionPrices } from "../../api/subscriptions";
 import { showApiError } from "../../context/NotificationContext";
 
-export const SubscriptionSelectView = () => {
+interface Props {
+  selectAction: (tier: string, monthly: boolean) => void;
+}
+
+export const SubscriptionSelectView = (props: Props) => {
   const toast = useToast();
   const [prices, setPrices] = React.useState<SubscriptionPrices | undefined>();
   const [monthly, setMonthly] = React.useState(true);
@@ -84,6 +86,7 @@ export const SubscriptionSelectView = () => {
             "Powerful new features on the way",
           ]}
           tier="personal"
+          selectAction={() => props.selectAction("personal", monthly)}
         />
         <PricingCard
           name="Premium"
@@ -99,6 +102,7 @@ export const SubscriptionSelectView = () => {
             "Powerful new features on the way",
           ]}
           tier="premium"
+          selectAction={() => props.selectAction("premium", monthly)}
         />
         <PricingCard
           name="Small Business"
@@ -115,6 +119,7 @@ export const SubscriptionSelectView = () => {
             "Powerful new features on the way",
           ]}
           tier="small_business"
+          selectAction={() => props.selectAction("small_business", monthly)}
         />
         <PricingCard
           name="Enterprise"
@@ -131,6 +136,7 @@ export const SubscriptionSelectView = () => {
             "Powerful new features on the way",
           ]}
           tier="enterprise"
+          selectAction={() => props.selectAction("enterprise", monthly)}
         />
       </SimpleGrid>
     </Box>

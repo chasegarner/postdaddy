@@ -101,6 +101,7 @@ interface PricingCardProps extends BoxProps {
   salePrice?: number;
   monthly: boolean;
   tier: SubscriptionTier;
+  selectAction: () => void;
 }
 
 export const PricingCard = (props: PricingCardProps) => {
@@ -113,10 +114,9 @@ export const PricingCard = (props: PricingCardProps) => {
     popular,
     monthly,
     tier,
+    selectAction,
     ...rest
   } = props;
-
-  const navigate = useNavigate();
 
   return (
     <PricingWrapper height={"100%"} highlight={popular} {...rest}>
@@ -141,12 +141,7 @@ export const PricingCard = (props: PricingCardProps) => {
               colorScheme={"green"}
               mt="8"
               w="100%"
-              onClick={() => {
-                navigate(
-                  Paths.CreateNewSubscription +
-                    `?tier=${tier}&period=${monthly ? "monthly" : "annual"}`
-                );
-              }}
+              onClick={selectAction}
             >
               Upgrade Now
             </Button>

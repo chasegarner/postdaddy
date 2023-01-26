@@ -229,9 +229,12 @@ def modify_subscription(context: RequestContext, principal: Principal):
     if not subscription_id:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")
 
-    _stripe_manager.change_subscription(subscription_id, price_id)
+    updated = _stripe_manager.change_subscription(subscription_id, price_id)
 
-    return success()
+    if updated:
+        return success()
+
+    raise ErrorResponse(HTTPStatus.PAYMENT_REQUIRED, "Payment required")
 
 
 @router.route("/process-event", method=HttpMethod.POST)
