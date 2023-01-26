@@ -1,57 +1,26 @@
 import logging
-from typing import Any, Literal, Optional, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from payment.handler.common import update_cached_card_info
 from payment.handler.types import RequestData
 from shared.stripe import StripeManager
+from shared.stripe_types import PendingUpdate, SimplePlan, Subscription
 from shared.subscription import SubscriptionManager
 
 
 logger = logging.getLogger(__name__)
 
 
-class _SimplePlan(TypedDict):
-    id: str
-    amount: int
-    amount_decimal: str
-    created: int
-    metadata: dict[str, Any]
-    product: str
-
-
-class _FullPlan(_SimplePlan):
-    object: Literal["plan"]
-    active: bool
-    aggregate_usage: Any
-    billing_scheme: str
-    currency: str
-    interval: str  # Use this instead of metadata?
-    interval_count: int
-    livemode: bool
-    metadata: dict[str, Any]
-    nickname: Optional[str]
-    tiers_mode: Any
-    transform_usage: Any
-    trial_period_days: Any
-    usage_type: str
-
-
 class _PreviousSubscriptionAttributes(TypedDict, total=False):
     status: str
     cancel_at_period_end: bool
-    plan: _SimplePlan
+    plan: SimplePlan
     default_payment_method: str
-
-
-class _Subscription(TypedDict):
-    id: str
-    default_payment_method: Optional[str]
-    metadata: dict[str, Any]
-    plan: _FullPlan
+    pending_update: PendingUpdate
 
 
 class _SubscriptionUpdatedData(TypedDict):
-    object: _Subscription
+    object: Subscription
     previous_attributes: _PreviousSubscriptionAttributes
 
 
@@ -79,8 +48,24 @@ def handle(
     # We determine the type of sub-event by the previous attributes of the subscription.
     previous_attributes = event["data"]["previous_attributes"]
 
-    # Provision for the initial subscription
-    if previous_attributes.get("status") == "incomplete":
+    # pending_update is visible when an update subscription API call is completed, but the subscription
+    # cannot be updated immediately. This can occur for 2 reasons:
+    #
+    #   1. The payment requires manual authorization (like 3D Secure)
+    #   2. The payment method is not valid (eg: expired card, etc.)
+    #
+    #  This state change should not be handled here because it is handled interactively.
+    if (
+        previous_attributes.get("pending_update") is None
+        and event["data"]["object"]["pending_update"] is not None
+    ):
+        return
+
+    # This block initially provisions the subscription. invoice.paid handles subscription renewals.
+    if (
+        previous_attributes.get("status") == "incomplete"
+        and subscription["status"] == "active"
+    ):
         _provision_service(subscription, subscription_manager)
         _update_cached_card_information(
             subscription, subscription_manager, stripe_manager
@@ -92,11 +77,19 @@ def handle(
     #     new_plan_metadata = new_plan["metadata"]
     #     subscription_manager.handle_subscription_change()
 
-    if previous_attributes.get("cancel_at_period_end") is True:
+    # Synchronizes Stripe cancellation state with the application.
+    if (
+        previous_attributes.get("cancel_at_period_end") is True
+        and subscription["cancel_at_period_end"] is False
+    ):
         subscription_manager.restore_subscription(subscription_id)
-    elif previous_attributes.get("cancel_at_period_end") is False:
+    elif (
+        previous_attributes.get("cancel_at_period_end") is False
+        and subscription["cancel_at_period_end"] is True
+    ):
         subscription_manager.cancel_subscription(subscription_id)
 
+    # If the card information was changed, update the internal credit card record (used to display the card to the user)
     if previous_attributes.get("default_payment_method"):
         _update_cached_card_information(
             subscription, subscription_manager, stripe_manager
@@ -104,7 +97,7 @@ def handle(
 
 
 def _provision_service(
-    subscription: _Subscription, subscription_manager: SubscriptionManager
+    subscription: Subscription, subscription_manager: SubscriptionManager
 ):
     subscription_metadata = subscription["metadata"]
     price_metadata = subscription["plan"]["metadata"]
@@ -121,7 +114,7 @@ def _provision_service(
 
 
 def _update_cached_card_information(
-    subscription: _Subscription,
+    subscription: Subscription,
     subscription_manager: SubscriptionManager,
     stripe_manager: StripeManager,
 ):

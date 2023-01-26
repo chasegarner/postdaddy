@@ -3,19 +3,14 @@ from typing import Any, Literal, TypedDict, cast
 
 from payment.handler.types import RequestData
 from shared.stripe import StripeManager, StripeSynchronizationError
+from shared.stripe_types import Customer
 
 
 logger = logging.getLogger(__name__)
 
 
-class _Customer(TypedDict):
-    id: str
-    object: Literal["customer"]
-    ...
-
-
 class _CustomerDeletedData(TypedDict):
-    object: _Customer
+    object: Customer
 
 
 class CustomerDeletedEvent(TypedDict):

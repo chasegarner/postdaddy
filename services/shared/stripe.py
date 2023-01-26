@@ -4,6 +4,13 @@ import logging
 from typing import Any, Iterable, Literal, Optional, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter
+from shared.stripe_types import (
+    Customer,
+    PaymentMethod,
+    Price,
+    SetupIntent,
+    Subscription,
+)
 
 import stripe
 from stripe import error as stripe_error
@@ -15,104 +22,11 @@ class StripeKeys(TypedDict):
     webhook_signing_secret: str
 
 
-class _RecurringResponse(TypedDict):
-    aggregate_usage: Any
-    interval: str
-    interval_count: int
-    trial_period_days: Optional[int]
-    usage_type: str
-
-
-class _PriceResponse(TypedDict):
-    active: bool
-    billing_scheme: str
-    created: int
-    currency: str
-    custom_unit_amount: Optional[str]
-    id: str
-    livemode: bool
-    lookup_key: str
-    metadata: dict[str, str]
-    nickname: Optional[str]
-    object: str
-    product: str
-    recurring: _RecurringResponse
-    tax_behavior: str
-    tiers_mode: Optional[str]
-    transform_quantity: Optional[int]
-    type: str
-    unit_amount: int
-    unit_amount_decimal: str
-
-
 class StripePriceResponse(TypedDict):
-    data: list[_PriceResponse]
+    data: list[Price]
     has_more: bool
     object: str
     url: str
-
-
-class StripeCustomerResponse(TypedDict):
-    id: str
-    object: Literal["customer"]
-    address: Any
-    balance: str
-    created: int
-    currency: str
-    default_source: Any
-    delinquent: bool
-    description: str
-    discount: Any
-    email: Optional[str]
-    invoice_prefix: str
-    invoice_settings: Any
-    livemode: bool
-    metadata: dict[str, Any]
-    name: Optional[str]
-    next_invoice_sequence: int
-    phone: Optional[str]
-    preferred_locales: list[str]
-    shipping: Any
-    text_exempt: str
-    test_clock: Any
-
-
-class _SetupIntent(TypedDict):
-    id: str
-    object: Literal["setup_intent"]
-    customer: str
-    metadata: dict[str, Any]
-    payment_method: str
-    ...
-
-
-class _Wallet(TypedDict):
-    type: str
-
-
-class _Card(TypedDict):
-    brand: str
-    checks: Any
-    country: str
-    exp_month: int
-    exp_year: int
-    fingerprint: str
-    funding: str
-    generated_from: Any
-    last4: str
-    networks: Any
-    three_d_secure_usage: Any
-    wallet: Optional[_Wallet]
-
-
-class _PaymentMethod(TypedDict):
-    id: str
-    object: Literal["payment_method"]
-    billing_details: Any
-    customer: str
-    metadata: dict[str, Any]
-    type: str
-    card: Optional[_Card]
 
 
 _CUSTOMER_KEY = "stripe_customer"
@@ -177,7 +91,7 @@ class StripeManager:
 
     def get_prices_by_lookup_keys(self, keys: Iterable[object]):
         key_list = list(keys)
-        prices: list[_PriceResponse] = []
+        prices: list[Price] = []
         # We incur a performance penalty if the list of lookup keys > 10 since Stripe
         # cannot accept more than 10 per request.
         for sublist in _make_chunks(key_list, 10):
@@ -203,7 +117,7 @@ class StripeManager:
         metadata: Optional[dict[str, str]] = None,
     ):
         result = cast(
-            StripeCustomerResponse,
+            Customer,
             stripe.Customer.create(
                 metadata=metadata, email=email_address, api_key=self._keys["secret_key"]
             ),
@@ -244,21 +158,29 @@ class StripeManager:
         if metadata_to_merge is None:
             metadata_to_merge = {}
         existing_subscription = stripe.Subscription.retrieve(subscription_id)
-        stripe.Subscription.modify(
-            subscription_id,
-            cancel_at_period_end=False,
-            proration_behavior="create_prorations",
-            items=[
-                {
-                    "id": existing_subscription["items"]["data"][0].id,
-                    "price": new_price_id,
-                    "metadata": {
-                        **existing_subscription["metadata"],
-                        **metadata_to_merge,
-                    },
-                }
-            ],
+        subscription = cast(
+            Subscription,
+            stripe.Subscription.modify(
+                subscription_id,
+                cancel_at_period_end=False,
+                payment_behavior="pending_if_incomplete",
+                proration_behavior="always_invoice",
+                items=[
+                    {
+                        "id": existing_subscription["items"]["data"][0].id,
+                        "price": new_price_id,
+                        "metadata": {
+                            **existing_subscription["metadata"],
+                            **metadata_to_merge,
+                        },
+                    }
+                ],
+            ),
         )
+        if subscription["pending_update"] is not None:
+            logger.warn("Subscription has a pending update: %s", subscription)
+            return False
+        return True
 
     def cancel_subscription_at_period_end(self, subscription_id: str):
         stripe.Subscription.modify(
@@ -276,7 +198,7 @@ class StripeManager:
 
     def get_payment_method(self, payment_method_id: str):
         return cast(
-            _PaymentMethod,
+            PaymentMethod,
             stripe.PaymentMethod.retrieve(
                 payment_method_id, api_key=self._keys["secret_key"]
             ),
@@ -314,7 +236,7 @@ class StripeManager:
         setup_intent = stripe.SetupIntent.retrieve(
             setup_intent_id, api_key=self._keys["secret_key"]
         )
-        return cast(_SetupIntent, setup_intent)
+        return cast(SetupIntent, setup_intent)
 
     def confirm_payment_method_change(
         self, subscription_id: str, new_payment_method_id: str

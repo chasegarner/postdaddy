@@ -1,23 +1,17 @@
 import logging
-from typing import Any, Literal, Optional, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from payment.handler.types import RequestData
 from shared.stripe import StripeManager
+from shared.stripe_types import Session
 from shared.subscription import SubscriptionManager
 
 
 logger = logging.getLogger(__name__)
 
 
-class _Session(TypedDict):
-    id: str
-    object: Literal["checkout.session"]
-    setup_intent: Optional[str]
-    ...
-
-
 class _SessionCompletedData(TypedDict):
-    object: _Session
+    object: Session
 
 
 class CheckoutSessionCompletedEvent(TypedDict):

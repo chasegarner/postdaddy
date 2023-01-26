@@ -1,22 +1,18 @@
 import logging
-from typing import Any, Literal, Optional, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from payment.handler.types import RequestData
 from shared.error import InvalidInputError
 from shared.stripe import StripeManager
+from shared.stripe_types import Subscription
 from shared.subscription import SubscriptionManager
 
 
 logger = logging.getLogger(__name__)
 
 
-class _Subscription(TypedDict):
-    id: str
-    default_payment_method: Optional[str]
-
-
 class _SubscriptionDeletedData(TypedDict):
-    object: _Subscription
+    object: Subscription
 
 
 class SubscriptionDeletedEvent(TypedDict):
