@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from dateutil.relativedelta import relativedelta
 from decimal import Decimal
 from enum import Enum
-from typing import Literal, Optional, TypedDict, Union, cast
+from typing import Any, Literal, Optional, TypedDict, Union, cast
 
 from shared.config import PaymentPeriod as SubscriptionPeriod
 from shared.dynamo import DynamoAdapter
@@ -53,7 +53,6 @@ class _SubscriptionRow(TypedDict):
     tier: SubscriptionType
     period: SubscriptionPeriod
     canceled: bool
-    deleted: bool
     amount: Amount
     card_info: Optional[BasicCardPaymentInfo]
 
@@ -187,7 +186,6 @@ class SubscriptionManager:
             "stripe_id": stripe_subscription_id,
             "period": duration,
             "owner": principal_id,
-            "deleted": False,
             "card_info": None,
             "amount": {
                 "value": amount,
@@ -265,7 +263,7 @@ class SubscriptionManager:
     def get_subscription_or_default(self, principal_id: str):
         is_team = principal_id.startswith("t")
         subscription_row = self._get_subscription_row(principal_id)
-        if not subscription_row or subscription_row["deleted"]:
+        if not subscription_row:
             return Subscription(
                 principal_id=principal_id,
                 type_=TeamSubscriptionTypes.NONE
@@ -338,11 +336,15 @@ class SubscriptionManager:
 
     def delete_subscription(self, subscription_id: str):
         subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
-        self._data_handle.update(
+        self._data_handle.delete(
             {"name": "id", "value": subscription_row["id"]},
             {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
-            {"deleted": True},
         )
+        subscription_row = cast(dict[str, Any], subscription_row)
+        subscription_row[
+            "composite_key"
+        ] = f"subscription_expired_{get_iso_time_string()}"
+        self._data_handle.write(subscription_row)
 
     def handle_subscription_change(
         self,
