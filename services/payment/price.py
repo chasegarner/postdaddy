@@ -11,10 +11,13 @@ from .model import SaleDescription, UserFacingPrices
 from shared.config import (
     PaymentPeriod,
     PriceLookupKeys,
+    PricingCategories,
+    PricingCategory,
     PricingModel,
     Sale,
     SubscriptionTypeLiteral,
 )
+from shared.error import PreconditionError
 from shared.stripe import StripeManager
 from shared.util import convert_simple_date_to_datetime
 
@@ -32,8 +35,14 @@ class IntermediatePriceInfo(_IntermediatePriceInfoBase):
     regular_price_keys: PriceLookupKeys
 
 
-def _custom_key(_self: Any, pricing_config: PricingModel, *args: Any, **kwargs: Any):
-    pricing_config_str = json.dumps(pricing_config)
+def _custom_key(
+    _self: Any,
+    pricing_config: PricingModel,
+    category: PricingCategories,
+    *args: Any,
+    **kwargs: Any,
+):
+    pricing_config_str = json.dumps(pricing_config[category])
     key = hashkey(pricing_config_str, *args, **kwargs)
     return key
 
@@ -42,11 +51,118 @@ class PricingManager:
     def __init__(self, stripe_manager: StripeManager):
         self._stripe_manager = stripe_manager
 
-    @cached(cache=TTLCache(maxsize=5, ttl=300), key=_custom_key)
-    def get_user_facing_price_data(
+    def get_personal_plan_user_facing_price_data(
         self, pricing_config: PricingModel, *, date: Optional[datetime] = None
     ) -> UserFacingPrices:
-        ids = get_all_product_price_ids(pricing_config, date=date)
+        ids, lookup_key_to_price = self._get_user_facing_price_data(
+            pricing_config, "personal", date=date
+        )
+        sales_info = ids.get("sale_info")
+
+        ret: UserFacingPrices = {
+            "prices": {
+                "annual": {
+                    "personal": lookup_key_to_price[
+                        ids["regular_price_keys"]["annual"]["personal"]
+                    ],
+                    "premium": lookup_key_to_price[
+                        ids["regular_price_keys"]["annual"]["premium"]
+                    ],
+                },
+                "monthly": {
+                    "personal": lookup_key_to_price[
+                        ids["regular_price_keys"]["monthly"]["personal"]
+                    ],
+                    "premium": lookup_key_to_price[
+                        ids["regular_price_keys"]["monthly"]["premium"]
+                    ],
+                },
+            }
+        }
+        if sales_info:
+            ret["sale"] = {
+                "info": sales_info["sale_description"],
+                "prices": {
+                    "annual": {
+                        "personal": lookup_key_to_price[
+                            sales_info["sale_price_ids"]["annual"]["personal"]
+                        ],
+                        "premium": lookup_key_to_price[
+                            sales_info["sale_price_ids"]["annual"]["premium"]
+                        ],
+                    },
+                    "monthly": {
+                        "personal": lookup_key_to_price[
+                            sales_info["sale_price_ids"]["monthly"]["personal"]
+                        ],
+                        "premium": lookup_key_to_price[
+                            sales_info["sale_price_ids"]["monthly"]["premium"]
+                        ],
+                    },
+                },
+            }
+        return ret
+
+    def get_business_plan_user_facing_price_data(
+        self, pricing_config: PricingModel, *, date: Optional[datetime] = None
+    ) -> UserFacingPrices:
+        ids, lookup_key_to_price = self._get_user_facing_price_data(
+            pricing_config, "personal", date=date
+        )
+        sales_info = ids.get("sale_info")
+
+        ret: UserFacingPrices = {
+            "prices": {
+                "annual": {
+                    "small_business": lookup_key_to_price[
+                        ids["regular_price_keys"]["annual"]["small_business"]
+                    ],
+                    "enterprise": lookup_key_to_price[
+                        ids["regular_price_keys"]["annual"]["enterprise"]
+                    ],
+                },
+                "monthly": {
+                    "small_business": lookup_key_to_price[
+                        ids["regular_price_keys"]["monthly"]["small_business"]
+                    ],
+                    "enterprise": lookup_key_to_price[
+                        ids["regular_price_keys"]["monthly"]["enterprise"]
+                    ],
+                },
+            }
+        }
+        if sales_info:
+            ret["sale"] = {
+                "info": sales_info["sale_description"],
+                "prices": {
+                    "annual": {
+                        "small_business": lookup_key_to_price[
+                            sales_info["sale_price_ids"]["annual"]["small_business"]
+                        ],
+                        "enterprise": lookup_key_to_price[
+                            sales_info["sale_price_ids"]["annual"]["enterprise"]
+                        ],
+                    },
+                    "monthly": {
+                        "small_business": lookup_key_to_price[
+                            sales_info["sale_price_ids"]["monthly"]["small_business"]
+                        ],
+                        "enterprise": lookup_key_to_price[
+                            sales_info["sale_price_ids"]["monthly"]["enterprise"]
+                        ],
+                    },
+                },
+            }
+        return ret
+
+    @cached(cache=TTLCache(maxsize=5, ttl=300), key=_custom_key)
+    def _get_user_facing_price_data(
+        self,
+        pricing_config: PricingModel,
+        category: PricingCategories,
+        date: Optional[datetime],
+    ):
+        ids = get_all_product_price_ids(pricing_config, category, date=date)
         sales_info = ids.get("sale_info")
         results = self._stripe_manager.get_prices_by_lookup_keys(
             itertools.chain(
@@ -65,83 +181,18 @@ class PricingManager:
             product["lookup_key"]: product["unit_amount"] for product in results
         }
 
-        ret: UserFacingPrices = {
-            "prices": {
-                "annual": {
-                    "personal": lookup_key_to_price[
-                        ids["regular_price_keys"]["annual"]["personal"]
-                    ],
-                    "premium": lookup_key_to_price[
-                        ids["regular_price_keys"]["annual"]["premium"]
-                    ],
-                    "small_business": lookup_key_to_price[
-                        ids["regular_price_keys"]["annual"]["small_business"]
-                    ],
-                    "enterprise": lookup_key_to_price[
-                        ids["regular_price_keys"]["annual"]["enterprise"]
-                    ],
-                },
-                "monthly": {
-                    "personal": lookup_key_to_price[
-                        ids["regular_price_keys"]["monthly"]["personal"]
-                    ],
-                    "premium": lookup_key_to_price[
-                        ids["regular_price_keys"]["monthly"]["premium"]
-                    ],
-                    "small_business": lookup_key_to_price[
-                        ids["regular_price_keys"]["monthly"]["small_business"]
-                    ],
-                    "enterprise": lookup_key_to_price[
-                        ids["regular_price_keys"]["monthly"]["enterprise"]
-                    ],
-                },
-            }
-        }
-        if sales_info:
-            ret["sale"] = {
-                "info": sales_info["sale_description"],
-                "prices": {
-                    "annual": {
-                        "personal": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["annual"]["personal"]
-                        ],
-                        "premium": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["annual"]["premium"]
-                        ],
-                        "small_business": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["annual"]["small_business"]
-                        ],
-                        "enterprise": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["annual"]["enterprise"]
-                        ],
-                    },
-                    "monthly": {
-                        "personal": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["monthly"]["personal"]
-                        ],
-                        "premium": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["monthly"]["premium"]
-                        ],
-                        "small_business": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["monthly"]["small_business"]
-                        ],
-                        "enterprise": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["monthly"]["enterprise"]
-                        ],
-                    },
-                },
-            }
-        return ret
+        return ids, lookup_key_to_price
 
     def get_price_id_for_product_types(
         self,
         *,
         pricing_config: PricingModel,
+        pricing_category: PricingCategories,
         subscription_type: SubscriptionTypeLiteral,
         period: PaymentPeriod,
         date: Optional[datetime] = None,
     ):
-        pricing = get_all_product_price_ids(pricing_config, date)
+        pricing = get_all_product_price_ids(pricing_config, pricing_category, date)
         sale = pricing.get("sale_info")
         if sale:
             lookup_key = sale["sale_price_ids"][period][subscription_type]
@@ -152,23 +203,36 @@ class PricingManager:
 
 
 def get_all_product_price_ids(
-    pricing_config: PricingModel, date: Optional[datetime] = None
+    pricing_config: PricingModel,
+    category: PricingCategories,
+    date: Optional[datetime] = None,
 ) -> IntermediatePriceInfo:
     if not date:
         date = _get_current_date_in_timezone(pricing_config["sale_timezone"])
-    sale = _find_sale(pricing_config["sales"], date)
+    sale = _find_sale(pricing_config[category]["sales"], date)
     if sale:
+        sale_prices = _get_prices_for_sale(sale, pricing_config[category])
         return {
             "sale_info": {
-                "sale_price_ids": sale["prices"],
+                "sale_price_ids": sale_prices,
                 "sale_description": {
                     "title": sale["title"],
                     "description": sale["description"],
                 },
             },
-            "regular_price_keys": pricing_config["default_prices"],
+            "regular_price_keys": pricing_config[category]["prices"]["default"],
         }
-    return {"regular_price_keys": pricing_config["default_prices"]}
+    return {"regular_price_keys": pricing_config[category]["prices"]["default"]}
+
+
+def _get_prices_for_sale(sale: Sale, category: PricingCategory):
+    pricing_tier_list = category["prices"]["tiers"]
+    match = next(
+        (item for item in pricing_tier_list if item["name"] == sale["tier"]), None
+    )
+    if match is None:
+        raise PreconditionError("No matching tier found for sale")
+    return match["prices"]
 
 
 def _get_current_date_in_timezone(timezone: str):

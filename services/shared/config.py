@@ -7,16 +7,9 @@ import requests
 logger = logging.getLogger(__name__)
 
 
-class TierPriceIdLookupKeys(TypedDict):
-    personal: str
-    premium: str
-    small_business: str
-    enterprise: str
-
-
 class PriceLookupKeys(TypedDict):
-    monthly: TierPriceIdLookupKeys
-    annual: TierPriceIdLookupKeys
+    monthly: dict[str, str]
+    annual: dict[str, str]
 
 
 class Sale(TypedDict):
@@ -24,15 +17,33 @@ class Sale(TypedDict):
     description: str
     start_date: str
     end_date: str
+    tier: str
+
+
+class PricingTier(TypedDict):
+    name: str
+    recurring: bool
     prices: PriceLookupKeys
 
 
-class PricingModel(TypedDict):
-    default_prices: PriceLookupKeys
+class PricesField(TypedDict):
+    default: PriceLookupKeys
+    tiers: list[PricingTier]
+
+
+class PricingCategory(TypedDict):
+    plans: list[str]
+    prices: PricesField
     sales: list[Sale]
+
+
+class PricingModel(TypedDict):
+    business: PricingCategory
+    personal: PricingCategory
     sale_timezone: str
 
 
+PricingCategories = Literal["business", "personal"]
 PaymentPeriod = Literal["monthly", "annual"]
 PersonalSubscriptionTypeLiteral = Literal["personal", "premium"]
 TeamSubscriptionTypeLiteral = Literal["small_business", "enterprise"]

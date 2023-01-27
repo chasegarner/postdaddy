@@ -2,11 +2,17 @@ import base64
 import itertools
 import json
 import logging
-from typing import Any, TypedDict, cast
+from typing import Any, TypedDict
 
 import pytz
 
-from shared.config import PriceLookupKeys, PricingModel, RootConfig, Sale
+from shared.config import (
+    PriceLookupKeys,
+    PricingCategory,
+    PricingModel,
+    RootConfig,
+    Sale,
+)
 from shared.dynamo import DynamoAdapter
 from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
@@ -52,7 +58,12 @@ def _validate_config(raw_data: dict[str, Any]):
 def _validate_pricing_config(pricing_config: PricingModel):
     _validate_timezone(pricing_config["sale_timezone"])
     _validate_price_ids_in_stripe(pricing_config)
-    _validate_date_ranges(pricing_config["sales"])
+
+    _validate_date_ranges(pricing_config["business"]["sales"])
+    _validate_date_ranges(pricing_config["personal"]["sales"])
+
+    _validate_plan_names_match_pricing_keys(pricing_config)
+    _validate_sale_tier_prices_exist(pricing_config)
 
 
 def _validate_timezone(timezone: str):
@@ -73,15 +84,18 @@ def _validate_price_ids_in_stripe(pricing_config: PricingModel):
 
 def _collect_all_price_ids(pricing_config: PricingModel):
     price_set: set[str] = set()
-    _append_prices(price_set, pricing_config["default_prices"])
-    for sale in pricing_config["sales"]:
+    _append_prices(price_set, pricing_config["business"]["prices"]["default"])
+    _append_prices(price_set, pricing_config["personal"]["prices"]["default"])
+    for sale in pricing_config["business"]["prices"]["tiers"]:
+        _append_prices(price_set, sale["prices"])
+    for sale in pricing_config["personal"]["prices"]["tiers"]:
         _append_prices(price_set, sale["prices"])
     return price_set
 
 
 def _append_prices(price_set: set[str], prices: PriceLookupKeys):
     for price in itertools.chain(prices["annual"].values(), prices["monthly"].values()):
-        price_set.add(cast(str, price))
+        price_set.add(price)
 
 
 def _validate_date_ranges(sales: list[Sale]):
@@ -104,3 +118,36 @@ def _validate_date_range(start_date_str: str, end_date_str: str):
         raise RuntimeError(
             f"Start date [{start_date_str}] is greater than end date [{end_date_str}]"
         )
+
+
+def _validate_plan_names_match_pricing_keys(pricing_config: PricingModel):
+    _validate_subcategory_plan_names_match_pricing_keys(pricing_config["business"])
+    _validate_subcategory_plan_names_match_pricing_keys(pricing_config["personal"])
+
+
+def _validate_subcategory_plan_names_match_pricing_keys(
+    pricing_category: PricingCategory,
+):
+    known_plan_names = set(pricing_category["plans"])
+    _validate_keys(known_plan_names, pricing_category["prices"]["default"])
+    for sale in pricing_category["prices"]["tiers"]:
+        _validate_keys(known_plan_names, sale["prices"])
+
+
+def _validate_keys(known_keys: set[str], prices: PriceLookupKeys):
+    if set(prices["annual"].keys()) != known_keys:
+        raise RuntimeError("Annual pricing plans don't match known plans")
+    if set(prices["monthly"].keys()) != known_keys:
+        raise RuntimeError("Monthly pricing plans don't match known plans")
+
+
+def _validate_sale_tier_prices_exist(pricing_config: PricingModel):
+    _validate_sale_tier_prices_exist_for_category(pricing_config["business"])
+    _validate_sale_tier_prices_exist_for_category(pricing_config["personal"])
+
+
+def _validate_sale_tier_prices_exist_for_category(pricing_category: PricingCategory):
+    tier_names = set(sale["name"] for sale in pricing_category["prices"]["tiers"])
+    for sale in pricing_category["sales"]:
+        if sale["tier"] not in tier_names:
+            raise RuntimeError(f"Sale tier {sale['tier']} doesn't exist")

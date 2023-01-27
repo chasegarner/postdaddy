@@ -88,7 +88,9 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
 
 @router.route("/subscription/prices", method=HttpMethod.GET)
 def get_prices(context: RequestContext):
-    price_info = _pricing_manager.get_user_facing_price_data(_app_config["pricing"])
+    price_info = _pricing_manager.get_personal_plan_user_facing_price_data(
+        _app_config["pricing"]
+    )
     return success(cast(dict[str, Any], {"subscriptions": price_info}))
 
 
@@ -111,7 +113,10 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "no period")
 
     price_id = _pricing_manager.get_price_id_for_product_types(
-        pricing_config=_app_config["pricing"], subscription_type=tier, period=period
+        pricing_config=_app_config["pricing"],
+        pricing_category="personal",
+        subscription_type=tier,
+        period=period,
     )
 
     user = principal.user
@@ -218,6 +223,7 @@ def modify_subscription(context: RequestContext, principal: Principal):
 
     price_id = _pricing_manager.get_price_id_for_product_types(
         pricing_config=_app_config["pricing"],
+        pricing_category="personal",
         subscription_type=request["tier"],
         period=request["period"],
     )

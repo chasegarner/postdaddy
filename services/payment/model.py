@@ -1,16 +1,9 @@
 from typing import TypedDict
 
 
-class PricesPerTier(TypedDict):
-    personal: int
-    premium: int
-    small_business: int
-    enterprise: int
-
-
 class Prices(TypedDict):
-    monthly: PricesPerTier
-    annual: PricesPerTier
+    monthly: dict[str, int]
+    annual: dict[str, int]
 
 
 class SaleDescription(TypedDict):
