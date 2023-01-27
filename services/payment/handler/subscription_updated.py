@@ -125,6 +125,7 @@ def _provision_service(
         period=price_metadata["period"],
         amount=amount,
         currency=subscription["plan"]["currency"],
+        pricing_tier=price_metadata.get("pricing_tier"),
     )
 
 

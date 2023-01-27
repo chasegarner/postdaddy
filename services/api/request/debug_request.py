@@ -4,10 +4,8 @@ from typing import Any, Optional, cast
 from shared.error import ValidationError
 from shared.routing import RequestContext
 from shared.subscription import (
-    PersonalSubscriptionTypes,
     SubscriptionPeriod,
     SubscriptionPlan,
-    TeamSubscriptionTypes,
 )
 
 
@@ -24,9 +22,9 @@ def validate_debug_request(request: RequestContext, is_team: bool):
 
     try:
         if is_team:
-            subscription = TeamSubscriptionTypes(body["subscription"])
+            subscription = body["subscription"]
         else:
-            subscription = PersonalSubscriptionTypes(body["subscription"])
+            subscription = body["subscription"]
     except (KeyError, ValueError):
         subscription = None
 

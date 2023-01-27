@@ -1,33 +1,24 @@
 from datetime import datetime, timezone
 from dateutil.relativedelta import relativedelta
 from decimal import Decimal
-from enum import Enum
 from typing import Any, Literal, Optional, TypedDict, Union, cast
 
-from shared.config import PaymentPeriod as SubscriptionPeriod
+from shared.config import (
+    PaymentPeriod as SubscriptionPeriod,
+    PersonalSubscriptionTypeLiteral as PersonalSubscriptionTypes,
+    SubscriptionTypeLiteral,
+    TeamSubscriptionTypeLiteral as TeamSubscriptionTypes,
+)
 from shared.dynamo import DynamoAdapter
 from shared.error import InvalidInputError, PreconditionError
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 
+SubscriptionPlan = Union[SubscriptionTypeLiteral, Literal["none-personal", "none-team"]]
+
+
 _SUBSCRIPTION_KEY = "subscription"
 _FREE_PERSONAL_POST_COUNT = 5
-
-
-class PersonalSubscriptionTypes(str, Enum):
-    NONE = "none"
-    BASIC = "personal"
-    PREMIUM = "premium"
-    UNLIMITED = "unlimited"
-
-
-class TeamSubscriptionTypes(str, Enum):
-    NONE = "team-none"
-    SMALL_BUSINESS = "small_business"
-    ENTERPRISE = "enterprise"
-
-
-SubscriptionPlan = Union[PersonalSubscriptionTypes, TeamSubscriptionTypes]
 
 
 class BasicCardPaymentInfo(TypedDict):
@@ -55,6 +46,7 @@ class _SubscriptionRow(TypedDict):
     canceled: bool
     amount: Amount
     card_info: Optional[BasicCardPaymentInfo]
+    pricing_tier: Optional[str]
 
 
 class Subscription:
@@ -69,15 +61,17 @@ class Subscription:
         period: Optional[SubscriptionPeriod],
         amount: Optional[int],
         currency: Optional[str],
+        pricing_tier: Optional[str],
     ):
         self._owner = principal_id
-        self._plan = plan
+        self._plan: SubscriptionPlan = plan
         self._expiry_date = expiry_date
         self._personal = personal
         self._canceled = canceled
         self._period = period
         self._amount = amount or 0
         self._currency = currency or "usd"
+        self._pricing_tier = pricing_tier
 
     @property
     def plan(self):
@@ -89,6 +83,10 @@ class Subscription:
             "value": self._amount,
             "currency": self._currency,
         }
+
+    @property
+    def pricing_tier(self):
+        return self._pricing_tier
 
     @property
     def reddit_account_connection_limit(self):
@@ -123,7 +121,7 @@ class Subscription:
         return False
 
     def is_free_subscription(self):
-        return self.plan is PersonalSubscriptionTypes.NONE
+        return self.plan.startswith("none-")
 
     def get_post_limit(self):
         if not self.is_active():
@@ -131,13 +129,7 @@ class Subscription:
         return _SUBSCRIPTION_PROPERTIES[self._plan]["monthly_post_limit"]
 
     def has_content_manager_access(self):
-        if self.is_personal():
-            return self.is_active() and self._plan not in [
-                PersonalSubscriptionTypes.NONE,
-                PersonalSubscriptionTypes.BASIC,
-            ]
-        else:
-            return True
+        return True
 
 
 class SubscriptionManager:
@@ -156,8 +148,9 @@ class SubscriptionManager:
         period: SubscriptionPeriod,
         amount: int,
         currency: str,
+        pricing_tier: Optional[str],
     ):
-        if plan in {PersonalSubscriptionTypes.NONE, TeamSubscriptionTypes.NONE}:
+        if plan.startswith("none-"):
             return self._delete_subscription(principal_id)
         return self._write_subscription(
             principal_id,
@@ -166,6 +159,7 @@ class SubscriptionManager:
             period,
             amount,
             currency,
+            pricing_tier,
         )
 
     def _write_subscription(
@@ -176,6 +170,7 @@ class SubscriptionManager:
         period: SubscriptionPeriod,
         amount: int,
         currency: str,
+        pricing_tier: Optional[str],
     ):
         subscription_row: _SubscriptionRow = {
             "id": principal_id,
@@ -191,6 +186,7 @@ class SubscriptionManager:
                 "value": amount,
                 "currency": currency,
             },
+            "pricing_tier": pricing_tier,
         }
         self._data_handle.write(subscription_row)
 
@@ -258,6 +254,7 @@ class SubscriptionManager:
             period=subscription_row["period"],
             amount=int(subscription_row["amount"]["value"]),
             currency=subscription_row["amount"]["currency"],
+            pricing_tier=subscription_row["pricing_tier"],
         )
 
     def get_subscription_or_default(self, principal_id: str):
@@ -266,15 +263,14 @@ class SubscriptionManager:
         if not subscription_row:
             return Subscription(
                 principal_id=principal_id,
-                plan=TeamSubscriptionTypes.NONE
-                if is_team
-                else PersonalSubscriptionTypes.NONE,
+                plan="none-team" if is_team else "none-personal",
                 expiry_date="",
                 personal=not is_team,
                 canceled=False,
                 period=None,
                 amount=None,
                 currency=None,
+                pricing_tier=None,
             )
 
         return Subscription(
@@ -286,6 +282,7 @@ class SubscriptionManager:
             period=subscription_row["period"],
             amount=int(subscription_row["amount"]["value"]),
             currency=subscription_row["amount"]["currency"],
+            pricing_tier=subscription_row["pricing_tier"],
         )
 
     def _get_subscription_row(self, principal_id: str):
@@ -412,43 +409,37 @@ class SubscriptionProperties(TypedDict):
 
 
 _SUBSCRIPTION_PROPERTIES: dict[SubscriptionPlan, SubscriptionProperties] = {
-    PersonalSubscriptionTypes.NONE: {
+    "none-personal": {
         "monthly_post_limit": _FREE_PERSONAL_POST_COUNT,
         "reddit_account_connection_limit": 1,
         "content_manager_access": False,
         "team_member_count": None,
     },
-    PersonalSubscriptionTypes.BASIC: {
+    "personal": {
         "monthly_post_limit": 120,
         "reddit_account_connection_limit": 3,
         "content_manager_access": False,
         "team_member_count": None,
     },
-    PersonalSubscriptionTypes.PREMIUM: {
+    "premium": {
         "monthly_post_limit": 150,
         "reddit_account_connection_limit": 3,
         "content_manager_access": True,
         "team_member_count": None,
     },
-    PersonalSubscriptionTypes.UNLIMITED: {
-        "monthly_post_limit": None,
-        "reddit_account_connection_limit": None,
-        "content_manager_access": True,
-        "team_member_count": None,
-    },
-    TeamSubscriptionTypes.NONE: {
+    "none-team": {
         "monthly_post_limit": 0,
         "reddit_account_connection_limit": 15,
         "content_manager_access": True,
         "team_member_count": 5,
     },
-    TeamSubscriptionTypes.SMALL_BUSINESS: {
+    "small_business": {
         "monthly_post_limit": None,
         "reddit_account_connection_limit": 15,
         "content_manager_access": True,
         "team_member_count": 5,
     },
-    TeamSubscriptionTypes.ENTERPRISE: {
+    "enterprise": {
         "monthly_post_limit": None,
         "reddit_account_connection_limit": None,
         "content_manager_access": True,

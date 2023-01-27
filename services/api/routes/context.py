@@ -40,6 +40,10 @@ def get_context(context: RequestContext, principal: AuthenticatedPrincipal):
             "period": subscription.period,
         },
     }
+
+    if subscription.pricing_tier:
+        body["current_plan_info"]["pricing_tier"] = subscription.pricing_tier  # type: ignore
+
     if user.can_spoof():
         body["spoofer"] = True
     if principal.spoofed:

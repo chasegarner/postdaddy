@@ -250,10 +250,7 @@ export function hasUserMaxxedRedditConnections(state: UserState) {
 }
 
 export function hasBestSubscription(state: UserState) {
-  return (
-    state.currentPlan.planType === "premium" ||
-    state.currentPlan.planType === "unlimited"
-  );
+  return state.currentPlan.planType === "premium";
 }
 
 export function hasPersonalSubscription(state: UserState) {

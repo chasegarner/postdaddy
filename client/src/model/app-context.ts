@@ -73,9 +73,8 @@ export type PlanType =
   | "none"
   | "basic"
   | "premium"
-  | "unlimited"
   | "team-none"
-  | "business"
+  | "small_business"
   | "enterprise";
 
 export interface DebugSettings {

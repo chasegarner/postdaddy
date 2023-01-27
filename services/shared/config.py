@@ -7,9 +7,18 @@ import requests
 logger = logging.getLogger(__name__)
 
 
+PricingCategories = Literal["business", "personal"]
+PaymentPeriod = Literal["monthly", "annual"]
+PersonalSubscriptionTypeLiteral = Literal["personal", "premium"]
+TeamSubscriptionTypeLiteral = Literal["small_business", "enterprise"]
+SubscriptionTypeLiteral = Union[
+    PersonalSubscriptionTypeLiteral, TeamSubscriptionTypeLiteral
+]
+
+
 class PriceLookupKeys(TypedDict):
-    monthly: dict[str, str]
-    annual: dict[str, str]
+    monthly: dict[SubscriptionTypeLiteral, str]
+    annual: dict[SubscriptionTypeLiteral, str]
 
 
 class Sale(TypedDict):
@@ -41,15 +50,6 @@ class PricingModel(TypedDict):
     business: PricingCategory
     personal: PricingCategory
     sale_timezone: str
-
-
-PricingCategories = Literal["business", "personal"]
-PaymentPeriod = Literal["monthly", "annual"]
-PersonalSubscriptionTypeLiteral = Literal["personal", "premium"]
-TeamSubscriptionTypeLiteral = Literal["small_business", "enterprise"]
-SubscriptionTypeLiteral = Union[
-    PersonalSubscriptionTypeLiteral, TeamSubscriptionTypeLiteral
-]
 
 
 class StageList(TypedDict):

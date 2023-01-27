@@ -1,9 +1,11 @@
 from typing import TypedDict
 
+from shared.config import SubscriptionTypeLiteral
+
 
 class Prices(TypedDict):
-    monthly: dict[str, int]
-    annual: dict[str, int]
+    monthly: dict[SubscriptionTypeLiteral, int]
+    annual: dict[SubscriptionTypeLiteral, int]
 
 
 class SaleDescription(TypedDict):
