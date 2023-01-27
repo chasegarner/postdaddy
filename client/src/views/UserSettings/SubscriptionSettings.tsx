@@ -73,10 +73,10 @@ export const SubscriptionSettings = (props: StackProps) => {
   if (userInfo.state.currentPlan.planType === "none") {
     return (
       <SubscriptionSelectView
-        selectAction={(tier, monthly) => {
+        selectAction={(plan, monthly) => {
           navigate(
             Paths.CreateNewSubscription +
-              `?tier=${tier}&period=${monthly ? "monthly" : "annual"}`
+              `?plan=${plan}&period=${monthly ? "monthly" : "annual"}`
           );
         }}
       />

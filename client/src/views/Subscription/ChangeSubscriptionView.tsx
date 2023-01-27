@@ -24,7 +24,7 @@ export function ChangeSubscriptionView() {
 
   return (
     <SubscriptionSelectView
-      selectAction={(tier, monthly) => {
+      selectAction={(plan, monthly) => {
         showModal({
           title: "Change Subscription",
           children: (
@@ -35,7 +35,7 @@ export function ChangeSubscriptionView() {
             setLoading(true);
 
             const [success, response] = await changeSubscription(
-              tier as any,
+              plan as any,
               monthly ? "monthly" : "annual"
             );
 

@@ -188,16 +188,16 @@ class PricingManager:
         *,
         pricing_config: PricingModel,
         pricing_category: PricingCategories,
-        subscription_type: SubscriptionTypeLiteral,
+        subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
         date: Optional[datetime] = None,
     ):
         pricing = get_all_product_price_ids(pricing_config, pricing_category, date)
         sale = pricing.get("sale_info")
         if sale:
-            lookup_key = sale["sale_price_ids"][period][subscription_type]
+            lookup_key = sale["sale_price_ids"][period][subscription_plan]
         else:
-            lookup_key = pricing["regular_price_keys"][period][subscription_type]
+            lookup_key = pricing["regular_price_keys"][period][subscription_plan]
         prices = self._stripe_manager.get_prices_by_lookup_keys([lookup_key])
         return prices[0]["id"]
 
@@ -231,7 +231,7 @@ def _get_prices_for_sale(sale: Sale, category: PricingCategory):
         (item for item in pricing_tier_list if item["name"] == sale["tier"]), None
     )
     if match is None:
-        raise PreconditionError("No matching tier found for sale")
+        raise PreconditionError("No matching price tier found for sale")
     return match["prices"]
 
 

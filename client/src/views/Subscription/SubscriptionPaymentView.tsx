@@ -23,7 +23,7 @@ import {
   PaymentIntent,
   StripeElementsOptions,
 } from "@stripe/stripe-js";
-import { PaymentPeriod, SubscriptionTier } from "../../model/subscriptions";
+import { PaymentPeriod, SubscriptionPlan } from "../../model/subscriptions";
 import { initiatePayment } from "../../api/subscriptions";
 import { useStripeContext } from "../../context/StripeContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -43,14 +43,14 @@ export function HighLevelSubscriptionPaymentView() {
   }, []);
 
   const period = queryParams.get("period") as any;
-  const tier = queryParams.get("tier") as any;
+  const plan = queryParams.get("plan") as any;
 
-  if (!period || !tier) {
+  if (!period || !plan) {
     return <></>;
   }
 
   async function loadPaymentInfo() {
-    const [success, response] = await initiatePayment(tier, period);
+    const [success, response] = await initiatePayment(plan, period);
     if (success) {
       setClientSecret(response.client_secret);
     } else {
@@ -76,7 +76,7 @@ export function HighLevelSubscriptionPaymentView() {
       <SubscriptionPaymentView
         clientSecret={clientSecret}
         stripe={stripeContext.state.stripe}
-        selectedTier={tier}
+        selectedPlan={plan}
         selectedPeriod={period}
       />
     );
@@ -98,7 +98,7 @@ export function HighLevelSubscriptionPaymentView() {
 }
 
 interface Props {
-  selectedTier: SubscriptionTier;
+  selectedPlan: SubscriptionPlan;
   selectedPeriod: PaymentPeriod;
   clientSecret: string;
   stripe: NonNullable<ReturnType<typeof useStripeContext>["state"]["stripe"]>;

@@ -18,11 +18,11 @@ import { HiArrowNarrowRight, HiCheckCircle } from "react-icons/hi";
 interface PriceDisplayProps extends FlexProps {
   currency: string;
   price: number;
-  duration: string;
+  period: string;
 }
 
 const PriceDisplay = (props: PriceDisplayProps) => {
-  const { currency, price, duration, ...rest } = props;
+  const { currency, price, period, ...rest } = props;
   return (
     <Flex w="100%" align="center" fontWeight="extrabold" {...rest}>
       <Text fontSize="4xl" lineHeight="1" marginEnd="2">
@@ -32,7 +32,7 @@ const PriceDisplay = (props: PriceDisplayProps) => {
         {price}
       </Text>
       <Text fontSize="2xl" marginStart="1" alignSelf="flex-end">
-        {duration}
+        {period}
       </Text>
     </Flex>
   );
@@ -60,7 +60,7 @@ interface PricingCardProps extends BoxProps {
   features: string[];
   name: string;
   description: string;
-  duration: string;
+  period: string;
   price: number;
   colorScheme: string;
   onClick?: () => void;
@@ -73,7 +73,7 @@ export const PricingCard = (props: PricingCardProps) => {
     description,
     onClick,
     price,
-    duration,
+    period,
     colorScheme: c,
     ...rest
   } = props;
@@ -92,7 +92,7 @@ export const PricingCard = (props: PricingCardProps) => {
         <Text fontWeight="bold" fontSize="lg">
           {name}
         </Text>
-        <PriceDisplay my="2" currency="$" price={price} duration={duration} />
+        <PriceDisplay my="2" currency="$" price={price} period={period} />
         <Text>{description}</Text>
       </Box>
       <Box px="8" py="6" borderBottomWidth="1px">

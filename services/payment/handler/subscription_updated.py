@@ -76,13 +76,13 @@ def handle(
     if previous_attributes.get("plan"):
         user_id = event["data"]["object"]["metadata"]["user_id"]
         logger.info(
-            "Received subscription tier/period change event for user %s", user_id
+            "Received subscription plan/period change event for user %s", user_id
         )
         new_plan = event["data"]["object"]["plan"]
         new_plan_metadata = new_plan["metadata"]
         subscription_manager.change_subscription(
             user_id,
-            new_plan_metadata["tier"],
+            new_plan_metadata["plan"],
             new_plan_metadata["period"],
             new_plan["amount"],
             new_plan["currency"],
@@ -121,8 +121,8 @@ def _provision_service(
     subscription_manager.write_subscription(
         principal_id=user_id,
         stripe_subscription_id=subscription_id,
-        type=price_metadata["tier"],
-        duration=price_metadata["period"],
+        plan=price_metadata["plan"],
+        period=price_metadata["period"],
         amount=amount,
         currency=subscription["plan"]["currency"],
     )

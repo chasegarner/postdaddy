@@ -40,7 +40,7 @@ def create_personal_plan():
         recurring={"interval": "month"},
         lookup_key="personal_monthly_default",
         tax_behavior="exclusive",
-        metadata={"tier": "personal", "period": "monthly"},
+        metadata={"plan": "personal", "period": "monthly"},
     )
 
     stripe.Price.create(
@@ -50,7 +50,7 @@ def create_personal_plan():
         recurring={"interval": "year"},
         lookup_key="personal_annual_default",
         tax_behavior="exclusive",
-        metadata={"tier": "personal", "period": "annual"},
+        metadata={"plan": "personal", "period": "annual"},
     )
 
     stripe.Product.modify(product["id"], default_price=default_price["id"])
@@ -62,7 +62,11 @@ def create_personal_plan():
         recurring={"interval": "month"},
         lookup_key="personal_monthly_30_off_introductory",
         tax_behavior="exclusive",
-        metadata={"tier": "personal", "period": "monthly"},
+        metadata={
+            "plan": "personal",
+            "period": "monthly",
+            "pricing_tier": "introductory",
+        },
     )
 
     stripe.Price.create(
@@ -72,7 +76,11 @@ def create_personal_plan():
         recurring={"interval": "year"},
         lookup_key="personal_annual_40_off_introductory",
         tax_behavior="exclusive",
-        metadata={"tier": "personal", "period": "annual"},
+        metadata={
+            "plan": "personal",
+            "period": "annual",
+            "pricing_tier": "introductory",
+        },
     )
 
 
@@ -90,7 +98,7 @@ def create_premium_plan():
         recurring={"interval": "month"},
         lookup_key="premium_monthly_default",
         tax_behavior="exclusive",
-        metadata={"tier": "premium", "period": "monthly"},
+        metadata={"plan": "premium", "period": "monthly"},
     )
 
     stripe.Price.create(
@@ -100,7 +108,7 @@ def create_premium_plan():
         recurring={"interval": "year"},
         lookup_key="premium_annual_default",
         tax_behavior="exclusive",
-        metadata={"tier": "premium", "period": "annual"},
+        metadata={"plan": "premium", "period": "annual"},
     )
 
     stripe.Product.modify(product["id"], default_price=default_price["id"])
@@ -112,7 +120,11 @@ def create_premium_plan():
         recurring={"interval": "month"},
         lookup_key="premium_monthly_30_off_introductory",
         tax_behavior="exclusive",
-        metadata={"tier": "premium", "period": "monthly"},
+        metadata={
+            "plan": "premium",
+            "period": "monthly",
+            "pricing_tier": "introductory",
+        },
     )
 
     stripe.Price.create(
@@ -122,7 +134,11 @@ def create_premium_plan():
         recurring={"interval": "year"},
         lookup_key="premium_annual_40_off_introductory",
         tax_behavior="exclusive",
-        metadata={"tier": "premium", "period": "annual"},
+        metadata={
+            "plan": "premium",
+            "period": "annual",
+            "pricing_tier": "introductory",
+        },
     )
 
 
@@ -140,7 +156,7 @@ def create_small_business_plan():
         recurring={"interval": "month"},
         lookup_key="sb_monthly_default",
         tax_behavior="exclusive",
-        metadata={"tier": "small_business", "period": "monthly"},
+        metadata={"plan": "small_business", "period": "monthly"},
     )
 
     stripe.Price.create(
@@ -150,7 +166,7 @@ def create_small_business_plan():
         recurring={"interval": "year"},
         lookup_key="sb_annual_default",
         tax_behavior="exclusive",
-        metadata={"tier": "small_business", "period": "annual"},
+        metadata={"plan": "small_business", "period": "annual"},
     )
 
     stripe.Product.modify(product["id"], default_price=default_price["id"])
@@ -162,7 +178,11 @@ def create_small_business_plan():
         recurring={"interval": "month"},
         lookup_key="sb_monthly_30_off_introductory",
         tax_behavior="exclusive",
-        metadata={"tier": "small_business", "period": "monthly"},
+        metadata={
+            "plan": "small_business",
+            "period": "monthly",
+            "pricing_tier": "introductory",
+        },
     )
 
     stripe.Price.create(
@@ -172,7 +192,11 @@ def create_small_business_plan():
         recurring={"interval": "year"},
         lookup_key="sb_annual_40_off_introductory",
         tax_behavior="exclusive",
-        metadata={"tier": "small_business", "period": "annual"},
+        metadata={
+            "plan": "small_business",
+            "period": "annual",
+            "pricing_tier": "introductory",
+        },
     )
 
 
@@ -190,7 +214,7 @@ def create_enterprise_plan():
         recurring={"interval": "month"},
         lookup_key="enterprise_monthly_default",
         tax_behavior="exclusive",
-        metadata={"tier": "enterprise", "period": "monthly"},
+        metadata={"plan": "enterprise", "period": "monthly"},
     )
 
     stripe.Price.create(
@@ -200,7 +224,7 @@ def create_enterprise_plan():
         recurring={"interval": "year"},
         lookup_key="enterprise_annual_default",
         tax_behavior="exclusive",
-        metadata={"tier": "enterprise", "period": "annual"},
+        metadata={"plan": "enterprise", "period": "annual"},
     )
 
     stripe.Product.modify(product["id"], default_price=default_price["id"])
@@ -212,7 +236,11 @@ def create_enterprise_plan():
         recurring={"interval": "month"},
         lookup_key="enterprise_monthly_30_off_introductory",
         tax_behavior="exclusive",
-        metadata={"tier": "enterprise", "period": "monthly"},
+        metadata={
+            "plan": "enterprise",
+            "period": "monthly",
+            "pricing_tier": "introductory",
+        },
     )
 
     stripe.Price.create(
@@ -222,7 +250,11 @@ def create_enterprise_plan():
         recurring={"interval": "year"},
         lookup_key="enterprise_annual_40_off_introductory",
         tax_behavior="exclusive",
-        metadata={"tier": "enterprise", "period": "annual"},
+        metadata={
+            "plan": "enterprise",
+            "period": "annual",
+            "pricing_tier": "introductory",
+        },
     )
 
 

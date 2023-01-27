@@ -27,7 +27,7 @@ class TeamSubscriptionTypes(str, Enum):
     ENTERPRISE = "enterprise"
 
 
-SubscriptionType = Union[PersonalSubscriptionTypes, TeamSubscriptionTypes]
+SubscriptionPlan = Union[PersonalSubscriptionTypes, TeamSubscriptionTypes]
 
 
 class BasicCardPaymentInfo(TypedDict):
@@ -50,7 +50,7 @@ class _SubscriptionRow(TypedDict):
     stripe_id: str
     owner: str
     expiry_date: str
-    tier: SubscriptionType
+    plan: SubscriptionPlan
     period: SubscriptionPeriod
     canceled: bool
     amount: Amount
@@ -62,7 +62,7 @@ class Subscription:
         self,
         *,
         principal_id: str,
-        type_: SubscriptionType,
+        plan: SubscriptionPlan,
         expiry_date: str,
         personal: bool,
         canceled: bool,
@@ -71,7 +71,7 @@ class Subscription:
         currency: Optional[str],
     ):
         self._owner = principal_id
-        self._type = type_
+        self._plan = plan
         self._expiry_date = expiry_date
         self._personal = personal
         self._canceled = canceled
@@ -80,8 +80,8 @@ class Subscription:
         self._currency = currency or "usd"
 
     @property
-    def type(self):
-        return self._type
+    def plan(self):
+        return self._plan
 
     @property
     def price(self):
@@ -92,7 +92,7 @@ class Subscription:
 
     @property
     def reddit_account_connection_limit(self):
-        return _SUBSCRIPTION_PROPERTIES[self._type]["reddit_account_connection_limit"]
+        return _SUBSCRIPTION_PROPERTIES[self._plan]["reddit_account_connection_limit"]
 
     @property
     def expiry_date(self):
@@ -104,7 +104,7 @@ class Subscription:
 
     # @property
     # def properties(self):
-    #     return _SUBSCRIPTION_PROPERTIES[self._type]
+    #     return _SUBSCRIPTION_PROPERTIES[self._plan]
 
     def is_personal(self):
         return self._personal
@@ -114,7 +114,7 @@ class Subscription:
 
     def is_active(self):
         return True  # This is temporary for limit testing.
-        if self._type not in [
+        if self._plan not in [
             PersonalSubscriptionTypes.NONE,
             TeamSubscriptionTypes.NONE,
         ]:
@@ -123,16 +123,16 @@ class Subscription:
         return False
 
     def is_free_subscription(self):
-        return self.type is PersonalSubscriptionTypes.NONE
+        return self.plan is PersonalSubscriptionTypes.NONE
 
     def get_post_limit(self):
         if not self.is_active():
             return _FREE_PERSONAL_POST_COUNT if self.is_personal() else 0
-        return _SUBSCRIPTION_PROPERTIES[self._type]["monthly_post_limit"]
+        return _SUBSCRIPTION_PROPERTIES[self._plan]["monthly_post_limit"]
 
     def has_content_manager_access(self):
         if self.is_personal():
-            return self.is_active() and self.type not in [
+            return self.is_active() and self._plan not in [
                 PersonalSubscriptionTypes.NONE,
                 PersonalSubscriptionTypes.BASIC,
             ]
@@ -152,18 +152,18 @@ class SubscriptionManager:
         *,
         principal_id: str,
         stripe_subscription_id: str,
-        type: SubscriptionType,
-        duration: SubscriptionPeriod,
+        plan: SubscriptionPlan,
+        period: SubscriptionPeriod,
         amount: int,
         currency: str,
     ):
-        if type in {PersonalSubscriptionTypes.NONE, TeamSubscriptionTypes.NONE}:
+        if plan in {PersonalSubscriptionTypes.NONE, TeamSubscriptionTypes.NONE}:
             return self._delete_subscription(principal_id)
         return self._write_subscription(
             principal_id,
             stripe_subscription_id,
-            type,
-            duration,
+            plan,
+            period,
             amount,
             currency,
         )
@@ -172,19 +172,19 @@ class SubscriptionManager:
         self,
         principal_id: str,
         stripe_subscription_id: str,
-        type: SubscriptionType,
-        duration: SubscriptionPeriod,
+        plan: SubscriptionPlan,
+        period: SubscriptionPeriod,
         amount: int,
         currency: str,
     ):
         subscription_row: _SubscriptionRow = {
             "id": principal_id,
             "composite_key": _SUBSCRIPTION_KEY,
-            "expiry_date": _compute_expiry_date_string(0, duration),
-            "tier": type,
+            "expiry_date": _compute_expiry_date_string(0, period),
+            "plan": plan,
             "canceled": False,
             "stripe_id": stripe_subscription_id,
-            "period": duration,
+            "period": period,
             "owner": principal_id,
             "card_info": None,
             "amount": {
@@ -251,7 +251,7 @@ class SubscriptionManager:
 
         return Subscription(
             principal_id=principal_id,
-            type_=subscription_row["tier"],
+            plan=subscription_row["plan"],
             expiry_date=subscription_row["expiry_date"],
             personal=not is_team,
             canceled=subscription_row["canceled"],
@@ -266,7 +266,7 @@ class SubscriptionManager:
         if not subscription_row:
             return Subscription(
                 principal_id=principal_id,
-                type_=TeamSubscriptionTypes.NONE
+                plan=TeamSubscriptionTypes.NONE
                 if is_team
                 else PersonalSubscriptionTypes.NONE,
                 expiry_date="",
@@ -279,7 +279,7 @@ class SubscriptionManager:
 
         return Subscription(
             principal_id=principal_id,
-            type_=subscription_row["tier"],
+            plan=subscription_row["plan"],
             expiry_date=subscription_row["expiry_date"],
             personal=not is_team,
             canceled=subscription_row["canceled"],
@@ -304,7 +304,7 @@ class SubscriptionManager:
     def change_subscription(
         self,
         principal_id: str,
-        new_tier: SubscriptionType,
+        new_plan: SubscriptionPlan,
         new_period: SubscriptionPeriod,
         amount: int,
         currency: str,
@@ -318,7 +318,7 @@ class SubscriptionManager:
             )
 
         updates: dict[str, Any] = {
-            "tier": new_tier,
+            "plan": new_plan,
             "period": new_period,
             "amount": {
                 "value": amount,
@@ -378,7 +378,7 @@ class SubscriptionManager:
     def handle_subscription_change(
         self,
         subscription_id: str,
-        new_tier: SubscriptionType,
+        new_plan: SubscriptionPlan,
         new_period: SubscriptionPeriod,
         new_amount: int,
     ):
@@ -389,15 +389,15 @@ class SubscriptionManager:
         self._data_handle.update(
             {"name": "id", "value": subscription_row["id"]},
             {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
-            {"tier": new_tier, "period": new_period, "amount": new_amount},
+            {"plan": new_plan, "period": new_period, "amount": new_amount},
         )
 
 
-def _compute_expiry_date_string(start_epoch: int, duration: SubscriptionPeriod):
+def _compute_expiry_date_string(start_epoch: int, period: SubscriptionPeriod):
     beginning_of_today = now().replace(hour=0, minute=0, second=0, microsecond=0)
-    if duration == "monthly":
+    if period == "monthly":
         expiry_datetime = beginning_of_today + relativedelta(months=1, days=1)
-    elif duration == "annual":
+    elif period == "annual":
         expiry_datetime = beginning_of_today + relativedelta(years=1, days=1)
     else:
         raise RuntimeError("Unrecognized subscription time period")
@@ -411,7 +411,7 @@ class SubscriptionProperties(TypedDict):
     team_member_count: Optional[int]
 
 
-_SUBSCRIPTION_PROPERTIES: dict[SubscriptionType, SubscriptionProperties] = {
+_SUBSCRIPTION_PROPERTIES: dict[SubscriptionPlan, SubscriptionProperties] = {
     PersonalSubscriptionTypes.NONE: {
         "monthly_post_limit": _FREE_PERSONAL_POST_COUNT,
         "reddit_account_connection_limit": 1,

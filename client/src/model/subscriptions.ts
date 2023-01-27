@@ -1,15 +1,15 @@
-interface TierPrices {
+interface PlanPrices {
   personal: number;
   premium: number;
   small_business: number;
   enterprise: number;
 }
 
-export type SubscriptionTier = keyof TierPrices;
+export type SubscriptionPlan = keyof PlanPrices;
 
 export interface Prices {
-  annual: TierPrices;
-  monthly: TierPrices;
+  annual: PlanPrices;
+  monthly: PlanPrices;
 }
 
 export type PaymentPeriod = keyof Prices;

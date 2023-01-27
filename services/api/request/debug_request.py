@@ -6,15 +6,15 @@ from shared.routing import RequestContext
 from shared.subscription import (
     PersonalSubscriptionTypes,
     SubscriptionPeriod,
-    SubscriptionType,
+    SubscriptionPlan,
     TeamSubscriptionTypes,
 )
 
 
 @dataclass
 class DebugRequest:
-    subscription: Optional[SubscriptionType]
-    subscription_duration: SubscriptionPeriod
+    subscription: Optional[SubscriptionPlan]
+    subscription_period: SubscriptionPeriod
 
 
 def validate_debug_request(request: RequestContext, is_team: bool):

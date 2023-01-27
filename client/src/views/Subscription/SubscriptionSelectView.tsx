@@ -8,7 +8,7 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { NiceBanner } from "../../components/NiceBanner";
-import { DurationSwitcher } from "./DurationSwitcher";
+import { PeriodSwitcher } from "./PeriodSwitcher";
 import { PricingCard } from "./PricingCard";
 import { FaStar } from "react-icons/fa";
 import { Prices, SubscriptionPrices } from "../../model/subscriptions";
@@ -16,7 +16,7 @@ import { getSubscriptionPrices } from "../../api/subscriptions";
 import { showApiError } from "../../context/NotificationContext";
 
 interface Props {
-  selectAction: (tier: string, monthly: boolean) => void;
+  selectAction: (plan: string, monthly: boolean) => void;
 }
 
 export const SubscriptionSelectView = (props: Props) => {
@@ -56,7 +56,7 @@ export const SubscriptionSelectView = (props: Props) => {
         the lifetime of your subscription! For a limited time, get our unlimited
         plans
       </Text>
-      <DurationSwitcher
+      <PeriodSwitcher
         onSwitch={(value) => setMonthly(value === "monthly")}
         mt="8"
         mb={10}
@@ -85,7 +85,7 @@ export const SubscriptionSelectView = (props: Props) => {
             "Access to basic support (within 3 business days)",
             "Powerful new features on the way",
           ]}
-          tier="personal"
+          plan="personal"
           selectAction={() => props.selectAction("personal", monthly)}
         />
         <PricingCard
@@ -101,42 +101,8 @@ export const SubscriptionSelectView = (props: Props) => {
             "Access to basic support (within 3 business days)",
             "Powerful new features on the way",
           ]}
-          tier="premium"
+          plan="premium"
           selectAction={() => props.selectAction("premium", monthly)}
-        />
-        <PricingCard
-          name="Small Business"
-          description="Combine the power of search with the job board at a discounted rate."
-          price={prices?.prices[cadence].small_business}
-          salePrice={prices?.sale?.prices[cadence].small_business}
-          monthly={monthly}
-          features={[
-            "Schedule unlimited posts per month",
-            "Link up to 15 Reddit accounts",
-            "Access to Smart Campaigns",
-            "Team support with up to 5 users",
-            "Access to premium support (within 1 business day)",
-            "Powerful new features on the way",
-          ]}
-          tier="small_business"
-          selectAction={() => props.selectAction("small_business", monthly)}
-        />
-        <PricingCard
-          name="Enterprise"
-          description="Combine the power of search with the job board at a discounted rate."
-          price={prices?.prices[cadence].enterprise}
-          salePrice={prices?.sale?.prices[cadence].enterprise}
-          monthly={monthly}
-          features={[
-            "Schedule unlimited posts per month",
-            "Link up to 30 Reddit accounts",
-            "Access to Smart Campaigns",
-            "Team support with up to 50 users",
-            "Access to premium support (within 1 business day)",
-            "Powerful new features on the way",
-          ]}
-          tier="enterprise"
-          selectAction={() => props.selectAction("enterprise", monthly)}
         />
       </SimpleGrid>
     </Box>

@@ -65,6 +65,7 @@ export function ManageSubscriptionsView() {
             <Button onClick={() => navigate(Paths.ChangeSubscription)}>
               Change Subscription
             </Button>
+            <Text>Your Plan: {subscriptionInfo.planType}</Text>
             {!subscriptionInfo.subscriptionCanceled && (
               <Button
                 colorScheme={"red"}

@@ -1,7 +1,7 @@
 import {
   PaymentPeriod,
   SubscriptionPrices,
-  SubscriptionTier,
+  SubscriptionPlan,
 } from "../model/subscriptions";
 import { runGetRequest, runPostRequest, runPutRequest } from "../utils";
 import {
@@ -32,13 +32,13 @@ export async function getSubscriptionPrices(): AsyncApiResponse<GetSubscriptionP
 }
 
 export async function initiatePayment(
-  tier: SubscriptionTier,
+  plan: SubscriptionPlan,
   period: PaymentPeriod
 ): AsyncApiResponse<GetPaymentIntentResponse> {
   const response = await runPostRequest(
     getPaymentEndpoint("subscription/initiate"),
     {
-      tier,
+      plan,
       period,
     }
   );
@@ -67,13 +67,13 @@ export async function initiatePaymentMethodChange(): AsyncApiResponse<PaymentCha
 }
 
 export async function changeSubscription(
-  tier: SubscriptionTier,
+  plan: SubscriptionPlan,
   period: PaymentPeriod
 ): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPutRequest(
     getPaymentEndpoint("subscription/modify"),
     {
-      tier,
+      plan,
       period,
     }
   );

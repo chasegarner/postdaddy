@@ -13,7 +13,7 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
-import { SubscriptionTier } from "../../model/subscriptions";
+import { SubscriptionPlan } from "../../model/subscriptions";
 import { Paths } from "../../routes";
 import { PriceDisplay } from "./PriceDisplay";
 
@@ -100,7 +100,7 @@ interface PricingCardProps extends BoxProps {
   price: number | undefined;
   salePrice?: number;
   monthly: boolean;
-  tier: SubscriptionTier;
+  plan: SubscriptionPlan;
   selectAction: () => void;
 }
 
@@ -113,7 +113,7 @@ export const PricingCard = (props: PricingCardProps) => {
     salePrice,
     popular,
     monthly,
-    tier,
+    plan,
     selectAction,
     ...rest
   } = props;

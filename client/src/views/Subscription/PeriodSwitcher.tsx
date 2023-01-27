@@ -23,11 +23,11 @@ const Arrow = createIcon({
   ),
 });
 
-interface DurationSwitcherProps extends StackProps {
+interface PeriodSwitcherProps extends StackProps {
   onSwitch: (value: string) => void;
 }
 
-export const DurationSwitcher = (props: DurationSwitcherProps) => {
+export const PeriodSwitcher = (props: PeriodSwitcherProps) => {
   return (
     <Stack align="center" {...props}>
       <VisuallyHidden as="label" htmlFor="switcher">

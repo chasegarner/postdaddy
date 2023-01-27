@@ -69,7 +69,7 @@ export function Pricing() {
             colorScheme="blue"
             name="The Virgin Tryer"
             price={0}
-            duration="/ mo"
+            period="/ mo"
             description="Lorem ipsum dolor sit amet consectetur, adipisicing."
             features={[
               "50 quod similique",
@@ -82,7 +82,7 @@ export function Pricing() {
             colorScheme="blue"
             name="The Chad Karma Grabber"
             price={29}
-            duration="/ mo"
+            period="/ mo"
             description="Lorem ipsum dolor sit amet consectetur, adipisicing."
             features={[
               "50 quod similique",
@@ -95,7 +95,7 @@ export function Pricing() {
             colorScheme="teal"
             name="Agency"
             price={79}
-            duration="/ mo"
+            period="/ mo"
             description="Lorem ipsum dolor sit amet consectetur, adipisicing."
             features={[
               "100 quod similique",
@@ -108,7 +108,7 @@ export function Pricing() {
             colorScheme="teal"
             name="Enterprise"
             price={79}
-            duration="/ mo"
+            period="/ mo"
             description="Lorem ipsum dolor sit amet consectetur, adipisicing."
             features={[
               "100 quod similique",

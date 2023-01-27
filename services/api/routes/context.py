@@ -29,7 +29,7 @@ def get_context(context: RequestContext, principal: AuthenticatedPrincipal):
         "settings": controller.get_base_settings(principal),
         "current_plan_info": {
             "reddit_accounts": accounts,
-            "plan_type": subscription.type,
+            "plan_type": subscription.plan,
             "monthly_post_stats": controller.get_current_month_post_stats(principal),
             "file_stats": controller.get_file_usage_stats(principal),
             "reddit_account_connection_limit": subscription.reddit_account_connection_limit,
@@ -76,7 +76,7 @@ def update_account_debug(context: RequestContext, principal: Principal):
     )
     if request.subscription is not None:
         # controller.update_subscription_DEBUG(
-        #     principal, request.subscription, request.subscription_duration
+        #     principal, request.subscription, request.subscription_period
         # )
         pass
     return respond(HTTPStatus.OK)

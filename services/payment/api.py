@@ -103,9 +103,9 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
     try:
-        tier = context.body["tier"]
+        plan = context.body["plan"]
     except KeyError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "no tier")
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "no plan")
 
     try:
         period = context.body["period"]
@@ -115,7 +115,7 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     price_id = _pricing_manager.get_price_id_for_product_types(
         pricing_config=_app_config["pricing"],
         pricing_category="personal",
-        subscription_type=tier,
+        subscription_plan=plan,
         period=period,
     )
 
@@ -198,7 +198,7 @@ def initiate_change_payment_method(
 
 
 class _ModifySubscriptionRequest(TypedDict):
-    tier: PersonalSubscriptionTypeLiteral
+    plan: PersonalSubscriptionTypeLiteral
     period: SubscriptionPeriod
 
 
@@ -215,16 +215,16 @@ def modify_subscription(context: RequestContext, principal: Principal):
 
     if (
         existing_subscription.period == request["period"]
-        and existing_subscription.type == request["tier"]
+        and existing_subscription.plan == request["plan"]
     ):
         raise ErrorResponse(
-            HTTPStatus.BAD_REQUEST, "Subscription already has the same tier and period"
+            HTTPStatus.BAD_REQUEST, "Subscription already has the same plan and period"
         )
 
     price_id = _pricing_manager.get_price_id_for_product_types(
         pricing_config=_app_config["pricing"],
         pricing_category="personal",
-        subscription_type=request["tier"],
+        subscription_plan=request["plan"],
         period=request["period"],
     )
 
