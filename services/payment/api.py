@@ -122,6 +122,9 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     user = principal.user
     customer_id = _stripe_manager.get_stripe_id_for_user(user.id, user.email)
 
+    # TODO: If a customer already has a payment method and payment credit, a subscription will be created in an
+    # active state, which throws this entire process off. It can lead to duplicate subscriptions with the current
+    # behavior.
     # TODO: Make a temporary subscription row in Dynamo (with TTL) to avoid poluting Stripe with incomplete subscriptions
     subscription_info = _stripe_manager.create_subscription(
         customer_id,
@@ -241,6 +244,14 @@ def modify_subscription(context: RequestContext, principal: Principal):
         return success()
 
     raise ErrorResponse(HTTPStatus.PAYMENT_REQUIRED, "Payment required")
+
+
+@router.authorized_route("/subscription/payment", method=HttpMethod.GET)
+def get_payment_method(context: RequestContext, principal: Principal):
+    card_info = _subscription_manager.get_subscription_card_info(principal.user_id)
+    if not card_info:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
+    return success({"card": card_info})
 
 
 @router.route("/process-event", method=HttpMethod.POST)

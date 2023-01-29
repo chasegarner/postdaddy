@@ -24,3 +24,10 @@ export interface SubscriptionPrices {
     prices: Prices;
   };
 }
+
+export interface PaymentCard {
+  brand: string;
+  last_4: string;
+  exp_month: number;
+  exp_year: number;
+}

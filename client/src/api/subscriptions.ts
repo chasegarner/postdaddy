@@ -2,6 +2,7 @@ import {
   PaymentPeriod,
   SubscriptionPrices,
   SubscriptionPlan,
+  PaymentCard,
 } from "../model/subscriptions";
 import { runGetRequest, runPostRequest, runPutRequest } from "../utils";
 import {
@@ -76,6 +77,17 @@ export async function changeSubscription(
       plan,
       period,
     }
+  );
+  return makeApiResponse(response);
+}
+
+interface GetPaymentMethodResponse extends GenericSuccessResponse {
+  card: PaymentCard;
+}
+
+export async function getPaymentMethod(): AsyncApiResponse<GetPaymentMethodResponse> {
+  const response = await runGetRequest(
+    getPaymentEndpoint("subscription/payment")
   );
   return makeApiResponse(response);
 }

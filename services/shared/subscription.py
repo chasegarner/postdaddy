@@ -30,6 +30,13 @@ class BasicCardPaymentInfo(TypedDict):
     expiry_year: int
 
 
+class UserVisibleCardInfo(TypedDict):
+    brand: str
+    last_4: str
+    exp_month: int
+    exp_year: int
+
+
 class Amount(TypedDict):
     currency: str
     value: Union[int, Decimal]
@@ -297,6 +304,20 @@ class SubscriptionManager:
         if not row:
             return None
         return row["stripe_id"]
+
+    def get_subscription_card_info(
+        self, principal_id: str
+    ) -> Optional[UserVisibleCardInfo]:
+        row = self._get_subscription_row(principal_id)
+        if not row or not row["card_info"]:
+            return None
+        card: UserVisibleCardInfo = {
+            "brand": row["card_info"]["brand"],
+            "last_4": row["card_info"]["last4"],
+            "exp_month": row["card_info"]["expiry_month"],
+            "exp_year": row["card_info"]["expiry_year"],
+        }
+        return card
 
     def change_subscription(
         self,
