@@ -207,6 +207,7 @@ def initiate_change_payment_method(
 class _ModifySubscriptionRequest(TypedDict):
     plan: PersonalSubscriptionTypeLiteral
     period: SubscriptionPeriod
+    confirm: bool
 
 
 @router.authorized_route("/subscription/modify", method=HttpMethod.PUT)
@@ -228,11 +229,19 @@ def modify_subscription(context: RequestContext, principal: Principal):
             HTTPStatus.BAD_REQUEST, "Subscription already has the same plan and period"
         )
 
-    price_id = _pricing_manager.get_price_id_for_product_types(
+    is_downgrade = False
+
+    if existing_subscription.period == "annual" and request["period"] == "monthly":
+        is_downgrade = True
+    if existing_subscription.plan == "premium" and request["plan"] == "personal":
+        is_downgrade = True
+
+    price_id = _pricing_manager.get_price_for_product_type_and_tier(
         pricing_config=_app_config["pricing"],
         pricing_category="personal",
         subscription_plan=request["plan"],
         period=request["period"],
+        tier=existing_subscription.pricing_tier,
     )
 
     subscription_id = _subscription_manager.get_stripe_subscription_id(
@@ -242,12 +251,50 @@ def modify_subscription(context: RequestContext, principal: Principal):
     if not subscription_id:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")
 
-    updated = _stripe_manager.change_subscription(subscription_id, price_id)
+    if is_downgrade:
+        if request["confirm"]:
+            _subscription_manager.prepare_subscription_downgrade(
+                subscription_id, request["plan"], request["period"]
+            )
+            _stripe_manager.cancel_subscription_at_period_end(subscription_id)
+            return success(
+                {
+                    "updated": True,
+                    "preview": False,
+                    "type": "downgrade",
+                }
+            )
+        else:
+            return success(
+                {
+                    "updated": False,
+                    "preview": True,
+                    "type": "downgrade",
+                    "effective_date": existing_subscription.expiry_date,
+                }
+            )
 
-    if updated:
-        return success()
-
-    raise ErrorResponse(HTTPStatus.PAYMENT_REQUIRED, "Payment required")
+    if request["confirm"]:
+        updated = _stripe_manager.change_subscription(subscription_id, price_id)
+        if updated:
+            return success(
+                {
+                    "updated": True,
+                    "preview": False,
+                    "type": "upgrade",
+                }
+            )
+        raise ErrorResponse(HTTPStatus.PAYMENT_REQUIRED, "Payment required")
+    else:
+        preview = _stripe_manager.preview_proration(subscription_id, price_id)
+        return success(
+            {
+                "updated": False,
+                "preview": True,
+                "type": "upgrade",
+                "total": preview["total"],
+            }
+        )
 
 
 @router.authorized_route("/subscription/payment", method=HttpMethod.GET)

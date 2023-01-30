@@ -205,6 +205,30 @@ class PricingManager:
         prices = self._stripe_manager.get_prices_by_lookup_keys([lookup_key])
         return prices[0]["id"]
 
+    def get_price_for_product_type_and_tier(
+        self,
+        *,
+        pricing_config: PricingModel,
+        pricing_category: PricingCategories,
+        subscription_plan: SubscriptionTypeLiteral,
+        period: PaymentPeriod,
+        tier: Optional[str],
+    ):
+        if tier:
+            pricing_tier_list = pricing_config[pricing_category]["prices"]["tiers"]
+            match = next(
+                (item for item in pricing_tier_list if item["name"] == tier), None
+            )
+            if not match:
+                raise PreconditionError("Invalid pricing tier")
+            lookup_key = match["prices"][period][subscription_plan]
+        else:
+            lookup_key = pricing_config[pricing_category]["prices"]["default"][period][
+                subscription_plan
+            ]
+        prices = self._stripe_manager.get_prices_by_lookup_keys([lookup_key])
+        return prices[0]["id"]
+
 
 def get_all_product_price_ids(
     pricing_config: PricingModel,
