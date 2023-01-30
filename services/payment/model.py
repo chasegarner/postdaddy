@@ -3,9 +3,14 @@ from typing import TypedDict
 from shared.config import SubscriptionTypeLiteral
 
 
+class Price(TypedDict):
+    amount: int
+    currency: str
+
+
 class Prices(TypedDict):
-    monthly: dict[SubscriptionTypeLiteral, int]
-    annual: dict[SubscriptionTypeLiteral, int]
+    monthly: dict[SubscriptionTypeLiteral, Price]
+    annual: dict[SubscriptionTypeLiteral, Price]
 
 
 class SaleDescription(TypedDict):

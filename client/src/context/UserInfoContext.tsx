@@ -40,6 +40,7 @@ interface LoadUserInfoAction {
   nextRenewDate: string;
   currentPrice: Price;
   period: string;
+  pricingTier?: string;
 }
 
 interface ReloadPageAction {
@@ -76,6 +77,7 @@ export interface UserState {
     nextRenewDate?: string;
     currentPrice?: Price;
     period?: string;
+    pricingTier?: string;
   };
   ready: boolean;
 }
@@ -117,6 +119,7 @@ function userInfoReducer(state: UserState, action: Action): UserState {
           nextRenewDate: action.nextRenewDate,
           currentPrice: action.currentPrice,
           period: action.period,
+          pricingTier: action.pricingTier,
         },
         ready: true,
       };
@@ -221,6 +224,7 @@ export async function reloadUserInfo(
     nextRenewDate: data.current_plan_info.next_renew_date,
     currentPrice: data.current_plan_info.current_price,
     period: data.current_plan_info.period ?? "",
+    pricingTier: data.current_plan_info.pricing_tier,
   };
   dispatch(loadAction);
 

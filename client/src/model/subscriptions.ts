@@ -1,8 +1,13 @@
+interface Price {
+  amount: number;
+  currency: string;
+}
+
 interface PlanPrices {
-  personal: number;
-  premium: number;
-  small_business: number;
-  enterprise: number;
+  personal: Price;
+  premium: Price;
+  small_business: Price;
+  enterprise: Price;
 }
 
 export type SubscriptionPlan = keyof PlanPrices;

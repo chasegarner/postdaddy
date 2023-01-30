@@ -13,13 +13,7 @@ export const PriceDisplay = (props: PriceDisplayProps) => {
 
   if (price === undefined || currency === undefined) {
     return (
-      <Flex
-        w="100%"
-        align="center"
-        justify="center"
-        my="5"
-        fontWeight="extrabold"
-      >
+      <Flex align="center" justify="center" my="5" fontWeight="extrabold">
         <Spinner />
       </Flex>
     );
@@ -27,24 +21,16 @@ export const PriceDisplay = (props: PriceDisplayProps) => {
 
   if (salePrice) {
     return (
-      <Flex
-        w="100%"
-        align="center"
-        justify="center"
-        my="5"
-        fontWeight="extrabold"
-      >
+      <Flex align="center" justify="center" my="5" fontWeight="extrabold">
         {" "}
         <Stack align={"center"} justify={"center"}>
           <Text as="s" fontSize="4xl" lineHeight="1" letterSpacing="tight">
-            {currency}
-            {price / 100}
+            {formatCurrency(price, currency)}
           </Text>
           <HStack spacing={"1"}>
             {" "}
             <Text fontSize="5xl" lineHeight="1" letterSpacing="tight">
-              {currency}
-              {salePrice / 100}
+              {formatCurrency(salePrice, currency)}
             </Text>
             <Text fontSize="2xl" marginStart="1" alignSelf="flex-end">
               {monthly ? "/month" : "/year"}
@@ -55,13 +41,7 @@ export const PriceDisplay = (props: PriceDisplayProps) => {
     );
   }
   return (
-    <Flex
-      w="100%"
-      align="center"
-      justify="center"
-      my="5"
-      fontWeight="extrabold"
-    >
+    <Flex align="center" justify="center" my="5" fontWeight="extrabold">
       {/* <Text fontSize="72px" lineHeight="1" letterSpacing="tight">
       {currency}{price}
       </Text> */}
@@ -69,8 +49,7 @@ export const PriceDisplay = (props: PriceDisplayProps) => {
         <>
           {" "}
           <Text fontSize="5xl" lineHeight="1" letterSpacing="tight">
-            {currency}
-            {price / 100}
+            {formatCurrency(price, currency)}
           </Text>
           <Text fontSize="2xl" marginStart="1" alignSelf="flex-end">
             {monthly ? "/month" : "/year"}
@@ -80,3 +59,12 @@ export const PriceDisplay = (props: PriceDisplayProps) => {
     </Flex>
   );
 };
+
+function formatCurrency(value: number, currency: string) {
+  return new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency: currency,
+    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+  }).format(value / 100);
+}

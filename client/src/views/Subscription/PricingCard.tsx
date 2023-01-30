@@ -102,6 +102,7 @@ interface PricingCardProps extends BoxProps {
   monthly: boolean;
   plan: SubscriptionPlan;
   selectAction: () => void;
+  currency: string;
 }
 
 export const PricingCard = (props: PricingCardProps) => {
@@ -111,6 +112,7 @@ export const PricingCard = (props: PricingCardProps) => {
     description,
     price,
     salePrice,
+    currency,
     popular,
     monthly,
     plan,
@@ -130,7 +132,7 @@ export const PricingCard = (props: PricingCardProps) => {
             </Text>
             <PriceDisplay
               monthly={monthly}
-              currency="$"
+              currency={currency}
               price={price}
               salePrice={salePrice}
             />

@@ -38,6 +38,7 @@ export interface ApplicationContextResponse {
     next_renew_date: string;
     current_price: Price;
     period: string | null;
+    pricing_tier?: string;
   };
 }
 

@@ -7,7 +7,7 @@ from cachetools import cached, TTLCache
 from cachetools.keys import hashkey
 import pytz
 
-from .model import SaleDescription, UserFacingPrices
+from .model import Price, SaleDescription, UserFacingPrices
 from shared.config import (
     PaymentPeriod,
     PriceLookupKeys,
@@ -177,8 +177,12 @@ class PricingManager:
                 ids["regular_price_keys"]["monthly"].values(),
             }
         )
-        lookup_key_to_price: dict[str, int] = {
-            product["lookup_key"]: product["unit_amount"] for product in results
+        lookup_key_to_price: dict[str, Price] = {
+            product["lookup_key"]: {
+                "amount": product["unit_amount"],
+                "currency": product["currency"],
+            }
+            for product in results
         }
 
         return ids, lookup_key_to_price

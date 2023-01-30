@@ -76,8 +76,9 @@ export const SubscriptionSelectView = (props: Props) => {
         <PricingCard
           name="Personal"
           description="For Reddit power users."
-          price={prices?.prices[cadence].personal}
-          salePrice={prices?.sale?.prices[cadence].personal}
+          price={prices?.prices[cadence].personal.amount}
+          salePrice={prices?.sale?.prices[cadence].personal.amount}
+          currency={prices?.sale?.prices[cadence].personal.currency ?? "usd"}
           monthly={monthly}
           features={[
             "Schedule up to 150 posts per month",
@@ -91,8 +92,9 @@ export const SubscriptionSelectView = (props: Props) => {
         <PricingCard
           name="Premium"
           description="Ideal for solo entrepraneurs."
-          price={prices?.prices[cadence].premium}
-          salePrice={prices?.sale?.prices[cadence].premium}
+          price={prices?.prices[cadence].premium.amount}
+          salePrice={prices?.sale?.prices[cadence].premium.amount}
+          currency={prices?.sale?.prices[cadence].premium.currency ?? "usd"}
           monthly={monthly}
           features={[
             "Schedule up to 1,000 posts per month",
