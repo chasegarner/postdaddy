@@ -44,7 +44,7 @@ def handle(
     event = cast(SubscriptionUpdatedEvent, raw_event)
 
     subscription = event["data"]["object"]
-    subscription_id = subscription["id"]
+    # subscription_id = subscription["id"]
     # We determine the type of sub-event by the previous attributes of the subscription.
     previous_attributes = event["data"]["previous_attributes"]
 
@@ -72,7 +72,7 @@ def handle(
         )
         return
 
-    # Handles subscription upgrades and downgrades
+    # Handles subscription upgrades
     if previous_attributes.get("plan"):
         user_id = event["data"]["object"]["metadata"]["user_id"]
         logger.info(
@@ -80,25 +80,13 @@ def handle(
         )
         new_plan = event["data"]["object"]["plan"]
         new_plan_metadata = new_plan["metadata"]
-        subscription_manager.change_subscription(
+        subscription_manager.change_subscription_immediately(
             user_id,
             new_plan_metadata["plan"],
             new_plan_metadata["period"],
             new_plan["amount"],
             new_plan["currency"],
         )
-
-    # Synchronizes Stripe cancellation state with the application.
-    if (
-        previous_attributes.get("cancel_at_period_end") is True
-        and subscription["cancel_at_period_end"] is False
-    ):
-        subscription_manager.restore_subscription(subscription_id)
-    elif (
-        previous_attributes.get("cancel_at_period_end") is False
-        and subscription["cancel_at_period_end"] is True
-    ):
-        subscription_manager.cancel_subscription(subscription_id)
 
     # If the card information was changed, update the internal credit card record (used to display the card to the user)
     if previous_attributes.get("default_payment_method"):

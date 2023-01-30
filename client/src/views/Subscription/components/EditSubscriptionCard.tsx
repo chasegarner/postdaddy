@@ -1,4 +1,11 @@
-import { BoxProps, Button, HStack, Stack, Text } from "@chakra-ui/react";
+import {
+  BoxProps,
+  Button,
+  HStack,
+  Stack,
+  Text,
+  useToast,
+} from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
 import { useNavigate } from "react-router-dom";
@@ -8,6 +15,7 @@ import {
 } from "../../../api/subscriptions";
 import { useActionModal } from "../../../components/ActionDialog";
 import { Card } from "../../../components/Card";
+import { showApiError } from "../../../context/NotificationContext";
 import { reloadUserInfo, useUserInfo } from "../../../context/UserInfoContext";
 import { Paths } from "../../../routes";
 import { PriceDisplay } from "../PriceDisplay";
@@ -17,6 +25,7 @@ interface Props extends BoxProps {}
 export function EditSubscriptionCard(props: Props) {
   const { showModal } = useActionModal();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const userInfo = useUserInfo();
   const subscriptionInfo = userInfo.state.currentPlan;
@@ -76,10 +85,18 @@ export function EditSubscriptionCard(props: Props) {
                   ),
                   action: async (close, setLoading) => {
                     setLoading(true);
-                    await cancelSubscription();
-                    await reloadUserInfo(userInfo.dispatch);
+                    const [success, response] = await cancelSubscription();
+                    if (!success) {
+                      showApiError(
+                        toast,
+                        "Could not cancel subscription, please reach out to support",
+                        response
+                      );
+                    } else {
+                      await reloadUserInfo(userInfo.dispatch);
+                      close();
+                    }
                     setLoading(false);
-                    close();
                   },
                   actionButtonText: "Cancel Subscription",
                   actionButtonProps: {

@@ -152,6 +152,8 @@ def cancel_subscription(context: RequestContext, principal: Principal):
             HTTPStatus.INTERNAL_SERVER_ERROR, "Error cancelling subscription"
         )
 
+    _subscription_manager.cancel_subscription(subscription_id)
+
     return success()
 
 
@@ -171,6 +173,8 @@ def undo_cancel_subscription(context: RequestContext, principal: Principal):
         raise ErrorResponse(
             HTTPStatus.INTERNAL_SERVER_ERROR, "Error restoring subscription"
         )
+
+    _subscription_manager.restore_subscription(subscription_id)
 
     return success()
 

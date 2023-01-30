@@ -33,15 +33,38 @@ def handle(
     stripe_manager: StripeManager,
 ):
     event = cast(SubscriptionDeletedEvent, raw_event)
-
     subscription = event["data"]["object"]
 
-    try:
-        subscription_manager.delete_subscription(subscription["id"])
-    except InvalidInputError:
-        logger.exception(
-            "Subscription row not found for delete subscription event; this might be a problem"
+    if event["request"] is not None:
+        # This event was triggered by a manual action, so we can safely delete the subscription
+        # without worrying about pending updates.
+        logger.warn(
+            "Received manual subscription delete event for subscription id %s",
+            subscription["id"],
         )
+        subscription_manager.delete_subscription(subscription["id"])
+        return
 
-    if payment_method_id := subscription["default_payment_method"]:
-        stripe_manager.remove_payment_method(payment_method_id)
+    updates = subscription_manager.get_pending_subscription_updates(subscription["id"])
+
+    if not updates:
+        logger.error(
+            "Subscription deleted event received for subscription without pending updates for subscription id %s",
+            subscription["id"],
+        )
+        logger.error("Stripe is out of sync with the subscriptions database")
+        return
+
+    if updates["type"] == "cancel":
+        try:
+            subscription_manager.delete_subscription(subscription["id"])
+        except InvalidInputError:
+            logger.exception(
+                "Subscription row not found for delete subscription event; this might be a problem"
+            )
+
+        if payment_method_id := subscription["default_payment_method"]:
+            stripe_manager.remove_payment_method(payment_method_id)
+    elif updates["type"] == "downgrade":
+        # TODO
+        pass

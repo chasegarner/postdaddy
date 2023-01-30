@@ -42,6 +42,19 @@ class Amount(TypedDict):
     value: Union[int, Decimal]
 
 
+class _PendingUpdateCancellation(TypedDict):
+    type: Literal["cancel"]
+
+
+class _PendingUpdateDowngrade(TypedDict):
+    type: Literal["downgrade"]
+    new_plan: SubscriptionPlan
+    new_period: SubscriptionPeriod
+
+
+PendingUpdate = Union[_PendingUpdateCancellation, _PendingUpdateDowngrade]
+
+
 class _SubscriptionRow(TypedDict):
     id: str
     composite_key: Literal["subscription"]
@@ -50,10 +63,10 @@ class _SubscriptionRow(TypedDict):
     expiry_date: str
     plan: SubscriptionPlan
     period: SubscriptionPeriod
-    canceled: bool
     amount: Amount
     card_info: Optional[BasicCardPaymentInfo]
     pricing_tier: Optional[str]
+    pending_updates: Optional[PendingUpdate]
 
 
 class Subscription:
@@ -184,7 +197,6 @@ class SubscriptionManager:
             "composite_key": _SUBSCRIPTION_KEY,
             "expiry_date": _compute_expiry_date_string(0, period),
             "plan": plan,
-            "canceled": False,
             "stripe_id": stripe_subscription_id,
             "period": period,
             "owner": principal_id,
@@ -194,6 +206,7 @@ class SubscriptionManager:
                 "currency": currency,
             },
             "pricing_tier": pricing_tier,
+            "pending_updates": None,
         }
         self._data_handle.write(subscription_row)
 
@@ -252,12 +265,17 @@ class SubscriptionManager:
         if not subscription_row:
             return None
 
+        canceled = (
+            subscription_row["pending_updates"] is not None
+            and subscription_row["pending_updates"]["type"] == "cancel"
+        )
+
         return Subscription(
             principal_id=principal_id,
             plan=subscription_row["plan"],
             expiry_date=subscription_row["expiry_date"],
             personal=not is_team,
-            canceled=subscription_row["canceled"],
+            canceled=canceled,
             period=subscription_row["period"],
             amount=int(subscription_row["amount"]["value"]),
             currency=subscription_row["amount"]["currency"],
@@ -280,12 +298,17 @@ class SubscriptionManager:
                 pricing_tier=None,
             )
 
+        canceled = (
+            subscription_row["pending_updates"] is not None
+            and subscription_row["pending_updates"]["type"] == "cancel"
+        )
+
         return Subscription(
             principal_id=principal_id,
             plan=subscription_row["plan"],
             expiry_date=subscription_row["expiry_date"],
             personal=not is_team,
-            canceled=subscription_row["canceled"],
+            canceled=canceled,
             period=subscription_row["period"],
             amount=int(subscription_row["amount"]["value"]),
             currency=subscription_row["amount"]["currency"],
@@ -319,7 +342,7 @@ class SubscriptionManager:
         }
         return card
 
-    def change_subscription(
+    def change_subscription_immediately(
         self,
         principal_id: str,
         new_plan: SubscriptionPlan,
@@ -354,10 +377,13 @@ class SubscriptionManager:
 
     def cancel_subscription(self, subscription_id: str):
         subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
+        cancellation_action: _PendingUpdateCancellation = {
+            "type": "cancel",
+        }
         self._data_handle.update(
             {"name": "id", "value": subscription_row["id"]},
             {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
-            {"canceled": True},
+            {"pending_updates": cancellation_action},
         )
 
     def restore_subscription(self, subscription_id: str):
@@ -365,8 +391,32 @@ class SubscriptionManager:
         self._data_handle.update(
             {"name": "id", "value": subscription_row["id"]},
             {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
-            {"canceled": False},
+            {"pending_updates": None},
         )
+
+    def prepare_subscription_downgrade(
+        self,
+        subscription_id: str,
+        new_plan: SubscriptionPlan,
+        new_period: SubscriptionPeriod,
+    ):
+        subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
+        downgrade_action: _PendingUpdateDowngrade = {
+            "type": "downgrade",
+            "new_plan": new_plan,
+            "new_period": new_period,
+        }
+        self._data_handle.update(
+            {"name": "id", "value": subscription_row["id"]},
+            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            {"pending_updates": downgrade_action},
+        )
+
+    def get_pending_subscription_updates(
+        self, subscription_id: str
+    ) -> Optional[PendingUpdate]:
+        subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
+        return subscription_row["pending_updates"]
 
     def _get_subscription_row_from_stripe_id(self, subscription_id: str):
         subscription_row = self._data_handle.read_from_index(

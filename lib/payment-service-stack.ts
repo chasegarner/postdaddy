@@ -213,6 +213,7 @@ export class PaymentServiceStack extends Stack {
     props.subscriptionsTable.grant(
       lambda,
       "dynamodb:GetItem",
+      "dynamodb:Query",
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem"
