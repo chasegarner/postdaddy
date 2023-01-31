@@ -23,7 +23,10 @@ export function ChangeSubscriptionView() {
   const navigate = useNavigate();
   const { showModal } = useActionModal();
 
-  if (subscription.plan_type === "none") {
+  if (
+    subscription.current.plan === "none-personal" ||
+    subscription.current.plan === "none-team"
+  ) {
     return <Navigate to={Paths.Subscription} />;
   }
 

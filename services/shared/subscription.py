@@ -42,6 +42,15 @@ class Amount(TypedDict):
     value: Union[int, Decimal]
 
 
+class _SubscriptionTermsBase(TypedDict, total=False):
+    pricing_tier: str
+
+
+class SubscriptionTerms(_SubscriptionTermsBase):
+    plan: SubscriptionPlan
+    period: SubscriptionPeriod
+
+
 class _PendingUpdateCancellation(TypedDict):
     type: Literal["cancel"]
 
@@ -63,7 +72,6 @@ class _SubscriptionRow(TypedDict):
     expiry_date: str
     plan: SubscriptionPlan
     period: SubscriptionPeriod
-    amount: Amount
     card_info: Optional[BasicCardPaymentInfo]
     pricing_tier: Optional[str]
     pending_updates: Optional[PendingUpdate]
@@ -77,32 +85,25 @@ class Subscription:
         plan: SubscriptionPlan,
         expiry_date: str,
         personal: bool,
-        canceled: bool,
         period: SubscriptionPeriod,
-        amount: Optional[int],
-        currency: Optional[str],
         pricing_tier: Optional[str],
+        next_update: Optional[SubscriptionTerms],
     ):
         self._owner = principal_id
         self._plan: SubscriptionPlan = plan
         self._expiry_date = expiry_date
         self._personal = personal
-        self._canceled = canceled
         self._period: SubscriptionPeriod = period
-        self._amount = amount or 0
-        self._currency = currency or "usd"
         self._pricing_tier = pricing_tier
+        self._next_update = next_update
 
     @property
     def plan(self):
         return self._plan
 
     @property
-    def price(self) -> Amount:
-        return {
-            "value": self._amount,
-            "currency": self._currency,
-        }
+    def next(self):
+        return self._next_update
 
     @property
     def pricing_tier(self):
@@ -128,7 +129,10 @@ class Subscription:
         return self._personal
 
     def is_canceled(self):
-        return self._canceled
+        return (
+            self._plan not in {"none-personal", "none-team"}
+            and self._next_update is None
+        )
 
     def is_active(self):
         return True  # This is temporary for limit testing.
@@ -166,8 +170,6 @@ class SubscriptionManager:
         stripe_subscription_id: str,
         plan: SubscriptionPlan,
         period: SubscriptionPeriod,
-        amount: int,
-        currency: str,
         pricing_tier: Optional[str],
     ):
         if plan.startswith("none-"):
@@ -177,8 +179,6 @@ class SubscriptionManager:
             stripe_subscription_id,
             plan,
             period,
-            amount,
-            currency,
             pricing_tier,
         )
 
@@ -188,8 +188,6 @@ class SubscriptionManager:
         stripe_subscription_id: str,
         plan: SubscriptionPlan,
         period: SubscriptionPeriod,
-        amount: int,
-        currency: str,
         pricing_tier: Optional[str],
     ):
         subscription_row: _SubscriptionRow = {
@@ -201,10 +199,6 @@ class SubscriptionManager:
             "period": period,
             "owner": principal_id,
             "card_info": None,
-            "amount": {
-                "value": amount,
-                "currency": currency,
-            },
             "pricing_tier": pricing_tier,
             "pending_updates": None,
         }
@@ -265,21 +259,16 @@ class SubscriptionManager:
         if not subscription_row:
             return None
 
-        canceled = (
-            subscription_row["pending_updates"] is not None
-            and subscription_row["pending_updates"]["type"] == "cancel"
-        )
+        next_sub = _compute_next_from_pending_update(subscription_row)
 
         return Subscription(
             principal_id=principal_id,
             plan=subscription_row["plan"],
             expiry_date=subscription_row["expiry_date"],
             personal=not is_team,
-            canceled=canceled,
             period=subscription_row["period"],
-            amount=int(subscription_row["amount"]["value"]),
-            currency=subscription_row["amount"]["currency"],
             pricing_tier=subscription_row["pricing_tier"],
+            next_update=next_sub,
         )
 
     def get_subscription_or_default(self, principal_id: str):
@@ -291,28 +280,21 @@ class SubscriptionManager:
                 plan="none-team" if is_team else "none-personal",
                 expiry_date="",
                 personal=not is_team,
-                canceled=False,
                 period="monthly",
-                amount=None,
-                currency=None,
                 pricing_tier=None,
+                next_update=None,
             )
 
-        canceled = (
-            subscription_row["pending_updates"] is not None
-            and subscription_row["pending_updates"]["type"] == "cancel"
-        )
+        next_sub = _compute_next_from_pending_update(subscription_row)
 
         return Subscription(
             principal_id=principal_id,
             plan=subscription_row["plan"],
             expiry_date=subscription_row["expiry_date"],
             personal=not is_team,
-            canceled=canceled,
             period=subscription_row["period"],
-            amount=int(subscription_row["amount"]["value"]),
-            currency=subscription_row["amount"]["currency"],
             pricing_tier=subscription_row["pricing_tier"],
+            next_update=next_sub,
         )
 
     def _get_subscription_row(self, principal_id: str):
@@ -470,6 +452,29 @@ def _compute_expiry_date_string(start_epoch: int, period: SubscriptionPeriod):
     else:
         raise RuntimeError("Unrecognized subscription time period")
     return get_iso_time_string(expiry_datetime)
+
+
+def _compute_next_from_pending_update(
+    subscription: _SubscriptionRow,
+) -> Optional[SubscriptionTerms]:
+    update = subscription["pending_updates"]
+    if update is None:
+        terms: SubscriptionTerms = {
+            "plan": subscription["plan"],
+            "period": subscription["period"],
+        }
+        if subscription["pricing_tier"] is not None:
+            terms["pricing_tier"] = subscription["pricing_tier"]
+        return terms
+    if update["type"] == "downgrade":
+        terms: SubscriptionTerms = {
+            "plan": update["new_plan"],
+            "period": update["new_period"],
+        }
+        if subscription["pricing_tier"] is not None:
+            terms["pricing_tier"] = subscription["pricing_tier"]
+        return terms
+    return None
 
 
 class SubscriptionProperties(TypedDict):

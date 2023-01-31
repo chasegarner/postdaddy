@@ -104,15 +104,12 @@ def _provision_service(
     logger.info("Provisioning subscription for user %s", user_id)
 
     price_metadata = subscription["plan"]["metadata"]
-    amount = subscription["plan"]["amount"]
     subscription_id = subscription["id"]
     subscription_manager.write_subscription(
         principal_id=user_id,
         stripe_subscription_id=subscription_id,
         plan=price_metadata["plan"],
         period=price_metadata["period"],
-        amount=amount,
-        currency=subscription["plan"]["currency"],
         pricing_tier=price_metadata.get("pricing_tier"),
     )
 

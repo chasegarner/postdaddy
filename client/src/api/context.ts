@@ -34,19 +34,25 @@ interface InnerContext {
   };
 }
 
-interface SubscriptionInfo {
-  plan_type: SubscriptionPlan | "none";
-  canceled: boolean;
-  next_renew_date: string;
-  current_price: Price;
+interface SubscriptionTerms {
+  plan: SubscriptionPlan | "none-personal" | "none-team";
   period: PaymentPeriod;
+  pricing_tier?: string;
+}
+
+interface CurrentSubscriptionTerms extends SubscriptionTerms {
+  end_date: string;
+}
+
+interface SubscriptionInfo {
+  current: CurrentSubscriptionTerms;
+  renewal: SubscriptionTerms | null;
   limits: {
     reddit: {
       accounts: number | null;
       posts: number | null;
     };
   };
-  pricing_tier?: string;
 }
 
 export interface ApplicationContext {

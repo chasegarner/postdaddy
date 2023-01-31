@@ -43,11 +43,12 @@ def get_context(context: RequestContext, principal: AuthenticatedPrincipal):
             "file_stats": controller.get_file_usage_stats(principal),
         },
         "subscription": {
-            "plan_type": subscription.plan,
-            "canceled": subscription.is_canceled(),
-            "next_renew_date": subscription.expiry_date,
-            "current_price": subscription.price,
-            "period": subscription.period,
+            "current": {
+                "plan": subscription.plan,
+                "period": subscription.period,
+                "end_date": subscription.expiry_date,
+            },
+            "renewal": subscription.next,
             "limits": {
                 "reddit": {
                     "accounts": subscription.reddit_account_connection_limit,
@@ -58,7 +59,7 @@ def get_context(context: RequestContext, principal: AuthenticatedPrincipal):
     }
 
     if subscription.pricing_tier:
-        body["subscription"]["pricing_tier"] = subscription.pricing_tier
+        body["subscription"]["current"]["pricing_tier"] = subscription.pricing_tier
 
     if user.can_spoof():
         body["user"]["spoofer"] = True

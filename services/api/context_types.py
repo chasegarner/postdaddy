@@ -2,7 +2,7 @@ from typing import Optional, TypedDict
 
 from shared.reddit.authorization import RedditAccountInfo
 from shared.settings import UserSettings
-from shared.subscription import Amount, SubscriptionPeriod, SubscriptionPlan
+from shared.subscription import SubscriptionTerms
 from shared.usage import FileQuotaInfo
 
 
@@ -43,16 +43,18 @@ class _SubscriptionLimits(TypedDict):
     reddit: _RedditSubscriptionLimits
 
 
-class _SubscriptionBase(TypedDict, total=False):
-    pricing_tier: str
+class _CurrentSubscriptionTerms(SubscriptionTerms):
+    end_date: str
 
 
-class _Subscription(_SubscriptionBase):
-    plan_type: SubscriptionPlan
-    canceled: bool
-    next_renew_date: str
-    current_price: Amount
-    period: SubscriptionPeriod
+class _RenewalSubscriptionTerms(SubscriptionTerms):
+    pass
+    # price: Amount
+
+
+class _Subscription(TypedDict):
+    current: _CurrentSubscriptionTerms
+    renewal: Optional[_RenewalSubscriptionTerms]
     limits: _SubscriptionLimits
 
 

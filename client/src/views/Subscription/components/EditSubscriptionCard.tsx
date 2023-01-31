@@ -36,7 +36,7 @@ export function EditSubscriptionCard(props: Props) {
   const { subscription } = useApplicationContext();
   const contextDispatch = useContextDispatch();
 
-  const nextSubDate = DateTime.fromISO(subscription.next_renew_date)
+  const nextSubDate = DateTime.fromISO(subscription.current.end_date)
     .setLocale(navigator.language)
     .setZone(timezone)
     .toLocaleString({
@@ -59,26 +59,22 @@ export function EditSubscriptionCard(props: Props) {
           <Stack>
             <Text>
               Your Plan:{" "}
-              {planTypeStrings[subscription.plan_type ?? ""] ?? "Unknown"}
+              {planTypeStrings[subscription.current.plan ?? ""] ?? "Unknown"}
             </Text>
-            {subscription.pricing_tier && (
+            {subscription.current.pricing_tier && (
               <Text>
                 Pricing Terms:{" "}
-                {pricingTermsStrings[subscription.pricing_tier] ?? "Special"}
+                {pricingTermsStrings[subscription.current.pricing_tier] ??
+                  "Special"}
               </Text>
             )}
           </Stack>
-          <PriceDisplay
-            monthly={subscription.period === "monthly"}
-            currency={subscription.current_price?.currency}
-            price={subscription.current_price?.value}
-          />
         </HStack>
         <HStack>
           <Button onClick={() => navigate(Paths.ChangeSubscription)}>
             Change Subscription
           </Button>
-          {!subscription.canceled && (
+          {subscription.renewal !== null && (
             <Button
               colorScheme={"red"}
               onClick={() =>
@@ -114,7 +110,7 @@ export function EditSubscriptionCard(props: Props) {
               Cancel Subscription
             </Button>
           )}
-          {subscription.canceled && (
+          {subscription.renewal === null && (
             <Button
               colorScheme={"green"}
               onClick={() =>
