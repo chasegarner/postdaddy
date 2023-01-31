@@ -1,27 +1,23 @@
 import { Grid, GridItem, Stack, Text } from "@chakra-ui/react";
 import React from "react";
-import { Card } from "../../components/Card";
 import { EditSubscriptionCard } from "./components/EditSubscriptionCard";
 import { PaymentMethodCard } from "./components/PaymentMethodCard";
 
 export function ManageSubscriptionsView() {
   return (
-    <Stack>
+    <Stack spacing={6}>
       <Grid
         templateColumns={{ base: "1fr", lg: "3fr 2fr", xl: "7fr 3fr" }}
         gridAutoRows="1fr"
-        gap={"5"}
+        gap={6}
       >
         <GridItem>
-          <EditSubscriptionCard />
+          <EditSubscriptionCard height={"100%"} />
         </GridItem>
         <GridItem>
-          <PaymentMethodCard height={"100%"} />
+          <PaymentMethodCard height={{ base: "inherit", lg: "100%" }} />
         </GridItem>
       </Grid>
-      <Card>
-        <Text>Invoices</Text>
-      </Card>
     </Stack>
   );
 }

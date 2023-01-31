@@ -23,7 +23,7 @@ import {
   useDatePreferences,
 } from "../../../context/UserInfoContext";
 import { Paths } from "../../../routes";
-import { PriceDisplay } from "../PriceDisplay";
+import { getPlanTypeString, getPricingTierString } from "./common";
 
 interface Props extends BoxProps {}
 
@@ -36,6 +36,18 @@ export function EditSubscriptionCard(props: Props) {
   const { subscription } = useApplicationContext();
   const contextDispatch = useContextDispatch();
 
+  const subscriptionIsEnding = subscription.renewal === null;
+
+  const periodDowngrade =
+    subscription.current.period === "annual" &&
+    subscription.renewal?.period === "monthly";
+  const planDowngrade =
+    subscription.current.plan === "premium" &&
+    subscription.renewal?.plan === "personal";
+  const pricingTierChange =
+    !subscriptionIsEnding &&
+    subscription.current.pricing_tier !== subscription.renewal?.pricing_tier;
+
   const nextSubDate = DateTime.fromISO(subscription.current.end_date)
     .setLocale(navigator.language)
     .setZone(timezone)
@@ -47,30 +59,100 @@ export function EditSubscriptionCard(props: Props) {
       hour: "numeric",
       minute: "numeric",
       hour12: !use24HourTime,
+      timeZoneName: "shortGeneric",
     });
 
   return (
     <Card {...props}>
       <Stack>
-        <Text fontSize="lg" fontWeight={"semibold"}>
-          Current Plan
-        </Text>
-        <HStack justify={"space-between"}>
+        <HStack justify={"space-between"} align="flex-start">
           <Stack>
-            <Text>
-              Your Plan:{" "}
-              {planTypeStrings[subscription.current.plan ?? ""] ?? "Unknown"}
+            <Text fontSize="lg" fontWeight={"semibold"}>
+              {getPlanTypeString(subscription.current.plan)} Plan
             </Text>
-            {subscription.current.pricing_tier && (
-              <Text>
-                Pricing Terms:{" "}
-                {pricingTermsStrings[subscription.current.pricing_tier] ??
-                  "Special"}
+            <Text fontWeight={"medium"}>
+              Pricing: {getPricingTierString(subscription.current.pricing_tier)}
+            </Text>
+          </Stack>
+          {!subscriptionIsEnding && (
+            <Button
+              colorScheme={"blue"}
+              onClick={() => navigate(Paths.ChangeSubscription)}
+            >
+              Update Subscription
+            </Button>
+          )}
+          {subscriptionIsEnding && (
+            <Button
+              colorScheme={"green"}
+              onClick={() =>
+                showModal({
+                  title: "Resume Subscription?",
+                  children: (
+                    <Text>
+                      If resumed, your subscription will be auto-renewed on{" "}
+                      {nextSubDate}.
+                    </Text>
+                  ),
+                  action: async (close, setLoading) => {
+                    setLoading(true);
+                    await undoCancelSubscription();
+                    await reloadUserInfo(contextDispatch);
+                    setLoading(false);
+                    close();
+                  },
+                  actionButtonText: "Resume Subscription",
+                  actionButtonProps: {
+                    colorScheme: "green",
+                  },
+                })
+              }
+            >
+              Resume Subscription
+            </Button>
+          )}
+        </HStack>
+        <Stack>
+          <Text>The current billing period ends on {nextSubDate}.</Text>
+          {pricingTierChange && (
+            <Text>
+              Your pricing tier is changing from{" "}
+              {getPricingTierString(subscription.current.pricing_tier)} to{" "}
+              {getPricingTierString(subscription.renewal?.pricing_tier)}.
+            </Text>
+          )}
+          {periodDowngrade && (
+            <Text>Your billing period will switch from annual to monthly.</Text>
+          )}
+          {planDowngrade && (
+            <Text>
+              Your plan will switch from{" "}
+              {getPlanTypeString(subscription.current.plan)} to{" "}
+              {subscription.renewal?.plan}.
+            </Text>
+          )}
+          {subscriptionIsEnding && (
+            <Text color={"red.500"} fontWeight={"medium"}>
+              Your subscription will not renew after the end date. You'll lose
+              access to paid PostDaddy features at this time.
+            </Text>
+          )}
+          {subscriptionIsEnding &&
+            subscription.current.pricing_tier !== undefined && (
+              <Text color={"red.500"} fontWeight={"medium"}>
+                If you resubscribe later, you'll lose access to your current
+                pricing terms (
+                {getPricingTierString(subscription.current.pricing_tier)}).
               </Text>
             )}
-          </Stack>
-        </HStack>
-        <HStack>
+          {!subscriptionIsEnding && (
+            <Text>
+              Your subscription will renew the on the end date. Your payment
+              method will be charged {"$placeholder.placeholder"}.
+            </Text>
+          )}
+        </Stack>
+        {/* <HStack>
           <Button onClick={() => navigate(Paths.ChangeSubscription)}>
             Change Subscription
           </Button>
@@ -139,17 +221,8 @@ export function EditSubscriptionCard(props: Props) {
               Resume Subscription
             </Button>
           )}
-        </HStack>
+        </HStack> */}
       </Stack>
     </Card>
   );
 }
-
-const planTypeStrings: Record<string, string> = {
-  personal: "Personal",
-  premium: "Premium",
-};
-
-const pricingTermsStrings: Record<string, string> = {
-  introductory: "Introductory Forever",
-};

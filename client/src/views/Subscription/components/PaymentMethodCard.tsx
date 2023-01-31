@@ -62,7 +62,7 @@ export function PaymentMethodCard(props: Props) {
 
   return (
     <Card {...props}>
-      <Stack height={"100%"} justify={"space-between"}>
+      <Stack height={"100%"} spacing={4}>
         <Text fontSize="lg" fontWeight={"semibold"}>
           Payment Method
         </Text>
