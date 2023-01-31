@@ -2,6 +2,7 @@ import {
   BoxProps,
   Button,
   HStack,
+  Skeleton,
   Stack,
   Text,
   useToast,
@@ -11,6 +12,8 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
   cancelSubscription,
+  getNextPayment,
+  GetNextPaymentResponse,
   undoCancelSubscription,
 } from "../../../api/subscriptions";
 import { useActionModal } from "../../../components/ActionDialog";
@@ -23,6 +26,7 @@ import {
   useDatePreferences,
 } from "../../../context/UserInfoContext";
 import { Paths } from "../../../routes";
+import { formatCurrency } from "../../../utils";
 import { getPlanTypeString, getPricingTierString } from "./common";
 
 interface Props extends BoxProps {}
@@ -35,6 +39,23 @@ export function EditSubscriptionCard(props: Props) {
   const { timezone, use24HourTime } = useDatePreferences();
   const { subscription } = useApplicationContext();
   const contextDispatch = useContextDispatch();
+
+  const [nextPayment, setNextPayment] = React.useState<
+    GetNextPaymentResponse | "error" | undefined
+  >(undefined);
+
+  React.useEffect(() => {
+    getNextPaymentAmount();
+  }, []);
+
+  async function getNextPaymentAmount() {
+    const [success, response] = await getNextPayment();
+    if (success) {
+      setNextPayment(response);
+    } else {
+      setNextPayment("error");
+    }
+  }
 
   const subscriptionIsEnding = subscription.renewal === null;
 
@@ -145,11 +166,31 @@ export function EditSubscriptionCard(props: Props) {
                 {getPricingTierString(subscription.current.pricing_tier)}).
               </Text>
             )}
-          {!subscriptionIsEnding && (
-            <Text>
-              Your subscription will renew the on the end date. Your payment
-              method will be charged {"$placeholder.placeholder"}.
+          {!subscriptionIsEnding &&
+            nextPayment &&
+            nextPayment !== "error" &&
+            nextPayment.next !== null && (
+              <Text>
+                Your subscription will renew the on the end date. Your payment
+                method will be charged{" "}
+                {formatCurrency(
+                  nextPayment.next.amount / 100,
+                  nextPayment.next.currency,
+                  2
+                )}
+                .
+              </Text>
+            )}
+          {!subscriptionIsEnding && nextPayment === "error" && (
+            <Text color={"red.500"}>
+              Could not load next payment amount. Please try again later.
+              Contact support if the error persists or if billing is urgent.
             </Text>
+          )}
+          {!subscriptionIsEnding && nextPayment === undefined && (
+            <Skeleton>
+              <Text>...</Text>
+            </Skeleton>
           )}
         </Stack>
         {/* <HStack>

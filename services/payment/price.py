@@ -213,6 +213,28 @@ class PricingManager:
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
         tier: Optional[str],
+    ) -> Price:
+        price = self._get_price_for_product_type_and_tier(
+            pricing_config=pricing_config,
+            pricing_category=pricing_category,
+            subscription_plan=subscription_plan,
+            period=period,
+            tier=tier,
+        )
+
+        return {
+            "amount": price["unit_amount"],
+            "currency": price["currency"],
+        }
+
+    def _get_price_for_product_type_and_tier(
+        self,
+        *,
+        pricing_config: PricingModel,
+        pricing_category: PricingCategories,
+        subscription_plan: SubscriptionTypeLiteral,
+        period: PaymentPeriod,
+        tier: Optional[str],
     ):
         if tier:
             pricing_tier_list = pricing_config[pricing_category]["prices"]["tiers"]
@@ -227,7 +249,25 @@ class PricingManager:
                 subscription_plan
             ]
         prices = self._stripe_manager.get_prices_by_lookup_keys([lookup_key])
-        return prices[0]["id"]
+        return prices[0]
+
+    def get_price_id_for_product_type_and_tier(
+        self,
+        *,
+        pricing_config: PricingModel,
+        pricing_category: PricingCategories,
+        subscription_plan: SubscriptionTypeLiteral,
+        period: PaymentPeriod,
+        tier: Optional[str],
+    ):
+        price = self._get_price_for_product_type_and_tier(
+            pricing_config=pricing_config,
+            pricing_category=pricing_category,
+            subscription_plan=subscription_plan,
+            period=period,
+            tier=tier,
+        )
+        return price["id"]
 
 
 def get_all_product_price_ids(

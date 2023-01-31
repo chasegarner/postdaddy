@@ -11,6 +11,7 @@ import {
   getPaymentEndpoint,
   makeApiResponse,
 } from "./base";
+import { Price } from "./context";
 
 interface GetSubscriptionPricesResponse extends GenericSuccessResponse {
   subscriptions: SubscriptionPrices;
@@ -88,6 +89,17 @@ interface GetPaymentMethodResponse extends GenericSuccessResponse {
 export async function getPaymentMethod(): AsyncApiResponse<GetPaymentMethodResponse> {
   const response = await runGetRequest(
     getPaymentEndpoint("subscription/payment")
+  );
+  return makeApiResponse(response);
+}
+
+export interface GetNextPaymentResponse extends GenericSuccessResponse {
+  next: Price | null;
+}
+
+export async function getNextPayment(): AsyncApiResponse<GetNextPaymentResponse> {
+  const response = await runGetRequest(
+    getPaymentEndpoint("subscription/payment/next")
   );
   return makeApiResponse(response);
 }

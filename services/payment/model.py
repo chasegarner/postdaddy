@@ -1,10 +1,11 @@
-from typing import TypedDict
+from decimal import Decimal
+from typing import TypedDict, Union
 
 from shared.config import SubscriptionTypeLiteral
 
 
 class Price(TypedDict):
-    amount: int
+    amount: Union[int, Decimal]
     currency: str
 
 

@@ -4,7 +4,7 @@ import { runGetRequest } from "../utils";
 import { AsyncApiResponse, getApiEndpoint, makeApiResponse } from "./base";
 
 export interface Price {
-  value: number;
+  amount: number;
   currency: string;
 }
 

@@ -1,6 +1,5 @@
 from datetime import datetime, timezone
 from dateutil.relativedelta import relativedelta
-from decimal import Decimal
 from typing import Any, Literal, Optional, TypedDict, Union, cast
 
 from shared.config import (
@@ -35,11 +34,6 @@ class UserVisibleCardInfo(TypedDict):
     last_4: str
     exp_month: int
     exp_year: int
-
-
-class Amount(TypedDict):
-    currency: str
-    value: Union[int, Decimal]
 
 
 class _SubscriptionTermsBase(TypedDict, total=False):

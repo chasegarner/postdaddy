@@ -1,5 +1,6 @@
 import { Flex, HStack, Spinner, Stack, Text } from "@chakra-ui/react";
 import React from "react";
+import { formatCurrency } from "../../utils";
 
 interface PriceDisplayProps {
   currency: string | undefined;
@@ -25,12 +26,12 @@ export const PriceDisplay = (props: PriceDisplayProps) => {
         {" "}
         <Stack align={"center"} justify={"center"}>
           <Text as="s" fontSize="4xl" lineHeight="1" letterSpacing="tight">
-            {formatCurrency(price, currency)}
+            {formatCurrency(price / 100, currency)}
           </Text>
           <HStack spacing={"1"}>
             {" "}
             <Text fontSize="5xl" lineHeight="1" letterSpacing="tight">
-              {formatCurrency(salePrice, currency)}
+              {formatCurrency(salePrice / 100, currency)}
             </Text>
             <Text fontSize="2xl" marginStart="1" alignSelf="flex-end">
               {monthly ? "/month" : "/year"}
@@ -49,7 +50,7 @@ export const PriceDisplay = (props: PriceDisplayProps) => {
         <>
           {" "}
           <Text fontSize="5xl" lineHeight="1" letterSpacing="tight">
-            {formatCurrency(price, currency)}
+            {formatCurrency(price / 100, currency)}
           </Text>
           <Text fontSize="2xl" marginStart="1" alignSelf="flex-end">
             {monthly ? "/month" : "/year"}
@@ -59,12 +60,3 @@ export const PriceDisplay = (props: PriceDisplayProps) => {
     </Flex>
   );
 };
-
-function formatCurrency(value: number, currency: string) {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: currency,
-    maximumFractionDigits: 0,
-    minimumFractionDigits: 0,
-  }).format(value / 100);
-}

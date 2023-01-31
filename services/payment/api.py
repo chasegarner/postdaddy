@@ -204,6 +204,34 @@ def initiate_change_payment_method(
     return success({"session_id": session_id})
 
 
+@router.authorized_route("/subscription/payment/next", method=HttpMethod.GET)
+def get_next_payment(context: RequestContext, principal: Principal):
+    subscription = _subscription_manager.get_subscription(principal.user_id)
+    if not subscription:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't a subscription")
+    next_update = subscription.next
+    if next_update is None:
+        return success({"next": None})
+    if next_update["plan"] == "none-personal" or next_update["plan"] == "none-team":
+        # The fact that this scope exists is due to strange design around the "none" subscriptions
+        # We should try to get rid of this
+        logger.error(
+            "User %s has a next subscription with a none-personal or none-team. This shouldn't be possible",
+            principal.user_id,
+        )
+        raise ErrorResponse(
+            HTTPStatus.INTERNAL_SERVER_ERROR, "Error getting next payment"
+        )
+    price = _pricing_manager.get_price_for_product_type_and_tier(
+        pricing_config=_app_config["pricing"],
+        pricing_category="personal",
+        subscription_plan=next_update["plan"],
+        period=next_update["period"],
+        tier=next_update.get("pricing_tier"),
+    )
+    return success({"next": price})
+
+
 class _ModifySubscriptionRequest(TypedDict):
     plan: PersonalSubscriptionTypeLiteral
     period: SubscriptionPeriod
@@ -236,7 +264,7 @@ def modify_subscription(context: RequestContext, principal: Principal):
     if existing_subscription.plan == "premium" and request["plan"] == "personal":
         is_downgrade = True
 
-    price_id = _pricing_manager.get_price_for_product_type_and_tier(
+    price_id = _pricing_manager.get_price_id_for_product_type_and_tier(
         pricing_config=_app_config["pricing"],
         pricing_category="personal",
         subscription_plan=request["plan"],

@@ -260,3 +260,16 @@ export function setPageTitle(pageName: string) {
 export function resetPageTitle() {
   document.title = `${APP_NAME}`;
 }
+
+export function formatCurrency(
+  value: number,
+  currency: string,
+  fractionDigits = 0
+) {
+  return new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency: currency,
+    maximumFractionDigits: fractionDigits,
+    minimumFractionDigits: fractionDigits,
+  }).format(value);
+}
