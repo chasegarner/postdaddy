@@ -51,7 +51,8 @@ class PricingManager:
     def __init__(self, stripe_manager: StripeManager):
         self._stripe_manager = stripe_manager
 
-    def get_personal_plan_user_facing_price_data(
+    # TODO: If a user wants in on a sale, they can cancel their subscription, then sign up again. Fix this later.
+    def get_public_personal_plan_user_facing_price_data(
         self, pricing_config: PricingModel, *, date: Optional[datetime] = None
     ) -> UserFacingPrices:
         ids, lookup_key_to_price = self._get_user_facing_price_data(
@@ -101,6 +102,32 @@ class PricingManager:
                     },
                 },
             }
+        return ret
+
+    def get_personal_user_upgrade_pricing(
+        self, pricing_config: PricingModel, pricing_tier: Optional[str]
+    ):
+        if pricing_tier:
+            tier, lookup_key_to_price = self._get_prices_for_tier(
+                pricing_config, "personal", pricing_tier
+            )
+            prices = tier["prices"]
+        else:
+            lookup_key_to_price = self._get_default_prices(pricing_config, "personal")
+            prices = pricing_config["personal"]["prices"]["default"]
+
+        ret: UserFacingPrices = {
+            "prices": {
+                "annual": {
+                    "personal": lookup_key_to_price[prices["annual"]["personal"]],
+                    "premium": lookup_key_to_price[prices["annual"]["premium"]],
+                },
+                "monthly": {
+                    "personal": lookup_key_to_price[prices["monthly"]["personal"]],
+                    "premium": lookup_key_to_price[prices["monthly"]["premium"]],
+                },
+            }
+        }
         return ret
 
     def get_business_plan_user_facing_price_data(
@@ -186,6 +213,56 @@ class PricingManager:
         }
 
         return ids, lookup_key_to_price
+
+    def _get_default_prices(
+        self,
+        pricing_config: PricingModel,
+        category: PricingCategories,
+    ):
+        results = self._stripe_manager.get_prices_by_lookup_keys(
+            itertools.chain(
+                pricing_config[category]["prices"]["default"]["annual"].values(),
+                pricing_config[category]["prices"]["default"]["monthly"].values(),
+            )
+        )
+        lookup_key_to_price: dict[str, Price] = {
+            product["lookup_key"]: {
+                "amount": product["unit_amount"],
+                "currency": product["currency"],
+            }
+            for product in results
+        }
+        return lookup_key_to_price
+
+    def _get_prices_for_tier(
+        self,
+        pricing_config: PricingModel,
+        category: PricingCategories,
+        pricing_tier: str,
+    ):
+        pricing_tier_list = pricing_config[category]["prices"]["tiers"]
+        match = next(
+            (item for item in pricing_tier_list if item["name"] == pricing_tier), None
+        )
+        if not match:
+            raise PreconditionError("Invalid pricing tier")
+        results = self._stripe_manager.get_prices_by_lookup_keys(
+            itertools.chain(
+                match["prices"]["annual"].values(),
+                match["prices"]["monthly"].values(),
+            )
+        )
+        lookup_key_to_price: dict[str, Price] = {
+            product["lookup_key"]: {
+                "amount": product["unit_amount"],
+                "currency": product["currency"],
+            }
+            for product in results
+        }
+        return match, lookup_key_to_price
+
+    def _get_prices(self, price_key_list: list[str]):
+        return self._stripe_manager.get_prices_by_lookup_keys(price_key_list)
 
     def get_price_id_for_product_types(
         self,

@@ -73,7 +73,7 @@ export async function changeSubscription(
   period: PaymentPeriod
 ): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPutRequest(
-    getPaymentEndpoint("subscription/modify"),
+    getPaymentEndpoint("subscription/update"),
     {
       plan,
       period,

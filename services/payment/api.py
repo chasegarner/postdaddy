@@ -88,8 +88,19 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
 
 @router.route("/subscription/prices", method=HttpMethod.GET)
 def get_prices(context: RequestContext):
-    price_info = _pricing_manager.get_personal_plan_user_facing_price_data(
+    price_info = _pricing_manager.get_public_personal_plan_user_facing_price_data(
         _app_config["pricing"]
+    )
+    return success(cast(dict[str, Any], {"subscriptions": price_info}))
+
+
+@router.authorized_route("/subscription/update/prices", method=HttpMethod.GET)
+def get_prices_for_user(context: RequestContext, principal: Principal):
+    subscription = _subscription_manager.get_subscription(principal.user_id)
+    if subscription is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User does not have a subscription")
+    price_info = _pricing_manager.get_personal_user_upgrade_pricing(
+        _app_config["pricing"], subscription.pricing_tier
     )
     return success(cast(dict[str, Any], {"subscriptions": price_info}))
 
@@ -238,7 +249,7 @@ class _ModifySubscriptionRequest(TypedDict):
     confirm: bool
 
 
-@router.authorized_route("/subscription/modify", method=HttpMethod.PUT)
+@router.authorized_route("/subscription/update", method=HttpMethod.PUT)
 def modify_subscription(context: RequestContext, principal: Principal):
     request = trycast(_ModifySubscriptionRequest, context.body)
     if not request:
