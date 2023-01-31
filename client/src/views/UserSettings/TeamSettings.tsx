@@ -33,9 +33,11 @@ import {
   showApiError,
 } from "../../context/NotificationContext";
 import {
+  useContextDispatch,
   hasPendingInvites,
   reloadUserInfo,
-  useUserInfo,
+  useApplicationContext,
+  useDatePreferences,
 } from "../../context/UserInfoContext";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
@@ -56,8 +58,8 @@ import { Invite, Team } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
 
 export const TeamSettings = (props: StackProps) => {
-  const userInfo = useUserInfo();
-  const hasInvites = hasPendingInvites(userInfo.state);
+  const appContext = useApplicationContext();
+  const hasInvites = hasPendingInvites(appContext);
   return (
     <Stack as="section" spacing="6" {...props}>
       {hasInvites && (
@@ -83,11 +85,10 @@ const TeamsTable = () => {
     { ssr: false }
   );
 
-  const userData = useUserInfo();
-  const timezone = userData.state.userInfo.settings?.timezone ?? undefined;
+  const appContext = useApplicationContext();
+  const contextDispatch = useContextDispatch();
 
   const toast = useToast();
-  const userInfo = useUserInfo();
 
   const { showModal } = useActionModal();
 
@@ -125,14 +126,18 @@ const TeamsTable = () => {
                 {!isActiveTeam && (
                   <MenuItem
                     onClick={() =>
-                      attemptSwitchTeam(team.id, team.contexts[0]?.id, userInfo)
+                      attemptSwitchTeam(
+                        team.id,
+                        team.contexts[0]?.id,
+                        contextDispatch
+                      )
                     }
                   >
                     Switch to team
                   </MenuItem>
                 )}
                 {isActiveTeam && (
-                  <MenuItem onClick={() => unsetTeam(userInfo)}>
+                  <MenuItem onClick={() => unsetTeam(contextDispatch)}>
                     Return to personal account
                   </MenuItem>
                 )}
@@ -143,7 +148,7 @@ const TeamsTable = () => {
                       await attemptSwitchTeam(
                         team.id,
                         team.contexts[0]?.id,
-                        userInfo
+                        contextDispatch
                       );
                       navigate(Paths.ManageTeam);
                     }}
@@ -166,9 +171,9 @@ const TeamsTable = () => {
                           toast
                         );
                         if (getActiveTeamId() === team.id) {
-                          unsetTeam(userInfo);
+                          unsetTeam(contextDispatch);
                         } else {
-                          reloadUserInfo(userInfo.dispatch);
+                          reloadUserInfo(contextDispatch);
                         }
                       } else {
                         showApiError(toast, "Could not leave team.", response);
@@ -221,9 +226,9 @@ const TeamsTable = () => {
             toast
           );
           if (getActiveTeamId() === team.id) {
-            unsetTeam(userInfo);
+            unsetTeam(contextDispatch);
           } else {
-            reloadUserInfo(userInfo.dispatch);
+            reloadUserInfo(contextDispatch);
           }
         } else {
           showApiError(toast, "Could not delete team.", response);
@@ -244,13 +249,11 @@ const TeamsTable = () => {
           { ssr: false }
         )}
       >
-        <Skeleton
-          isLoaded={userData.state.currentPlan.redditAccounts !== undefined}
-        >
+        <Skeleton isLoaded={appContext.context.reddit.accounts !== undefined}>
           <Stack spacing="5">
             <Box overflowX="auto">
               <RPTable
-                rows={userData.state.userInfo.teams}
+                rows={appContext.user.teams}
                 columns={columns}
                 keyGetter={(row) => row.id}
                 loadingRowCount={3}
@@ -301,10 +304,11 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
     validateOnMount: true,
   });
 
+  const contextDispatch = useContextDispatch();
+
   const [isLoading, setIsLoading] = React.useState(false);
   const initialFocusRef = React.useRef(null);
   const toast = useToast();
-  const userInfo = useUserInfo();
   return (
     <>
       <DialogBox
@@ -325,7 +329,7 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
               },
               toast
             );
-            reloadUserInfo(userInfo.dispatch);
+            reloadUserInfo(contextDispatch);
             formik.resetForm();
             props.onClose();
           } else {
@@ -401,13 +405,11 @@ const emptyTeamState: TeamState = {
 const InvitesTable = () => {
   const disclosure = useDisclosure();
 
-  const userData = useUserInfo();
-  const use12Hour =
-    userData.state.userInfo.settings?.use_24_hour_time === false;
-  const timezone = userData.state.userInfo.settings?.timezone ?? undefined;
+  const appContext = useApplicationContext();
+  const contextDispatch = useContextDispatch();
+  const { timezone, use24HourTime } = useDatePreferences();
 
   const toast = useToast();
-  const userInfo = useUserInfo();
 
   async function actOnInvite(team: Invite, choice: "accept" | "deny") {
     const [success, response] = await respondToInvite(team, choice);
@@ -427,7 +429,7 @@ const InvitesTable = () => {
     } else {
       showApiError(toast, `Could not ${choice} invite.`, response);
     }
-    reloadUserInfo(userInfo.dispatch);
+    reloadUserInfo(contextDispatch);
   }
 
   function buildColumns2(): Column<Invite>[] {
@@ -469,7 +471,7 @@ const InvitesTable = () => {
                 icon={<FiCheck />}
                 onClick={async () => {
                   await actOnInvite(invite, "accept");
-                  reloadUserInfo(userData.dispatch);
+                  reloadUserInfo(contextDispatch);
                 }}
               />
               <IconButton
@@ -479,7 +481,7 @@ const InvitesTable = () => {
                 icon={<FiX />}
                 onClick={async () => {
                   await actOnInvite(invite, "deny");
-                  reloadUserInfo(userData.dispatch);
+                  reloadUserInfo(contextDispatch);
                 }}
               />
             </ButtonGroup>
@@ -499,13 +501,11 @@ const InvitesTable = () => {
           { ssr: false }
         )}
       >
-        <Skeleton
-          isLoaded={userData.state.currentPlan.redditAccounts !== undefined}
-        >
+        <Skeleton isLoaded={appContext.context.reddit.accounts !== undefined}>
           <Stack spacing="5">
             <Box overflowX="auto">
               <RPTable
-                rows={userData.state.userInfo.invites}
+                rows={appContext.user.invites}
                 columns={buildColumns2()}
                 keyGetter={(row) => row.id}
                 loadingRowCount={3}

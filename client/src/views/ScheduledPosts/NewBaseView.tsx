@@ -20,12 +20,7 @@ import {
   getSimpleDateFromString,
   makeIsoStringDateRange,
 } from "../../utilities/date";
-import {
-  createSearchParams,
-  useLocation,
-  useSearchParams,
-} from "react-router-dom";
-import { Paths } from "../../routes";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { SortOrder } from "./PostTableView";
 import { deletePost, getPosts, GetPostsResponse } from "../../api/post";
 import { FaFilter } from "react-icons/fa";
@@ -34,7 +29,10 @@ import { ToggleButton } from "../../components/ToggleButton";
 import { useActionModal } from "../../components/ActionDialog";
 import { Paginator } from "../../utilities/new-page";
 import { ApiErrorType } from "../../api/base";
-import { useDatePreferences, useUserInfo } from "../../context/UserInfoContext";
+import {
+  useApplicationContext,
+  useDatePreferences,
+} from "../../context/UserInfoContext";
 import { SwitchViewDropdown } from "./components/SwitchViewDropdown";
 
 export interface PaginationInfo {
@@ -134,7 +132,7 @@ export function _BaseView(props: InnerProps) {
   const location = useLocation();
 
   const { showModal } = useActionModal();
-  const userInfo = useUserInfo();
+  const appContext = useApplicationContext();
   const { timezone } = useDatePreferences();
 
   const [posts, setPosts] = React.useState<PostRow[] | undefined>();
@@ -323,7 +321,7 @@ export function _BaseView(props: InnerProps) {
         <Collapse in={filterToolbarOpen} animateOpacity>
           <FilterToolbar
             accounts={
-              userInfo.state.currentPlan.redditAccounts?.map(
+              appContext.context.reddit.accounts.map(
                 (account) => account.username
               ) ?? []
             }

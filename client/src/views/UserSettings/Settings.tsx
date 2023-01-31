@@ -16,7 +16,6 @@ import { AccountPreferences } from "./AccountPreferences";
 import { SubscriptionSettings } from "./SubscriptionSettings";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../routes";
-import { useUserInfo } from "../../context/UserInfoContext";
 import { setPageTitle } from "../../utils";
 import { PrivacySettings } from "./Privacy/PrivacySettings";
 
@@ -41,7 +40,6 @@ const UserSettings = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [tabIndex, setTabIndex] = React.useState<number | undefined>();
-  const userInfo = useUserInfo();
   // const inviteCount = getInviteCount(userInfo.state);
 
   function handleTabChange(index: number) {

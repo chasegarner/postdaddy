@@ -9,11 +9,11 @@ const offset = (arr: any[], offset: number) => [
 export function generateSeries(
   utcHeatmapData: number[],
   bestTimeSlots: BestTimeSlot[] | undefined,
-  userTimezone: string | null,
+  userTimezone: string | undefined,
   use24HourTime: boolean
 ) {
   const now = DateTime.now();
-  const offsetNow = now.setZone(userTimezone ?? undefined);
+  const offsetNow = now.setZone(userTimezone);
 
   const utcOffset = offsetNow.offset / 60;
 

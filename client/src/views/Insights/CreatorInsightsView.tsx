@@ -14,12 +14,10 @@ import React from "react";
 import { useSearchParams } from "react-router-dom";
 import { getCreatorData, GetCreatorInsightsResponse } from "../../api/creators";
 import { Card } from "../../components/Card";
-import { useUserInfo } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
-import { ContentGallery } from "../Inspiration/ContentGallery";
 import { CreatorSelectionInput } from "./components/CreatorSelectionInput";
-import { TargetSelectionButton } from "./components/TargetSelectionButton";
 import { TopTitlesTable } from "./components/TopTitlesTable";
 import { WordFrequencyChart } from "./components/WordFrequencyChart";
 import { generateSeries } from "./series";
@@ -54,8 +52,7 @@ function setLastView(view: string) {
 }
 
 export function CreatorInsightsView() {
-  const userInfo = useUserInfo();
-  const settings = userInfo.state.userInfo.settings;
+  const { timezone, use24HourTime } = useDatePreferences();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [redditUser, setRedditUser] = React.useState(getLastRedditUser());
@@ -123,14 +120,6 @@ export function CreatorInsightsView() {
     creatorInsightsResponse !== undefined &&
     creatorInsightsResponse.status === "failed";
 
-  if (!settings) {
-    return (
-      <Center>
-        <Spinner size={"xl"} />
-      </Center>
-    );
-  }
-
   // let charts: React.ReactElement | null;
   // let topCreators: React.ReactElement | null;
   let postAnalysis: React.ReactElement | null;
@@ -143,14 +132,14 @@ export function CreatorInsightsView() {
     const postSeries = generateSeries(
       creatorInsightsResponse.posts.time,
       undefined,
-      settings.timezone,
-      settings.use_24_hour_time
+      timezone,
+      use24HourTime
     );
     const commentSeries = generateSeries(
       creatorInsightsResponse.comments.time,
       undefined,
-      settings.timezone,
-      settings.use_24_hour_time
+      timezone,
+      use24HourTime
     );
     commentAnalysis = (
       <>

@@ -9,17 +9,16 @@ import {
   Stack,
 } from "@chakra-ui/react";
 import React from "react";
-import { useUserInfo } from "../context/UserInfoContext";
+import { useApplicationContext } from "../context/UserInfoContext";
 
 interface Props {
   children: React.ReactElement;
 }
 
 export function ColorModePopover(props: Props) {
-  const userInfo = useUserInfo();
+  const settings = useApplicationContext().user.settings;
 
-  const initialColorMode =
-    userInfo.state.userInfo.settings?.color_mode ?? "system";
+  const initialColorMode = settings.color_mode;
   const [colorMode, setColorMode] = React.useState(initialColorMode);
 
   return (

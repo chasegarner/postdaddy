@@ -1,4 +1,4 @@
-import { reloadUserInfo, useUserInfo } from "../context/UserInfoContext";
+import { useContextDispatch, reloadUserInfo } from "../context/UserInfoContext";
 import { AllSwitches, DebugSettings } from "../model/app-context";
 import { runPutRequest } from "../utils";
 import {
@@ -17,11 +17,11 @@ async function updateSettingsRaw(
 
 export async function updateSettings(
   settings: Partial<AllSwitches>,
-  userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
+  dispatch: ReturnType<typeof useContextDispatch>
 ): AsyncApiResponse<GenericSuccessResponse> {
   const [success, result, code] = await updateSettingsRaw(settings);
   if (success) {
-    await reloadUserInfo(userDispatch);
+    await reloadUserInfo(dispatch);
     return [true, result, code];
   }
   return [false, result, code];
@@ -36,11 +36,11 @@ async function _updateDebugSettings(
 
 export async function updateDebugSettings(
   settings: Partial<DebugSettings>,
-  userDispatch: ReturnType<typeof useUserInfo>["dispatch"]
+  dispatch: ReturnType<typeof useContextDispatch>
 ): AsyncApiResponse<GenericSuccessResponse> {
   const [success, result, code] = await _updateDebugSettings(settings);
   if (success) {
-    await reloadUserInfo(userDispatch);
+    await reloadUserInfo(dispatch);
     return [true, result, code];
   }
   return [false, result, code];

@@ -39,7 +39,7 @@ export const App = () => {
   const { colorMode, toggleColorMode } = useColorMode();
 
   function updateColorMode() {
-    const newMode = userInfo.state.userInfo.settings?.color_mode;
+    const newMode = userInfo.state.context?.user.settings.color_mode;
     if (newMode === undefined) {
       return;
     }

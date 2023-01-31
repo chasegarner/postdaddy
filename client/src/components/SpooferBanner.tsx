@@ -12,7 +12,11 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { FiInfo } from "react-icons/fi";
-import { reloadUserInfo, useUserInfo } from "../context/UserInfoContext";
+import {
+  useContextDispatch,
+  reloadUserInfo,
+  useApplicationContext,
+} from "../context/UserInfoContext";
 import { clearAllSpoofing } from "../team";
 
 interface Props extends BoxProps {}
@@ -22,18 +26,21 @@ export const SpooferBanner = (props: Props) => {
     { base: true, md: false },
     { ssr: false }
   );
-  const userInfo = useUserInfo();
+  const spoofedUser = useApplicationContext().user;
+  const contextDispatch = useContextDispatch();
 
   const [loading, setLoading] = React.useState(false);
 
   async function resetSpoof() {
     clearAllSpoofing();
-    await reloadUserInfo(userInfo.dispatch, true);
+    await reloadUserInfo(contextDispatch, true);
   }
 
-  const nameOfUser = userInfo.state.userInfo.name;
-  const email = userInfo.state.userInfo.email;
-  const identity = nameOfUser ? `${nameOfUser} (${email})` : email;
+  const nameOfUser = spoofedUser.name;
+  const identity =
+    spoofedUser.name !== ""
+      ? `${nameOfUser} (${spoofedUser.email})`
+      : spoofedUser.email;
 
   return (
     <Box bg="yellow.500" color="on-accent" width={"100%"} {...props}>

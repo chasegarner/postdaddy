@@ -16,7 +16,12 @@ import {
 import { useActionModal } from "../../../components/ActionDialog";
 import { Card } from "../../../components/Card";
 import { showApiError } from "../../../context/NotificationContext";
-import { reloadUserInfo, useUserInfo } from "../../../context/UserInfoContext";
+import {
+  useContextDispatch,
+  reloadUserInfo,
+  useApplicationContext,
+  useDatePreferences,
+} from "../../../context/UserInfoContext";
 import { Paths } from "../../../routes";
 import { PriceDisplay } from "../PriceDisplay";
 
@@ -27,12 +32,13 @@ export function EditSubscriptionCard(props: Props) {
   const navigate = useNavigate();
   const toast = useToast();
 
-  const userInfo = useUserInfo();
-  const subscriptionInfo = userInfo.state.currentPlan;
+  const { timezone, use24HourTime } = useDatePreferences();
+  const { subscription } = useApplicationContext();
+  const contextDispatch = useContextDispatch();
 
-  const nextSubDate = DateTime.fromISO(subscriptionInfo.nextRenewDate!)
+  const nextSubDate = DateTime.fromISO(subscription.next_renew_date)
     .setLocale(navigator.language)
-    .setZone(userInfo.state.userInfo.settings?.timezone ?? undefined)
+    .setZone(timezone)
     .toLocaleString({
       weekday: "long",
       year: "numeric",
@@ -40,7 +46,7 @@ export function EditSubscriptionCard(props: Props) {
       day: "numeric",
       hour: "numeric",
       minute: "numeric",
-      hour12: !userInfo.state.userInfo.settings?.use_24_hour_time,
+      hour12: !use24HourTime,
     });
 
   return (
@@ -53,26 +59,26 @@ export function EditSubscriptionCard(props: Props) {
           <Stack>
             <Text>
               Your Plan:{" "}
-              {planTypeStrings[subscriptionInfo.planType ?? ""] ?? "Unknown"}
+              {planTypeStrings[subscription.plan_type ?? ""] ?? "Unknown"}
             </Text>
-            {subscriptionInfo.pricingTier && (
+            {subscription.pricing_tier && (
               <Text>
                 Pricing Terms:{" "}
-                {pricingTermsStrings[subscriptionInfo.pricingTier] ?? "Special"}
+                {pricingTermsStrings[subscription.pricing_tier] ?? "Special"}
               </Text>
             )}
           </Stack>
           <PriceDisplay
-            monthly={subscriptionInfo.period === "monthly"}
-            currency={subscriptionInfo.currentPrice?.currency}
-            price={subscriptionInfo.currentPrice?.value}
+            monthly={subscription.period === "monthly"}
+            currency={subscription.current_price?.currency}
+            price={subscription.current_price?.value}
           />
         </HStack>
         <HStack>
           <Button onClick={() => navigate(Paths.ChangeSubscription)}>
             Change Subscription
           </Button>
-          {!subscriptionInfo.subscriptionCanceled && (
+          {!subscription.canceled && (
             <Button
               colorScheme={"red"}
               onClick={() =>
@@ -93,7 +99,7 @@ export function EditSubscriptionCard(props: Props) {
                         response
                       );
                     } else {
-                      await reloadUserInfo(userInfo.dispatch);
+                      await reloadUserInfo(contextDispatch);
                       close();
                     }
                     setLoading(false);
@@ -108,7 +114,7 @@ export function EditSubscriptionCard(props: Props) {
               Cancel Subscription
             </Button>
           )}
-          {subscriptionInfo.subscriptionCanceled && (
+          {subscription.canceled && (
             <Button
               colorScheme={"green"}
               onClick={() =>
@@ -123,7 +129,7 @@ export function EditSubscriptionCard(props: Props) {
                   action: async (close, setLoading) => {
                     setLoading(true);
                     await undoCancelSubscription();
-                    await reloadUserInfo(userInfo.dispatch);
+                    await reloadUserInfo(contextDispatch);
                     setLoading(false);
                     close();
                   },

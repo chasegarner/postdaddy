@@ -27,7 +27,7 @@ import {
 import { IndexLoader } from "../../components/IndexLoader";
 import { SubredditAutoCompleteInput } from "../../components/SubredditAutoCompleteDropdown";
 import { showApiError } from "../../context/NotificationContext";
-import { useUserInfo } from "../../context/UserInfoContext";
+import { useApplicationContext } from "../../context/UserInfoContext";
 import { SubredditMediaData } from "../../model/insights";
 import { Paginator } from "../../utilities/new-page";
 import { setPageTitle } from "../../utils";
@@ -218,7 +218,7 @@ function _ContentInspirationView(props: Props) {
     )
   );
 
-  const userInfo = useUserInfo();
+  const settings = useApplicationContext().user.settings;
   const toast = useToast();
 
   const shadow = useColorModeValue("md", "md-dark");
@@ -271,10 +271,7 @@ function _ContentInspirationView(props: Props) {
                 onChange={() => {}}
                 submitOnBlur={false}
                 size="lg"
-                showNsfw={
-                  userInfo.state.userInfo.settings?.show_nsfw_in_autocomplete ??
-                  true
-                }
+                showNsfw={settings.show_nsfw_in_autocomplete}
               />
               <TimePeriodSelect
                 initialValue={props.period}

@@ -1,7 +1,7 @@
 import { useToast } from "@chakra-ui/react";
 import React from "react";
 import { useSearchParams } from "react-router-dom";
-import { useUserInfo } from "../../context/UserInfoContext";
+import { useApplicationContext } from "../../context/UserInfoContext";
 import { Paths } from "../../routes";
 import { fromMonthDay, nowWithTimezoneOffset } from "../../utilities/date";
 import { setPageTitle } from "../../utils";
@@ -9,8 +9,8 @@ import { getPathFromSearch, submitForm } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 
 export function CreatePostView() {
-  const userInfo = useUserInfo();
-  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
+  const appContext = useApplicationContext();
+  const timezone = appContext.user.settings.timezone ?? undefined;
   const [searchParams] = useSearchParams();
 
   const initialHour = getInitialHour(searchParams.get("hour"));

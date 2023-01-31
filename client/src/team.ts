@@ -1,5 +1,6 @@
 import { Request } from "superagent";
-import { reloadUserInfo, useUserInfo } from "./context/UserInfoContext";
+import { ApplicationContext } from "./api/context";
+import { useContextDispatch, reloadUserInfo } from "./context/UserInfoContext";
 
 export function getActiveTeamId() {
   return localStorage.getItem("team") ?? undefined;
@@ -23,13 +24,13 @@ export function clearAllSpoofing() {
   localStorage.removeItem("context");
 }
 
-export function getActiveTeam(userInfo: ReturnType<typeof useUserInfo>) {
+export function getActiveTeam(appContext: ApplicationContext) {
   const teamId = getActiveTeamId();
-  return userInfo.state.userInfo.teams?.find((team) => team.id === teamId);
+  return appContext.user.teams?.find((team) => team.id === teamId);
 }
 
-export function isTeamAdmin(userInfo: ReturnType<typeof useUserInfo>) {
-  const team = getActiveTeam(userInfo);
+export function isTeamAdmin(appContext: ApplicationContext) {
+  const team = getActiveTeam(appContext);
   return team && team.role !== "member";
 }
 
@@ -52,11 +53,11 @@ export function addSpoofHeadersToRequest(request: Request) {
 
 export async function attemptSpoof(
   spoofedEmail: string,
-  userInfo: ReturnType<typeof useUserInfo>
+  dispatch: ReturnType<typeof useContextDispatch>
 ) {
   clearAllSpoofing();
   localStorage.setItem("spoofedEmail", spoofedEmail);
-  return await reloadUserInfo(userInfo.dispatch, true, () =>
+  return await reloadUserInfo(dispatch, true, () =>
     localStorage.removeItem("spoofedEmail")
   );
 }
@@ -64,7 +65,7 @@ export async function attemptSpoof(
 export async function attemptSwitchTeam(
   teamId: string | undefined,
   contextId: string | undefined,
-  userInfo: ReturnType<typeof useUserInfo>
+  dispatch: ReturnType<typeof useContextDispatch>
 ) {
   if (teamId == getActiveTeamId() && contextId == getActiveContextId()) {
     return;
@@ -76,12 +77,14 @@ export async function attemptSwitchTeam(
     localStorage.setItem("team", teamId);
     localStorage.setItem("context", contextId);
   }
-  return await reloadUserInfo(userInfo.dispatch, true, () => {
+  return await reloadUserInfo(dispatch, true, () => {
     localStorage.removeItem("team");
     localStorage.removeItem("context");
   });
 }
 
-export async function unsetTeam(userInfo: ReturnType<typeof useUserInfo>) {
-  await attemptSwitchTeam(undefined, undefined, userInfo);
+export async function unsetTeam(
+  dispatch: ReturnType<typeof useContextDispatch>
+) {
+  await attemptSwitchTeam(undefined, undefined, dispatch);
 }

@@ -9,21 +9,16 @@ import {
 } from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
-import { useUserInfo } from "../context/UserInfoContext";
+import { useApplicationContext } from "../context/UserInfoContext";
 import { getMonthFormat } from "../utilities/date";
 import { Card } from "./Card";
 
 export function LimitsCard() {
-  const userInfo = useUserInfo();
-  const userInfoLoaded =
-    userInfo.state.currentPlan.limits !== undefined &&
-    userInfo.state.currentPlan.redditAccounts !== undefined;
-  const scheduledPostCount =
-    userInfo.state.currentPlan.limits?.monthlyPostStats.scheduled;
-  const postLimit = userInfo.state.currentPlan.limits?.monthlyPostStats.limit;
-  const linkedAccountCount = userInfo.state.currentPlan.redditAccounts?.length;
-  const accountLimit =
-    userInfo.state.currentPlan.limits?.redditAccountConnectionLimit;
+  const appContext = useApplicationContext();
+  const scheduledPostCount = appContext.context.reddit.post_stats.scheduled;
+  const postLimit = appContext.subscription.limits.reddit.posts;
+  const linkedAccountCount = appContext.context.reddit.accounts.length;
+  const accountLimit = appContext.subscription.limits.reddit.accounts;
 
   return (
     <Card>
@@ -36,7 +31,7 @@ export function LimitsCard() {
             <Text fontSize={"sm"} color="emphasized" fontWeight="medium">
               Posts
             </Text>
-            {userInfoLoaded && postLimit !== null && (
+            {postLimit !== null && (
               <Text color="muted">
                 {scheduledPostCount}/{postLimit}
               </Text>
@@ -44,14 +39,13 @@ export function LimitsCard() {
           </Stack>
         </GridItem>
         <GridItem>
-          {userInfoLoaded &&
-            (postLimit !== null ? (
-              <Progress
-                value={((scheduledPostCount ?? 0) / (postLimit ?? 1)) * 100}
-              />
-            ) : (
-              "Unlimited 😎"
-            ))}
+          {postLimit !== null ? (
+            <Progress
+              value={((scheduledPostCount ?? 0) / (postLimit ?? 1)) * 100}
+            />
+          ) : (
+            "Unlimited 😎"
+          )}
         </GridItem>
         <GridItem>
           <Stack align={"center"} direction="row" spacing="2" fontSize="sm">
@@ -63,7 +57,7 @@ export function LimitsCard() {
             >
               Linked Accounts
             </Text>
-            {userInfoLoaded && accountLimit !== null && (
+            {accountLimit !== null && (
               <Text color="muted">
                 {linkedAccountCount}/{accountLimit}
               </Text>
@@ -71,14 +65,13 @@ export function LimitsCard() {
           </Stack>
         </GridItem>
         <GridItem>
-          {userInfoLoaded &&
-            (accountLimit !== null ? (
-              <Progress
-                value={((linkedAccountCount ?? 0) / (accountLimit ?? 1)) * 100}
-              />
-            ) : (
-              "Unlimited 😎"
-            ))}
+          {accountLimit !== null ? (
+            <Progress
+              value={((linkedAccountCount ?? 0) / (accountLimit ?? 1)) * 100}
+            />
+          ) : (
+            "Unlimited 😎"
+          )}
         </GridItem>
       </Grid>
     </Card>

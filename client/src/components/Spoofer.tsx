@@ -9,9 +9,9 @@ import React from "react";
 import { DialogBox } from "./DialogBox";
 import * as Yup from "yup";
 import { useFormik } from "formik";
-import { useUserInfo } from "../context/UserInfoContext";
 import { showApiError } from "../context/NotificationContext";
 import { attemptSpoof } from "../team";
+import { useContextDispatch } from "../context/UserInfoContext";
 
 interface Props {
   isOpen: boolean;
@@ -23,7 +23,7 @@ export const SpooferSchema = Yup.object().shape({
 });
 
 export function Spoofer(props: Props) {
-  const userInfo = useUserInfo();
+  const contextDispatch = useContextDispatch();
   const toast = useToast();
   const formik = useFormik({
     initialValues: { email: "" },
@@ -39,7 +39,7 @@ export function Spoofer(props: Props) {
     setIsLoading(true);
     const [success, response] = await attemptSpoof(
       formik.values.email,
-      userInfo
+      contextDispatch
     );
     setIsLoading(false);
     if (success) {

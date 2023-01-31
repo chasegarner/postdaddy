@@ -78,7 +78,7 @@ class Subscription:
         expiry_date: str,
         personal: bool,
         canceled: bool,
-        period: Optional[SubscriptionPeriod],
+        period: SubscriptionPeriod,
         amount: Optional[int],
         currency: Optional[str],
         pricing_tier: Optional[str],
@@ -88,7 +88,7 @@ class Subscription:
         self._expiry_date = expiry_date
         self._personal = personal
         self._canceled = canceled
-        self._period = period
+        self._period: SubscriptionPeriod = period
         self._amount = amount or 0
         self._currency = currency or "usd"
         self._pricing_tier = pricing_tier
@@ -98,7 +98,7 @@ class Subscription:
         return self._plan
 
     @property
-    def price(self):
+    def price(self) -> Amount:
         return {
             "value": self._amount,
             "currency": self._currency,
@@ -292,7 +292,7 @@ class SubscriptionManager:
                 expiry_date="",
                 personal=not is_team,
                 canceled=False,
-                period=None,
+                period="monthly",
                 amount=None,
                 currency=None,
                 pricing_tier=None,

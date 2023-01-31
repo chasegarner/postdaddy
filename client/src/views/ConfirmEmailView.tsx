@@ -6,7 +6,7 @@ import {
   generateNotification,
   NotificationType,
 } from "../context/NotificationContext";
-import { reloadUserInfo, useUserInfo } from "../context/UserInfoContext";
+import { useContextDispatch, reloadUserInfo } from "../context/UserInfoContext";
 import { resetPageTitle, runPostRequest } from "../utils";
 import { LoadingView } from "./LoadingView";
 
@@ -14,7 +14,7 @@ export function ConfirmEmailView() {
   const navigate = useNavigate();
   const toast = useToast();
   const [searchParams] = useSearchParams();
-  const userInfo = useUserInfo();
+  const contextDispatch = useContextDispatch();
 
   React.useEffect(() => {
     resetPageTitle();
@@ -42,7 +42,7 @@ export function ConfirmEmailView() {
           },
           toast
         );
-        reloadUserInfo(userInfo.dispatch);
+        reloadUserInfo(contextDispatch);
       } else if (response.status === 403) {
         generateNotification(
           {

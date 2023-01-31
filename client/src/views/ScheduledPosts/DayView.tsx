@@ -25,7 +25,7 @@ import {
 } from "react-icons/fi";
 import { RiAddFill } from "react-icons/ri";
 import { Link } from "react-router-dom";
-import { useUserInfo } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { Paths } from "../../routes";
 import { isInDailyPast } from "../../utilities/date";
@@ -46,10 +46,7 @@ interface Props {
 
 export function DayView(props: Props) {
   const userLang = navigator.language;
-  const userInfo = useUserInfo();
-  const use12Hour =
-    userInfo.state.userInfo.settings?.use_24_hour_time === false;
-  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
+  const { timezone, use24HourTime } = useDatePreferences();
   return (
     <Drawer
       isOpen={props.isOpen}
@@ -131,7 +128,7 @@ export function DayView(props: Props) {
                       .toLocaleString({
                         hour: "numeric",
                         minute: "numeric",
-                        hour12: use12Hour,
+                        hour12: !use24HourTime,
                       });
                   },
                 },

@@ -40,7 +40,7 @@ import { useActionModal } from "../../components/ActionDialog";
 import { HelpCircle } from "../../components/HelpCircle";
 import RPTable, { Column, FloatingColumn } from "../../components/RPTable";
 import { showApiError } from "../../context/NotificationContext";
-import { useUserInfo } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/UserInfoContext";
 import {
   PostBodyContents,
   PostStub,
@@ -63,10 +63,9 @@ import { buildFlair } from "../CreateView/components/FlairSelect";
 
 export function BulkImportConfirmView() {
   const toast = useToast();
-  const userInfo = useUserInfo();
-  const use12Hour =
-    userInfo.state.userInfo.settings?.use_24_hour_time === false;
-  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
+
+  const { timezone, use24HourTime } = useDatePreferences();
+
   const { showModal, pushModal } = useActionModal();
   const navigate = useNavigate();
 
@@ -129,7 +128,7 @@ export function BulkImportConfirmView() {
       day: "numeric",
       hour: "numeric",
       minute: "numeric",
-      hour12: use12Hour,
+      hour12: !use24HourTime,
       timeZone: "utc",
     });
     return display;

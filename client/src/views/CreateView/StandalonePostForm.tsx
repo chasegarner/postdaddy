@@ -3,7 +3,6 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import "react-day-picker/dist/style.css";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
-import { useUserInfo } from "../../context/UserInfoContext";
 import { CreateStandalonePostSchema } from "../../model/standalone";
 import * as Yup from "yup";
 import { Paths } from "../../routes";
@@ -24,6 +23,7 @@ import { FormAutoCommentInput } from "./controls/FormAutoCommentInput";
 import { FormMoreOptions } from "./controls/FormMoreOptions";
 import { FormPostTypeRadio } from "./controls/FormPostTypeRadio";
 import { CreatePostViewBase } from "./CreatePostViewBase";
+import { useApplicationContext } from "../../context/UserInfoContext";
 
 type PostType = "text" | "link" | "media";
 
@@ -49,7 +49,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   props: StandalonePostFormProps<T>
 ) {
   const navigate = useNavigate();
-  const userInfo = useUserInfo();
+  const appContext = useApplicationContext();
   const [submitting, setSubmitting] = React.useState(false);
 
   return (
@@ -60,8 +60,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       {(managed) => {
         return (
           <Container mt={4} maxW={"6xl"}>
-            {userInfo.state.currentPlan.redditAccounts?.length === 0 &&
-              userInfo.state.userInfo.emailVerified && (
+            {appContext.context.reddit.accounts.length === 0 &&
+              appContext.user.email_verified && (
                 <Banner
                   title="No Reddit accounts connected"
                   status="warning"
@@ -72,20 +72,19 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
                   hstackProps={{ mb: "4" }}
                 />
               )}
-            {userInfo.state.currentPlan.limits !== undefined &&
-              userInfo.state.currentPlan.limits!.monthlyPostStats.scheduled >=
-                (userInfo.state.currentPlan.limits!.monthlyPostStats.limit ??
-                  Number.MAX_SAFE_INTEGER) && (
-                <Banner
-                  title="Scheduled post limit reached"
-                  status="warning"
-                  description="Upgrade your subscription to post more per month!"
-                  allowClose={false}
-                  buttonTitle={"Upgrade subscription"}
-                  buttonOnClick={() => navigate(Paths.Subscription)}
-                  hstackProps={{ mb: "4" }}
-                />
-              )}
+            {appContext.context.reddit.post_stats.scheduled >=
+              (appContext.subscription.limits.reddit.posts ??
+                Number.MAX_SAFE_INTEGER) && (
+              <Banner
+                title="Scheduled post limit reached"
+                status="warning"
+                description="Upgrade your subscription to post more per month!"
+                allowClose={false}
+                buttonTitle={"Upgrade subscription"}
+                buttonOnClick={() => navigate(Paths.Subscription)}
+                hstackProps={{ mb: "4" }}
+              />
+            )}
             <Stack
               alignItems={{ base: "stretch", md: "flex-end" }}
               direction={{ base: "column", md: "row" }}

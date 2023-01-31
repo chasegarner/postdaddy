@@ -2,9 +2,7 @@ import {
   Avatar,
   Badge,
   Box,
-  Button,
   Divider,
-  Flex,
   HStack,
   IconButton,
   Stack,
@@ -24,20 +22,12 @@ import { FiEdit3, FiPause } from "react-icons/fi";
 import { getAutoresponders } from "../../api/autoresponder";
 import DialogBox from "../../components/DialogBox";
 import RPTable, { Column } from "../../components/RPTable";
-import {
-  generateNotification,
-  NotificationType,
-  showApiError,
-} from "../../context/NotificationContext";
-import { useUserInfo } from "../../context/UserInfoContext";
+import { showApiError } from "../../context/NotificationContext";
+import { useDatePreferences } from "../../context/UserInfoContext";
 import { AutoResponder } from "../../model/autoresponder";
-import { runGetRequest } from "../../utils";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 
 export function AutoResponderView() {
-  const userInfo = useUserInfo();
-  const toast = useToast();
-
   const configureAutoResponder = useDisclosure();
 
   return (
@@ -98,8 +88,7 @@ const AccountsTable = (props: AccountsTableProps) => {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedAccount, setSelectedAccount] = React.useState("");
 
-  const userData = useUserInfo();
-  const timezone = userData.state.userInfo.settings?.timezone ?? undefined;
+  const { timezone } = useDatePreferences();
 
   const toast = useToast();
 

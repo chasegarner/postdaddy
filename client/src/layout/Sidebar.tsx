@@ -15,7 +15,10 @@ import {
 } from "react-icons/fi";
 import { useLocation } from "react-router-dom";
 import { Paths } from "../routes";
-import { getInviteCount, useUserInfo } from "../context/UserInfoContext";
+import {
+  getInviteCount,
+  useApplicationContext,
+} from "../context/UserInfoContext";
 import { logout } from "../api/logout";
 import { FaChartBar, FaImages, FaRegCalendarAlt } from "react-icons/fa";
 import { RiLayoutMasonryFill } from "react-icons/ri";
@@ -33,14 +36,14 @@ interface Props {
 }
 
 export function Sidebar(props: Props) {
-  const userInfo = useUserInfo();
+  const appContext = useApplicationContext();
   const feedbackState = useDisclosure();
   const hoverProps = { color: "blue.700", bg: "white" };
   const currentLocation = useLocation();
   const activeProps =
     currentLocation.pathname === Paths.CreatePost ? hoverProps : {};
 
-  const inviteCount = getInviteCount(userInfo.state);
+  const inviteCount = getInviteCount(appContext);
 
   const topSidebarContent = (
     <>

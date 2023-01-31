@@ -3,7 +3,7 @@ import Masonry, { ResponsiveMasonry } from "react-responsive-masonry";
 import { ContentGridItem } from "./ContentGridItem";
 import { SubredditMediaData } from "../../model/insights";
 import { runSimpleGetRequest } from "../../utils";
-import { useUserInfo } from "../../context/UserInfoContext";
+import { useApplicationContext } from "../../context/UserInfoContext";
 import { LoadingView } from "../LoadingView";
 
 interface Props {
@@ -17,15 +17,15 @@ interface Props {
 // rather than having the user click to load each piece of content one at a time.
 
 export function ContentGallery(props: Props) {
-  const userInfo = useUserInfo();
+  const appContext = useApplicationContext();
+  const settings = appContext.user.settings;
 
-  const prefix = userInfo.state.userInfo.settings?.link_to_old_reddit
+  const prefix = settings.link_to_old_reddit
     ? "https://old.reddit.com"
     : "https://www.reddit.com";
 
-  const showNsfwContent =
-    userInfo.state.userInfo.settings?.show_nsfw_in_inspiration ?? true;
-  const censorNsfw = userInfo.state.userInfo.settings?.censor_nsfw ?? true;
+  const showNsfwContent = settings.show_nsfw_in_inspiration ?? true;
+  const censorNsfw = settings.censor_nsfw ?? true;
 
   const [links, setLinks] = React.useState<string[] | undefined>(undefined);
 

@@ -3,7 +3,10 @@ import * as React from "react";
 import { FaArrowLeft } from "react-icons/fa";
 import { SpooferBanner } from "../components/SpooferBanner";
 import { VerifyEmailBanner } from "../components/VerifyEmailBanner";
-import { useUserInfo } from "../context/UserInfoContext";
+import {
+  isApplicationReady,
+  useApplicationContext,
+} from "../context/UserInfoContext";
 import { LoadingView } from "../views/LoadingView";
 
 interface Props {
@@ -14,7 +17,7 @@ interface Props {
 }
 
 export const ProcessLayout = (props: Props) => {
-  const userInfo = useUserInfo();
+  const { user } = useApplicationContext();
   return (
     <Flex
       as="section"
@@ -23,14 +26,12 @@ export const ProcessLayout = (props: Props) => {
       bg="bg-canvas"
     >
       <Stack minW={0} height="100%" flex="1">
-        {userInfo.state.userInfo.spoofed && <SpooferBanner />}
+        {user.spoofed && <SpooferBanner />}
         <Box flex="0 1 auto">
           <Flex direction="column" align="center" px={4}>
-            {userInfo.state.userInfo.emailVerified === false && (
-              <VerifyEmailBanner mb="6" />
-            )}
-            {userInfo.state.ready === false && <LoadingView />}
-            {userInfo.state.ready !== false && (
+            {user.email_verified === false && <VerifyEmailBanner mb="6" />}
+            {!isApplicationReady() && <LoadingView />}
+            {isApplicationReady() !== false && (
               <Stack spacing={6} mt="6" width={"100%"} mb={6}>
                 <HStack justify={"space-between"}>
                   <HStack flex={1} justifySelf={"flex-start"}>

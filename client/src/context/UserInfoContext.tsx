@@ -1,46 +1,12 @@
 import * as React from "react";
 import { AsyncApiResponse } from "../api/base";
-import {
-  ApplicationContextResponse,
-  getApplicationContext,
-  Price,
-} from "../api/context";
-import {
-  AllSwitches,
-  Invite,
-  PlanType,
-  RedditAccount,
-  SubscriptionLimits,
-  Team,
-} from "../model/app-context";
+import { ApplicationContext, getApplicationContext } from "../api/context";
 
 // TODO: There should be some error handling in here.
 
 interface LoadUserInfoAction {
   type: "load";
-  email: string;
-  emailVerified: boolean;
-  name: string | null;
-  spoofer?: boolean;
-  spoofed?: boolean;
-  settings: AllSwitches;
-  redditAccounts: RedditAccount[];
-  teams: Team[];
-  invites: Invite[];
-  planType: PlanType;
-  profilePicture: string;
-  provider: string;
-  redditAccountConnectionLimit: number | null;
-  postFailureCount: string;
-  monthlyPostStats: {
-    limit: number;
-    scheduled: number;
-  };
-  subscriptionCanceled: boolean;
-  nextRenewDate: string;
-  currentPrice: Price;
-  period: string;
-  pricingTier?: string;
+  context: ApplicationContext;
 }
 
 interface ReloadPageAction {
@@ -54,31 +20,9 @@ interface UndoReloadPageAction {
 type Action = LoadUserInfoAction | ReloadPageAction | UndoReloadPageAction;
 type Dispatch = (action: Action) => void;
 
-export interface UserState {
-  userInfo: {
-    email?: string;
-    emailVerified?: boolean;
-    name?: string;
-    profilePicture?: string;
-    provider?: string;
-    teams?: Team[];
-    invites?: Invite[];
-    settings?: AllSwitches;
-    spoofer?: boolean;
-    spoofed?: boolean;
-  };
+export interface ApplicationState {
+  context: ApplicationContext | undefined;
   activeTeam: string | undefined;
-  currentPlan: {
-    limits?: SubscriptionLimits;
-    planType?: PlanType;
-    redditAccounts?: RedditAccount[];
-    postFailureCount?: string;
-    subscriptionCanceled?: boolean;
-    nextRenewDate?: string;
-    currentPrice?: Price;
-    period?: string;
-    pricingTier?: string;
-  };
   ready: boolean;
 }
 
@@ -87,40 +31,18 @@ interface UserInfoProvider {
 }
 
 const UserInfoContext = React.createContext<
-  { state: UserState; dispatch: Dispatch } | undefined
+  { state: ApplicationState; dispatch: Dispatch } | undefined
 >(undefined);
 
-function userInfoReducer(state: UserState, action: Action): UserState {
+function userInfoReducer(
+  state: ApplicationState,
+  action: Action
+): ApplicationState {
   switch (action.type) {
     case "load": {
       return {
         ...state,
-        userInfo: {
-          email: action.email,
-          emailVerified: action.emailVerified,
-          name: action.name === null ? undefined : action.name,
-          teams: action.teams,
-          invites: action.invites,
-          profilePicture: action.profilePicture,
-          provider: action.provider,
-          settings: action.settings,
-          spoofer: action.spoofer,
-          spoofed: action.spoofed,
-        },
-        currentPlan: {
-          planType: action.planType,
-          redditAccounts: action.redditAccounts,
-          postFailureCount: action.postFailureCount,
-          limits: {
-            redditAccountConnectionLimit: action.redditAccountConnectionLimit,
-            monthlyPostStats: action.monthlyPostStats,
-          },
-          subscriptionCanceled: action.subscriptionCanceled,
-          nextRenewDate: action.nextRenewDate,
-          currentPrice: action.currentPrice,
-          period: action.period,
-          pricingTier: action.pricingTier,
-        },
+        context: action.context,
         ready: true,
       };
     }
@@ -142,8 +64,7 @@ function userInfoReducer(state: UserState, action: Action): UserState {
 function UserInfoProvider({ children }: UserInfoProvider) {
   const [state, dispatch] = React.useReducer(userInfoReducer, {
     activeTeam: undefined,
-    userInfo: {},
-    currentPlan: {},
+    context: undefined,
     ready: false,
   });
   // NOTE: you *might* need to memoize this value
@@ -164,13 +85,37 @@ function useUserInfo() {
   return context;
 }
 
+export function useApplicationContext() {
+  const userInfo = useUserInfo();
+
+  const context = userInfo.state.context;
+
+  if (context === undefined) {
+    throw new Error("Context not yet initialized");
+  }
+
+  return context;
+}
+
+export function useContextDispatch() {
+  const userInfo = useUserInfo();
+  return userInfo.dispatch;
+}
+
+export function isApplicationReady() {
+  const userInfo = useUserInfo();
+
+  return userInfo.state.ready;
+}
+
 function useDatePreferences() {
   const userInfo = useUserInfo();
-  const settings = userInfo.state.userInfo.settings;
 
-  if (!settings) {
+  if (!userInfo.state.context) {
     throw new Error("Settings not initialized yet");
   }
+
+  const settings = userInfo.state.context.user.settings;
 
   return {
     timezone: settings.timezone ?? undefined,
@@ -182,7 +127,7 @@ export async function reloadUserInfo(
   dispatch: Dispatch,
   reloadPage = false,
   onFail?: () => void
-): AsyncApiResponse<ApplicationContextResponse> {
+): AsyncApiResponse<ApplicationContext> {
   if (reloadPage) {
     dispatch({
       type: "reload",
@@ -204,47 +149,23 @@ export async function reloadUserInfo(
   const data = response;
   const loadAction: LoadUserInfoAction = {
     type: "load",
-    email: data.email,
-    emailVerified: data.email_verified,
-    spoofer: data.spoofer,
-    spoofed: data.spoofed,
-    name: data.name,
-    redditAccounts: data.current_plan_info.reddit_accounts,
-    teams: data.teams,
-    invites: data.invites,
-    planType: data.current_plan_info.plan_type,
-    profilePicture: data.profile_picture,
-    provider: data.provider,
-    redditAccountConnectionLimit:
-      data.current_plan_info.reddit_account_connection_limit,
-    monthlyPostStats: data.current_plan_info.monthly_post_stats,
-    postFailureCount: data.current_plan_info.post_failure_count,
-    settings: data.settings,
-    subscriptionCanceled: data.current_plan_info.canceled,
-    nextRenewDate: data.current_plan_info.next_renew_date,
-    currentPrice: data.current_plan_info.current_price,
-    period: data.current_plan_info.period ?? "",
-    pricingTier: data.current_plan_info.pricing_tier,
+    context: data,
   };
   dispatch(loadAction);
 
   return [true, response, code];
 }
 
-export function hasUserMaxxedRedditConnections(state: UserState) {
+export function hasUserMaxxedRedditConnections(context: ApplicationContext) {
   const numberOfConnectedRedditAccounts =
-    state.currentPlan.redditAccounts?.length;
+    context.context.reddit.accounts.length;
   const redditAccountConnectionLimit =
-    state.currentPlan.limits?.redditAccountConnectionLimit;
+    context.subscription.limits.reddit.accounts;
 
   const accountsMaxed =
-    numberOfConnectedRedditAccounts !== undefined &&
     redditAccountConnectionLimit === null
       ? false
-      : numberOfConnectedRedditAccounts !== undefined &&
-        redditAccountConnectionLimit !== undefined &&
-        redditAccountConnectionLimit !== null &&
-        numberOfConnectedRedditAccounts >= redditAccountConnectionLimit;
+      : numberOfConnectedRedditAccounts >= redditAccountConnectionLimit;
 
   return {
     numberOfConnectedRedditAccounts,
@@ -253,41 +174,31 @@ export function hasUserMaxxedRedditConnections(state: UserState) {
   };
 }
 
-export function hasBestSubscription(state: UserState) {
-  return state.currentPlan.planType === "premium";
+export function hasBestSubscription(context: ApplicationContext) {
+  return context.subscription.plan_type === "premium";
 }
 
-export function hasPersonalSubscription(state: UserState) {
+export function hasPersonalSubscription(context: ApplicationContext) {
   return (
-    state.currentPlan.planType === "basic" ||
-    state.currentPlan.planType === "premium"
+    context.subscription.plan_type === "personal" ||
+    context.subscription.plan_type === "premium"
   );
 }
 
-export function hasUnlimitedPosts(state: UserState) {
-  return (
-    state.currentPlan.limits !== undefined &&
-    state.currentPlan.limits.monthlyPostStats.limit === undefined
-  );
+export function hasUnlimitedPosts(context: ApplicationContext) {
+  return context.subscription.limits.reddit.posts === null;
 }
 
-export function hasUnlimitedLinkedAccounts(state: UserState) {
-  return (
-    state.currentPlan.limits !== undefined &&
-    state.currentPlan.limits.redditAccountConnectionLimit === undefined
-  );
+export function hasUnlimitedLinkedAccounts(context: ApplicationContext) {
+  return context.subscription.limits.reddit.accounts === null;
 }
 
-export function hasPendingInvites(state: UserState) {
-  return (
-    state.userInfo.invites !== undefined && state.userInfo.invites.length > 0
-  );
+export function hasPendingInvites(context: ApplicationContext) {
+  return context.user.invites !== undefined && context.user.invites.length > 0;
 }
 
-export function getInviteCount(state: UserState) {
-  return state.userInfo.invites !== undefined
-    ? state.userInfo.invites.length
-    : 0;
+export function getInviteCount(context: ApplicationContext) {
+  return context.user.invites !== undefined ? context.user.invites.length : 0;
 }
 
 export { UserInfoProvider, useUserInfo, useDatePreferences };

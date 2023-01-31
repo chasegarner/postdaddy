@@ -6,7 +6,10 @@ import { AlternativeTableContent } from "./AlternativeTableContent";
 import { HStack, IconButton } from "@chakra-ui/react";
 import { FiArrowDown, FiArrowUp, FiExternalLink } from "react-icons/fi";
 import { CompletedPostRow } from "../../model/posts";
-import { useUserInfo } from "../../context/UserInfoContext";
+import {
+  useApplicationContext,
+  useDatePreferences,
+} from "../../context/UserInfoContext";
 import { PostPreview } from "./PostPreview";
 import { Column } from "../../components/RPTable";
 import { DateTime } from "luxon";
@@ -14,12 +17,10 @@ import { getWeekDateRangeFromStartDate } from "../../utilities/date";
 import { setPageTitle } from "../../utils";
 
 export function CompletedPostView() {
-  const userInfo = useUserInfo();
-  const use12Hour =
-    userInfo.state.userInfo.settings?.use_24_hour_time === false;
-  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
-  const useOldReddit =
-    userInfo.state.userInfo.settings?.link_to_old_reddit ?? false;
+  const appContext = useApplicationContext();
+
+  const { timezone, use24HourTime } = useDatePreferences();
+  const useOldReddit = appContext.user.settings.link_to_old_reddit;
 
   React.useEffect(() => {
     setPageTitle("Completed Posts");
@@ -107,7 +108,7 @@ export function CompletedPostView() {
                   day: "numeric",
                   hour: "numeric",
                   minute: "numeric",
-                  hour12: use12Hour,
+                  hour12: !use24HourTime,
                 });
             },
           },

@@ -300,13 +300,10 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id, account_username
         )
 
-    def get_current_month_post_stats(self, principal: Principal):
-        return {
-            "limit": self.subscription(principal).get_post_limit(),
-            "scheduled": self._usage_manager.get_cumulative_current_month_scheduled_posts(
-                principal.entity_id
-            ),
-        }
+    def get_current_month_scheduled_post_count(self, principal: Principal):
+        return self._usage_manager.get_cumulative_current_month_scheduled_posts(
+            principal.entity_id
+        )
 
     def get_file_usage_stats(self, principal: Principal):
         return self._usage_manager.get_file_quota_info(principal.id)

@@ -1,7 +1,7 @@
 import React from "react";
 import "react-day-picker/dist/style.css";
 import { useFormik } from "formik";
-import { useUserInfo } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/UserInfoContext";
 import {
   createStandalonePostSchema,
   CreateStandalonePostSchema,
@@ -45,7 +45,6 @@ interface Props<T extends CreateStandalonePostSchema> {
 export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
   props: Props<T>
 ) {
-  const userInfo = useUserInfo();
   const [validationRules, setValidationRules] = React.useState<
     RedditPostValidationRules | undefined
   >(undefined);
@@ -58,9 +57,7 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
     string | undefined
   >();
 
-  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
-  const use24HourTime =
-    userInfo.state.userInfo.settings?.use_24_hour_time ?? false;
+  const { timezone, use24HourTime } = useDatePreferences();
 
   const schema = createStandalonePostSchema(timezone, validationRules);
 

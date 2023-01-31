@@ -8,7 +8,7 @@ import { AlternativeTableContent } from "./AlternativeTableContent";
 import { Column } from "../../components/RPTable";
 import { PostRow } from "../../model/posts";
 import { PostPreview } from "./PostPreview";
-import { useUserInfo } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/UserInfoContext";
 import { FiArrowDown, FiArrowUp } from "react-icons/fi";
 import { generateEndButtons } from "./common";
 import { DateTime } from "luxon";
@@ -16,10 +16,7 @@ import { getWeekDateRangeFromStartDate } from "../../utilities/date";
 import { setPageTitle } from "../../utils";
 
 export function ScheduledPostView() {
-  const userInfo = useUserInfo();
-  const use12Hour =
-    userInfo.state.userInfo.settings?.use_24_hour_time === false;
-  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
+  const { timezone, use24HourTime } = useDatePreferences();
 
   const navigate = useNavigate();
 
@@ -106,7 +103,7 @@ export function ScheduledPostView() {
                   day: "numeric",
                   hour: "numeric",
                   minute: "numeric",
-                  hour12: use12Hour,
+                  hour12: !use24HourTime,
                 });
             },
           },

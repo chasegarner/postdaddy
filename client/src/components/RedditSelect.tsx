@@ -3,7 +3,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
   hasUserMaxxedRedditConnections,
-  useUserInfo,
+  useApplicationContext,
 } from "../context/UserInfoContext";
 import { Paths } from "../routes";
 import { LoadingSelect } from "./LoadingSelect";
@@ -16,14 +16,14 @@ interface Props {
 }
 
 export function RedditAccountSelect(props: Props) {
-  const userInfo = useUserInfo();
+  const appContext = useApplicationContext();
   const navigate = useNavigate();
-  const { accountsMaxed } = hasUserMaxxedRedditConnections(userInfo.state);
+  const { accountsMaxed } = hasUserMaxxedRedditConnections(appContext);
   return (
     <LoadingSelect
       {...props}
       value={props.value}
-      values={userInfo.state.currentPlan.redditAccounts}
+      values={appContext.context.reddit.accounts}
       renderer={(account) => (
         <option key={account.username}>{account.username}</option>
       )}

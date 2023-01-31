@@ -6,14 +6,14 @@ import {
   NotificationType,
   showApiError,
 } from "../context/NotificationContext";
-import { useUserInfo } from "../context/UserInfoContext";
+import { useApplicationContext } from "../context/UserInfoContext";
 import { Banner } from "./Banner";
 
 interface Props extends StackProps {}
 
 export function VerifyEmailBanner(props: Props) {
   const toast = useToast();
-  const userInfo = useUserInfo();
+  const { user } = useApplicationContext();
   return (
     <Banner
       title="Confirm your email address"
@@ -22,7 +22,7 @@ export function VerifyEmailBanner(props: Props) {
         <>
           You must confirm{" "}
           <Text display={"inline"} fontWeight={"semibold"}>
-            {userInfo.state.userInfo.email}
+            {user.email}
           </Text>{" "}
           to schedule a post. Check your email for the confirmation link.
         </>

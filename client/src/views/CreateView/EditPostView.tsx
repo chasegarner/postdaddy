@@ -13,7 +13,11 @@ import React from "react";
 import { FiAlertTriangle, FiArrowLeft } from "react-icons/fi";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { getPost } from "../../api/post";
-import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
+import {
+  useContextDispatch,
+  reloadUserInfo,
+  useDatePreferences,
+} from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { Paths } from "../../routes";
 import { setPageTitle } from "../../utils";
@@ -29,8 +33,8 @@ export function EditPostView() {
 
   const [searchParams] = useSearchParams();
 
-  const userInfo = useUserInfo();
-  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
+  const { timezone } = useDatePreferences();
+  const contextDispatch = useContextDispatch();
 
   const returnToParam = searchParams.get("returnTo");
   const returnTo = returnToParam
@@ -192,7 +196,7 @@ export function EditPostView() {
           toast
         );
         if (success) {
-          reloadUserInfo(userInfo.dispatch);
+          reloadUserInfo(contextDispatch);
         }
         return success;
       }}

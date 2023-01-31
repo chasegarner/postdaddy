@@ -17,7 +17,10 @@ import {
   generateNotification,
   NotificationType,
 } from "../../context/NotificationContext";
-import { useUserInfo } from "../../context/UserInfoContext";
+import {
+  useContextDispatch,
+  useApplicationContext,
+} from "../../context/UserInfoContext";
 import {
   AllSettings,
   ContentSettings,
@@ -214,7 +217,8 @@ function PreferencesCard(props: PreferencesCardProps) {
     getLoadStateReducer<AllSettings, string | boolean>(),
     defaultState
   );
-  const userInfo = useUserInfo();
+  const appContext = useApplicationContext();
+  const contextDispatch = useContextDispatch();
   const toast = useToast();
 
   return (
@@ -239,7 +243,7 @@ function PreferencesCard(props: PreferencesCardProps) {
               </HStack>
               <Text color="muted">{setting.description}</Text>
             </Stack>
-            {userInfo.state.userInfo.settings && setting.type === "switch" && (
+            {setting.type === "switch" && (
               <HStack spacing={5}>
                 {state[setting.internalName].loading && <Spinner />}
                 <Switch
@@ -254,7 +258,7 @@ function PreferencesCard(props: PreferencesCardProps) {
                       {
                         [setting.internalName]: event.target.checked,
                       },
-                      userInfo.dispatch
+                      contextDispatch
                     );
                     generateUpdateNotification(setting, result, toast);
                     dispatch({
@@ -263,11 +267,8 @@ function PreferencesCard(props: PreferencesCardProps) {
                     });
                   }}
                   defaultChecked={
-                    setting.stateAccessor?.(
-                      userInfo.state,
-                      setting.internalName
-                    ) ??
-                    (userInfo.state.userInfo.settings[
+                    setting.stateAccessor?.(appContext, setting.internalName) ??
+                    (appContext.user.settings[
                       setting.internalName
                     ] as boolean) ??
                     setting.defaultValue
@@ -276,7 +277,7 @@ function PreferencesCard(props: PreferencesCardProps) {
                 />
               </HStack>
             )}
-            {userInfo.state.userInfo.settings && setting.type === "select" && (
+            {setting.type === "select" && (
               <HStack width={"40%"} spacing={5}>
                 {state[setting.internalName].loading && <Spinner />}
                 <Select
@@ -293,7 +294,7 @@ function PreferencesCard(props: PreferencesCardProps) {
                           setting.options[event.target.selectedIndex]?.value ??
                           null,
                       },
-                      userInfo.dispatch
+                      contextDispatch
                     );
                     generateUpdateNotification(setting, result, toast);
                     dispatch({
@@ -303,11 +304,8 @@ function PreferencesCard(props: PreferencesCardProps) {
                   }}
                   value={
                     (state[setting.internalName].updatedValue as string) ??
-                    setting.stateAccessor?.(
-                      userInfo.state,
-                      setting.internalName
-                    ) ??
-                    (userInfo.state.userInfo.settings[
+                    setting.stateAccessor?.(appContext, setting.internalName) ??
+                    (appContext.user.settings[
                       setting.internalName
                     ] as string) ??
                     setting.defaultValue

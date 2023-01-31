@@ -1,15 +1,7 @@
-import {
-  Avatar,
-  Box,
-  Flex,
-  FlexProps,
-  HStack,
-  Img,
-  useMenuButton,
-} from "@chakra-ui/react";
+import { Avatar, Box, Flex, HStack, useMenuButton } from "@chakra-ui/react";
 import * as React from "react";
 import { HiSelector } from "react-icons/hi";
-import { useUserInfo } from "../context/UserInfoContext";
+import { useApplicationContext } from "../context/UserInfoContext";
 import { Team } from "../model/app-context";
 
 interface Props {
@@ -18,11 +10,10 @@ interface Props {
 }
 
 export const AccountSwitcherButton = (props: Props) => {
-  const userInfo = useUserInfo();
+  const { user } = useApplicationContext();
   const buttonProps = useMenuButton();
-  const hasEnteredName = userInfo.state.userInfo.name !== undefined;
-  const nameOfUser =
-    userInfo.state.userInfo.name ?? userInfo.state.userInfo.email;
+  const hasEnteredName = user.name !== "";
+  const nameOfUser = hasEnteredName ? user.name : user.email;
   return (
     <Flex
       as="button"
@@ -44,14 +35,13 @@ export const AccountSwitcherButton = (props: Props) => {
     >
       <HStack flex="1" spacing="3">
         <Avatar
-          src={userInfo.state.userInfo.profilePicture}
+          src={user.profile_picture}
           size={"sm"}
-          name={userInfo.state.userInfo.email}
+          name={user.email}
         ></Avatar>
         <Box textAlign="start">
           <Box fontWeight="semibold">
-            {!props.selectedTeam &&
-              (userInfo.state.userInfo.name ?? userInfo.state.userInfo.email)}
+            {!props.selectedTeam && nameOfUser}
             {props.selectedTeam && props.selectedTeam.name}
           </Box>
           <Box fontSize="xs" color="gray.400">
@@ -59,7 +49,7 @@ export const AccountSwitcherButton = (props: Props) => {
               (props.hasTeams
                 ? "Personal Account"
                 : hasEnteredName
-                ? userInfo.state.userInfo.email
+                ? user.email
                 : null)}
             {props.selectedTeam && `Logged in as ${nameOfUser}`}
           </Box>

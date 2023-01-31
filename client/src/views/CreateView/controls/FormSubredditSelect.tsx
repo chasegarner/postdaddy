@@ -1,16 +1,7 @@
-import {
-  FormControl,
-  FormErrorMessage,
-  FormLabel,
-  Input,
-  InputGroup,
-  InputLeftAddon,
-  InputRightElement,
-  Spinner,
-} from "@chakra-ui/react";
+import { FormControl, FormErrorMessage, FormLabel } from "@chakra-ui/react";
 import React from "react";
 import { SubredditAutoCompleteInput } from "../../../components/SubredditAutoCompleteDropdown";
-import { useUserInfo } from "../../../context/UserInfoContext";
+import { useApplicationContext } from "../../../context/UserInfoContext";
 import { SubredditAccessError } from "../../../model/validation";
 import { FormikType } from "../shared";
 
@@ -28,7 +19,7 @@ interface Props {
 }
 
 export function FormSubredditSelect(props: Props) {
-  const userInfo = useUserInfo();
+  const settings = useApplicationContext().user.settings;
 
   return (
     <FormControl
@@ -44,9 +35,7 @@ export function FormSubredditSelect(props: Props) {
         isLoading={props.subredditLoading}
         submitOnBlur={true}
         initialValue={props.formik.values.subreddit}
-        showNsfw={
-          userInfo.state.userInfo.settings?.show_nsfw_in_autocomplete ?? true
-        }
+        showNsfw={settings.show_nsfw_in_autocomplete}
         onChange={async (value) => {
           props.clearSubredditError();
           await props.formik.setFieldValue("subreddit", value);

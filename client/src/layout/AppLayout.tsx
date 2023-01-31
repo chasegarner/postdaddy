@@ -14,7 +14,10 @@ import { Outlet } from "react-router-dom";
 import { Spoofer } from "../components/Spoofer";
 import { SpooferBanner } from "../components/SpooferBanner";
 import { VerifyEmailBanner } from "../components/VerifyEmailBanner";
-import { useUserInfo } from "../context/UserInfoContext";
+import {
+  isApplicationReady,
+  useApplicationContext,
+} from "../context/UserInfoContext";
 import { Navbar } from "./Navbar";
 import { Sidebar } from "./Sidebar";
 
@@ -25,10 +28,11 @@ interface Props {
 export const CondensedSidebarLayout = (props: Props) => {
   const isDesktop =
     useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? true;
-  const userInfo = useUserInfo();
+  const { user } = useApplicationContext();
+  const appReady = isApplicationReady();
   const spoofDisclosure = useDisclosure();
 
-  if (userInfo.state.userInfo.spoofer) {
+  if (user.spoofer) {
     useHotkeys("meta+shift+p", () => spoofDisclosure.onOpen());
   }
 
@@ -54,25 +58,23 @@ export const CondensedSidebarLayout = (props: Props) => {
           />
         )}
         <Stack overflowY={"scroll"} flex="1">
-          {userInfo.state.userInfo.spoofed && <SpooferBanner />}
+          {user.spoofed && <SpooferBanner />}
           <Box>
             <Stack>
               <Flex direction="column" align="stretch">
-                {userInfo.state.userInfo.emailVerified === false && (
-                  <VerifyEmailBanner mb="6" />
-                )}
-                {userInfo.state.ready === false && (
+                {user.email_verified === false && <VerifyEmailBanner mb="6" />}
+                {!appReady && (
                   <Center height={{ base: "50vh", lg: "90vh" }}>
                     <Spinner size={"xl"} />
                   </Center>
                 )}
-                {userInfo.state.ready !== false && <Outlet />}
+                {appReady && <Outlet />}
               </Flex>
             </Stack>
           </Box>
         </Stack>
       </Flex>
-      {userInfo.state.userInfo.spoofer && (
+      {user.spoofer && (
         <Portal>
           <Spoofer
             isOpen={spoofDisclosure.isOpen}

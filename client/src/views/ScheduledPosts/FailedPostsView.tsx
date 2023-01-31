@@ -6,7 +6,7 @@ import { AlternativeTableContent } from "./AlternativeTableContent";
 import { HStack, IconButton, Stack, Text } from "@chakra-ui/react";
 import { FiHelpCircle } from "react-icons/fi";
 import { FailedPostRow } from "../../model/posts";
-import { useUserInfo } from "../../context/UserInfoContext";
+import { useDatePreferences } from "../../context/UserInfoContext";
 import { PostPreview } from "./PostPreview";
 import { Column } from "../../components/RPTable";
 import { generateEndButtons } from "./common";
@@ -15,11 +15,7 @@ import { DateTime } from "luxon";
 import { setPageTitle } from "../../utils";
 
 export function FailedPostsView() {
-  const userInfo = useUserInfo();
-  const use12Hour =
-    userInfo.state.userInfo.settings?.use_24_hour_time === false;
-  const timezone = userInfo.state.userInfo.settings?.timezone ?? undefined;
-
+  const { timezone, use24HourTime } = useDatePreferences();
   const navigate = useNavigate();
 
   React.useEffect(() => {
@@ -76,7 +72,7 @@ export function FailedPostsView() {
                         day: "numeric",
                         hour: "numeric",
                         minute: "numeric",
-                        hour12: use12Hour,
+                        hour12: !use24HourTime,
                       })}
                   </Text>
                 </Stack>

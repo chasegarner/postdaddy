@@ -20,7 +20,7 @@ import {
   getSubredditBestTimes,
   GetSubredditTimesFailedReason,
 } from "../../../api/subreddits";
-import { useUserInfo } from "../../../context/UserInfoContext";
+import { useDatePreferences } from "../../../context/UserInfoContext";
 
 interface Props {
   date: Date | undefined;
@@ -52,9 +52,7 @@ export function OptimalTimesPicker(props: Props) {
 
   const { isOpen, onToggle, onClose } = useDisclosure();
 
-  const userInfo = useUserInfo();
-  const use24HourTime =
-    userInfo.state.userInfo.settings?.use_24_hour_time ?? false;
+  const { use24HourTime } = useDatePreferences();
 
   async function loadNewBestTimes() {
     setBestTimes(undefined);

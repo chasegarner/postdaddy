@@ -1,6 +1,6 @@
 import { Text, useToast } from "@chakra-ui/react";
 import React from "react";
-import { Navigate, redirect, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { changeSubscription } from "../../api/subscriptions";
 import { useActionModal } from "../../components/ActionDialog";
 import {
@@ -8,17 +8,22 @@ import {
   NotificationType,
   showApiError,
 } from "../../context/NotificationContext";
-import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
+import {
+  useContextDispatch,
+  reloadUserInfo,
+  useApplicationContext,
+} from "../../context/UserInfoContext";
 import { Paths } from "../../routes";
 import { SubscriptionSelectView } from "./SubscriptionSelectView";
 
 export function ChangeSubscriptionView() {
-  const userInfo = useUserInfo();
+  const { subscription } = useApplicationContext();
+  const contextDispatch = useContextDispatch();
   const toast = useToast();
   const navigate = useNavigate();
   const { showModal } = useActionModal();
 
-  if (userInfo.state.currentPlan.planType === "none") {
+  if (subscription.plan_type === "none") {
     return <Navigate to={Paths.Subscription} />;
   }
 
@@ -41,7 +46,7 @@ export function ChangeSubscriptionView() {
 
             if (success) {
               await sleep(2000);
-              await reloadUserInfo(userInfo.dispatch);
+              await reloadUserInfo(contextDispatch);
               generateNotification(
                 {
                   title: "Subscription Updated",

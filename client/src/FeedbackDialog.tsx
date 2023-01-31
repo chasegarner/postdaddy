@@ -19,7 +19,7 @@ import {
 } from "./context/NotificationContext";
 import * as Yup from "yup";
 import { sendSupportRequest } from "./api/support";
-import { useUserInfo } from "./context/UserInfoContext";
+import { useApplicationContext } from "./context/UserInfoContext";
 
 // TODO: Need a stack for Alerts...
 
@@ -54,8 +54,8 @@ export function SupportDialog(props: Props) {
     onSubmit: async (values) => {},
     validateOnMount: true,
   });
-  const userInfo = useUserInfo();
-  const isPaidUser = userInfo.state.currentPlan.planType !== "none";
+  const appContext = useApplicationContext();
+  const isPaidUser = appContext.subscription.plan_type !== "none";
 
   return (
     <>

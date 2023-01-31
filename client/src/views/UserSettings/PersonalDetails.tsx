@@ -11,8 +11,11 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
-import { runPutRequest } from "../../utils";
+import {
+  useContextDispatch,
+  reloadUserInfo,
+  useApplicationContext,
+} from "../../context/UserInfoContext";
 import { Card } from "../../components/Card";
 import { HeadingGroup } from "./HeadingGroup";
 import {
@@ -37,24 +40,21 @@ export const PersonalDetails = (props: StackProps) => (
 );
 
 const EditUserForm = () => {
-  const userInfo = useUserInfo();
-  const [name, updateName] = React.useState<string>(
-    userInfo.state.userInfo.name ?? ""
-  );
-  const [email, updateEmail] = React.useState<string>(
-    userInfo.state.userInfo.email ?? ""
-  );
+  const { user } = useApplicationContext();
+  const contextDispatch = useContextDispatch();
+  const [name, updateName] = React.useState<string>(user.name);
+  const [email, updateEmail] = React.useState<string>(user.email);
 
   const toast = useToast();
 
-  const emailVerified = userInfo.state.userInfo.emailVerified !== false;
+  const emailVerified = user.email_verified;
 
   const changePasswordDialogState = useDisclosure();
 
   React.useEffect(() => {
-    updateName(userInfo.state.userInfo.name ?? "");
-    updateEmail(userInfo.state.userInfo.email ?? "");
-  }, [userInfo]);
+    updateName(user.name);
+    updateEmail(user.email);
+  }, [user]);
 
   async function updateNameField(name: string) {
     const [success, response] = await updateUserAttributes(name);
@@ -71,7 +71,7 @@ const EditUserForm = () => {
     } else {
       showApiError(toast, "Name not updated.", response);
     }
-    reloadUserInfo(userInfo.dispatch);
+    reloadUserInfo(contextDispatch);
   }
 
   async function updateUserEmail(
@@ -92,7 +92,7 @@ const EditUserForm = () => {
         toast,
         false
       );
-      reloadUserInfo(userInfo.dispatch);
+      reloadUserInfo(contextDispatch);
     } else {
       generateNotification(
         {
@@ -103,7 +103,7 @@ const EditUserForm = () => {
         },
         toast
       );
-      updateEmail(userInfo.state.userInfo.email ?? "");
+      updateEmail(user.email);
     }
   }
 
@@ -118,16 +118,14 @@ const EditUserForm = () => {
               </Text>{" "}
             </GridItem>
             <GridItem>
-              {userInfo.state.userInfo.email !== undefined && (
-                <EditableField
-                  type="text"
-                  value={name ?? userInfo.state.userInfo.name}
-                  onChange={(e) => updateName(e)}
-                  onSubmit={async (updatedName) =>
-                    await updateNameField(updatedName)
-                  }
-                />
-              )}
+              <EditableField
+                type="text"
+                value={name}
+                onChange={(e) => updateName(e)}
+                onSubmit={async (updatedName) =>
+                  await updateNameField(updatedName)
+                }
+              />
             </GridItem>
           </Grid>
         </FormControl>
@@ -152,19 +150,14 @@ const EditUserForm = () => {
               </Stack>
             </GridItem>
             <GridItem>
-              {userInfo.state.userInfo.email !== undefined && (
-                <EditableField
-                  type={"email"}
-                  value={email ?? userInfo.state.userInfo.email}
-                  onChange={(e) => updateEmail(e)}
-                  onSubmit={async (updatedEmail) =>
-                    await updateUserEmail(
-                      updatedEmail,
-                      userInfo.state.userInfo.emailVerified ?? false
-                    )
-                  }
-                />
-              )}
+              <EditableField
+                type={"email"}
+                value={email}
+                onChange={(e) => updateEmail(e)}
+                onSubmit={async (updatedEmail) =>
+                  await updateUserEmail(updatedEmail, user.email_verified)
+                }
+              />
             </GridItem>
           </Grid>
         </FormControl>

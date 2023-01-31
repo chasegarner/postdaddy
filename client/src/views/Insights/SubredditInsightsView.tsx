@@ -6,7 +6,6 @@ import {
   Grid,
   GridItem,
   Heading,
-  HStack,
   IconButton,
   Link,
   Spinner,
@@ -34,7 +33,7 @@ import {
   MostConsistentCreatorData,
 } from "../../api/subreddits";
 import RPTable, { Column } from "../../components/RPTable";
-import { useUserInfo } from "../../context/UserInfoContext";
+import { useApplicationContext } from "../../context/UserInfoContext";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { WordFrequencyChart } from "./components/WordFrequencyChart";
 import { generateSeries } from "./series";
@@ -60,8 +59,8 @@ function setLastSubreddit(name: string) {
 type View = "times" | "creators" | "titles" | "similar";
 
 export function SubredditInsightsView() {
-  const userInfo = useUserInfo();
-  const settings = userInfo.state.userInfo.settings;
+  const appContext = useApplicationContext();
+  const settings = appContext.user.settings;
   const navigate = useNavigate();
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -143,7 +142,7 @@ export function SubredditInsightsView() {
     const series = generateSeries(
       subredditStatisticsResponse.time.data,
       subredditStatisticsResponse.time.best,
-      settings.timezone,
+      settings.timezone ?? undefined,
       settings.use_24_hour_time
     );
     content = (

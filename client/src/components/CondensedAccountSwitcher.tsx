@@ -13,12 +13,12 @@ import { Link } from "react-router-dom";
 import {
   hasBestSubscription,
   hasUserMaxxedRedditConnections,
-  useUserInfo,
+  useApplicationContext,
+  useContextDispatch,
 } from "../context/UserInfoContext";
 import { Team } from "../model/app-context";
 import { Paths } from "../routes";
 import { attemptSwitchTeam, getActiveTeam } from "../team";
-import { AccountSwitcherButton } from "./AccountSwitcherButton";
 import { CondensedAccountSwitcherButton } from "./CondensedAccountSwitcherButton";
 
 interface Props {
@@ -27,10 +27,11 @@ interface Props {
 }
 
 export const CondensedAccountSwitcher = (props: Props) => {
-  const userInfo = useUserInfo();
-  const { accountsMaxed } = hasUserMaxxedRedditConnections(userInfo.state);
+  const appContext = useApplicationContext();
+  const contextDispatch = useContextDispatch();
+  const { accountsMaxed } = hasUserMaxxedRedditConnections(appContext);
 
-  const currentTeam = getActiveTeam(userInfo);
+  const currentTeam = getActiveTeam(appContext);
   const currentTeamName =
     currentTeam?.id === undefined ? "personal" : currentTeam?.id;
 
@@ -38,7 +39,7 @@ export const CondensedAccountSwitcher = (props: Props) => {
     switchTeam: (
       teamId: string | undefined,
       contextId: string | undefined,
-      userInfo: ReturnType<typeof useUserInfo>
+      contextDispatch: ReturnType<typeof useContextDispatch>
     ) => void,
     email?: string,
     teams?: Team[]
@@ -53,7 +54,9 @@ export const CondensedAccountSwitcher = (props: Props) => {
         value={team.id}
         fontWeight="semibold"
         rounded="md"
-        onClick={() => switchTeam(team.id, team.contexts[0]?.id, userInfo)}
+        onClick={() =>
+          switchTeam(team.id, team.contexts[0]?.id, contextDispatch)
+        }
       >
         {team.name}
       </MenuItemOption>
@@ -65,7 +68,7 @@ export const CondensedAccountSwitcher = (props: Props) => {
         value="personal"
         fontWeight="semibold"
         rounded="md"
-        onClick={() => switchTeam(undefined, undefined, userInfo)}
+        onClick={() => switchTeam(undefined, undefined, contextDispatch)}
       >
         Personal Account
       </MenuItemOption>
@@ -88,8 +91,8 @@ export const CondensedAccountSwitcher = (props: Props) => {
         <CondensedAccountSwitcherButton
           selectedTeam={currentTeam}
           hasTeams={
-            userInfo.state.userInfo.teams !== undefined &&
-            userInfo.state.userInfo.teams.length > 0
+            appContext.user.teams !== undefined &&
+            appContext.user.teams.length > 0
           }
         />
         <MenuList
@@ -100,8 +103,8 @@ export const CondensedAccountSwitcher = (props: Props) => {
         >
           {generateTeamButtons(
             attemptSwitchTeam,
-            userInfo.state.userInfo.email,
-            userInfo.state.userInfo.teams
+            appContext.user.email,
+            appContext.user.teams
           )}
           <MenuItem as={Link} to={Paths.RedditAccounts} rounded="md">
             {accountsMaxed ? "Manage Reddit accounts" : "Add a Reddit account"}
@@ -111,12 +114,12 @@ export const CondensedAccountSwitcher = (props: Props) => {
             Create a team
           </MenuItem>
           <MenuItem as={Link} to={Paths.Subscription}>
-            {hasBestSubscription(userInfo.state)
+            {hasBestSubscription(appContext)
               ? "Manage subscription"
               : "Upgrade account"}
           </MenuItem>
           <MenuDivider />
-          {userInfo.state.userInfo.spoofer && (
+          {appContext.user.spoofer && (
             <>
               <MenuItem
                 command="⇧⌃P"

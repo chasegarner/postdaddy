@@ -1,6 +1,7 @@
 from http import HTTPStatus
 from typing import Union, cast
 
+from api.context_types import ApplicationContextResponse
 from api.controller import TeamController
 from api.request import debug_request
 from api.router import get_controller, IN_DEV_STAGE, router
@@ -14,40 +15,55 @@ def get_context(context: RequestContext, principal: AuthenticatedPrincipal):
     controller = get_controller(principal)
     user = principal.user
     accounts = controller.get_connected_reddit_accounts(principal)
-    associations = controller.get_memberships_and_invites(
-        principal,
-        user.id if user.email_verified else user.email,
-    )
+    # associations = controller.get_memberships_and_invites(
+    #     principal,
+    #     user.id if user.email_verified else user.email,
+    # )
     subscription = controller.subscription(principal)
-    body = {
-        "email": user.email,
-        "email_verified": user.email_verified,
-        "name": user.name,
-        "profile_picture": get_gravitar(user.email),
-        "teams": associations["memberships"],
-        "invites": associations["invites"],
-        "settings": controller.get_base_settings(principal),
-        "current_plan_info": {
-            "reddit_accounts": accounts,
-            "plan_type": subscription.plan,
-            "monthly_post_stats": controller.get_current_month_post_stats(principal),
+    body: ApplicationContextResponse = {
+        "user": {
+            "name": user.name or "",
+            "email": user.email,
+            "email_verified": user.email_verified,
+            "profile_picture": get_gravitar(user.email),
+            # "teams": associations["memberships"],
+            # "invites": associations["invites"],
+            "settings": controller.get_base_settings(principal),
+        },
+        "context": {
+            "reddit": {
+                "accounts": accounts,
+                "post_stats": {
+                    "scheduled": controller.get_current_month_scheduled_post_count(
+                        principal
+                    ),
+                    "failed": controller.get_failed_post_count(principal),
+                },
+            },
             "file_stats": controller.get_file_usage_stats(principal),
-            "reddit_account_connection_limit": subscription.reddit_account_connection_limit,
-            "post_failure_count": controller.get_failed_post_count(principal),
+        },
+        "subscription": {
+            "plan_type": subscription.plan,
             "canceled": subscription.is_canceled(),
             "next_renew_date": subscription.expiry_date,
             "current_price": subscription.price,
             "period": subscription.period,
+            "limits": {
+                "reddit": {
+                    "accounts": subscription.reddit_account_connection_limit,
+                    "posts": subscription.get_post_limit(),
+                }
+            },
         },
     }
 
     if subscription.pricing_tier:
-        body["current_plan_info"]["pricing_tier"] = subscription.pricing_tier  # type: ignore
+        body["subscription"]["pricing_tier"] = subscription.pricing_tier
 
     if user.can_spoof():
-        body["spoofer"] = True
+        body["user"]["spoofer"] = True
     if principal.spoofed:
-        body["spoofed"] = True
+        body["user"]["spoofed"] = True
     return respond(
         HTTPStatus.OK,
         body=body,

@@ -18,7 +18,10 @@ import {
   generateNotification,
   NotificationType,
 } from "../../context/NotificationContext";
-import { useUserInfo } from "../../context/UserInfoContext";
+import {
+  useApplicationContext,
+  useContextDispatch,
+} from "../../context/UserInfoContext";
 import { DebugSettings } from "../../model/app-context";
 import { Paths } from "../../routes";
 import { getActiveTeamId } from "../../team";
@@ -42,7 +45,7 @@ const settings: Setting<DebugSettings>[] = [
     ],
     internalName: "subscription",
     stateAccessor: (state, internalName) => {
-      return state.currentPlan.planType;
+      return state.subscription.plan_type;
     },
   },
 ];
@@ -61,16 +64,16 @@ const teamSettings: Setting<DebugSettings>[] = [
     ],
     internalName: "subscription",
     stateAccessor: (state, internalName) => {
-      return state.currentPlan.planType;
+      return state.subscription.plan_type;
     },
   },
 ];
 
 export const SubscriptionSettings = (props: StackProps) => {
-  const userInfo = useUserInfo();
+  const appContext = useApplicationContext();
   const navigate = useNavigate();
 
-  if (userInfo.state.currentPlan.planType === "none") {
+  if (appContext.subscription.plan_type === "none") {
     return (
       <SubscriptionSelectView
         selectAction={(plan, monthly) => {
@@ -112,7 +115,8 @@ const DebugSubscriptionCard = () => {
     getLoadStateReducer<DebugSettings, string | boolean>(),
     defaultState
   );
-  const userInfo = useUserInfo();
+  const appContext = useApplicationContext();
+  const contextDispatch = useContextDispatch();
   const toast = useToast();
 
   return (
@@ -133,79 +137,77 @@ const DebugSubscriptionCard = () => {
                 </Text>
                 <Text color="muted">{setting.description}</Text>
               </Stack>
-              {userInfo.state.userInfo.settings &&
-                setting.type === "switch" && (
-                  <HStack spacing={5}>
-                    {state[setting.internalName].loading && <Spinner />}
-                    <Switch
-                      isDisabled={state[setting.internalName].loading}
-                      onChange={async (event) => {
-                        dispatch({
-                          type: "submit",
-                          setting: setting.internalName,
-                          newValue: event.target.checked,
-                        });
-                        const [result] = await updateDebugSettings(
-                          {
-                            [setting.internalName as any]: event.target.checked,
-                          },
-                          userInfo.dispatch
-                        );
-                        generateUpdateNotification(setting, result, toast);
-                        dispatch({
-                          type: "completed",
-                          setting: setting.internalName,
-                        });
-                      }}
-                      defaultChecked={
-                        (setting.stateAccessor?.(
-                          userInfo.state,
-                          setting.internalName
-                        ) as boolean) ?? setting.defaultValue
-                      }
-                      size={"lg"}
-                    />
-                  </HStack>
-                )}
-              {userInfo.state.userInfo.settings &&
-                setting.type === "select" && (
-                  <HStack width={"40%"} spacing={5}>
-                    {state[setting.internalName].loading && <Spinner />}
-                    <Select
-                      isDisabled={state[setting.internalName].loading}
-                      onChange={async (event) => {
-                        dispatch({
-                          type: "submit",
-                          setting: setting.internalName,
-                          newValue: event.target.value,
-                        });
-                        const [result] = await updateDebugSettings(
-                          { [setting.internalName as any]: event.target.value },
-                          userInfo.dispatch
-                        );
-                        generateUpdateNotification(setting, result, toast);
-                        dispatch({
-                          type: "completed",
-                          setting: setting.internalName,
-                        });
-                      }}
-                      value={
-                        (state[setting.internalName].updatedValue as string) ??
-                        setting.stateAccessor?.(
-                          userInfo.state,
-                          setting.internalName
-                        ) ??
-                        setting.defaultValue
-                      }
-                    >
-                      {setting.options.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </Select>
-                  </HStack>
-                )}
+              {setting.type === "switch" && (
+                <HStack spacing={5}>
+                  {state[setting.internalName].loading && <Spinner />}
+                  <Switch
+                    isDisabled={state[setting.internalName].loading}
+                    onChange={async (event) => {
+                      dispatch({
+                        type: "submit",
+                        setting: setting.internalName,
+                        newValue: event.target.checked,
+                      });
+                      const [result] = await updateDebugSettings(
+                        {
+                          [setting.internalName as any]: event.target.checked,
+                        },
+                        contextDispatch
+                      );
+                      generateUpdateNotification(setting, result, toast);
+                      dispatch({
+                        type: "completed",
+                        setting: setting.internalName,
+                      });
+                    }}
+                    defaultChecked={
+                      (setting.stateAccessor?.(
+                        appContext,
+                        setting.internalName
+                      ) as boolean) ?? setting.defaultValue
+                    }
+                    size={"lg"}
+                  />
+                </HStack>
+              )}
+              {setting.type === "select" && (
+                <HStack width={"40%"} spacing={5}>
+                  {state[setting.internalName].loading && <Spinner />}
+                  <Select
+                    isDisabled={state[setting.internalName].loading}
+                    onChange={async (event) => {
+                      dispatch({
+                        type: "submit",
+                        setting: setting.internalName,
+                        newValue: event.target.value,
+                      });
+                      const [result] = await updateDebugSettings(
+                        { [setting.internalName as any]: event.target.value },
+                        contextDispatch
+                      );
+                      generateUpdateNotification(setting, result, toast);
+                      dispatch({
+                        type: "completed",
+                        setting: setting.internalName,
+                      });
+                    }}
+                    value={
+                      (state[setting.internalName].updatedValue as string) ??
+                      setting.stateAccessor?.(
+                        appContext,
+                        setting.internalName
+                      ) ??
+                      setting.defaultValue
+                    }
+                  >
+                    {setting.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
+                </HStack>
+              )}
             </Stack>
           )
         )}

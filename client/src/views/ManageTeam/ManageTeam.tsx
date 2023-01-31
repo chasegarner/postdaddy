@@ -40,7 +40,11 @@ import {
   NotificationType,
   showApiError,
 } from "../../context/NotificationContext";
-import { reloadUserInfo, useUserInfo } from "../../context/UserInfoContext";
+import {
+  useContextDispatch,
+  reloadUserInfo,
+  useApplicationContext,
+} from "../../context/UserInfoContext";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import * as Yup from "yup";
 import { getActiveContextId, getActiveTeam } from "../../team";
@@ -65,8 +69,8 @@ import { useActionModal } from "../../components/ActionDialog";
 import { setPageTitle } from "../../utils";
 
 export function ManageTeam() {
-  const userInfo = useUserInfo();
-  const team = getActiveTeam(userInfo);
+  const appContext = useApplicationContext();
+  const team = getActiveTeam(appContext);
 
   if (!team) {
     return <Text>Unavailable.</Text>;
@@ -100,11 +104,11 @@ interface TeamDetailsProps {
 
 function TeamDetails(props: TeamDetailsProps) {
   const toast = useToast();
-  const userInfo = useUserInfo();
   const [updatedName, setUpdatedName] = React.useState(props.team.name);
   const [updatedDescription, setUpdatedDescription] = React.useState(
     props.team.description
   );
+  const contextDispatch = useContextDispatch();
 
   React.useEffect(() => {
     setPageTitle("Manage Team");
@@ -134,7 +138,7 @@ function TeamDetails(props: TeamDetailsProps) {
                     );
                     if (success) {
                       setUpdatedName(updatedName);
-                      await reloadUserInfo(userInfo.dispatch);
+                      await reloadUserInfo(contextDispatch);
                     } else {
                       showApiError(
                         toast,
@@ -162,7 +166,7 @@ function TeamDetails(props: TeamDetailsProps) {
                       updatedDescription
                     );
                     if (success) {
-                      await reloadUserInfo(userInfo.dispatch);
+                      await reloadUserInfo(contextDispatch);
                     } else {
                       showApiError(
                         toast,
@@ -182,7 +186,7 @@ function TeamDetails(props: TeamDetailsProps) {
 }
 
 function TeamRedditAccounts() {
-  const userData = useUserInfo();
+  const appContext = useApplicationContext();
   return (
     <Stack as="section" spacing="6">
       <HeadingGroup
@@ -191,7 +195,7 @@ function TeamRedditAccounts() {
         size={"xs"}
       />
       <AccountsTable
-        accounts={userData.state.currentPlan.redditAccounts}
+        accounts={appContext.context.reddit.accounts}
         readOnly={false}
       />
     </Stack>
@@ -476,7 +480,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
   const context = getActiveContextId();
   const initialFocusRef = React.useRef(null);
   const toast = useToast();
-  const userInfo = useUserInfo();
+  const contextDispatch = useContextDispatch();
 
   function updateEmails() {
     const email = formik.values.email.toLocaleLowerCase();
@@ -511,7 +515,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
               },
               toast
             );
-            reloadUserInfo(userInfo.dispatch);
+            reloadUserInfo(contextDispatch);
             formik.resetForm();
             setEmails([]);
             props.onSuccess();

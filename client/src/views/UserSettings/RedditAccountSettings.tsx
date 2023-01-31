@@ -24,12 +24,12 @@ import {
   showApiError,
 } from "../../context/NotificationContext";
 import {
+  useContextDispatch,
   hasPersonalSubscription,
   hasUserMaxxedRedditConnections,
   reloadUserInfo,
-  useUserInfo,
+  useApplicationContext,
 } from "../../context/UserInfoContext";
-import { runDeleteRequest } from "../../utils";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
 import { isTeamSelected } from "../../team";
@@ -38,7 +38,7 @@ import { RedditAccount } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
 
 export const RedditAccountSettings = (props: StackProps) => {
-  const userData = useUserInfo();
+  const appContext = useApplicationContext();
   const teamSelected = isTeamSelected();
   return (
     <Stack as="section" spacing="6" {...props}>
@@ -52,7 +52,7 @@ export const RedditAccountSettings = (props: StackProps) => {
         size={"xs"}
       />
       <AccountsTable
-        accounts={userData.state.currentPlan.redditAccounts}
+        accounts={appContext.context.reddit.accounts}
         readOnly={teamSelected}
       />
     </Stack>
@@ -70,8 +70,9 @@ export const AccountsTable = (props: Props) => {
     { ssr: false }
   );
 
-  const userData = useUserInfo();
-  const timezone = userData.state.userInfo.settings?.timezone ?? undefined;
+  const appContext = useApplicationContext();
+  const contextDispatch = useContextDispatch();
+  const timezone = appContext.user.settings.timezone ?? undefined;
 
   const { showModal } = useActionModal();
 
@@ -79,7 +80,7 @@ export const AccountsTable = (props: Props) => {
     numberOfConnectedRedditAccounts,
     redditAccountConnectionLimit,
     accountsMaxed,
-  } = hasUserMaxxedRedditConnections(userData.state);
+  } = hasUserMaxxedRedditConnections(appContext);
 
   const toast = useToast();
 
@@ -173,7 +174,7 @@ export const AccountsTable = (props: Props) => {
                       );
                       setLoading(false);
                       if (success) {
-                        reloadUserInfo(userData.dispatch);
+                        reloadUserInfo(contextDispatch);
                         generateNotification(
                           {
                             title: "Reddit Account Unlinked",
@@ -237,7 +238,7 @@ export const AccountsTable = (props: Props) => {
                     <Tooltip
                       hasArrow={true}
                       label={
-                        hasPersonalSubscription(userData.state)
+                        hasPersonalSubscription(appContext)
                           ? "Upgrade to a business account to link more accounts."
                           : "Upgrade your plan to link more accounts."
                       }
