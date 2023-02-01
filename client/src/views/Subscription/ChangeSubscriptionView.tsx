@@ -4,7 +4,6 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { FaRegTimesCircle } from "react-icons/fa";
 import {
   cancelSubscription,
-  changeSubscription,
   getSubscriptionUpdatePrices,
 } from "../../api/subscriptions";
 import { useActionModal } from "../../components/ActionDialog";
@@ -24,6 +23,7 @@ import { SubscriptionPrices } from "../../model/subscriptions";
 import { Paths } from "../../routes";
 import { SubscriptionSelectGrid } from "./SubscriptionSelectGrid";
 import { DateTime } from "luxon";
+import { ConfirmSubscriptionChangeModal } from "./components/ConfirmSubscriptionChangeModal";
 
 export function ChangeSubscriptionView() {
   const { subscription } = useApplicationContext();
@@ -31,7 +31,7 @@ export function ChangeSubscriptionView() {
   const toast = useToast();
   const [prices, setPrices] = React.useState<SubscriptionPrices | undefined>();
   const navigate = useNavigate();
-  const { showModal } = useActionModal();
+  const { pushModal, showModal } = useActionModal();
 
   const { timezone, use24HourTime } = useDatePreferences();
 
@@ -149,43 +149,10 @@ export function ChangeSubscriptionView() {
           }}
           prices={prices}
           selectAction={(plan, monthly) => {
-            showModal({
-              title: "Change Subscription",
-              children: (
-                <Text>Are you sure you want to change your subscription?</Text>
-              ),
-              actionButtonText: "Update Subscription",
-              action: async (close, setLoading) => {
-                setLoading(true);
-
-                const [success, response] = await changeSubscription(
-                  plan as any,
-                  monthly ? "monthly" : "annual"
-                );
-
-                if (success) {
-                  await sleep(2000);
-                  await reloadUserInfo(contextDispatch);
-                  generateNotification(
-                    {
-                      title: "Subscription Updated",
-                      description: "Your subscription has been updated.",
-                      type: NotificationType.Success,
-                      hasClose: true,
-                    },
-                    toast
-                  );
-                  navigate(Paths.Subscription);
-                  close();
-                } else {
-                  showApiError(
-                    toast,
-                    "Failed to update subscription",
-                    response
-                  );
-                }
-
-                setLoading(false);
+            pushModal(ConfirmSubscriptionChangeModal, {
+              newSubscription: {
+                plan: plan as any,
+                period: monthly ? "monthly" : "annual",
               },
             });
           }}

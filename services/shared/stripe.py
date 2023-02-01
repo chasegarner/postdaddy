@@ -168,6 +168,7 @@ class StripeManager:
                 subscription=existing_subscription["id"],
                 subscription_items=items,
                 subscription_proration_date=proration_date,
+                api_key=self._keys["secret_key"],
             ),
         )
 

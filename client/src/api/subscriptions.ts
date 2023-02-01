@@ -75,15 +75,74 @@ export async function initiatePaymentMethodChange(): AsyncApiResponse<PaymentCha
   return makeApiResponse(response);
 }
 
+interface UpgradePreviewChangeSubscriptionResponse {
+  preview: true;
+  updated: false;
+  type: "upgrade";
+  total: Price;
+  credit: Price;
+  debit: Price;
+}
+
+interface UpgradeChangeSubscriptionResponse {
+  preview: false;
+  updated: true;
+  type: "upgrade";
+}
+
+interface DowngradePreviewChangeSubscriptionResponse {
+  preview: true;
+  updated: false;
+  type: "downgrade";
+  effective_date: string;
+}
+
+interface DowngradeChangeSubscriptionResponse {
+  preview: false;
+  updated: true;
+  type: "downgrade";
+}
+
+export type PreviewChangeSubscriptionResponse =
+  | UpgradePreviewChangeSubscriptionResponse
+  | DowngradePreviewChangeSubscriptionResponse;
+export type ChangeSubscriptionResponse =
+  | UpgradeChangeSubscriptionResponse
+  | DowngradeChangeSubscriptionResponse;
+
+export async function previewChangeSubscription(
+  plan: SubscriptionPlan,
+  period: PaymentPeriod
+): AsyncApiResponse<PreviewChangeSubscriptionResponse> {
+  return _changeSubscription(
+    plan,
+    period,
+    true
+  ) as AsyncApiResponse<PreviewChangeSubscriptionResponse>;
+}
+
 export async function changeSubscription(
   plan: SubscriptionPlan,
   period: PaymentPeriod
-): AsyncApiResponse<GenericSuccessResponse> {
+): AsyncApiResponse<ChangeSubscriptionResponse> {
+  return _changeSubscription(
+    plan,
+    period,
+    false
+  ) as AsyncApiResponse<ChangeSubscriptionResponse>;
+}
+
+async function _changeSubscription(
+  plan: SubscriptionPlan,
+  period: PaymentPeriod,
+  preview: boolean
+) {
   const response = await runPutRequest(
     getPaymentEndpoint("subscription/update"),
     {
       plan,
       period,
+      confirm: !preview,
     }
   );
   return makeApiResponse(response);

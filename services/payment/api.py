@@ -250,7 +250,7 @@ class _ModifySubscriptionRequest(TypedDict):
 
 
 @router.authorized_route("/subscription/update", method=HttpMethod.PUT)
-def modify_subscription(context: RequestContext, principal: Principal):
+def update_subscription(context: RequestContext, principal: Principal):
     request = trycast(_ModifySubscriptionRequest, context.body)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
@@ -326,12 +326,25 @@ def modify_subscription(context: RequestContext, principal: Principal):
         raise ErrorResponse(HTTPStatus.PAYMENT_REQUIRED, "Payment required")
     else:
         preview = _stripe_manager.preview_proration(subscription_id, price_id)
+        credit_line = preview["lines"]["data"][0]
+        debit_line = preview["lines"]["data"][1]
         return success(
             {
                 "updated": False,
                 "preview": True,
                 "type": "upgrade",
-                "total": preview["total"],
+                "total": {
+                    "amount": preview["total"],
+                    "currency": preview["currency"],
+                },
+                "credit": {
+                    "amount": credit_line["amount"],
+                    "currency": credit_line["currency"],
+                },
+                "debit": {
+                    "amount": debit_line["amount"],
+                    "currency": debit_line["currency"],
+                },
             }
         )
 
