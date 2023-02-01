@@ -134,6 +134,19 @@ export function ChangeSubscriptionView() {
             plan: subscription.current.plan,
             monthly: subscription.current.period === "monthly",
           }}
+          makeButtonText={(plan, monthly) => {
+            const samePlan = plan === subscription.current.plan;
+            const samePeriod =
+              monthly === (subscription.current.period === "monthly");
+            if (samePlan && samePeriod) {
+              return "Subscribed";
+            } else if (samePlan) {
+              return "Change Billing Period";
+            } else if (!samePeriod) {
+              return "Change Plan and Billing Period";
+            }
+            return "Change Plan";
+          }}
           prices={prices}
           selectAction={(plan, monthly) => {
             showModal({

@@ -13,6 +13,7 @@ import { Prices, SubscriptionPrices } from "../../model/subscriptions";
 interface Props {
   prices: SubscriptionPrices | undefined;
   selectAction: (plan: string, monthly: boolean) => void;
+  makeButtonText: (plan: string, monthly: boolean) => string;
   selected?: Selected;
 }
 
@@ -98,6 +99,7 @@ export const SubscriptionSelectGrid = (props: Props) => {
                 props.selected?.monthly === monthly
               }
               selectAction={() => selectAction(pricingData.keyName, monthly)}
+              buttonText={props.makeButtonText(pricingData.keyName, monthly)}
             />
           ))}
         </SimpleGrid>

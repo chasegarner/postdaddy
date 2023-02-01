@@ -58,6 +58,7 @@ export function PickSubscriptionView() {
       )}
       <SubscriptionSelectGrid
         prices={prices}
+        makeButtonText={() => "Subscribe"}
         selectAction={(plan, monthly) => {
           navigate(
             Paths.CreateNewSubscription +

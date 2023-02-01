@@ -121,6 +121,7 @@ interface PricingCardProps extends BoxProps {
   selectAction: () => void;
   currency: string;
   disabled: boolean;
+  buttonText: string;
 }
 
 export const PricingCard = (props: PricingCardProps) => {
@@ -137,6 +138,7 @@ export const PricingCard = (props: PricingCardProps) => {
     plan,
     disabled,
     selectAction,
+    buttonText,
     ...rest
   } = props;
 
@@ -167,7 +169,7 @@ export const PricingCard = (props: PricingCardProps) => {
               onClick={selectAction}
               isDisabled={disabled}
             >
-              Upgrade Now
+              {buttonText}
             </Button>
             <Text
               align="center"
