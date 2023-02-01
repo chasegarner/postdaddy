@@ -73,7 +73,7 @@ export function EditSubscriptionCard(props: Props) {
     !subscriptionIsEnding &&
     subscription.current.pricing_tier !== subscription.renewal?.pricing_tier;
 
-  const nextSubDate = DateTime.fromISO(subscription.current.end_date)
+  const nextSubDate = DateTime.fromISO(subscription.current.billing_date)
     .setLocale(navigator.language)
     .setZone(timezone)
     .toLocaleString({

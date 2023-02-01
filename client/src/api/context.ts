@@ -41,6 +41,7 @@ interface SubscriptionTerms {
 }
 
 interface CurrentSubscriptionTerms extends SubscriptionTerms {
+  billing_date: string;
   end_date: string;
 }
 

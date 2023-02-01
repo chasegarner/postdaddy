@@ -309,7 +309,7 @@ def modify_subscription(context: RequestContext, principal: Principal):
                     "updated": False,
                     "preview": True,
                     "type": "downgrade",
-                    "effective_date": existing_subscription.expiry_date,
+                    "effective_date": existing_subscription.billing_date,
                 }
             )
 

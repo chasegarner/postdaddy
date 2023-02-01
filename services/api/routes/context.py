@@ -46,6 +46,7 @@ def get_context(context: RequestContext, principal: AuthenticatedPrincipal):
             "current": {
                 "plan": subscription.plan,
                 "period": subscription.period,
+                "billing_date": subscription.billing_date,
                 "end_date": subscription.expiry_date,
             },
             "renewal": subscription.next,

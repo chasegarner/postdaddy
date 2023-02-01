@@ -90,6 +90,8 @@ class _SubscriptionItems(TypedDict):
 class Subscription(TypedDict):
     id: str
     cancel_at_period_end: bool
+    current_period_end: int
+    current_period_start: int
     customer: str
     default_payment_method: Optional[str]
     items: _SubscriptionItems

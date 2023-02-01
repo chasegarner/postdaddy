@@ -10,7 +10,12 @@ from shared.config import (
 )
 from shared.dynamo import DynamoAdapter
 from shared.error import InvalidInputError, PreconditionError
-from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
+from shared.util import (
+    get_datetime_from_epoch,
+    get_datetime_from_iso_string,
+    get_iso_time_string,
+    get_iso_time_string_from_epoch,
+)
 
 
 SubscriptionPlan = Union[SubscriptionTypeLiteral, Literal["none-personal", "none-team"]]
@@ -63,6 +68,7 @@ class _SubscriptionRow(TypedDict):
     composite_key: Literal["subscription"]
     stripe_id: str
     owner: str
+    next_billing_date: str
     expiry_date: str
     plan: SubscriptionPlan
     period: SubscriptionPeriod
@@ -77,6 +83,7 @@ class Subscription:
         *,
         principal_id: str,
         plan: SubscriptionPlan,
+        next_billing_date: str,
         expiry_date: str,
         personal: bool,
         period: SubscriptionPeriod,
@@ -85,6 +92,7 @@ class Subscription:
     ):
         self._owner = principal_id
         self._plan: SubscriptionPlan = plan
+        self._next_billing_date = next_billing_date
         self._expiry_date = expiry_date
         self._personal = personal
         self._period: SubscriptionPeriod = period
@@ -106,6 +114,10 @@ class Subscription:
     @property
     def reddit_account_connection_limit(self):
         return _SUBSCRIPTION_PROPERTIES[self._plan]["reddit_account_connection_limit"]
+
+    @property
+    def billing_date(self):
+        return self._next_billing_date
 
     @property
     def expiry_date(self):
@@ -164,6 +176,7 @@ class SubscriptionManager:
         stripe_subscription_id: str,
         plan: SubscriptionPlan,
         period: SubscriptionPeriod,
+        period_end_date: int,
         pricing_tier: Optional[str],
     ):
         if plan.startswith("none-"):
@@ -173,6 +186,7 @@ class SubscriptionManager:
             stripe_subscription_id,
             plan,
             period,
+            period_end_date,
             pricing_tier,
         )
 
@@ -182,12 +196,17 @@ class SubscriptionManager:
         stripe_subscription_id: str,
         plan: SubscriptionPlan,
         period: SubscriptionPeriod,
+        period_end_date: int,
         pricing_tier: Optional[str],
     ):
+        next_billing_date, expiry_date = _compute_expiry_date_string(
+            period_end_date, period
+        )
         subscription_row: _SubscriptionRow = {
             "id": principal_id,
             "composite_key": _SUBSCRIPTION_KEY,
-            "expiry_date": _compute_expiry_date_string(0, period),
+            "next_billing_date": next_billing_date,
+            "expiry_date": expiry_date,
             "plan": plan,
             "stripe_id": stripe_subscription_id,
             "period": period,
@@ -207,17 +226,20 @@ class SubscriptionManager:
     def update_subscription_end_date(
         self,
         stripe_subscription_id: str,
+        period_end_date: int,
     ):
         existing_subscription = self._get_subscription_row_from_stripe_id(
             stripe_subscription_id
+        )
+        next_billing_date, expiry_date = _compute_expiry_date_string(
+            period_end_date, existing_subscription["period"]
         )
         self._data_handle.update(
             {"name": "id", "value": existing_subscription["id"]},
             {"name": "composite_key", "value": existing_subscription["composite_key"]},
             {
-                "expiry_date": _compute_expiry_date_string(
-                    0, existing_subscription["period"]
-                ),
+                "next_billing_date": next_billing_date,
+                "expiry_date": expiry_date,
             },
         )
 
@@ -258,6 +280,7 @@ class SubscriptionManager:
         return Subscription(
             principal_id=principal_id,
             plan=subscription_row["plan"],
+            next_billing_date=subscription_row["next_billing_date"],
             expiry_date=subscription_row["expiry_date"],
             personal=not is_team,
             period=subscription_row["period"],
@@ -272,6 +295,7 @@ class SubscriptionManager:
             return Subscription(
                 principal_id=principal_id,
                 plan="none-team" if is_team else "none-personal",
+                next_billing_date="",
                 expiry_date="",
                 personal=not is_team,
                 period="monthly",
@@ -284,6 +308,7 @@ class SubscriptionManager:
         return Subscription(
             principal_id=principal_id,
             plan=subscription_row["plan"],
+            next_billing_date=subscription_row["next_billing_date"],
             expiry_date=subscription_row["expiry_date"],
             personal=not is_team,
             period=subscription_row["period"],
@@ -323,6 +348,7 @@ class SubscriptionManager:
         principal_id: str,
         new_plan: SubscriptionPlan,
         new_period: SubscriptionPeriod,
+        new_end_date: int,
         amount: int,
         currency: str,
     ):
@@ -343,8 +369,13 @@ class SubscriptionManager:
             },
         }
 
+        next_billing_date, expiry_date = _compute_expiry_date_string(
+            new_end_date, new_period
+        )
+
         if existing_subscription["period"] != new_period:
-            updates["expiry_date"] = _compute_expiry_date_string(0, new_period)
+            updates["next_billing_date"] = next_billing_date
+            updates["expiry_date"] = expiry_date
         self._data_handle.update(
             {"name": "id", "value": principal_id},
             {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
@@ -437,15 +468,17 @@ class SubscriptionManager:
         )
 
 
-def _compute_expiry_date_string(start_epoch: int, period: SubscriptionPeriod):
-    beginning_of_today = now().replace(hour=0, minute=0, second=0, microsecond=0)
+def _compute_expiry_date_string(end_epoch: int, period: SubscriptionPeriod):
+    end_period = get_datetime_from_epoch(end_epoch)
     if period == "monthly":
-        expiry_datetime = beginning_of_today + relativedelta(months=1, days=1)
+        expiry_datetime = end_period + relativedelta(days=2)
     elif period == "annual":
-        expiry_datetime = beginning_of_today + relativedelta(years=1, days=1)
+        expiry_datetime = end_period + relativedelta(days=5)
     else:
         raise RuntimeError("Unrecognized subscription time period")
-    return get_iso_time_string(expiry_datetime)
+    return get_iso_time_string_from_epoch(end_epoch), get_iso_time_string(
+        expiry_datetime
+    )
 
 
 def _compute_next_from_pending_update(

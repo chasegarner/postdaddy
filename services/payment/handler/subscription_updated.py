@@ -79,11 +79,13 @@ def handle(
             "Received subscription plan/period change event for user %s", user_id
         )
         new_plan = event["data"]["object"]["plan"]
+        new_end_date = event["data"]["object"]["current_period_end"]
         new_plan_metadata = new_plan["metadata"]
         subscription_manager.change_subscription_immediately(
             user_id,
             new_plan_metadata["plan"],
             new_plan_metadata["period"],
+            new_end_date,
             new_plan["amount"],
             new_plan["currency"],
         )
@@ -110,6 +112,7 @@ def _provision_service(
         stripe_subscription_id=subscription_id,
         plan=price_metadata["plan"],
         period=price_metadata["period"],
+        period_end_date=subscription["current_period_end"],
         pricing_tier=price_metadata.get("pricing_tier"),
     )
 

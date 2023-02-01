@@ -153,7 +153,7 @@ class StripeManager:
 
     def preview_proration(self, subscription_id: str, new_price_id: str):
         proration_date = int(time.time())
-        existing_subscription = self._get_subscription(subscription_id)
+        existing_subscription = self.get_subscription(subscription_id)
         items = [
             {
                 "id": existing_subscription["items"]["data"][0]["id"],
@@ -173,7 +173,7 @@ class StripeManager:
 
         return invoice
 
-    def _get_subscription(self, subscription_id: str):
+    def get_subscription(self, subscription_id: str):
         return cast(
             Subscription,
             stripe.Subscription.retrieve(
@@ -192,7 +192,7 @@ class StripeManager:
             proration_date = int(time.time())
         if metadata_to_merge is None:
             metadata_to_merge = {}
-        existing_subscription = self._get_subscription(subscription_id)
+        existing_subscription = self.get_subscription(subscription_id)
         subscription = cast(
             Subscription,
             stripe.Subscription.modify(

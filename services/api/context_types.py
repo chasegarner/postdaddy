@@ -44,6 +44,7 @@ class _SubscriptionLimits(TypedDict):
 
 
 class _CurrentSubscriptionTerms(SubscriptionTerms):
+    billing_date: str
     end_date: str
 
 
