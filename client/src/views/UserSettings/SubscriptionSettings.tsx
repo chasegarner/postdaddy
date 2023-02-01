@@ -23,10 +23,9 @@ import {
   useContextDispatch,
 } from "../../context/UserInfoContext";
 import { DebugSettings } from "../../model/app-context";
-import { Paths } from "../../routes";
 import { getActiveTeamId } from "../../team";
 import { ManageSubscriptionsView } from "../Subscription/ManageSubscriptionsView";
-import { SubscriptionSelectView } from "../Subscription/SubscriptionSelectView";
+import { PickSubscriptionView } from "../Subscription/PickSubscriptionView";
 import { HeadingGroup } from "./HeadingGroup";
 import { getLoadStateReducer, Setting, State } from "./model";
 
@@ -77,16 +76,7 @@ export const SubscriptionSettings = (props: StackProps) => {
     appContext.subscription.current.plan === "none-personal" ||
     appContext.subscription.current.plan === "none-team"
   ) {
-    return (
-      <SubscriptionSelectView
-        selectAction={(plan, monthly) => {
-          navigate(
-            Paths.CreateNewSubscription +
-              `?plan=${plan}&period=${monthly ? "monthly" : "annual"}`
-          );
-        }}
-      />
-    );
+    return <PickSubscriptionView />;
   }
   return (
     <Stack as="section" spacing="6" {...props}>

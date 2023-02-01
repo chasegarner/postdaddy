@@ -1,71 +1,34 @@
 import {
   Box,
-  Heading,
   SimpleGrid,
-  Text,
   useColorModeValue as mode,
   useToast,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { NiceBanner } from "../../components/NiceBanner";
 import { PeriodSwitcher } from "./PeriodSwitcher";
 import { PricingCard } from "./PricingCard";
-import { FaStar } from "react-icons/fa";
 import { Prices, SubscriptionPrices } from "../../model/subscriptions";
-import { getSubscriptionPrices } from "../../api/subscriptions";
-import { showApiError } from "../../context/NotificationContext";
 
 interface Props {
+  prices: SubscriptionPrices | undefined;
   selectAction: (plan: string, monthly: boolean) => void;
 }
 
 export const SubscriptionSelectView = (props: Props) => {
   const toast = useToast();
-  const [prices, setPrices] = React.useState<SubscriptionPrices | undefined>();
   const [monthly, setMonthly] = React.useState(true);
-
-  async function loadSubscriptionPrices() {
-    const [success, data] = await getSubscriptionPrices();
-    if (success) {
-      setPrices(data.subscriptions);
-    } else {
-      setPrices(undefined);
-      showApiError(toast, "Failed to load subscription prices", data);
-    }
-  }
-
-  React.useEffect(() => {
-    loadSubscriptionPrices();
-  }, []);
 
   const cadence: keyof Prices = monthly ? "monthly" : "annual";
 
+  const { prices, selectAction } = props;
+
   return (
     <Box as="section" py="6">
-      <Heading as="h1" size="xl" fontWeight="bold" textAlign={{ sm: "center" }}>
-        Save time with PostDaddy!
-      </Heading>
-      <Text
-        mt="4"
-        mx="auto"
-        fontSize="xl"
-        color={mode("gray.600", "gray.400")}
-        textAlign={{ sm: "center" }}
-      >
-        Subscribe to PostDaddy today and get introductory pricing locked in for
-        the lifetime of your subscription! For a limited time, get our unlimited
-        plans
-      </Text>
       <PeriodSwitcher
         onSwitch={(value) => setMonthly(value === "monthly")}
         mt="8"
         mb={10}
       />
-      {prices && prices.sale !== undefined && (
-        <NiceBanner title={prices.sale.info.title} icon={FaStar}>
-          {prices.sale.info.description}
-        </NiceBanner>
-      )}
       <SimpleGrid
         alignItems="flex-start"
         mt={6}

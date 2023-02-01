@@ -1,0 +1,70 @@
+import {
+  Box,
+  Heading,
+  Text,
+  useColorModeValue,
+  useToast,
+} from "@chakra-ui/react";
+import React from "react";
+import { FaStar } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
+import { getSubscriptionPrices } from "../../api/subscriptions";
+import { NiceBanner } from "../../components/NiceBanner";
+import { showApiError } from "../../context/NotificationContext";
+import { SubscriptionPrices } from "../../model/subscriptions";
+import { Paths } from "../../routes";
+import { SubscriptionSelectView } from "./SubscriptionSelectView";
+
+export function PickSubscriptionView() {
+  const navigate = useNavigate();
+  const toast = useToast();
+
+  const [prices, setPrices] = React.useState<SubscriptionPrices | undefined>();
+
+  async function loadSubscriptionPrices() {
+    const [success, data] = await getSubscriptionPrices();
+    if (success) {
+      setPrices(data.subscriptions);
+    } else {
+      setPrices(undefined);
+      showApiError(toast, "Failed to load subscription prices", data);
+    }
+  }
+
+  React.useEffect(() => {
+    loadSubscriptionPrices();
+  }, []);
+
+  return (
+    <Box>
+      <Heading as="h1" size="xl" fontWeight="bold" textAlign={{ sm: "center" }}>
+        Save time with PostDaddy!
+      </Heading>
+      <Text
+        mt="4"
+        mx="auto"
+        fontSize="xl"
+        color={useColorModeValue("gray.600", "gray.400")}
+        textAlign={{ sm: "center" }}
+      >
+        Subscribe to PostDaddy today and get introductory pricing locked in for
+        the lifetime of your subscription! For a limited time, get our unlimited
+        plans
+      </Text>
+      {prices && prices.sale !== undefined && (
+        <NiceBanner title={prices.sale.info.title} icon={FaStar}>
+          {prices.sale.info.description}
+        </NiceBanner>
+      )}
+      <SubscriptionSelectView
+        prices={prices}
+        selectAction={(plan, monthly) => {
+          navigate(
+            Paths.CreateNewSubscription +
+              `?plan=${plan}&period=${monthly ? "monthly" : "annual"}`
+          );
+        }}
+      />
+    </Box>
+  );
+}

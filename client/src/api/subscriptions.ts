@@ -33,6 +33,13 @@ export async function getSubscriptionPrices(): AsyncApiResponse<GetSubscriptionP
   return makeApiResponse(response);
 }
 
+export async function getSubscriptionUpdatePrices(): AsyncApiResponse<GetSubscriptionPricesResponse> {
+  const response = await runGetRequest(
+    getPaymentEndpoint("subscription/update/prices")
+  );
+  return makeApiResponse(response);
+}
+
 export async function initiatePayment(
   plan: SubscriptionPlan,
   period: PaymentPeriod
