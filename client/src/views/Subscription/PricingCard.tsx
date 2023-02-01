@@ -12,9 +12,7 @@ import {
   useColorModeValue as mode,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { SubscriptionPlan } from "../../model/subscriptions";
-import { Paths } from "../../routes";
 import { PriceDisplay } from "./PriceDisplay";
 
 const CheckIcon = createIcon({
@@ -29,7 +27,6 @@ const PricingDetail = (props: ListItemProps) => {
       display="flex"
       alignItems="flex-start"
       fontWeight="medium"
-      maxW="260px"
       {...rest}
     >
       <CheckIcon mr="4" mt="1" color={mode("blue.500", "blue.300")} />
@@ -41,6 +38,25 @@ const PricingDetail = (props: ListItemProps) => {
 };
 
 const PopularBadge = (props: BoxProps) => (
+  <Box
+    whiteSpace="nowrap"
+    top="-4"
+    left="50%"
+    transform="translateX(-50%)"
+    pos="absolute"
+    rounded="md"
+    fontWeight="bold"
+    fontSize="sm"
+    px="4"
+    py="1"
+    textTransform="uppercase"
+    bg="blue.500"
+    color="white"
+    {...props}
+  />
+);
+
+const SelectedBadge = (props: BoxProps) => (
   <Box
     whiteSpace="nowrap"
     top="-4"
@@ -95,6 +111,7 @@ const PricingWrapper = (props: BoxProps & { highlight?: boolean }) => {
 interface PricingCardProps extends BoxProps {
   features: string[];
   popular?: boolean;
+  selected?: boolean;
   name: string;
   description: string;
   price: number | undefined;
@@ -103,6 +120,7 @@ interface PricingCardProps extends BoxProps {
   plan: SubscriptionPlan;
   selectAction: () => void;
   currency: string;
+  disabled: boolean;
 }
 
 export const PricingCard = (props: PricingCardProps) => {
@@ -114,8 +132,10 @@ export const PricingCard = (props: PricingCardProps) => {
     salePrice,
     currency,
     popular,
+    selected,
     monthly,
     plan,
+    disabled,
     selectAction,
     ...rest
   } = props;
@@ -123,6 +143,7 @@ export const PricingCard = (props: PricingCardProps) => {
   return (
     <PricingWrapper height={"100%"} highlight={popular} {...rest}>
       {popular && <PopularBadge>Most Popular</PopularBadge>}
+      {selected && <SelectedBadge>Current Subscription</SelectedBadge>}
 
       <Stack height={"100%"} justify={"space-between"}>
         <Box mb="6">
@@ -141,9 +162,10 @@ export const PricingCard = (props: PricingCardProps) => {
               rounded="lg"
               fontWeight="bold"
               colorScheme={"green"}
-              mt="8"
+              mt="4"
               w="100%"
               onClick={selectAction}
+              isDisabled={disabled}
             >
               Upgrade Now
             </Button>

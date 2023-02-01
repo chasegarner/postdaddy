@@ -10,9 +10,10 @@ import {
 import { LoadingView } from "../views/LoadingView";
 
 interface Props {
-  title: string;
+  title?: string;
   backButtonText: string;
   backButtonAction: () => void;
+  rightButton?: JSX.Element;
   children: JSX.Element;
 }
 
@@ -43,10 +44,13 @@ export const ProcessLayout = (props: Props) => {
                       {props.backButtonText}
                     </Button>
                   </HStack>
-                  <Stack>
-                    <Heading size={"sm"}>{props.title}</Heading>
-                  </Stack>
+                  {props.title !== undefined && (
+                    <Stack>
+                      <Heading size={"sm"}>{props.title}</Heading>
+                    </Stack>
+                  )}
                   <HStack flex={1} justifySelf={"flex-end"}></HStack>
+                  {props.rightButton !== undefined && props.rightButton}
                 </HStack>
               </Stack>
             )}

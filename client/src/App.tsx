@@ -143,10 +143,6 @@ export const App = () => {
         <Route path={Paths.UserPreferences} element={<UserView />} />
         <Route path={Paths.RedditAccounts} element={<UserView />} />
         <Route path={Paths.Subscription} element={<UserView />} />
-        <Route
-          path={Paths.ChangeSubscription}
-          element={<ChangeSubscriptionView />}
-        />
         <Route path={Paths.Privacy} element={<UserView />} />
         {/* <Route path={Paths.Teams} element={<UserView />} />
           <Route path={Paths.ManageTeam} element={<ManageTeam />} /> */}
@@ -175,6 +171,19 @@ export const App = () => {
             exit={{ opacity: 0 }}
           >
             <HighLevelSubscriptionPaymentView />
+          </motion.div>
+        }
+      />
+      <Route
+        path={Paths.ChangeSubscription}
+        element={
+          <motion.div
+            key={"importLayout"}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <ChangeSubscriptionView />{" "}
           </motion.div>
         }
       />

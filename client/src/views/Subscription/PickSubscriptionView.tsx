@@ -13,7 +13,7 @@ import { NiceBanner } from "../../components/NiceBanner";
 import { showApiError } from "../../context/NotificationContext";
 import { SubscriptionPrices } from "../../model/subscriptions";
 import { Paths } from "../../routes";
-import { SubscriptionSelectView } from "./SubscriptionSelectView";
+import { SubscriptionSelectGrid } from "./SubscriptionSelectGrid";
 
 export function PickSubscriptionView() {
   const navigate = useNavigate();
@@ -56,7 +56,7 @@ export function PickSubscriptionView() {
           {prices.sale.info.description}
         </NiceBanner>
       )}
-      <SubscriptionSelectView
+      <SubscriptionSelectGrid
         prices={prices}
         selectAction={(plan, monthly) => {
           navigate(

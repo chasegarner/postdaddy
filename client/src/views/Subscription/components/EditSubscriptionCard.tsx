@@ -18,7 +18,11 @@ import {
 } from "../../../api/subscriptions";
 import { useActionModal } from "../../../components/ActionDialog";
 import { Card } from "../../../components/Card";
-import { showApiError } from "../../../context/NotificationContext";
+import {
+  generateNotification,
+  NotificationType,
+  showApiError,
+} from "../../../context/NotificationContext";
 import {
   useContextDispatch,
   reloadUserInfo,
@@ -46,7 +50,7 @@ export function EditSubscriptionCard(props: Props) {
 
   React.useEffect(() => {
     getNextPaymentAmount();
-  }, []);
+  }, [subscription]);
 
   async function getNextPaymentAmount() {
     const [success, response] = await getNextPayment();
@@ -117,10 +121,27 @@ export function EditSubscriptionCard(props: Props) {
                   ),
                   action: async (close, setLoading) => {
                     setLoading(true);
-                    await undoCancelSubscription();
-                    await reloadUserInfo(contextDispatch);
+                    const [success, response] = await undoCancelSubscription();
+                    if (success) {
+                      await reloadUserInfo(contextDispatch);
+                      generateNotification(
+                        {
+                          title: "Subscription resumed",
+                          description: `Your subscription has been resumed and will bill on ${nextSubDate}.`,
+                          type: NotificationType.Success,
+                          hasClose: true,
+                        },
+                        toast
+                      );
+                      close();
+                    } else {
+                      showApiError(
+                        toast,
+                        "Unable to resume subscription",
+                        response
+                      );
+                    }
                     setLoading(false);
-                    close();
                   },
                   actionButtonText: "Resume Subscription",
                   actionButtonProps: {
@@ -161,9 +182,8 @@ export function EditSubscriptionCard(props: Props) {
           {subscriptionIsEnding &&
             subscription.current.pricing_tier !== undefined && (
               <Text color={"red.500"} fontWeight={"medium"}>
-                If you resubscribe later, you'll lose access to your current
-                pricing terms (
-                {getPricingTierString(subscription.current.pricing_tier)}).
+                If you resubscribe later, you'll lose your current pricing terms
+                ({getPricingTierString(subscription.current.pricing_tier)}).
               </Text>
             )}
           {!subscriptionIsEnding &&
@@ -193,76 +213,6 @@ export function EditSubscriptionCard(props: Props) {
             </Skeleton>
           )}
         </Stack>
-        {/* <HStack>
-          <Button onClick={() => navigate(Paths.ChangeSubscription)}>
-            Change Subscription
-          </Button>
-          {subscription.renewal !== null && (
-            <Button
-              colorScheme={"red"}
-              onClick={() =>
-                showModal({
-                  title: "Cancel Subscription?",
-                  children: (
-                    <Text>
-                      You will lose access to features on {nextSubDate}.
-                    </Text>
-                  ),
-                  action: async (close, setLoading) => {
-                    setLoading(true);
-                    const [success, response] = await cancelSubscription();
-                    if (!success) {
-                      showApiError(
-                        toast,
-                        "Could not cancel subscription, please reach out to support",
-                        response
-                      );
-                    } else {
-                      await reloadUserInfo(contextDispatch);
-                      close();
-                    }
-                    setLoading(false);
-                  },
-                  actionButtonText: "Cancel Subscription",
-                  actionButtonProps: {
-                    colorScheme: "red",
-                  },
-                })
-              }
-            >
-              Cancel Subscription
-            </Button>
-          )}
-          {subscription.renewal === null && (
-            <Button
-              colorScheme={"green"}
-              onClick={() =>
-                showModal({
-                  title: "Resume Subscription?",
-                  children: (
-                    <Text>
-                      If resumed, your subscription will be auto-renewed on{" "}
-                      {nextSubDate}.
-                    </Text>
-                  ),
-                  action: async (close, setLoading) => {
-                    setLoading(true);
-                    await undoCancelSubscription();
-                    await reloadUserInfo(contextDispatch);
-                    setLoading(false);
-                    close();
-                  },
-                  actionButtonText: "Resume Subscription",
-                  actionButtonProps: {
-                    colorScheme: "green",
-                  },
-                })
-              }
-            >
-              Resume Subscription
-            </Button>
-          )}
-        </HStack> */}
       </Stack>
     </Card>
   );
