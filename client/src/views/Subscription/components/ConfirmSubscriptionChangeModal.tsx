@@ -1,5 +1,4 @@
-import { Input, Stack, Text, useToast } from "@chakra-ui/react";
-import { useStripe } from "@stripe/react-stripe-js";
+import { Skeleton, Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -18,10 +17,12 @@ import { useStripeContext } from "../../../context/StripeContext";
 import {
   reloadUserInfo,
   useContextDispatch,
+  useDatePreferences,
 } from "../../../context/UserInfoContext";
 import { PaymentPeriod, SubscriptionPlan } from "../../../model/subscriptions";
 import { Paths } from "../../../routes";
 import { formatCurrency } from "../../../utils";
+import { formatBillingDate, getPlanTypeString } from "./common";
 import { StripeElementsWrapper } from "./StripeElementsWrapper";
 
 interface OwnConfirmSubscriptionChangeModalProps {
@@ -41,6 +42,8 @@ export function ConfirmSubscriptionChangeModal(
   const navigate = useNavigate();
   const contextDispatch = useContextDispatch();
   const stripeContext = useStripeContext();
+
+  const { timezone, use24HourTime } = useDatePreferences();
 
   const [subscriptionPreview, setSubscriptionPreview] = React.useState<
     PreviewChangeSubscriptionResponse | undefined
@@ -62,13 +65,25 @@ export function ConfirmSubscriptionChangeModal(
     }
   }
 
+  const okButtonTitle =
+    subscriptionPreview === undefined
+      ? "Confirm Update"
+      : subscriptionPreview.type === "upgrade"
+      ? "Upgrade Now"
+      : subscriptionPreview.type === "restore"
+      ? "Restore Subscription"
+      : "Schedule Downgrade";
+
   return (
     <StripeElementsWrapper stripe={stripeContext.state.stripe}>
       <DialogBox
         title="Update Subscription"
         isOpen={props.isOpen}
         onClose={props.onClose}
-        okButtonTitle="Confirm Update"
+        okButtonTitle={okButtonTitle}
+        okButtonProps={{
+          isDisabled: !subscriptionPreview || loading,
+        }}
         okButtonAction={async () => {
           setLoading(true);
 
@@ -94,7 +109,17 @@ export function ConfirmSubscriptionChangeModal(
                   stripeResult.error.message ?? "Unknown error"
                 );
               } else {
+                generateNotification(
+                  {
+                    title: "Subscription Updated",
+                    description: "Your subscription has been updated.",
+                    type: NotificationType.Success,
+                    hasClose: true,
+                  },
+                  toast
+                );
                 props.onClose();
+                navigate(Paths.Subscription);
               }
               setLoading(false);
               return;
@@ -119,39 +144,86 @@ export function ConfirmSubscriptionChangeModal(
           setLoading(false);
         }}
         awaiting={loading}
-        modalProps={{ size: "md", initialFocusRef }}
+        modalProps={{ size: "2xl", initialFocusRef }}
       >
         <Stack>
-          <Text>This is a preview</Text>
-          <Text>
-            {subscriptionPreview && JSON.stringify(subscriptionPreview)}
-            {subscriptionPreview && subscriptionPreview.type === "upgrade" && (
-              <>
-                <Text>
-                  Your new {props.newSubscription.period} price is{" "}
-                  {formatCurrency(
-                    subscriptionPreview.total.amount / 100,
-                    subscriptionPreview.total.currency
-                  )}
-                  .
-                </Text>
-                <Text>
-                  Your card will be charged{" "}
-                  {formatCurrency(
-                    subscriptionPreview.debit.amount / 100,
-                    subscriptionPreview.debit.currency
-                  )}{" "}
-                  and you'll be upgraded immediately.
-                </Text>
-                <Text>
-                  {formatCurrency(
-                    subscriptionPreview.credit.amount / 100,
-                    subscriptionPreview.credit.currency
-                  )}
-                </Text>
-              </>
-            )}
-          </Text>
+          {!subscriptionPreview && (
+            <Stack>
+              <Skeleton>
+                <Text>...</Text>
+              </Skeleton>
+              <Skeleton>
+                <Text>...</Text>
+              </Skeleton>
+            </Stack>
+          )}
+          {subscriptionPreview && subscriptionPreview.type === "upgrade" && (
+            <Stack>
+              <Text>
+                Your subscription will be upgraded to the{" "}
+                {getPlanTypeString(props.newSubscription.plan)} Plan billed at{" "}
+                {formatCurrency(
+                  subscriptionPreview.total.amount / 100,
+                  subscriptionPreview.total.currency
+                )}{" "}
+                {props.newSubscription.period === "annual"
+                  ? "annually"
+                  : "monthly"}
+                .
+              </Text>
+              <Text>
+                Your card will be charged a prorated amount of{" "}
+                {formatCurrency(
+                  subscriptionPreview.proration.amount / 100,
+                  subscriptionPreview.proration.currency
+                )}
+                {", "}
+                and you'll be upgraded immediately.
+              </Text>
+            </Stack>
+          )}
+          {subscriptionPreview && subscriptionPreview.type === "downgrade" && (
+            <Stack>
+              <Text>
+                Your subscription will changed to the{" "}
+                {getPlanTypeString(props.newSubscription.plan)} Plan billed at{" "}
+                {formatCurrency(
+                  subscriptionPreview.total.amount / 100,
+                  subscriptionPreview.total.currency
+                )}{" "}
+                {props.newSubscription.period === "annual"
+                  ? "annually"
+                  : "monthly"}
+                .
+              </Text>
+              <Text>
+                Changes will take effect at the end of your current billing
+                period (
+                {formatBillingDate(
+                  subscriptionPreview.effective_date,
+                  timezone,
+                  use24HourTime
+                )}
+                ).
+              </Text>
+            </Stack>
+          )}
+          {subscriptionPreview && subscriptionPreview.type === "restore" && (
+            <Stack>
+              <Text>
+                Your subscription will be reverted to the{" "}
+                {getPlanTypeString(props.newSubscription.plan)} Plan billed{" "}
+                {props.newSubscription.period === "annual"
+                  ? "annually"
+                  : "monthly"}
+                .
+              </Text>
+              <Text>
+                Your plan will continue as-is at the end of the current billing
+                period.
+              </Text>
+            </Stack>
+          )}
         </Stack>
       </DialogBox>
     </StripeElementsWrapper>

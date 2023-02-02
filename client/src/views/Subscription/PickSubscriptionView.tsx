@@ -37,6 +37,11 @@ export function PickSubscriptionView() {
 
   return (
     <Box>
+      {prices && prices.sale !== undefined && (
+        <NiceBanner title={prices.sale.info.title} icon={FaStar} mb="6">
+          {prices.sale.info.description}
+        </NiceBanner>
+      )}
       <Heading as="h1" size="xl" fontWeight="bold" textAlign={{ sm: "center" }}>
         Save time with PostDaddy!
       </Heading>
@@ -51,11 +56,6 @@ export function PickSubscriptionView() {
         the lifetime of your subscription! For a limited time, get our unlimited
         plans
       </Text>
-      {prices && prices.sale !== undefined && (
-        <NiceBanner title={prices.sale.info.title} icon={FaStar}>
-          {prices.sale.info.description}
-        </NiceBanner>
-      )}
       <SubscriptionSelectGrid
         prices={prices}
         makeButtonText={() => "Subscribe"}

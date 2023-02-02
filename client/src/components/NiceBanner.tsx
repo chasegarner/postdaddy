@@ -9,13 +9,11 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { IconType } from "react-icons";
-import { FiInfo } from "react-icons/fi";
 
-interface Props {
+interface Props extends BoxProps {
   title: string;
   children: React.ReactNode;
   icon: IconType;
-  boxProps?: BoxProps;
 }
 
 export const NiceBanner = (props: Props) => {
@@ -24,6 +22,8 @@ export const NiceBanner = (props: Props) => {
     { ssr: false }
   );
 
+  const { title, icon, children, ...rest } = props;
+
   return (
     <Box
       bg="bg-accent"
@@ -31,7 +31,7 @@ export const NiceBanner = (props: Props) => {
       px={{ base: "4", md: "3" }}
       py={{ base: "4", md: "2.5" }}
       borderRadius="xl"
-      {...props.boxProps}
+      {...rest}
     >
       <Stack
         direction={{ base: "column", sm: "row" }}
@@ -46,12 +46,12 @@ export const NiceBanner = (props: Props) => {
         >
           {!isMobile && (
             <Square size="12" bg="bg-accent-subtle" borderRadius="md">
-              <Icon as={props.icon} boxSize="6" />
+              <Icon as={icon} boxSize="6" />
             </Square>
           )}
           <Stack spacing={{ base: "0.5" }} pe={{ base: "4", sm: "0" }}>
-            <Text fontWeight="medium">{props.title}</Text>
-            <Text color="on-accent-muted">{props.children}</Text>
+            <Text fontWeight="medium">{title}</Text>
+            <Text color="on-accent-muted">{children}</Text>
           </Stack>
         </Stack>
       </Stack>

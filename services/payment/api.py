@@ -281,14 +281,6 @@ def update_subscription(context: RequestContext, principal: Principal):
     if existing_subscription.plan == "premium" and request["plan"] == "personal":
         is_downgrade = True
 
-    price_id = _pricing_manager.get_price_id_for_product_type_and_tier(
-        pricing_config=_app_config["pricing"],
-        pricing_category="personal",
-        subscription_plan=request["plan"],
-        period=request["period"],
-        tier=existing_subscription.pricing_tier,
-    )
-
     subscription_id = _subscription_manager.get_stripe_subscription_id(
         principal.user_id
     )
@@ -320,6 +312,14 @@ def update_subscription(context: RequestContext, principal: Principal):
                 }
             )
 
+    price_id = _pricing_manager.get_price_id_for_product_type_and_tier(
+        pricing_config=_app_config["pricing"],
+        pricing_category="personal",
+        subscription_plan=request["plan"],
+        period=request["period"],
+        tier=existing_subscription.pricing_tier,
+    )
+
     if is_downgrade:
         if request["confirm"]:
             _subscription_manager.prepare_subscription_downgrade(
@@ -334,12 +334,17 @@ def update_subscription(context: RequestContext, principal: Principal):
                 }
             )
         else:
+            price = _stripe_manager.get_price(price_id)
             return success(
                 {
                     "updated": False,
                     "preview": True,
                     "type": "downgrade",
                     "effective_date": existing_subscription.billing_date,
+                    "total": {
+                        "amount": price["unit_amount"],
+                        "currency": price["currency"],
+                    },
                 }
             )
 
@@ -366,6 +371,7 @@ def update_subscription(context: RequestContext, principal: Principal):
         )
     else:
         preview = _stripe_manager.preview_proration(subscription_id, price_id)
+        price = _stripe_manager.get_price(price_id)
         credit_line = preview["lines"]["data"][0]
         debit_line = preview["lines"]["data"][1]
         return success(
@@ -374,17 +380,21 @@ def update_subscription(context: RequestContext, principal: Principal):
                 "preview": True,
                 "type": "upgrade",
                 "total": {
-                    "amount": preview["total"],
+                    "amount": price["unit_amount"],
+                    "currency": price["currency"],
+                },
+                "proration": {
+                    "amount": debit_line["amount"] + credit_line["amount"],
                     "currency": preview["currency"],
-                },
-                "credit": {
-                    "amount": credit_line["amount"],
-                    "currency": credit_line["currency"],
-                },
-                "debit": {
-                    "amount": debit_line["amount"],
-                    "currency": debit_line["currency"],
-                },
+                }
+                # "credit": {
+                #     "amount": credit_line["amount"],
+                #     "currency": credit_line["currency"],
+                # },
+                # "debit": {
+                #     "amount": debit_line["amount"],
+                #     "currency": debit_line["currency"],
+                # },
             }
         )
 

@@ -232,7 +232,7 @@ export function PaymentInfoColumn(props: Props2) {
   return (
     <Container maxW={"container.sm"}>
       <Box as="section" bg={mode("gray.50", "gray.800")} pt="10">
-        <NiceBanner boxProps={{ mb: 6 }} icon={FiThumbsUp} title="Good timing!">
+        <NiceBanner mb="6" icon={FiThumbsUp} title="Good timing!">
           You're saving X percent on PostDaddy!
         </NiceBanner>
         <form id="payment-form" onSubmit={handleSubmit}>

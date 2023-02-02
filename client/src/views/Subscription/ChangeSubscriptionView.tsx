@@ -24,6 +24,7 @@ import { Paths } from "../../routes";
 import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
 import { DateTime } from "luxon";
 import { ConfirmSubscriptionChangeModal } from "./components/ConfirmSubscriptionChangeModal";
+import { formatBillingDate } from "./components/common";
 
 export function ChangeSubscriptionView() {
   const { subscription } = useApplicationContext();
@@ -35,19 +36,11 @@ export function ChangeSubscriptionView() {
 
   const { timezone, use24HourTime } = useDatePreferences();
 
-  const nextSubDate = DateTime.fromISO(subscription.current.billing_date)
-    .setLocale(navigator.language)
-    .setZone(timezone)
-    .toLocaleString({
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      hour12: !use24HourTime,
-      timeZoneName: "shortGeneric",
-    });
+  const nextSubDate = formatBillingDate(
+    subscription.current.billing_date,
+    timezone,
+    use24HourTime
+  );
 
   if (
     subscription.current.plan === "none-personal" ||

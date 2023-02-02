@@ -80,8 +80,7 @@ interface UpgradePreviewChangeSubscriptionResponse {
   updated: false;
   type: "upgrade";
   total: Price;
-  credit: Price;
-  debit: Price;
+  proration: Price;
 }
 
 interface UpgradeChangeSubscriptionResponse {
@@ -102,6 +101,7 @@ interface DowngradePreviewChangeSubscriptionResponse {
   updated: false;
   type: "downgrade";
   effective_date: string;
+  total: Price;
 }
 
 interface DowngradeChangeSubscriptionResponse {
@@ -110,13 +110,27 @@ interface DowngradeChangeSubscriptionResponse {
   type: "downgrade";
 }
 
+interface RestoreChangeSubscriptionResponse {
+  preview: false;
+  updated: true;
+  type: "restore";
+}
+
+interface RestorePreviewChangeSubscriptionResponse {
+  preview: true;
+  updated: false;
+  type: "restore";
+}
+
 export type PreviewChangeSubscriptionResponse =
   | UpgradePreviewChangeSubscriptionResponse
-  | DowngradePreviewChangeSubscriptionResponse;
+  | DowngradePreviewChangeSubscriptionResponse
+  | RestorePreviewChangeSubscriptionResponse;
 export type ChangeSubscriptionResponse =
   | UpgradeChangeSubscriptionResponse
   | UpgradePaymentRequiredChangeSubscriptionResponse
-  | DowngradeChangeSubscriptionResponse;
+  | DowngradeChangeSubscriptionResponse
+  | RestoreChangeSubscriptionResponse;
 
 export async function previewChangeSubscription(
   plan: SubscriptionPlan,

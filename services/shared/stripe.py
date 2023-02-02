@@ -93,6 +93,11 @@ class StripeManager:
             )
         return customer
 
+    def get_price(self, price_id: str):
+        return cast(
+            Price, stripe.Price.retrieve(price_id, api_key=self._keys["secret_key"])
+        )
+
     def get_prices_by_lookup_keys(self, keys: Iterable[object]):
         key_list = list(keys)
         prices: list[Price] = []

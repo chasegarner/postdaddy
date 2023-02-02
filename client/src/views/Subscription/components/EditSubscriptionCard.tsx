@@ -31,7 +31,11 @@ import {
 } from "../../../context/UserInfoContext";
 import { Paths } from "../../../routes";
 import { formatCurrency } from "../../../utils";
-import { getPlanTypeString, getPricingTierString } from "./common";
+import {
+  formatBillingDate,
+  getPlanTypeString,
+  getPricingTierString,
+} from "./common";
 
 interface Props extends BoxProps {}
 
@@ -73,19 +77,11 @@ export function EditSubscriptionCard(props: Props) {
     !subscriptionIsEnding &&
     subscription.current.pricing_tier !== subscription.renewal?.pricing_tier;
 
-  const nextSubDate = DateTime.fromISO(subscription.current.billing_date)
-    .setLocale(navigator.language)
-    .setZone(timezone)
-    .toLocaleString({
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      hour12: !use24HourTime,
-      timeZoneName: "shortGeneric",
-    });
+  const nextSubDate = formatBillingDate(
+    subscription.current.billing_date,
+    timezone,
+    use24HourTime
+  );
 
   return (
     <Card {...props}>
