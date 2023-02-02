@@ -177,6 +177,12 @@ def undo_cancel_subscription(context: RequestContext, principal: Principal):
     if not subscription_id:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User has no subscription")
 
+    _restore_subscription(subscription_id, principal)
+
+    return success()
+
+
+def _restore_subscription(subscription_id: str, principal: Principal):
     try:
         _stripe_manager.undo_subscription_cancellation(subscription_id)
     except:
@@ -186,8 +192,6 @@ def undo_cancel_subscription(context: RequestContext, principal: Principal):
         )
 
     _subscription_manager.restore_subscription(subscription_id)
-
-    return success()
 
 
 @router.authorized_route("/subscription/payment/change", method=HttpMethod.GET)
@@ -260,13 +264,15 @@ def update_subscription(context: RequestContext, principal: Principal):
     if not existing_subscription:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
 
-    if (
-        existing_subscription.period == request["period"]
-        and existing_subscription.plan == request["plan"]
-    ):
-        raise ErrorResponse(
-            HTTPStatus.BAD_REQUEST, "Subscription already has the same plan and period"
-        )
+    if next_subscription := existing_subscription.next:
+        if (
+            next_subscription["period"] == request["period"]
+            and next_subscription["plan"] == request["plan"]
+        ):
+            raise ErrorResponse(
+                HTTPStatus.BAD_REQUEST,
+                "Selected subscription already has the same plan and period",
+            )
 
     is_downgrade = False
 
@@ -289,6 +295,30 @@ def update_subscription(context: RequestContext, principal: Principal):
 
     if not subscription_id:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have subscription")
+
+    is_same_as_now = (
+        existing_subscription.plan == request["plan"]
+        and existing_subscription.period == request["period"]
+    )
+
+    if is_same_as_now:
+        if request["confirm"]:
+            _restore_subscription(subscription_id, principal)
+            return success(
+                {
+                    "updated": True,
+                    "preview": False,
+                    "type": "restore",
+                }
+            )
+        else:
+            return success(
+                {
+                    "updated": False,
+                    "preview": True,
+                    "type": "restore",
+                }
+            )
 
     if is_downgrade:
         if request["confirm"]:

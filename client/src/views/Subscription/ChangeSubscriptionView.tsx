@@ -130,19 +130,40 @@ export function ChangeSubscriptionView() {
           Change Subscription
         </Heading>
         <SubscriptionSelectGrid
-          selected={{
+          initialMonthly={subscription.renewal?.period === "monthly"}
+          selected={
+            subscription.renewal
+              ? {
+                  plan: subscription.renewal.plan,
+                  monthly: subscription.renewal.period === "monthly",
+                }
+              : undefined
+          }
+          current={{
             plan: subscription.current.plan,
             monthly: subscription.current.period === "monthly",
           }}
           makeButtonText={(plan, monthly) => {
-            const samePlan = plan === subscription.current.plan;
-            const samePeriod =
+            const selectedPlan = plan === subscription.renewal?.plan;
+            const selectedPeriod =
+              monthly === (subscription.renewal?.period === "monthly");
+            const currentPlan = plan === subscription.current.plan;
+            const currentPeriod =
               monthly === (subscription.current.period === "monthly");
-            if (samePlan && samePeriod) {
-              return "Subscribed";
-            } else if (samePlan) {
+            if (
+              currentPlan &&
+              currentPeriod &&
+              currentPlan == selectedPeriod &&
+              currentPeriod == selectedPeriod
+            ) {
+              return "Currently Subscribed";
+            } else if (selectedPlan && selectedPeriod) {
+              return "Selected for Renewal";
+            } else if (currentPlan && currentPeriod) {
+              return "Revert Subscription Changes";
+            } else if (currentPlan) {
               return "Change Billing Period";
-            } else if (!samePeriod) {
+            } else if (!currentPeriod) {
               return "Change Plan and Billing Period";
             }
             return "Change Plan";

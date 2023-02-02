@@ -89,6 +89,7 @@ def handle(
             new_plan["amount"],
             new_plan["currency"],
         )
+        stripe_manager.undo_subscription_cancellation(subscription["id"])
 
     # If the card information was changed, update the internal credit card record (used to display the card to the user)
     if previous_attributes.get("default_payment_method"):

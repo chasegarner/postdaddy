@@ -367,6 +367,7 @@ class SubscriptionManager:
                 "value": amount,
                 "currency": currency,
             },
+            "pending_updates": None,
         }
 
         next_billing_date, expiry_date = _compute_expiry_date_string(

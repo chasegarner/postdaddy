@@ -25,6 +25,7 @@ const Arrow = createIcon({
 
 interface PeriodSwitcherProps extends StackProps {
   onSwitch: (value: string) => void;
+  initialMonthly: boolean;
 }
 
 export const PeriodSwitcher = (props: PeriodSwitcherProps) => {
@@ -36,6 +37,7 @@ export const PeriodSwitcher = (props: PeriodSwitcherProps) => {
       <HStack spacing="3">
         <Text fontWeight="semibold">Monthly</Text>
         <Switch
+          defaultChecked={!props.initialMonthly}
           onChange={(event) =>
             props.onSwitch(event.target.checked ? "annual" : "monthly")
           }

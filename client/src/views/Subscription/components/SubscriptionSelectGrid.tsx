@@ -15,6 +15,8 @@ interface Props {
   selectAction: (plan: string, monthly: boolean) => void;
   makeButtonText: (plan: string, monthly: boolean) => string;
   selected?: Selected;
+  current?: Selected;
+  initialMonthly?: boolean;
 }
 
 interface Selected {
@@ -57,7 +59,7 @@ const personalPricingData: PricingData[] = [
 
 export const SubscriptionSelectGrid = (props: Props) => {
   const toast = useToast();
-  const [monthly, setMonthly] = React.useState(true);
+  const [monthly, setMonthly] = React.useState(props.initialMonthly ?? true);
 
   const cadence: keyof Prices = monthly ? "monthly" : "annual";
 
@@ -66,6 +68,7 @@ export const SubscriptionSelectGrid = (props: Props) => {
   return (
     <Box as="section" pb="6">
       <PeriodSwitcher
+        initialMonthly={props.initialMonthly ?? true}
         onSwitch={(value) => setMonthly(value === "monthly")}
         mt="8"
         mb={10}
@@ -93,7 +96,7 @@ export const SubscriptionSelectGrid = (props: Props) => {
               }
               monthly={monthly}
               plan={pricingData.keyName}
-              selected={props.selected?.plan === pricingData.keyName}
+              selected={props.current?.plan === pricingData.keyName}
               disabled={
                 props.selected?.plan === pricingData.keyName &&
                 props.selected?.monthly === monthly

@@ -164,13 +164,16 @@ export function EditSubscriptionCard(props: Props) {
             </Text>
           )}
           {periodDowngrade && (
-            <Text>Your billing period will switch from annual to monthly.</Text>
+            <Text>
+              At the end of the billing period, your billing period will switch
+              from annual to monthly.
+            </Text>
           )}
           {planDowngrade && (
             <Text>
-              Your plan will switch from{" "}
+              At the end of the billing period, your plan will switch from{" "}
               {getPlanTypeString(subscription.current.plan)} to{" "}
-              {subscription.renewal?.plan}.
+              {getPlanTypeString(subscription.renewal?.plan ?? "unknown")}.
             </Text>
           )}
           {subscriptionIsEnding && (
