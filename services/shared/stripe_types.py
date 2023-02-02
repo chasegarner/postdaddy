@@ -95,6 +95,7 @@ class Subscription(TypedDict):
     customer: str
     default_payment_method: Optional[str]
     items: _SubscriptionItems
+    latest_invoice: Optional[str]
     metadata: dict[str, Any]
     plan: _FullPlan
     pending_update: Optional[PendingUpdate]
@@ -308,3 +309,42 @@ class PaymentMethod(TypedDict):
     metadata: dict[str, Any]
     type: str
     card: Optional[_Card]
+
+
+class PaymentIntent(TypedDict):
+    id: str
+    object: Literal["payment_intent"]
+    amount: int
+    amount_capturable: int
+    amount_details: Any
+    amount_received: int
+    application: Any
+    application_fee_amount: Any
+    canceled_at: Any
+    cancellation_reason: Any
+    capture_method: str
+    client_secret: str
+    confirmation_method: str
+    created: int
+    currency: str
+    customer: Optional[str]
+    description: Optional[str]
+    invoice: Optional[str]
+    last_payment_error: Any
+    livemode: bool
+    metadata: dict[str, Any]
+    next_action: Any
+    on_behalf_of: Any
+    payment_method: Optional[str]
+    payment_method_options: Any
+    payment_method_types: list[str]
+    processing: Any
+    receipt_email: Optional[str]
+    review: Any
+    setup_future_usage: Any
+    shipping: Any
+    statement_descriptor: Optional[str]
+    statement_descriptor_suffix: Optional[str]
+    status: str
+    transfer_data: Any
+    transfer_group: Any

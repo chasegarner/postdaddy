@@ -30,6 +30,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { ProcessLayout } from "../../layout/ProcessLayout";
 import { Paths } from "../../routes";
 import { setPageTitle } from "../../utils";
+import { StripeElementsWrapper } from "./components/StripeElementsWrapper";
 
 export function HighLevelSubscriptionPaymentView() {
   const [queryParams] = useSearchParams();
@@ -105,34 +106,23 @@ interface Props {
 }
 
 function SubscriptionPaymentView(props: Props) {
-  // Initialize an instance of stripe.
-  const appearance: Appearance = {
-    theme: "stripe",
-  };
-
-  const options: StripeElementsOptions = {
-    clientSecret: props.clientSecret,
-    appearance,
-  };
-
-  const inner = (
-    <Stack
-      flexDir={useBreakpointValue(
-        { base: "column", xl: "row" },
-        { ssr: false }
-      )}
-      justify={"center"}
-      width={"100%"}
-    >
-      <PriceSummaryView />
-      <PaymentInfoColumn {...props} clientSecret={props.clientSecret} />
-    </Stack>
-  );
-
   return (
-    <Elements options={options} stripe={props.stripe}>
-      {inner}
-    </Elements>
+    <StripeElementsWrapper
+      stripe={props.stripe}
+      clientSecret={props.clientSecret}
+    >
+      <Stack
+        flexDir={useBreakpointValue(
+          { base: "column", xl: "row" },
+          { ssr: false }
+        )}
+        justify={"center"}
+        width={"100%"}
+      >
+        <PriceSummaryView />
+        <PaymentInfoColumn {...props} clientSecret={props.clientSecret} />
+      </Stack>
+    </StripeElementsWrapper>
   );
 }
 

@@ -8,7 +8,7 @@ import {
 import * as React from "react";
 import { PeriodSwitcher } from "./PeriodSwitcher";
 import { PricingCard } from "./PricingCard";
-import { Prices, SubscriptionPrices } from "../../model/subscriptions";
+import { Prices, SubscriptionPrices } from "../../../model/subscriptions";
 
 interface Props {
   prices: SubscriptionPrices | undefined;

@@ -13,7 +13,7 @@ import { NiceBanner } from "../../components/NiceBanner";
 import { showApiError } from "../../context/NotificationContext";
 import { SubscriptionPrices } from "../../model/subscriptions";
 import { Paths } from "../../routes";
-import { SubscriptionSelectGrid } from "./SubscriptionSelectGrid";
+import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
 
 export function PickSubscriptionView() {
   const navigate = useNavigate();

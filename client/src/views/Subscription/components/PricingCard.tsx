@@ -12,7 +12,7 @@ import {
   useColorModeValue as mode,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { SubscriptionPlan } from "../../model/subscriptions";
+import { SubscriptionPlan } from "../../../model/subscriptions";
 import { PriceDisplay } from "./PriceDisplay";
 
 const CheckIcon = createIcon({

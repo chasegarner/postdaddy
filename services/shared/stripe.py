@@ -5,9 +5,11 @@ import time
 from typing import Any, Iterable, Literal, Optional, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter
+from shared.error import PreconditionError
 from shared.stripe_types import (
     Customer,
     Invoice,
+    PaymentIntent,
     PaymentMethod,
     Price,
     SetupIntent,
@@ -174,6 +176,15 @@ class StripeManager:
 
         return invoice
 
+    def _get_payment_intent_from_invoice(self, invoice_id: str):
+        invoice = cast(
+            Invoice,
+            stripe.Invoice.retrieve(
+                invoice_id, expand=["payment_intent"], api_key=self._keys["secret_key"]
+            ),
+        )
+        return cast(PaymentIntent, invoice["payment_intent"])
+
     def get_subscription(self, subscription_id: str):
         return cast(
             Subscription,
@@ -216,9 +227,19 @@ class StripeManager:
             ),
         )
         if subscription["pending_update"] is not None:
+            new_invoice_id = subscription["latest_invoice"]
+            if not new_invoice_id:
+                logger.error(
+                    "Subscription has a pending update but no new invoice; Stripe customer id: %s",
+                    subscription["customer"],
+                )
+                raise PreconditionError(
+                    "Subscription has a pending update but no new invoice"
+                )
             logger.warn("Subscription has a pending update: %s", subscription)
-            return False
-        return True
+            payment_intent = self._get_payment_intent_from_invoice(new_invoice_id)
+            return payment_intent["client_secret"]
+        return None
 
     def cancel_subscription_at_period_end(self, subscription_id: str):
         stripe.Subscription.modify(

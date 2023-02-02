@@ -264,7 +264,7 @@ export function resetPageTitle() {
 export function formatCurrency(
   value: number,
   currency: string,
-  fractionDigits = 0
+  fractionDigits = 2
 ) {
   return new Intl.NumberFormat(undefined, {
     style: "currency",

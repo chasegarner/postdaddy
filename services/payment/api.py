@@ -314,8 +314,10 @@ def update_subscription(context: RequestContext, principal: Principal):
             )
 
     if request["confirm"]:
-        updated = _stripe_manager.change_subscription(subscription_id, price_id)
-        if updated:
+        payment_intent_client_secret = _stripe_manager.change_subscription(
+            subscription_id, price_id
+        )
+        if not payment_intent_client_secret:
             return success(
                 {
                     "updated": True,
@@ -323,7 +325,15 @@ def update_subscription(context: RequestContext, principal: Principal):
                     "type": "upgrade",
                 }
             )
-        raise ErrorResponse(HTTPStatus.PAYMENT_REQUIRED, "Payment required")
+        return respond(
+            HTTPStatus.PAYMENT_REQUIRED,
+            {
+                "updated": False,
+                "preview": False,
+                "type": "upgrade",
+                "payment_intent": payment_intent_client_secret,
+            },
+        )
     else:
         preview = _stripe_manager.preview_proration(subscription_id, price_id)
         credit_line = preview["lines"]["data"][0]

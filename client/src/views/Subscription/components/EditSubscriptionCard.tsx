@@ -195,8 +195,7 @@ export function EditSubscriptionCard(props: Props) {
                 method will be charged{" "}
                 {formatCurrency(
                   nextPayment.next.amount / 100,
-                  nextPayment.next.currency,
-                  2
+                  nextPayment.next.currency
                 )}
                 .
               </Text>

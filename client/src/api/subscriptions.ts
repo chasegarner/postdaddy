@@ -90,6 +90,13 @@ interface UpgradeChangeSubscriptionResponse {
   type: "upgrade";
 }
 
+interface UpgradePaymentRequiredChangeSubscriptionResponse {
+  preview: false;
+  updated: false;
+  type: "upgrade";
+  payment_intent: string;
+}
+
 interface DowngradePreviewChangeSubscriptionResponse {
   preview: true;
   updated: false;
@@ -108,6 +115,7 @@ export type PreviewChangeSubscriptionResponse =
   | DowngradePreviewChangeSubscriptionResponse;
 export type ChangeSubscriptionResponse =
   | UpgradeChangeSubscriptionResponse
+  | UpgradePaymentRequiredChangeSubscriptionResponse
   | DowngradeChangeSubscriptionResponse;
 
 export async function previewChangeSubscription(
@@ -145,7 +153,7 @@ async function _changeSubscription(
       confirm: !preview,
     }
   );
-  return makeApiResponse(response);
+  return makeApiResponse(response, new Set([200, 402]));
 }
 
 interface GetPaymentMethodResponse extends GenericSuccessResponse {
