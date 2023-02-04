@@ -36,6 +36,7 @@ interface UserPoolStackProps extends StackProps {
   cognitoCustomDomainCertificate: ICertificate;
   hostedZone: IHostedZone;
   temporaryAuthorizationTable: Table;
+  miscAuthTable: Table;
 }
 
 export class UserPoolStack extends Stack {
@@ -308,6 +309,12 @@ export class UserPoolStack extends Stack {
     props.temporaryAuthorizationTable.grant(
       postPreSignUpLambda,
       "dynamodb:PutItem"
+    );
+
+    props.miscAuthTable.grant(
+      postPreSignUpLambda,
+      "dynamodb:PutItem",
+      "dynamodb:GetItem"
     );
 
     const postAuthenticationLambda = new DockerImageFunction(

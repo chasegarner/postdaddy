@@ -82,6 +82,7 @@ export class ApplicationStage extends Stage {
         certificateStack.cognitoCustomDomainCertificate,
       hostedZone: certificateStack.hostedZone,
       temporaryAuthorizationTable: tableStack.pendingAuthorizationsTable,
+      miscAuthTable: tableStack.miscAuthTable,
     });
 
     new AuthenticationServiceStack(this, "AuthenticationService", {
@@ -91,7 +92,7 @@ export class ApplicationStage extends Stage {
       userPoolStack,
       pendingAuthorizationsTable: tableStack.pendingAuthorizationsTable,
       alarmTopic: tableStack.alarmTopic,
-      passwordResetTable: tableStack.passwordResetTable,
+      miscAuthTable: tableStack.miscAuthTable,
       appSecretKey: tableStack.encKeySecret,
     });
 

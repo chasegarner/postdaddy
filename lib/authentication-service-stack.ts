@@ -35,7 +35,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   webDomainName: string;
   pendingAuthorizationsTable: Table;
   alarmTopic: ITopic;
-  passwordResetTable: Table;
+  miscAuthTable: Table;
   appSecretKey: ISecret;
 }
 
@@ -70,7 +70,7 @@ export class AuthenticationServiceStack extends Stack {
         EMAIL_VERIFICATION_TABLE_NAME:
           props.pendingAuthorizationsTable.tableName,
         SIGNUP_TOPIC_ARN: signupAlertSnsTopic.topicArn,
-        PASSWORD_RESET_TABLE_NAME: props.passwordResetTable.tableName,
+        MISC_AUTH_TABLE_NAME: props.miscAuthTable.tableName,
         APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
@@ -116,7 +116,7 @@ export class AuthenticationServiceStack extends Stack {
       "dynamodb:PutItem",
       "dynamodb:DeleteItem"
     );
-    props.passwordResetTable.grant(
+    props.miscAuthTable.grant(
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",

@@ -6,7 +6,6 @@ import logging
 import secrets
 import string
 from typing import Any, Optional, TypedDict, Union
-import uuid
 
 import boto3
 from botocore import exceptions
@@ -20,6 +19,7 @@ from mypy_boto3_cognito_idp.type_defs import (
 import requests
 
 from .model import Credentials, Tokens
+from shared.id_builder import IdBuilder
 
 
 class SuccessTokenReponse(TypedDict):
@@ -41,7 +41,11 @@ logger = logging.getLogger(__name__)
 
 class HighLevelCognitoClient:
     def __init__(
-        self, pool_id: str, client_id: str, client_secret: str, cognito_domain: str
+        self,
+        pool_id: str,
+        client_id: str,
+        client_secret: str,
+        cognito_domain: str,
     ):
         self._client: CognitoIdentityProviderClient = boto3.client("cognito-idp")  # type: ignore
         self._pool_id = pool_id
@@ -53,7 +57,7 @@ class HighLevelCognitoClient:
     def token_endpoint(self):
         return f"https://{self._cognito_domain}/oauth2/token"
 
-    def sign_up(self, credentials: Credentials):
+    def sign_up(self, credentials: Credentials, id_builder: IdBuilder):
         secret_hash = _make_secret_hash(
             self._client_secret, self._client_id, credentials.username
         )
@@ -78,10 +82,7 @@ class HighLevelCognitoClient:
             self._client.exceptions.InvalidParameterException,
         ):
             raise BadInputError
-        user_id = _make_user_id()
-        # self._client.admin_confirm_sign_up(
-        #     UserPoolId=self._pool_id, Username=credentials.username
-        # )
+        user_id = id_builder.get_unique_id("u")
         self._client.admin_update_user_attributes(
             UserPoolId=self._pool_id,
             Username=credentials.username,
@@ -186,9 +187,9 @@ class HighLevelCognitoClient:
         return identities_list[0]["providerName"]
 
     def create_native_user_and_link_social_account(
-        self, email_address: str, provider_username: str
+        self, email_address: str, provider_username: str, id_builder: IdBuilder
     ):
-        tokens = self._create_native_user(email_address)
+        tokens = self._create_native_user(email_address, id_builder)
         self.link_social_account(email_address, provider_username)
         return tokens
 
@@ -208,7 +209,7 @@ class HighLevelCognitoClient:
             },
         )
 
-    def _create_native_user(self, email_address: str):
+    def _create_native_user(self, email_address: str, id_builder: IdBuilder):
         self._client.admin_create_user(
             UserPoolId=self._pool_id,
             Username=email_address,
@@ -229,7 +230,7 @@ class HighLevelCognitoClient:
             UserAttributes=_make_long_form_attributes(
                 {
                     "email_verified": "true",
-                    "custom:uid": _make_user_id(),
+                    "custom:uid": id_builder.get_unique_id("u"),
                 }
             ),
         )
@@ -322,7 +323,3 @@ def _make_long_form_attributes(
     normal_dict: dict[str, str]
 ) -> list[AttributeTypeTypeDef]:
     return [{"Name": key, "Value": value} for key, value in normal_dict.items()]
-
-
-def _make_user_id():
-    return "u" + str(uuid.uuid4())

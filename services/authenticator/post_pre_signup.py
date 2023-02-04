@@ -7,6 +7,7 @@ from authenticator.client import HighLevelCognitoClient
 from authenticator.model import LinkageRequest
 from shared.dynamo import DynamoAdapter
 from shared.events.model import generate_batch_item_failures
+from shared.id_builder import VerifiedUniqueUuidBuilder
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import require
 
@@ -15,6 +16,7 @@ _STAGE = os.environ.get("STAGE", "prod")
 _CLIENT_ID = require("CLIENT_ID")
 _CLIENT_SECRET = require("CLIENT_SECRET")
 _TEMPORARY_AUTHORIZATION_TABLE_NAME = require("TEMPORARY_AUTHORIZATION_TABLE_NAME")
+_MISC_AUTH_TABLE_NAME = require("MISC_AUTH_TABLE_NAME")
 
 if _STAGE == "localstack":
     import boto3
@@ -27,6 +29,7 @@ logging.getLogger().setLevel(logging.INFO)
 
 
 _dynamo_adapter = DynamoAdapter(_TEMPORARY_AUTHORIZATION_TABLE_NAME)
+_id_builder = VerifiedUniqueUuidBuilder(DynamoAdapter(_MISC_AUTH_TABLE_NAME))
 
 
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
@@ -44,7 +47,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
             cognito_domain="",
         )
         tokens = client.create_native_user_and_link_social_account(
-            body["email_address"], body["federated_username"]
+            body["email_address"], body["federated_username"], _id_builder
         )
 
         _dynamo_adapter.write(

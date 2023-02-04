@@ -25,7 +25,7 @@ export class TableStack extends Stack {
   pendingAuthorizationsTable: Table;
   usageTable: Table;
   importRedditPostTable: Table;
-  passwordResetTable: Table;
+  miscAuthTable: Table;
   autoResponderTable: Table;
   scheduledEventsTable: Table;
   teamTable: Table;
@@ -175,8 +175,11 @@ export class TableStack extends Stack {
         props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
     });
 
-    this.passwordResetTable = new Table(this, "PasswordResetTable", {
-      partitionKey: { name: "confirmation_id", type: AttributeType.STRING },
+    // Used for:
+    // - Password reset confirmations
+    // - Storing unique IDs in use for users and teams
+    this.miscAuthTable = new Table(this, "MiscAuthTable", {
+      partitionKey: { name: "id", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       timeToLiveAttribute: "ttl",
       removalPolicy:

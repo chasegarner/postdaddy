@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 class _PasswordResetRecord(TypedDict):
-    confirmation_id: str
+    id: str
     email_address: str
     ttl: int
 
@@ -47,13 +47,13 @@ class PasswordUpdater:
         user = self._user_pool.get_user_via_username(email_address)
         if not user:
             return
-        if not self._can_send_reset(email_address):
+        if not self._is_within_reset_email_rate_limit(email_address):
             return
         self._write_reset_metadata(email_address)
         confirmation_id = self._write_password_reset_record(email_address)
         self._send_reset_email(email_address, confirmation_id)
 
-    def _can_send_reset(self, email_address: str):
+    def _is_within_reset_email_rate_limit(self, email_address: str):
         metadata = self._metadata_table_adapter.read(
             {"name": "auth_id", "value": f"mailreset_{email_address}"}
         )
@@ -92,13 +92,13 @@ class PasswordUpdater:
 
     def _remove_password_reset_record(self, confirmation_id: str):
         self._reset_table_adapter.delete_with_partition_key_only(
-            {"name": "confirmation_id", "value": confirmation_id}
+            {"name": "id", "value": "reset_" + confirmation_id}
         )
 
     def _write_password_reset_record(self, email_address: str):
         confirmation_id = make_short_uuid()
         reset_record: _PasswordResetRecord = {
-            "confirmation_id": confirmation_id,
+            "id": "reset_" + confirmation_id,
             "email_address": email_address,
             "ttl": int((now() + timedelta(hours=12)).timestamp()),
         }
@@ -107,7 +107,7 @@ class PasswordUpdater:
 
     def _get_password_change_record(self, confirmation_id: str):
         record = self._reset_table_adapter.read(
-            {"name": "confirmation_id", "value": confirmation_id}
+            {"name": "id", "value": "reset_" + confirmation_id}
         )
         record = cast(Optional[_PasswordResetRecord], record)
         return record
