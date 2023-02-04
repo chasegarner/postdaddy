@@ -36,7 +36,6 @@ def handle(
     setup_intent_id = event["data"]["object"]["setup_intent"]
 
     if not setup_intent_id:
-        # Critical TODO: Will this respond to events for Shreddit since it's in the same account?
         logger.warn(
             "Got a checkout session completed event that doesn't contain a setup intent"
         )

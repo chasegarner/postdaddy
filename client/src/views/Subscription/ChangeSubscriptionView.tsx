@@ -111,6 +111,7 @@ export function ChangeSubscriptionView() {
               actionButtonProps: {
                 colorScheme: "red",
               },
+              cancelButtonText: "Keep Subscription",
             })
           }
         >

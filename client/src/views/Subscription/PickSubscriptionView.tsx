@@ -38,7 +38,7 @@ export function PickSubscriptionView() {
   return (
     <Box>
       {prices && prices.sale !== undefined && (
-        <NiceBanner title={prices.sale.info.title} icon={FaStar} mb="6">
+        <NiceBanner title={prices.sale.info.title} icon={FaStar} mb="12">
           {prices.sale.info.description}
         </NiceBanner>
       )}

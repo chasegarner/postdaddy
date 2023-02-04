@@ -147,7 +147,10 @@ class StripeManager:
             expand=["latest_invoice.payment_intent"],
             metadata=metadata,
             # automatic_tax={"enabled": True},
-            payment_settings={"save_default_payment_method": "on_subscription"},
+            payment_settings={
+                "payment_method_types": ["card"],
+                "save_default_payment_method": "on_subscription",
+            },
             api_key=self._keys["secret_key"],
         )
 

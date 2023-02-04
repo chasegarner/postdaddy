@@ -13,23 +13,18 @@ import * as React from "react";
 import { FiThumbsUp } from "react-icons/fi";
 import { NiceBanner } from "../../components/NiceBanner";
 import {
-  Elements,
   PaymentElement,
   useStripe,
   useElements,
 } from "@stripe/react-stripe-js";
-import {
-  Appearance,
-  PaymentIntent,
-  StripeElementsOptions,
-} from "@stripe/stripe-js";
+import { PaymentIntent } from "@stripe/stripe-js";
 import { PaymentPeriod, SubscriptionPlan } from "../../model/subscriptions";
 import { initiatePayment } from "../../api/subscriptions";
 import { useStripeContext } from "../../context/StripeContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ProcessLayout } from "../../layout/ProcessLayout";
 import { Paths } from "../../routes";
-import { setPageTitle } from "../../utils";
+import { formatCurrency, setPageTitle } from "../../utils";
 import { StripeElementsWrapper } from "./components/StripeElementsWrapper";
 
 export function HighLevelSubscriptionPaymentView() {
@@ -245,12 +240,11 @@ export function PaymentInfoColumn(props: Props2) {
               isLoading={loading || paymentIntent === undefined}
             >
               Subscribe & Pay{" "}
-              {formatter.format((paymentIntent?.amount ?? 0) / 100)}
+              {formatCurrency(
+                (paymentIntent?.amount ?? 0) / 100,
+                paymentIntent?.currency ?? "usd"
+              )}
             </Button>
-            <Text>
-              Your subscription will renew every month on the 31st. You can
-              cancel your subscription any time in Subscription settings.
-            </Text>
             {/* Show any error or success messages */}
             {message && <div id="payment-message">{message}</div>}
           </Stack>
