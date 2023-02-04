@@ -21,8 +21,6 @@ import * as Yup from "yup";
 import { sendSupportRequest } from "./api/support";
 import { useApplicationContext } from "./context/UserInfoContext";
 
-// TODO: Need a stack for Alerts...
-
 interface Props {
   isOpen: boolean;
   onClose: () => void;

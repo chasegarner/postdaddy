@@ -25,7 +25,7 @@ class EventType(str, Enum):
     UPDATE_FILE = "update-file"
     DELETE_FILE = "delete-file"
 
-    # TODO: Use these to update content filesystem metadata if using media posts
+    # Used to update content filesystem metadata if using media posts
     REDDIT_POST_CREATED = "reddit-post-created"
     REDDIT_POST_UPDATED = "reddit-post-updated"
     REDDIT_POST_DELETED = "reddit-post-deleted"

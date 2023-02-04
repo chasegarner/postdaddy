@@ -135,7 +135,8 @@ def compute_rounded_date_with_offset_iso(
     )
 
 
-# TODO: This is terrible
+# AWS types wrapped by boto (eg: responses from DynamoDB query) use Decimal rather than int,
+# so this handler ensures that JSON created from these objects is serialized correctly
 def default_type_error_handler(obj: Any):
     if isinstance(obj, decimal.Decimal):
         return int(obj)

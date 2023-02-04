@@ -352,7 +352,6 @@ class SubscriptionManager:
         amount: int,
         currency: str,
     ):
-        # TODO: If a customer changes their subscription, make sure that canceled is reset to False if they previously canceled
         existing_subscription = self._get_subscription_row(principal_id)
 
         if not existing_subscription:

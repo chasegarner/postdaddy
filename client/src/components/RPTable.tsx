@@ -33,7 +33,6 @@ interface Props<RowType, ErrorType = void> {
   stickyHeaders?: boolean;
 }
 
-// TODO: Empty table view, error table view
 export const RPTable = <RowType, ErrorType = void>(
   props: Props<RowType, ErrorType>
 ) => {

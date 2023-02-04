@@ -165,11 +165,25 @@ function testUrlMembership(url: string, test: string) {
 
 Yup.addMethod(
   Yup.StringSchema,
+  "matchesAtLeastOneRegex",
+  function matchesAtLeastOneRegex(requiredRegexes: string[]) {
+    return this.test(
+      "matchesAtLeastOneRegex",
+      `Per subreddit rules, content must match one of the following regexes: ${requiredRegexes.join(
+        ", "
+      )}`,
+      (value, context) =>
+        requiredRegexes.some((regex: string) => (value as string).match(regex))
+    );
+  }
+);
+
+Yup.addMethod(
+  Yup.StringSchema,
   "matchesAllRegexes",
   function matchesAllRegexes(requiredRegexes: string[]) {
     return this.test(
       "matchesAllRegexes",
-      // TODO: All or one of the following regexes?
       `Per subreddit rules, content must match all of the following regexes: ${requiredRegexes.join(
         ", "
       )}`,
@@ -248,7 +262,7 @@ export const createStandalonePostSchema = (
       )
       .containsAll(rules?.subreddit.title_required_words ?? [])
       .containsNone(rules?.subreddit.title_blacklist ?? [])
-      .matchesAllRegexes(rules?.subreddit.title_regex_requirements ?? [])
+      .matchesAtLeastOneRegex(rules?.subreddit.title_regex_requirements ?? [])
       .required("Posts must have a title."),
     link: Yup.string()
       .trim()
@@ -357,7 +371,9 @@ export const createStandalonePostSchema = (
             )
             .containsAll(rules?.subreddit.text_body_required_words ?? [])
             .containsNone(rules?.subreddit.text_body_blacklist ?? [])
-            .matchesAllRegexes(rules?.subreddit.text_regex_requirements ?? []),
+            .matchesAtLeastOneRegex(
+              rules?.subreddit.text_regex_requirements ?? []
+            ),
       }),
     addComment: Yup.boolean().required(),
     comment: Yup.string()

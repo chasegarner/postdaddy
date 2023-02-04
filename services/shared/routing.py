@@ -296,14 +296,19 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
         *,
         method: HttpMethod,
     ):
-        def decoratort(f: RouteHandler[PrincipalType]):
+        def decorator(f: RouteHandler[PrincipalType]):
             if self._authenticated_routes.get(route) is None:
                 self._authenticated_routes[route] = {}
-            # TODO: Exception on duplicate route
+            with contextlib.suppress(KeyError):
+                existing_route = self._authenticated_routes[route][method]
+                if existing_route:
+                    raise PreconditionError(
+                        f"Route {route} already exists for method {method}"
+                    )
             self._authenticated_routes[route][method] = f
             return f
 
-        return decoratort
+        return decorator
 
     def authorized_route_non_default(
         self,
@@ -315,7 +320,12 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
         def decorator(f: RouteHandler[OtherPrincipalType]):
             if self._authenticated_routes.get(route) is None:
                 self._authenticated_routes[route] = {}
-            # TODO: Exception on duplicate route
+            with contextlib.suppress(KeyError):
+                existing_route = self._authenticated_routes[route][method]
+                if existing_route:
+                    raise PreconditionError(
+                        f"Route {route} already exists for method {method}"
+                    )
             self._authenticated_routes[route][method] = RouteOptions(
                 cast(Any, f), principal_builder
             )

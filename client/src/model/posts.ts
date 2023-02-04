@@ -132,7 +132,6 @@ export interface ReusableContent extends Metadata {
   nsfw: boolean;
 }
 
-// TODO: Add comment support
 export interface PostStub {
   account: string;
   scheduled_date: string;

@@ -5,7 +5,6 @@ import { Link } from "react-router-dom";
 import { Paths } from "../routes";
 
 export function NotPermittedView() {
-  // TODO: This page is ugly.
   return (
     <Stack
       padding={10}

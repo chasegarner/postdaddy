@@ -65,7 +65,10 @@ class UserPool:
     def update_user_password(
         self, auth_token: str, previous_password: str, new_password: str
     ):
-        with self._handle_password_change_exceptions():
+        with self._handle_password_change_exceptions(
+            old_password_is_empty=previous_password == "",
+            password_is_empty=new_password == "",
+        ):
             return self._client.change_password(
                 PreviousPassword=previous_password,
                 ProposedPassword=new_password,
@@ -73,7 +76,9 @@ class UserPool:
             )
 
     def update_user_password_via_username(self, username: str, new_password: str):
-        with self._handle_password_change_exceptions():
+        with self._handle_password_change_exceptions(
+            old_password_is_empty=False, password_is_empty=new_password == ""
+        ):
             return self._client.admin_set_user_password(
                 UserPoolId=self._user_pool_id,
                 Username=username,
@@ -82,14 +87,21 @@ class UserPool:
             )
 
     @contextmanager
-    def _handle_password_change_exceptions(self):
+    def _handle_password_change_exceptions(
+        self, *, old_password_is_empty: bool, password_is_empty: bool
+    ):
         try:
             yield
         except (
             self._client.exceptions.InvalidPasswordException,
             exceptions.ParamValidationError,
         ):
-            # TODO: ParamValidationError can also mean fields are missing
+            if old_password_is_empty and password_is_empty:
+                raise InvalidInputError("Old password and new password cannot be empty")
+            elif old_password_is_empty:
+                raise InvalidInputError("Old password cannot be empty")
+            elif password_is_empty:
+                raise InvalidInputError("Password cannot be empty")
             raise InvalidInputError("Password too simple")
         except self._client.exceptions.NotAuthorizedException:
             raise InvalidInputError("Old password is incorrect")

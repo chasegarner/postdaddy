@@ -99,7 +99,6 @@ export interface GetImportedPostsResponse extends GenericSuccessResponse {
   posts: ValidatedPostStub[];
 }
 
-// TODO: Add typing for returned items
 export async function getPendingPosts(
   importId: string,
   localzone: string

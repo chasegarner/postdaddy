@@ -5,6 +5,7 @@ declare module "yup" {
     containsAll(requiredWords: string[]): this;
     containsNone(requiredWords: string[]): this;
     urlStartsWithOneOf(requiredPrefixes: string[]): this;
+    matchesAtLeastOneRegex(regexes: string[]): this;
     matchesAllRegexes(regexes: string[]): this;
     excludeUrls(disallowedPrefixes: string[]): this;
     isAllowed(test: boolean, errorMessage: string): this;
