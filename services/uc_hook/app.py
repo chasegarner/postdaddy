@@ -210,7 +210,7 @@ def _log_request(context: Message):
 def _get_hook_payload(context: Message):
     payload = context.get_body_as(UcWebhookPayloadV07)
     if not payload:
-        logger.warn(
+        logger.warning(
             "Hook did not match modeled payload type. Payload is %s", context.json_body
         )
         return cast(UcWebhookPayloadV07, context.json_body)

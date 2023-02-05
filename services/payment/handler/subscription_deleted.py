@@ -38,7 +38,7 @@ def handle(
     if event["request"] is not None:
         # This event was triggered by a manual action, so we can safely delete the subscription
         # without worrying about pending updates.
-        logger.warn(
+        logger.warning(
             "Received manual subscription delete event for subscription id %s",
             subscription["id"],
         )

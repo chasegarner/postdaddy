@@ -14,11 +14,13 @@ Writer = TypeVar("Writer")
 
 
 class IndexingTask(Generic[Writer, DataEntry, RunInfo], metaclass=abc.ABCMeta):
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def name(self) -> str:
         raise NotImplementedError
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def failed(self) -> bool:
         raise NotImplementedError
 

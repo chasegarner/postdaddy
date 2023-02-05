@@ -196,7 +196,7 @@ class EmailUpdater:
     def _update_registered_email_address(
         self, user_id: str, user_sub: str, updated_email: str, *, verified: bool
     ):
-        logger.warn(
+        logger.warning(
             f'Updated email for user "{user_id}" to "{updated_email}"; verified?: {verified}'
         )
         self._user_pool.update_user_attributes_via_username(
@@ -204,7 +204,7 @@ class EmailUpdater:
         )
 
     def _verify_email_address(self, user_id: str, user_sub: str, email_address: str):
-        logger.warn(f'Updated email verified status for user "{user_id}"')
+        logger.warning(f'Updated email verified status for user "{user_id}"')
         self._user_pool.update_user_attributes_via_username(
             user_sub,
             {"email_verified": "true"},

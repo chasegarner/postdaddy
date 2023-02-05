@@ -1,0 +1,28 @@
+autodetect: false
+strictness: "veryhigh"
+max-line-length: 120
+
+dodgy:
+  run: false
+
+pycodestyle:
+  run: false
+
+pyflakes:
+  disable:
+    - F401
+
+pylint:
+  disable:
+    - "import-outside-toplevel"
+    - "invalid-name"
+    - "line-too-long"
+    - "no-else-return"
+    - "raise-missing-from"
+    - "too-few-public-methods"
+    - "too-many-arguments"
+    - "too-many-locals"
+    - "too-many-public-methods"
+    - "unused-argument"
+    - "unused-import"
+    - "wrong-import-order"

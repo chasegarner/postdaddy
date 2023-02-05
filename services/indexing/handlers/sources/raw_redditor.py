@@ -14,11 +14,13 @@ def get_comments(username: str, category: str, timeframe: str):
     return _get(username, "comments", category, timeframe)
 
 
-def _get(username: str, type: str, category: str, timeframe: str):
+def _get(username: str, content_type: str, category: str, timeframe: str):
     after: Optional[str] = None
     current_id: Optional[str] = None
     for _ in range(10):
-        part = _get_request_part(username, type, category, timeframe, 100, after)
+        part = _get_request_part(
+            username, content_type, category, timeframe, 100, after
+        )
         try:
             for item in part["data"]["children"]:
                 yield item["data"]
@@ -39,18 +41,20 @@ def _get(username: str, type: str, category: str, timeframe: str):
 
 def _get_request_part(
     username: str,
-    type: str,
+    content_type: str,
     category: str,
     timeframe: str,
     limit: int,
     after: Optional[str],
 ):
-    return _get_request(username, type, category, timeframe, limit, after).json()
+    return _get_request(
+        username, content_type, category, timeframe, limit, after
+    ).json()
 
 
 def _get_request(
     username: str,
-    type: str,
+    content_type: str,
     category: str,
     timeframe: str,
     limit: int,
@@ -62,7 +66,7 @@ def _get_request(
         after_param = ""
 
     with requests.get(
-        f"https://www.reddit.com/user/{username}/{type}/.json?t={timeframe}&limit={limit}&sort={category}{after_param}",
+        f"https://www.reddit.com/user/{username}/{content_type}/.json?t={timeframe}&limit={limit}&sort={category}{after_param}",
         headers={"User-Agent": INDEXER_APP_USER_AGENT},
         allow_redirects=False,
     ) as page:

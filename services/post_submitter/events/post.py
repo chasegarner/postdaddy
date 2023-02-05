@@ -110,7 +110,7 @@ def post_to_reddit(
         )
         return
 
-    logger.warn("Submitting post via PRAW: %s", submission_arguments)
+    logger.warning("Submitting post via PRAW: %s", submission_arguments)
     try:
         if "image_path" in submission_arguments:
             submission = subreddit.submit_image(**submission_arguments)  # type: ignore
@@ -357,7 +357,7 @@ def _get_flair(dynamo_formatted_post: NewPostPayload, subreddit: praw_models.Sub
             "flair_template_id"
         ]
     except Exception:
-        logger.warn(
+        logger.warning(
             "Subreddit %s missing flair with text %s",
             subreddit.display_name,
             flair_content,

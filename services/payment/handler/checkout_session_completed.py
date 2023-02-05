@@ -36,7 +36,7 @@ def handle(
     setup_intent_id = event["data"]["object"]["setup_intent"]
 
     if not setup_intent_id:
-        logger.warn(
+        logger.warning(
             "Got a checkout session completed event that doesn't contain a setup intent"
         )
         return

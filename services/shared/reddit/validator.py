@@ -94,7 +94,7 @@ class ContentValidator:
         rules = self._known_rules.get(subreddit_name)
         if rules:
             if rules["rules"]:
-                logger.warn("Subreddit %s has cached rules", subreddit_name)
+                logger.warning("Subreddit %s has cached rules", subreddit_name)
                 return PostErrors(
                     subreddit_name,
                     self._validate_post(post, subreddit_name, rules["rules"]),
@@ -104,19 +104,19 @@ class ContentValidator:
                     SubredditErrorCode.NOEXIST,
                     SubredditErrorCode.BANNED,
                 ]:
-                    logger.warn("Subreddit %s has a cached terminal", subreddit_name)
+                    logger.warning("Subreddit %s has a cached terminal", subreddit_name)
                     return PostErrors(
                         subreddit_name, {"subreddit": [rules["code"].title()]}
                     )
         known_rules_key = f"{refresh_token.account_name}_{subreddit_name}"
         if user_cached := self._known_rules_per_user.get(known_rules_key):
-            logger.warn(
+            logger.warning(
                 "Subreddit has a cached result for this user %s",
                 refresh_token.account_name,
             )
             fetched_rules = user_cached
         else:
-            logger.warn(
+            logger.warning(
                 "Subreddit %s has no cached rules or a non-terminal condition",
                 subreddit_name,
             )
@@ -280,12 +280,12 @@ class ContentValidator:
                 and code == SubredditErrorCode.BANNED
                 or code == SubredditErrorCode.NOEXIST
             ):
-                logger.warn("Found nonexistent or banned subreddit")
+                logger.warning("Found nonexistent or banned subreddit")
                 return {"reason": code}
             if cached["rules"]:
-                logger.warn("Found cached data for subreddit %s", subreddit_name)
+                logger.warning("Found cached data for subreddit %s", subreddit_name)
                 return {"user": None, "subreddit": cached["rules"]}
-        logger.warn("Could not find cached data for subreddit %s", subreddit_name)
+        logger.warning("Could not find cached data for subreddit %s", subreddit_name)
         return self.provide_rules(
             subreddit_name, username, reddit_secret, refresh_token
         )

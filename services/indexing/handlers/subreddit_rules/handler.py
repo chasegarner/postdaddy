@@ -134,7 +134,7 @@ class SubredditRulesHandler:
         )
 
     def _request_batch_indexing(self, requests: list[str], first_index: bool = False):
-        logger.warn(
+        logger.warning(
             "Requesting indexing for a batch (first time - %s): %s",
             first_index,
             requests,

@@ -117,7 +117,7 @@ class RedditPostImporter:
         posts = list(
             self._handle.query_all_parallel(query, task_name="GetImportedPosts")
         )
-        logger.warn("Got %d posts", len(posts))
+        logger.warning("Got %d posts", len(posts))
         return cast(list[CsvCreatePostRequestWithKeys], posts)
 
     def get_pending_post(

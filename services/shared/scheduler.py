@@ -347,13 +347,15 @@ class PostScheduler:
             if current_row["type"] == "standalone":
                 last_post = current_row
                 if current_row["lifecycle"] == LifecycleStatus.COMPLETED:
-                    logger.warn(
+                    logger.warning(
                         "Content id %s has lifecycle completed", current_row["id"]
                     )
                     # On a query boundary. This batch contains the completed row, but not its corresponding analytics,
                     # so pull in the analytics as a separate operation.
                     if i == (len(raw_rows) - 1):
-                        logger.warn("Content id %s is on a boundary", current_row["id"])
+                        logger.warning(
+                            "Content id %s is on a boundary", current_row["id"]
+                        )
                         analytics = self._engine.read_from_index(
                             index_name=index_name,
                             partition_key={
@@ -367,35 +369,37 @@ class PostScheduler:
                             type_=PostAnalyticsRow,
                         )
                         if analytics:
-                            logger.warn("Analytics not found for content on boundary")
+                            logger.warning(
+                                "Analytics not found for content on boundary"
+                            )
                             posts.append(
                                 _make_user_visible_completed_post(
                                     current_row, analytics
                                 )
                             )
                         else:
-                            logger.warn("Analytics found for content on boundary")
+                            logger.warning("Analytics found for content on boundary")
                             posts.append(_make_user_visible_post(current_row))
                     else:
                         # If for some reason a completed post has no analytics row, go ahead and add it
                         next_row = raw_rows[i + 1]
                         if next_row["type"] != "analytics":
                             posts.append(_make_user_visible_post(current_row))
-                            logger.warn(
+                            logger.warning(
                                 "No analytics row found for id %s", current_row["id"]
                             )
                 else:
-                    logger.warn("Content id %s is not completed", current_row["id"])
+                    logger.warning("Content id %s is not completed", current_row["id"])
                     posts.append(_make_user_visible_post(current_row))
             elif current_row["type"] == "analytics":
                 if last_post:
-                    logger.warn("Found analytics row %s", current_row["sort_key"])
+                    logger.warning("Found analytics row %s", current_row["sort_key"])
                     posts.append(
                         _make_user_visible_completed_post(last_post, current_row)
                     )
                 else:
                     # This should only happen if our cursor starts on an analytics row
-                    logger.warn("Query started on an analytics row")
+                    logger.warning("Query started on an analytics row")
                     pass
                 last_post = None
 
@@ -430,7 +434,7 @@ class PostScheduler:
             elif current_row["type"] == "analytics":
                 last_analytics = current_row
                 if i == (len(raw_rows) - 1):
-                    logger.warn(
+                    logger.warning(
                         "Analytics id %s is on a boundary", current_row["sort_key"]
                     )
                     row_key: str = current_row[key_name]
@@ -486,7 +490,7 @@ class PostScheduler:
     #     posts = self.get_posts(
     #         principal_id, context, "scheduled", [], [], 50, "ascending", None, True
     #     )
-    #     logger.warn("Posts to delete: %s", posts)
+    #     logger.warning("Posts to delete: %s", posts)
     #     self._engine.batch_delete(
     #         [
     #             {"principal_id": post["principal_id"], "sort_key": post["sort_key"]}

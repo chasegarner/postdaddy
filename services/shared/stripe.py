@@ -244,7 +244,7 @@ class StripeManager:
                 raise PreconditionError(
                     "Subscription has a pending update but no new invoice"
                 )
-            logger.warn("Subscription has a pending update: %s", subscription)
+            logger.warning("Subscription has a pending update: %s", subscription)
             payment_intent = self._get_payment_intent_from_invoice(new_invoice_id)
             return payment_intent["client_secret"]
         return None

@@ -23,15 +23,18 @@ class SimplePrincipal:
 
 @dataclass(frozen=True)
 class Principal(SimplePrincipal, metaclass=abc.ABCMeta):
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def spoofed(self) -> bool:
         raise NotImplementedError
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def auth_token(self) -> str:
         raise NotImplementedError
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def user_id(self) -> str:
         raise NotImplementedError
 

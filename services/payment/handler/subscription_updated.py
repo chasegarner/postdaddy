@@ -132,4 +132,4 @@ def _update_cached_card_information(
             stripe_manager,
         )
     else:
-        logger.warn("New payment method is NULL?")
+        logger.warning("New payment method is NULL?")

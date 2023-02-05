@@ -28,7 +28,7 @@ def run_delete_scheduled_posts_event(
     principal_id: str,
     event: DeleteAllScheduledPostsEventPayload,
 ):
-    logger.warn("Delete all scheduled post event received")
+    logger.warning("Delete all scheduled post event received")
     # PostScheduler(context.post_table_name).delete_all_scheduled_posts(
     #     principal_id, event["context"]
     # )

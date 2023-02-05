@@ -39,9 +39,8 @@ from shared.util import require
 STAGE = require("STAGE")
 
 if STAGE == "localstack":
-    import boto3
-
     boto3.setup_default_session(region_name="us-west-2")
+
 
 IN_DEV_STAGE = STAGE != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
@@ -58,7 +57,7 @@ logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 tracer = Tracer(service="PaymentService")
 
-_app_config: RootConfig
+_app_config: RootConfig = get_main_configuration()
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 _subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
 _stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)

@@ -58,14 +58,14 @@ class PostEnqueuer:
 
         items = results.get("Items", [])
 
-        logger.warn(f"{len(items)} item(s) found")
+        logger.warning(f"{len(items)} item(s) found")
 
         for item in items:
             item = cast(dict[str, Any], item)
             if item["sort_key"].startswith("standalone_"):
                 self._enqueue_scheduled_post(cast(DynamoStandalonePost, item))
             elif item["sort_key"].startswith("deletion_"):
-                logger.warn("Encountered a post deletion item")
+                logger.warning("Encountered a post deletion item")
                 self._enqueue_post_deletion(cast(DynamoPostDeletion, item))
             elif item["sort_key"].startswith("analytics_"):
                 self._enqueue_stats_update(cast(PostAnalyticsRow, item))

@@ -169,7 +169,7 @@ class HighLevelCognitoClient:
         )
         users = response["Users"]
         if len(users) > 1:
-            logger.warn(
+            logger.warning(
                 "User with email address [%s] has more than one account", email_address
             )
         if len(users) == 0:

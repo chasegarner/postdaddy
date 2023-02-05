@@ -184,8 +184,8 @@ class Controller(metaclass=abc.ABCMeta):
         subreddits: list[str],
         limit: int,
         order: Literal["ascending", "descending"],
-        range: Optional[DateRange],
-        all: bool,
+        date_range: Optional[DateRange],
+        no_page: bool,
     ):
         return self._post_scheduler.get_posts(
             principal.id,
@@ -195,8 +195,8 @@ class Controller(metaclass=abc.ABCMeta):
             subreddits,
             limit,
             order,
-            range,
-            all,
+            date_range,
+            no_page,
         )
 
     def get_all_posts_subsequent(self, principal: Principal, cursor: str):
@@ -528,12 +528,11 @@ class Controller(metaclass=abc.ABCMeta):
         posts = self._importer.get_imported_posts_from_session(
             principal.entity_id, principal.context_id, import_session_id
         )
-        return [
-            post
-            for post in self._validate_imported_posts(
+        return list(
+            self._validate_imported_posts(
                 principal, posts, import_session_id, target_timezone
             )
-        ]
+        )
 
     def update_imported_post(
         self,

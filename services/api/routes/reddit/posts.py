@@ -52,8 +52,8 @@ def _get_all_posts(principal: Principal, entity: Controller, context: RequestCon
             subreddits=request.subreddits,
             limit=25,
             order=request.order,
-            range=request.range,
-            all=request.all,
+            date_range=request.range,
+            no_page=request.all,
         )
 
     return respond(HTTPStatus.OK, payload)

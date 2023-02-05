@@ -52,7 +52,7 @@ def get_known_key(key_id: str, region: str, pool_id: str):
             matching_key = _fetch_known_keys(region, pool_id)[key_id]
         except KeyError:
             raise UnknownKeyError(key_id)
-    logger.warn(
+    logger.warning(
         "The keys used for the authorizer had to be loaded from the Cognito user pool (region: "
         f"{region}, pool_id: {pool_id}). These should be cached in the authorizer itself to reduce latency."
     )

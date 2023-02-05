@@ -299,7 +299,8 @@ class MetadataBuilderTask(
         self._display_name = username
         self._stats_gathered = False
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def _row_name(self) -> str:
         raise NotImplementedError
 

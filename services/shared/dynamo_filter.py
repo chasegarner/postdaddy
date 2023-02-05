@@ -60,7 +60,8 @@ class BinaryFilterBase(metaclass=abc.ABCMeta):
     attribute_name: str
     test: DynamoDbBaseTypes
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def operator(self) -> str:
         raise NotImplementedError
 
@@ -186,7 +187,8 @@ FunctionFilter = Union[
 class CompoundFilterBase(metaclass=abc.ABCMeta):
     filters: list["Filter"]
 
-    @abc.abstractproperty
+    @property
+    @abc.abstractmethod
     def operator(self) -> str:
         raise NotImplementedError
 

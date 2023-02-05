@@ -438,10 +438,12 @@ def complete_google_login(context: RequestContext):
 
 
 def _complete_social_login(context: RequestContext, provider: str):
-    logger.warn(
+    logger.warning(
         "Query params for /complete-social-login-%s: %s", provider, context.query_params
     )
-    logger.warn("Headers for /complete-social-login-%s: %s", provider, context.headers)
+    logger.warning(
+        "Headers for /complete-social-login-%s: %s", provider, context.headers
+    )
 
     if error_type := context.query_params.get("error"):
         if error_type == "invalid_request":
