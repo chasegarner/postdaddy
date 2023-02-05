@@ -2,8 +2,6 @@ import type { GatsbyConfig, PluginRef } from "gatsby";
 
 const buildEnv = process.env["BUILD_ENV"];
 
-console.warning(`Buildenv is ${buildEnv}`);
-
 let additionalPlugins: PluginRef[] = [];
 
 if (buildEnv !== "prod") {
