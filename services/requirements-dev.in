@@ -1,6 +1,6 @@
 aws-lambda-powertools[aws-sdk]
 hypothesis
 pip-tools
-prospector
+#prospector
 pytest
 tox

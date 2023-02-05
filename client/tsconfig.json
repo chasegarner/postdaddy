@@ -14,7 +14,6 @@
     "noPropertyAccessFromIndexSignature": true,
     "noUncheckedIndexedAccess": true,
     "outDir": "dist",
-    "plugins": [{ "name": "typescript-plugin-css-modules" }],
     "removeComments": true,
     "rootDir": "src",
     "sourceMap": true,

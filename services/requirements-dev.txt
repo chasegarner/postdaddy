@@ -8,17 +8,17 @@ attrs==22.2.0
     # via
     #   hypothesis
     #   pytest
-aws-lambda-powertools[aws-sdk]==2.6.0
+aws-lambda-powertools[aws-sdk]==2.7.1
     # via -r requirements-dev.in
-boto3==1.26.51
+boto3==1.26.64
     # via aws-lambda-powertools
-botocore==1.29.51
+botocore==1.29.64
     # via
     #   boto3
     #   s3transfer
 build==0.10.0
     # via pip-tools
-cachetools==5.2.1
+cachetools==5.3.0
     # via tox
 chardet==5.1.0
     # via tox
@@ -36,7 +36,7 @@ filelock==3.9.0
     # via
     #   tox
     #   virtualenv
-hypothesis==6.62.1
+hypothesis==6.67.1
     # via -r requirements-dev.in
 iniconfig==2.0.0
     # via pytest
@@ -50,7 +50,7 @@ packaging==23.0
     #   pyproject-api
     #   pytest
     #   tox
-pip-tools==6.12.1
+pip-tools==6.12.2
     # via -r requirements-dev.in
 platformdirs==2.6.2
     # via
@@ -81,7 +81,7 @@ tomli==2.0.1
     #   pyproject-hooks
     #   pytest
     #   tox
-tox==4.3.4
+tox==4.4.4
     # via -r requirements-dev.in
 typing-extensions==4.4.0
     # via aws-lambda-powertools
