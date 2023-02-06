@@ -116,6 +116,10 @@ class Subscription:
         return _SUBSCRIPTION_PROPERTIES[self._plan]["reddit_account_connection_limit"]
 
     @property
+    def storage_limit(self):
+        return _SUBSCRIPTION_PROPERTIES[self._plan]["storage_bytes"]
+
+    @property
     def billing_date(self):
         return self._next_billing_date
 
@@ -509,6 +513,7 @@ class SubscriptionProperties(TypedDict):
     reddit_account_connection_limit: Optional[int]
     content_manager_access: bool
     team_member_count: Optional[int]
+    storage_bytes: Optional[int]
 
 
 _SUBSCRIPTION_PROPERTIES: dict[SubscriptionPlan, SubscriptionProperties] = {
@@ -517,35 +522,41 @@ _SUBSCRIPTION_PROPERTIES: dict[SubscriptionPlan, SubscriptionProperties] = {
         "reddit_account_connection_limit": 1,
         "content_manager_access": False,
         "team_member_count": None,
+        "storage_bytes": 500_000_000,
     },
     "personal": {
         "monthly_post_limit": 120,
         "reddit_account_connection_limit": 3,
         "content_manager_access": False,
         "team_member_count": None,
+        "storage_bytes": 10_000_000_000,
     },
     "premium": {
         "monthly_post_limit": 150,
         "reddit_account_connection_limit": 3,
         "content_manager_access": True,
         "team_member_count": None,
+        "storage_bytes": 25_000_000_000,
     },
     "none-team": {
         "monthly_post_limit": 0,
         "reddit_account_connection_limit": 15,
         "content_manager_access": True,
         "team_member_count": 5,
+        "storage_bytes": 0,
     },
     "small_business": {
         "monthly_post_limit": None,
         "reddit_account_connection_limit": 15,
         "content_manager_access": True,
         "team_member_count": 5,
+        "storage_bytes": 100_000_000_000,
     },
     "enterprise": {
         "monthly_post_limit": None,
         "reddit_account_connection_limit": None,
         "content_manager_access": True,
         "team_member_count": 100,
+        "storage_bytes": 500_000_000_000,
     },
 }

@@ -11,6 +11,7 @@ import { DateTime } from "luxon";
 import React from "react";
 import { useApplicationContext } from "../context/UserInfoContext";
 import { getMonthFormat } from "../utilities/date";
+import { formatBytes } from "../utils";
 import { Card } from "./Card";
 
 export function LimitsCard() {
@@ -19,6 +20,8 @@ export function LimitsCard() {
   const postLimit = appContext.subscription.limits.reddit.posts;
   const linkedAccountCount = appContext.context.reddit.accounts.length;
   const accountLimit = appContext.subscription.limits.reddit.accounts;
+  const usedBytes = appContext.context.file_stats.size;
+  const storageBytes = appContext.subscription.limits.storage_bytes;
 
   return (
     <Card>
@@ -69,6 +72,30 @@ export function LimitsCard() {
             <Progress
               value={((linkedAccountCount ?? 0) / (accountLimit ?? 1)) * 100}
             />
+          ) : (
+            "Unlimited 😎"
+          )}
+        </GridItem>
+        <GridItem>
+          <Stack align={"center"} direction="row" spacing="2" fontSize="sm">
+            <Text
+              whiteSpace={"nowrap"}
+              fontSize={"sm"}
+              color="emphasized"
+              fontWeight="medium"
+            >
+              Storage
+            </Text>
+            {storageBytes !== null && (
+              <Text color="muted">
+                {formatBytes(usedBytes)}/{formatBytes(storageBytes)}
+              </Text>
+            )}
+          </Stack>
+        </GridItem>
+        <GridItem>
+          {storageBytes !== null ? (
+            <Progress value={((usedBytes ?? 0) / (storageBytes ?? 1)) * 100} />
           ) : (
             "Unlimited 😎"
           )}

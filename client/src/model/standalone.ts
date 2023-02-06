@@ -172,8 +172,14 @@ Yup.addMethod(
       `Per subreddit rules, content must match one of the following regexes: ${requiredRegexes.join(
         ", "
       )}`,
-      (value, context) =>
-        requiredRegexes.some((regex: string) => (value as string).match(regex))
+      (value, context) => {
+        if (requiredRegexes.length == 0) {
+          return true;
+        }
+        return requiredRegexes.some((regex: string) =>
+          (value as string).match(regex)
+        );
+      }
     );
   }
 );

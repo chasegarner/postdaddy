@@ -53,6 +53,7 @@ interface SubscriptionInfo {
       accounts: number | null;
       posts: number | null;
     };
+    storage_bytes: number | null;
   };
 }
 

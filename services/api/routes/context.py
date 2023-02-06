@@ -54,7 +54,8 @@ def get_context(context: RequestContext, principal: AuthenticatedPrincipal):
                 "reddit": {
                     "accounts": subscription.reddit_account_connection_limit,
                     "posts": subscription.get_post_limit(),
-                }
+                },
+                "storage_bytes": subscription.storage_limit,
             },
         },
     }

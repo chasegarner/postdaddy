@@ -22,9 +22,12 @@ import { ContentPreview, ContentType } from "../../components/ContentPreview";
 import RPTable, { Column } from "../../components/RPTable";
 import { Uploader } from "../../components/uploader/Uploader";
 import { showApiError } from "../../context/NotificationContext";
-import { useDatePreferences } from "../../context/UserInfoContext";
+import {
+  useApplicationContext,
+  useDatePreferences,
+} from "../../context/UserInfoContext";
 import { Paginator } from "../../utilities/new-page";
-import { setPageTitle } from "../../utils";
+import { formatBytes, setPageTitle } from "../../utils";
 import { ContentToolbar } from "./ContentToolbar";
 import { FileActionsMenu } from "./FileActionsMenu";
 import { ManageTagsModal } from "./ManageTagsModal";
@@ -177,15 +180,6 @@ export function MyContentView() {
   );
 }
 
-function formatBytes(a: number, b = 2) {
-  if (!+a) return "0 Bytes";
-  const c = 0 > b ? 0 : b,
-    d = Math.floor(Math.log(a) / Math.log(1024));
-  return `${parseFloat((a / Math.pow(1024, d)).toFixed(c))} ${
-    ["Bytes", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"][d]
-  }`;
-}
-
 interface FilesTableViewProps {
   files: ContentFile[] | undefined;
   tags: ContentTag[] | undefined;
@@ -286,6 +280,16 @@ function makeDateString(
 }
 
 function FilesStatusBar() {
+  const appContext = useApplicationContext();
+  const fileCount = appContext.context.file_stats.count;
+  const usedBytes = appContext.context.file_stats.size;
+  const storageBytes = appContext.subscription.limits.storage_bytes;
+
+  const remainingString =
+    storageBytes === null
+      ? ""
+      : `, ${formatBytes(storageBytes - usedBytes)} available`;
+
   return (
     <Flex
       borderTop={"1px"}
@@ -302,7 +306,8 @@ function FilesStatusBar() {
         fontWeight={"medium"}
         align={"center"}
       >
-        0 Files, (space) available
+        {fileCount} file{fileCount === 1 ? "" : "s"}, {formatBytes(usedBytes)}{" "}
+        used{remainingString}
       </Text>
     </Flex>
   );

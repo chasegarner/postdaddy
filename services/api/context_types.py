@@ -41,6 +41,7 @@ class _RedditSubscriptionLimits(TypedDict):
 
 class _SubscriptionLimits(TypedDict):
     reddit: _RedditSubscriptionLimits
+    storage_bytes: Optional[int]
 
 
 class _CurrentSubscriptionTerms(SubscriptionTerms):

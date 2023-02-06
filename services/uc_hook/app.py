@@ -141,12 +141,17 @@ def handle_file_uploaded(message: Message):
     logger.info("Received file uploaded hook from Uploadcare")
     _log_request(message)
     hook_data = _get_hook_payload(message)
-    metadata = _get_metadata_from_payload(hook_data)
 
     file_uuid = hook_data["data"]["uuid"]
     file_id = f"uc_{file_uuid}"
 
     tracer.put_metadata("file_id", file_id)
+
+    try:
+        metadata = _get_metadata_from_payload(hook_data)
+    except RuntimeError:
+        _uc_deleter.delete_file(file_uuid)
+        return True
 
     principal_id, user_id = _uc_authorizer.get_id_key_and_uid_from_user_token(
         metadata["token"]

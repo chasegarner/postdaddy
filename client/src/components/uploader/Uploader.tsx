@@ -15,7 +15,6 @@ import {
   SignedUploadParameters,
 } from "../../api/content";
 import * as LR from "@uploadcare/blocks";
-import "@uploadcare/blocks/web/lr-basic.min.css";
 import st from "./Uploader.module.css";
 
 LR.registerBlocks(LR);
@@ -84,8 +83,9 @@ export function Uploader(props: Props) {
             {params && (
               <Box display={"flex"} flexDir={"row"} minHeight={"30vh"}>
                 <lr-file-uploader-inline
-                  css-src="https://unpkg.com/@uploadcare/blocks@0.14.3/web/file-uploader-inline.min.css"
+                  css-src="https://unpkg.com/@uploadcare/blocks@0.16.0/web/file-uploader-inline.min.css"
                   class={classNames}
+                  ctx-name="my-content"
                   style={{
                     "--cfg-secure-signature": `"${params.signature}"`,
                     "--cfg-secure-expire": `${params.expire}`,
@@ -93,7 +93,7 @@ export function Uploader(props: Props) {
                   }}
                 >
                   <lr-upload-ctx-provider
-                    ctx-name="uploader"
+                    ctx-name="my-content"
                     ref={uploaderRef}
                   ></lr-upload-ctx-provider>
                 </lr-file-uploader-inline>
