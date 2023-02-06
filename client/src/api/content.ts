@@ -17,15 +17,24 @@ export interface SignedUploadParameters {
   token: string;
 }
 
-interface GetContentUploadUrlParametersResponse extends GenericSuccessResponse {
+interface GetContentUploadUrlParametersSuccessResponse
+  extends GenericSuccessResponse {
   params: SignedUploadParameters;
 }
+
+interface GetContentUploadUrlParametersLimitExceededResponse {
+  status: "limit_exceeded";
+}
+
+type GetContentUploadUrlParametersResponse =
+  | GetContentUploadUrlParametersSuccessResponse
+  | GetContentUploadUrlParametersLimitExceededResponse;
 
 export async function getContentUploadUrlParameters(): AsyncApiResponse<GetContentUploadUrlParametersResponse> {
   const response = await runGetRequest(
     getApiEndpoint("content/upload/get-link")
   );
-  return makeApiResponse(response);
+  return makeApiResponse(response, new Set([200, 402]));
 }
 
 interface BaseContentFile {

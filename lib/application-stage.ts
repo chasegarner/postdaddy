@@ -305,6 +305,8 @@ export class ApplicationStage extends Stage {
       api: hooksApiStack.api,
       webDomainName,
       encKeySecret: tableStack.encKeySecret,
+      usageTable: tableStack.usageTable,
+      subscriptionTable: tableStack.subscriptionsTable,
     });
 
     new TableWatcherServiceStack(this, "TableWatcherService", {

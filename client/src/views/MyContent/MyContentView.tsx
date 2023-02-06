@@ -288,7 +288,7 @@ function FilesStatusBar() {
   const remainingString =
     storageBytes === null
       ? ""
-      : `, ${formatBytes(storageBytes - usedBytes)} available`;
+      : `, ${formatBytes(Math.max(storageBytes - usedBytes, 0))} available`;
 
   return (
     <Flex

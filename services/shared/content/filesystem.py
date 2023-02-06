@@ -172,7 +172,13 @@ class _MutableFileFields(TypedDict, total=False):
 
 FileSortBy = Literal["name", "upload_date", "last_posted"]
 UploadStatusCode = Literal[
-    "success", "bad_token", "bad_type", "infected", "not_available"
+    "success",
+    "bad_token",
+    "bad_type",
+    "infected",
+    "not_available",
+    "bad_metadata",
+    "quota_exceeded",
 ]
 
 

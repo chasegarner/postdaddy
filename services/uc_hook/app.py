@@ -15,8 +15,10 @@ from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.dynamo import DynamoAdapter
 from shared.secret import get_secret, get_typed_secret
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
+from shared.subscription import SubscriptionManager
 from shared.tc import trycast
 from shared.types import LambdaContext, LambdaSqsEvent
+from shared.usage import UsageManager
 from shared.user import UserPool
 from shared.util import require
 
@@ -39,6 +41,8 @@ _ENC_KEY_SECRET_NAME = require("ENC_KEY_SECRET_NAME")
 _USER_POOL_ID = require("USER_POOL_ID")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _UC_SECRET_NAME = require("UC_SECRET_NAME")
+_USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
+_SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 
 _enc_key = get_secret(_ENC_KEY_SECRET_NAME)["key"].encode("ascii")
 _user_pool = UserPool(_USER_POOL_ID)
@@ -49,6 +53,8 @@ _tag_manager = TagManager(_content_dynamo_adapter)
 _content_manager = ContentFilesystem(_content_dynamo_adapter, _tag_manager, None)
 _uc_deleter = UcDeleter(_uc_keys)
 _allowed_content_types: frozenset[ContentType] = frozenset(["image", "video"])
+_usage_manager = UsageManager(_USAGE_TABLE_NAME)
+_subscription_manager = SubscriptionManager(DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
 
 
 class ExpectedMetadata(TypedDict):
@@ -137,7 +143,6 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
 @router.route("/content/file/uploaded")
 def handle_file_uploaded(message: Message):
-    # TODO: Check if user is beyond file upload limits
     logger.info("Received file uploaded hook from Uploadcare")
     _log_request(message)
     hook_data = _get_hook_payload(message)
@@ -151,6 +156,8 @@ def handle_file_uploaded(message: Message):
         metadata = _get_metadata_from_payload(hook_data)
     except RuntimeError:
         _uc_deleter.delete_file(file_uuid)
+        tracer.put_metadata("upload_status", "invalid_token")
+        _content_manager.record_file_upload_status(file_id, "bad_metadata")
         return True
 
     principal_id, user_id = _uc_authorizer.get_id_key_and_uid_from_user_token(
@@ -168,6 +175,18 @@ def handle_file_uploaded(message: Message):
     tracer.put_annotation("principal", principal_id)
 
     file_attributes = _get_file_attributes_from_uc_file(user_id, hook_data, metadata)
+
+    subscription = _subscription_manager.get_subscription_or_default(principal_id)
+    allowed_limit = subscription.storage_limit
+
+    if allowed_limit is not None:
+        current_usage = _usage_manager.get_file_quota_info(principal_id)["size"]
+        if current_usage + file_attributes["size"] > allowed_limit:
+            logger.info("Principal %s is over quota", principal_id)
+            _uc_deleter.delete_file(file_uuid)
+            _content_manager.record_file_upload_status(file_id, "quota_exceeded")
+            tracer.put_metadata("upload_status", "quota_exceeded")
+            return True
 
     if file_attributes["type"] not in _allowed_content_types:
         # TODO: Signal the failure to the user accurately

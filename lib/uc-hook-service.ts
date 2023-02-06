@@ -29,6 +29,8 @@ interface UcHookServiceStackProps extends StackProps {
   ucSecret: ISecret;
   webDomainName: string;
   encKeySecret: ISecret;
+  usageTable: Table;
+  subscriptionTable: Table;
 }
 
 export class UcHookServiceStack extends Stack {
@@ -53,6 +55,8 @@ export class UcHookServiceStack extends Stack {
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         DOMAIN_NAME: props.webDomainName,
         ENC_KEY_SECRET_NAME: props.encKeySecret.secretName,
+        USAGE_TABLE_NAME: props.usageTable.tableName,
+        SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
       timeout: Duration.seconds(20),
@@ -113,6 +117,9 @@ export class UcHookServiceStack extends Stack {
       "dynamodb:BatchWriteItem",
       "dynamodb:PutItem"
     );
+
+    props.usageTable.grant(lambda, "dynamodb:GetItem");
+    props.subscriptionTable.grant(lambda, "dynamodb:GetItem");
 
     props.ucSecret.grantRead(lambda);
     props.encKeySecret.grantRead(lambda);

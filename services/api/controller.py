@@ -665,7 +665,10 @@ class Controller(metaclass=abc.ABCMeta):
         return self._subreddit_manager.unfavorite_subreddit(principal, subreddit_name)
 
     def get_signed_upload_url_params(self, principal: Principal):
-        # TODO: Don't let a user upload a URL if they've hit their storage limit?
+        storage_limit = self.subscription(principal).storage_limit
+        if storage_limit:
+            if self.get_file_usage_stats(principal)["size"] >= storage_limit:
+                return None
         return self._uc_authorizer.get_signed_upload_parameters(principal)
 
     def get_all_files(self, principal: Principal, sort_by: FileSortBy, ascending: bool):
