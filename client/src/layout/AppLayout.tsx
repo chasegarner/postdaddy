@@ -41,7 +41,7 @@ export const CondensedSidebarLayout = (props: Props) => {
       <Flex
         as="section"
         direction={{ base: "column", md: "row" }}
-        height={{ base: "inherit", md: "100vh" }}
+        height="100vh"
         bg="bg-canvas"
       >
         {isDesktop ? (
@@ -59,9 +59,9 @@ export const CondensedSidebarLayout = (props: Props) => {
         )}
         <Stack overflowY={"scroll"} flex="1">
           {user.spoofed && <SpooferBanner />}
-          <Box>
-            <Stack>
-              <Flex direction="column" align="stretch">
+          <Flex direction={"column"} flex="1">
+            <Stack flex="1">
+              <Flex flex="1" direction="column" align="stretch">
                 {user.email_verified === false && <VerifyEmailBanner mb="6" />}
                 {!appReady && (
                   <Center height={{ base: "50vh", lg: "90vh" }}>
@@ -71,7 +71,7 @@ export const CondensedSidebarLayout = (props: Props) => {
                 {appReady && <Outlet />}
               </Flex>
             </Stack>
-          </Box>
+          </Flex>
         </Stack>
       </Flex>
       {user.spoofer && (

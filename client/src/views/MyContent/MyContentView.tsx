@@ -1,4 +1,11 @@
-import { Flex, HStack, Stack, useDisclosure, useToast } from "@chakra-ui/react";
+import {
+  Flex,
+  HStack,
+  Stack,
+  Text,
+  useDisclosure,
+  useToast,
+} from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
 import { ApiErrorType } from "../../api/base";
@@ -138,30 +145,35 @@ export function MyContentView() {
   }, [sortBy, sortOrder]);
 
   return (
-    <Stack padding={6} spacing={6}>
-      <ContentToolbar
-        onUploadClick={uploaderDisclosure.onOpen}
-        onManageTagsClick={() =>
-          pushModal(ManageTagsModal, {
-            tags: fileTags,
-          })
-        }
-        sortBy={sortBy}
-        sortOrder={sortOrder}
-        onChangeSortBy={(value) => setSortBy(value)}
-        onChangeSortOrder={(value) => setSortOrder(value)}
-      />
+    <>
+      <Stack flex="1" spacing={6}>
+        <ContentToolbar
+          onUploadClick={uploaderDisclosure.onOpen}
+          onManageTagsClick={() =>
+            pushModal(ManageTagsModal, {
+              tags: fileTags,
+            })
+          }
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onChangeSortBy={(value) => setSortBy(value)}
+          onChangeSortOrder={(value) => setSortOrder(value)}
+        />
+        <Stack flex="1" bg={"bg-surface"}>
+          <FilesTableView
+            files={files}
+            tags={fileTags}
+            updateFile={updateFileData}
+            deleteFile={deleteFile}
+          />
+          <FilesStatusBar />
+        </Stack>
+      </Stack>
       <Uploader
         isOpen={uploaderDisclosure.isOpen}
         onClose={uploaderDisclosure.onClose}
       />
-      <FilesTableView
-        files={files}
-        tags={fileTags}
-        updateFile={updateFileData}
-        deleteFile={deleteFile}
-      />
-    </Stack>
+    </>
   );
 }
 
@@ -242,12 +254,14 @@ function FilesTableView(props: FilesTableViewProps) {
   ];
 
   return (
-    <Flex flex={1} overflowX="auto">
-      <RPTable
-        columns={tableColumns}
-        keyGetter={(item) => item.id}
-        rows={props.files}
-      />
+    <Flex direction={"column"} flex={1}>
+      <Flex overflowX={"auto"}>
+        <RPTable
+          columns={tableColumns}
+          keyGetter={(item) => item.id}
+          rows={props.files}
+        />
+      </Flex>
     </Flex>
   );
 }
@@ -269,4 +283,27 @@ function makeDateString(
       minute: "numeric",
       hour12: !use24HourTime,
     });
+}
+
+function FilesStatusBar() {
+  return (
+    <Flex
+      borderTop={"1px"}
+      borderTopColor="gray.300"
+      bg="gray.100"
+      direction={"column"}
+      py="3"
+    >
+      <Text
+        color="gray.700"
+        fontSize={"sm"}
+        cursor={"default"}
+        userSelect={"none"}
+        fontWeight={"medium"}
+        align={"center"}
+      >
+        0 Files, (space) available
+      </Text>
+    </Flex>
+  );
 }

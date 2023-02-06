@@ -19,8 +19,8 @@ export function ContentToolbar(props: Props) {
   const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(true);
 
   return (
-    <Stack spacing={6}>
-      <HStack justify={"space-between"}>
+    <Stack>
+      <HStack m={6} justify={"space-between"}>
         <HStack>
           <Button
             leftIcon={<FiUpload />}
