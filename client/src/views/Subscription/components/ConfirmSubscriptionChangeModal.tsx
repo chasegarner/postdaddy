@@ -21,7 +21,7 @@ import {
 } from "../../../context/UserInfoContext";
 import { PaymentPeriod, SubscriptionPlan } from "../../../model/subscriptions";
 import { Paths } from "../../../routes";
-import { formatCurrency } from "../../../utils";
+import { formatCurrency, sleep } from "../../../utils";
 import { formatBillingDate, getPlanTypeString } from "./common";
 import { StripeElementsWrapper } from "./StripeElementsWrapper";
 
@@ -228,8 +228,4 @@ export function ConfirmSubscriptionChangeModal(
       </DialogBox>
     </StripeElementsWrapper>
   );
-}
-
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }

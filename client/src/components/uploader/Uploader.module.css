@@ -12,7 +12,7 @@
     max-width: 1000px;
   }
   .uploaderCfg {
-    --ctx-name: 'uploader';
+    --ctx-name: 'my-content';
 
     /* DO NOT FORGET TO USE YOUR OWN PUBLIC KEY */
     --cfg-pubkey: "6db2dd88de17c5a59049";
@@ -24,4 +24,6 @@
     --cfg-camera-mirror: 0;
     --cfg-source-list: "file, camera, url, facebook, gdrive, gphotos, dropbox, instagram, onedrive, box";
     --cfg-max-files: 10;
+    --cfg-use-local-image-editor: 0;
+    --cfg-use-cloud-image-editor: 0;
   }

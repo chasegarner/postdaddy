@@ -134,8 +134,9 @@ export function FileActionsMenu(props: Props) {
                   setLoading(false);
                   close();
                 },
-                actionButtonText: `Delete "${file.filename}"`,
+                actionButtonText: `Delete File`,
                 actionButtonProps: { colorScheme: "red" },
+                cancelButtonText: "Keep File",
               });
             }}
           >

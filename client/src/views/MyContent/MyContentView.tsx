@@ -3,6 +3,7 @@ import {
   HStack,
   Stack,
   Text,
+  useColorModeValue,
   useDisclosure,
   useToast,
 } from "@chakra-ui/react";
@@ -23,7 +24,9 @@ import RPTable, { Column } from "../../components/RPTable";
 import { Uploader } from "../../components/uploader/Uploader";
 import { showApiError } from "../../context/NotificationContext";
 import {
+  reloadUserInfo,
   useApplicationContext,
+  useContextDispatch,
   useDatePreferences,
 } from "../../context/UserInfoContext";
 import { Paginator } from "../../utilities/new-page";
@@ -46,6 +49,7 @@ const initialCursor: FileCursor = {
 
 export function MyContentView() {
   const toast = useToast();
+  const dispatch = useContextDispatch();
 
   const uploaderDisclosure = useDisclosure();
   const { pushModal } = useActionModal();
@@ -138,18 +142,24 @@ export function MyContentView() {
     setFiles(filePaginator.deleteItem(index));
   }
 
-  React.useEffect(() => {
+  function reloadFiles() {
     setFiles(undefined);
     filePaginator.reset({
       sortBy,
       sortOrder,
     });
     filePaginator.loadData();
+  }
+
+  React.useEffect(() => {
+    reloadFiles();
+    // TODO: This is a lot to have to reload to update 2 values...
+    reloadUserInfo(dispatch);
   }, [sortBy, sortOrder]);
 
   return (
     <>
-      <Stack flex="1" spacing={6}>
+      <Stack height={"100vh"} flex="1" spacing={6}>
         <ContentToolbar
           onUploadClick={uploaderDisclosure.onOpen}
           onManageTagsClick={() =>
@@ -162,7 +172,7 @@ export function MyContentView() {
           onChangeSortBy={(value) => setSortBy(value)}
           onChangeSortOrder={(value) => setSortOrder(value)}
         />
-        <Stack flex="1" bg={"bg-surface"}>
+        <Stack overflowY={"scroll"} flex="1" bg={"bg-surface"}>
           <FilesTableView
             files={files}
             tags={fileTags}
@@ -175,6 +185,7 @@ export function MyContentView() {
       <Uploader
         isOpen={uploaderDisclosure.isOpen}
         onClose={uploaderDisclosure.onClose}
+        onUploadComplete={reloadFiles}
       />
     </>
   );
@@ -248,7 +259,7 @@ function FilesTableView(props: FilesTableViewProps) {
   ];
 
   return (
-    <Flex direction={"column"} flex={1}>
+    <Flex overflowY={"scroll"} direction={"column"} flex={1}>
       <Flex overflowX={"auto"}>
         <RPTable
           columns={tableColumns}
@@ -293,13 +304,13 @@ function FilesStatusBar() {
   return (
     <Flex
       borderTop={"1px"}
-      borderTopColor="gray.300"
-      bg="gray.100"
+      borderTopColor={useColorModeValue("gray.300", "gray.700")}
+      bg={useColorModeValue("gray.100", "gray.900")}
       direction={"column"}
       py="3"
     >
       <Text
-        color="gray.700"
+        color={useColorModeValue("gray.700", "gray.300")}
         fontSize={"sm"}
         cursor={"default"}
         userSelect={"none"}
