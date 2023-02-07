@@ -173,3 +173,22 @@ def create_tag(context: RequestContext, principal: Principal):
     )
 
     return success({"created": new_tag})
+
+
+class _GetUploadStatusRequest(TypedDict):
+    ids: str
+
+
+@router.authorized_route("/content/upload/status", method=HttpMethod.GET)
+def get_upload_status(context: RequestContext, principal: Principal):
+    request = trycast(_GetUploadStatusRequest, context.query_params)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing content IDs")
+
+    ids = request["ids"].split(",")
+
+    controller = get_controller(principal)
+    items = controller.get_file_upload_status_codes(ids)
+
+    return success({"items": items})

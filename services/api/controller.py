@@ -730,6 +730,9 @@ class Controller(metaclass=abc.ABCMeta):
     def delete_content_files(self, principal: Principal, file_ids: list[str]):
         return self._content_manager.delete_files(principal.id, file_ids)
 
+    def get_file_upload_status_codes(self, file_ids: list[str]):
+        return self._content_manager.get_upload_status_codes(file_ids)
+
     def update_user_attributes(self, principal: Principal, attributes: dict[str, str]):
         return self._user_pool.update_user_attributes(principal.auth_token, attributes)
 

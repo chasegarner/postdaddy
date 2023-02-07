@@ -13,11 +13,14 @@ import {
   ModalHeader,
   ModalOverlay,
   Progress,
+  Spinner,
   Stack,
   Text,
 } from "@chakra-ui/react";
 import {
   getContentUploadUrlParameters,
+  getUploadStatus,
+  GetUploadStatusResponse,
   SignedUploadParameters,
 } from "../../api/content";
 import * as LR from "@uploadcare/blocks";
@@ -108,6 +111,9 @@ interface Props {
 export function Uploader(props: Props) {
   const [uploadInProgress, setUploadInProgress] = React.useState(false);
   const [uploadProgress, setUploadProgress] = React.useState(0);
+  const [completedUuids, setCompletedUuids] = React.useState<
+    string[] | undefined
+  >(undefined);
 
   const startUpload = (e: any) => {
     setUploadInProgress(true);
@@ -137,8 +143,11 @@ export function Uploader(props: Props) {
     console.log(e);
   };
 
-  const dataOutput = (e: any) => {
+  const handleDataOutput = (e: any) => {
     // setUploadInProgress(false)
+    const event: LrDataOutputEvent = e;
+    const uuids = event.detail.data.map((file) => "uc_" + file.uuid);
+    setCompletedUuids(uuids);
   };
 
   React.useEffect(() => {
@@ -147,7 +156,7 @@ export function Uploader(props: Props) {
     window.addEventListener("LR_UPLOAD_FINISH", uploadFinish);
     window.addEventListener("LR_UPLOAD_ERROR", uploadFail);
     window.addEventListener("LR_VALIDATION_ERROR", validationError);
-    window.addEventListener("LR_DATA_OUTPUT", dataOutput);
+    window.addEventListener("LR_DATA_OUTPUT", handleDataOutput);
 
     return () => {
       window.removeEventListener("LR_UPLOAD_START", startUpload);
@@ -155,7 +164,7 @@ export function Uploader(props: Props) {
       window.removeEventListener("LR_UPLOAD_FINISH", uploadFinish);
       window.removeEventListener("LR_UPLOAD_ERROR", uploadFail);
       window.removeEventListener("LR_VALIDATION_ERROR", validationError);
-      window.removeEventListener("LR_DATA_OUTPUT", dataOutput);
+      window.removeEventListener("LR_DATA_OUTPUT", handleDataOutput);
     };
   });
 
@@ -164,7 +173,6 @@ export function Uploader(props: Props) {
   const [params, setParams] = React.useState<
     SignedUploadParameters | "exceeded" | undefined
   >();
-  const [files, setFiles] = React.useState<any[]>([]);
 
   let uploaderRef = React.useCallback(
     (ref: any) => {
@@ -177,11 +185,6 @@ export function Uploader(props: Props) {
     },
     [params]
   );
-
-  const handleUploaderEvent = React.useCallback((e: any) => {
-    const { data } = e.detail;
-    setFiles(data);
-  }, []);
 
   async function generateParameters() {
     const [success, response] = await getContentUploadUrlParameters();
@@ -198,19 +201,6 @@ export function Uploader(props: Props) {
   React.useEffect(() => {
     generateParameters();
   }, []);
-
-  React.useEffect(() => {
-    let el = dataOutputRef.current;
-
-    if (el === undefined) {
-      return;
-    }
-
-    el.addEventListener("lr-data-output", handleUploaderEvent);
-    return () => {
-      el.removeEventListener("lr-data-output", handleUploaderEvent);
-    };
-  }, [handleUploaderEvent]);
 
   const classNames = ["lr-wgt-common", st.uploaderCfg].join(" ");
   const hasParams = params !== undefined && params !== "exceeded";
@@ -252,6 +242,7 @@ export function Uploader(props: Props) {
             )}
             {hasParams && (
               <>
+                {completedUuids && <UploadStatusView ids={completedUuids} />}
                 {uploadInProgress && (
                   <Stack>
                     <Progress hasStripe value={uploadProgress} />
@@ -284,5 +275,47 @@ export function Uploader(props: Props) {
         </ModalContent>
       </Modal>
     </>
+  );
+}
+
+interface UploadStatusViewProps {
+  ids: string[];
+}
+
+function UploadStatusView(props: UploadStatusViewProps) {
+  const [codes, setCodes] = React.useState<
+    GetUploadStatusResponse | "error" | undefined
+  >(undefined);
+
+  React.useEffect(() => {
+    getStatusForUploads();
+  }, []);
+
+  async function getStatusForUploads() {
+    const [success, response] = await getUploadStatus(props.ids);
+
+    if (success) {
+      setCodes(response);
+    } else {
+      setCodes("error");
+    }
+  }
+
+  return (
+    <Stack>
+      {codes === undefined && <Spinner />}
+      {codes === "error" && (
+        <Text>There was an error fetching the status of your uploads.</Text>
+      )}
+      {codes !== undefined &&
+        codes !== "error" &&
+        codes.items.map((item) => {
+          return (
+            <Text key={item.id}>
+              Upload {item.id} is {item.code}
+            </Text>
+          );
+        })}
+    </Stack>
   );
 }

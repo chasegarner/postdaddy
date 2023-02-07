@@ -283,9 +283,7 @@ class ContentFilesystem:
         }
         self._table_adapter.write(upload_status_row)
 
-    def get_upload_status_codes(
-        self, file_ids: list[str]
-    ) -> dict[str, UploadStatusCode]:
+    def get_upload_status_codes(self, file_ids: list[str]):
         results = self._table_adapter.batch_read(
             [{"pid": f"file_{file_id}", "sk": "upload_status"} for file_id in file_ids]
         )
@@ -296,7 +294,9 @@ class ContentFilesystem:
         for file_id in file_ids:
             if file_id not in populated_results:
                 populated_results[file_id] = "not_available"
-        return populated_results
+        return [
+            {"id": file_id, "code": code} for file_id, code in populated_results.items()
+        ]
 
     def update_file(self, principal_id: str, file_id: str, fields: _MutableFileFields):
         update_payload: dict[str, Any] = {}

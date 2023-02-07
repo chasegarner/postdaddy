@@ -182,3 +182,33 @@ export async function createTag(
   });
   return makeApiResponse(response);
 }
+
+type UploadStatusCode =
+  | "success"
+  | "bad_token"
+  | "bad_type"
+  | "infected"
+  | "not_available"
+  | "bad_metadata"
+  | "quota_exceeded";
+
+interface UploadStatus {
+  id: string;
+  code: UploadStatusCode;
+}
+
+export interface GetUploadStatusResponse {
+  items: UploadStatus[];
+}
+
+export async function getUploadStatus(
+  ids: string[]
+): AsyncApiResponse<GetUploadStatusResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("content/upload/status"),
+    {
+      ids,
+    }
+  );
+  return makeApiResponse(response);
+}
