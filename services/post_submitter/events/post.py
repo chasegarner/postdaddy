@@ -92,6 +92,13 @@ def post_to_reddit(
 
     try:
         submission_arguments = _prepare_post_for_praw(body, subreddit, context, caveats)
+    except MediaNotFoundError:
+        context.scheduler.mark_post_as_failed(
+            body["principal_id"],
+            body["sort_key"],
+            f"Media content was removed from PostDaddy before the post was submitted",
+        )
+        return
     except:
         logger.exception("Failed to prepare args to PRAW; probably a media file issue")
         context.scheduler.mark_post_as_failed(
@@ -290,7 +297,9 @@ def _prepare_post_for_praw(
             principal_id, inner_content["file_id"]
         )
         if not file_record:
-            return None
+            raise MediaNotFoundError(
+                f"Media with id {inner_content['file_id']} not found"
+            )
         use_imgur = file_record["nsfw"] or subreddit.over18
         file_path = _get_file_path(inner_content["file_id"], file_record["url"])
 
@@ -383,3 +392,7 @@ def _download_file(url: str, save_to_path: pathlib.Path):
                 # if chunk:
                 f.write(chunk)
     return save_to_path
+
+
+class MediaNotFoundError(Exception):
+    pass

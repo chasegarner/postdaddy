@@ -22,6 +22,7 @@ from shared.error import (
     LimitError,
     PermissionsError,
     ResourceNotFoundError,
+    ValidationError,
 )
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
@@ -142,6 +143,11 @@ class Controller(metaclass=abc.ABCMeta):
         ContentValidator().validate_post(
             post_request, self._reddit_secret, token_data.token
         )
+        file_id = post_request["content"]["file_id"]
+        if file_id:
+            file = self._content_manager.get_file_info(principal.id, file_id)
+            if not file:
+                raise ValidationError("Selected file does not exist.")
 
     def _get_post_warnings(self, principal: Principal, post: CreatePostRequest):
         warnings: list[str] = []
