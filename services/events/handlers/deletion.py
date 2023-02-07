@@ -48,8 +48,8 @@ def run_delete_file_event(
     logger.info(
         "Received file deletion event for user %s, file_id %s", principal_id, file_id
     )
-    destination_prefix, raw_id = file_id.split("_", maxsplit=1)
-    if destination_prefix == "uc":
+    object_type, destination_prefix, raw_id = file_id.split("_", maxsplit=2)
+    if object_type == "file" and destination_prefix == "uc":
         uc_deleter = UcDeleter(context.uc_secret)
         uc_deleter.delete_file(raw_id)
     return True

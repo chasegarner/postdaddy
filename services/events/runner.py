@@ -14,8 +14,8 @@ from shared.email import EmailSender
 from shared.event_manager import EventManager
 from shared.events.context import RunnerContext
 from shared.events.model import (
-    AllEventTypes,
     EventResult,
+    EventType,
     RawEvent,
     RawEvents,
     RawScheduledEvent,
@@ -80,15 +80,28 @@ _notification_sender = NotificationSender(
     standard_topic=_STANDARD_TOPIC_ARN, urgent_topic=_ALARM_TOPIC_ARN
 )
 
-_all_event_handlers: dict[AllEventTypes, EventHandler] = {
-    **autoresponder.register_event_types(),
-    **deletion.register_event_types(),
-    **teams.register_event_types(),
-    **importer.register_event_types(),
-    **post.register_event_types(),
-    **tags.register_event_types(),
-}
-_next_runtime_handlers: dict[AllEventTypes, NextEventTimeHandler] = {}
+
+def _build_event_handler_list(*handler_maps: dict[EventType, EventHandler]):
+    all_event_handlers: dict[EventType, list[EventHandler]] = {}
+    for handler_map in handler_maps:
+        for event_type, handler in handler_map.items():
+            try:
+                all_event_handlers[event_type].append(handler)
+            except KeyError:
+                all_event_handlers[event_type] = [handler]
+    return all_event_handlers
+
+
+_all_event_handlers: dict[EventType, list[EventHandler]] = _build_event_handler_list(
+    autoresponder.register_event_types(),
+    deletion.register_event_types(),
+    teams.register_event_types(),
+    importer.register_event_types(),
+    post.register_event_types(),
+    tags.register_event_types(),
+)
+
+_next_runtime_handlers: dict[EventType, NextEventTimeHandler] = {}
 
 
 @tracer.capture_lambda_handler  # type: ignore
@@ -102,7 +115,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         body: RawEvents = json.loads(record["body"])
 
         try:
-            handler = _all_event_handlers[body["event_type"]]
+            handlers = _all_event_handlers[body["event_type"]]
         except KeyError:
             logger.error(
                 'Handler(s) cannot be found for payload type "%s". This may be due to an oversight or an internal error in the dynamic dispatch.',
@@ -112,17 +125,24 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
             failures.append(record["messageId"])
             continue
 
-        try:
-            if scheduled_event := _is_scheduled_event(body):
-                _run_scheduled_event(_runner_context, scheduled_event, handler)
-            else:
-                _run_event(_runner_context, body, handler)
-        except Exception as e:
-            logger.exception("Completely unhandled exception")
-            _notification_sender.send_urgent(
-                f"Unhandled exception in event runner: {e}"
-            )
-            failures.append(record["messageId"])
+        # TODO
+        # Originally, this had been designed for a single hander per event type. However, this doesn't work for a dynamic
+        # router. This should be redesigned so that each handler is attempted once before raising an exception. Each
+        # event handler should be idempotent so that if there is a partial failure (eg: one of three operations fails),
+        # re-running previously run events doesn't break application behavior (eg: the two previously successful events
+        # don't [meaningfully] run again).
+        for handler in handlers:
+            try:
+                if scheduled_event := _is_scheduled_event(body):
+                    _run_scheduled_event(_runner_context, scheduled_event, handler)
+                else:
+                    _run_event(_runner_context, body, handler)
+            except Exception as e:
+                logger.exception("Completely unhandled exception")
+                _notification_sender.send_urgent(
+                    f"Unhandled exception in event runner: {e}"
+                )
+                failures.append(record["messageId"])
 
     return generate_batch_item_failures(failures)
 
@@ -140,6 +160,7 @@ def _run_event(context: RunnerContext, event: RawEvent, handler: EventHandler):
         )
         metrics.set_property("PrincipalId", event["principal_id"])
         metrics.set_property("TraceUuid", event["uuid"])
+        metrics.set_property("MethodName", handler.__name__)
         metrics.put_metric("Count", 1)
 
         try:

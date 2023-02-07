@@ -1,3 +1,5 @@
+import logging
+
 from shared.events.content import (
     CreateFileEventPayload,
     DeleteFileEventPayload,
@@ -5,6 +7,9 @@ from shared.events.content import (
 )
 from shared.events.context import RunnerContext
 from shared.events.model import EventType
+
+
+logger = logging.getLogger(__name__)
 
 
 def _increment_tag_counters(
@@ -39,6 +44,11 @@ def _update_tag_counters(
 def _decrement_tag_counters(
     context: RunnerContext, principal_id: str, event: DeleteFileEventPayload
 ):
+    logger.info(
+        "Received file deletion event for user %s, file_id %s",
+        principal_id,
+        event["deleted_file"]["sk"],
+    )
     tag_ids = event["deleted_file"]["tags"]
     if not tag_ids:
         return True

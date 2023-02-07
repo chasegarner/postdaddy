@@ -13,8 +13,8 @@ from shared.events.model import (
     RawScheduledEvent,
     RetryInfo,
     ScheduledEventStatus,
-    SystemEventCore,
-    SystemEventType,
+    # SystemEventCore,
+    # SystemEventType,
 )
 from shared.sqs import SqsAdapter
 from shared.util import get_epoch_with_offset, get_iso_time_string, make_short_uuid, now
@@ -36,13 +36,13 @@ class EventManager:
     def run_event(self, principal_id: str, event: EventCore[_AnyDict, EventType]):
         self._run_event(principal_id, event)
 
-    def run_system_event(self, event: SystemEventCore[_AnyDict, SystemEventType]):
-        self._run_event(_SYSTEM_PRINCIPAL_ID, event)
+    # def run_system_event(self, event: SystemEventCore[_AnyDict, SystemEventType]):
+    #     self._run_event(_SYSTEM_PRINCIPAL_ID, event)
 
     def _run_event(
         self,
         principal_id: str,
-        event: Union[EventCore[_AnyDict, Any], SystemEventCore[_AnyDict, Any]],
+        event: EventCore[_AnyDict, Any],
     ):
         raw_event: RawEvent = {
             "principal_id": principal_id,
@@ -65,29 +65,29 @@ class EventManager:
             first_fire_date=first_fire_date,
         )
 
-    def schedule_system_event(
-        self,
-        sort_identifier: str,
-        event: SystemEventCore[_AnyDict, SystemEventType],
-        first_fire_date: datetime,
-    ):
-        # Scheduled system events use a constant sort key so that events aren't duplicated (as long as they have the
-        # same event_type and sort_identifier). A good example use case for this is in the indexing service. It becomes
-        # impossible to have 2 scheduled events indexing the exact same subreddit. The side effect of the constant sort
-        # key is that previous system event records aren't retained in the table.
-        sort_key = f"{event['event_type']}_{sort_identifier}"
-        return self._schedule_event(
-            principal_id=_SYSTEM_PRINCIPAL_ID,
-            sort_key=sort_key,
-            event=event,
-            first_fire_date=first_fire_date,
-        )
+    # def schedule_system_event(
+    #     self,
+    #     sort_identifier: str,
+    #     event: SystemEventCore[_AnyDict, SystemEventType],
+    #     first_fire_date: datetime,
+    # ):
+    #     # Scheduled system events use a constant sort key so that events aren't duplicated (as long as they have the
+    #     # same event_type and sort_identifier). A good example use case for this is in the indexing service. It becomes
+    #     # impossible to have 2 scheduled events indexing the exact same subreddit. The side effect of the constant sort
+    #     # key is that previous system event records aren't retained in the table.
+    #     sort_key = f"{event['event_type']}_{sort_identifier}"
+    #     return self._schedule_event(
+    #         principal_id=_SYSTEM_PRINCIPAL_ID,
+    #         sort_key=sort_key,
+    #         event=event,
+    #         first_fire_date=first_fire_date,
+    #     )
 
     def _schedule_event(
         self,
         *,
         principal_id: str,
-        event: Union[EventCore[_AnyDict, Any], SystemEventCore[_AnyDict, Any]],
+        event: EventCore[_AnyDict, Any],
         first_fire_date: datetime,
         sort_key: Optional[str] = None,
     ):
@@ -124,14 +124,14 @@ class EventManager:
         self.run_event(principal_id, event)
         self.schedule_event(principal_id, event, now() + offset)
 
-    def run_system_event_then_schedule(
-        self,
-        sort_identifier: str,
-        event: SystemEventCore[_AnyDict, SystemEventType],
-        offset: timedelta,
-    ):
-        self.run_system_event(event)
-        self.schedule_system_event(sort_identifier, event, now() + offset)
+    # def run_system_event_then_schedule(
+    #     self,
+    #     sort_identifier: str,
+    #     event: SystemEventCore[_AnyDict, SystemEventType],
+    #     offset: timedelta,
+    # ):
+    #     self.run_system_event(event)
+    #     self.schedule_system_event(sort_identifier, event, now() + offset)
 
     def mark_event_as_succeeded(self, event: RawScheduledEvent, result: EventResult):
         self._table_adapter.update(

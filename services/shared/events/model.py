@@ -44,11 +44,11 @@ class EventType(str, Enum):
     DELETE_SUBMISSION_IF_LT_THRESHOLD = "delete-submission-if"
 
 
-class SystemEventType(str, Enum):
-    INDEX_SUBREDDIT = "index-subreddit"
+# class SystemEventType(str, Enum):
+#     INDEX_SUBREDDIT = "index-subreddit"
 
 
-AllEventTypes = Union[EventType, SystemEventType]
+# AllEventTypes = Union[EventType, SystemEventType]
 
 
 def generate_batch_item_failures(failed_ids: list[str]):
@@ -57,7 +57,7 @@ def generate_batch_item_failures(failed_ids: list[str]):
 
 EventPayloadType = TypeVar("EventPayloadType", bound=Union[dict[str, Any], TypedDict])
 EventTypeLiteral = TypeVar("EventTypeLiteral", bound=EventType)
-SystemEventTypeLiteral = TypeVar("SystemEventTypeLiteral", bound=SystemEventType)
+# SystemEventTypeLiteral = TypeVar("SystemEventTypeLiteral", bound=SystemEventType)
 
 
 class EventCore(TypedDict, Generic[EventPayloadType, EventTypeLiteral]):
@@ -65,9 +65,9 @@ class EventCore(TypedDict, Generic[EventPayloadType, EventTypeLiteral]):
     payload: EventPayloadType
 
 
-class SystemEventCore(TypedDict, Generic[EventPayloadType, SystemEventTypeLiteral]):
-    event_type: SystemEventTypeLiteral
-    payload: EventPayloadType
+# class SystemEventCore(TypedDict, Generic[EventPayloadType, SystemEventTypeLiteral]):
+#     event_type: SystemEventTypeLiteral
+#     payload: EventPayloadType
 
 
 class RetryInfo(TypedDict):
@@ -77,7 +77,7 @@ class RetryInfo(TypedDict):
 
 class RawEvent(TypedDict):
     principal_id: str
-    event_type: AllEventTypes
+    event_type: EventType
     # retry_data: Optional[_RetryInfo]
     payload: Union[dict[str, Any], TypedDict]
     uuid: str  # To cross-reference in logs
@@ -90,7 +90,7 @@ class RawScheduledEvent(TypedDict):
     started_date: Optional[str]
     completed_date: Optional[str]
     ttl: Optional[int]
-    event_type: AllEventTypes
+    event_type: EventType
     uuid: str
     payload: Union[dict[str, Any], TypedDict]
     retry_data: Optional[RetryInfo]
