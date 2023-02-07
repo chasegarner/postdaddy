@@ -58,7 +58,7 @@ class PostHandler(TableEventHandler):
                     "subreddit": new_item["content"]["subreddit"],
                     "account": new_item["account"],
                     "post_id": new_item["id"],
-                    "file_id": "",
+                    "file_id": new_item["content"]["body"].get("file_id"),
                 }
             },
         }
@@ -76,7 +76,7 @@ class PostHandler(TableEventHandler):
                     "subreddit": new_item["content"]["subreddit"],
                     "account": new_item["account"],
                     "post_id": new_item["id"],
-                    "file_id": "",
+                    "file_id": new_item["content"]["body"].get("file_id"),
                 },
                 "old_info": {
                     "scheduled_date": old_item["scheduled_date"],
@@ -84,7 +84,7 @@ class PostHandler(TableEventHandler):
                     "subreddit": old_item["content"]["subreddit"],
                     "account": old_item["account"],
                     "post_id": old_item["id"],
-                    "file_id": "",
+                    "file_id": old_item["content"]["body"].get("file_id"),
                 },
             },
         }
@@ -101,7 +101,7 @@ class PostHandler(TableEventHandler):
                     "subreddit": old_item["content"]["subreddit"],
                     "account": old_item["account"],
                     "post_id": old_item["id"],
-                    "file_id": "",
+                    "file_id": old_item["content"]["body"].get("file_id"),
                 }
             },
         }

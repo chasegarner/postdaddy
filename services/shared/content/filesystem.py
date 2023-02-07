@@ -345,7 +345,7 @@ class ContentFilesystem:
     ):
         namespaced_metadata: dict[str, Any] = {}
         for key, value in updated_values.items():
-            namespaced_metadata["md-" + key] = value
+            namespaced_metadata["md__" + key] = value
 
         self._table_adapter.update(
             _make_pkey(principal_id),
@@ -673,5 +673,5 @@ def _make_metadata_skey_value(file_id: str, metadata_key: str) -> str:
 
 def _unnamespace_metadata(metadata: dict[str, Any]):
     return {
-        key[3:]: value for key, value in metadata.items() if key not in {"pid", "sk"}
+        key[4:]: value for key, value in metadata.items() if key not in {"pid", "sk"}
     }

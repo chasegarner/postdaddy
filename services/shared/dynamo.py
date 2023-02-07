@@ -587,6 +587,7 @@ class DynamoAdapter:
         )
 
 
+# TODO: A hyphen or dot in the key name will break this and other key/value building
 def _build_keys(partition_key: DynamoKey, sort_key: Optional[DynamoKey] = None):
     key = {
         partition_key["name"]: partition_key["value"],
