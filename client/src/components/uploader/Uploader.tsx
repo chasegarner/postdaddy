@@ -108,50 +108,76 @@ interface Props {
   onUploadComplete: () => void;
 }
 
+interface InitialUploaderState {
+  status: "initial";
+}
+
+interface UploadingUploaderState {
+  status: "uploading";
+  progress: number;
+}
+
+interface CompletedUploaderState {
+  status: "completed";
+  uuids: string[];
+}
+
+type UploaderState =
+  | InitialUploaderState
+  | UploadingUploaderState
+  | CompletedUploaderState;
+
 export function Uploader(props: Props) {
-  const [uploadInProgress, setUploadInProgress] = React.useState(false);
-  const [uploadProgress, setUploadProgress] = React.useState(0);
-  const [completedUuids, setCompletedUuids] = React.useState<
-    string[] | undefined
-  >(undefined);
+  const [uploaderState, setUploaderState] = React.useState<UploaderState>({
+    status: "initial",
+  });
 
-  const startUpload = (e: any) => {
-    setUploadInProgress(true);
-    setUploadProgress(0);
-  };
-
-  const handleUploadProgress = (e: any) => {
-    const event: LrUploadProgressEvent = e;
-    setUploadProgress(event.detail.data);
-  };
-
-  const uploadFinish = async (e: any) => {
-    await sleep(5000);
-    props.onUploadComplete();
-    setUploadInProgress(false);
+  function onClose() {
     props.onClose();
-  };
-
-  const uploadFail = (e: any) => {
-    console.log("Upload has failed");
-    console.log(e);
-    setUploadInProgress(false);
-  };
-
-  const validationError = (e: any) => {
-    console.log("Validation error");
-    console.log(e);
-  };
-
-  const handleDataOutput = (e: any) => {
-    // setUploadInProgress(false)
-    const event: LrDataOutputEvent = e;
-    const uuids = event.detail.data.map((file) => "uc_" + file.uuid);
-    setCompletedUuids(uuids);
-  };
+    setUploaderState({ status: "initial" });
+  }
 
   React.useEffect(() => {
-    window.addEventListener("LR_UPLOAD_START", startUpload);
+    console.log("Use effect called");
+
+    const onUploadStart = (e: any) => {
+      console.log("Upload has started");
+      setUploaderState({ status: "uploading", progress: 0 });
+    };
+
+    const handleUploadProgress = (e: any) => {
+      console.log("Upload progress");
+      const event: LrUploadProgressEvent = e;
+      if (event.detail.data === 0) {
+        return;
+      }
+      setUploaderState({ status: "uploading", progress: event.detail.data });
+    };
+
+    const uploadFinish = (e: any) => {
+      console.log("Upload has finished");
+    };
+
+    const uploadFail = (e: any) => {
+      console.log("Upload has failed");
+      console.log(e);
+    };
+
+    const validationError = (e: any) => {
+      console.log("Validation error");
+      console.log(e);
+    };
+
+    const handleDataOutput = async (e: any) => {
+      console.log("Data output");
+      const event: LrDataOutputEvent = e;
+      const uuids = event.detail.data.map((file) => "uc_" + file.uuid);
+      await sleep(5000);
+      props.onUploadComplete();
+      setUploaderState({ status: "completed", uuids });
+    };
+
+    window.addEventListener("LR_UPLOAD_START", onUploadStart);
     window.addEventListener("LR_UPLOAD_PROGRESS", handleUploadProgress);
     window.addEventListener("LR_UPLOAD_FINISH", uploadFinish);
     window.addEventListener("LR_UPLOAD_ERROR", uploadFail);
@@ -159,17 +185,17 @@ export function Uploader(props: Props) {
     window.addEventListener("LR_DATA_OUTPUT", handleDataOutput);
 
     return () => {
-      window.removeEventListener("LR_UPLOAD_START", startUpload);
+      console.log("Use effect cleanup called");
+      window.removeEventListener("LR_UPLOAD_START", onUploadStart);
       window.removeEventListener("LR_UPLOAD_PROGRESS", handleUploadProgress);
       window.removeEventListener("LR_UPLOAD_FINISH", uploadFinish);
       window.removeEventListener("LR_UPLOAD_ERROR", uploadFail);
       window.removeEventListener("LR_VALIDATION_ERROR", validationError);
       window.removeEventListener("LR_DATA_OUTPUT", handleDataOutput);
     };
-  });
+  }, []);
 
   const navigate = useNavigate();
-  let dataOutputRef = React.useRef<any>();
   const [params, setParams] = React.useState<
     SignedUploadParameters | "exceeded" | undefined
   >();
@@ -204,20 +230,21 @@ export function Uploader(props: Props) {
 
   const classNames = ["lr-wgt-common", st.uploaderCfg].join(" ");
   const hasParams = params !== undefined && params !== "exceeded";
+  const allowClose = uploaderState.status !== "uploading";
 
   return (
     <>
       <Modal
         size="4xl"
         isOpen={props.isOpen}
-        onClose={props.onClose}
-        closeOnEsc={!uploadInProgress}
-        closeOnOverlayClick={!uploadInProgress}
+        onClose={onClose}
+        closeOnEsc={allowClose}
+        closeOnOverlayClick={allowClose}
       >
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>Upload Files</ModalHeader>
-          {!uploadInProgress && <ModalCloseButton />}
+          {allowClose && <ModalCloseButton />}
           <ModalBody>
             {params === "exceeded" && (
               <Stack align={"center"} justify="center">
@@ -234,7 +261,7 @@ export function Uploader(props: Props) {
                   >
                     Upgrade
                   </Button>
-                  <Button onClick={props.onClose} leftIcon={<FiX />}>
+                  <Button onClick={onClose} leftIcon={<FiX />}>
                     Close
                   </Button>
                 </HStack>
@@ -242,13 +269,15 @@ export function Uploader(props: Props) {
             )}
             {hasParams && (
               <>
-                {completedUuids && <UploadStatusView ids={completedUuids} />}
-                {uploadInProgress && (
+                {uploaderState.status === "completed" && (
+                  <UploadStatusView ids={uploaderState.uuids} />
+                )}
+                {uploaderState.status === "uploading" && (
                   <Stack>
-                    <Progress hasStripe value={uploadProgress} />
+                    <Progress hasStripe value={uploaderState.progress} />
                   </Stack>
                 )}
-                {!uploadInProgress && (
+                {uploaderState.status === "initial" && (
                   <Box display={"flex"} flexDir={"row"} minHeight={"30vh"}>
                     <lr-file-uploader-inline
                       css-src="https://unpkg.com/@uploadcare/blocks@0.16.0/web/file-uploader-inline.min.css"
