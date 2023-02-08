@@ -1,11 +1,16 @@
-import { Flex, HStack } from "@chakra-ui/react";
+import { Center, Flex, HStack, Spinner } from "@chakra-ui/react";
+import {
+  createColumnHelper,
+  getCoreRowModel,
+  useReactTable,
+} from "@tanstack/react-table";
 import { DateTime } from "luxon";
 import React from "react";
 import { ContentFile } from "../../api/content";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import { formatBytes } from "../../utils";
 import { ContentPreview, ContentType } from "../ContentPreview";
-import RPTable, { Column } from "../RPTable";
+import { TanChakraTable } from "../TanChakraTable";
 
 interface Props {
   files: ContentFile[] | undefined;
@@ -13,62 +18,74 @@ interface Props {
 }
 
 export function FilesTableView(props: Props) {
+  const { files, contextMenu } = props;
   const { timezone, use24HourTime } = useDatePreferences();
 
-  const tableColumns: Column<ContentFile>[] = [
-    {
-      header: "",
-      transformer: (file) => (
+  const columnHelper = createColumnHelper<ContentFile>();
+
+  const tableColumns = [
+    columnHelper.display({
+      id: "preview",
+      cell: (info) => (
         <ContentPreview
           initialContentType={ContentType.Image}
-          content={file.preview_url}
-          nsfw={file.nsfw}
-        ></ContentPreview>
+          content={info.row.original.url}
+          nsfw={info.row.original.nsfw}
+        />
       ),
-    },
-    {
-      header: "Filename",
-      transformer: (file) => file.filename,
-    },
-    {
-      header: "Size",
-      transformer: (file) => formatBytes(file.size),
-    },
-    {
-      header: "Upload Date",
-      transformer: (file) =>
-        makeDateString(file.upload_date, timezone, use24HourTime),
-    },
-    {
-      header: "Last Posted",
-      transformer: (file) => {
-        if (file.last_posted === "never") {
+    }),
+    columnHelper.accessor("filename", {
+      header: () => "Filename",
+      cell: (info) => info.getValue(),
+    }),
+    columnHelper.accessor("size", {
+      header: () => "Size",
+      cell: (info) => formatBytes(info.getValue()),
+    }),
+    columnHelper.accessor("upload_date", {
+      header: () => "Upload Date",
+      cell: (info) => makeDateString(info.getValue(), timezone, use24HourTime),
+    }),
+    columnHelper.accessor("last_posted", {
+      header: () => "Last Posted",
+      cell: (info) => {
+        if (info.getValue() === "never") {
           return "never";
         }
-        return makeDateString(file.last_posted, timezone, use24HourTime);
+        return makeDateString(info.getValue(), timezone, use24HourTime);
       },
-    },
+    }),
   ];
 
-  if (props.contextMenu) {
-    tableColumns.push({
-      header: "",
-      transformer: (file, index) => (
-        <HStack>{props.contextMenu && props.contextMenu(file, index)}</HStack>
-      ),
-    });
+  if (contextMenu) {
+    tableColumns.push(
+      columnHelper.display({
+        id: "contextMenu",
+        cell: (props) => (
+          <HStack>{contextMenu(props.row.original, props.row.index)}</HStack>
+        ),
+      })
+    );
   }
+
+  if (files === undefined) {
+    return (
+      <Center flex={1}>
+        <Spinner size={"xl"} />
+      </Center>
+    );
+  }
+
+  const table = useReactTable({
+    data: files,
+    columns: tableColumns,
+    getCoreRowModel: getCoreRowModel(),
+  });
 
   return (
     <Flex overflowY={"scroll"} direction={"column"} flex={1}>
       <Flex overflowX={"auto"}>
-        {props.files?.length !== 0 && (
-          <RPTable
-            columns={tableColumns}
-            keyGetter={(item) => item.id}
-            rows={props.files}
-          />
-        )}
+        {files?.length !== 0 && <TanChakraTable table={table} />}
       </Flex>
     </Flex>
   );
