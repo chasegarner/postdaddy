@@ -5,13 +5,6 @@ import {
   Button,
   Heading,
   HStack,
-  Modal,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalFooter,
-  ModalHeader,
-  ModalOverlay,
   Progress,
   Spinner,
   Stack,
@@ -20,8 +13,6 @@ import {
 } from "@chakra-ui/react";
 import {
   getContentUploadUrlParameters,
-  getUploadStatus,
-  GetUploadStatusResponse,
   SignedUploadParameters,
 } from "../../api/content";
 import * as LR from "@uploadcare/blocks";
@@ -29,8 +20,8 @@ import st from "./Uploader.module.css";
 import { Paths } from "../../routes";
 import { useNavigate } from "react-router-dom";
 import { FaArrowUp } from "react-icons/fa";
-import { FiX } from "react-icons/fi";
 import { sleep } from "../../utils";
+import { FiX } from "react-icons/fi";
 
 interface BaseEvent {
   bubbles: boolean;
@@ -56,7 +47,7 @@ interface LrStagedFile {
   name: string;
 }
 
-interface LrUploadedFile {
+export interface LrUploadedFile {
   cdnUrl: string;
   cdnUrlModifiers: string | null;
   contentInfo: any;
@@ -104,10 +95,15 @@ interface LrDataOutputEvent extends BaseEvent {
 LR.registerBlocks(LR);
 
 interface Props {
-  isOpen: boolean;
-  onClose: () => void;
-  onUploadComplete: () => void;
+  allowMultiple: boolean;
+  completedView: (files: LrUploadedFile[], uuids: string[]) => React.ReactNode;
+  onUploadStart?: () => void;
+  onUploadProgress?: (progress: number) => void;
+  onUploadComplete?: (files: LrUploadedFile[], uuids: string[]) => void;
+  onClose?: () => void;
 }
+
+export type UploaderStatus = "initial" | "uploading" | "completed";
 
 interface InitialUploaderState {
   status: "initial";
@@ -120,6 +116,7 @@ interface UploadingUploaderState {
 
 interface CompletedUploaderState {
   status: "completed";
+  files: LrUploadedFile[];
   uuids: string[];
 }
 
@@ -133,16 +130,12 @@ export function Uploader(props: Props) {
     status: "initial",
   });
 
-  function onClose() {
-    props.onClose();
-    setUploaderState({ status: "initial" });
-  }
-
   React.useEffect(() => {
     console.log("Use effect called");
 
     const onUploadStart = (e: any) => {
       console.log("Upload has started");
+      props.onUploadStart?.();
       setUploaderState({ status: "uploading", progress: 0 });
     };
 
@@ -152,6 +145,7 @@ export function Uploader(props: Props) {
       if (event.detail.data === 0) {
         return;
       }
+      props.onUploadProgress?.(event.detail.data);
       setUploaderState({ status: "uploading", progress: event.detail.data });
     };
 
@@ -160,8 +154,12 @@ export function Uploader(props: Props) {
       const event: LrDataOutputEvent = e;
       const uuids = event.detail.data.map((file) => "uc_" + file.uuid);
       await sleep(5000);
-      props.onUploadComplete();
-      setUploaderState({ status: "completed", uuids });
+      props.onUploadComplete?.(event.detail.data, uuids);
+      setUploaderState({
+        status: "completed",
+        files: event.detail.data,
+        uuids,
+      });
     };
 
     const uploadFail = (e: any) => {
@@ -231,130 +229,69 @@ export function Uploader(props: Props) {
 
   const classNames = ["lr-wgt-common", st.uploaderCfg].join(" ");
   const hasParams = params !== undefined && params !== "exceeded";
-  const allowClose = uploaderState.status !== "uploading";
 
   const colorMode = useColorModeValue(0, 1);
 
   return (
     <>
-      <Modal
-        size="4xl"
-        isOpen={props.isOpen}
-        onClose={onClose}
-        closeOnEsc={allowClose}
-        closeOnOverlayClick={allowClose}
-      >
-        <ModalOverlay />
-        <ModalContent>
-          <ModalHeader>Upload Files</ModalHeader>
-          {allowClose && <ModalCloseButton />}
-          <ModalBody>
-            {params === "exceeded" && (
-              <Stack align={"center"} justify="center">
-                <Heading fontSize={"4xl"}>Upload limit reached.</Heading>
-                <Text fontWeight={"medium"} fontSize={"lg"}>
-                  Delete unused files or update your plan for additional storage
-                  space.
-                </Text>
-                <HStack pt="5">
-                  <Button
-                    colorScheme={"blue"}
-                    leftIcon={<FaArrowUp />}
-                    onClick={() => navigate(Paths.Subscription)}
-                  >
-                    Upgrade
-                  </Button>
-                  <Button onClick={onClose} leftIcon={<FiX />}>
-                    Close
-                  </Button>
-                </HStack>
-              </Stack>
+      {params === "exceeded" && (
+        <Stack align={"center"} justify="center">
+          <Heading fontSize={"4xl"}>Upload limit reached.</Heading>
+          <Text fontWeight={"medium"} fontSize={"lg"}>
+            Delete unused files or update your plan for additional storage
+            space.
+          </Text>
+          <HStack pt="5">
+            <Button
+              colorScheme={"blue"}
+              leftIcon={<FaArrowUp />}
+              onClick={() => navigate(Paths.Subscription)}
+            >
+              Upgrade
+            </Button>
+            {props.onClose && (
+              <Button onClick={props.onClose} leftIcon={<FiX />}>
+                Close
+              </Button>
             )}
-            {hasParams && (
-              <>
-                {uploaderState.status === "completed" && (
-                  <UploadStatusView ids={uploaderState.uuids} />
-                )}
-                {uploaderState.status === "uploading" && (
-                  <Stack minHeight={"30vh"}>
-                    <Progress
-                      isAnimated
-                      hasStripe
-                      value={uploaderState.progress}
-                    />
-                  </Stack>
-                )}
-                {uploaderState.status === "initial" && (
-                  <Box display={"flex"} flexDir={"row"} minHeight={"30vh"}>
-                    <Suspense fallback={<Spinner />}>
-                      <lr-file-uploader-inline
-                        css-src="https://unpkg.com/@uploadcare/blocks@0.16.0/web/file-uploader-inline.min.css"
-                        class={classNames}
-                        ctx-name="my-content"
-                        style={{
-                          "--cfg-secure-signature": `"${params.signature}"`,
-                          "--cfg-secure-expire": `${params.expire}`,
-                          "--darkmode": `${colorMode}`,
-                          flex: 1,
-                        }}
-                      >
-                        <lr-upload-ctx-provider
-                          ctx-name="my-content"
-                          ref={uploaderRef}
-                        ></lr-upload-ctx-provider>
-                      </lr-file-uploader-inline>
-                    </Suspense>
-                  </Box>
-                )}
-              </>
-            )}
-          </ModalBody>
-
-          <ModalFooter></ModalFooter>
-        </ModalContent>
-      </Modal>
-    </>
-  );
-}
-
-interface UploadStatusViewProps {
-  ids: string[];
-}
-
-function UploadStatusView(props: UploadStatusViewProps) {
-  const [codes, setCodes] = React.useState<
-    GetUploadStatusResponse | "error" | undefined
-  >(undefined);
-
-  React.useEffect(() => {
-    getStatusForUploads();
-  }, []);
-
-  async function getStatusForUploads() {
-    const [success, response] = await getUploadStatus(props.ids);
-
-    if (success) {
-      setCodes(response);
-    } else {
-      setCodes("error");
-    }
-  }
-
-  return (
-    <Stack>
-      {codes === undefined && <Spinner />}
-      {codes === "error" && (
-        <Text>There was an error fetching the status of your uploads.</Text>
+          </HStack>
+        </Stack>
       )}
-      {codes !== undefined &&
-        codes !== "error" &&
-        codes.items.map((item) => {
-          return (
-            <Text key={item.id}>
-              Upload {item.id} is {item.code}
-            </Text>
-          );
-        })}
-    </Stack>
+      {hasParams && (
+        <>
+          {uploaderState.status === "completed" &&
+            props.completedView(uploaderState.files, uploaderState.uuids)}
+          {uploaderState.status === "uploading" && (
+            <Stack minHeight={"30vh"}>
+              <Progress isAnimated hasStripe value={uploaderState.progress} />
+            </Stack>
+          )}
+          {uploaderState.status === "initial" && (
+            <Box display={"flex"} flexDir={"row"} minHeight={"30vh"}>
+              <Suspense fallback={<Spinner />}>
+                <lr-file-uploader-inline
+                  css-src="https://unpkg.com/@uploadcare/blocks@0.16.0/web/file-uploader-inline.min.css"
+                  class={classNames}
+                  ctx-name="my-content"
+                  style={{
+                    "--cfg-multiple": `${props.allowMultiple ? 1 : 0}`,
+                    "--cfg-confirm-upload": `${props.allowMultiple ? 1 : 0}`,
+                    "--cfg-secure-signature": `"${params.signature}"`,
+                    "--cfg-secure-expire": `${params.expire}`,
+                    "--darkmode": `${colorMode}`,
+                    flex: 1,
+                  }}
+                >
+                  <lr-upload-ctx-provider
+                    ctx-name="my-content"
+                    ref={uploaderRef}
+                  ></lr-upload-ctx-provider>
+                </lr-file-uploader-inline>
+              </Suspense>
+            </Box>
+          )}
+        </>
+      )}
+    </>
   );
 }

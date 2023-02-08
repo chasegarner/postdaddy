@@ -14,10 +14,7 @@
   .uploaderCfg {
     --ctx-name: 'my-content';
 
-    /* DO NOT FORGET TO USE YOUR OWN PUBLIC KEY */
     --cfg-pubkey: "6db2dd88de17c5a59049";
-    --cfg-multiple: 1;
-    --cfg-confirm-upload: 1;
     --cfg-img-only: 0;
     --cfg-accept: "";
     --cfg-store: 1;

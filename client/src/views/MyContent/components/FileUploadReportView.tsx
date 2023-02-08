@@ -1,0 +1,47 @@
+import { Spinner, Stack, Text } from "@chakra-ui/react";
+import React from "react";
+import { getUploadStatus, GetUploadStatusResponse } from "../../../api/content";
+import { LrUploadedFile } from "../../../components/uploader/Uploader";
+
+interface Props {
+  files: LrUploadedFile[];
+  uuids: string[];
+}
+
+export function FileUploadReportView(props: Props) {
+  const [codes, setCodes] = React.useState<
+    GetUploadStatusResponse | "error" | undefined
+  >(undefined);
+
+  React.useEffect(() => {
+    getStatusForUploads();
+  }, []);
+
+  async function getStatusForUploads() {
+    const [success, response] = await getUploadStatus(props.uuids);
+
+    if (success) {
+      setCodes(response);
+    } else {
+      setCodes("error");
+    }
+  }
+
+  return (
+    <Stack>
+      {codes === undefined && <Spinner />}
+      {codes === "error" && (
+        <Text>There was an error fetching the status of your uploads.</Text>
+      )}
+      {codes !== undefined &&
+        codes !== "error" &&
+        codes.items.map((item) => {
+          return (
+            <Text key={item.id}>
+              Upload {item.id} is {item.code}
+            </Text>
+          );
+        })}
+    </Stack>
+  );
+}

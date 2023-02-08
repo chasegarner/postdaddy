@@ -1,4 +1,4 @@
-import { Stack, useDisclosure, useToast } from "@chakra-ui/react";
+import { Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import { ApiErrorType } from "../../api/base";
 import {
@@ -11,7 +11,6 @@ import {
 } from "../../api/content";
 import { useActionModal } from "../../components/ActionDialog";
 import { FilesTableView } from "../../components/content/FilesTableView";
-import { Uploader } from "../../components/uploader/Uploader";
 import { showApiError } from "../../context/NotificationContext";
 import {
   reloadUserInfo,
@@ -20,6 +19,7 @@ import {
 import { Paginator } from "../../utilities/new-page";
 import { setPageTitle } from "../../utils";
 import { AppContextFileStatusBar } from "./components/FileStatusBar";
+import { FileUploadModal } from "./components/FileUploadModal";
 import { ContentToolbar } from "./ContentToolbar";
 import { FileActionsMenu } from "./FileActionsMenu";
 import { ManageTagsModal } from "./ManageTagsModal";
@@ -40,7 +40,6 @@ export function MyContentView() {
   const toast = useToast();
   const dispatch = useContextDispatch();
 
-  const uploaderDisclosure = useDisclosure();
   const { pushModal } = useActionModal();
 
   const [fileTags, setFileTags] = React.useState<ContentTag[] | undefined>();
@@ -150,7 +149,13 @@ export function MyContentView() {
     <>
       <Stack height={"100vh"} flex="1" spacing={0}>
         <ContentToolbar
-          onUploadClick={uploaderDisclosure.onOpen}
+          onUploadClick={() => {
+            pushModal(FileUploadModal, {
+              onUploadComplete: () => {
+                reloadFiles();
+              },
+            });
+          }}
           onManageTagsClick={() =>
             pushModal(ManageTagsModal, {
               tags: fileTags,
@@ -185,11 +190,6 @@ export function MyContentView() {
           <AppContextFileStatusBar />
         </Stack>
       </Stack>
-      <Uploader
-        isOpen={uploaderDisclosure.isOpen}
-        onClose={uploaderDisclosure.onClose}
-        onUploadComplete={reloadFiles}
-      />
     </>
   );
 }
