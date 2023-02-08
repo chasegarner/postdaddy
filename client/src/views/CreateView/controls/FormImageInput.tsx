@@ -13,17 +13,24 @@ export function FormImageInput(props: Props) {
   return (
     <FormControl>
       <FormLabel htmlFor="link">Image Upload</FormLabel>
-      <Button
-        onClick={() =>
-          pushModal(ChooseFileModal, {
-            onSelect: (uuid) => {
-              props.formik.setFieldValue("fileId", uuid);
-            },
-          })
-        }
-      >
-        Upload or Select Image
-      </Button>
+      {props.formik.values.fileId !== "" && (
+        <Button onClick={() => props.formik.setFieldValue("fileId", "")}>
+          Clear Selection
+        </Button>
+      )}
+      {props.formik.values.fileId === "" && (
+        <Button
+          onClick={() =>
+            pushModal(ChooseFileModal, {
+              onSelect: (uuid) => {
+                props.formik.setFieldValue("fileId", uuid);
+              },
+            })
+          }
+        >
+          Upload or Select Media
+        </Button>
+      )}
     </FormControl>
   );
 }

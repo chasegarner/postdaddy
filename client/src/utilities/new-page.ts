@@ -1,3 +1,5 @@
+import React, { useCallback, useMemo } from "react";
+
 type PaginatorState =
   | "uninitialized"
   | "firstLoad"
@@ -33,11 +35,12 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
     props: Props<ResponseType, ErrorType, DataType, CursorType>,
     initialCursor: CursorType
   ) {
+    console.log("New standard paginator created");
     this.reset(initialCursor);
     this.props = props;
   }
 
-  private getData(): DataType[] {
+  getData(): DataType[] {
     return this.pages.flat();
   }
 
@@ -149,4 +152,71 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
     this.currentState = "uninitialized";
     this.nextCursor = initialCursor;
   }
+}
+
+export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
+  private paginator: Paginator<ResponseType, ErrorType, DataType, CursorType>;
+  private stateSetter: React.Dispatch<
+    React.SetStateAction<DataType[] | undefined>
+  >;
+  constructor(
+    paginator: Paginator<ResponseType, ErrorType, DataType, CursorType>,
+    stateSetter: React.Dispatch<React.SetStateAction<DataType[] | undefined>>
+  ) {
+    console.log("Creating a new wrapped paginator");
+    this.paginator = paginator;
+    this.stateSetter = stateSetter;
+  }
+
+  updateItem = (index: number, data: DataType) => {
+    const newData = this.paginator.updateItem(index, data);
+    this.stateSetter(newData);
+  };
+
+  deleteItem = (index: number) => {
+    const newData = this.paginator.deleteItem(index);
+    this.stateSetter(newData);
+  };
+
+  async reload(initialCursor: CursorType) {
+    this.stateSetter(undefined);
+    this.paginator.reset(initialCursor);
+    this.paginator.loadData();
+  }
+}
+
+export function usePaginator<ResponseType, ErrorType, DataType, CursorType>(
+  props: Props<ResponseType, ErrorType, DataType, CursorType>,
+  initialCursor: CursorType
+) {
+  const [data, setData] = React.useState<DataType[] | undefined>();
+
+  function onSuccess(
+    data: DataType[],
+    lastCursor: CursorType,
+    hasNext: boolean
+  ) {
+    props.onSuccess(data, lastCursor, hasNext);
+    setData(data);
+  }
+
+  const wrappedPaginator = useMemo(
+    () =>
+      new WrappedPaginator(
+        new Paginator(
+          {
+            ...props,
+            onSuccess,
+          },
+          initialCursor
+        ),
+        setData
+      ),
+    []
+  );
+
+  return {
+    data,
+    paginator: wrappedPaginator,
+  };
 }
