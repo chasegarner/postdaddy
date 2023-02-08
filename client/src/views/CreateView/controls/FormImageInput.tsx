@@ -1,10 +1,7 @@
-import {
-  FormControl,
-  FormHelperText,
-  FormLabel,
-  Input,
-} from "@chakra-ui/react";
+import { Button, FormControl, FormLabel } from "@chakra-ui/react";
 import React from "react";
+import { useActionModal } from "../../../components/ActionDialog";
+import { ChooseFileModal } from "../components/ChooseFileModal";
 import { FormikType } from "../shared";
 
 interface Props {
@@ -12,11 +9,21 @@ interface Props {
 }
 
 export function FormImageInput(props: Props) {
+  const { pushModal } = useActionModal();
   return (
     <FormControl>
       <FormLabel htmlFor="link">Image Upload</FormLabel>
-      <Input {...props.formik.getFieldProps("fileId")} />
-      {/* <FormHelperText>Images are anonymously uploaded to imgur.</FormHelperText> */}
+      <Button
+        onClick={() =>
+          pushModal(ChooseFileModal, {
+            onSelect: (uuid) => {
+              props.formik.setFieldValue("fileId", uuid);
+            },
+          })
+        }
+      >
+        Upload or Select Image
+      </Button>
     </FormControl>
   );
 }
