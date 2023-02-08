@@ -16,7 +16,7 @@ interface Props {
 }
 
 export function ContentToolbar(props: Props) {
-  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(true);
+  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(false);
 
   return (
     <Stack>
@@ -41,6 +41,7 @@ export function ContentToolbar(props: Props) {
             onChangeSortOrder={props.onChangeSortOrder}
           />
           <ToggleButton
+            initialState={filterToolbarOpen}
             leftIcon={<FaFilter />}
             onOn={() => setFilterToolbarOpen(true)}
             onOff={() => setFilterToolbarOpen(false)}
@@ -52,8 +53,8 @@ export function ContentToolbar(props: Props) {
       <Stack spacing={0}>
         <Collapse in={filterToolbarOpen} animateOpacity>
           <FilterToolbar />
+          <Divider />
         </Collapse>
-        <Divider />
       </Stack>
     </Stack>
   );

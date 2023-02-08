@@ -1,36 +1,25 @@
-import {
-  Flex,
-  HStack,
-  Stack,
-  Text,
-  useColorModeValue,
-  useDisclosure,
-  useToast,
-} from "@chakra-ui/react";
-import { DateTime } from "luxon";
+import { Stack, useDisclosure, useToast } from "@chakra-ui/react";
 import React from "react";
 import { ApiErrorType } from "../../api/base";
 import {
   ContentFile,
-  createTag,
   getAllContent,
   GetAllContentResponse,
   getAllTags,
   ContentTag,
+  createTag,
 } from "../../api/content";
 import { useActionModal } from "../../components/ActionDialog";
-import { ContentPreview, ContentType } from "../../components/ContentPreview";
-import RPTable, { Column } from "../../components/RPTable";
+import { FilesTableView } from "../../components/content/FilesTableView";
 import { Uploader } from "../../components/uploader/Uploader";
 import { showApiError } from "../../context/NotificationContext";
 import {
   reloadUserInfo,
-  useApplicationContext,
   useContextDispatch,
-  useDatePreferences,
 } from "../../context/UserInfoContext";
 import { Paginator } from "../../utilities/new-page";
-import { formatBytes, setPageTitle } from "../../utils";
+import { setPageTitle } from "../../utils";
+import { AppContextFileStatusBar } from "./components/FileStatusBar";
 import { ContentToolbar } from "./ContentToolbar";
 import { FileActionsMenu } from "./FileActionsMenu";
 import { ManageTagsModal } from "./ManageTagsModal";
@@ -159,7 +148,7 @@ export function MyContentView() {
 
   return (
     <>
-      <Stack height={"100vh"} flex="1" spacing={6}>
+      <Stack height={"100vh"} flex="1" spacing={0}>
         <ContentToolbar
           onUploadClick={uploaderDisclosure.onOpen}
           onManageTagsClick={() =>
@@ -175,11 +164,25 @@ export function MyContentView() {
         <Stack overflowY={"scroll"} flex="1" bg={"bg-surface"}>
           <FilesTableView
             files={files}
-            tags={fileTags}
-            updateFile={updateFileData}
-            deleteFile={deleteFile}
+            contextMenu={(file, index) => (
+              <FileActionsMenu
+                file={file}
+                fileIndex={index}
+                updateFile={updateFileData}
+                deleteFile={deleteFile}
+                setFileLoading={() => {}}
+                tags={fileTags}
+                createTag={async (value) => {
+                  const [success, response] = await createTag(value, "#13005A");
+                  if (success) {
+                    return true;
+                  }
+                  return false;
+                }}
+              />
+            )}
           />
-          <FilesStatusBar />
+          <AppContextFileStatusBar />
         </Stack>
       </Stack>
       <Uploader
@@ -188,138 +191,5 @@ export function MyContentView() {
         onUploadComplete={reloadFiles}
       />
     </>
-  );
-}
-
-interface FilesTableViewProps {
-  files: ContentFile[] | undefined;
-  tags: ContentTag[] | undefined;
-  deleteFile: (index: number) => void;
-  updateFile: (index: number, file: ContentFile) => void;
-}
-
-function FilesTableView(props: FilesTableViewProps) {
-  const { timezone, use24HourTime } = useDatePreferences();
-
-  const tableColumns: Column<ContentFile>[] = [
-    {
-      header: "",
-      transformer: (file) => (
-        <ContentPreview
-          initialContentType={ContentType.Image}
-          content={file.preview_url}
-          nsfw={file.nsfw}
-        ></ContentPreview>
-      ),
-    },
-    {
-      header: "Filename",
-      transformer: (file) => file.filename,
-    },
-    {
-      header: "Size",
-      transformer: (file) => formatBytes(file.size),
-    },
-    {
-      header: "Upload Date",
-      transformer: (file) =>
-        makeDateString(file.upload_date, timezone, use24HourTime),
-    },
-    {
-      header: "Last Posted",
-      transformer: (file) => {
-        if (file.last_posted === "never") {
-          return "never";
-        }
-        return makeDateString(file.last_posted, timezone, use24HourTime);
-      },
-    },
-    {
-      header: "",
-      transformer: (file, index) => (
-        <HStack>
-          <FileActionsMenu
-            file={file}
-            fileIndex={index}
-            updateFile={props.updateFile}
-            deleteFile={props.deleteFile}
-            setFileLoading={() => {}}
-            tags={props.tags}
-            createTag={async (value) => {
-              const [success, response] = await createTag(value, "#13005A");
-              if (success) {
-                return true;
-              }
-              return false;
-            }}
-          />
-        </HStack>
-      ),
-    },
-  ];
-
-  return (
-    <Flex overflowY={"scroll"} direction={"column"} flex={1}>
-      <Flex overflowX={"auto"}>
-        <RPTable
-          columns={tableColumns}
-          keyGetter={(item) => item.id}
-          rows={props.files}
-        />
-      </Flex>
-    </Flex>
-  );
-}
-
-function makeDateString(
-  iso_date: string,
-  timezone: string | undefined,
-  use24HourTime: boolean
-) {
-  const userLang = navigator.language;
-  return DateTime.fromISO(iso_date)
-    .setZone(timezone)
-    .setLocale(userLang)
-    .toLocaleString({
-      year: "numeric",
-      day: "numeric",
-      month: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      hour12: !use24HourTime,
-    });
-}
-
-function FilesStatusBar() {
-  const appContext = useApplicationContext();
-  const fileCount = appContext.context.file_stats.count;
-  const usedBytes = appContext.context.file_stats.size;
-  const storageBytes = appContext.subscription.limits.storage_bytes;
-
-  const remainingString =
-    storageBytes === null
-      ? ""
-      : `, ${formatBytes(Math.max(storageBytes - usedBytes, 0))} available`;
-
-  return (
-    <Flex
-      borderTop={"1px"}
-      borderTopColor={useColorModeValue("gray.300", "gray.700")}
-      bg={useColorModeValue("gray.100", "gray.900")}
-      direction={"column"}
-      py="3"
-    >
-      <Text
-        color={useColorModeValue("gray.700", "gray.300")}
-        fontSize={"sm"}
-        cursor={"default"}
-        userSelect={"none"}
-        fontWeight={"medium"}
-        align={"center"}
-      >
-        {fileCount} file{fileCount === 1 ? "" : "s"}, {formatBytes(usedBytes)}{" "}
-        used{remainingString}
-      </Text>
-    </Flex>
   );
 }

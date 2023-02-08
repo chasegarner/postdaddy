@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 
 import {
   Box,
@@ -16,6 +16,7 @@ import {
   Spinner,
   Stack,
   Text,
+  useColorModeValue,
 } from "@chakra-ui/react";
 import {
   getContentUploadUrlParameters,
@@ -154,8 +155,13 @@ export function Uploader(props: Props) {
       setUploaderState({ status: "uploading", progress: event.detail.data });
     };
 
-    const uploadFinish = (e: any) => {
+    const handleUploadFinish = async (e: any) => {
       console.log("Upload has finished");
+      const event: LrDataOutputEvent = e;
+      const uuids = event.detail.data.map((file) => "uc_" + file.uuid);
+      await sleep(5000);
+      props.onUploadComplete();
+      setUploaderState({ status: "completed", uuids });
     };
 
     const uploadFail = (e: any) => {
@@ -170,16 +176,11 @@ export function Uploader(props: Props) {
 
     const handleDataOutput = async (e: any) => {
       console.log("Data output");
-      const event: LrDataOutputEvent = e;
-      const uuids = event.detail.data.map((file) => "uc_" + file.uuid);
-      await sleep(5000);
-      props.onUploadComplete();
-      setUploaderState({ status: "completed", uuids });
     };
 
     window.addEventListener("LR_UPLOAD_START", onUploadStart);
     window.addEventListener("LR_UPLOAD_PROGRESS", handleUploadProgress);
-    window.addEventListener("LR_UPLOAD_FINISH", uploadFinish);
+    window.addEventListener("LR_UPLOAD_FINISH", handleUploadFinish);
     window.addEventListener("LR_UPLOAD_ERROR", uploadFail);
     window.addEventListener("LR_VALIDATION_ERROR", validationError);
     window.addEventListener("LR_DATA_OUTPUT", handleDataOutput);
@@ -188,7 +189,7 @@ export function Uploader(props: Props) {
       console.log("Use effect cleanup called");
       window.removeEventListener("LR_UPLOAD_START", onUploadStart);
       window.removeEventListener("LR_UPLOAD_PROGRESS", handleUploadProgress);
-      window.removeEventListener("LR_UPLOAD_FINISH", uploadFinish);
+      window.removeEventListener("LR_UPLOAD_FINISH", handleUploadFinish);
       window.removeEventListener("LR_UPLOAD_ERROR", uploadFail);
       window.removeEventListener("LR_VALIDATION_ERROR", validationError);
       window.removeEventListener("LR_DATA_OUTPUT", handleDataOutput);
@@ -232,6 +233,8 @@ export function Uploader(props: Props) {
   const hasParams = params !== undefined && params !== "exceeded";
   const allowClose = uploaderState.status !== "uploading";
 
+  const colorMode = useColorModeValue(0, 1);
+
   return (
     <>
       <Modal
@@ -273,27 +276,34 @@ export function Uploader(props: Props) {
                   <UploadStatusView ids={uploaderState.uuids} />
                 )}
                 {uploaderState.status === "uploading" && (
-                  <Stack>
-                    <Progress hasStripe value={uploaderState.progress} />
+                  <Stack minHeight={"30vh"}>
+                    <Progress
+                      isAnimated
+                      hasStripe
+                      value={uploaderState.progress}
+                    />
                   </Stack>
                 )}
                 {uploaderState.status === "initial" && (
                   <Box display={"flex"} flexDir={"row"} minHeight={"30vh"}>
-                    <lr-file-uploader-inline
-                      css-src="https://unpkg.com/@uploadcare/blocks@0.16.0/web/file-uploader-inline.min.css"
-                      class={classNames}
-                      ctx-name="my-content"
-                      style={{
-                        "--cfg-secure-signature": `"${params.signature}"`,
-                        "--cfg-secure-expire": `${params.expire}`,
-                        flex: 1,
-                      }}
-                    >
-                      <lr-upload-ctx-provider
+                    <Suspense fallback={<Spinner />}>
+                      <lr-file-uploader-inline
+                        css-src="https://unpkg.com/@uploadcare/blocks@0.16.0/web/file-uploader-inline.min.css"
+                        class={classNames}
                         ctx-name="my-content"
-                        ref={uploaderRef}
-                      ></lr-upload-ctx-provider>
-                    </lr-file-uploader-inline>
+                        style={{
+                          "--cfg-secure-signature": `"${params.signature}"`,
+                          "--cfg-secure-expire": `${params.expire}`,
+                          "--darkmode": `${colorMode}`,
+                          flex: 1,
+                        }}
+                      >
+                        <lr-upload-ctx-provider
+                          ctx-name="my-content"
+                          ref={uploaderRef}
+                        ></lr-upload-ctx-provider>
+                      </lr-file-uploader-inline>
+                    </Suspense>
                   </Box>
                 )}
               </>
