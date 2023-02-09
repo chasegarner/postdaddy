@@ -88,7 +88,7 @@ export function MyContentView() {
         <Stack overflowY={"scroll"} flex="1" bg={"bg-surface"}>
           <FilesTableView
             files={files}
-            contextMenu={(file, index) => (
+            lastColumnControls={(file, index) => (
               <FileActionsMenu
                 file={file}
                 fileIndex={index}

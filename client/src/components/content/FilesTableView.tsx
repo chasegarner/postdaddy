@@ -12,18 +12,23 @@ import { formatBytes } from "../../utils";
 import { ContentPreview, ContentType } from "../ContentPreview";
 import { TanChakraTable } from "../TanChakraTable";
 
+interface HideColumns {
+  size?: boolean;
+}
+
 interface Props {
   files: ContentFile[] | undefined;
-  contextMenu?: (file: ContentFile, index: number) => React.ReactNode;
+  lastColumnControls?: (file: ContentFile, index: number) => React.ReactNode;
+  hideColumns?: HideColumns;
 }
 
 export function FilesTableView(props: Props) {
-  const { files, contextMenu } = props;
+  const { files, lastColumnControls } = props;
   const { timezone, use24HourTime } = useDatePreferences();
 
   const columnHelper = createColumnHelper<ContentFile>();
 
-  const tableColumns = [
+  const tableColumns: any = [
     columnHelper.display({
       id: "preview",
       cell: (info) => (
@@ -38,10 +43,19 @@ export function FilesTableView(props: Props) {
       header: () => "Filename",
       cell: (info) => info.getValue(),
     }),
-    columnHelper.accessor("size", {
-      header: () => "Size",
-      cell: (info) => formatBytes(info.getValue()),
-    }),
+  ];
+
+  const hideSize = props.hideColumns?.size === true;
+
+  if (!hideSize) {
+    tableColumns.push(
+      columnHelper.accessor("size", {
+        header: () => "Size",
+        cell: (info) => formatBytes(info.getValue()),
+      })
+    );
+  }
+  tableColumns.push(
     columnHelper.accessor("upload_date", {
       header: () => "Upload Date",
       cell: (info) => makeDateString(info.getValue(), timezone, use24HourTime),
@@ -54,15 +68,17 @@ export function FilesTableView(props: Props) {
         }
         return makeDateString(info.getValue(), timezone, use24HourTime);
       },
-    }),
-  ];
+    })
+  );
 
-  if (contextMenu) {
+  if (lastColumnControls) {
     tableColumns.push(
       columnHelper.display({
-        id: "contextMenu",
+        id: "lastColumnControls",
         cell: (props) => (
-          <HStack>{contextMenu(props.row.original, props.row.index)}</HStack>
+          <HStack>
+            {lastColumnControls(props.row.original, props.row.index)}
+          </HStack>
         ),
       })
     );

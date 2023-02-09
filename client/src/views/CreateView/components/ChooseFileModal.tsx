@@ -81,19 +81,23 @@ export function ChooseFileModal(props: Props) {
                 />
               </TabPanel>
               <TabPanel>
-                <FileView />
+                <FileView onClose={props.onClose} onSelect={props.onSelect} />
               </TabPanel>
             </TabPanels>
           </Tabs>
         </ModalBody>
-
-        <ModalFooter>{tabIndex !== 0 && <Button>Select</Button>}</ModalFooter>
+        <ModalFooter></ModalFooter>
       </ModalContent>
     </Modal>
   );
 }
 
-function FileView() {
+interface FileViewProps {
+  onSelect: (uuid: string) => void;
+  onClose: () => void;
+}
+
+function FileView(props: FileViewProps) {
   const toast = useToast();
   const dispatch = useContextDispatch();
 
@@ -132,5 +136,21 @@ function FileView() {
     });
   }, [sortBy, sortOrder]);
 
-  return <FilesTableView files={files} />;
+  return (
+    <FilesTableView
+      files={files}
+      hideColumns={{ size: true }}
+      lastColumnControls={(file, index) => (
+        <Button
+          size="sm"
+          onClick={() => {
+            props.onSelect(file.id);
+            props.onClose();
+          }}
+        >
+          Select
+        </Button>
+      )}
+    />
+  );
 }
