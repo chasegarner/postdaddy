@@ -1,5 +1,6 @@
 import {
   Button,
+  Flex,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -137,20 +138,22 @@ function FileView(props: FileViewProps) {
   }, [sortBy, sortOrder]);
 
   return (
-    <FilesTableView
-      files={files}
-      hideColumns={{ size: true }}
-      lastColumnControls={(file, index) => (
-        <Button
-          size="sm"
-          onClick={() => {
-            props.onSelect(file.id);
-            props.onClose();
-          }}
-        >
-          Select
-        </Button>
-      )}
-    />
+    <Flex maxH={"50vh"} overflowY={"scroll"}>
+      <FilesTableView
+        files={files}
+        hideColumns={{ size: true }}
+        lastColumnControls={(file, index) => (
+          <Button
+            size="sm"
+            onClick={() => {
+              props.onSelect(file.id);
+              props.onClose();
+            }}
+          >
+            Select
+          </Button>
+        )}
+      />
+    </Flex>
   );
 }

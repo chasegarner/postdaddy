@@ -1,4 +1,4 @@
-import { Center, Flex, HStack, Spinner } from "@chakra-ui/react";
+import { Center, Flex, HStack, Spinner, Text, Tooltip } from "@chakra-ui/react";
 import {
   createColumnHelper,
   getCoreRowModel,
@@ -20,12 +20,14 @@ interface Props {
   files: ContentFile[] | undefined;
   lastColumnControls?: (file: ContentFile, index: number) => React.ReactNode;
   hideColumns?: HideColumns;
+  filenameTruncateLength?: number;
 }
 
 export function FilesTableView(props: Props) {
   const { files, lastColumnControls } = props;
   const { timezone, use24HourTime } = useDatePreferences();
 
+  const truncateAt = props.filenameTruncateLength ?? 40;
   const columnHelper = createColumnHelper<ContentFile>();
 
   const tableColumns: any = [
@@ -41,7 +43,17 @@ export function FilesTableView(props: Props) {
     }),
     columnHelper.accessor("filename", {
       header: () => "Filename",
-      cell: (info) => info.getValue(),
+      cell: (info) => {
+        const filename = info.getValue();
+        if (filename.length > truncateAt) {
+          return (
+            <Tooltip label={filename}>
+              <Text>{filename.substring(0, truncateAt)}...</Text>
+            </Tooltip>
+          );
+        }
+        return filename;
+      },
     }),
   ];
 

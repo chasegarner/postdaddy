@@ -13,6 +13,7 @@ from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer, UcDeleter
 from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.dynamo import DynamoAdapter
+from shared.error import InvalidInputError
 from shared.secret import get_secret, get_typed_secret
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.subscription import SubscriptionManager
@@ -198,13 +199,20 @@ def handle_file_uploaded(message: Message):
         tracer.put_metadata("upload_status", "invalid_type")
         return True
 
-    _content_manager.add_file(
-        principal_id,
-        file_id,
-        file_attributes,
-    )
-    _content_manager.record_file_upload_status(file_id, "success")
+    try:
+        _content_manager.add_file(
+            principal_id,
+            file_id,
+            file_attributes,
+        )
+    except InvalidInputError:
+        logger.exception("Bad filename")
+        _uc_deleter.delete_file(file_uuid)
+        _content_manager.record_file_upload_status(file_id, "invalid_filename")
+        tracer.put_metadata("upload_status", "invalid_filename")
+        return True
 
+    _content_manager.record_file_upload_status(file_id, "success")
     tracer.put_metadata("upload_status", "approved")
 
     return True

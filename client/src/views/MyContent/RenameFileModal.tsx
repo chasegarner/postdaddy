@@ -1,4 +1,4 @@
-import { Input, Stack, useToast } from "@chakra-ui/react";
+import { Input, Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
 import { ContentFile, updateContentFilename } from "../../api/content";
 import { ManagableDialogProps } from "../../components/ActionDialog";
@@ -26,17 +26,22 @@ export function RenameFileModal(props: RenameFileModalProps) {
     props.setFileLoading(true);
     const [success, response] = await updateContentFilename(
       props.file.id,
-      newFilename
+      newFilename.trim()
     );
     if (success) {
       props.updateFile(props.fileIndex, response.file);
+      props.onClose();
     } else {
       showApiError(toast, "Failed to update filename", response);
     }
     setLoading(false);
     props.setFileLoading(false);
-    props.onClose();
   }
+
+  const empty = newFilename.trim() === "";
+  const containsForwardSlash = newFilename.includes("/");
+  const greaterThan255 = newFilename.trim().length > 255;
+  const validFilename = !empty && !containsForwardSlash && !greaterThan255;
 
   return (
     <DialogBox
@@ -46,13 +51,14 @@ export function RenameFileModal(props: RenameFileModalProps) {
       okButtonTitle="Rename"
       okButtonAction={updateFilename}
       okButtonProps={{
-        isDisabled: newFilename.trim() === "",
+        isDisabled: !validFilename,
       }}
       awaiting={loading}
       modalProps={{ size: "md", initialFocusRef }}
     >
       <Stack>
         <Input
+          isInvalid={!validFilename}
           ref={initialFocusRef}
           value={newFilename}
           onKeyDown={(e) => {
@@ -63,6 +69,13 @@ export function RenameFileModal(props: RenameFileModalProps) {
           onChange={(e) => setNewFilename(e.target.value)}
           readOnly={loading}
         ></Input>
+        {containsForwardSlash && (
+          <Text>Filename cannot contain "/" characters.</Text>
+        )}
+        {greaterThan255 && (
+          <Text>Filename cannot be greater than 255 characters.</Text>
+        )}
+        {empty && <Text>Filename cannot be empty.</Text>}
       </Stack>
     </DialogBox>
   );

@@ -179,6 +179,7 @@ UploadStatusCode = Literal[
     "not_available",
     "bad_metadata",
     "quota_exceeded",
+    "invalid_filename",
 ]
 
 
@@ -233,6 +234,7 @@ class ContentFilesystem:
     def add_file(
         self, principal_id: str, file_id: str, file_attributes: NewFileAttributes
     ):
+        filename = _validate_filename(file_attributes["filename"])
         base_record: _BaseRawFileRecord = {
             "pid": principal_id,
             "sk": _make_skey_value(file_id),
@@ -241,7 +243,7 @@ class ContentFilesystem:
             ),
             "upload_date": file_attributes["upload_date"],
             "last_modified": file_attributes["upload_date"],
-            "filename": file_attributes["filename"],
+            "filename": filename,
             "nsfw": file_attributes["nsfw"],
             "last_posted": "never",
             "times_posted": 0,
@@ -306,8 +308,8 @@ class ContentFilesystem:
         if not file:
             raise FileDoesNotExistError(file_id)
 
-        # TODO: Validate new filename
         if new_filename := fields.get("filename"):
+            new_filename = _validate_filename(new_filename)
             update_payload["filename"] = new_filename
             update_payload["sk2"] = _compute_filename_sort_key(
                 new_filename, file["upload_date"]
@@ -675,3 +677,16 @@ def _unnamespace_metadata(metadata: dict[str, Any]):
     return {
         key[4:]: value for key, value in metadata.items() if key not in {"pid", "sk"}
     }
+
+
+_INVALID_FILENAME_CHARACTERS = set("/")
+
+
+def _validate_filename(input_filename: str):
+    if invalids := set(input_filename).intersection(_INVALID_FILENAME_CHARACTERS):
+        raise InvalidInputError(
+            "Filename cannot contain any of the following characters: "
+            + " ".join(invalids)
+        )
+
+    return input_filename.strip()[:255]
