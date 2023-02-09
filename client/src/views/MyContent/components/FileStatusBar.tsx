@@ -1,13 +1,51 @@
-import { Flex, Text, useColorModeValue } from "@chakra-ui/react";
+import {
+  Center,
+  Flex,
+  Spinner,
+  Text,
+  useColorModeValue,
+} from "@chakra-ui/react";
 import React from "react";
+import { FileStats } from "../../../api/context";
 import { useApplicationContext } from "../../../context/UserInfoContext";
 import { formatBytes } from "../../../utils";
 
-export function AppContextFileStatusBar() {
+interface AppContextFileStatusBarProps {
+  stats: FileStats | "error" | undefined;
+}
+
+export function AppContextFileStatusBar(props: AppContextFileStatusBarProps) {
   const appContext = useApplicationContext();
 
-  const fileCount = appContext.context.file_stats.count;
-  const usedBytes = appContext.context.file_stats.size;
+  if (props.stats === undefined) {
+    return (
+      <Bar>
+        <Center>
+          <Spinner size="xs" />
+        </Center>
+      </Bar>
+    );
+  }
+
+  if (props.stats === "error") {
+    return (
+      <Bar>
+        <Text
+          color={useColorModeValue("red.300", "red.700")}
+          fontSize={"sm"}
+          cursor={"default"}
+          userSelect={"none"}
+          fontWeight={"medium"}
+          align={"center"}
+        >
+          Error loading file stats
+        </Text>
+      </Bar>
+    );
+  }
+
+  const fileCount = props.stats.count;
+  const usedBytes = props.stats.size;
   const storageBytes = appContext.subscription.limits.storage_bytes;
 
   return (
@@ -34,13 +72,7 @@ function FilesStatusBar(props: Props) {
       : `, ${formatBytes(Math.max(storageBytes - usedBytes, 0))} available`;
 
   return (
-    <Flex
-      borderTop={"1px"}
-      borderTopColor={useColorModeValue("gray.300", "gray.700")}
-      bg={useColorModeValue("gray.100", "gray.900")}
-      direction={"column"}
-      py="3"
-    >
+    <Bar>
       <Text
         color={useColorModeValue("gray.700", "gray.300")}
         fontSize={"sm"}
@@ -52,6 +84,24 @@ function FilesStatusBar(props: Props) {
         {fileCount} file{fileCount === 1 ? "" : "s"}, {formatBytes(usedBytes)}{" "}
         used{remainingString}
       </Text>
+    </Bar>
+  );
+}
+
+interface BarProps {
+  children: React.ReactNode;
+}
+
+function Bar(props: BarProps) {
+  return (
+    <Flex
+      borderTop={"1px"}
+      borderTopColor={useColorModeValue("gray.300", "gray.700")}
+      bg={useColorModeValue("gray.100", "gray.900")}
+      direction={"column"}
+      py="3"
+    >
+      {props.children}
     </Flex>
   );
 }

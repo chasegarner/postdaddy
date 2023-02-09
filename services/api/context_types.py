@@ -3,7 +3,6 @@ from typing import Optional, TypedDict
 from shared.reddit.authorization import RedditAccountInfo
 from shared.settings import UserSettings
 from shared.subscription import SubscriptionTerms
-from shared.usage import FileQuotaInfo
 
 
 class _UserBase(TypedDict, total=False):
@@ -23,7 +22,6 @@ class _RedditAppContext(TypedDict):
 
 class _AppContext(TypedDict):
     reddit: _RedditAppContext
-    file_stats: FileQuotaInfo
 
 
 class _User(_UserBase):

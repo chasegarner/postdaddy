@@ -2,13 +2,10 @@ import { Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import { ApiErrorType } from "../../api/base";
 import { getAllTags, ContentTag, createTag } from "../../api/content";
+import { FileStats, getFileStats } from "../../api/context";
 import { useActionModal } from "../../components/ActionDialog";
 import { FilesTableView } from "../../components/content/FilesTableView";
 import { showApiError } from "../../context/NotificationContext";
-import {
-  reloadUserInfo,
-  useContextDispatch,
-} from "../../context/UserInfoContext";
 import { setPageTitle } from "../../utils";
 import { AppContextFileStatusBar } from "./components/FileStatusBar";
 import { FileUploadModal } from "./components/FileUploadModal";
@@ -20,11 +17,13 @@ import { ContentSortBy, ContentSortOrder } from "./SortMenu";
 
 export function MyContentView() {
   const toast = useToast();
-  const dispatch = useContextDispatch();
 
   const { pushModal } = useActionModal();
 
   const [fileTags, setFileTags] = React.useState<ContentTag[] | undefined>();
+  const [fileStats, setFileStats] = React.useState<
+    FileStats | "error" | undefined
+  >();
 
   const [sortOrder, setSortOrder] =
     React.useState<ContentSortOrder>("ascending");
@@ -52,13 +51,22 @@ export function MyContentView() {
 
   const { files, paginator } = useFilePaginator(onError);
 
+  async function loadFileStats() {
+    const [success, response] = await getFileStats();
+
+    if (success) {
+      setFileStats(response.stats);
+    } else {
+      setFileStats("error");
+    }
+  }
+
   React.useEffect(() => {
     paginator.reload({
       sortBy,
       sortOrder,
     });
-    // TODO: This is a lot to have to reload to update 2 values...
-    reloadUserInfo(dispatch);
+    loadFileStats();
   }, [sortBy, sortOrder]);
 
   return (
@@ -72,6 +80,7 @@ export function MyContentView() {
                   sortBy,
                   sortOrder,
                 });
+                loadFileStats();
               },
             });
           }}
@@ -106,7 +115,7 @@ export function MyContentView() {
               />
             )}
           />
-          <AppContextFileStatusBar />
+          <AppContextFileStatusBar stats={fileStats} />
         </Stack>
       </Stack>
     </>

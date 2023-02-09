@@ -40,7 +40,6 @@ def get_context(context: RequestContext, principal: AuthenticatedPrincipal):
                     "failed": controller.get_failed_post_count(principal),
                 },
             },
-            "file_stats": controller.get_file_usage_stats(principal),
         },
         "subscription": {
             "current": {
@@ -103,3 +102,14 @@ def update_account_debug(context: RequestContext, principal: Principal):
         # )
         pass
     return respond(HTTPStatus.OK)
+
+
+@router.authorized_route("/usage/files", method=HttpMethod.GET)
+def get_file_usage(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    stats = controller.get_file_usage_stats(principal)
+    return success(
+        {
+            "stats": stats,
+        }
+    )

@@ -1,7 +1,12 @@
 import { AllSwitches, Invite, RedditAccount, Team } from "../model/app-context";
 import { PaymentPeriod, SubscriptionPlan } from "../model/subscriptions";
 import { runGetRequest } from "../utils";
-import { AsyncApiResponse, getApiEndpoint, makeApiResponse } from "./base";
+import {
+  AsyncApiResponse,
+  GenericSuccessResponse,
+  getApiEndpoint,
+  makeApiResponse,
+} from "./base";
 
 export interface Price {
   amount: number;
@@ -20,6 +25,11 @@ interface UserInformation {
   spoofed?: boolean;
 }
 
+export interface FileStats {
+  size: number;
+  count: number;
+}
+
 interface InnerContext {
   reddit: {
     accounts: RedditAccount[];
@@ -27,10 +37,6 @@ interface InnerContext {
       scheduled: number;
       failed: string;
     };
-  };
-  file_stats: {
-    size: number;
-    count: number;
   };
 }
 
@@ -65,5 +71,14 @@ export interface ApplicationContext {
 
 export async function getApplicationContext(): AsyncApiResponse<ApplicationContext> {
   const response = await runGetRequest(getApiEndpoint("context"));
+  return makeApiResponse(response);
+}
+
+interface GetFileStatsResponse extends GenericSuccessResponse {
+  stats: FileStats;
+}
+
+export async function getFileStats(): AsyncApiResponse<GetFileStatsResponse> {
+  const response = await runGetRequest(getApiEndpoint("usage/files"));
   return makeApiResponse(response);
 }
