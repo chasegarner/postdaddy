@@ -11,7 +11,7 @@ export function SignInLayout(props: Props) {
   const showSidePanel =
     props.hidePanel === true
       ? false
-      : useBreakpointValue({ base: false, xl: true });
+      : useBreakpointValue({ base: false, xl: true }, { fallback: "xl" });
   return (
     <Flex direction={"row"} bgColor={"bg-surface"} minH={"100vh"}>
       <Flex

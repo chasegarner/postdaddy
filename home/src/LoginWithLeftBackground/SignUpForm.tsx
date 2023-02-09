@@ -30,7 +30,6 @@ import {
 import { SocialLoginButton } from "./SocialLoginButton";
 
 export const SignUpForm = (props: StackProps) => {
-  const isMobile = useBreakpointValue({ base: true, md: false });
   const [email, changeEmail] = React.useState("");
   const [password, changePassword] = React.useState("");
   const [signUpLoading, setSignUpLoading] = useBoolean(false);
@@ -70,7 +69,10 @@ export const SignUpForm = (props: StackProps) => {
     setSignUpLoading.on();
   };
 
-  const breakpointSize = useBreakpointValue({ base: "xs", md: "sm" });
+  const breakpointSize = useBreakpointValue(
+    { base: "xs", md: "sm" },
+    { fallback: "md" }
+  );
 
   if (loginSuccess) {
     return <LoadingView />;

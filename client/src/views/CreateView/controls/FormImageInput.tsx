@@ -12,7 +12,7 @@ export function FormImageInput(props: Props) {
   const { pushModal } = useActionModal();
   return (
     <FormControl>
-      <FormLabel htmlFor="link">Image Upload</FormLabel>
+      <FormLabel htmlFor="link">Media Upload</FormLabel>
       {props.formik.values.fileId !== "" && (
         <Button onClick={() => props.formik.setFieldValue("fileId", "")}>
           Clear Selection

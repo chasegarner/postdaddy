@@ -50,7 +50,12 @@ export function ResetPasswordView() {
     <SignInLayout hidePanel={true}>
       <Stack spacing="8">
         <Stack spacing="3">
-          <Heading size={useBreakpointValue({ base: "xs", md: "sm" })}>
+          <Heading
+            size={useBreakpointValue(
+              { base: "xs", md: "sm" },
+              { fallback: "md" }
+            )}
+          >
             {"Reset Password"}
           </Heading>
           <Text color="muted">

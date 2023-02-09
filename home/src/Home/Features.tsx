@@ -70,7 +70,12 @@ export function Features() {
               >
                 Features
               </Text>
-              <Heading size={useBreakpointValue({ base: "sm", md: "md" })}>
+              <Heading
+                size={useBreakpointValue(
+                  { base: "sm", md: "md" },
+                  { fallback: "md" }
+                )}
+              >
                 The world's most powerful Reddit utility.
               </Heading>
             </Stack>

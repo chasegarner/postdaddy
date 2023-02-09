@@ -17,7 +17,12 @@ export function Cta() {
       <Container py={{ base: "16", md: "24" }}>
         <Stack spacing={{ base: "8", md: "10" }}>
           <Stack spacing={{ base: "4", md: "5" }} align="center">
-            <Heading size={useBreakpointValue({ base: "sm", md: "md" })}>
+            <Heading
+              size={useBreakpointValue(
+                { base: "sm", md: "md" },
+                { fallback: "md" }
+              )}
+            >
               Ready for more views?
             </Heading>
             <Text color="muted" maxW="2xl" textAlign="center" fontSize="xl">

@@ -8,7 +8,6 @@ import {
   Spinner,
   Stack,
   Text,
-  useBreakpointValue,
   useToast,
 } from "@chakra-ui/react";
 import { Formik, FormikProps } from "formik";
@@ -52,8 +51,6 @@ export function ResetPasswordConfirmView() {
     }
     setValid(false);
   }
-
-  const size = useBreakpointValue({ base: "xs", md: "sm" });
 
   // async function submit() {
   //   setLoading(true);

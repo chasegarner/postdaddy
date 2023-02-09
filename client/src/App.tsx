@@ -74,8 +74,11 @@ export const App = () => {
   }, [userInfo.state]);
 
   async function getContextOnInitialPageLoad() {
-    const [success, response] = await reloadUserInfo(userInfo.dispatch);
+    const [success, response, code] = await reloadUserInfo(userInfo.dispatch);
     if (!success) {
+      if (code === 403) {
+        return;
+      }
       clearAllSpoofing();
       const [success, response] = await reloadUserInfo(userInfo.dispatch);
       if (success) {

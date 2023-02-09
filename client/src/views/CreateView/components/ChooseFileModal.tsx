@@ -12,13 +12,20 @@ import {
   TabPanel,
   TabPanels,
   Tabs,
+  useToast,
 } from "@chakra-ui/react";
 import React from "react";
+import { ApiErrorType } from "../../../api/base";
 import { ManagableDialogProps } from "../../../components/ActionDialog";
+import { FilesTableView } from "../../../components/content/FilesTableView";
 import {
   Uploader,
   UploaderStatus,
 } from "../../../components/uploader/Uploader";
+import { showApiError } from "../../../context/NotificationContext";
+import { useContextDispatch } from "../../../context/UserInfoContext";
+import { useFilePaginator } from "../../MyContent/paging";
+import { ContentSortBy, ContentSortOrder } from "../../MyContent/SortMenu";
 
 interface OwnProps {
   onSelect: (uuid: string) => void;
@@ -73,7 +80,9 @@ export function ChooseFileModal(props: Props) {
                   onClose={props.onClose}
                 />
               </TabPanel>
-              <TabPanel></TabPanel>
+              <TabPanel>
+                <FileView />
+              </TabPanel>
             </TabPanels>
           </Tabs>
         </ModalBody>
@@ -82,4 +91,46 @@ export function ChooseFileModal(props: Props) {
       </ModalContent>
     </Modal>
   );
+}
+
+function FileView() {
+  const toast = useToast();
+  const dispatch = useContextDispatch();
+
+  // const [fileTags, setFileTags] = React.useState<ContentTag[] | undefined>();
+
+  const [sortOrder, setSortOrder] =
+    React.useState<ContentSortOrder>("ascending");
+  const [sortBy, setSortBy] = React.useState<ContentSortBy>("name");
+
+  // async function loadFileTags() {
+  //   const [success, response] = await getAllTags();
+
+  //   if (success) {
+  //     setFileTags(response.tags);
+  //   } else {
+  //     showApiError(toast, "Failed to load file tags", response);
+  //   }
+  // }
+
+  // React.useEffect(() => {
+  //   loadFileTags();
+  //   setPageTitle("My Content");
+  // }, []);
+
+  function onError(error: ApiErrorType) {
+    showApiError(toast, "Failed to load files", error);
+    return true;
+  }
+
+  const { files, paginator } = useFilePaginator(onError);
+
+  React.useEffect(() => {
+    paginator.reload({
+      sortBy,
+      sortOrder,
+    });
+  }, [sortBy, sortOrder]);
+
+  return <FilesTableView files={files} />;
 }
