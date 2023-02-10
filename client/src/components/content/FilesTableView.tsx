@@ -31,28 +31,28 @@ export function FilesTableView(props: Props) {
   const columnHelper = createColumnHelper<ContentFile>();
 
   const tableColumns: any = [
-    columnHelper.display({
-      id: "preview",
-      cell: (info) => (
-        <ContentPreview
-          initialContentType={ContentType.Image}
-          content={info.row.original.url}
-          nsfw={info.row.original.nsfw}
-        />
-      ),
-    }),
     columnHelper.accessor("filename", {
       header: () => "Filename",
       cell: (info) => {
         const filename = info.getValue();
-        if (filename.length > truncateAt) {
-          return (
+        const innerContent =
+          filename.length > truncateAt ? (
             <Tooltip label={filename}>
               <Text>{filename.substring(0, truncateAt)}...</Text>
             </Tooltip>
+          ) : (
+            <Text>{filename}</Text>
           );
-        }
-        return filename;
+        return (
+          <HStack spacing={5}>
+            <ContentPreview
+              initialContentType={ContentType.Image}
+              content={info.row.original.url}
+              nsfw={info.row.original.nsfw}
+            />
+            {innerContent}
+          </HStack>
+        );
       },
     }),
   ];

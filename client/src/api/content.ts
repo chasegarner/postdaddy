@@ -93,6 +93,17 @@ export async function getAllContent(
   return makeApiResponse(response);
 }
 
+export interface GetContentFileResponse {
+  file: ContentFile;
+}
+
+export async function getContentFile(
+  id: string
+): AsyncApiResponse<GetContentFileResponse> {
+  const response = await runGetRequest(getApiEndpoint("content"), { id });
+  return makeApiResponse(response);
+}
+
 interface DeleteContentFilesResponse extends GenericSuccessResponse {
   files: string[];
 }

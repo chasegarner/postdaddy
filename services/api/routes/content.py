@@ -129,6 +129,30 @@ def get_all_content(context: RequestContext, principal: Principal):
     )
 
 
+class _GetContentRequest(TypedDict):
+    id: str
+
+
+@router.authorized_route("/content", method=HttpMethod.GET)
+def get_single_file(context: RequestContext, principal: Principal):
+    request = trycast(_GetContentRequest, context.query_params)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing content ID")
+
+    controller = get_controller(principal)
+    file_info = controller.get_single_file(principal, request["id"])
+
+    if file_info is None:
+        raise ErrorResponse(HTTPStatus.NOT_FOUND, "Content not found")
+
+    return success(
+        {
+            "file": file_info,
+        }
+    )
+
+
 class _DeleteFilesRequest(TypedDict):
     files: list[str]
 

@@ -680,6 +680,9 @@ class Controller(metaclass=abc.ABCMeta):
     def get_all_files(self, principal: Principal, sort_by: FileSortBy, ascending: bool):
         return self._content_manager.get_files(principal.id, sort_by, ascending, {})
 
+    def get_single_file(self, principal: Principal, file_id: str):
+        return self._content_manager.get_file_info(principal.id, file_id)
+
     def get_all_content_tags(self, principal: Principal):
         return self._tag_manager.get_tags(principal.id)
 

@@ -17,6 +17,7 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { ApiErrorType } from "../../../api/base";
+import { ContentFile, getContentFile } from "../../../api/content";
 import { ManagableDialogProps } from "../../../components/ActionDialog";
 import { FilesTableView } from "../../../components/content/FilesTableView";
 import {
@@ -29,7 +30,8 @@ import { useFilePaginator } from "../../MyContent/paging";
 import { ContentSortBy, ContentSortOrder } from "../../MyContent/SortMenu";
 
 interface OwnProps {
-  onSelect: (uuid: string) => void;
+  onSelect: (file: ContentFile, uuid: string) => void;
+  onUploadFailure: (error: ApiErrorType) => void;
 }
 
 type Props = ManagableDialogProps & OwnProps;
@@ -71,10 +73,17 @@ export function ChooseFileModal(props: Props) {
                   onUploadStart={() => {
                     setUploaderStatus("uploading");
                   }}
-                  onUploadComplete={(_files, uuids) => {
+                  onUploadComplete={async (_files, uuids) => {
                     setUploaderStatus("completed");
                     if (uuids[0] !== undefined) {
-                      props.onSelect(uuids[0]);
+                      const [success, response] = await getContentFile(
+                        uuids[0]
+                      );
+                      if (success) {
+                        props.onSelect(response.file, uuids[0]);
+                      } else {
+                        props.onUploadFailure(response);
+                      }
                       props.onClose();
                     }
                   }}
@@ -94,7 +103,7 @@ export function ChooseFileModal(props: Props) {
 }
 
 interface FileViewProps {
-  onSelect: (uuid: string) => void;
+  onSelect: (file: ContentFile, uuid: string) => void;
   onClose: () => void;
 }
 
@@ -146,7 +155,7 @@ function FileView(props: FileViewProps) {
           <Button
             size="sm"
             onClick={() => {
-              props.onSelect(file.id);
+              props.onSelect(file, file.id);
               props.onClose();
             }}
           >
