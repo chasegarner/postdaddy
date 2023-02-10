@@ -7,8 +7,8 @@ from praw import models as praw_models, Reddit
 from prawcore import exceptions as pc_exceptions
 from requests import Session
 
-from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
-from indexing.handlers.subreddit_rules.model import SubredditRulesDataRow
+from indexing.handlers.subreddits.handler import SubredditRulesHandler
+from indexing.handlers.subreddits.metadata.model import SubredditRulesDataRow
 from shared.error import InvalidInputError, PreconditionError, ValidationError
 from shared.post_model import CreatePostRequest
 from shared.reddit.accessor import get_praw, get_praw_via_password

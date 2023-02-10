@@ -2,7 +2,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import cast, Literal, Optional, TypedDict, Union
 
-from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
+from indexing.handlers.subreddits.handler import SubredditRulesHandler
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_filter import EqFilter, Filter as DynamoFilter, GtFilter
 from shared.error import ResourceNotFoundError

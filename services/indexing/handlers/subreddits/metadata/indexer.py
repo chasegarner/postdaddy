@@ -7,7 +7,7 @@ from typing import (
 )
 
 from indexing.handlers.sources.indexing_bot import get_subreddit_flair
-from indexing.handlers.subreddit_rules import model
+from indexing.handlers.subreddits.metadata import model
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask
 from shared.dynamo import DynamoAdapter

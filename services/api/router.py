@@ -1,7 +1,7 @@
 import logging
 
 from .controller import TeamController, UserController
-from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
+from indexing.handlers.subreddits.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager
 from shared.common_routing import make_principal_builder
 from shared.content.filesystem import ContentFilesystem

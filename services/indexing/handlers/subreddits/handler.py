@@ -1,0 +1,511 @@
+from datetime import timedelta
+import logging
+from typing import (
+    Any,
+    Optional,
+    Type,
+    TypeVar,
+    cast,
+)
+
+from indexing.best import (
+    get_five_best_times_for_each_weekday,
+    get_ten_best_time_offsets,
+)
+from indexing.handlers.error import SubredditException
+from indexing.handlers.sources import raw_subreddit, raw_subreddit_about
+from indexing.handlers.subreddits.aggregate.model import (
+    BEST_TIMES_SORT_KEY,
+    CREATOR_STATS_SORT_KEY,
+    METADATA_SORT_KEY,
+    TITLE_ANALYSIS_SORT_KEY,
+    TITLE_NGRAMS_SORT_KEY,
+    TOP_LISTINGS_SORT_KEY,
+    SUBREDDIT_QUEUE_EVENT_TYPE,
+    Period,
+    SubredditMetadataRow,
+    make_subreddit_partition_key,
+)
+from indexing.handlers.subreddits.metadata.model import (
+    SUBREDDIT_RULES_QUEUE_EVENT_TYPE,
+    SUBREDDIT_RULES_SORT_KEY,
+    SubredditRulesDataRow,
+    make_subreddit_rules_partition_key,
+)
+from indexing.handlers.tasks.creator_stats import CreatorStatsForSubredditRow
+from indexing.handlers.tasks.heatmap_builder import HeatmapDataRow
+from indexing.handlers.tasks.ngram_builder import NGramsRow
+from indexing.handlers.tasks.top_listings import TopListingsDataRow, TopListingsIndexRow
+from indexing.handlers.tasks.word_analysis import WordAnalysisRow
+from shared.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.reddit.validator_model import SubredditErrorCode
+from shared.sqs import SqsAdapter
+from shared.util import get_datetime_from_iso_string, now
+
+
+logger = logging.getLogger(__name__)
+
+
+T = TypeVar("T")
+
+
+class SubredditRulesHandler:
+    def __init__(
+        self,
+        table_adapter: DynamoAdapter,
+        queue_adapter: SqsAdapter,
+    ):
+        self._table_adapter = table_adapter
+        self._queue_adapter = queue_adapter
+
+    def get_normalized_subreddit_name(self, subreddit_name: str) -> Optional[str]:
+        # Get the cached name, if available
+        rules = self.get_rules(subreddit_name)
+        if rules:
+            if rules["rules"]:
+                return rules["rules"]["display_name"]
+            else:
+                # Subreddit isn't valid
+                return None
+
+        # Get the name directly from Reddit as a fallback
+        try:
+            data = raw_subreddit_about.get_info_for_subreddit(subreddit_name)
+        except SubredditException:
+            return None
+        except Exception:
+            logger.exception("Failed to get fallback normalized subreddit name")
+            return subreddit_name.lower()
+
+        try:
+            return data["data"]["display_name"]
+        except KeyError:
+            logger.exception(
+                "display_name not found in subreddit information blob for r/%s",
+                subreddit_name,
+            )
+
+        return subreddit_name.lower()
+
+    def get_rules(self, subreddit_name: str):
+        sanitized_subreddit = _sanitize_subreddit_query(subreddit_name)
+
+        data_row = self._get_rules_row(sanitized_subreddit)
+
+        if self._should_index(sanitized_subreddit, data_row):
+            self._request_indexing(sanitized_subreddit, first_index=data_row is None)
+
+        if data_row is None:
+            return None
+
+        return data_row
+
+    def get_batch(self, subreddit_names: list[str]):
+        sanitized_names = set(
+            [_sanitize_subreddit_query(name) for name in subreddit_names]
+        )
+        results = self._table_adapter.batch_read_parallel(
+            [
+                {
+                    "id": make_subreddit_rules_partition_key(name),
+                    "sort_key": SUBREDDIT_RULES_SORT_KEY,
+                }
+                for name in sanitized_names
+            ]
+        )
+
+        results = cast(list[Optional[SubredditRulesDataRow]], results)
+
+        ret = {
+            item["id"].split("_", 1)[-1]: item for item in results if item is not None
+        }
+
+        self._request_batch_indexing(list(sanitized_names.difference(ret)), True)
+
+        previously_indexed = list(set(ret))
+        self._request_batch_indexing(
+            [item for item in previously_indexed if self._should_index(item, ret[item])]
+        )
+
+        return ret
+
+    def _should_index(
+        self,
+        query: str,
+        data_row: Optional[SubredditRulesDataRow],
+    ):
+        if not data_row:
+            # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
+            # A queue with a de-dup ID would fix that easily
+            return True
+
+        if data_row["code"] == SubredditErrorCode.BANNED:
+            return False
+
+        # If last_updated is non-null in metadata_row, it means a full index has been completed
+        if not data_row["last_updated"]:
+            return False
+
+        last_updated = get_datetime_from_iso_string(data_row["last_updated"])
+        if now() > (last_updated + timedelta(days=3)):
+            return True
+
+    def _get_rules_row(self, query: str):
+        result = self._table_adapter.read(
+            {"name": "id", "value": make_subreddit_rules_partition_key(query)},
+            {"name": "sort_key", "value": SUBREDDIT_RULES_SORT_KEY},
+        )
+        return cast(Optional[SubredditRulesDataRow], result)
+
+    def _request_indexing(self, query: str, *, first_index: bool = False):
+        self._queue_adapter.enqueue(
+            {
+                "type": SUBREDDIT_RULES_QUEUE_EVENT_TYPE,
+                "name": query,
+                "first_index": first_index,
+            }
+        )
+
+    def _request_batch_indexing(self, requests: list[str], first_index: bool = False):
+        logger.warning(
+            "Requesting indexing for a batch (first time - %s): %s",
+            first_index,
+            requests,
+        )
+        self._queue_adapter.batch_enqueue(
+            [
+                {
+                    "type": SUBREDDIT_RULES_QUEUE_EVENT_TYPE,
+                    "name": subreddit_name,
+                    "first_index": first_index,
+                }
+                for subreddit_name in requests
+            ]
+        )
+
+
+_PUNCTUATION = r"""!"#$%&()*+,./:;<=>?@[\]^`{|}~- """
+
+
+def _sanitize_subreddit_query(query: str):
+    ascii_only = query.encode("ascii", "ignore").decode("ascii").lower()
+    return ascii_only.translate(str.maketrans("", "", _PUNCTUATION))[:20]
+
+
+class SubredditPostsHandler:
+    def __init__(self, table_adapter: DynamoAdapter, queue_adapter: SqsAdapter):
+        self._table_adapter = table_adapter
+        self._queue_adapter = queue_adapter
+
+    def get_all_data(self, subreddit_name: str, period: Period):
+        (
+            metadata_row,
+            time_row,
+            creator_stats_row,
+            title_analysis_stats_row,
+            top_listings_stats_row,
+            title_ngrams_row,
+        ) = self._get_all_data_rows(subreddit_name.lower(), period)
+
+        if incomplete_status := self._index_if_necessary(
+            subreddit_name, period, metadata_row
+        ):
+            return incomplete_status
+
+        if (
+            time_row is None
+            or creator_stats_row is None
+            or title_analysis_stats_row is None
+            or top_listings_stats_row is None
+            or title_ngrams_row is None
+        ):
+            return {"status": "pending"}
+
+        return {
+            "status": "ready",
+            "time": {
+                "data": time_row["heatmap_data"],
+                "best": get_ten_best_time_offsets(
+                    time_row["heatmap_data"], time_row["best_time_per_hour_data"]
+                ),
+            },
+            "creator": {
+                "highest_scoring": creator_stats_row["top_twenty_creators_by_score"],
+                "most_consistent": creator_stats_row[
+                    "top_twenty_creators_by_consistency"
+                ],
+            },
+            "title": {
+                # "top": top_listings_stats_row["top_titles"],
+                "words": title_analysis_stats_row["top_words"],
+                "total": title_analysis_stats_row["seen"],
+                "phrases": {
+                    "2": title_ngrams_row["two_grams"],
+                    "3": title_ngrams_row["three_grams"],
+                    "4": title_ngrams_row["four_grams"],
+                    "5": title_ngrams_row["five_grams"],
+                    "6": title_ngrams_row["six_grams"],
+                },
+            },
+        }
+
+    def get_paginated_media_posts(
+        self,
+        subreddit_name: str,
+        period: Period,
+        page_size: int,
+        page_number: int,
+    ):
+        if page_size < 1:
+            raise ValueError("Bad page size")
+
+        if page_number < 0:
+            raise ValueError("Bad page number")
+
+        normalized_subreddit_name = subreddit_name.lower()
+        metadata_row, top_posts_index_row = self._get_top_listings_index_row(
+            normalized_subreddit_name, period
+        )
+
+        if incomplete_status := self._index_if_necessary(
+            normalized_subreddit_name, period, metadata_row
+        ):
+            return incomplete_status
+
+        if top_posts_index_row is None:
+            return {"status": "pending"}
+
+        if top_posts_index_row["media_row_count"] > 0:
+            start_index = page_number * page_size
+
+            if start_index >= top_posts_index_row["media_row_count"]:
+                raise ValueError("Out of range")
+
+            end_index = (
+                min(top_posts_index_row["media_row_count"], start_index + page_size) - 1
+            )
+
+            args = QueryArgsBuilder(
+                partition_key={
+                    "name": "id",
+                    "value": make_subreddit_partition_key(
+                        normalized_subreddit_name, period
+                    ),
+                },
+                index_name="Secondary",
+            ).between(
+                "sk2",
+                f"top-listings_m{start_index:04}",
+                f"top-listings_m{end_index:04}",
+            )
+            query_result = self._table_adapter.query(args)
+            items = cast(list[TopListingsDataRow], query_result["Items"])
+            if end_index + 1 < top_posts_index_row["media_row_count"]:
+                next = end_index + 1
+            else:
+                next = None
+        else:
+            items = []
+            next = None
+
+        ret: dict[str, Any] = {
+            "status": "ready",
+            "data": [item["data"] for item in items],
+        }
+
+        if next:
+            ret["next"] = next
+
+        return ret
+
+    def get_all_best_time_data(
+        self, subreddit_name: str, period: Period, timezone: str
+    ):
+        metadata_row, time_row = self._get_public_data_rows(
+            subreddit_name.lower(), period
+        )
+
+        if incomplete_status := self._index_if_necessary(
+            subreddit_name, period, metadata_row
+        ):
+            return incomplete_status
+
+        if time_row is None:
+            return {"status": "pending"}
+
+        return {
+            "status": "ready",
+            "times": get_five_best_times_for_each_weekday(
+                time_row["heatmap_data"], time_row["best_time_per_hour_data"], timezone
+            ),
+        }
+
+    def get_raw_time_data(self, subreddit_name: str, period: Period):
+        metadata_row, time_row = self._get_public_data_rows(
+            subreddit_name.lower(), period
+        )
+
+        if self._index_if_necessary(subreddit_name, period, metadata_row):
+            return None
+
+        if time_row is None:
+            return None
+
+        return time_row
+
+    def force_request_indexing(self, subreddit_name: str, period: Period):
+        metadata_row = self._get_metadata_row(subreddit_name, period)
+        result = self._index_if_necessary(subreddit_name.lower(), period, metadata_row)
+        if result is None:
+            return "ready"
+        return result["status"]
+
+    def _index_if_necessary(
+        self,
+        subreddit_name: str,
+        period: Period,
+        metadata_row: Optional[SubredditMetadataRow],
+    ):
+        if not metadata_row:
+            if not raw_subreddit.does_subreddit_exist(subreddit_name):
+                return {"status": "failed", "reason": "no_exist"}
+            # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
+            # A queue with a de-dup ID would fix that easily
+            self._request_indexing(subreddit_name, period, first_index=True)
+            return {"status": "pending"}
+
+        # If last_updated is non-null in metadata_row, it means a full index has been completed
+        if not metadata_row["last_updated"]:
+            return {"status": "pending"}
+
+        if metadata_row["banned"]:
+            return {"status": "failed", "reason": "banned"}
+
+        last_updated = get_datetime_from_iso_string(metadata_row["last_updated"])
+        if now() > (last_updated + timedelta(days=30)):
+            self._request_indexing(subreddit_name, period)
+
+        if metadata_row["private"]:
+            return {"status": "failed", "reason": "private"}
+        if metadata_row["quarantined"]:
+            return {"status": "failed", "reason": "quarantined"}
+        if metadata_row["other_error"]:
+            return {"status": "failed", "reason": "error"}
+
+    def _get_all_data_rows(self, subreddit_name: str, period: Period):
+        results = self._table_adapter.batch_read(
+            [
+                {
+                    "id": make_subreddit_partition_key(subreddit_name, period),
+                    "sort_key": METADATA_SORT_KEY,
+                },
+                {
+                    "id": make_subreddit_partition_key(subreddit_name, period),
+                    "sort_key": BEST_TIMES_SORT_KEY,
+                },
+                {
+                    "id": make_subreddit_partition_key(subreddit_name, period),
+                    "sort_key": CREATOR_STATS_SORT_KEY,
+                },
+                {
+                    "id": make_subreddit_partition_key(subreddit_name, period),
+                    "sort_key": TITLE_ANALYSIS_SORT_KEY,
+                },
+                {
+                    "id": make_subreddit_partition_key(subreddit_name, period),
+                    "sort_key": TOP_LISTINGS_SORT_KEY,
+                },
+                {
+                    "id": make_subreddit_partition_key(subreddit_name, period),
+                    "sort_key": TITLE_NGRAMS_SORT_KEY,
+                },
+            ]
+        )
+
+        raw_metadata_row = _find(results, METADATA_SORT_KEY, SubredditMetadataRow)
+        raw_time_row = _find(results, BEST_TIMES_SORT_KEY, HeatmapDataRow)
+        raw_creator_stats_row = _find(
+            results, CREATOR_STATS_SORT_KEY, CreatorStatsForSubredditRow
+        )
+        title_analysis_stats_row = _find(
+            results, TITLE_ANALYSIS_SORT_KEY, WordAnalysisRow
+        )
+        top_listings_stats_row = _find(
+            results, TOP_LISTINGS_SORT_KEY, TopListingsIndexRow
+        )
+        title_ngrams_row = _find(results, TITLE_NGRAMS_SORT_KEY, NGramsRow)
+
+        return (
+            raw_metadata_row,
+            raw_time_row,
+            raw_creator_stats_row,
+            title_analysis_stats_row,
+            top_listings_stats_row,
+            title_ngrams_row,
+        )
+
+    def _get_top_listings_index_row(self, subreddit_name: str, period: Period):
+        results = self._table_adapter.batch_read(
+            [
+                {
+                    "id": make_subreddit_partition_key(subreddit_name, period),
+                    "sort_key": METADATA_SORT_KEY,
+                },
+                {
+                    "id": make_subreddit_partition_key(subreddit_name, period),
+                    "sort_key": TOP_LISTINGS_SORT_KEY,
+                },
+            ]
+        )
+        raw_metadata_row = _find(results, METADATA_SORT_KEY, SubredditMetadataRow)
+        top_listings_index_row = _find(
+            results, TOP_LISTINGS_SORT_KEY, TopListingsIndexRow
+        )
+        return raw_metadata_row, top_listings_index_row
+
+    def _get_public_data_rows(self, subreddit_name: str, period: Period):
+        results = self._table_adapter.batch_read(
+            [
+                {
+                    "id": make_subreddit_partition_key(subreddit_name, period),
+                    "sort_key": METADATA_SORT_KEY,
+                },
+                {
+                    "id": make_subreddit_partition_key(subreddit_name, period),
+                    "sort_key": BEST_TIMES_SORT_KEY,
+                },
+            ]
+        )
+        raw_metadata_row = _find(results, METADATA_SORT_KEY, SubredditMetadataRow)
+        raw_time_row = _find(results, BEST_TIMES_SORT_KEY, HeatmapDataRow)
+
+        return raw_metadata_row, raw_time_row
+
+    def _get_metadata_row(self, subreddit_name: str, period: Period):
+        row = self._table_adapter.read(
+            {
+                "name": "id",
+                "value": make_subreddit_partition_key(subreddit_name, period),
+            },
+            {"name": "sort_key", "value": METADATA_SORT_KEY},
+        )
+        return cast(Optional[SubredditMetadataRow], row)
+
+    def _request_indexing(
+        self, subreddit_name: str, period: Period, *, first_index: bool = False
+    ):
+        self._queue_adapter.enqueue(
+            {
+                "type": SUBREDDIT_QUEUE_EVENT_TYPE,
+                "name": subreddit_name,
+                "period": period,
+                "first_index": first_index,
+            }
+        )
+
+
+def _find(rows: Any, sort_key: str, type: Type[T]) -> Optional[T]:
+    for row in rows:
+        if row["sort_key"] == sort_key:
+            return cast(type, row)
+    return None

@@ -14,9 +14,10 @@ from indexing.handlers.redditor import (
     RedditorCommentIndexer,
     RedditorPostIndexer,
 )
-from indexing.handlers.subreddit import SubredditIndexer, SUBREDDIT_QUEUE_EVENT_TYPE
-from indexing.handlers.subreddit_rules.indexer import SubredditRulesIndexer
-from indexing.handlers.subreddit_rules.model import (
+from indexing.handlers.subreddits.aggregate.model import SUBREDDIT_QUEUE_EVENT_TYPE
+from indexing.handlers.subreddits.aggregate.indexer import SubredditIndexer
+from indexing.handlers.subreddits.metadata.indexer import SubredditRulesIndexer
+from indexing.handlers.subreddits.metadata.model import (
     SUBREDDIT_RULES_QUEUE_EVENT_TYPE,
 )
 from shared.dynamo import DynamoAdapter

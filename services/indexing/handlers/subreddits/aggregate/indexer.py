@@ -1,0 +1,226 @@
+from dataclasses import dataclass
+from typing import (
+    Any,
+    Iterator,
+    Optional,
+)
+
+from indexing.handlers import error
+from indexing.handlers.common import raw_reddit_date_getter, SubredditInfoGetter
+from indexing.handlers.operations.creator_stats import (
+    CreatorInfoGetter,
+)
+from indexing.handlers.sources import raw_subreddit
+from indexing.handlers.subreddits.aggregate.model import (
+    BEST_TIMES_SORT_KEY,
+    CREATOR_STATS_SORT_KEY,
+    METADATA_SORT_KEY,
+    TITLE_ANALYSIS_SORT_KEY,
+    TITLE_NGRAMS_SORT_KEY,
+    TOP_LISTINGS_SORT_KEY,
+    Period,
+    SubredditMetadataRow,
+    make_subreddit_partition_key,
+)
+from indexing.handlers.tasks.creator_stats import (
+    BaseCreatorStatsTask,
+)
+from indexing.handlers.tasks.heatmap_builder import (
+    BaseHeatmapBuilderTask,
+)
+from indexing.handlers.tasks.ngram_builder import BaseNGramTask
+from indexing.handlers.tasks.top_listings import (
+    BaseTopListingInfoTask,
+)
+from indexing.handlers.tasks.word_analysis import BaseWordAnalysisTask
+from indexing.runner import IndexRunner
+from indexing.task import IndexingTask, RunInfoProtocol
+from shared.dynamo import DynamoAdapter
+from shared.util import get_iso_time_string
+
+
+@dataclass
+class SubredditInfo(RunInfoProtocol):
+    banned: bool
+    private: bool
+    quarantined: bool
+    other_error: bool
+
+    def is_non_indexable(self):
+        return self.banned or self.private or self.quarantined or self.other_error
+
+
+class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], SubredditInfo]):
+    def __init__(self, subreddit_name: str, period: Period):
+        self._subreddit_name = subreddit_name
+        self._period = period
+        self._failed = False
+        self._display_name = subreddit_name
+        self._stats_gathered = False
+
+    @property
+    def _partition_key(self):
+        return make_subreddit_partition_key(self._subreddit_name, self._period)
+
+    @property
+    def name(self):
+        return "Metadata Task"
+
+    @property
+    def failed(self):
+        return self._failed
+
+    def preindex(self, adapter: DynamoAdapter, is_first_index: bool):
+        if is_first_index:
+            metadata_row: SubredditMetadataRow = {
+                "id": self._partition_key,
+                "sort_key": METADATA_SORT_KEY,
+                "loading": True,
+                "last_updated": None,
+                "display_name": self._display_name,
+                "index_version": 1,
+                "quarantined": False,
+                "banned": False,
+                "private": False,
+                "other_error": False,
+            }
+            adapter.write(metadata_row)
+        else:
+            adapter.update(
+                {"name": "id", "value": self._partition_key},
+                {"name": "sort_key", "value": METADATA_SORT_KEY},
+                values_to_update={"loading": True},
+            )
+
+    def index(self, item: dict[str, Any], position: int):
+        if not self._stats_gathered:
+            self._display_name = item["subreddit"]
+            self._stats_gathered = True
+
+    def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
+        metadata_row: SubredditMetadataRow = {
+            "id": self._partition_key,
+            "sort_key": METADATA_SORT_KEY,
+            "loading": False,
+            "last_updated": get_iso_time_string(),
+            "display_name": self._display_name,
+            "index_version": 1,
+            "quarantined": run_info.quarantined,
+            "banned": run_info.banned,
+            "private": run_info.private,
+            "other_error": run_info.other_error,
+        }
+        adapter.write(metadata_row)
+
+    def fail(self):
+        self._failed = True
+
+
+class SubredditHeatmapBuilderTask(
+    BaseHeatmapBuilderTask[dict[str, Any], SubredditInfo]
+):
+    @property
+    def name(self):
+        return "Subreddit heatmap builder task"
+
+
+class SubredditTopListingInfoTask(
+    BaseTopListingInfoTask[dict[str, Any], SubredditInfo]
+):
+    @property
+    def name(self):
+        return "Subreddit top listings builder task"
+
+
+class SubredditTitleWordFrequencyTask(
+    BaseWordAnalysisTask[dict[str, Any], SubredditInfo]
+):
+    @property
+    def name(self):
+        return "Subreddit heatmap builder task"
+
+
+class CreatorStatsPerSubredditTask(BaseCreatorStatsTask[dict[str, Any], SubredditInfo]):
+    @property
+    def name(self):
+        return "Subreddit creator stats builder task"
+
+
+class SubredditTitleNGramTask(BaseNGramTask[dict[str, Any], SubredditInfo]):
+    @property
+    def name(self):
+        return "Subreddit title phrases task"
+
+
+class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]):
+    def __init__(self, subreddit: str, period: Period, table_adapter: DynamoAdapter):
+        self._subreddit = subreddit.lower()
+        self._period = period
+        self._writer = table_adapter
+        self._steps = [
+            MetadataBuilderTask(self._subreddit, self._period),
+            SubredditHeatmapBuilderTask(
+                make_subreddit_partition_key(self._subreddit, self._period),
+                BEST_TIMES_SORT_KEY,
+                raw_reddit_date_getter,
+            ),
+            CreatorStatsPerSubredditTask(
+                make_subreddit_partition_key(self._subreddit, self._period),
+                CREATOR_STATS_SORT_KEY,
+                SubredditCreatorInfoGetter(),
+            ),
+            SubredditTopListingInfoTask(
+                make_subreddit_partition_key(self._subreddit, self._period),
+                TOP_LISTINGS_SORT_KEY,
+                SubredditInfoGetter(),
+            ),
+            SubredditTitleWordFrequencyTask(
+                make_subreddit_partition_key(self._subreddit, self._period),
+                TITLE_ANALYSIS_SORT_KEY,
+                lambda x: x["title"],
+            ),
+            SubredditTitleNGramTask(
+                make_subreddit_partition_key(self._subreddit, self._period),
+                TITLE_NGRAMS_SORT_KEY,
+                lambda x: x["title"],
+            ),
+        ]
+
+    def get_initial_run_info(self):
+        return SubredditInfo(False, False, False, False)
+
+    def get_data_source(
+        self, run_info: SubredditInfo
+    ) -> Optional[Iterator[dict[str, Any]]]:
+        return _get_listings_wrapped(
+            run_info, self._subreddit, "top", str(self._period)
+        )
+
+
+def _get_listings_wrapped(
+    run_info: SubredditInfo, subreddit: str, category: str, timeframe: str
+):
+    try:
+        yield from raw_subreddit.get_listings(subreddit, category, timeframe)
+    except error.SubredditBanned:
+        run_info.banned = True
+    except error.SubredditPrivate:
+        run_info.private = True
+    except error.SubredditQuarantined:
+        run_info.quarantined = True
+    except error.SubredditError:
+        run_info.other_error = True
+
+
+class SubredditCreatorInfoGetter(CreatorInfoGetter[dict[str, Any]]):
+    def get_author(self, item: dict[str, Any]):
+        return item["author"]
+
+    def get_score(self, item: dict[str, Any]):
+        return item["score"]
+
+    def get_flair_text(self, item: dict[str, Any]):
+        return item.get("author_flair_text")
+
+    def get_nsfw(self, item: dict[str, Any]):
+        return item["over_18"]

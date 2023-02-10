@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 
-from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
+from indexing.handlers.subreddits.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
 from shared.content.filesystem import (
     ContentFilesystem,

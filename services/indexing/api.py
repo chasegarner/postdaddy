@@ -6,8 +6,11 @@ from aws_lambda_powertools import Tracer
 
 from indexing.handlers.autocomplete import SubredditAutocompleteHandler
 from indexing.handlers.redditor import RedditorHandler
-from indexing.handlers.subreddit import Period, SubredditHandler
-from indexing.handlers.subreddit_rules.handler import SubredditRulesHandler
+from indexing.handlers.subreddits.handler import (
+    SubredditPostsHandler,
+    SubredditRulesHandler,
+)
+from indexing.handlers.subreddits.aggregate.model import Period
 from shared.common_routing import make_user_principal_builder, resolve_timezone
 from shared.dynamo import DynamoAdapter
 from shared.principal import Principal
@@ -53,7 +56,7 @@ _index_bot_secret = get_optional_typed_secret(
 _index_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
 _event_queue_adapter = SqsAdapter(_EVENT_QUEUE_URL)
 _redditor_handler = RedditorHandler(_index_table_adapter, _event_queue_adapter)
-_subreddit_handler = SubredditHandler(_index_table_adapter, _event_queue_adapter)
+_subreddit_handler = SubredditPostsHandler(_index_table_adapter, _event_queue_adapter)
 _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
     _index_table_adapter, _event_queue_adapter, _index_bot_secret
 )
