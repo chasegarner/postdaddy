@@ -16,7 +16,7 @@ from indexing.handlers.redditor import (
 )
 from indexing.handlers.subreddits.aggregate.model import SUBREDDIT_QUEUE_EVENT_TYPE
 from indexing.handlers.subreddits.aggregate.indexer import SubredditIndexer
-from indexing.handlers.subreddits.metadata.indexer import SubredditRulesIndexer
+from indexing.handlers.subreddits.metadata.indexer import SubredditMetadataIndexer
 from indexing.handlers.subreddits.metadata.model import (
     SUBREDDIT_RULES_QUEUE_EVENT_TYPE,
 )
@@ -88,7 +88,7 @@ def _handle_index_event(index_event: dict[str, Any]):  # RawIndexEvent):
     elif event_type == SUBREDDIT_RULES_QUEUE_EVENT_TYPE:
         if not _index_bot_secret:
             return
-        SubredditRulesIndexer(
+        SubredditMetadataIndexer(
             index_event["name"], _index_table_adapter, _index_bot_secret
         ).run(is_first_index=first_index)
 

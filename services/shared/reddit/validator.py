@@ -11,11 +11,10 @@ from indexing.handlers.subreddits.handler import SubredditRulesHandler
 from indexing.handlers.subreddits.metadata.model import SubredditRulesDataRow
 from shared.error import InvalidInputError, PreconditionError, ValidationError
 from shared.post_model import CreatePostRequest
-from shared.reddit.accessor import get_praw, get_praw_via_password
+from shared.reddit.accessor import get_praw
 from shared.reddit.authorization import (
     RedditSecret,
     RefreshToken,
-    ScriptAppRedditSecret,
 )
 from shared.reddit.flair import UserVisibleLinkFlair, get_flair_for_subreddit
 from shared.reddit.validator_model import (
@@ -204,25 +203,17 @@ class ContentValidator:
         reddit_secret: RedditSecret,
         refresh_token: str,
     ) -> Union[ClientSideValidationRules, SubredditAccessError]:
-        return self._provide_rules(
-            subreddit_name, username, get_praw(reddit_secret, refresh_token)
+        subreddit: praw_models.Subreddit = get_praw(
+            reddit_secret, refresh_token
+        ).subreddit(subreddit_name)
+        return self.provide_rules_using_subreddit(
+            subreddit,
+            username,
         )
 
-    def provide_rules_from_script(
-        self,
-        subreddit_name: str,
-        username: Optional[str],
-        reddit_secret: ScriptAppRedditSecret,
+    def provide_rules_using_subreddit(
+        self, subreddit: praw_models.Subreddit, username: Optional[str] = None
     ) -> Union[ClientSideValidationRules, SubredditAccessError]:
-        return self._provide_rules(
-            subreddit_name, username, get_praw_via_password(reddit_secret)
-        )
-
-    def _provide_rules(
-        self, subreddit_name: str, username: Optional[str], reddit: Reddit
-    ) -> Union[ClientSideValidationRules, SubredditAccessError]:
-        subreddit: praw_models.Subreddit = reddit.subreddit(subreddit_name)
-
         error = self._check_access_permissions(subreddit, username)
         if error:
             return error

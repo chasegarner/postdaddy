@@ -6,11 +6,14 @@ from typing import (
     Optional,
 )
 
+from praw import models as praw_models, Reddit
+
 from indexing.handlers.sources.indexing_bot import get_subreddit_flair
 from indexing.handlers.subreddits.metadata import model
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask
 from shared.dynamo import DynamoAdapter
+from shared.reddit.accessor import get_praw_via_password
 from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator import ContentValidator
@@ -26,19 +29,20 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass
-class SubredditRuleTypes:
+class _SubredditMetadata:
     rules: Optional[SubredditSpecificRules]
     code: Optional[SubredditErrorCode]
     flair: Optional[list[UserVisibleLinkFlair]]
+    attributes: model.SubredditAttributes
 
 
-class SubredditRulesDataBuilderTask(
-    IndexingTask[DynamoAdapter, SubredditRuleTypes, model.SubredditRulesInfo]
+class _SubredditMetadataBuilderTask(
+    IndexingTask[DynamoAdapter, _SubredditMetadata, model.SubredditRulesInfo]
 ):
     def __init__(self, subreddit_name: str):
         self._subreddit_name = subreddit_name
         self._failed = False
-        self._data: Optional[SubredditRuleTypes] = None
+        self._data: Optional[_SubredditMetadata] = None
         self._flair: Optional[UserVisibleLinkFlair] = None
 
     @property
@@ -64,6 +68,12 @@ class SubredditRulesDataBuilderTask(
                 "index_version": 1,
                 "code": None,
                 "flair": [],
+                "attributes": {
+                    "nsfw": False,
+                    "title": "",
+                    "description": "",
+                    "icon_url": "",
+                },
             }
             adapter.write(metadata_row)
         else:
@@ -73,7 +83,7 @@ class SubredditRulesDataBuilderTask(
                 values_to_update={"loading": True},
             )
 
-    def index(self, item: Optional[SubredditRuleTypes], position: int):
+    def index(self, item: Optional[_SubredditMetadata], position: int):
         self._data = item
 
     def write_index(self, adapter: DynamoAdapter, run_info: model.SubredditRulesInfo):
@@ -90,6 +100,7 @@ class SubredditRulesDataBuilderTask(
                 "code": None,
                 "index_version": 1,
                 "flair": self._data.flair if self._data.flair is not None else [],
+                "attributes": self._data.attributes,
             }
         else:
             metadata_row: model.SubredditRulesDataRow = {
@@ -101,6 +112,7 @@ class SubredditRulesDataBuilderTask(
                 "code": self._data.code,
                 "index_version": 1,
                 "flair": [],
+                "attributes": self._data.attributes,
             }
         adapter.write(metadata_row)
 
@@ -108,8 +120,8 @@ class SubredditRulesDataBuilderTask(
         self._failed = True
 
 
-class SubredditRulesIndexer(
-    IndexRunner[DynamoAdapter, SubredditRuleTypes, model.SubredditRulesInfo]
+class SubredditMetadataIndexer(
+    IndexRunner[DynamoAdapter, _SubredditMetadata, model.SubredditRulesInfo]
 ):
     def __init__(
         self,
@@ -120,22 +132,50 @@ class SubredditRulesIndexer(
         self._subreddit_name = subreddit_name.lower()
         self._writer = table_adapter
         self._steps = [
-            SubredditRulesDataBuilderTask(self._subreddit_name),
+            _SubredditMetadataBuilderTask(self._subreddit_name),
         ]
         self._secret = secret
 
     def get_initial_run_info(self):
-        return model.SubredditRulesInfo(False)
+        return model.SubredditRulesInfo()
 
     def get_data_source(
         self, run_info: model.SubredditRulesInfo
-    ) -> Optional[Iterator[SubredditRuleTypes]]:
+    ) -> Optional[Iterator[_SubredditMetadata]]:
         validator = ContentValidator()
-        result = validator.provide_rules_from_script(
-            self._subreddit_name, None, self._secret
-        )
+        reddit: Reddit = get_praw_via_password(self._secret)
+        subreddit: praw_models.Subreddit = reddit.subreddit(self._subreddit_name)
+        result = validator.provide_rules_using_subreddit(subreddit)
         flair = get_subreddit_flair(self._subreddit_name, self._secret)
         if "reason" in result:
             result = cast(SubredditAccessError, result)
-            return iter([SubredditRuleTypes(None, result["reason"], None)])
-        return iter([SubredditRuleTypes(result["subreddit"], None, flair)])
+            return iter(
+                [
+                    _SubredditMetadata(
+                        None,
+                        result["reason"],
+                        None,
+                        {
+                            "nsfw": False,
+                            "title": "",
+                            "description": "",
+                            "icon_url": "",
+                        },
+                    )
+                ]
+            )
+        return iter(
+            [
+                _SubredditMetadata(
+                    result["subreddit"],
+                    None,
+                    flair,
+                    {
+                        "nsfw": subreddit.over18,
+                        "title": subreddit.title,
+                        "description": subreddit.public_description,
+                        "icon_url": subreddit.community_icon,
+                    },
+                )
+            ]
+        )

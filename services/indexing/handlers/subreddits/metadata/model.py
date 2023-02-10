@@ -13,28 +13,34 @@ from shared.reddit.validator_model import SubredditErrorCode, SubredditSpecificR
 
 T = TypeVar("T")
 
-SUBREDDIT_RULES_SORT_KEY = "post-rules"
-SUBREDDIT_RULES_QUEUE_EVENT_TYPE = "post-rules"
+SUBREDDIT_RULES_SORT_KEY = "metadata"
+SUBREDDIT_RULES_QUEUE_EVENT_TYPE = "subreddit_metadata"
+
+
+class SubredditAttributes(TypedDict):
+    nsfw: bool
+    title: str
+    description: str
+    icon_url: str
 
 
 class SubredditRulesDataRow(TypedDict):
-    id: str  # "post-rules_<subreddit_name>"
-    sort_key: Literal["post-rules"]
+    id: str  # "sr_<subreddit_name>"
+    sort_key: Literal["metadata"]
     last_updated: Optional[str]
     loading: bool
     index_version: int
     rules: Optional[SubredditSpecificRules]
     code: Optional[SubredditErrorCode]
     flair: list[UserVisibleLinkFlair]
+    attributes: SubredditAttributes
 
 
 @dataclass
 class SubredditRulesInfo(RunInfoProtocol):
-    done: bool
-
     def is_non_indexable(self):
         return False
 
 
 def make_subreddit_rules_partition_key(subreddit_name: str):
-    return f"post-rules_{subreddit_name}"
+    return f"sr_{subreddit_name}"
