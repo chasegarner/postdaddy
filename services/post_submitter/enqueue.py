@@ -41,7 +41,7 @@ class PostEnqueuer:
     def enqueue_for_timestamp(self, iso_timestamp: str):
         # TODO: Metric the number of pages per run event
         last_key = self._enqueue_page(iso_timestamp)
-        while last_key is not None:
+        while last_key is not None:  # type: ignore
             last_key = self._enqueue_page(iso_timestamp, last_key)
 
     def _enqueue_page(

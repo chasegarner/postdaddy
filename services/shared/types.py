@@ -1,5 +1,5 @@
 from functools import wraps
-from typing import Any, Callable, Literal, TypedDict
+from typing import Any, Callable, Literal, TypedDict, Union
 
 
 class _DateRangeBase(TypedDict, total=False):
@@ -42,7 +42,7 @@ class LambdaApiGatewayEvent(TypedDict):
     headers: dict[str, str]
     queryStringParameters: dict[str, str]
     requestContext: _RequestContext
-    body: str
+    body: Union[str, None]
     pathParameters: dict[str, str]
     isBase64Encoded: bool
     stageVariables: dict[str, str]

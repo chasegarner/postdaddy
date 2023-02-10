@@ -536,7 +536,7 @@ class ContentFilesystem:
         results = cast(list[RawFileRecord], raw_results["Items"])
         results = self._make_user_visible_files(principal_id, results)
 
-        if (last_key := raw_results.get("LastEvaluatedKey")) is None:
+        if (last_key := raw_results.get("LastEvaluatedKey")) is None:  # type: ignore
             new_query_args = None
         else:
             new_query_args = query_args.copy()

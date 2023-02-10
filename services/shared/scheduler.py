@@ -302,7 +302,7 @@ class PostScheduler:
                 query["ascending"],
             )
             query["last_key"] = results.get("LastEvaluatedKey")
-            if results.get("LastEvaluatedKey") is not None:
+            if results.get("LastEvaluatedKey") is not None:  # type: ignore
                 cursor = encrypt_and_b64_json(
                     cast(dict[str, Any], query), self._enc_key
                 )
@@ -618,7 +618,7 @@ class PostScheduler:
     def _get_imgur_posts(self, query_args: QueryOpArgs, key: bytes) -> ImgurRecords:
         results = self._engine.query(query_args)
 
-        if results.get("LastEvaluatedKey") is not None:
+        if results.get("LastEvaluatedKey") is not None:  # type: ignore
             query_args["last_key"] = results.get("LastEvaluatedKey")
             cursor = encrypt_and_b64_json(cast(dict[str, Any], query_args), key)
         else:

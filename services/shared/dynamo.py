@@ -217,7 +217,7 @@ class DynamoAdapter:
     ) -> Optional[T]:
         keys_u = cast(dict[str, Any], keys)
         data = self.table.get_item(Key=keys_u, ConsistentRead=consistent).get("Item")
-        if data is None:
+        if data is None:  # type: ignore
             return None
         # TODO: Only run trycast in beta? And normal cast in prod? Or maybe emit a log error but keep going?
         ob = trycast(type_, data)

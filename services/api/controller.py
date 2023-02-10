@@ -372,11 +372,6 @@ class Controller(metaclass=abc.ABCMeta):
                     "You must connect at least one Reddit account to do this",
                 )
         result = get_flair_for_subreddit(session, subreddit_name)
-        if result is None:
-            raise ErrorResponse(
-                HTTPStatus.FORBIDDEN,
-                "You must connect at least one Reddit account to do this",
-            )
         return result
 
     def import_posts(
