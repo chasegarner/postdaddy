@@ -4,11 +4,11 @@ from typing import (
     Optional,
     TypeVar,
     TypedDict,
+    Union,
 )
 
 from indexing.task import RunInfoProtocol
-from shared.reddit.flair import UserVisibleLinkFlair
-from shared.reddit.validator_model import SubredditErrorCode, SubredditSpecificRules
+from shared.reddit.validator_model import SubredditMetadata
 
 
 T = TypeVar("T")
@@ -17,23 +17,25 @@ SUBREDDIT_METADATA_SORT_KEY = "metadata"
 SUBREDDIT_RULES_QUEUE_EVENT_TYPE = "subreddit_metadata"
 
 
-class SubredditAttributes(TypedDict):
-    nsfw: bool
-    title: str
-    description: str
-    icon_url: str
+class IndexedSubredditMetadataRow(TypedDict):
+    id: str  # "sr_<subreddit_name>"
+    sort_key: Literal["metadata"]
+    last_updated: str
+    loading: Literal[False]
+    index_version: int
+    metadata: SubredditMetadata
 
 
-class SubredditMetadataRow(TypedDict):
+class PendingSubredditMetadataRow(TypedDict):
     id: str  # "sr_<subreddit_name>"
     sort_key: Literal["metadata"]
     last_updated: Optional[str]
-    loading: bool
+    loading: Literal[True]
     index_version: int
-    rules: Optional[SubredditSpecificRules]
-    code: Optional[SubredditErrorCode]
-    flair: list[UserVisibleLinkFlair]
-    attributes: SubredditAttributes
+    metadata: Optional[SubredditMetadata]
+
+
+SubredditMetadataRow = Union[IndexedSubredditMetadataRow, PendingSubredditMetadataRow]
 
 
 @dataclass

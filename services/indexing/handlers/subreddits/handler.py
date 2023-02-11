@@ -61,12 +61,11 @@ class SubredditRulesHandler:
     def get_normalized_subreddit_name(self, subreddit_name: str) -> Optional[str]:
         # Get the cached name, if available
         rules = self.get_rules(subreddit_name)
-        if rules:
-            if rules["rules"]:
-                return rules["rules"]["display_name"]
-            else:
-                # Subreddit isn't valid
+        if rules and rules["loading"] is False:
+            display_name = rules["metadata"]["attributes"]["display_name"]
+            if display_name == "":
                 return None
+            return display_name
 
         # Get the name directly from Reddit as a fallback
         try:
@@ -100,7 +99,7 @@ class SubredditRulesHandler:
 
         return data_row
 
-    def get_batch(self, subreddit_names: list[str]):
+    def batch_get_rules(self, subreddit_names: list[str]):
         sanitized_names = set(
             [_sanitize_subreddit_query(name) for name in subreddit_names]
         )
@@ -139,11 +138,10 @@ class SubredditRulesHandler:
             # A queue with a de-dup ID would fix that easily
             return True
 
-        if data_row["code"] == SubredditErrorCode.BANNED:
+        if data_row["loading"] is True:
             return False
 
-        # If last_updated is non-null in metadata_row, it means a full index has been completed
-        if not data_row["last_updated"]:
+        if data_row["metadata"]["code"] == SubredditErrorCode.BANNED:
             return False
 
         last_updated = get_datetime_from_iso_string(data_row["last_updated"])

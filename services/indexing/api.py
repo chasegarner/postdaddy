@@ -214,9 +214,9 @@ def backfill_subreddit_rules(context: RequestContext):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Incorrect format")
     result = _subreddit_rules_handler.get_rules(request["name"].lower())
-    if not result:
+    if not result or result["loading"] is True:
         status = "pending"
-    elif result["code"] is not None:
+    elif result["metadata"]["code"] is not None:
         status = "failed"
     else:
         status = "ready"

@@ -483,7 +483,7 @@ class Controller(metaclass=abc.ABCMeta):
 
             display: CsvCreatePostRequestDisplayData = {"flair": None}
             if row["content"]["flair"]:
-                flair_id, flair = validator.validate_post_flair(
+                flair_id, flair = validator.quick_validate_post_flair(
                     session, token.account_name, row
                 )
                 if flair_id:

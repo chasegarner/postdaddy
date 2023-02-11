@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Literal, Optional, TypedDict
+from typing import Literal, Optional, TypedDict, Union
 
 
 class SubredditErrorCode(str, Enum):
@@ -7,10 +7,6 @@ class SubredditErrorCode(str, Enum):
     PRIVATE = "private"
     NOEXIST = "noexist"
     USER = "user"
-
-
-class SubredditAccessError(TypedDict):
-    reason: SubredditErrorCode
 
 
 # @Enum
@@ -26,7 +22,6 @@ class SubredditAccessError(TypedDict):
 
 
 class SubredditSpecificRules(TypedDict):
-    display_name: str
     title_blacklist: list[str]
     title_required_words: list[str]
     title_min_length: Optional[int]
@@ -50,14 +45,35 @@ class SubredditSpecificRules(TypedDict):
     spoilers_enabled: bool
 
 
-class _UserSubredditRules(TypedDict):
-    can_post: bool
-    reason: Optional[str]
+class _SubredditAttributes(TypedDict):
+    display_name: str
+    nsfw: bool
+    title: str
+    description: str
+    icon_url: str
 
 
-class ClientSideValidationRules(TypedDict):
-    subreddit: SubredditSpecificRules
-    user: Optional[_UserSubredditRules]
+class _AccessibleSubredditMetadata(TypedDict):
+    rules: SubredditSpecificRules
+    code: None
+    attributes: _SubredditAttributes
+
+
+class _InaccessibleSubredditAttributes(TypedDict):
+    display_name: Literal[""]
+    nsfw: Literal[False]
+    title: Literal[""]
+    description: Literal[""]
+    icon_url: Literal[""]
+
+
+class _InaccessibleSubredditMetadata(TypedDict):
+    rules: None
+    code: SubredditErrorCode
+    attributes: _InaccessibleSubredditAttributes
+
+
+SubredditMetadata = Union[_AccessibleSubredditMetadata, _InaccessibleSubredditMetadata]
 
 
 # TODO: This doesn't seem to include things like "Allow multiple images per post"
