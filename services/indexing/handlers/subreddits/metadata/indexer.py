@@ -59,9 +59,9 @@ class _SubredditMetadataBuilderTask(
 
     def preindex(self, adapter: DynamoAdapter, is_first_index: bool):
         if is_first_index:
-            metadata_row: model.SubredditRulesDataRow = {
+            metadata_row: model.SubredditMetadataRow = {
                 "id": self._partition_key,
-                "sort_key": model.SUBREDDIT_RULES_SORT_KEY,
+                "sort_key": model.SUBREDDIT_METADATA_SORT_KEY,
                 "loading": True,
                 "last_updated": None,
                 "rules": None,
@@ -79,7 +79,7 @@ class _SubredditMetadataBuilderTask(
         else:
             adapter.update(
                 {"name": "id", "value": self._partition_key},
-                {"name": "sort_key", "value": model.SUBREDDIT_RULES_SORT_KEY},
+                {"name": "sort_key", "value": model.SUBREDDIT_METADATA_SORT_KEY},
                 values_to_update={"loading": True},
             )
 
@@ -91,9 +91,9 @@ class _SubredditMetadataBuilderTask(
             return
 
         if self._data.code is None:
-            metadata_row: model.SubredditRulesDataRow = {
+            metadata_row: model.SubredditMetadataRow = {
                 "id": self._partition_key,
-                "sort_key": model.SUBREDDIT_RULES_SORT_KEY,
+                "sort_key": model.SUBREDDIT_METADATA_SORT_KEY,
                 "loading": False,
                 "last_updated": get_iso_time_string(),
                 "rules": self._data.rules,
@@ -103,9 +103,9 @@ class _SubredditMetadataBuilderTask(
                 "attributes": self._data.attributes,
             }
         else:
-            metadata_row: model.SubredditRulesDataRow = {
+            metadata_row: model.SubredditMetadataRow = {
                 "id": self._partition_key,
-                "sort_key": model.SUBREDDIT_RULES_SORT_KEY,
+                "sort_key": model.SUBREDDIT_METADATA_SORT_KEY,
                 "loading": False,
                 "last_updated": get_iso_time_string(),
                 "rules": None,

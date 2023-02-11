@@ -8,7 +8,7 @@ from prawcore import exceptions as pc_exceptions
 from requests import Session
 
 from indexing.handlers.subreddits.handler import SubredditRulesHandler
-from indexing.handlers.subreddits.metadata.model import SubredditRulesDataRow
+from indexing.handlers.subreddits.metadata.model import SubredditMetadataRow
 from shared.error import InvalidInputError, PreconditionError, ValidationError
 from shared.post_model import CreatePostRequest
 from shared.reddit.accessor import get_praw
@@ -46,7 +46,7 @@ class ContentValidator:
         # self._reddit_client_get = lambda: get_praw(reddit_secret, user_refresh_token)
         self._real_client: Optional[Reddit] = None
         self._rules_handler = rules_handler
-        self._known_rules: dict[str, SubredditRulesDataRow] = {}
+        self._known_rules: dict[str, SubredditMetadataRow] = {}
         self._known_rules_per_user: dict[
             str, Union[ClientSideValidationRules, SubredditAccessError]
         ] = {}

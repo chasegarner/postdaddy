@@ -13,7 +13,7 @@ from shared.reddit.validator_model import SubredditErrorCode, SubredditSpecificR
 
 T = TypeVar("T")
 
-SUBREDDIT_RULES_SORT_KEY = "metadata"
+SUBREDDIT_METADATA_SORT_KEY = "metadata"
 SUBREDDIT_RULES_QUEUE_EVENT_TYPE = "subreddit_metadata"
 
 
@@ -24,7 +24,7 @@ class SubredditAttributes(TypedDict):
     icon_url: str
 
 
-class SubredditRulesDataRow(TypedDict):
+class SubredditMetadataRow(TypedDict):
     id: str  # "sr_<subreddit_name>"
     sort_key: Literal["metadata"]
     last_updated: Optional[str]

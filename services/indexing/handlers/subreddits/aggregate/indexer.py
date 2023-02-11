@@ -12,14 +12,14 @@ from indexing.handlers.operations.creator_stats import (
 )
 from indexing.handlers.sources import raw_subreddit
 from indexing.handlers.subreddits.aggregate.model import (
+    AGGREGATE_STATUS_SORT_KEY,
     BEST_TIMES_SORT_KEY,
     CREATOR_STATS_SORT_KEY,
-    METADATA_SORT_KEY,
     TITLE_ANALYSIS_SORT_KEY,
     TITLE_NGRAMS_SORT_KEY,
     TOP_LISTINGS_SORT_KEY,
     Period,
-    SubredditMetadataRow,
+    SubredditAggregateStatusRow,
     make_subreddit_partition_key,
 )
 from indexing.handlers.tasks.creator_stats import (
@@ -72,12 +72,11 @@ class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], SubredditI
 
     def preindex(self, adapter: DynamoAdapter, is_first_index: bool):
         if is_first_index:
-            metadata_row: SubredditMetadataRow = {
+            metadata_row: SubredditAggregateStatusRow = {
                 "id": self._partition_key,
-                "sort_key": METADATA_SORT_KEY,
+                "sort_key": AGGREGATE_STATUS_SORT_KEY,
                 "loading": True,
                 "last_updated": None,
-                "display_name": self._display_name,
                 "index_version": 1,
                 "quarantined": False,
                 "banned": False,
@@ -88,7 +87,7 @@ class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], SubredditI
         else:
             adapter.update(
                 {"name": "id", "value": self._partition_key},
-                {"name": "sort_key", "value": METADATA_SORT_KEY},
+                {"name": "sort_key", "value": AGGREGATE_STATUS_SORT_KEY},
                 values_to_update={"loading": True},
             )
 
@@ -98,12 +97,11 @@ class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], SubredditI
             self._stats_gathered = True
 
     def write_index(self, adapter: DynamoAdapter, run_info: SubredditInfo):
-        metadata_row: SubredditMetadataRow = {
+        metadata_row: SubredditAggregateStatusRow = {
             "id": self._partition_key,
-            "sort_key": METADATA_SORT_KEY,
+            "sort_key": AGGREGATE_STATUS_SORT_KEY,
             "loading": False,
             "last_updated": get_iso_time_string(),
-            "display_name": self._display_name,
             "index_version": 1,
             "quarantined": run_info.quarantined,
             "banned": run_info.banned,

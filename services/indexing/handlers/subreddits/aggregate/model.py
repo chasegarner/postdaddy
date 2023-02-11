@@ -4,7 +4,7 @@ from typing import Literal, Optional, TypedDict
 
 BEST_TIMES_SORT_KEY = "best-times"
 CREATOR_STATS_SORT_KEY = "creator-stats"
-METADATA_SORT_KEY = "metadata"
+AGGREGATE_STATUS_SORT_KEY = "aggregate"
 TITLE_ANALYSIS_SORT_KEY = "title-analysis"
 TITLE_NGRAMS_SORT_KEY = "ngrams"
 TOP_LISTINGS_SORT_KEY = "top-listings"
@@ -17,13 +17,12 @@ class Period(str, Enum):
     ALL_TIME = "all"
 
 
-class SubredditMetadataRow(TypedDict):
+class SubredditAggregateStatusRow(TypedDict):
     id: str  # "sr_<subreddit_name>"
-    sort_key: Literal["metadata"]
+    sort_key: Literal["aggregate"]
     last_updated: Optional[str]
-    loading: bool
-    display_name: str
     index_version: int
+    loading: bool
     quarantined: bool
     banned: bool
     private: bool

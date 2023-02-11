@@ -15,21 +15,21 @@ from indexing.best import (
 from indexing.handlers.error import SubredditException
 from indexing.handlers.sources import raw_subreddit, raw_subreddit_about
 from indexing.handlers.subreddits.aggregate.model import (
+    AGGREGATE_STATUS_SORT_KEY,
     BEST_TIMES_SORT_KEY,
     CREATOR_STATS_SORT_KEY,
-    METADATA_SORT_KEY,
     TITLE_ANALYSIS_SORT_KEY,
     TITLE_NGRAMS_SORT_KEY,
     TOP_LISTINGS_SORT_KEY,
     SUBREDDIT_QUEUE_EVENT_TYPE,
     Period,
-    SubredditMetadataRow,
+    SubredditAggregateStatusRow,
     make_subreddit_partition_key,
 )
 from indexing.handlers.subreddits.metadata.model import (
     SUBREDDIT_RULES_QUEUE_EVENT_TYPE,
-    SUBREDDIT_RULES_SORT_KEY,
-    SubredditRulesDataRow,
+    SUBREDDIT_METADATA_SORT_KEY,
+    SubredditMetadataRow,
     make_subreddit_rules_partition_key,
 )
 from indexing.handlers.tasks.creator_stats import CreatorStatsForSubredditRow
@@ -108,13 +108,13 @@ class SubredditRulesHandler:
             [
                 {
                     "id": make_subreddit_rules_partition_key(name),
-                    "sort_key": SUBREDDIT_RULES_SORT_KEY,
+                    "sort_key": SUBREDDIT_METADATA_SORT_KEY,
                 }
                 for name in sanitized_names
             ]
         )
 
-        results = cast(list[Optional[SubredditRulesDataRow]], results)
+        results = cast(list[Optional[SubredditMetadataRow]], results)
 
         ret = {
             item["id"].split("_", 1)[-1]: item for item in results if item is not None
@@ -132,7 +132,7 @@ class SubredditRulesHandler:
     def _should_index(
         self,
         query: str,
-        data_row: Optional[SubredditRulesDataRow],
+        data_row: Optional[SubredditMetadataRow],
     ):
         if not data_row:
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
@@ -153,9 +153,9 @@ class SubredditRulesHandler:
     def _get_rules_row(self, query: str):
         result = self._table_adapter.read(
             {"name": "id", "value": make_subreddit_rules_partition_key(query)},
-            {"name": "sort_key", "value": SUBREDDIT_RULES_SORT_KEY},
+            {"name": "sort_key", "value": SUBREDDIT_METADATA_SORT_KEY},
         )
-        return cast(Optional[SubredditRulesDataRow], result)
+        return cast(Optional[SubredditMetadataRow], result)
 
     def _request_indexing(self, query: str, *, first_index: bool = False):
         self._queue_adapter.enqueue(
@@ -199,7 +199,7 @@ class SubredditPostsHandler:
 
     def get_all_data(self, subreddit_name: str, period: Period):
         (
-            metadata_row,
+            aggregate_status_row,
             time_row,
             creator_stats_row,
             title_analysis_stats_row,
@@ -208,7 +208,7 @@ class SubredditPostsHandler:
         ) = self._get_all_data_rows(subreddit_name.lower(), period)
 
         if incomplete_status := self._index_if_necessary(
-            subreddit_name, period, metadata_row
+            subreddit_name, period, aggregate_status_row
         ):
             return incomplete_status
 
@@ -263,12 +263,12 @@ class SubredditPostsHandler:
             raise ValueError("Bad page number")
 
         normalized_subreddit_name = subreddit_name.lower()
-        metadata_row, top_posts_index_row = self._get_top_listings_index_row(
+        aggregate_status_row, top_posts_index_row = self._get_top_listings_index_row(
             normalized_subreddit_name, period
         )
 
         if incomplete_status := self._index_if_necessary(
-            normalized_subreddit_name, period, metadata_row
+            normalized_subreddit_name, period, aggregate_status_row
         ):
             return incomplete_status
 
@@ -321,12 +321,12 @@ class SubredditPostsHandler:
     def get_all_best_time_data(
         self, subreddit_name: str, period: Period, timezone: str
     ):
-        metadata_row, time_row = self._get_public_data_rows(
+        aggregate_status_row, time_row = self._get_public_data_rows(
             subreddit_name.lower(), period
         )
 
         if incomplete_status := self._index_if_necessary(
-            subreddit_name, period, metadata_row
+            subreddit_name, period, aggregate_status_row
         ):
             return incomplete_status
 
@@ -341,11 +341,11 @@ class SubredditPostsHandler:
         }
 
     def get_raw_time_data(self, subreddit_name: str, period: Period):
-        metadata_row, time_row = self._get_public_data_rows(
+        aggregate_status_row, time_row = self._get_public_data_rows(
             subreddit_name.lower(), period
         )
 
-        if self._index_if_necessary(subreddit_name, period, metadata_row):
+        if self._index_if_necessary(subreddit_name, period, aggregate_status_row):
             return None
 
         if time_row is None:
@@ -354,8 +354,10 @@ class SubredditPostsHandler:
         return time_row
 
     def force_request_indexing(self, subreddit_name: str, period: Period):
-        metadata_row = self._get_metadata_row(subreddit_name, period)
-        result = self._index_if_necessary(subreddit_name.lower(), period, metadata_row)
+        aggregate_status_row = self._get_aggregate_status_row(subreddit_name, period)
+        result = self._index_if_necessary(
+            subreddit_name.lower(), period, aggregate_status_row
+        )
         if result is None:
             return "ready"
         return result["status"]
@@ -364,9 +366,9 @@ class SubredditPostsHandler:
         self,
         subreddit_name: str,
         period: Period,
-        metadata_row: Optional[SubredditMetadataRow],
+        aggregate_status_row: Optional[SubredditAggregateStatusRow],
     ):
-        if not metadata_row:
+        if not aggregate_status_row:
             if not raw_subreddit.does_subreddit_exist(subreddit_name):
                 return {"status": "failed", "reason": "no_exist"}
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
@@ -374,22 +376,24 @@ class SubredditPostsHandler:
             self._request_indexing(subreddit_name, period, first_index=True)
             return {"status": "pending"}
 
-        # If last_updated is non-null in metadata_row, it means a full index has been completed
-        if not metadata_row["last_updated"]:
+        # If last_updated is non-null in aggregate_status_row, it means a full index has been completed
+        if not aggregate_status_row["last_updated"]:
             return {"status": "pending"}
 
-        if metadata_row["banned"]:
+        if aggregate_status_row["banned"]:
             return {"status": "failed", "reason": "banned"}
 
-        last_updated = get_datetime_from_iso_string(metadata_row["last_updated"])
+        last_updated = get_datetime_from_iso_string(
+            aggregate_status_row["last_updated"]
+        )
         if now() > (last_updated + timedelta(days=30)):
             self._request_indexing(subreddit_name, period)
 
-        if metadata_row["private"]:
+        if aggregate_status_row["private"]:
             return {"status": "failed", "reason": "private"}
-        if metadata_row["quarantined"]:
+        if aggregate_status_row["quarantined"]:
             return {"status": "failed", "reason": "quarantined"}
-        if metadata_row["other_error"]:
+        if aggregate_status_row["other_error"]:
             return {"status": "failed", "reason": "error"}
 
     def _get_all_data_rows(self, subreddit_name: str, period: Period):
@@ -397,7 +401,7 @@ class SubredditPostsHandler:
             [
                 {
                     "id": make_subreddit_partition_key(subreddit_name, period),
-                    "sort_key": METADATA_SORT_KEY,
+                    "sort_key": AGGREGATE_STATUS_SORT_KEY,
                 },
                 {
                     "id": make_subreddit_partition_key(subreddit_name, period),
@@ -422,7 +426,9 @@ class SubredditPostsHandler:
             ]
         )
 
-        raw_metadata_row = _find(results, METADATA_SORT_KEY, SubredditMetadataRow)
+        aggregate_status_row = _find(
+            results, AGGREGATE_STATUS_SORT_KEY, SubredditAggregateStatusRow
+        )
         raw_time_row = _find(results, BEST_TIMES_SORT_KEY, HeatmapDataRow)
         raw_creator_stats_row = _find(
             results, CREATOR_STATS_SORT_KEY, CreatorStatsForSubredditRow
@@ -436,7 +442,7 @@ class SubredditPostsHandler:
         title_ngrams_row = _find(results, TITLE_NGRAMS_SORT_KEY, NGramsRow)
 
         return (
-            raw_metadata_row,
+            aggregate_status_row,
             raw_time_row,
             raw_creator_stats_row,
             title_analysis_stats_row,
@@ -449,7 +455,7 @@ class SubredditPostsHandler:
             [
                 {
                     "id": make_subreddit_partition_key(subreddit_name, period),
-                    "sort_key": METADATA_SORT_KEY,
+                    "sort_key": AGGREGATE_STATUS_SORT_KEY,
                 },
                 {
                     "id": make_subreddit_partition_key(subreddit_name, period),
@@ -457,18 +463,20 @@ class SubredditPostsHandler:
                 },
             ]
         )
-        raw_metadata_row = _find(results, METADATA_SORT_KEY, SubredditMetadataRow)
+        aggregate_status_row = _find(
+            results, AGGREGATE_STATUS_SORT_KEY, SubredditAggregateStatusRow
+        )
         top_listings_index_row = _find(
             results, TOP_LISTINGS_SORT_KEY, TopListingsIndexRow
         )
-        return raw_metadata_row, top_listings_index_row
+        return aggregate_status_row, top_listings_index_row
 
     def _get_public_data_rows(self, subreddit_name: str, period: Period):
         results = self._table_adapter.batch_read(
             [
                 {
                     "id": make_subreddit_partition_key(subreddit_name, period),
-                    "sort_key": METADATA_SORT_KEY,
+                    "sort_key": AGGREGATE_STATUS_SORT_KEY,
                 },
                 {
                     "id": make_subreddit_partition_key(subreddit_name, period),
@@ -476,20 +484,22 @@ class SubredditPostsHandler:
                 },
             ]
         )
-        raw_metadata_row = _find(results, METADATA_SORT_KEY, SubredditMetadataRow)
+        aggregate_status_row = _find(
+            results, AGGREGATE_STATUS_SORT_KEY, SubredditAggregateStatusRow
+        )
         raw_time_row = _find(results, BEST_TIMES_SORT_KEY, HeatmapDataRow)
 
-        return raw_metadata_row, raw_time_row
+        return aggregate_status_row, raw_time_row
 
-    def _get_metadata_row(self, subreddit_name: str, period: Period):
+    def _get_aggregate_status_row(self, subreddit_name: str, period: Period):
         row = self._table_adapter.read(
             {
                 "name": "id",
                 "value": make_subreddit_partition_key(subreddit_name, period),
             },
-            {"name": "sort_key", "value": METADATA_SORT_KEY},
+            {"name": "sort_key", "value": AGGREGATE_STATUS_SORT_KEY},
         )
-        return cast(Optional[SubredditMetadataRow], row)
+        return cast(Optional[SubredditAggregateStatusRow], row)
 
     def _request_indexing(
         self, subreddit_name: str, period: Period, *, first_index: bool = False
