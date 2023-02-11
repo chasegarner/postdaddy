@@ -1,14 +1,13 @@
 from dataclasses import dataclass
 import logging
 import re
-from typing import Literal, Optional, cast
+from typing import Optional, cast
 
-from praw import models as praw_models, Reddit
-from prawcore import exceptions as pc_exceptions
+from praw import models as praw_models
 from requests import Session
 
 from indexing.handlers.subreddits.handler import SubredditRulesHandler
-from shared.error import InvalidInputError, PreconditionError, ValidationError
+from shared.error import ValidationError
 from shared.post_model import CreatePostRequest
 from shared.reddit.accessor import get_praw
 from shared.reddit.authorization import (
@@ -16,10 +15,9 @@ from shared.reddit.authorization import (
     RefreshToken,
 )
 from shared.reddit.flair import UserVisibleLinkFlair, get_flair_for_subreddit
+from shared.reddit.rules import provide_rules_using_subreddit
 from shared.reddit.validator_model import (
-    PostRequirements,
     SubredditErrorCode,
-    SubredditInfo,
     SubredditMetadata,
     SubredditSpecificRules,
 )
@@ -39,19 +37,12 @@ class ContentValidator:
         self,
         # reddit_secret: RedditSecret,
         # user_refresh_token: str,
-        rules_handler: Optional[SubredditRulesHandler] = None,
+        rules_handler: SubredditRulesHandler,
     ):
-        # self._reddit_client_get = lambda: get_praw(reddit_secret, user_refresh_token)
-        self._real_client: Optional[Reddit] = None
         self._rules_handler = rules_handler
         self._known_rules: dict[str, SubredditMetadata] = {}
         self._known_rules_per_user: dict[str, SubredditMetadata] = {}
         self._known_flair_per_user: dict[str, list[UserVisibleLinkFlair]] = {}
-
-    # def validate_content(self, post_contents, subreddit: str):
-    #     # TODO: If user is moderator, restrictions may not apply
-    #     subreddit_handle: praw_models.Subreddit = self._reddit_client.subreddit(subreddit)
-    #     subreddit_handle.post_requirements()
 
     def validate_post(
         self,
@@ -60,28 +51,23 @@ class ContentValidator:
         refresh_token: str,
     ):
         # This version doesn't use cached rules to validate.
-        errors = self.get_post_errors(
-            post, reddit_secret, refresh_token, allow_cached=False
+        subreddit_name = post["content"]["subreddit"]
+        rules = self.provide_rules(
+            subreddit_name, post["account"], reddit_secret, refresh_token
         )
+        errors = self._check_with_rules(post, subreddit_name, rules)
+
         if errors.errors:
             raise ValidationError(errors.errors)
 
+        # TODO: This is some C-style parameter return shit, no good
         # Get the correct capitalization for the subreddit name
         post["content"]["subreddit"] = errors.subreddit_name
 
     def preload_rules(self, posts: list[CreatePostRequest]):
-        if not self._rules_handler:
-            raise PreconditionError("Shouldn't be able to get here...")
-
-        cached_rules = self._rules_handler.batch_get_rules(
+        cached_rules = self._rules_handler.batch_get_metadata(
             [name["content"]["subreddit"] for name in posts]
         )
-        cached_rules = {
-            name: rules["metadata"]
-            for name, rules in cached_rules.items()
-            if rules
-            if rules["metadata"]
-        }
 
         self._known_rules = {**self._known_rules, **cached_rules}
 
@@ -133,25 +119,6 @@ class ContentValidator:
         self._known_rules_per_user[known_rules_key] = fetched_rules
 
         return result
-
-    def get_post_errors(
-        self,
-        post: CreatePostRequest,
-        reddit_secret: RedditSecret,
-        refresh_token: str,
-        *,
-        allow_cached: bool = False,
-    ):
-        subreddit_name = post["content"]["subreddit"]
-        if self._rules_handler and allow_cached:
-            rules = self._get_cached_rules(
-                subreddit_name, post["account"], reddit_secret, refresh_token
-            )
-        else:
-            rules = self.provide_rules(
-                subreddit_name, post["account"], reddit_secret, refresh_token
-            )
-        return self._check_with_rules(post, subreddit_name, rules)
 
     def _check_with_rules(
         self,
@@ -207,104 +174,10 @@ class ContentValidator:
         subreddit: praw_models.Subreddit = get_praw(
             reddit_secret, refresh_token
         ).subreddit(subreddit_name)
-        return self.provide_rules_using_subreddit(
+        return provide_rules_using_subreddit(
             subreddit,
             username,
         )
-
-    def provide_rules_using_subreddit(
-        self, subreddit: praw_models.Subreddit, username: Optional[str] = None
-    ) -> SubredditMetadata:
-        error = self._check_access_permissions(subreddit, username)
-        if error:
-            return {
-                "code": error,
-                "rules": None,
-                "attributes": {
-                    "display_name": "",
-                    "nsfw": False,
-                    "title": "",
-                    "description": "",
-                    "icon_url": "",
-                },
-            }
-
-        requirements = cast(PostRequirements, subreddit.post_requirements())
-        info = cast(SubredditInfo, vars(subreddit))
-
-        return {
-            "code": None,
-            "rules": {
-                "title_blacklist": requirements["title_blacklisted_strings"],
-                "title_required_words": requirements["title_required_strings"],
-                "title_min_length": requirements["title_text_min_length"],
-                "title_max_length": requirements["body_text_max_length"],
-                "title_regex_requirements": requirements["title_regexes"],
-                "text_enabled": info["submission_type"] != "link",
-                "text_body_mode": _get_text_body_mode(
-                    requirements["body_restriction_policy"]
-                ),
-                "text_body_blacklist": requirements["body_blacklisted_strings"],
-                "text_body_required_words": requirements["body_required_strings"],
-                "text_body_min_length": requirements["body_text_min_length"],
-                "text_body_max_length": requirements["body_text_max_length"],
-                "text_regex_requirements": requirements["body_regexes"],
-                "links_enabled": info["submission_type"] != "self",
-                "link_blacklist": requirements["domain_blacklist"],
-                "link_whitelist": requirements["domain_whitelist"],
-                "images_enabled": info["allow_images"],
-                "original_content_enabled": info["original_content_tag_enabled"],
-                "original_content_required": info["all_original_content"],
-                "flair_enabled": info["can_assign_link_flair"],
-                "flair_required": requirements["is_flair_required"],
-                "spoilers_enabled": info["spoilers_enabled"],
-            },
-            "attributes": {
-                "display_name": subreddit.display_name,
-                "nsfw": subreddit.over18,
-                "title": subreddit.title,
-                "description": subreddit.public_description,
-                "icon_url": subreddit.community_icon,
-            },
-        }
-
-    def _get_cached_rules(
-        self,
-        subreddit_name: str,
-        username: Optional[str],
-        reddit_secret: RedditSecret,
-        refresh_token: str,
-    ) -> SubredditMetadata:
-        if not self._rules_handler:
-            raise PreconditionError("Shouldn't be able to get here...")
-        cached = self._rules_handler.get_rules(subreddit_name)
-        if cached and cached["loading"] is False:
-            return cached["metadata"]
-        logger.warning("Could not find cached data for subreddit %s", subreddit_name)
-        return self.provide_rules(
-            subreddit_name, username, reddit_secret, refresh_token
-        )
-
-    def _check_access_permissions(
-        self, subreddit: praw_models.Subreddit, username: Optional[str]
-    ):
-        if len(subreddit.display_name) < 3:
-            raise InvalidInputError("Invalid subreddit name")
-
-        try:
-            subreddit.subreddit_type
-        except pc_exceptions.Redirect:
-            return SubredditErrorCode.NOEXIST
-        except pc_exceptions.Forbidden:
-            return SubredditErrorCode.PRIVATE
-        except pc_exceptions.NotFound:
-            return SubredditErrorCode.BANNED
-        except ValueError:
-            raise InvalidInputError("Invalid subreddit name")
-
-        if username and subreddit.display_name.startswith("u_"):
-            if subreddit.display_name != f"u_{username}":
-                return SubredditErrorCode.USER
 
     def validate_post_flair_id(self, flair_id: str, subreddit_name: str):
         # TODO: Validate post flair ID for posts being created/edited manually
@@ -389,14 +262,6 @@ def _best_match_flair(
             flair_text = flair["f"]
             if search in flair_text:
                 return flair["id"], flair
-
-
-def _get_text_body_mode(original: Literal["none", "notAllowed", "required"]):
-    if original == "notAllowed":
-        return "title_only"
-    elif original == "required":
-        return "required"
-    return "optional"
 
 
 def _validate_title(title: str, subreddit_name: str, rules: SubredditSpecificRules):

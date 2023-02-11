@@ -33,7 +33,7 @@ class _SubredditFlairBuilderTask(
 
     @property
     def _partition_key(self):
-        return model.make_subreddit_rules_partition_key(self._subreddit_name)
+        return model.make_subreddit_flair_partition_key(self._subreddit_name)
 
     @property
     def name(self):

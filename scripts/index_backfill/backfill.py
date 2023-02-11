@@ -190,9 +190,9 @@ class InsightsBackfiller(Backfiller[str]):
             raise NonRetryableError(error_string)
 
 
-class RulesBackfiller(Backfiller[str]):
+class AutocompleteBackfiller(Backfiller[str]):
 
-    URL_SUFFIX = "/admin/reddit/data/subreddit/backfill/rules"
+    URL_SUFFIX = "/admin/reddit/data/subreddit/backfill/autocomplete"
 
     def _request(self, request_data: str):
         response = _run_request(self._endpoint, {"name": request_data})
@@ -209,9 +209,9 @@ class RulesBackfiller(Backfiller[str]):
             raise NonRetryableError(error_string)
 
 
-class AutocompleteBackfiller(Backfiller[str]):
+class RulesBackfiller(Backfiller[str]):
 
-    URL_SUFFIX = "/admin/reddit/data/subreddit/backfill/autocomplete"
+    URL_SUFFIX = "/admin/reddit/data/subreddit/backfill/rules"
 
     def _request(self, request_data: str):
         response = _run_request(self._endpoint, {"name": request_data})

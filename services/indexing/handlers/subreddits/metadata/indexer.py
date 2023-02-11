@@ -12,7 +12,7 @@ from indexing.task import IndexingTask
 from shared.dynamo import DynamoAdapter
 from shared.reddit.accessor import get_praw_via_password
 from shared.reddit.authorization import ScriptAppRedditSecret
-from shared.reddit.validator import ContentValidator
+from shared.reddit.rules import provide_rules_using_subreddit
 from shared.reddit.validator_model import (
     SubredditMetadata,
 )
@@ -104,8 +104,7 @@ class SubredditMetadataIndexer(
     def get_data_source(
         self, run_info: model.SubredditRulesInfo
     ) -> Optional[Iterator[SubredditMetadata]]:
-        validator = ContentValidator()
         reddit: Reddit = get_praw_via_password(self._secret)
         subreddit: praw_models.Subreddit = reddit.subreddit(self._subreddit_name)
-        result = validator.provide_rules_using_subreddit(subreddit)
+        result = provide_rules_using_subreddit(subreddit)
         return iter([result])

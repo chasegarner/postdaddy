@@ -41,5 +41,5 @@ class SubredditFlairInfo(RunInfoProtocol):
         return False
 
 
-def make_subreddit_rules_partition_key(subreddit_name: str):
+def make_subreddit_flair_partition_key(subreddit_name: str):
     return f"sr_{subreddit_name}"

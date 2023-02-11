@@ -26,6 +26,12 @@ from indexing.handlers.subreddits.aggregate.model import (
     SubredditAggregateStatusRow,
     make_subreddit_partition_key,
 )
+from indexing.handlers.subreddits.flair.model import (
+    SUBREDDIT_FLAIR_QUEUE_EVENT_TYPE,
+    SUBREDDIT_FLAIR_SORT_KEY,
+    SubredditFlairRow,
+    make_subreddit_flair_partition_key,
+)
 from indexing.handlers.subreddits.metadata.model import (
     SUBREDDIT_RULES_QUEUE_EVENT_TYPE,
     SUBREDDIT_METADATA_SORT_KEY,
@@ -49,6 +55,108 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
 
+class SubredditFlairHandler:
+    def __init__(
+        self,
+        table_adapter: DynamoAdapter,
+        queue_adapter: SqsAdapter,
+    ):
+        self._table_adapter = table_adapter
+        self._queue_adapter = queue_adapter
+
+    def get_flair(self, subreddit_name: str):
+        sanitized_subreddit = _sanitize_subreddit_query(subreddit_name)
+
+        data_row = self._get_flair_row(sanitized_subreddit)
+
+        if self._should_index(sanitized_subreddit, data_row):
+            self._request_indexing(sanitized_subreddit, first_index=data_row is None)
+
+        if data_row is None:
+            return None
+
+        return data_row["flair"]
+
+    def batch_get_flair(self, subreddit_names: list[str]):
+        sanitized_names = set(
+            [_sanitize_subreddit_query(name) for name in subreddit_names]
+        )
+        results = self._table_adapter.batch_read_parallel(
+            [
+                {
+                    "id": make_subreddit_flair_partition_key(name),
+                    "sort_key": SUBREDDIT_FLAIR_SORT_KEY,
+                }
+                for name in sanitized_names
+            ]
+        )
+
+        results = cast(list[Optional[SubredditFlairRow]], results)
+
+        ret = {
+            item["id"].split("_", 1)[-1]: item for item in results if item is not None
+        }
+
+        self._request_batch_indexing(list(sanitized_names.difference(ret)), True)
+
+        previously_indexed = list(set(ret))
+        self._request_batch_indexing(
+            [item for item in previously_indexed if self._should_index(item, ret[item])]
+        )
+
+        return ret
+
+    def _should_index(
+        self,
+        query: str,
+        data_row: Optional[SubredditFlairRow],
+    ):
+        if not data_row:
+            # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
+            # A queue with a de-dup ID would fix that easily
+            return True
+
+        if data_row["loading"] is True:
+            return False
+
+        last_updated = get_datetime_from_iso_string(data_row["last_updated"])
+        if now() > (last_updated + timedelta(days=3)):
+            return True
+
+    def _get_flair_row(self, query: str):
+        result = self._table_adapter.read(
+            {"name": "id", "value": make_subreddit_flair_partition_key(query)},
+            {"name": "sort_key", "value": SUBREDDIT_FLAIR_SORT_KEY},
+        )
+        return cast(Optional[SubredditFlairRow], result)
+
+    def _request_indexing(self, query: str, *, first_index: bool = False):
+        self._queue_adapter.enqueue(
+            {
+                "type": SUBREDDIT_FLAIR_QUEUE_EVENT_TYPE,
+                "name": query,
+                "first_index": first_index,
+            }
+        )
+
+    def _request_batch_indexing(self, requests: list[str], first_index: bool = False):
+        logger.warning(
+            "Requesting indexing for a batch (first time - %s): %s",
+            first_index,
+            requests,
+        )
+        self._queue_adapter.batch_enqueue(
+            [
+                {
+                    "type": SUBREDDIT_FLAIR_QUEUE_EVENT_TYPE,
+                    "name": subreddit_name,
+                    "first_index": first_index,
+                }
+                for subreddit_name in requests
+            ]
+        )
+
+
 class SubredditRulesHandler:
     def __init__(
         self,
@@ -60,9 +168,9 @@ class SubredditRulesHandler:
 
     def get_normalized_subreddit_name(self, subreddit_name: str) -> Optional[str]:
         # Get the cached name, if available
-        rules = self.get_rules(subreddit_name)
-        if rules and rules["loading"] is False:
-            display_name = rules["metadata"]["attributes"]["display_name"]
+        metadata = self.get_metadata(subreddit_name)
+        if metadata:
+            display_name = metadata["attributes"]["display_name"]
             if display_name == "":
                 return None
             return display_name
@@ -86,10 +194,16 @@ class SubredditRulesHandler:
 
         return subreddit_name.lower()
 
-    def get_rules(self, subreddit_name: str):
+    def get_metadata(self, subreddit_name: str):
+        raw_record = self.get_raw_metadata(subreddit_name)
+        if raw_record is None:
+            return None
+        return raw_record["metadata"]
+
+    def get_raw_metadata(self, subreddit_name: str):
         sanitized_subreddit = _sanitize_subreddit_query(subreddit_name)
 
-        data_row = self._get_rules_row(sanitized_subreddit)
+        data_row = self._get_metadata_row(sanitized_subreddit)
 
         if self._should_index(sanitized_subreddit, data_row):
             self._request_indexing(sanitized_subreddit, first_index=data_row is None)
@@ -99,7 +213,7 @@ class SubredditRulesHandler:
 
         return data_row
 
-    def batch_get_rules(self, subreddit_names: list[str]):
+    def batch_get_metadata(self, subreddit_names: list[str]):
         sanitized_names = set(
             [_sanitize_subreddit_query(name) for name in subreddit_names]
         )
@@ -126,7 +240,12 @@ class SubredditRulesHandler:
             [item for item in previously_indexed if self._should_index(item, ret[item])]
         )
 
-        return ret
+        return {
+            name: rules["metadata"]
+            for name, rules in ret.items()
+            if rules
+            if rules["metadata"]
+        }
 
     def _should_index(
         self,
@@ -148,7 +267,7 @@ class SubredditRulesHandler:
         if now() > (last_updated + timedelta(days=3)):
             return True
 
-    def _get_rules_row(self, query: str):
+    def _get_metadata_row(self, query: str):
         result = self._table_adapter.read(
             {"name": "id", "value": make_subreddit_rules_partition_key(query)},
             {"name": "sort_key", "value": SUBREDDIT_METADATA_SORT_KEY},

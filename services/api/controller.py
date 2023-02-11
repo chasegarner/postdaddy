@@ -7,7 +7,6 @@ from zoneinfo import ZoneInfo
 
 import requests
 
-from indexing.handlers.subreddits.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
 from shared.content.filesystem import (
     ContentFilesystem,
@@ -82,13 +81,13 @@ class Controller(metaclass=abc.ABCMeta):
         event_manager: EventManager,
         team_manager: TeamManager,
         email_updater: EmailUpdater,
-        rules_handler: SubredditRulesHandler,
         analytics_manager: AnalyticsManager,
         subreddit_manager: SubredditManager,
         user_pool: UserPool,
         uc_authorizer: UcAuthorizer,
         content_manager: ContentFilesystem,
         tag_manager: TagManager,
+        content_validator: ContentValidator,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -100,13 +99,13 @@ class Controller(metaclass=abc.ABCMeta):
         self._event_manager = event_manager
         self._team_manager = team_manager
         self._email_updater = email_updater
-        self._rules_handler = rules_handler
         self._analytics_manager = analytics_manager
         self._subreddit_manager = subreddit_manager
         self._user_pool = user_pool
         self._uc_authorizer = uc_authorizer
         self._content_manager = content_manager
         self._tag_manager = tag_manager
+        self._content_validator = content_validator
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -140,7 +139,7 @@ class Controller(metaclass=abc.ABCMeta):
         post_request: CreatePostRequest,
     ):
         token_data = self._get_reddit_refresh_token(principal, post_request["account"])
-        ContentValidator().validate_post(
+        self._content_validator.validate_post(
             post_request, self._reddit_secret, token_data.token
         )
         file_id = post_request["content"]["file_id"]
@@ -348,7 +347,7 @@ class Controller(metaclass=abc.ABCMeta):
                     HTTPStatus.FORBIDDEN,
                     "You must connect at least one Reddit account to do this",
                 )
-        return ContentValidator().provide_rules(
+        return self._content_validator.provide_rules(
             subreddit_name, reddit_account_name, self._reddit_secret, token
         )
 
@@ -396,9 +395,8 @@ class Controller(metaclass=abc.ABCMeta):
         import_id: str,
         target_timezone: str,
     ) -> Generator[CsvValidatedPostStub, None, None]:
-        validator = ContentValidator(self._rules_handler)
         logger.debug("Loading cached subreddit rules for import ID %s", import_id)
-        validator.preload_rules(cast(list[CreatePostRequest], entries))
+        self._content_validator.preload_rules(cast(list[CreatePostRequest], entries))
         logger.debug(
             "Finished loading cached subreddit rules for import ID %s", import_id
         )
@@ -479,11 +477,13 @@ class Controller(metaclass=abc.ABCMeta):
                 yield {"data": row, "display": {"flair": None}}
                 continue
 
-            post_errors = validator.quick_validate(row, self._reddit_secret, token)
+            post_errors = self._content_validator.quick_validate(
+                row, self._reddit_secret, token
+            )
 
             display: CsvCreatePostRequestDisplayData = {"flair": None}
             if row["content"]["flair"]:
-                flair_id, flair = validator.quick_validate_post_flair(
+                flair_id, flair = self._content_validator.quick_validate_post_flair(
                     session, token.account_name, row
                 )
                 if flair_id:

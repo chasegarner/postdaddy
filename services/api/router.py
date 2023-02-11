@@ -18,6 +18,7 @@ from shared.reddit.authorization import (
     RedditConnectionsAccessor,
     RedditSecret,
 )
+from shared.reddit.validator import ContentValidator
 from shared.routing import PrincipalRouter
 from shared.scheduler import PostScheduler
 from shared.secret import get_secret, get_typed_secret
@@ -107,6 +108,7 @@ _tag_manager = TagManager(_content_dynamo_adapter)
 _content_manager = ContentFilesystem(
     _content_dynamo_adapter, _tag_manager, _event_manager
 )
+_content_validator = ContentValidator(_subreddit_rules_handler)
 
 
 def get_controller(principal: Principal):
@@ -131,13 +133,13 @@ def _build_user_controller():
         event_manager=_event_manager,
         team_manager=_team_manager,
         email_updater=_email_updater,
-        rules_handler=_subreddit_rules_handler,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
         user_pool=user_pool,
         uc_authorizer=_uc_authorizer,
         content_manager=_content_manager,
         tag_manager=_tag_manager,
+        content_validator=_content_validator,
     )
 
 
@@ -153,13 +155,13 @@ def _build_team_controller():
         event_manager=_event_manager,
         team_manager=_team_manager,
         email_updater=_email_updater,
-        rules_handler=_subreddit_rules_handler,
         analytics_manager=_analytics_manager,
         subreddit_manager=_subreddit_manager,
         user_pool=user_pool,
         uc_authorizer=_uc_authorizer,
         content_manager=_content_manager,
         tag_manager=_tag_manager,
+        content_validator=_content_validator,
     )
 
 
