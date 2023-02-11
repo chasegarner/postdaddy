@@ -86,9 +86,11 @@ def _check_access_permissions(
     except ValueError:
         raise InvalidInputError("Invalid subreddit name")
 
-    if username and subreddit.display_name.startswith("u_"):
-        if subreddit.display_name != f"u_{username}":
-            return SubredditErrorCode.USER
+    if subreddit.display_name.startswith("u_"):
+        if username:
+            if subreddit.display_name == f"u_{username}":
+                return
+        return SubredditErrorCode.USER
 
 
 def _get_text_body_mode(original: Literal["none", "notAllowed", "required"]):

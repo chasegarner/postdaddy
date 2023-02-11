@@ -35,8 +35,6 @@ class PostErrors:
 class ContentValidator:
     def __init__(
         self,
-        # reddit_secret: RedditSecret,
-        # user_refresh_token: str,
         rules_handler: SubredditRulesHandler,
     ):
         self._rules_handler = rules_handler
@@ -44,18 +42,13 @@ class ContentValidator:
         self._known_rules_per_user: dict[str, SubredditMetadata] = {}
         self._known_flair_per_user: dict[str, list[UserVisibleLinkFlair]] = {}
 
-    def validate_post(
+    def validate_post_interactively(
         self,
         post: CreatePostRequest,
         reddit_secret: RedditSecret,
-        refresh_token: str,
+        refresh_token: RefreshToken,
     ):
-        # This version doesn't use cached rules to validate.
-        subreddit_name = post["content"]["subreddit"]
-        rules = self.provide_rules(
-            subreddit_name, post["account"], reddit_secret, refresh_token
-        )
-        errors = self._check_with_rules(post, subreddit_name, rules)
+        errors = self.validate_post(post, reddit_secret, refresh_token)
 
         if errors.errors:
             raise ValidationError(errors.errors)
@@ -71,52 +64,54 @@ class ContentValidator:
 
         self._known_rules = {**self._known_rules, **cached_rules}
 
-    def quick_validate(
+    def validate_post(
         self,
         post: CreatePostRequest,
         reddit_secret: RedditSecret,
         refresh_token: RefreshToken,
     ):
         subreddit_name = post["content"]["subreddit"]
-        rules = self._known_rules.get(subreddit_name)
-        if rules:
-            if rules["rules"]:
-                logger.warning("Subreddit %s has cached rules", subreddit_name)
-                return PostErrors(
-                    subreddit_name,
-                    self._validate_post(post, subreddit_name, rules["rules"]),
-                )
-            elif rules["code"]:
-                if rules["code"] in [
-                    SubredditErrorCode.NOEXIST,
-                    SubredditErrorCode.BANNED,
-                ]:
-                    logger.warning("Subreddit %s has a cached terminal", subreddit_name)
-                    return PostErrors(
-                        subreddit_name, {"subreddit": [rules["code"].title()]}
-                    )
-        known_rules_key = f"{refresh_token.account_name}_{subreddit_name}"
-        if user_cached := self._known_rules_per_user.get(known_rules_key):
-            logger.warning(
-                "Subreddit has a cached result for this user %s",
-                refresh_token.account_name,
-            )
-            fetched_rules = user_cached
-        else:
-            logger.warning(
-                "Subreddit %s has no cached rules or a non-terminal condition",
-                subreddit_name,
-            )
-            fetched_rules = self.provide_rules(
-                subreddit_name,
-                refresh_token.account_name,
-                reddit_secret,
-                refresh_token.token,
+
+        # First, look in the per-user rules cache
+        per_user_rules_cache_key = f"{refresh_token.account_name}_{subreddit_name}"
+        if per_user_cached_metadata := self._known_rules_per_user.get(
+            per_user_rules_cache_key
+        ):
+            return self._check_with_rules(
+                post, subreddit_name, per_user_cached_metadata
             )
 
+        # Then look in the index and global rules cache
+        indexed_metadata = self._known_rules.get(subreddit_name)
+        if not indexed_metadata:
+            indexed_metadata = self._rules_handler.get_metadata(subreddit_name)
+            if indexed_metadata:
+                # Save data from the index to the cache, if it exists
+                self._known_rules[subreddit_name] = indexed_metadata
+
+        if indexed_metadata:
+            if indexed_metadata["code"] and indexed_metadata["code"] in {
+                SubredditErrorCode.PRIVATE,
+                SubredditErrorCode.USER,
+            }:
+                # We can't use the generalized rules cache for private subreddits, since the specific user may have
+                # access to the subreddit. Same if we're dealing with a user page, since it may be the requesting
+                # user's page.
+                pass
+            else:
+                return self._check_with_rules(post, subreddit_name, indexed_metadata)
+
+        # If the rules aren't cached or indexed, fetch them from Reddit directly
+        fetched_rules = self.provide_rules(
+            subreddit_name,
+            refresh_token.account_name,
+            reddit_secret,
+            refresh_token.token,
+        )
         result = self._check_with_rules(post, subreddit_name, fetched_rules)
 
-        self._known_rules_per_user[known_rules_key] = fetched_rules
+        # Save the rules for the user and the subreddit
+        self._known_rules_per_user[per_user_rules_cache_key] = fetched_rules
 
         return result
 

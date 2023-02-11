@@ -139,8 +139,8 @@ class Controller(metaclass=abc.ABCMeta):
         post_request: CreatePostRequest,
     ):
         token_data = self._get_reddit_refresh_token(principal, post_request["account"])
-        self._content_validator.validate_post(
-            post_request, self._reddit_secret, token_data.token
+        self._content_validator.validate_post_interactively(
+            post_request, self._reddit_secret, token_data
         )
         file_id = post_request["content"]["file_id"]
         if file_id:
@@ -477,7 +477,7 @@ class Controller(metaclass=abc.ABCMeta):
                 yield {"data": row, "display": {"flair": None}}
                 continue
 
-            post_errors = self._content_validator.quick_validate(
+            post_errors = self._content_validator.validate_post(
                 row, self._reddit_secret, token
             )
 
