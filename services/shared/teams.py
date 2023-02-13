@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum
+import functools
 import logging
 from typing import Any, Literal, Optional, Union, cast
 from typing_extensions import TypedDict
@@ -13,6 +14,7 @@ from shared.error import (
     PreconditionError,
     ResourceNotFoundError,
 )
+from shared.principal import Principal
 from shared.user import UserPool
 from shared.util import get_iso_time_string, make_short_uuid
 
@@ -41,6 +43,38 @@ class TeamMetadata:
 class ContextMetadata:
     name: str
     description: str
+
+
+class Permission(str, Enum):
+    ADMIN = "admin"
+    SCHEDULE_POSTS = "schedule_posts"
+    EDIT_POSTS = "edit_posts"
+    DELETE_POSTS = "delete_posts"
+    UPLOAD_CONTENT = "upload_content"
+    EDIT_CONTENT = "edit_content"
+    DELETE_CONTENT = "delete_content"
+    ADD_REDDIT_ACCOUNTS = "add_reddit_accounts"
+    DELETE_REDDIT_ACCOUNTS = "delete_reddit_accounts"
+    ACCESS_CSV_IMPORT = "access_csv_import"
+
+
+def require(permission: Permission):
+    def inner(func: Any):
+        @functools.wraps(func)
+        def wrapper(*args: Any, **kwargs: Any):
+            try:
+                principal: Principal = args[1]
+            except IndexError:
+                raise PreconditionError("Principal not found")
+            if principal.is_team():
+                has_permission = True
+                if not has_permission:
+                    raise PermissionsError("Not allowed")
+            return func(*args, **kwargs)
+
+        return wrapper
+
+    return inner
 
 
 # This would replace UserTeamRole

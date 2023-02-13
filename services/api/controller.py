@@ -19,7 +19,6 @@ from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.email import EmailUpdater
 from shared.error import (
     LimitError,
-    PermissionsError,
     ResourceNotFoundError,
     ValidationError,
 )
@@ -52,7 +51,7 @@ from shared.subreddits import SubredditManager
 from shared.subscription import (
     SubscriptionManager,
 )
-from shared.teams import TeamManager, TeamMetadata
+from shared.teams import Permission, TeamManager, TeamMetadata, require
 from shared.types import DateRange
 from shared.usage import UsageManager
 from shared.user import User, UserPool
@@ -113,6 +112,7 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id
         )
 
+    @require(Permission.SCHEDULE_POSTS)
     def schedule_standalone_post(
         self, principal: Principal, post_request: CreatePostRequest
     ):
@@ -172,6 +172,7 @@ class Controller(metaclass=abc.ABCMeta):
 
         return warnings
 
+    @require(Permission.EDIT_POSTS)
     def edit_standalone_post(
         self,
         principal: Principal,
@@ -183,6 +184,7 @@ class Controller(metaclass=abc.ABCMeta):
             principal, post_request, existing_post_id
         )
 
+    @require(Permission.DELETE_POSTS)
     def delete_scheduled_post(self, principal: Principal, post_id: str):
         self._post_scheduler.delete_post(principal.id, post_id)
 
@@ -276,6 +278,7 @@ class Controller(metaclass=abc.ABCMeta):
     ) -> bool:
         raise NotImplementedError
 
+    @require(Permission.ADD_REDDIT_ACCOUNTS)
     def initiate_connect_reddit_account(self, principal: Principal):
         if not self.can_link_reddit_account(principal):
             raise LimitError(
@@ -287,6 +290,7 @@ class Controller(metaclass=abc.ABCMeta):
         )
         return url
 
+    @require(Permission.ADD_REDDIT_ACCOUNTS)
     def connect_reddit_account(
         self,
         principal: Principal,
@@ -306,6 +310,7 @@ class Controller(metaclass=abc.ABCMeta):
     def get_connected_reddit_accounts(self, principal: Principal):
         return self._reddit_accessor.get_accounts(principal.entity_id)
 
+    @require(Permission.DELETE_REDDIT_ACCOUNTS)
     def delete_reddit_account_connection(
         self, principal: Principal, account_username: str
     ):
@@ -381,6 +386,7 @@ class Controller(metaclass=abc.ABCMeta):
         result = get_flair_for_subreddit(session, subreddit_name)
         return result
 
+    @require(Permission.ACCESS_CSV_IMPORT)
     def import_posts(
         self,
         principal: Principal,
@@ -510,6 +516,7 @@ class Controller(metaclass=abc.ABCMeta):
 
             yield {"data": row, "display": display}
 
+    @require(Permission.ACCESS_CSV_IMPORT)
     def get_open_import_sessions(
         self,
         principal: Principal,
@@ -518,11 +525,13 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id, principal.context_id
         )
 
+    @require(Permission.ACCESS_CSV_IMPORT)
     def get_import_record(self, principal: Principal, import_session_id: str):
         return self._importer.get_import_session(
             principal.entity_id, principal.context_id, import_session_id
         )
 
+    @require(Permission.ACCESS_CSV_IMPORT)
     def get_imported_post(
         self, principal: Principal, import_session_id: str, index: int
     ):
@@ -531,6 +540,7 @@ class Controller(metaclass=abc.ABCMeta):
         )
         return dynamo_post
 
+    @require(Permission.ACCESS_CSV_IMPORT)
     def get_imported_posts(
         self, principal: Principal, import_session_id: str, target_timezone: str
     ):
@@ -543,6 +553,7 @@ class Controller(metaclass=abc.ABCMeta):
             )
         )
 
+    @require(Permission.ACCESS_CSV_IMPORT)
     def update_imported_post(
         self,
         principal: Principal,
@@ -560,22 +571,26 @@ class Controller(metaclass=abc.ABCMeta):
         )
         return post
 
+    @require(Permission.ACCESS_CSV_IMPORT)
     def delete_imported_post(self, principal: Principal, import_id: str, index: int):
         self._importer.mark_post_as_deleted(
             principal.entity_id, principal.context_id, import_id, index
         )
 
+    @require(Permission.ACCESS_CSV_IMPORT)
     def restore_imported_post(self, principal: Principal, import_id: str, index: int):
         self._importer.mark_post_as_restored(
             principal.entity_id, principal.context_id, import_id, index
         )
 
+    @require(Permission.ACCESS_CSV_IMPORT)
     def delete_open_import_session(self, principal: Principal, import_id: str):
         self._importer.delete_import_session(
             principal.entity_id, principal.context_id, import_id
         )
         return import_id
 
+    @require(Permission.SCHEDULE_POSTS)
     def accept_imported_posts(
         self,
         principal: Principal,
@@ -635,6 +650,7 @@ class Controller(metaclass=abc.ABCMeta):
         dt = dt.replace(tzinfo=ZoneInfo(target_timezone)).astimezone(ZoneInfo("UTC"))
         return get_iso_time_string(dt)
 
+    @require(Permission.ADMIN)
     def request_delete_all_scheduled_posts(self, principal: Principal):
         run_delete_all_scheduled_posts_event(
             principal,
@@ -673,6 +689,7 @@ class Controller(metaclass=abc.ABCMeta):
     def unfavorite_subreddit(self, principal: Principal, subreddit_name: str):
         return self._subreddit_manager.unfavorite_subreddit(principal, subreddit_name)
 
+    @require(Permission.UPLOAD_CONTENT)
     def get_signed_upload_url_params(self, principal: Principal):
         storage_limit = self.subscription(principal).storage_limit
         if storage_limit:
@@ -689,6 +706,7 @@ class Controller(metaclass=abc.ABCMeta):
     def get_all_content_tags(self, principal: Principal):
         return self._tag_manager.get_tags(principal.id)
 
+    @require(Permission.EDIT_CONTENT)
     def update_content_filename(
         self, principal: Principal, content_id: str, new_filename: str
     ):
@@ -713,6 +731,7 @@ class Controller(metaclass=abc.ABCMeta):
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
 
+    @require(Permission.EDIT_CONTENT)
     def update_content_comment(
         self, principal: Principal, content_id: str, new_comment: str
     ):
@@ -723,6 +742,7 @@ class Controller(metaclass=abc.ABCMeta):
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
 
+    @require(Permission.EDIT_CONTENT)
     def update_content_nsfw_status(
         self, principal: Principal, content_id: str, new_status: bool
     ):
@@ -733,6 +753,7 @@ class Controller(metaclass=abc.ABCMeta):
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
 
+    @require(Permission.DELETE_CONTENT)
     def delete_content_files(self, principal: Principal, file_ids: list[str]):
         return self._content_manager.delete_files(principal.id, file_ids)
 
@@ -816,6 +837,7 @@ class Controller(metaclass=abc.ABCMeta):
             return self._post_scheduler.get_imgur_posts_subsequent(principal.id, cursor)
         return self._post_scheduler.get_imgur_posts(principal.id)
 
+    @require(Permission.DELETE_CONTENT)
     def delete_imgur_post(self, principal: Principal, imgur_link: str):
         return self._post_scheduler.delete_imgur_post(principal.id, imgur_link)
 
@@ -938,48 +960,5 @@ class TeamController(Controller):
     def can_access_reddit_account(self, principal: Principal, account_name: str):
         # TODO: Check that user has access to context and that reddit account is within the context
         return True
-
-    def initiate_connect_reddit_account(self, principal: Principal):
-        if not self._team_manager.is_user_team_admin(
-            principal.user_id, principal.entity_id
-        ):
-            raise PermissionsError(
-                "Cannot link Reddit account. User is not a team admin."
-            )
-        return super().initiate_connect_reddit_account(principal)
-
-    def connect_reddit_account(
-        self, principal: Principal, authorization_response: AuthorizationResponse
-    ):
-        if not self._team_manager.is_user_team_admin(
-            principal.user_id, principal.entity_id
-        ):
-            raise PermissionsError(
-                "Cannot link Reddit account. User is not a team admin."
-            )
-        return super().connect_reddit_account(principal, authorization_response)
-
-    def delete_reddit_account_connection(
-        self, principal: Principal, account_username: str
-    ):
-        if not self._team_manager.is_user_team_admin(
-            principal.user_id, principal.entity_id
-        ):
-            raise PermissionsError(
-                "Cannot delete Reddit account connection. User is not a team admin."
-            )
-        return super().delete_reddit_account_connection(principal, account_username)
-
-    def request_delete_all_scheduled_posts(
-        self,
-        principal: Principal,
-    ):
-        if not self._team_manager.is_user_team_admin(
-            principal.user_id, principal.entity_id
-        ):
-            raise PermissionsError(
-                "Cannot delete all scheduled posts. User is not a team admin."
-            )
-        super().request_delete_all_scheduled_posts(principal)
 
     # TODO: Enable permissions to only let users delete/edit posts they've created.

@@ -20,6 +20,12 @@ class SimplePrincipal:
         entity_id, context_id = id_key.split("_")
         return cls(entity_id, context_id)
 
+    def is_user(self):
+        return self.entity_id.startswith("u")
+
+    def is_team(self):
+        return self.entity_id.startswith("t")
+
 
 @dataclass(frozen=True)
 class Principal(SimplePrincipal, metaclass=abc.ABCMeta):
