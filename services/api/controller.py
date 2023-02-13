@@ -139,9 +139,17 @@ class Controller(metaclass=abc.ABCMeta):
         post_request: CreatePostRequest,
     ):
         token_data = self._get_reddit_refresh_token(principal, post_request["account"])
-        self._content_validator.validate_post_interactively(
+        post_errors = self._content_validator.validate_post(
             post_request, self._reddit_secret, token_data
         )
+
+        if post_errors.errors:
+            raise ValidationError(post_errors.errors)
+
+        # TODO: This is some C-style parameter return shit, no good
+        # Get the correct capitalization for the subreddit name
+        post_request["content"]["subreddit"] = post_errors.subreddit_name
+
         file_id = post_request["content"]["file_id"]
         if file_id:
             file = self._content_manager.get_file_info(principal.id, file_id)

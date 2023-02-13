@@ -7,7 +7,6 @@ from praw import models as praw_models
 from requests import Session
 
 from indexing.handlers.subreddits.handler import SubredditRulesHandler
-from shared.error import ValidationError
 from shared.post_model import CreatePostRequest
 from shared.reddit.accessor import get_praw
 from shared.reddit.authorization import (
@@ -41,21 +40,6 @@ class ContentValidator:
         self._known_rules: dict[str, SubredditMetadata] = {}
         self._known_rules_per_user: dict[str, SubredditMetadata] = {}
         self._known_flair_per_user: dict[str, list[UserVisibleLinkFlair]] = {}
-
-    def validate_post_interactively(
-        self,
-        post: CreatePostRequest,
-        reddit_secret: RedditSecret,
-        refresh_token: RefreshToken,
-    ):
-        errors = self.validate_post(post, reddit_secret, refresh_token)
-
-        if errors.errors:
-            raise ValidationError(errors.errors)
-
-        # TODO: This is some C-style parameter return shit, no good
-        # Get the correct capitalization for the subreddit name
-        post["content"]["subreddit"] = errors.subreddit_name
 
     def preload_rules(self, posts: list[CreatePostRequest]):
         cached_rules = self._rules_handler.batch_get_metadata(
