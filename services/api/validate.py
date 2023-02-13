@@ -1,0 +1,275 @@
+import logging
+from typing import Generator, Literal, Optional, TypedDict, Union, cast
+
+import requests
+
+from shared.content.filesystem import ContentFilesystem
+from shared.error import ResourceNotFoundError, ValidationError
+from shared.post_model import (
+    ComputedPostRequestInfo,
+    CreatePostRequest,
+    CsvCreatePostRequest,
+    CsvValidatedPostStub,
+    MediaFileInfo,
+)
+from shared.principal import Principal
+from shared.reddit.accessor import RedditConnectionsAccessor
+from shared.reddit.authorization import RedditSecret, RefreshToken
+from shared.reddit.flair import UserVisibleLinkFlair
+from shared.reddit.validator import ContentValidator
+from shared.util import is_in_future_with_minute_offset_iso_as_local
+
+
+logger = logging.getLogger(__name__)
+
+
+class _ValidationSuccess(TypedDict):
+    status: Literal["success"]
+    computed_post_info: ComputedPostRequestInfo
+
+
+class _ValidationFailure(TypedDict):
+    status: Literal["failure"]
+    computed_post_info: Optional[ComputedPostRequestInfo]
+    errors: dict[str, list[str]]
+
+
+ValidationResult = Union[_ValidationSuccess, _ValidationFailure]
+
+
+class RedditValidationPipeline:
+    def __init__(
+        self,
+        content_validator: ContentValidator,
+        content_manager: ContentFilesystem,
+        reddit_secret: RedditSecret,
+        reddit_accessor: RedditConnectionsAccessor,
+    ):
+        self._content_validator = content_validator
+        self._content_manager = content_manager
+        self._reddit_secret = reddit_secret
+        self._reddit_accessor = reddit_accessor
+
+    def validate_single_post(
+        self,
+        principal: Principal,
+        post_request: CreatePostRequest,
+    ):
+        validation_result = self._validate_common(
+            principal, post_request, None, None, None
+        )
+
+        if validation_result["status"] == "failure":
+            raise ValidationError(validation_result["errors"])
+
+        return validation_result["computed_post_info"]
+
+    def _validate_common(
+        self,
+        principal: Principal,
+        post_request: CreatePostRequest,
+        target_timezone: Optional[str],
+        tokens: Optional[dict[str, Optional[RefreshToken]]] = None,
+        sessions: Optional[dict[str, Optional[requests.Session]]] = None,
+    ) -> ValidationResult:
+
+        if tokens is None:
+            tokens = {}
+        if sessions is None:
+            sessions = {}
+
+        non_dynamic_errors: Optional[dict[str, list[str]]] = post_request.get("errors")
+        if non_dynamic_errors is None:
+            had_non_dynamic_errors = False
+        else:
+            had_non_dynamic_errors = (
+                "title" in non_dynamic_errors
+                or "content" in non_dynamic_errors
+                or "link" in non_dynamic_errors
+                or "subreddit" in non_dynamic_errors
+                or "account" in non_dynamic_errors
+                or "flair" in non_dynamic_errors
+            )
+
+            if non_dynamic_errors.get("account"):
+                return {
+                    "status": "failure",
+                    "computed_post_info": None,
+                    "errors": non_dynamic_errors,
+                }
+
+        errors: dict[str, list[str]] = non_dynamic_errors or {}
+
+        try:
+            if target_timezone and not is_in_future_with_minute_offset_iso_as_local(
+                post_request["scheduled_date"], target_timezone, 2
+            ):
+                errors = _append_error(
+                    errors,
+                    "scheduled_date",
+                    "Posts must be scheduled in the future, no more than 2 minutes in advance.",
+                )
+        except:
+            errors = _append_error(errors, "scheduled_date", "Error in date format")
+
+        try:
+            token = tokens[post_request["account"]]
+        except KeyError:
+            try:
+                token = self._get_reddit_refresh_token(
+                    principal, post_request["account"]
+                )
+            except ResourceNotFoundError:
+                token = None
+            tokens[post_request["account"]] = token
+
+        try:
+            session = sessions[post_request["account"]]
+        except KeyError:
+            try:
+                session = self._reddit_accessor.get_authorized_session(
+                    principal.entity_id, post_request["account"]
+                )
+            except ResourceNotFoundError:
+                session = None
+
+        if not token or not session:
+            errors = _append_error(
+                errors,
+                "account",
+                "Reddit account not linked with PostDaddy",
+            )
+            token = None
+            session = None
+        else:
+            post_request["account"] = token.account_name
+
+        if had_non_dynamic_errors or token is None or session is None:
+            # If we already have errors in a post, don't bother attempting to perform semantic validation
+            return {"status": "failure", "computed_post_info": None, "errors": errors}
+
+        post_errors = self._content_validator.validate_post(
+            post_request, self._reddit_secret, token
+        )
+
+        flair: Optional[UserVisibleLinkFlair] = None
+        if post_request["content"]["flair"]:
+            flair_id, flair_data = self._content_validator.quick_validate_post_flair(
+                session, token.account_name, post_request
+            )
+            if flair_id:
+                flair = flair_data
+            else:
+                errors = _append_error(errors, "flair", "Flair does not not exist")
+
+        file_id = post_request["content"]["file_id"]
+        media_file_info: Optional[MediaFileInfo] = None
+        if file_id:
+            file = self._content_manager.get_file_info(principal.id, file_id)
+            if not file:
+                errors = _append_error(
+                    errors, "file_id", "Selected file does not exist."
+                )
+            else:
+                media_file_info = {
+                    "file_id": file_id,
+                    "content_type": "image",
+                    "transforms": file.get("transforms", ""),
+                }
+
+        validation_errors = post_errors.errors
+        if validation_errors:
+            for field_name, field_errors in validation_errors.items():
+                errors = _extend_errors(errors, field_name, field_errors)
+
+        if errors:
+            return {
+                "status": "failure",
+                "computed_post_info": {
+                    "subreddit_display_name": post_errors.subreddit_name,
+                    "flair": flair,
+                    "media_file_info": media_file_info,
+                },
+                "errors": errors,
+            }
+
+        return {
+            "status": "success",
+            "computed_post_info": {
+                "subreddit_display_name": post_errors.subreddit_name,
+                "flair": flair,
+                "media_file_info": media_file_info,
+            },
+        }
+
+    def validate_csv_posts(
+        self,
+        principal: Principal,
+        entries: list[CsvCreatePostRequest],
+        import_id: str,
+        target_timezone: str,
+    ) -> Generator[CsvValidatedPostStub, None, None]:
+        logger.debug("Loading cached subreddit rules for import ID %s", import_id)
+        self._content_validator.preload_rules(cast(list[CreatePostRequest], entries))
+        logger.debug(
+            "Finished loading cached subreddit rules for import ID %s", import_id
+        )
+
+        tokens: dict[str, Optional[RefreshToken]] = {}
+        sessions: dict[str, Optional[requests.Session]] = {}
+
+        for row in entries:
+
+            # This is here for partially completed import cases
+            if row["marked_as_scheduled"]:
+                yield {"data": row, "display": None}
+                continue
+
+            validation_result = self._validate_common(
+                principal, row, target_timezone, tokens, sessions
+            )
+
+            if validation_result["status"] == "success":
+                yield {
+                    "data": row,
+                    "display": validation_result["computed_post_info"],
+                }
+            else:
+                row["errors"] = validation_result["errors"]
+                yield {"data": row, "display": validation_result["computed_post_info"]}
+
+    def _get_reddit_refresh_token(self, principal: Principal, reddit_account_name: str):
+        token_data = self._reddit_accessor.get_refresh_token(
+            principal.entity_id, reddit_account_name
+        )
+        if not token_data:
+            raise ResourceNotFoundError(
+                f'Reddit account "{reddit_account_name}" not linked'
+            )
+        return token_data
+
+
+def _append_error(
+    errors: Optional[dict[str, list[str]]], row_name: str, value_to_append: str
+) -> dict[str, list[str]]:
+    if not errors:
+        return {row_name: [value_to_append]}
+    if row_name in errors:
+        errors[row_name].append(value_to_append)
+    else:
+        errors[row_name] = [value_to_append]
+
+    return errors
+
+
+def _extend_errors(
+    errors: Optional[dict[str, list[str]]], row_name: str, values_to_append: list[str]
+) -> dict[str, list[str]]:
+    if not errors:
+        return {row_name: values_to_append}
+    if row_name in errors:
+        errors[row_name].extend(values_to_append)
+    else:
+        errors[row_name] = values_to_append
+
+    return errors

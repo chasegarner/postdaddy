@@ -2,11 +2,10 @@ import abc
 from datetime import datetime
 from http import HTTPStatus
 import logging
-from typing import Any, cast, Generator, Literal, Optional, Union
+from typing import Any, Literal, Optional, Union
 from zoneinfo import ZoneInfo
 
-import requests
-
+from api.validate import RedditValidationPipeline
 from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
 from shared.content.filesystem import (
     ContentFilesystem,
@@ -20,22 +19,19 @@ from shared.email import EmailUpdater
 from shared.error import (
     LimitError,
     ResourceNotFoundError,
-    ValidationError,
 )
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
 from shared.post_model import (
+    ComputedPostRequestInfo,
     CreatePostRequest,
     CsvCreatePostRequest,
-    CsvCreatePostRequestDisplayData,
-    CsvValidatedPostStub,
 )
 from shared.principal import Principal
 from shared.reddit.authorization import (
     AuthorizationResponse,
     RedditConnectionsAccessor,
     RedditSecret,
-    RefreshToken,
 )
 from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.flair import get_flair_for_subreddit
@@ -59,7 +55,6 @@ from shared.util import (
     get_datetime_from_iso_string,
     get_gravitar,
     get_iso_time_string,
-    is_in_future_with_minute_offset_iso_as_local,
 )
 
 
@@ -87,6 +82,7 @@ class Controller(metaclass=abc.ABCMeta):
         content_manager: ContentFilesystem,
         tag_manager: TagManager,
         content_validator: ContentValidator,
+        validation_pipeline: RedditValidationPipeline,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -105,6 +101,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._content_manager = content_manager
         self._tag_manager = tag_manager
         self._content_validator = content_validator
+        self._validation_pipeline = validation_pipeline
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -118,9 +115,13 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         # TODO: Generate a list of warnings if "ignore_warnings" is False. Cancel and
         # return the warnings if any exist.
-        self._validate_single_post(principal, post_request)
+        computed_info = self._validation_pipeline.validate_single_post(
+            principal, post_request
+        )
         if self.can_schedule_post(principal, post_request["scheduled_date"]):
-            full_post = self._post_scheduler.schedule_posts(principal, [post_request])
+            full_post = self._post_scheduler.schedule_posts(
+                principal, [(post_request, computed_info)]
+            )
         else:
             subscription_expired = not self.subscription(
                 principal
@@ -132,29 +133,6 @@ class Controller(metaclass=abc.ABCMeta):
                 caused_by_expiry=subscription_expired,
             )
         return full_post
-
-    def _validate_single_post(
-        self,
-        principal: Principal,
-        post_request: CreatePostRequest,
-    ):
-        token_data = self._get_reddit_refresh_token(principal, post_request["account"])
-        post_errors = self._content_validator.validate_post(
-            post_request, self._reddit_secret, token_data
-        )
-
-        if post_errors.errors:
-            raise ValidationError(post_errors.errors)
-
-        # TODO: This is some C-style parameter return shit, no good
-        # Get the correct capitalization for the subreddit name
-        post_request["content"]["subreddit"] = post_errors.subreddit_name
-
-        file_id = post_request["content"]["file_id"]
-        if file_id:
-            file = self._content_manager.get_file_info(principal.id, file_id)
-            if not file:
-                raise ValidationError("Selected file does not exist.")
 
     def _get_post_warnings(self, principal: Principal, post: CreatePostRequest):
         warnings: list[str] = []
@@ -179,9 +157,11 @@ class Controller(metaclass=abc.ABCMeta):
         post_request: CreatePostRequest,
         existing_post_id: str,
     ):
-        self._validate_single_post(principal, post_request)
+        computed_info = self._validation_pipeline.validate_single_post(
+            principal, post_request
+        )
         return self._post_scheduler.update_post_as_user(
-            principal, post_request, existing_post_id
+            principal, (post_request, computed_info), existing_post_id
         )
 
     @require(Permission.DELETE_POSTS)
@@ -402,120 +382,6 @@ class Controller(metaclass=abc.ABCMeta):
             entries,
         )
 
-    def _validate_imported_posts(
-        self,
-        principal: Principal,
-        entries: list[CsvCreatePostRequest],
-        import_id: str,
-        target_timezone: str,
-    ) -> Generator[CsvValidatedPostStub, None, None]:
-        logger.debug("Loading cached subreddit rules for import ID %s", import_id)
-        self._content_validator.preload_rules(cast(list[CreatePostRequest], entries))
-        logger.debug(
-            "Finished loading cached subreddit rules for import ID %s", import_id
-        )
-
-        tokens: dict[str, Optional[RefreshToken]] = {}
-        sessions: dict[str, Optional[requests.Session]] = {}
-
-        for row in entries:
-
-            # This is here for partially completed import cases
-            if row["marked_as_scheduled"]:
-                yield {"data": row, "display": {"flair": None}}
-                continue
-
-            non_dynamic_errors = row.get("errors")
-            if non_dynamic_errors is None:
-                had_non_dynamic_errors = False
-            else:
-                had_non_dynamic_errors = (
-                    "title" in non_dynamic_errors
-                    or "content" in non_dynamic_errors
-                    or "link" in non_dynamic_errors
-                    or "subreddit" in non_dynamic_errors
-                    or "account" in non_dynamic_errors
-                    or "flair" in non_dynamic_errors
-                )
-
-                if non_dynamic_errors.get("account"):
-                    yield {"data": row, "display": {"flair": None}}
-                    continue
-
-            try:
-                if not is_in_future_with_minute_offset_iso_as_local(
-                    row["scheduled_date"], target_timezone, 2
-                ):
-                    row["errors"] = _append_error(
-                        row.get("errors"),
-                        "scheduled_date",
-                        "Posts must be scheduled in the future, no more than 2 minutes in advance.",
-                    )
-            except:
-                row["errors"] = _append_error(
-                    row.get("errors"), "scheduled_date", "Error in date format"
-                )
-
-            try:
-                token = tokens[row["account"]]
-            except KeyError:
-                try:
-                    token = self._get_reddit_refresh_token(principal, row["account"])
-                except ResourceNotFoundError:
-                    token = None
-                tokens[row["account"]] = token
-
-            try:
-                session = sessions[row["account"]]
-            except KeyError:
-                try:
-                    session = self._reddit_accessor.get_authorized_session(
-                        principal.entity_id, row["account"]
-                    )
-                except ResourceNotFoundError:
-                    session = None
-
-            if not token or not session:
-                row["errors"] = _append_error(
-                    row.get("errors"),
-                    "account",
-                    "Reddit account not linked with PostDaddy",
-                )
-                token = None
-                session = None
-            else:
-                row["account"] = token.account_name
-
-            if had_non_dynamic_errors or token is None or session is None:
-                # If we already have errors in a post, don't bother attempting to perform semantic validation
-                yield {"data": row, "display": {"flair": None}}
-                continue
-
-            post_errors = self._content_validator.validate_post(
-                row, self._reddit_secret, token
-            )
-
-            display: CsvCreatePostRequestDisplayData = {"flair": None}
-            if row["content"]["flair"]:
-                flair_id, flair = self._content_validator.quick_validate_post_flair(
-                    session, token.account_name, row
-                )
-                if flair_id:
-                    row["content"]["flair"] = flair_id
-                    display["flair"] = flair
-                else:
-                    post_errors.errors["flair"] = ["Flair does not not exist"]
-
-            errors = post_errors.errors
-            if errors:
-                for field_name, field_errors in errors.items():
-                    row["errors"] = _extend_errors(
-                        row.get("errors"), field_name, field_errors
-                    )
-            row["content"]["subreddit"] = post_errors.subreddit_name
-
-            yield {"data": row, "display": display}
-
     @require(Permission.ACCESS_CSV_IMPORT)
     def get_open_import_sessions(
         self,
@@ -548,7 +414,7 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id, principal.context_id, import_session_id
         )
         return list(
-            self._validate_imported_posts(
+            self._validation_pipeline.validate_csv_posts(
                 principal, posts, import_session_id, target_timezone
             )
         )
@@ -561,7 +427,7 @@ class Controller(metaclass=abc.ABCMeta):
         index: int,
         post: CreatePostRequest,
     ):
-        self._validate_single_post(principal, post)
+        self._validation_pipeline.validate_single_post(principal, post)
         self._importer.update_post(
             principal.entity_id,
             principal.context_id,
@@ -598,12 +464,12 @@ class Controller(metaclass=abc.ABCMeta):
         target_timezone: str,
     ):
         accepted: list[int] = []
-        to_schedule: list[CsvCreatePostRequest] = []
+        to_schedule: list[tuple[CsvCreatePostRequest, ComputedPostRequestInfo]] = []
         errors: dict[int, list[str]] = {}
         all_posts = self._importer.get_imported_posts_from_session(
             principal.entity_id, principal.context_id, import_id
         )
-        all_posts = self._validate_imported_posts(
+        all_posts = self._validation_pipeline.validate_csv_posts(
             principal,
             [
                 post
@@ -627,7 +493,10 @@ class Controller(metaclass=abc.ABCMeta):
                     "Could not schedule post. Exceeds the post limit of your subscription."
                 ]
                 continue
-            to_schedule.append(post)
+            computed_data = post_stub["display"]
+            if not computed_data:
+                continue
+            to_schedule.append((post, computed_data))
             self._importer.mark_post_as_scheduled(
                 principal.entity_id, principal.context_id, import_id, csv_index
             )
@@ -928,32 +797,6 @@ class UserController(Controller):
 
     def leave_team(self, principal: Principal, team_id: str):
         self._team_manager.leave_team(principal.user_id, team_id)
-
-
-def _append_error(
-    errors: Optional[dict[str, list[str]]], row_name: str, value_to_append: str
-) -> dict[str, list[str]]:
-    if not errors:
-        return {row_name: [value_to_append]}
-    if row_name in errors:
-        errors[row_name].append(value_to_append)
-    else:
-        errors[row_name] = [value_to_append]
-
-    return errors
-
-
-def _extend_errors(
-    errors: Optional[dict[str, list[str]]], row_name: str, values_to_append: list[str]
-) -> dict[str, list[str]]:
-    if not errors:
-        return {row_name: values_to_append}
-    if row_name in errors:
-        errors[row_name].extend(values_to_append)
-    else:
-        errors[row_name] = values_to_append
-
-    return errors
 
 
 class TeamController(Controller):

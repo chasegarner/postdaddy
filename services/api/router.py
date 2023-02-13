@@ -1,6 +1,7 @@
 import logging
 
-from .controller import TeamController, UserController
+from api.controller import TeamController, UserController
+from api.validate import RedditValidationPipeline
 from indexing.handlers.subreddits.handler import SubredditRulesHandler
 from shared.analytics import AnalyticsManager
 from shared.common_routing import make_principal_builder
@@ -109,6 +110,9 @@ _content_manager = ContentFilesystem(
     _content_dynamo_adapter, _tag_manager, _event_manager
 )
 _content_validator = ContentValidator(_subreddit_rules_handler)
+_validation_pipeline = RedditValidationPipeline(
+    _content_validator, _content_manager, _reddit_secret, _reddit_connections_accessor
+)
 
 
 def get_controller(principal: Principal):
@@ -140,6 +144,7 @@ def _build_user_controller():
         content_manager=_content_manager,
         tag_manager=_tag_manager,
         content_validator=_content_validator,
+        validation_pipeline=_validation_pipeline,
     )
 
 
@@ -162,6 +167,7 @@ def _build_team_controller():
         content_manager=_content_manager,
         tag_manager=_tag_manager,
         content_validator=_content_validator,
+        validation_pipeline=_validation_pipeline,
     )
 
 

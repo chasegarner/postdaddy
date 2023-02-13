@@ -44,6 +44,18 @@ class CreatePostRequest(_CreatePostRequestOptional):
     deletion_options: Optional[_DeletionOptions]
 
 
+class MediaFileInfo(TypedDict):
+    file_id: str
+    transforms: str
+    content_type: Literal["image", "video", "gif", "other"]
+
+
+class ComputedPostRequestInfo(TypedDict):
+    subreddit_display_name: str
+    flair: Optional[UserVisibleLinkFlair]
+    media_file_info: Optional[MediaFileInfo]
+
+
 class CsvCreatePostRequest(CreatePostRequest):
     csv_index: Union[int, Decimal]
     errors: Optional[dict[str, list[str]]]
@@ -53,13 +65,9 @@ class CsvCreatePostRequest(CreatePostRequest):
     use_best_time: bool
 
 
-class CsvCreatePostRequestDisplayData(TypedDict):
-    flair: Optional[UserVisibleLinkFlair]
-
-
 class CsvValidatedPostStub(TypedDict):
     data: CsvCreatePostRequest
-    display: CsvCreatePostRequestDisplayData
+    display: Optional[ComputedPostRequestInfo]
 
 
 class UpdatePendingImportRequest(TypedDict):
@@ -112,7 +120,7 @@ class _TextContent(TypedDict):
 
 class _MediaContent(TypedDict):
     type: Literal["media"]
-    file_id: str
+    info: MediaFileInfo
 
 
 RawPostContent = Union[_TextContent, _LinkContent, _MediaContent]

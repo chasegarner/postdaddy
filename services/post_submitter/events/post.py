@@ -294,14 +294,14 @@ def _prepare_post_for_praw(
 
     if inner_content["type"] == "media":
         file_record = context.filesystem.get_file_info(
-            principal_id, inner_content["file_id"]
+            principal_id, inner_content["info"]["file_id"]
         )
         if not file_record:
             raise MediaNotFoundError(
-                f"Media with id {inner_content['file_id']} not found"
+                f"Media with id {inner_content['info']['file_id']} not found"
             )
         use_imgur = file_record["nsfw"] or subreddit.over18
-        file_path = _get_file_path(inner_content["file_id"], file_record["url"])
+        file_path = _get_file_path(inner_content["info"]["file_id"], file_record["url"])
 
         if use_imgur:
             if file_record["mime"] == "image/gif":

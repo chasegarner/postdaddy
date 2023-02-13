@@ -13,6 +13,7 @@ from shared.error import (
 from shared.imgur import ImgurClient
 from shared.post_model import (
     CompletedUserVisiblePost,
+    ComputedPostRequestInfo,
     CreatePostRequest,
     DynamoPostDeletion,
     DynamoStandalonePost,
@@ -76,17 +77,22 @@ class PostScheduler:
         self._enc_key = enc_key if enc_key else None
 
     def schedule_posts(
-        self, principal: Principal, post_requests: Iterable[CreatePostRequest]
+        self,
+        principal: Principal,
+        post_requests: Iterable[tuple[CreatePostRequest, ComputedPostRequestInfo]],
     ):
         complete_posts = [
-            _create_post_from_request(principal, post_request, False)
-            for post_request in post_requests
+            _create_post_from_request(principal, post_request, computed_data, False)
+            for post_request, computed_data in post_requests
         ]
         self._engine.batch_write(complete_posts)
         return [_make_user_visible_post(post) for post in complete_posts]
 
     def update_post_as_user(
-        self, principal: Principal, post: CreatePostRequest, user_visible_post_id: str
+        self,
+        principal: Principal,
+        post: tuple[CreatePostRequest, ComputedPostRequestInfo],
+        user_visible_post_id: str,
     ):
         try:
             existing_sort_key = _decode_post_id(user_visible_post_id)
@@ -95,8 +101,9 @@ class PostScheduler:
             return None
         # Ensure existing post exists
         # TODO: This should probably happen higher in the stack
+        post_request, computed_data = post
         complete_post = _create_post_from_request(
-            principal, post, False, existing_post_id
+            principal, post_request, computed_data, False, existing_post_id
         )
         existing_post = self.get_raw_post(principal.id, complete_post["sort_key"])
         if not existing_post:
@@ -661,6 +668,7 @@ class PostScheduler:
 def _create_post_from_request(
     principal: Principal,
     request: CreatePostRequest,
+    computed_data: ComputedPostRequestInfo,
     from_csv: bool,
     existing_post_id: Optional[str] = None,
 ) -> DynamoStandalonePost:
@@ -678,12 +686,19 @@ def _create_post_from_request(
         content: RawPostContent = {"type": "text", "text": text}
     elif link := inner_content.get("link"):
         content = {"type": "link", "link": link}
-    elif file_id := inner_content.get("file_id"):
-        content = {"type": "media", "file_id": file_id}
+    elif inner_content.get("file_id") and computed_data["media_file_info"]:
+        content = {"type": "media", "info": computed_data["media_file_info"]}
     else:
         raise PreconditionError("Post content type could not be determined")
 
     comments = inner_content.get("comments")
+
+    flair_data = computed_data.get("flair")
+    if flair_data:
+        flair_id = flair_data["id"]
+    else:
+        flair_id = None
+
     dict_version: DynamoStandalonePost = {
         "principal_id": principal.id,
         "sort_key": f"{post_type}_{post_id}",
@@ -711,10 +726,10 @@ def _create_post_from_request(
             "spoilers": inner_content["spoilers"],
             "original_content": inner_content["original_content"],
             "nsfw": inner_content["nsfw"],
-            "flair": inner_content.get("flair"),
+            "flair": flair_id,
             "title": inner_content["title"],
             "body": content,
-            "subreddit": inner_content["subreddit"],
+            "subreddit": computed_data["subreddit_display_name"],
             "normalized_subreddit": inner_content["subreddit"].lower(),
             "send_replies_to_inbox": inner_content["send_replies_to_inbox"],
             "comments": comments if comments else [],
