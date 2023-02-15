@@ -1,13 +1,13 @@
 import { useToast } from "@chakra-ui/react";
 import React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { getApiEndpoint } from "../api/base";
+import { confirmEmailAddress } from "../api/user";
 import {
   generateNotification,
   NotificationType,
 } from "../context/NotificationContext";
 import { useContextDispatch, reloadUserInfo } from "../context/UserInfoContext";
-import { resetPageTitle, runPostRequest } from "../utils";
+import { resetPageTitle } from "../utils";
 import { LoadingView } from "./LoadingView";
 
 export function ConfirmEmailView() {
@@ -25,14 +25,9 @@ export function ConfirmEmailView() {
     const authId = searchParams.get("code");
 
     if (authId !== null) {
-      const response = await runPostRequest(
-        getApiEndpoint("user/email/confirm"),
-        {
-          auth_id: authId,
-        }
-      );
+      const [success, _response, code] = await confirmEmailAddress(authId);
 
-      if (response.status === 200) {
+      if (success) {
         generateNotification(
           {
             title: "Email Verified",
@@ -43,28 +38,40 @@ export function ConfirmEmailView() {
           toast
         );
         reloadUserInfo(contextDispatch);
-      } else if (response.status === 403) {
-        generateNotification(
-          {
-            title: "Email Verification Failed",
-            description: "",
-            type: NotificationType.Error,
-            hasClose: false,
-          },
-          toast
-        );
-      } else if (response.status === 404) {
-        generateNotification(
-          {
-            title: "Email Verification Failed",
-            description:
-              "The request may be expired or invalid, or the confirmation link may intended for a different account.",
-            type: NotificationType.Error,
-            hasClose: true,
-          },
-          toast,
-          false
-        );
+      } else {
+        if (code === 403) {
+          generateNotification(
+            {
+              title: "Email Verification Failed",
+              description: "",
+              type: NotificationType.Error,
+              hasClose: false,
+            },
+            toast
+          );
+        } else if (code === 404) {
+          generateNotification(
+            {
+              title: "Email Verification Failed",
+              description:
+                "The request may be expired or invalid, or the confirmation link may intended for a different account.",
+              type: NotificationType.Error,
+              hasClose: true,
+            },
+            toast,
+            false
+          );
+        } else {
+          generateNotification(
+            {
+              title: "Email Verification Failed",
+              description: "An unknown error occurred.",
+              type: NotificationType.Error,
+              hasClose: false,
+            },
+            toast
+          );
+        }
       }
     }
 

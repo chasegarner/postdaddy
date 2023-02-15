@@ -60,7 +60,7 @@ export function FormPostTags(props: Props) {
                   }
                   isDisabled={
                     props.reactive &&
-                    props.validationRules?.subreddit.spoilers_enabled === false
+                    props.validationRules?.spoilers_enabled === false
                   }
                   onChange={(event) =>
                     props.formik.setFieldValue("spoilers", event.target.checked)
@@ -90,10 +90,9 @@ export function FormPostTags(props: Props) {
                   isChecked={props.formik.values.originalContent}
                   isDisabled={
                     props.reactive &&
-                    (props.validationRules?.subreddit
-                      .original_content_enabled === false ||
-                      props.validationRules?.subreddit
-                        .original_content_required === true)
+                    (props.validationRules?.original_content_enabled ===
+                      false ||
+                      props.validationRules?.original_content_required === true)
                   }
                   onChange={(event) =>
                     props.formik.setFieldValue(

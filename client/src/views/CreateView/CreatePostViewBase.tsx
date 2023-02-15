@@ -7,13 +7,15 @@ import {
   CreateStandalonePostSchema,
 } from "../../model/standalone";
 import * as Yup from "yup";
-import { runGetRequest } from "../../utils";
 import {
   RedditPostValidationRules,
   SubredditAccessError,
 } from "../../model/validation";
-import { getApiEndpoint } from "../../api/base";
-import { getSubredditLinkFlair, LinkFlair } from "../../api/subreddits";
+import {
+  getSubredditLinkFlair,
+  getSubredditRules,
+  LinkFlair,
+} from "../../api/subreddits";
 
 interface ManagedState<T extends CreateStandalonePostSchema> {
   formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
@@ -91,12 +93,10 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
     }
 
     setSubredditLoading(true);
-    const response = await runGetRequest(
-      getApiEndpoint("reddit/subreddit/rules"),
-      {
-        account,
-        subreddit,
-      }
+
+    const [rulesSuccess, rulesResponse] = await getSubredditRules(
+      subreddit,
+      account
     );
 
     // TODO: Await this and the last call at the same time
@@ -112,16 +112,15 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
     setLastSubreddit(subreddit);
     setSubredditLoading(false);
 
-    if (response.status === 200) {
-      if (response.body["reason"]) {
+    if (rulesSuccess) {
+      if (!rulesResponse.available) {
         setValidationRules(undefined);
-        setSubredditError(response.body);
+        setSubredditError(rulesResponse.code);
       } else {
-        const newRules: RedditPostValidationRules = response.body;
-        setValidationRules(newRules);
+        setValidationRules(rulesResponse.rules);
         setSubredditError(undefined);
         if (props.formAutoRespondsToValidationRules) {
-          updateFormWithNewRules(newRules, formikInstance);
+          updateFormWithNewRules(rulesResponse.rules, formikInstance);
         }
       }
     } else {
@@ -159,25 +158,22 @@ function updateFormWithNewRules(
   newRules: RedditPostValidationRules,
   formik: any
 ) {
-  if (!newRules.subreddit.original_content_enabled) {
+  if (!newRules.original_content_enabled) {
     formik.setFieldValue("originalContent", false);
   }
-  if (newRules.subreddit.original_content_required) {
+  if (newRules.original_content_required) {
     formik.setFieldValue("originalContent", true);
   }
-  if (!newRules.subreddit.spoilers_enabled) {
+  if (!newRules.spoilers_enabled) {
     formik.setFieldValue("spoilers", false);
   }
-  if (!newRules.subreddit.images_enabled && formik.values.type === "media") {
-    formik.setFieldValue(
-      "type",
-      newRules.subreddit.links_enabled ? "link" : "text"
-    );
+  if (!newRules.images_enabled && formik.values.type === "media") {
+    formik.setFieldValue("type", newRules.links_enabled ? "link" : "text");
   }
-  if (!newRules.subreddit.links_enabled && formik.values.type !== "text") {
+  if (!newRules.links_enabled && formik.values.type !== "text") {
     formik.setFieldValue("type", "text");
   }
-  if (!newRules.subreddit.text_enabled && formik.values.type === "text") {
+  if (!newRules.text_enabled && formik.values.type === "text") {
     formik.setFieldValue("type", "link");
   }
 }

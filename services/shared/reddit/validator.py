@@ -86,7 +86,7 @@ class ContentValidator:
                 return self._check_with_rules(post, subreddit_name, indexed_metadata)
 
         # If the rules aren't cached or indexed, fetch them from Reddit directly
-        fetched_rules = self.provide_rules(
+        fetched_rules = self.provide_metadata(
             subreddit_name,
             refresh_token.account_name,
             reddit_secret,
@@ -143,7 +143,7 @@ class ContentValidator:
 
         return {**_validate_metadata(post, subreddit_name, subreddit_rules), **errors}
 
-    def provide_rules(
+    def provide_metadata(
         self,
         subreddit_name: str,
         username: Optional[str],

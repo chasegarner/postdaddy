@@ -4,7 +4,7 @@ from typing import TypedDict
 
 from api.router import get_controller, router
 from shared.principal import Principal
-from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
+from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
 from shared.util import is_none_or_empty_string
 
 
@@ -14,11 +14,14 @@ def get_subreddit_rules(context: RequestContext, principal: Principal):
 
     controller = get_controller(principal)
 
-    rules = controller.get_subreddit_rules(
+    rules = controller.get_subreddit_metadata(
         principal, subreddit_name, reddit_account_name
     )
 
-    return respond(HTTPStatus.OK, rules)
+    if rules["code"]:
+        return success({"available": False, "code": rules["code"]})
+
+    return success({"available": True, "rules": rules["rules"]})
 
 
 class GetLinkFlairRequest(TypedDict):

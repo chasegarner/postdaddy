@@ -35,3 +35,12 @@ export async function updatePassword(
   );
   return makeApiResponse(response);
 }
+
+export async function confirmEmailAddress(
+  authId: string
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPostRequest(getApiEndpoint("user/email/confirm"), {
+    auth_id: authId,
+  });
+  return makeApiResponse(response);
+}

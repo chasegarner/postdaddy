@@ -325,7 +325,7 @@ class Controller(metaclass=abc.ABCMeta):
     def _get_nonspecific_reddit_refresh_token(self, principal: Principal):
         return self._reddit_accessor.get_non_specific_refresh_token(principal.entity_id)
 
-    def get_subreddit_rules(
+    def get_subreddit_metadata(
         self,
         principal: Principal,
         subreddit_name: str,
@@ -340,7 +340,7 @@ class Controller(metaclass=abc.ABCMeta):
                     HTTPStatus.FORBIDDEN,
                     "You must connect at least one Reddit account to do this",
                 )
-        return self._content_validator.provide_rules(
+        return self._content_validator.provide_metadata(
             subreddit_name, reddit_account_name, self._reddit_secret, token
         )
 

@@ -55,17 +55,16 @@ export function FormSubredditSelect(props: Props) {
       <FormErrorMessage>
         {props.formik.errors.subreddit ||
           (props.subredditError !== undefined
-            ? subredditErrorToSupport[props.subredditError.reason]
+            ? subredditErrorToSupport[props.subredditError]
             : undefined)}
       </FormErrorMessage>
     </FormControl>
   );
 }
 
-const subredditErrorToSupport: Record<SubredditAccessError["reason"], string> =
-  {
-    banned: "This subreddit has been banned.",
-    private: "This subreddit is private or quarantined.",
-    noexist: "This subreddit does not exist.",
-    user: "Cannot post to another user's personal subreddit.",
-  };
+const subredditErrorToSupport: Record<SubredditAccessError, string> = {
+  banned: "This subreddit has been banned.",
+  private: "This subreddit is private or quarantined.",
+  noexist: "This subreddit does not exist.",
+  user: "Cannot post to another user's personal subreddit.",
+};

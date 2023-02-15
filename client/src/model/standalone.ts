@@ -247,10 +247,10 @@ export const createStandalonePostSchema = (
   timezone: string | undefined,
   rules: RedditPostValidationRules | undefined
 ) => {
-  const titleMinLength = rules?.subreddit.title_min_length ?? 5;
-  const titleMaxLength = rules?.subreddit.title_max_length ?? 300;
-  const textMinLength = rules?.subreddit.text_body_min_length ?? 5;
-  const textMaxLength = rules?.subreddit.text_body_max_length ?? 40000;
+  const titleMinLength = rules?.title_min_length ?? 5;
+  const titleMaxLength = rules?.title_max_length ?? 300;
+  const textMinLength = rules?.text_body_min_length ?? 5;
+  const textMaxLength = rules?.text_body_max_length ?? 40000;
   const commentMinLength = 5;
   const commentMaxLength = 10000;
 
@@ -266,9 +266,9 @@ export const createStandalonePostSchema = (
         titleMaxLength,
         `Post titles cannot be longer than ${titleMaxLength} characters.`
       )
-      .containsAll(rules?.subreddit.title_required_words ?? [])
-      .containsNone(rules?.subreddit.title_blacklist ?? [])
-      .matchesAtLeastOneRegex(rules?.subreddit.title_regex_requirements ?? [])
+      .containsAll(rules?.title_required_words ?? [])
+      .containsNone(rules?.title_blacklist ?? [])
+      .matchesAtLeastOneRegex(rules?.title_regex_requirements ?? [])
       .required("Posts must have a title."),
     link: Yup.string()
       .trim()
@@ -277,16 +277,16 @@ export const createStandalonePostSchema = (
         then: (schema) =>
           schema
             .isAllowed(
-              rules?.subreddit.links_enabled ?? true,
+              rules?.links_enabled ?? true,
               "Link posts are not allowed on this subreddit."
             )
             .matches(urlRegex, "Links must be a valid URL")
             .requiredConditionally(
-              rules?.subreddit.links_enabled ?? true,
+              rules?.links_enabled ?? true,
               "Link posts must specify a link."
             )
-            .urlStartsWithOneOf(rules?.subreddit.link_whitelist ?? [])
-            .excludeUrls(rules?.subreddit.link_blacklist ?? []),
+            .urlStartsWithOneOf(rules?.link_whitelist ?? [])
+            .excludeUrls(rules?.link_blacklist ?? []),
       }),
     fileId: Yup.string().when("type", {
       is: "media",
@@ -301,21 +301,17 @@ export const createStandalonePostSchema = (
     spoilers: Yup.boolean()
       .required()
       .isInvalidIf(
-        (value) =>
-          rules?.subreddit.spoilers_enabled === false && value === true,
+        (value) => rules?.spoilers_enabled === false && value === true,
         "The Spoilers tag is not enabled for this subreddit."
       ),
     originalContent: Yup.boolean()
       .required()
       .isInvalidIf(
-        (value) =>
-          rules?.subreddit.original_content_enabled === false && value === true,
+        (value) => rules?.original_content_enabled === false && value === true,
         "The Original Content tag is not enabled for this subreddit."
       )
       .isInvalidIf(
-        (value) =>
-          rules?.subreddit.original_content_required === true &&
-          value === false,
+        (value) => rules?.original_content_required === true && value === false,
         "The Original Content tag is required for this subreddit."
       ),
     repliesToInbox: Yup.boolean().required(),
@@ -356,15 +352,15 @@ export const createStandalonePostSchema = (
         then: (schema) =>
           schema
             .isAllowed(
-              rules?.subreddit.text_enabled ?? true,
+              rules?.text_enabled ?? true,
               "Text posts are not allowed on this subreddit."
             )
             .mustBeEmptyIf(
-              rules?.subreddit.text_body_mode === "title_only",
+              rules?.text_body_mode === "title_only",
               "Body text is not allowed on this subreddit."
             )
             .requiredConditionally(
-              rules?.subreddit.text_body_mode === "required",
+              rules?.text_body_mode === "required",
               "Body text is required on this subreddit."
             )
             .min(
@@ -375,11 +371,9 @@ export const createStandalonePostSchema = (
               textMaxLength,
               `Content can be a maximum of ${textMaxLength} characters.`
             )
-            .containsAll(rules?.subreddit.text_body_required_words ?? [])
-            .containsNone(rules?.subreddit.text_body_blacklist ?? [])
-            .matchesAtLeastOneRegex(
-              rules?.subreddit.text_regex_requirements ?? []
-            ),
+            .containsAll(rules?.text_body_required_words ?? [])
+            .containsNone(rules?.text_body_blacklist ?? [])
+            .matchesAtLeastOneRegex(rules?.text_regex_requirements ?? []),
       }),
     addComment: Yup.boolean().required(),
     comment: Yup.string()

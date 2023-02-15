@@ -24,11 +24,11 @@ export function FormPostTypeRadio(props: Props) {
         if (
           !props.reactive ||
           (updatedValue === "text" &&
-            (props.validationRules?.subreddit.text_enabled ?? true)) ||
+            (props.validationRules?.text_enabled ?? true)) ||
           (updatedValue === "media" &&
-            (props.validationRules?.subreddit.images_enabled ?? true)) ||
+            (props.validationRules?.images_enabled ?? true)) ||
           (updatedValue === "link" &&
-            (props.validationRules?.subreddit.links_enabled ?? true))
+            (props.validationRules?.links_enabled ?? true))
         ) {
           props.formik.setFieldValue("type", updatedValue, true);
         }
@@ -36,8 +36,7 @@ export function FormPostTypeRadio(props: Props) {
     >
       <RadioButton
         isDisabled={
-          props.reactive &&
-          props.validationRules?.subreddit.text_enabled === false
+          props.reactive && props.validationRules?.text_enabled === false
         }
         leftIcon={<FiFileText />}
         value="text"
@@ -46,8 +45,7 @@ export function FormPostTypeRadio(props: Props) {
       </RadioButton>
       <RadioButton
         isDisabled={
-          props.reactive &&
-          props.validationRules?.subreddit.links_enabled === false
+          props.reactive && props.validationRules?.links_enabled === false
         }
         leftIcon={<FiLink />}
         value="link"
@@ -56,8 +54,7 @@ export function FormPostTypeRadio(props: Props) {
       </RadioButton>
       <RadioButton
         isDisabled={
-          props.reactive &&
-          props.validationRules?.subreddit.images_enabled === false
+          props.reactive && props.validationRules?.images_enabled === false
         }
         leftIcon={<FiImage />}
         value="media"

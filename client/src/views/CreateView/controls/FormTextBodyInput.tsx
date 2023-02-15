@@ -28,7 +28,7 @@ export function FormTextBodyInput(props: Props) {
         backgroundColor={"bg-surface"}
         isDisabled={
           props.reactive &&
-          props.validationRules?.subreddit.text_body_mode === "title_only"
+          props.validationRules?.text_body_mode === "title_only"
         }
         {...props.formik.getFieldProps("text")}
       ></Textarea>

@@ -115,20 +115,18 @@ export function buildCreatePostRequestFromFormState(
       fileId = state.fileId;
       break;
     case "text":
-      if (validationRules.subreddit.text_body_mode !== "title_only") {
+      if (validationRules.text_body_mode !== "title_only") {
         text = state.text;
       }
       break;
   }
 
-  const spoilers = validationRules.subreddit.spoilers_enabled
-    ? state.spoilers
-    : false;
+  const spoilers = validationRules.spoilers_enabled ? state.spoilers : false;
 
   let originalContent: boolean;
-  if (validationRules.subreddit.original_content_required) {
+  if (validationRules.original_content_required) {
     originalContent = true;
-  } else if (validationRules.subreddit.original_content_enabled) {
+  } else if (validationRules.original_content_enabled) {
     originalContent = state.originalContent;
   } else {
     originalContent = false;

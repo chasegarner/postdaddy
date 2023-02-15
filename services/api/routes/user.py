@@ -39,7 +39,7 @@ def confirm_email_address(context: RequestContext, principal: AuthenticatedPrinc
     )
     if not result:
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "Invalid email update")
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 @router.authorized_route("/user/email/resend-verify", method=HttpMethod.POST)

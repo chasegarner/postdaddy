@@ -3,6 +3,10 @@ import {
   TopTitleDataWithAuthor,
   WordFrequency,
 } from "../model/insights";
+import {
+  RedditPostValidationRules,
+  SubredditAccessError,
+} from "../model/validation";
 import { runGetRequest, runPutRequest } from "../utils";
 import {
   AsyncApiResponse,
@@ -10,6 +14,34 @@ import {
   getApiEndpoint,
   makeApiResponse,
 } from "./base";
+
+interface SuccessSubredditRulesResponse {
+  available: true;
+  rules: RedditPostValidationRules;
+}
+
+interface FailedSubredditRulesResponse {
+  available: false;
+  code: SubredditAccessError;
+}
+
+export type SubredditRulesResponse =
+  | SuccessSubredditRulesResponse
+  | FailedSubredditRulesResponse;
+
+export async function getSubredditRules(
+  subredditName: string,
+  account: string
+): AsyncApiResponse<SubredditRulesResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("reddit/subreddit/rules"),
+    {
+      account,
+      subreddit: subredditName,
+    }
+  );
+  return makeApiResponse(response);
+}
 
 export interface CondensedBestTime {
   h: number;
