@@ -6,7 +6,10 @@ from typing import Optional, cast
 from praw import models as praw_models
 from requests import Session
 
-from indexing.handlers.subreddits.handler import SubredditRulesHandler
+from indexing.handlers.subreddits.handler import (
+    GroupedSubredditData,
+    SubredditMetadataHandler,
+)
 from shared.post_model import CreatePostRequest
 from shared.reddit.accessor import get_praw
 from shared.reddit.authorization import (
@@ -34,10 +37,10 @@ class PostErrors:
 class ContentValidator:
     def __init__(
         self,
-        rules_handler: SubredditRulesHandler,
+        rules_handler: SubredditMetadataHandler,
     ):
         self._rules_handler = rules_handler
-        self._known_rules: dict[str, SubredditMetadata] = {}
+        self._known_rules_and_flair: dict[str, GroupedSubredditData] = {}
         self._known_rules_per_user: dict[str, SubredditMetadata] = {}
         self._known_flair_per_user: dict[str, list[UserVisibleLinkFlair]] = {}
 
@@ -46,9 +49,34 @@ class ContentValidator:
             [name["content"]["subreddit"] for name in posts]
         )
 
-        self._known_rules = {**self._known_rules, **cached_rules}
+        self._known_rules_and_flair = {**self._known_rules_and_flair, **cached_rules}
 
     def validate_post(
+        self,
+        post: CreatePostRequest,
+        reddit_secret: RedditSecret,
+        refresh_token: RefreshToken,
+        use_cache: bool,
+    ):
+        subreddit_name = post["content"]["subreddit"]
+
+        if use_cache:
+            fetched_rules = self._get_cached_metadata(
+                post, reddit_secret, refresh_token
+            )
+        else:
+            fetched_rules = self.provide_metadata(
+                subreddit_name,
+                refresh_token.account_name,
+                reddit_secret,
+                refresh_token.token,
+            )
+
+        result = self._check_with_rules(post, subreddit_name, fetched_rules)
+
+        return result
+
+    def _get_cached_metadata(
         self,
         post: CreatePostRequest,
         reddit_secret: RedditSecret,
@@ -61,20 +89,20 @@ class ContentValidator:
         if per_user_cached_metadata := self._known_rules_per_user.get(
             per_user_rules_cache_key
         ):
-            return self._check_with_rules(
-                post, subreddit_name, per_user_cached_metadata
-            )
+            return per_user_cached_metadata
 
         # Then look in the index and global rules cache
-        indexed_metadata = self._known_rules.get(subreddit_name)
+        indexed_metadata = self._known_rules_and_flair.get(subreddit_name)
         if not indexed_metadata:
             indexed_metadata = self._rules_handler.get_metadata(subreddit_name)
             if indexed_metadata:
                 # Save data from the index to the cache, if it exists
-                self._known_rules[subreddit_name] = indexed_metadata
+                self._known_rules_and_flair[subreddit_name] = indexed_metadata
 
         if indexed_metadata:
-            if indexed_metadata["code"] and indexed_metadata["code"] in {
+            if indexed_metadata.metadata["code"] and indexed_metadata.metadata[
+                "code"
+            ] in {
                 SubredditErrorCode.PRIVATE,
                 SubredditErrorCode.USER,
             }:
@@ -83,7 +111,7 @@ class ContentValidator:
                 # user's page.
                 pass
             else:
-                return self._check_with_rules(post, subreddit_name, indexed_metadata)
+                return indexed_metadata.metadata
 
         # If the rules aren't cached or indexed, fetch them from Reddit directly
         fetched_rules = self.provide_metadata(
@@ -92,12 +120,11 @@ class ContentValidator:
             reddit_secret,
             refresh_token.token,
         )
-        result = self._check_with_rules(post, subreddit_name, fetched_rules)
 
         # Save the rules for the user and the subreddit
         self._known_rules_per_user[per_user_rules_cache_key] = fetched_rules
 
-        return result
+        return fetched_rules
 
     def _check_with_rules(
         self,
@@ -163,11 +190,12 @@ class ContentValidator:
         pass
 
     # Used by the CSV upload validation process
-    def quick_validate_post_flair(
+    def validate_post_flair(
         self,
         session: Session,
         case_sensitive_account_name: str,
         post: CreatePostRequest,
+        use_cache: bool,
     ):
         subreddit_name = post["content"]["subreddit"]
         flair_to_find = post["content"]["flair"]
@@ -175,19 +203,50 @@ class ContentValidator:
         if flair_to_find is None:
             return "", None
 
+        if use_cache:
+            flair = self._get_cached_flair(session, case_sensitive_account_name, post)
+        else:
+            flair: list[UserVisibleLinkFlair] = get_flair_for_subreddit(
+                session, subreddit_name
+            )
+
+        return _attempt_match_flair(flair, flair_to_find)
+
+    def _get_cached_flair(
+        self,
+        session: Session,
+        case_sensitive_account_name: str,
+        post: CreatePostRequest,
+    ):
+        subreddit_name = post["content"]["subreddit"]
+
         # Check if there's a cached version of flair for the current account and search
         # for a match.
-        known_rules_key = f"{case_sensitive_account_name}_{subreddit_name}"
-        if user_cached := self._known_flair_per_user.get(known_rules_key):
-            return _attempt_match_flair(user_cached, flair_to_find)
+        known_flair_per_user_key = f"{case_sensitive_account_name}_{subreddit_name}"
+        if user_cached := self._known_flair_per_user.get(known_flair_per_user_key):
+            return user_cached
 
-        # TODO: Re-enable this once the index handler for flair is implemented
-        # Check if there's a cached version of flair loaded from the index and look for
-        # a match from there.
-        # if rules := self._known_rules.get(subreddit_name):
-        #     index_cached_flair = rules["flair"]
-        #     if flair_id := _attempt_match_flair(index_cached_flair, flair_to_find):
-        #         return flair_id
+        # Then look in the index and global rules cache
+        indexed_metadata = self._known_rules_and_flair.get(subreddit_name)
+        if not indexed_metadata:
+            indexed_metadata = self._rules_handler.get_metadata(subreddit_name)
+            if indexed_metadata:
+                # Save data from the index to the cache, if it exists
+                self._known_rules_and_flair[subreddit_name] = indexed_metadata
+
+        if indexed_metadata:
+            if indexed_metadata.metadata["code"] and indexed_metadata.metadata[
+                "code"
+            ] in {
+                SubredditErrorCode.PRIVATE,
+                SubredditErrorCode.USER,
+            }:
+                # We can't use the generalized rules cache for private subreddits, since the specific user may have
+                # access to the subreddit. Same if we're dealing with a user page, since it may be the requesting
+                # user's page.
+                pass
+            else:
+                return indexed_metadata.flair
 
         # If flair isn't in the index or if a flair isn't found for a given account in the cache,
         # load the flairs as the user as a last ditch effort. Cache the results so they
@@ -195,9 +254,8 @@ class ContentValidator:
         manually_loaded_flair: list[UserVisibleLinkFlair] = get_flair_for_subreddit(
             session, subreddit_name
         )
-        self._known_flair_per_user[known_rules_key] = manually_loaded_flair
-
-        return _attempt_match_flair(manually_loaded_flair, flair_to_find)
+        self._known_flair_per_user[known_flair_per_user_key] = manually_loaded_flair
+        return manually_loaded_flair
 
 
 def _attempt_match_flair(

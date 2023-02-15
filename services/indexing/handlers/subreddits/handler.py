@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import timedelta
 import logging
 from typing import (
@@ -26,17 +27,11 @@ from indexing.handlers.subreddits.aggregate.model import (
     SubredditAggregateStatusRow,
     make_subreddit_partition_key,
 )
-from indexing.handlers.subreddits.flair.model import (
-    SUBREDDIT_FLAIR_QUEUE_EVENT_TYPE,
-    SUBREDDIT_FLAIR_SORT_KEY,
-    SubredditFlairRow,
-    make_subreddit_flair_partition_key,
-)
 from indexing.handlers.subreddits.metadata.model import (
-    SUBREDDIT_RULES_QUEUE_EVENT_TYPE,
+    SUBREDDIT_METADATA_QUEUE_EVENT_TYPE,
     SUBREDDIT_METADATA_SORT_KEY,
     SubredditMetadataRow,
-    make_subreddit_rules_partition_key,
+    make_subreddit_metadata_partition_key,
 )
 from indexing.handlers.tasks.creator_stats import CreatorStatsForSubredditRow
 from indexing.handlers.tasks.heatmap_builder import HeatmapDataRow
@@ -44,7 +39,8 @@ from indexing.handlers.tasks.ngram_builder import NGramsRow
 from indexing.handlers.tasks.top_listings import TopListingsDataRow, TopListingsIndexRow
 from indexing.handlers.tasks.word_analysis import WordAnalysisRow
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.reddit.validator_model import SubredditErrorCode
+from shared.reddit.flair import UserVisibleLinkFlair
+from shared.reddit.validator_model import SubredditErrorCode, SubredditMetadata
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, now
 
@@ -55,109 +51,13 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
 
-class SubredditFlairHandler:
-    def __init__(
-        self,
-        table_adapter: DynamoAdapter,
-        queue_adapter: SqsAdapter,
-    ):
-        self._table_adapter = table_adapter
-        self._queue_adapter = queue_adapter
-
-    def get_flair(self, subreddit_name: str):
-        sanitized_subreddit = _sanitize_subreddit_query(subreddit_name)
-
-        data_row = self._get_flair_row(sanitized_subreddit)
-
-        if self._should_index(sanitized_subreddit, data_row):
-            self._request_indexing(sanitized_subreddit, first_index=data_row is None)
-
-        if data_row is None:
-            return None
-
-        return data_row["flair"]
-
-    def batch_get_flair(self, subreddit_names: list[str]):
-        sanitized_names = set(
-            [_sanitize_subreddit_query(name) for name in subreddit_names]
-        )
-        results = self._table_adapter.batch_read_parallel(
-            [
-                {
-                    "id": make_subreddit_flair_partition_key(name),
-                    "sort_key": SUBREDDIT_FLAIR_SORT_KEY,
-                }
-                for name in sanitized_names
-            ]
-        )
-
-        results = cast(list[Optional[SubredditFlairRow]], results)
-
-        ret = {
-            item["id"].split("_", 1)[-1]: item for item in results if item is not None
-        }
-
-        self._request_batch_indexing(list(sanitized_names.difference(ret)), True)
-
-        previously_indexed = list(set(ret))
-        self._request_batch_indexing(
-            [item for item in previously_indexed if self._should_index(item, ret[item])]
-        )
-
-        return ret
-
-    def _should_index(
-        self,
-        query: str,
-        data_row: Optional[SubredditFlairRow],
-    ):
-        if not data_row:
-            # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
-            # A queue with a de-dup ID would fix that easily
-            return True
-
-        if data_row["loading"] is True:
-            return False
-
-        last_updated = get_datetime_from_iso_string(data_row["last_updated"])
-        if now() > (last_updated + timedelta(days=3)):
-            return True
-
-    def _get_flair_row(self, query: str):
-        result = self._table_adapter.read(
-            {"name": "id", "value": make_subreddit_flair_partition_key(query)},
-            {"name": "sort_key", "value": SUBREDDIT_FLAIR_SORT_KEY},
-        )
-        return cast(Optional[SubredditFlairRow], result)
-
-    def _request_indexing(self, query: str, *, first_index: bool = False):
-        self._queue_adapter.enqueue(
-            {
-                "type": SUBREDDIT_FLAIR_QUEUE_EVENT_TYPE,
-                "name": query,
-                "first_index": first_index,
-            }
-        )
-
-    def _request_batch_indexing(self, requests: list[str], first_index: bool = False):
-        logger.warning(
-            "Requesting indexing for a batch (first time - %s): %s",
-            first_index,
-            requests,
-        )
-        self._queue_adapter.batch_enqueue(
-            [
-                {
-                    "type": SUBREDDIT_FLAIR_QUEUE_EVENT_TYPE,
-                    "name": subreddit_name,
-                    "first_index": first_index,
-                }
-                for subreddit_name in requests
-            ]
-        )
+@dataclass
+class GroupedSubredditData:
+    metadata: SubredditMetadata
+    flair: list[UserVisibleLinkFlair]
 
 
-class SubredditRulesHandler:
+class SubredditMetadataHandler:
     def __init__(
         self,
         table_adapter: DynamoAdapter,
@@ -170,7 +70,7 @@ class SubredditRulesHandler:
         # Get the cached name, if available
         metadata = self.get_metadata(subreddit_name)
         if metadata:
-            display_name = metadata["attributes"]["display_name"]
+            display_name = metadata.metadata["attributes"]["display_name"]
             if display_name == "":
                 return None
             return display_name
@@ -198,7 +98,9 @@ class SubredditRulesHandler:
         raw_record = self.get_raw_metadata(subreddit_name)
         if raw_record is None:
             return None
-        return raw_record["metadata"]
+        if raw_record["flair"] is None or raw_record["metadata"] is None:
+            return None
+        return GroupedSubredditData(raw_record["metadata"], raw_record["flair"])
 
     def get_raw_metadata(self, subreddit_name: str):
         sanitized_subreddit = _sanitize_subreddit_query(subreddit_name)
@@ -220,7 +122,7 @@ class SubredditRulesHandler:
         results = self._table_adapter.batch_read_parallel(
             [
                 {
-                    "id": make_subreddit_rules_partition_key(name),
+                    "id": make_subreddit_metadata_partition_key(name),
                     "sort_key": SUBREDDIT_METADATA_SORT_KEY,
                 }
                 for name in sanitized_names
@@ -241,10 +143,10 @@ class SubredditRulesHandler:
         )
 
         return {
-            name: rules["metadata"]
+            name: GroupedSubredditData(rules["metadata"], rules["flair"])
             for name, rules in ret.items()
             if rules
-            if rules["metadata"]
+            if rules["metadata"] and rules["flair"]
         }
 
     def _should_index(
@@ -269,7 +171,7 @@ class SubredditRulesHandler:
 
     def _get_metadata_row(self, query: str):
         result = self._table_adapter.read(
-            {"name": "id", "value": make_subreddit_rules_partition_key(query)},
+            {"name": "id", "value": make_subreddit_metadata_partition_key(query)},
             {"name": "sort_key", "value": SUBREDDIT_METADATA_SORT_KEY},
         )
         return cast(Optional[SubredditMetadataRow], result)
@@ -277,7 +179,7 @@ class SubredditRulesHandler:
     def _request_indexing(self, query: str, *, first_index: bool = False):
         self._queue_adapter.enqueue(
             {
-                "type": SUBREDDIT_RULES_QUEUE_EVENT_TYPE,
+                "type": SUBREDDIT_METADATA_QUEUE_EVENT_TYPE,
                 "name": query,
                 "first_index": first_index,
             }
@@ -292,7 +194,7 @@ class SubredditRulesHandler:
         self._queue_adapter.batch_enqueue(
             [
                 {
-                    "type": SUBREDDIT_RULES_QUEUE_EVENT_TYPE,
+                    "type": SUBREDDIT_METADATA_QUEUE_EVENT_TYPE,
                     "name": subreddit_name,
                     "first_index": first_index,
                 }

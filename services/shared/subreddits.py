@@ -2,7 +2,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import cast, Literal, Optional, TypedDict, Union
 
-from indexing.handlers.subreddits.handler import SubredditRulesHandler
+from indexing.handlers.subreddits.handler import SubredditMetadataHandler
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_filter import EqFilter, Filter as DynamoFilter, GtFilter
 from shared.error import ResourceNotFoundError
@@ -51,7 +51,7 @@ class UserVisibleSubredditData(TypedDict):
 
 
 class SubredditManager:
-    def __init__(self, adapter: DynamoAdapter, rules_handler: SubredditRulesHandler):
+    def __init__(self, adapter: DynamoAdapter, rules_handler: SubredditMetadataHandler):
         self._adapter = adapter
         self._rules_handler = rules_handler
 

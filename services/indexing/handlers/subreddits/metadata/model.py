@@ -8,13 +8,15 @@ from typing import (
 )
 
 from indexing.task import RunInfoProtocol
+from shared.reddit.flair import UserVisibleLinkFlair
+
 from shared.reddit.validator_model import SubredditMetadata
 
 
 T = TypeVar("T")
 
 SUBREDDIT_METADATA_SORT_KEY = "metadata"
-SUBREDDIT_RULES_QUEUE_EVENT_TYPE = "subreddit_metadata"
+SUBREDDIT_METADATA_QUEUE_EVENT_TYPE = "subreddit_metadata"
 
 
 class IndexedSubredditMetadataRow(TypedDict):
@@ -24,6 +26,7 @@ class IndexedSubredditMetadataRow(TypedDict):
     loading: Literal[False]
     index_version: int
     metadata: SubredditMetadata
+    flair: list[UserVisibleLinkFlair]
 
 
 class PendingSubredditMetadataRow(TypedDict):
@@ -33,16 +36,17 @@ class PendingSubredditMetadataRow(TypedDict):
     loading: Literal[True]
     index_version: int
     metadata: Optional[SubredditMetadata]
+    flair: Optional[list[UserVisibleLinkFlair]]
 
 
 SubredditMetadataRow = Union[IndexedSubredditMetadataRow, PendingSubredditMetadataRow]
 
 
 @dataclass
-class SubredditRulesInfo(RunInfoProtocol):
+class SubredditMetadataInfo(RunInfoProtocol):
     def is_non_indexable(self):
         return False
 
 
-def make_subreddit_rules_partition_key(subreddit_name: str):
+def make_subreddit_metadata_partition_key(subreddit_name: str):
     return f"sr_{subreddit_name}"

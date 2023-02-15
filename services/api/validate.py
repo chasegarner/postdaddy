@@ -56,7 +56,7 @@ class RedditValidationPipeline:
         post_request: CreatePostRequest,
     ):
         validation_result = self._validate_common(
-            principal, post_request, None, None, None
+            principal, post_request, False, None, None, None
         )
 
         if validation_result["status"] == "failure":
@@ -68,10 +68,18 @@ class RedditValidationPipeline:
         self,
         principal: Principal,
         post_request: CreatePostRequest,
+        use_caches: bool,
         target_timezone: Optional[str],
         tokens: Optional[dict[str, Optional[RefreshToken]]] = None,
         sessions: Optional[dict[str, Optional[requests.Session]]] = None,
     ) -> ValidationResult:
+
+        # Q: Why have the use_caches switch?
+        # A: If creating a posts interactively, it's good to always fetch the latest rules data directly from
+        # Reddit. This eliminates inconsistencies between stored/cached versions and the latest rules.
+        # With bulk uploading, we don't care as much since the goal is to process all of the posts with speed.
+        # Even so, it may be wise to use Redis as a caching mechanism in the future to speed up lookups and
+        # share the caches between lambda instances.
 
         if tokens is None:
             tokens = {}
@@ -149,13 +157,17 @@ class RedditValidationPipeline:
             return {"status": "failure", "computed_post_info": None, "errors": errors}
 
         post_errors = self._content_validator.validate_post(
-            post_request, self._reddit_secret, token
+            post_request, self._reddit_secret, token, use_caches
         )
+        validation_errors = post_errors.errors
+        if validation_errors:
+            for field_name, field_errors in validation_errors.items():
+                errors = _extend_errors(errors, field_name, field_errors)
 
         flair: Optional[UserVisibleLinkFlair] = None
         if post_request["content"]["flair"]:
-            flair_id, flair_data = self._content_validator.quick_validate_post_flair(
-                session, token.account_name, post_request
+            flair_id, flair_data = self._content_validator.validate_post_flair(
+                session, token.account_name, post_request, use_caches
             )
             if flair_id:
                 flair = flair_data
@@ -176,11 +188,6 @@ class RedditValidationPipeline:
                     "content_type": "image",
                     "transforms": file.get("transforms", ""),
                 }
-
-        validation_errors = post_errors.errors
-        if validation_errors:
-            for field_name, field_errors in validation_errors.items():
-                errors = _extend_errors(errors, field_name, field_errors)
 
         if errors:
             return {
@@ -226,7 +233,7 @@ class RedditValidationPipeline:
                 continue
 
             validation_result = self._validate_common(
-                principal, row, target_timezone, tokens, sessions
+                principal, row, True, target_timezone, tokens, sessions
             )
 
             if validation_result["status"] == "success":

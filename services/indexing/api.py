@@ -8,7 +8,7 @@ from indexing.handlers.autocomplete import SubredditAutocompleteHandler
 from indexing.handlers.redditor import RedditorHandler
 from indexing.handlers.subreddits.handler import (
     SubredditPostsHandler,
-    SubredditRulesHandler,
+    SubredditMetadataHandler,
 )
 from indexing.handlers.subreddits.aggregate.model import Period
 from shared.common_routing import make_user_principal_builder, resolve_timezone
@@ -60,7 +60,7 @@ _subreddit_handler = SubredditPostsHandler(_index_table_adapter, _event_queue_ad
 _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
     _index_table_adapter, _event_queue_adapter, _index_bot_secret
 )
-_subreddit_rules_handler = SubredditRulesHandler(
+_subreddit_rules_handler = SubredditMetadataHandler(
     _index_table_adapter, _event_queue_adapter
 )
 _settings_accessor = SettingsAccessor(_SETTINGS_TABLE_NAME)
