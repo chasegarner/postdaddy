@@ -66,9 +66,17 @@ class SubredditMetadataHandler:
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
 
+    def get_attributes_with_status(self, subreddit_name: str):
+        raw_metadata = self.get_raw_metadata(subreddit_name)
+        if not raw_metadata or not raw_metadata["metadata"]:
+            return {"status": "pending"}
+        if (error_code := raw_metadata["metadata"]["code"]) is not None:
+            return {"status": "failed", "reason": error_code}
+        return {"status": "ready", "metadata": raw_metadata["metadata"]["attributes"]}
+
     def get_normalized_subreddit_name(self, subreddit_name: str) -> Optional[str]:
         # Get the cached name, if available
-        metadata = self.get_metadata(subreddit_name)
+        metadata = self.get_metadata_and_flair(subreddit_name)
         if metadata:
             display_name = metadata.metadata["attributes"]["display_name"]
             if display_name == "":
@@ -94,7 +102,7 @@ class SubredditMetadataHandler:
 
         return subreddit_name.lower()
 
-    def get_metadata(self, subreddit_name: str):
+    def get_metadata_and_flair(self, subreddit_name: str):
         raw_record = self.get_raw_metadata(subreddit_name)
         if raw_record is None:
             return None

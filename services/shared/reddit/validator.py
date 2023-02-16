@@ -100,7 +100,9 @@ class ContentValidator:
         # Then look in the index and global rules cache
         indexed_metadata = self._known_rules_and_flair.get(subreddit_name)
         if not indexed_metadata:
-            indexed_metadata = self._rules_handler.get_metadata(subreddit_name)
+            indexed_metadata = self._rules_handler.get_metadata_and_flair(
+                subreddit_name
+            )
             if indexed_metadata:
                 # Save data from the index to the cache, if it exists
                 self._known_rules_and_flair[subreddit_name] = indexed_metadata
@@ -236,7 +238,9 @@ class ContentValidator:
         # Then look in the index and global rules cache
         indexed_metadata = self._known_rules_and_flair.get(subreddit_name)
         if not indexed_metadata:
-            indexed_metadata = self._rules_handler.get_metadata(subreddit_name)
+            indexed_metadata = self._rules_handler.get_metadata_and_flair(
+                subreddit_name
+            )
             if indexed_metadata:
                 # Save data from the index to the cache, if it exists
                 self._known_rules_and_flair[subreddit_name] = indexed_metadata

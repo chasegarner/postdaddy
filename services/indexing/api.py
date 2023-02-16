@@ -93,6 +93,18 @@ def get_subreddit_data(context: RequestContext, _principal: Principal):
     )
 
 
+class SubredditMetadataRequest(TypedDict):
+    name: str
+
+
+@router.authorized_route("/reddit/data/subreddit/attributes", method=HttpMethod.GET)
+def get_subreddit_attributes(context: RequestContext, _principal: Principal):
+    request = trycast(SubredditMetadataRequest, context.query_params)
+    if request is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
+    return _subreddit_rules_handler.get_attributes_with_status(request["name"])
+
+
 class _InspirationPageBase(TypedDict, total=False):
     size: str
     page: str
