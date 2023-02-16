@@ -5,57 +5,25 @@ import {
   HStack,
   Select,
   Stack,
-  Text,
   useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
 import { HiSelector } from "react-icons/hi";
 import { useSearchParams } from "react-router-dom";
-import { ApiErrorType } from "../../api/base";
 import {
   favoriteSubreddit,
-  getSubredditMedia,
-  GetSubredditMediaFailedResponse,
-  GetSubredditMediaPendingResponse,
-  GetSubredditMediaResponse,
-  GetSubredditMediaSuccessReponse,
   getUserSubredditInfo,
   GetUserSubredditInfoResponse,
   unfavoriteSubreddit,
 } from "../../api/subreddits";
-import { IndexLoader } from "../../components/IndexLoader";
 import { SubredditAutoCompleteInput } from "../../components/SubredditAutoCompleteDropdown";
 import { showApiError } from "../../context/NotificationContext";
 import { useApplicationContext } from "../../context/UserInfoContext";
-import { SubredditMediaData } from "../../model/insights";
-import { Paginator } from "../../utilities/new-page";
 import { setPageTitle } from "../../utils";
-import { LoadingView } from "../LoadingView";
-import { ContentGallery } from "./ContentGallery";
+import { ContentView } from "./ContentView";
+import { getLastSubreddit, getLastTimePeriod } from "./shared";
 import { StarButton } from "./StarButton";
-
-function getLastSubreddit(): string {
-  return localStorage.getItem("inspiration-subreddit") ?? "mildlyinteresting";
-}
-
-function setLastSubreddit(subreddit: string) {
-  localStorage.setItem("inspiration-subreddit", subreddit);
-}
-
-function getLastTimePeriod(): string {
-  return localStorage.getItem("inspiration-period") ?? "year";
-}
-
-function setLastTimePeriod(period: string) {
-  localStorage.setItem("inspiration-period", period);
-}
-
-interface ContentCursor {
-  subreddit: string;
-  period: string;
-  pageNumber: number;
-}
 
 interface Props {
   subreddit: string;
@@ -105,120 +73,14 @@ export function ContentInspirationView() {
 }
 
 function _ContentInspirationView(props: Props) {
-  const [content, setContent] = React.useState<
-    SubredditMediaData[] | undefined
-  >();
-  const [hasNext, setHasNext] = React.useState(false);
-  const [indexing, setIndexing] = React.useState(false);
-  const [subredditUnavailableReason, setSubredditUnavailableReason] =
-    React.useState<string | undefined>();
-  const [loadingMore, setLoadingMore] = React.useState(false);
+  const settings = useApplicationContext().user.settings;
 
   const [userSubredditInfo, setUserSubredditInfo] = React.useState<
     GetUserSubredditInfoResponse | undefined
   >();
 
-  const defaultCursor = {
-    subreddit: props.subreddit,
-    period: props.period,
-    pageNumber: 0,
-  };
+  const [viewLoading, setViewLoading] = React.useState(false);
 
-  async function requestMaker(
-    cursor: ContentCursor
-  ): Promise<
-    | [true, GetSubredditMediaSuccessReponse]
-    | [
-        false,
-        (
-          | ApiErrorType
-          | GetSubredditMediaPendingResponse
-          | GetSubredditMediaFailedResponse
-        )
-      ]
-  > {
-    const [success, response] = await getSubredditMedia(
-      cursor.subreddit,
-      cursor.period as any,
-      cursor.pageNumber
-    );
-    if (success) {
-      if (response.status === "ready") {
-        return [true, response];
-      } else {
-        return [false, response];
-      }
-    } else {
-      return [false, response];
-    }
-  }
-
-  function dataLoader(response: GetSubredditMediaSuccessReponse) {
-    return response.data;
-  }
-
-  function cursorBuilder(
-    response: GetSubredditMediaResponse,
-    lastCursor: ContentCursor
-  ) {
-    if (response.status === "ready") {
-      return response.next === undefined
-        ? false
-        : {
-            subreddit: lastCursor.subreddit,
-            period: lastCursor.period,
-            pageNumber: lastCursor.pageNumber + 1,
-          };
-    }
-    return false;
-  }
-
-  function onError(
-    error:
-      | ApiErrorType
-      | GetSubredditMediaPendingResponse
-      | GetSubredditMediaFailedResponse
-  ) {
-    if (typeof error === "object" && "status" in error) {
-      if (error.status === "pending") {
-        setIndexing(true);
-      } else if (error.status === "failed") {
-        setSubredditUnavailableReason(error.reason as string);
-      }
-      return false;
-    } else {
-      showApiError(toast, "Failed to load inspiration content", error);
-      return true;
-    }
-  }
-
-  function onSuccess(
-    data: SubredditMediaData[],
-    lastCursor: ContentCursor,
-    hasNext: boolean
-  ) {
-    setIndexing(false);
-    setSubredditUnavailableReason(undefined);
-    setContent(data);
-    setHasNext(hasNext);
-    setLastSubreddit(lastCursor.subreddit);
-    setLastTimePeriod(lastCursor.period);
-  }
-
-  const [contentPaginator] = React.useState(
-    new Paginator(
-      {
-        requestMaker,
-        dataLoader,
-        cursorBuilder,
-        onError,
-        onSuccess,
-      },
-      defaultCursor
-    )
-  );
-
-  const settings = useApplicationContext().user.settings;
   const toast = useToast();
 
   const shadow = useColorModeValue("md", "md-dark");
@@ -235,14 +97,11 @@ function _ContentInspirationView(props: Props) {
   }
 
   React.useEffect(() => {
-    setIndexing(false);
-    setSubredditUnavailableReason(undefined);
-    setHasNext(false);
-    setContent(undefined);
-    contentPaginator.reset(defaultCursor);
-    contentPaginator.loadData();
     // TODO: Restore when working on SR manager
     // getUserSubredditInfoCall();
+    if (!settings.show_nsfw_in_inspiration) {
+      // TODO
+    }
   }, [props.period, props.subreddit]);
 
   React.useEffect(() => {
@@ -266,7 +125,7 @@ function _ContentInspirationView(props: Props) {
               {/* <CategorySwitcherButton /> */}
               <SubredditAutoCompleteInput
                 initialValue={props.subreddit}
-                isLoading={indexing}
+                isLoading={viewLoading}
                 onSubmit={props.setSubreddit}
                 onChange={() => {}}
                 submitOnBlur={false}
@@ -322,71 +181,12 @@ function _ContentInspirationView(props: Props) {
         </Box>
         <Divider />
       </Box>
-
-      <Box px={6} py={6}>
-        {content === undefined && !indexing && <LoadingView />}
-        {indexing && (
-          <IndexLoader
-            reload={async () => {
-              contentPaginator.reset(defaultCursor);
-              await contentPaginator.loadData();
-            }}
-            subredditName={props.subreddit}
-            firstTime={true}
-          />
-        )}
-        {!indexing && !subredditUnavailableReason && content !== undefined && (
-          <>
-            {content.length > 0 && (
-              <>
-                <ContentGallery data={content} />
-                {hasNext && (
-                  <Button
-                    mt="6"
-                    width={"100%"}
-                    colorScheme={"blue"}
-                    size="lg"
-                    isLoading={loadingMore}
-                    loadingText="Loading more..."
-                    onClick={async () => {
-                      setLoadingMore(true);
-                      await contentPaginator.loadData();
-                      setLoadingMore(false);
-                    }}
-                  >
-                    Load More
-                  </Button>
-                )}
-              </>
-            )}
-            {content.length === 0 && (
-              <NoContentView subreddit={props.subreddit} />
-            )}
-          </>
-        )}
-        {subredditUnavailableReason && <>{subredditUnavailableReason}</>}
-      </Box>
-    </Stack>
-  );
-}
-
-interface NoContentViewProps {
-  subreddit: string;
-}
-
-function NoContentView(props: NoContentViewProps) {
-  return (
-    <Stack align={"center"} justify="center" height={"25vh"}>
-      <Text fontWeight={"semibold"} fontSize={"3xl"}>
-        No Content
-      </Text>
-      <Text maxW="lg" align={"center"}>
-        <Box display={"inline"} fontWeight={"medium"}>
-          r/{props.subreddit}
-        </Box>{" "}
-        has no content in the selected timeframe, or it may be a text-only
-        subreddit.
-      </Text>
+      <ContentView
+        subreddit={props.subreddit}
+        period={props.period}
+        onLoading={() => setViewLoading(true)}
+        onComplete={() => setViewLoading(false)}
+      />
     </Stack>
   );
 }
