@@ -32,6 +32,12 @@ def provide_rules_using_subreddit(
     requirements = cast(PostRequirements, subreddit.post_requirements())
     info = cast(SubredditInfo, vars(subreddit))
 
+    icon_url = (
+        subreddit.community_icon
+        if subreddit.community_icon != ""
+        else subreddit.icon_img
+    )
+
     return {
         "code": None,
         "rules": {
@@ -64,7 +70,7 @@ def provide_rules_using_subreddit(
             "nsfw": subreddit.over18,
             "title": subreddit.title,
             "description": subreddit.public_description,
-            "icon_url": subreddit.community_icon,
+            "icon_url": icon_url,
         },
     }
 

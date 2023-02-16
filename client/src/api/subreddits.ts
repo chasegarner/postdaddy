@@ -201,6 +201,43 @@ export async function getSubredditMedia(
   return makeApiResponse(response);
 }
 
+interface GetSubredditAttributesSuccessResponse {
+  status: "ready";
+  attributes: {
+    display_name: string;
+    nsfw: boolean;
+    title: string;
+    description: string;
+    icon_url: string;
+  };
+}
+
+interface GetSubredditAttributesPendingResponse {
+  status: "pending";
+}
+
+interface GetSubredditAtrributesFailedResponse {
+  status: "failed";
+  reason: "banned" | "private" | "noexist" | "user";
+}
+
+export type GetSubredditAttributesResponse =
+  | GetSubredditAttributesSuccessResponse
+  | GetSubredditAttributesPendingResponse
+  | GetSubredditAtrributesFailedResponse;
+
+export async function getSubredditAttributes(
+  subredditName: string
+): AsyncApiResponse<GetSubredditAttributesResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("reddit/data/subreddit/attributes"),
+    {
+      name: subredditName,
+    }
+  );
+  return makeApiResponse(response);
+}
+
 export interface SubredditItem {
   name: string;
   icon: string | null;

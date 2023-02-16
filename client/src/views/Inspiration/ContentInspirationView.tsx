@@ -13,6 +13,8 @@ import { HiSelector } from "react-icons/hi";
 import { useSearchParams } from "react-router-dom";
 import {
   favoriteSubreddit,
+  getSubredditAttributes,
+  GetSubredditAttributesResponse,
   getUserSubredditInfo,
   GetUserSubredditInfoResponse,
   unfavoriteSubreddit,
@@ -78,6 +80,9 @@ function _ContentInspirationView(props: Props) {
   const [userSubredditInfo, setUserSubredditInfo] = React.useState<
     GetUserSubredditInfoResponse | undefined
   >();
+  const [subredditAttributes, setSubredditAttributes] = React.useState<
+    GetSubredditAttributesResponse | undefined
+  >();
 
   const [viewLoading, setViewLoading] = React.useState(false);
 
@@ -96,9 +101,17 @@ function _ContentInspirationView(props: Props) {
     }
   }
 
+  async function getSubredditAttributesCall() {
+    const [success, response] = await getSubredditAttributes(props.subreddit);
+    if (success) {
+      setSubredditAttributes(response);
+    }
+  }
+
   React.useEffect(() => {
     // TODO: Restore when working on SR manager
     // getUserSubredditInfoCall();
+    getSubredditAttributesCall();
     if (!settings.show_nsfw_in_inspiration) {
       // TODO
     }

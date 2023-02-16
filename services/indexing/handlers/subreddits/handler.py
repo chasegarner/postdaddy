@@ -72,7 +72,7 @@ class SubredditMetadataHandler:
             return {"status": "pending"}
         if (error_code := raw_metadata["metadata"]["code"]) is not None:
             return {"status": "failed", "reason": error_code}
-        return {"status": "ready", "metadata": raw_metadata["metadata"]["attributes"]}
+        return {"status": "ready", "attributes": raw_metadata["metadata"]["attributes"]}
 
     def get_normalized_subreddit_name(self, subreddit_name: str) -> Optional[str]:
         # Get the cached name, if available
