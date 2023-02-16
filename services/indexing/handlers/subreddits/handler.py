@@ -166,7 +166,7 @@ class SubredditMetadataHandler:
             return False
 
         last_updated = get_datetime_from_iso_string(data_row["last_updated"])
-        if now() > (last_updated + timedelta(days=3)):
+        if now() > (last_updated + timedelta(hours=4)):
             return True
 
     def _get_metadata_row(self, query: str):

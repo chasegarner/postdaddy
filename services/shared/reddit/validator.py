@@ -43,13 +43,19 @@ class ContentValidator:
         self._known_rules_and_flair: dict[str, GroupedSubredditData] = {}
         self._known_rules_per_user: dict[str, SubredditMetadata] = {}
         self._known_flair_per_user: dict[str, list[UserVisibleLinkFlair]] = {}
+        # self._known_best_times: ...
 
     def preload_rules(self, posts: list[CreatePostRequest]):
         cached_rules = self._rules_handler.batch_get_metadata(
-            [name["content"]["subreddit"] for name in posts]
+            [
+                post["content"]["subreddit"]
+                for post in posts
+                if post["content"]["subreddit"] not in self._known_rules_and_flair
+            ]
         )
-
         self._known_rules_and_flair = {**self._known_rules_and_flair, **cached_rules}
+
+        # cached_times = ...
 
     def validate_post(
         self,
@@ -136,10 +142,11 @@ class ContentValidator:
             return PostErrors(subreddit_name, {"subreddit": [reason.title()]})
 
         subreddit_rules = cast(SubredditSpecificRules, metadata["rules"])
+        subreddit_display_name = metadata["attributes"]["display_name"]
 
         return PostErrors(
-            metadata["attributes"]["display_name"],
-            self._validate_post(post, subreddit_name, subreddit_rules),
+            subreddit_display_name,
+            self._validate_post(post, subreddit_display_name, subreddit_rules),
         )
 
     def _validate_post(

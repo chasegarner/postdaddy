@@ -340,9 +340,11 @@ class Controller(metaclass=abc.ABCMeta):
                     HTTPStatus.FORBIDDEN,
                     "You must connect at least one Reddit account to do this",
                 )
-        return self._content_validator.provide_metadata(
+        user_facing_metadata = self._content_validator.provide_metadata(
             subreddit_name, reddit_account_name, self._reddit_secret, token
         )
+        del user_facing_metadata["attributes"]  # type: ignore
+        return user_facing_metadata
 
     def get_subreddit_link_flair(
         self,

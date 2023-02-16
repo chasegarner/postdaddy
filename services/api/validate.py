@@ -3,7 +3,7 @@ from typing import Generator, Literal, Optional, TypedDict, Union, cast
 
 import requests
 
-from shared.content.filesystem import ContentFilesystem
+from shared.content.filesystem import ContentFilesystem, FileRecord
 from shared.error import ResourceNotFoundError, ValidationError
 from shared.post_model import (
     ComputedPostRequestInfo,
@@ -37,16 +37,54 @@ class _ValidationFailure(TypedDict):
 ValidationResult = Union[_ValidationSuccess, _ValidationFailure]
 
 
+class FileValidator:
+    def __init__(self, content_manager: ContentFilesystem):
+        self._content_manager = content_manager
+
+    def prefetch_files(
+        self, principal_id: str, ids: list[str]
+    ) -> dict[str, Optional[MediaFileInfo]]:
+        files = self._content_manager.bulk_get_files(principal_id, ids)
+        files_that_exist = {
+            content["id"]: _make_media_info(content) for content in files
+        }
+        files_that_dont = {
+            file_id: None for file_id in ids if file_id not in files_that_exist
+        }
+        return {**files_that_dont, **files_that_exist}
+
+    def validate_file(
+        self,
+        principal_id: str,
+        file_id: str,
+        cache: Optional[dict[str, Optional[MediaFileInfo]]],
+    ) -> Optional[MediaFileInfo]:
+        if cache:
+            return cache[file_id]
+        else:
+            if file := self._content_manager.get_file_info(principal_id, file_id):
+                return _make_media_info(file)
+        return None
+
+
+def _make_media_info(file_record: FileRecord) -> MediaFileInfo:
+    return {
+        "file_id": file_record["id"],
+        "content_type": "image",  # TODO
+        "transforms": file_record.get("transforms", ""),
+    }
+
+
 class RedditValidationPipeline:
     def __init__(
         self,
         content_validator: ContentValidator,
-        content_manager: ContentFilesystem,
+        file_validator: FileValidator,
         reddit_secret: RedditSecret,
         reddit_accessor: RedditConnectionsAccessor,
     ):
         self._content_validator = content_validator
-        self._content_manager = content_manager
+        self._file_validator = file_validator
         self._reddit_secret = reddit_secret
         self._reddit_accessor = reddit_accessor
 
@@ -72,6 +110,7 @@ class RedditValidationPipeline:
         target_timezone: Optional[str],
         tokens: Optional[dict[str, Optional[RefreshToken]]] = None,
         sessions: Optional[dict[str, Optional[requests.Session]]] = None,
+        file_cache: Optional[dict[str, Optional[MediaFileInfo]]] = None,
     ) -> ValidationResult:
 
         # Q: Why have the use_caches switch?
@@ -175,19 +214,15 @@ class RedditValidationPipeline:
                 errors = _append_error(errors, "flair", "Flair does not not exist")
 
         file_id = post_request["content"]["file_id"]
-        media_file_info: Optional[MediaFileInfo] = None
+        media_info: Optional[MediaFileInfo] = None
         if file_id:
-            file = self._content_manager.get_file_info(principal.id, file_id)
-            if not file:
+            media_info = self._file_validator.validate_file(
+                principal.id, file_id, file_cache
+            )
+            if not media_info:
                 errors = _append_error(
                     errors, "file_id", "Selected file does not exist."
                 )
-            else:
-                media_file_info = {
-                    "file_id": file_id,
-                    "content_type": "image",
-                    "transforms": file.get("transforms", ""),
-                }
 
         if errors:
             return {
@@ -195,7 +230,7 @@ class RedditValidationPipeline:
                 "computed_post_info": {
                     "subreddit_display_name": post_errors.subreddit_name,
                     "flair": flair,
-                    "media_file_info": media_file_info,
+                    "media_file_info": media_info,
                 },
                 "errors": errors,
             }
@@ -205,7 +240,7 @@ class RedditValidationPipeline:
             "computed_post_info": {
                 "subreddit_display_name": post_errors.subreddit_name,
                 "flair": flair,
-                "media_file_info": media_file_info,
+                "media_file_info": media_info,
             },
         }
 
@@ -222,6 +257,16 @@ class RedditValidationPipeline:
             "Finished loading cached subreddit rules for import ID %s", import_id
         )
 
+        file_cache = self._file_validator.prefetch_files(
+            principal.id,
+            [
+                post["content"]["file_id"]
+                for post in entries
+                if "file_id" in post["content"]
+                and post["content"]["file_id"] is not None
+            ],
+        )
+
         tokens: dict[str, Optional[RefreshToken]] = {}
         sessions: dict[str, Optional[requests.Session]] = {}
 
@@ -233,7 +278,7 @@ class RedditValidationPipeline:
                 continue
 
             validation_result = self._validate_common(
-                principal, row, True, target_timezone, tokens, sessions
+                principal, row, True, target_timezone, tokens, sessions, file_cache
             )
 
             if validation_result["status"] == "success":

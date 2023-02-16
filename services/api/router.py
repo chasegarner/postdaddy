@@ -1,7 +1,7 @@
 import logging
 
 from api.controller import TeamController, UserController
-from api.validate import RedditValidationPipeline
+from api.validate import FileValidator, RedditValidationPipeline
 from indexing.handlers.subreddits.handler import SubredditMetadataHandler
 from shared.analytics import AnalyticsManager
 from shared.common_routing import make_principal_builder
@@ -111,7 +111,10 @@ _content_manager = ContentFilesystem(
 )
 _content_validator = ContentValidator(_subreddit_rules_handler)
 _validation_pipeline = RedditValidationPipeline(
-    _content_validator, _content_manager, _reddit_secret, _reddit_connections_accessor
+    _content_validator,
+    FileValidator(_content_manager),
+    _reddit_secret,
+    _reddit_connections_accessor,
 )
 
 

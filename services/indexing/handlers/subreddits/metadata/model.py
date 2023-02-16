@@ -9,7 +9,6 @@ from typing import (
 
 from indexing.task import RunInfoProtocol
 from shared.reddit.flair import UserVisibleLinkFlair
-
 from shared.reddit.validator_model import SubredditMetadata
 
 

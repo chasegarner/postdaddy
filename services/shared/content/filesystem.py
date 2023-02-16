@@ -544,6 +544,16 @@ class ContentFilesystem:
 
         return {"files": results, "next_args": new_query_args}
 
+    def bulk_get_files(self, principal_id: str, file_ids: list[str]):
+        raw_results = self._table_adapter.batch_read(
+            [
+                {"pid": principal_id, "sk": _make_skey_value(file_id)}
+                for file_id in file_ids
+            ]
+        )
+        raw_results = cast(list[RawFileRecord], raw_results)
+        return self._make_user_visible_files(principal_id, raw_results)
+
     def get_pending_posts_for_content(self, principal_id: str, file_id: str):
         pass
 
