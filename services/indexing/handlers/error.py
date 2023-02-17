@@ -1,3 +1,6 @@
+from typing import Any
+
+
 class SubredditException(Exception):
     pass
 
@@ -20,3 +23,33 @@ class SubredditError(SubredditException):
 
 class SubredditNoExist(SubredditException):
     pass
+
+
+def is_banned_subreddit(data: dict[str, Any]):
+    try:
+        return data["reason"] == "banned" and data["error"] == 404
+    except:
+        return False
+
+
+def is_quarantined_subreddit(data: dict[str, Any]):
+    try:
+        return data["reason"] == "quarantined" and data["error"] == 403
+    except:
+        return False
+
+
+def is_private_subreddit(data: dict[str, Any]):
+    try:
+        return (data["reason"] == "private" or data["reason"] == "gold_only") and data[
+            "error"
+        ] == 403
+    except:
+        return False
+
+
+def is_other_subreddit_error(data: dict[str, Any]):
+    try:
+        return data["error"] is not None
+    except:
+        return False

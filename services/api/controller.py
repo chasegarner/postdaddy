@@ -552,7 +552,9 @@ class Controller(metaclass=abc.ABCMeta):
         return self._subreddit_manager.get_subreddits_for_completed_posts(principal)
 
     def get_subreddit_data_for_user(self, principal: Principal, subreddit_name: str):
-        return self._subreddit_manager.get_info_for_subreddit(principal, subreddit_name)
+        return self._subreddit_manager.get_user_info_for_subreddit(
+            principal, subreddit_name
+        )
 
     def favorite_subreddit(self, principal: Principal, subreddit_name: str):
         return self._subreddit_manager.favorite_subreddit(principal, subreddit_name)

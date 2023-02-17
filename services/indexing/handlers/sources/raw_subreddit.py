@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Optional
 
 import requests
 
@@ -16,13 +16,13 @@ def get_listings(subreddit: str, category: str, timeframe: str):
                 yield item["data"]
                 current_id = item["data"]["id"]
         except KeyError:
-            if _is_private_subreddit(part):
+            if error.is_private_subreddit(part):
                 raise error.SubredditPrivate
-            elif _is_banned_subreddit(part):
+            elif error.is_banned_subreddit(part):
                 raise error.SubredditBanned
-            elif _is_quarantined_subreddit(part):
+            elif error.is_quarantined_subreddit(part):
                 raise error.SubredditQuarantined
-            elif _is_other_error(part):
+            elif error.is_other_subreddit_error(part):
                 raise error.SubredditError
             else:
                 raise
@@ -49,36 +49,6 @@ def _get_request(
         allow_redirects=False,
     ) as page:
         return page
-
-
-def _is_banned_subreddit(data: dict[str, Any]):
-    try:
-        return data["reason"] == "banned" and data["error"] == 404
-    except:
-        return False
-
-
-def _is_private_subreddit(data: dict[str, Any]):
-    try:
-        return (data["reason"] == "private" or data["reason"] == "gold_only") and data[
-            "error"
-        ] == 403
-    except:
-        return False
-
-
-def _is_quarantined_subreddit(data: dict[str, Any]):
-    try:
-        return data["reason"] == "quarantined" and data["error"] == 403
-    except:
-        return False
-
-
-def _is_other_error(data: dict[str, Any]):
-    try:
-        return data["error"] is not None
-    except:
-        return False
 
 
 def does_subreddit_exist(subreddit_name: str):

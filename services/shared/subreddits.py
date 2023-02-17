@@ -87,7 +87,7 @@ class SubredditManager:
 
         return row
 
-    def get_info_for_subreddit(
+    def get_user_info_for_subreddit(
         self, principal: Principal, subreddit_name: str
     ) -> UserVisibleSubredditData:
         row = self._get_row(principal, subreddit_name)
