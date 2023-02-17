@@ -10,6 +10,7 @@ import {
   GetSubredditMediaResponse,
   GetSubredditMediaSuccessResponse,
 } from "../../api/subreddits";
+import { SubredditAccessError } from "../../model/validation";
 
 interface SubredditInsightsDataReady {
   status: "ready";
@@ -26,7 +27,7 @@ interface SubredditInsightsDataPending {
 
 interface SubredditInsightsDataFailed {
   status: "failed";
-  reason: string;
+  reason: SubredditAccessError;
 }
 
 type SubredditInsightsData =
@@ -105,7 +106,7 @@ export function useSubredditInsightsData(
       reason:
         insightsResponse?.status === "failed"
           ? insightsResponse.reason
-          : "error",
+          : ("other" as SubredditAccessError),
     };
   }
 

@@ -11,7 +11,13 @@ import {
 import { IndexLoader } from "../../components/IndexLoader";
 import { showApiError } from "../../context/NotificationContext";
 import { SubredditMediaData } from "../../model/insights";
+import { SubredditAccessError } from "../../model/validation";
 import { Paginator } from "../../utilities/new-page";
+import { BannedView } from "../Access/BannedView";
+import { NoExistView } from "../Access/NoExistView";
+import { OtherErrorView } from "../Access/OtherErrorView";
+import { PrivateView } from "../Access/PrivateView";
+import { QuarantinedView } from "../Access/QuarantinedView";
 import { LoadingView } from "../LoadingView";
 import { ContentGallery } from "./ContentGallery";
 import { NoContentView } from "./NoContentView";
@@ -39,7 +45,7 @@ export function ContentView(props: Props) {
   const [hasNext, setHasNext] = React.useState(false);
   const [indexing, setIndexing] = React.useState(false);
   const [subredditUnavailableReason, setSubredditUnavailableReason] =
-    React.useState<string | undefined>();
+    React.useState<SubredditAccessError | undefined>();
   const [loadingMore, setLoadingMore] = React.useState(false);
 
   const defaultCursor = {
@@ -108,7 +114,8 @@ export function ContentView(props: Props) {
         setIndexing(true);
         props.onLoading();
       } else if (error.status === "failed") {
-        setSubredditUnavailableReason(error.reason as string);
+        setIndexing(false);
+        setSubredditUnavailableReason(error.reason as SubredditAccessError);
       }
       return false;
     } else {
@@ -156,7 +163,9 @@ export function ContentView(props: Props) {
 
   return (
     <Box px={6} py={6}>
-      {content === undefined && !indexing && <LoadingView />}
+      {content === undefined && !indexing && !subredditUnavailableReason && (
+        <LoadingView />
+      )}
       {indexing && (
         <IndexLoader
           reload={async () => {
@@ -196,7 +205,21 @@ export function ContentView(props: Props) {
           )}
         </>
       )}
-      {subredditUnavailableReason && <>{subredditUnavailableReason}</>}
+      {subredditUnavailableReason === "banned" && (
+        <BannedView subredditName={props.subreddit} />
+      )}
+      {subredditUnavailableReason === "no_exist" && (
+        <NoExistView subredditName={props.subreddit} />
+      )}
+      {subredditUnavailableReason === "other" && (
+        <OtherErrorView subredditName={props.subreddit} />
+      )}
+      {subredditUnavailableReason === "private" && (
+        <PrivateView subredditName={props.subreddit} />
+      )}
+      {subredditUnavailableReason === "quarantined" && (
+        <QuarantinedView subredditName={props.subreddit} />
+      )}
     </Box>
   );
 }

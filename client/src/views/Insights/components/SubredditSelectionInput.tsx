@@ -4,7 +4,7 @@ import { TargetSelectionButton } from "./TargetSelectionButton";
 
 interface Props {
   initialValue: string;
-  isInvalid: boolean;
+  isInvalid?: boolean;
   isLoading: boolean;
   errorMessage?: string;
   inputDisplayPrefix?: string;
@@ -20,7 +20,7 @@ export function SubredditSelectionInput(props: Props) {
     <TargetSelectionButton
       targetName="Subreddit"
       onSubmit={() => props.onSubmit(value)}
-      isInvalid={props.isInvalid}
+      isInvalid={props.isInvalid ?? false}
       isLoading={props.isLoading}
       errorMessage={props.errorMessage}
       size={props.size}

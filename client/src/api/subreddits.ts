@@ -133,7 +133,7 @@ interface GetSubredditInsightsPendingResponse {
 
 interface GetSubredditInsightsFailedResponse {
   status: "failed";
-  reason: string;
+  reason: SubredditAccessError;
 }
 
 export type GetSubredditInsightsResponse =

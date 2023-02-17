@@ -37,6 +37,11 @@ import { TopScoringCreators } from "./components/TopScoringCreators";
 import { MostConsistentCreators } from "./components/MostConsistentCreators";
 import { BestDateCard } from "./components/BestDateCard";
 import { useSubredditInsightsData } from "./hooks";
+import { BannedView } from "../Access/BannedView";
+import { NoExistView } from "../Access/NoExistView";
+import { OtherErrorView } from "../Access/OtherErrorView";
+import { PrivateView } from "../Access/PrivateView";
+import { QuarantinedView } from "../Access/QuarantinedView";
 
 function getLastSubreddit() {
   return localStorage.getItem("last-analyzed-subreddit") ?? "mildlyinteresting";
@@ -94,7 +99,7 @@ function _SubredditInsightsView(props: InnerProps) {
         ? `Insights: r/${subredditName}`
         : "Subreddit Insights"
     );
-  }, [insightsData]);
+  }, [insightsData.status]);
 
   const shadow = useColorModeValue("md", "md-dark");
 
@@ -117,13 +122,7 @@ function _SubredditInsightsView(props: InnerProps) {
                   onSubmit={(newValue) => {
                     setSubredditName(newValue);
                   }}
-                  isInvalid={insightsData.status === "failed"}
                   isLoading={insightsData.status === "pending"}
-                  errorMessage={
-                    insightsData.status === "failed"
-                      ? insightsData.reason
-                      : undefined
-                  }
                   inputDisplayPrefix={"r/"}
                   showNsfw={settings.show_nsfw_in_autocomplete}
                 />
@@ -154,6 +153,25 @@ function _SubredditInsightsView(props: InnerProps) {
             subredditStats={insightsData.statistics}
             subredditContent={insightsData.content}
           />
+        )}
+        {insightsData.status === "failed" && (
+          <>
+            {insightsData.reason === "banned" && (
+              <BannedView subredditName={subredditName} />
+            )}
+            {insightsData.reason === "no_exist" && (
+              <NoExistView subredditName={subredditName} />
+            )}
+            {insightsData.reason === "other" && (
+              <OtherErrorView subredditName={subredditName} />
+            )}
+            {insightsData.reason === "private" && (
+              <PrivateView subredditName={subredditName} />
+            )}
+            {insightsData.reason === "quarantined" && (
+              <QuarantinedView subredditName={subredditName} />
+            )}
+          </>
         )}
       </Container>
     </>
