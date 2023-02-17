@@ -47,27 +47,47 @@ function setLastSubreddit(name: string) {
 }
 
 export function SubredditInsightsView() {
-  const appContext = useApplicationContext();
-  const settings = appContext.user.settings;
-
   const [searchParams, setSearchParams] = useSearchParams();
-  const [subredditName, setSubredditName] = React.useState(getLastSubreddit());
 
   React.useEffect(() => {
     if (searchParams.get("name") === null) {
       searchParams.set("name", getLastSubreddit());
       setSearchParams(searchParams);
     }
+  });
 
-    setSubredditName(searchParams.get("name")!);
-  }, [searchParams]);
+  const subredditName = searchParams.get("name");
+  if (!subredditName) {
+    return null;
+  }
+
+  return (
+    <_SubredditInsightsView
+      subredditName={subredditName}
+      setSubredditName={(newSubredditName) => {
+        searchParams.set("name", newSubredditName);
+        setSearchParams(searchParams);
+      }}
+    />
+  );
+}
+
+interface InnerProps {
+  subredditName: string;
+  setSubredditName: (subredditName: string) => void;
+}
+
+function _SubredditInsightsView(props: InnerProps) {
+  const appContext = useApplicationContext();
+  const settings = appContext.user.settings;
+
+  const { subredditName, setSubredditName } = props;
 
   React.useEffect(() => {
     setSubredditStatisticsResponse(undefined);
+    setSubredditContentResponse(undefined);
     loadSubredditData();
   }, [subredditName]);
-
-  const currentSubreddit = searchParams.get("name") ?? getLastSubreddit();
 
   const [subredditStatisticsResponse, setSubredditStatisticsResponse] =
     React.useState<GetSubredditInsightsResponse | undefined>();
@@ -77,19 +97,14 @@ export function SubredditInsightsView() {
   React.useEffect(() => {
     setPageTitle(
       subredditStatisticsResponse
-        ? `Insights: r/${currentSubreddit}`
+        ? `Insights: r/${subredditName}`
         : "Subreddit Insights"
     );
   }, [subredditStatisticsResponse]);
 
   async function loadSubredditData() {
-    const subredditToLoad = searchParams.get("name");
-    if (!subredditToLoad) {
-      return;
-    }
-
-    const subredditData = getSubredditData(subredditToLoad);
-    const subredditMedia = getSubredditMedia(subredditToLoad, "year", 0, 20);
+    const subredditData = getSubredditData(subredditName);
+    const subredditMedia = getSubredditMedia(subredditName, "year", 0, 20);
 
     const [subredditDataResults, subredditMediaResults] = await Promise.all([
       subredditData,
@@ -100,7 +115,7 @@ export function SubredditInsightsView() {
     if (success) {
       setSubredditStatisticsResponse(response);
       if (response.status === "ready") {
-        setLastSubreddit(currentSubreddit);
+        setLastSubreddit(subredditName);
       }
     }
 
@@ -119,9 +134,7 @@ export function SubredditInsightsView() {
       <SubredditSelectionInput
         initialValue={subredditName}
         onSubmit={(newValue) => {
-          setSubredditStatisticsResponse(undefined);
-          searchParams.set("name", newValue);
-          setSearchParams(searchParams);
+          setSubredditName(newValue);
         }}
         isInvalid={subredditIsInvalid}
         isLoading={
@@ -132,31 +145,29 @@ export function SubredditInsightsView() {
           subredditIsInvalid ? subredditStatisticsResponse.reason : undefined
         }
         inputDisplayPrefix={"r/"}
-        showNsfw={settings.show_nsfw_in_autocomplete ?? true}
+        showNsfw={settings.show_nsfw_in_autocomplete}
       />
       {(subredditStatisticsResponse === undefined ||
         subredditStatisticsResponse.status === "pending") && (
         <IndexLoader
           reload={loadSubredditData}
-          subredditName={currentSubreddit}
+          subredditName={subredditName}
           firstTime={subredditStatisticsResponse?.status === "pending"}
         />
       )}
       {subredditStatisticsResponse?.status === "ready" &&
         subredditContentResponse?.status === "ready" && (
-          <Box>
-            <InsightsView
-              subredditName={currentSubreddit}
-              series={generateSeries(
-                subredditStatisticsResponse.time.data,
-                subredditStatisticsResponse.time.best,
-                settings.timezone ?? undefined,
-                settings.use_24_hour_time
-              )}
-              subredditStats={subredditStatisticsResponse}
-              subredditContent={subredditContentResponse}
-            />
-          </Box>
+          <InsightsView
+            subredditName={subredditName}
+            series={generateSeries(
+              subredditStatisticsResponse.time.data,
+              subredditStatisticsResponse.time.best,
+              settings.timezone ?? undefined,
+              settings.use_24_hour_time
+            )}
+            subredditStats={subredditStatisticsResponse}
+            subredditContent={subredditContentResponse}
+          />
         )}
     </Container>
   );
