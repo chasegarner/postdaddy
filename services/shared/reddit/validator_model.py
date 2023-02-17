@@ -6,7 +6,7 @@ class SubredditErrorCode(str, Enum):
     BANNED = "banned"
     PRIVATE = "private"
     QUARANTINED = "quarantined"
-    NOEXIST = "noexist"
+    NO_EXIST = "no_exist"
     USER = "user"
     OTHER = "other"
 

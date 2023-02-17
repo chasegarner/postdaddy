@@ -26,6 +26,6 @@ export type SubredditAccessError =
   | "banned"
   | "private"
   | "quarantined"
-  | "noexist"
+  | "no_exist"
   | "user"
   | "other";

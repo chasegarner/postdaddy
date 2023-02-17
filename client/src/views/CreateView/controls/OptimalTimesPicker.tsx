@@ -18,9 +18,9 @@ import { FaMagic } from "react-icons/fa";
 import {
   CondensedBestTime,
   getSubredditBestTimes,
-  GetSubredditTimesFailedReason,
 } from "../../../api/subreddits";
 import { useDatePreferences } from "../../../context/UserInfoContext";
+import { SubredditAccessError } from "../../../model/validation";
 
 interface Props {
   date: Date | undefined;
@@ -47,7 +47,7 @@ export function OptimalTimesPicker(props: Props) {
   >(undefined);
   const [state, setState] = React.useState<ComponentState>("uninitialized");
   const [failedReason, setFailedReason] = React.useState<
-    GetSubredditTimesFailedReason | undefined
+    SubredditAccessError | undefined
   >();
 
   const { isOpen, onToggle, onClose } = useDisclosure();
@@ -111,7 +111,7 @@ export function OptimalTimesPicker(props: Props) {
     switch (state) {
       case "unavailable":
         statusMessage = `Best times unavailable: r/${props.subreddit} ${
-          failedToLoadMessages[failedReason ?? "error"]
+          failedToLoadMessages[failedReason ?? "other"]
         }`;
         break;
       case "error":
@@ -182,12 +182,13 @@ export function OptimalTimesPicker(props: Props) {
   );
 }
 
-const failedToLoadMessages: Record<GetSubredditTimesFailedReason, string> = {
+const failedToLoadMessages: Record<SubredditAccessError, string> = {
   no_exist: "does not exist",
   quarantined: "is quarantined",
   private: "is private",
   banned: "is banned",
-  error: "failed to load",
+  other: "failed to load",
+  user: "cannot be analyzed",
 } as const;
 
 function formatTime(time: CondensedBestTime, use24HourTime: boolean) {

@@ -66,7 +66,7 @@ const subredditErrorToSupport: Record<SubredditAccessError, string> = {
   banned: "This subreddit has been banned.",
   private: "This subreddit is private.",
   quarantined: "This subreddit is quarantined.",
-  noexist: "This subreddit does not exist.",
+  no_exist: "This subreddit does not exist.",
   user: "Cannot post to another user's personal subreddit.",
   other: "An error occurred while getting subreddit rules.",
 };

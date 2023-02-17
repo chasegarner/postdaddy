@@ -398,7 +398,7 @@ class SubredditPostsHandler:
     ):
         if not aggregate_status_row:
             if not raw_subreddit.does_subreddit_exist(subreddit_name):
-                return {"status": "failed", "reason": "no_exist"}
+                return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
             self._request_indexing(subreddit_name, period, first_index=True)
@@ -409,7 +409,7 @@ class SubredditPostsHandler:
             return {"status": "pending"}
 
         if aggregate_status_row["banned"]:
-            return {"status": "failed", "reason": "banned"}
+            return {"status": "failed", "reason": SubredditErrorCode.BANNED}
 
         last_updated = get_datetime_from_iso_string(
             aggregate_status_row["last_updated"]
@@ -418,11 +418,11 @@ class SubredditPostsHandler:
             self._request_indexing(subreddit_name, period)
 
         if aggregate_status_row["private"]:
-            return {"status": "failed", "reason": "private"}
+            return {"status": "failed", "reason": SubredditErrorCode.PRIVATE}
         if aggregate_status_row["quarantined"]:
-            return {"status": "failed", "reason": "quarantined"}
+            return {"status": "failed", "reason": SubredditErrorCode.QUARANTINED}
         if aggregate_status_row["other_error"]:
-            return {"status": "failed", "reason": "error"}
+            return {"status": "failed", "reason": SubredditErrorCode.OTHER}
 
     def _get_all_data_rows(self, subreddit_name: str, period: Period):
         results = self._table_adapter.batch_read(

@@ -92,7 +92,7 @@ def _get_about_subreddit_or_error(
     except error.SubredditQuarantined:
         return SubredditErrorCode.QUARANTINED
     except error.SubredditNoExist:
-        return SubredditErrorCode.NOEXIST
+        return SubredditErrorCode.NO_EXIST
     except error.SubredditError:
         return SubredditErrorCode.OTHER
 

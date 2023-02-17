@@ -57,16 +57,9 @@ interface GetSubredditTimesPendingResponse {
   status: "pending";
 }
 
-export type GetSubredditTimesFailedReason =
-  | "no_exist"
-  | "banned"
-  | "private"
-  | "quarantined"
-  | "error";
-
 interface GetSubredditTimesFailedResponse {
   status: "failed";
-  reason: GetSubredditTimesFailedReason;
+  reason: SubredditAccessError;
 }
 
 export type GetSubredditTimesResponse =
@@ -173,7 +166,7 @@ export interface GetSubredditMediaPendingResponse {
 
 export interface GetSubredditMediaFailedResponse {
   status: "failed";
-  reason: "banned" | "quarantined" | "error" | "banned";
+  reason: SubredditAccessError;
 }
 
 export type GetSubredditMediaResponse =
