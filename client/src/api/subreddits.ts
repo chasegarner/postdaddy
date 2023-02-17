@@ -161,7 +161,7 @@ export async function getSubredditData(
   return makeApiResponse(response);
 }
 
-export interface GetSubredditMediaSuccessReponse {
+export interface GetSubredditMediaSuccessResponse {
   status: "ready";
   data: SubredditMediaData[];
   next?: number;
@@ -177,7 +177,7 @@ export interface GetSubredditMediaFailedResponse {
 }
 
 export type GetSubredditMediaResponse =
-  | GetSubredditMediaSuccessReponse
+  | GetSubredditMediaSuccessResponse
   | GetSubredditMediaPendingResponse
   | GetSubredditMediaFailedResponse;
 

@@ -6,7 +6,7 @@ import {
   GetSubredditMediaFailedResponse,
   GetSubredditMediaPendingResponse,
   GetSubredditMediaResponse,
-  GetSubredditMediaSuccessReponse,
+  GetSubredditMediaSuccessResponse,
 } from "../../api/subreddits";
 import { IndexLoader } from "../../components/IndexLoader";
 import { showApiError } from "../../context/NotificationContext";
@@ -51,7 +51,7 @@ export function ContentView(props: Props) {
   async function requestMaker(
     cursor: ContentCursor
   ): Promise<
-    | [true, GetSubredditMediaSuccessReponse]
+    | [true, GetSubredditMediaSuccessResponse]
     | [
         false,
         (
@@ -77,7 +77,7 @@ export function ContentView(props: Props) {
     }
   }
 
-  function dataLoader(response: GetSubredditMediaSuccessReponse) {
+  function dataLoader(response: GetSubredditMediaSuccessResponse) {
     return response.data;
   }
 

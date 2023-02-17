@@ -1,11 +1,9 @@
 import {
   Box,
-  Center,
   Container,
   Grid,
   GridItem,
   Heading,
-  Spinner,
   Stack,
   Tab,
   TabList,
@@ -18,8 +16,10 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   getSubredditData,
   GetSubredditInsightsResponse,
+  GetSubredditInsightsSuccessResponse,
   getSubredditMedia,
   GetSubredditMediaResponse,
+  GetSubredditMediaSuccessResponse,
 } from "../../api/subreddits";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
@@ -49,7 +49,6 @@ function setLastSubreddit(name: string) {
 export function SubredditInsightsView() {
   const appContext = useApplicationContext();
   const settings = appContext.user.settings;
-  const navigate = useNavigate();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [subredditName, setSubredditName] = React.useState(getLastSubreddit());
@@ -111,196 +110,6 @@ export function SubredditInsightsView() {
     }
   }
 
-  if (!settings) {
-    return (
-      <Center>
-        <Spinner size={"xl"} />
-      </Center>
-    );
-  }
-
-  let content: React.ReactElement | null;
-
-  if (
-    subredditStatisticsResponse !== undefined &&
-    subredditStatisticsResponse.status === "ready" &&
-    subredditContentResponse !== undefined &&
-    subredditContentResponse.status === "ready"
-  ) {
-    const series = generateSeries(
-      subredditStatisticsResponse.time.data,
-      subredditStatisticsResponse.time.best,
-      settings.timezone ?? undefined,
-      settings.use_24_hour_time
-    );
-    content = (
-      <>
-        <Stack>
-          <Heading fontWeight={"medium"} fontSize={"2xl"}>
-            Best times to post on r/{currentSubreddit}:
-          </Heading>
-
-          <Card>
-            <Tabs>
-              <TabList>
-                <Tab>By Day and Hour</Tab>
-                <Tab>By Hour</Tab>
-                <Tab>By Day</Tab>
-              </TabList>
-              <TabPanels>
-                <TabPanel px="0">
-                  <BestTimesHeatmap
-                    series={series.heatmapSeries}
-                    onSquareClick={(seriesIndex, dataPointIndex) =>
-                      navigate(
-                        makeCreatePostPath(
-                          currentSubreddit,
-                          dayOfWeekMappingToSeriesSunday[seriesIndex]!,
-                          dataPointIndex,
-                          0
-                        )
-                      )
-                    }
-                  />
-                </TabPanel>
-                <TabPanel px="0">
-                  <BestHoursBarChart series={series.hourlyColumnSeries} />
-                </TabPanel>
-                <TabPanel px="0">
-                  <BestDaysPieChart
-                    series={series.dailyPieSeries}
-                    subredditName={currentSubreddit}
-                  />
-                </TabPanel>
-              </TabPanels>
-            </Tabs>
-          </Card>
-        </Stack>
-        <Stack>
-          <Heading fontWeight={"medium"} fontSize={"2xl"}>
-            Overall best times to post on r/{currentSubreddit}:
-          </Heading>
-          <Grid
-            templateColumns={{ base: "1fr 1fr 1fr", lg: "1fr 1fr 1fr 1fr 1fr" }}
-            gap={5}
-          >
-            {series.bestTimesSeries?.splice(5).map((bestTime, index) => {
-              return (
-                <GridItem key={index}>
-                  <BestDateCard
-                    subreddit={currentSubreddit}
-                    rank={index + 1}
-                    bestTime={bestTime}
-                    use24HourTime={settings.use_24_hour_time}
-                    onClick={() =>
-                      navigate(
-                        makeCreatePostPath(
-                          currentSubreddit,
-                          bestTime.day,
-                          bestTime.hour,
-                          bestTime.minute
-                        )
-                      )
-                    }
-                  />
-                </GridItem>
-              );
-            })}
-          </Grid>
-        </Stack>
-        <Stack spacing={6} direction={{ base: "column", xl: "row" }}>
-          <Stack flex={2}>
-            <Heading fontWeight={"medium"} fontSize={"2xl"}>
-              Most frequent title words in top posts for r/{subredditName}:
-            </Heading>
-            <Card flex={1}>
-              <WordFrequencyChart
-                data={subredditStatisticsResponse.title.words}
-                total={subredditStatisticsResponse.title.total}
-              />
-            </Card>
-          </Stack>
-          <Stack flex={1}>
-            <Heading fontWeight={"medium"} fontSize={"2xl"}>
-              Top phrases on r/{currentSubreddit}:
-            </Heading>
-            <Card flex={1}>
-              <Tabs>
-                <TabList>
-                  <Tab>2 Words</Tab>
-                  <Tab>3 Words</Tab>
-                  <Tab>4 Words</Tab>
-                  <Tab>5 Words</Tab>
-                </TabList>
-                <TabPanels>
-                  <TabPanel px="0">
-                    <NGramTable
-                      data={subredditStatisticsResponse.title.phrases[2]}
-                    />
-                  </TabPanel>
-                  <TabPanel px="0">
-                    <NGramTable
-                      data={subredditStatisticsResponse.title.phrases[3]}
-                    />
-                  </TabPanel>
-                  <TabPanel px="0">
-                    <NGramTable
-                      data={subredditStatisticsResponse.title.phrases[4]}
-                    />
-                  </TabPanel>
-                  <TabPanel px="0">
-                    <NGramTable
-                      data={subredditStatisticsResponse.title.phrases[5]}
-                    />
-                  </TabPanel>
-                </TabPanels>
-              </Tabs>
-            </Card>
-          </Stack>
-        </Stack>
-        <Stack spacing={6} direction={{ base: "column", xl: "row" }}>
-          <Stack flex={1}>
-            <Heading fontWeight={"medium"} fontSize={"2xl"}>
-              Top creators on r/{currentSubreddit}:
-            </Heading>
-            <Card flex={1}>
-              <Tabs>
-                <TabList>
-                  <Tab>Highest Scoring</Tab>
-                  <Tab>Most Frequent</Tab>
-                </TabList>
-                <TabPanels>
-                  <TabPanel px="0">
-                    <TopScoringCreators
-                      rows={subredditStatisticsResponse.creator.highest_scoring}
-                    />
-                  </TabPanel>
-                  <TabPanel px="0">
-                    <MostConsistentCreators
-                      rows={subredditStatisticsResponse.creator.most_consistent}
-                    />
-                  </TabPanel>
-                </TabPanels>
-              </Tabs>
-            </Card>
-          </Stack>
-          <Stack flex={1}>
-            <Heading fontWeight={"medium"} fontSize={"2xl"}>
-              Top post titles on r/{subredditName}:
-            </Heading>
-            <TopTitlesTable
-              variant="subreddit"
-              data={subredditContentResponse.data}
-              flex={1}
-            />
-          </Stack>
-        </Stack>
-      </>
-    );
-  } else {
-    content = null;
-  }
-
   const subredditIsInvalid =
     subredditStatisticsResponse !== undefined &&
     subredditStatisticsResponse.status === "failed";
@@ -333,8 +142,193 @@ export function SubredditInsightsView() {
           firstTime={subredditStatisticsResponse?.status === "pending"}
         />
       )}
-      {subredditStatisticsResponse?.status === "ready" && <Box>{content}</Box>}
+      {subredditStatisticsResponse?.status === "ready" &&
+        subredditContentResponse?.status === "ready" && (
+          <Box>
+            <InsightsView
+              subredditName={currentSubreddit}
+              series={generateSeries(
+                subredditStatisticsResponse.time.data,
+                subredditStatisticsResponse.time.best,
+                settings.timezone ?? undefined,
+                settings.use_24_hour_time
+              )}
+              subredditStats={subredditStatisticsResponse}
+              subredditContent={subredditContentResponse}
+            />
+          </Box>
+        )}
     </Container>
+  );
+}
+
+interface InsightsViewProps {
+  subredditName: string;
+  series: ReturnType<typeof generateSeries>;
+  subredditStats: GetSubredditInsightsSuccessResponse;
+  subredditContent: GetSubredditMediaSuccessResponse;
+}
+
+function InsightsView(props: InsightsViewProps) {
+  const navigate = useNavigate();
+  const settings = useApplicationContext().user.settings;
+  const { subredditName, series, subredditStats, subredditContent } = props;
+
+  return (
+    <>
+      <Stack>
+        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          Best times to post on r/{subredditName}:
+        </Heading>
+
+        <Card>
+          <Tabs>
+            <TabList>
+              <Tab>By Day and Hour</Tab>
+              <Tab>By Hour</Tab>
+              <Tab>By Day</Tab>
+            </TabList>
+            <TabPanels>
+              <TabPanel px="0">
+                <BestTimesHeatmap
+                  series={series.heatmapSeries}
+                  onSquareClick={(seriesIndex, dataPointIndex) =>
+                    navigate(
+                      makeCreatePostPath(
+                        subredditName,
+                        dayOfWeekMappingToSeriesSunday[seriesIndex]!,
+                        dataPointIndex,
+                        0
+                      )
+                    )
+                  }
+                />
+              </TabPanel>
+              <TabPanel px="0">
+                <BestHoursBarChart series={series.hourlyColumnSeries} />
+              </TabPanel>
+              <TabPanel px="0">
+                <BestDaysPieChart
+                  series={series.dailyPieSeries}
+                  subredditName={subredditName}
+                />
+              </TabPanel>
+            </TabPanels>
+          </Tabs>
+        </Card>
+      </Stack>
+      <Stack>
+        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          Overall best times to post on r/{subredditName}:
+        </Heading>
+        <Grid
+          templateColumns={{ base: "1fr 1fr 1fr", lg: "1fr 1fr 1fr 1fr 1fr" }}
+          gap={5}
+        >
+          {series.bestTimesSeries?.splice(5).map((bestTime, index) => {
+            return (
+              <GridItem key={index}>
+                <BestDateCard
+                  subreddit={subredditName}
+                  rank={index + 1}
+                  bestTime={bestTime}
+                  use24HourTime={settings.use_24_hour_time}
+                  onClick={() =>
+                    navigate(
+                      makeCreatePostPath(
+                        subredditName,
+                        bestTime.day,
+                        bestTime.hour,
+                        bestTime.minute
+                      )
+                    )
+                  }
+                />
+              </GridItem>
+            );
+          })}
+        </Grid>
+      </Stack>
+      <Stack spacing={6} direction={{ base: "column", xl: "row" }}>
+        <Stack flex={2}>
+          <Heading fontWeight={"medium"} fontSize={"2xl"}>
+            Most frequent title words in top posts for r/{subredditName}:
+          </Heading>
+          <Card flex={1}>
+            <WordFrequencyChart
+              data={subredditStats.title.words}
+              total={subredditStats.title.total}
+            />
+          </Card>
+        </Stack>
+        <Stack flex={1}>
+          <Heading fontWeight={"medium"} fontSize={"2xl"}>
+            Top phrases on r/{subredditName}:
+          </Heading>
+          <Card flex={1}>
+            <Tabs>
+              <TabList>
+                <Tab>2 Words</Tab>
+                <Tab>3 Words</Tab>
+                <Tab>4 Words</Tab>
+                <Tab>5 Words</Tab>
+              </TabList>
+              <TabPanels>
+                <TabPanel px="0">
+                  <NGramTable data={subredditStats.title.phrases[2]} />
+                </TabPanel>
+                <TabPanel px="0">
+                  <NGramTable data={subredditStats.title.phrases[3]} />
+                </TabPanel>
+                <TabPanel px="0">
+                  <NGramTable data={subredditStats.title.phrases[4]} />
+                </TabPanel>
+                <TabPanel px="0">
+                  <NGramTable data={subredditStats.title.phrases[5]} />
+                </TabPanel>
+              </TabPanels>
+            </Tabs>
+          </Card>
+        </Stack>
+      </Stack>
+      <Stack spacing={6} direction={{ base: "column", xl: "row" }}>
+        <Stack flex={1}>
+          <Heading fontWeight={"medium"} fontSize={"2xl"}>
+            Top creators on r/{subredditName}:
+          </Heading>
+          <Card flex={1}>
+            <Tabs>
+              <TabList>
+                <Tab>Highest Scoring</Tab>
+                <Tab>Most Frequent</Tab>
+              </TabList>
+              <TabPanels>
+                <TabPanel px="0">
+                  <TopScoringCreators
+                    rows={subredditStats.creator.highest_scoring}
+                  />
+                </TabPanel>
+                <TabPanel px="0">
+                  <MostConsistentCreators
+                    rows={subredditStats.creator.most_consistent}
+                  />
+                </TabPanel>
+              </TabPanels>
+            </Tabs>
+          </Card>
+        </Stack>
+        <Stack flex={1}>
+          <Heading fontWeight={"medium"} fontSize={"2xl"}>
+            Top post titles on r/{subredditName}:
+          </Heading>
+          <TopTitlesTable
+            variant="subreddit"
+            data={subredditContent.data}
+            flex={1}
+          />
+        </Stack>
+      </Stack>
+    </>
   );
 }
 
