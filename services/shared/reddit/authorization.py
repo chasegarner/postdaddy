@@ -74,6 +74,12 @@ class RefreshToken:
     account_name: str
 
 
+@dataclass
+class AuthorizedSession:
+    session: requests.Session
+    account_name: str
+
+
 class TemporaryAuthorizationAdapter:
     def __init__(self, table_name: str):
         self._adapter = DynamoAdapter(table_name)
@@ -358,7 +364,7 @@ class RedditConnectionsAccessor:
             )
 
         if int(time()) < current_record["access_token_expiry"]:
-            return current_record["access_token"]
+            return current_record["access_token"], current_record["account_name"]
 
         payload = get_new_access_token(
             current_record["refresh_token"], self._reddit_secret
@@ -366,17 +372,20 @@ class RedditConnectionsAccessor:
 
         self._update_connection(principal_id, account_name, payload)
 
-        return payload["access_token"]
+        return payload["access_token"], current_record["account_name"]
 
     def get_authorized_session(self, principal_id: str, account_name: str):
         session = requests.Session()
+        access_token, display_account_name = self._get_access_token(
+            principal_id, account_name
+        )
         session.headers.update(
             {
-                "Authorization": f"bearer {self._get_access_token(principal_id, account_name)}",
+                "Authorization": f"bearer {access_token}",
                 "User-Agent": MAIN_APP_USER_AGENT,
             }
         )
-        return session
+        return AuthorizedSession(session, display_account_name)
 
     def get_non_specific_authorized_session(self, principal_id: str):
         accounts = self._get_connection_records(principal_id)

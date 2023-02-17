@@ -15,7 +15,7 @@ interface SubredditInsightsDataReady {
   status: "ready";
   statistics: GetSubredditInsightsSuccessResponse;
   content: GetSubredditMediaSuccessResponse;
-  attributes: GetSubredditAttributesSuccessResponse
+  attributes: GetSubredditAttributesSuccessResponse;
 }
 
 interface SubredditInsightsDataPending {
@@ -50,18 +50,20 @@ export function useSubredditInsightsData(
   const [contentResponse, setContentResponse] = React.useState<
     GetSubredditMediaResponse | undefined
   >();
-  const [attributesResponse, setAttributesResponse] = React.useState<GetSubredditAttributesResponse | undefined>();
+  const [attributesResponse, setAttributesResponse] = React.useState<
+    GetSubredditAttributesResponse | undefined
+  >();
 
   async function loadSubredditData() {
     const subredditData = getSubredditData(subredditName);
     const subredditMedia = getSubredditMedia(subredditName, "year", 0, 20);
     const subredditAttributes = getSubredditAttributes(subredditName);
 
-    const [subredditDataResults, subredditMediaResults, subredditAttributesResults] = await Promise.all([
-      subredditData,
-      subredditMedia,
-      subredditAttributes,
-    ]);
+    const [
+      subredditDataResults,
+      subredditMediaResults,
+      subredditAttributesResults,
+    ] = await Promise.all([subredditData, subredditMedia, subredditAttributes]);
 
     const [success, response] = subredditDataResults;
     if (success) {

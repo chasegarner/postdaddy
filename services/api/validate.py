@@ -1,8 +1,6 @@
 import logging
 from typing import Generator, Literal, Optional, TypedDict, Union, cast
 
-import requests
-
 from shared.content.filesystem import ContentFilesystem, FileRecord
 from shared.error import ResourceNotFoundError, ValidationError
 from shared.post_model import (
@@ -14,7 +12,7 @@ from shared.post_model import (
 )
 from shared.principal import Principal
 from shared.reddit.accessor import RedditConnectionsAccessor
-from shared.reddit.authorization import RedditSecret, RefreshToken
+from shared.reddit.authorization import AuthorizedSession, RedditSecret
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator import ContentValidator
 from shared.util import is_in_future_with_minute_offset_iso_as_local
@@ -94,7 +92,7 @@ class RedditValidationPipeline:
         post_request: CreatePostRequest,
     ):
         validation_result = self._validate_common(
-            principal, post_request, False, None, None, None
+            principal, post_request, False, None, None
         )
 
         if validation_result["status"] == "failure":
@@ -108,8 +106,7 @@ class RedditValidationPipeline:
         post_request: CreatePostRequest,
         use_caches: bool,
         target_timezone: Optional[str],
-        tokens: Optional[dict[str, Optional[RefreshToken]]] = None,
-        sessions: Optional[dict[str, Optional[requests.Session]]] = None,
+        sessions: Optional[dict[str, Optional[AuthorizedSession]]] = None,
         file_cache: Optional[dict[str, Optional[MediaFileInfo]]] = None,
     ) -> ValidationResult:
 
@@ -120,8 +117,6 @@ class RedditValidationPipeline:
         # Even so, it may be wise to use Redis as a caching mechanism in the future to speed up lookups and
         # share the caches between lambda instances.
 
-        if tokens is None:
-            tokens = {}
         if sessions is None:
             sessions = {}
 
@@ -160,17 +155,6 @@ class RedditValidationPipeline:
             errors = _append_error(errors, "scheduled_date", "Error in date format")
 
         try:
-            token = tokens[post_request["account"]]
-        except KeyError:
-            try:
-                token = self._get_reddit_refresh_token(
-                    principal, post_request["account"]
-                )
-            except ResourceNotFoundError:
-                token = None
-            tokens[post_request["account"]] = token
-
-        try:
             session = sessions[post_request["account"]]
         except KeyError:
             try:
@@ -180,23 +164,22 @@ class RedditValidationPipeline:
             except ResourceNotFoundError:
                 session = None
 
-        if not token or not session:
+        if not session:
             errors = _append_error(
                 errors,
                 "account",
                 "Reddit account not linked with PostDaddy",
             )
-            token = None
             session = None
         else:
-            post_request["account"] = token.account_name
+            post_request["account"] = session.account_name
 
-        if had_non_dynamic_errors or token is None or session is None:
+        if had_non_dynamic_errors or session is None:
             # If we already have errors in a post, don't bother attempting to perform semantic validation
             return {"status": "failure", "computed_post_info": None, "errors": errors}
 
         post_errors = self._content_validator.validate_post(
-            post_request, self._reddit_secret, token, use_caches
+            post_request, session, use_caches
         )
         validation_errors = post_errors.errors
         if validation_errors:
@@ -206,7 +189,7 @@ class RedditValidationPipeline:
         flair: Optional[UserVisibleLinkFlair] = None
         if post_request["content"]["flair"]:
             flair_id, flair_data = self._content_validator.validate_post_flair(
-                session, token.account_name, post_request, use_caches
+                session, post_request, use_caches
             )
             if flair_id:
                 flair = flair_data
@@ -267,8 +250,7 @@ class RedditValidationPipeline:
             ],
         )
 
-        tokens: dict[str, Optional[RefreshToken]] = {}
-        sessions: dict[str, Optional[requests.Session]] = {}
+        sessions: dict[str, Optional[AuthorizedSession]] = {}
 
         for row in entries:
 
@@ -278,7 +260,7 @@ class RedditValidationPipeline:
                 continue
 
             validation_result = self._validate_common(
-                principal, row, True, target_timezone, tokens, sessions, file_cache
+                principal, row, True, target_timezone, sessions, file_cache
             )
 
             if validation_result["status"] == "success":

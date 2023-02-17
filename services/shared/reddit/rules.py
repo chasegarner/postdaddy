@@ -1,7 +1,9 @@
+import logging
 from typing import Literal, Optional, cast
 
-from praw import models as praw_models
+import requests
 
+from shared.reddit import MAIN_APP_USER_AGENT
 from shared.reddit import error
 from shared.reddit.about import get_info_for_subreddit
 from shared.reddit.validator_model import (
@@ -11,11 +13,14 @@ from shared.reddit.validator_model import (
 )
 
 
+logger = logging.getLogger(__name__)
+
+
 def provide_rules_using_subreddit(
-    subreddit: praw_models.Subreddit, username: Optional[str] = None
+    session: requests.Session, subreddit_name: str, username: Optional[str] = None
 ) -> SubredditMetadata:
 
-    data = _get_about_subreddit_or_error(subreddit.name, username)
+    data = _get_about_subreddit_or_error(session, subreddit_name, username)
     if isinstance(data, str):
         return {
             "code": data,
@@ -29,7 +34,10 @@ def provide_rules_using_subreddit(
             },
         }
 
-    requirements = cast(PostRequirements, subreddit.post_requirements())
+    requirements = cast(
+        PostRequirements, _get_post_requirements(session, subreddit_name)
+    )
+    logger.error(requirements)
 
     return {
         "code": None,
@@ -59,10 +67,10 @@ def provide_rules_using_subreddit(
             "spoilers_enabled": data["spoilers_enabled"],
         },
         "attributes": {
-            "display_name": subreddit.display_name,
-            "nsfw": subreddit.over18,
-            "title": subreddit.title,
-            "description": subreddit.public_description,
+            "display_name": data["display_name"],
+            "nsfw": data["over18"],
+            "title": data["title"],
+            "description": data["public_description"],
             "icon_url": data["community_icon"]
             if data["community_icon"] != ""
             else data["icon_img"],
@@ -70,9 +78,13 @@ def provide_rules_using_subreddit(
     }
 
 
-def _get_about_subreddit_or_error(subreddit_name: str, username: Optional[str]):
+def _get_about_subreddit_or_error(
+    session: requests.Session, subreddit_name: str, username: Optional[str]
+):
     try:
-        about_subreddit = get_info_for_subreddit(subreddit_name)
+        about_subreddit = get_info_for_subreddit(
+            subreddit_name, session, MAIN_APP_USER_AGENT
+        )
     except error.SubredditPrivate:
         return SubredditErrorCode.PRIVATE
     except error.SubredditBanned:
@@ -92,6 +104,15 @@ def _get_about_subreddit_or_error(subreddit_name: str, username: Optional[str]):
                 return SubredditErrorCode.USER
 
     return about_subreddit
+
+
+def _get_post_requirements(session: requests.Session, subreddit_name: str):
+    with session.get(
+        f"https://oauth.reddit.com/api/v1/{subreddit_name}/post_requirements",
+        headers={"User-Agent": MAIN_APP_USER_AGENT},
+        allow_redirects=False,
+    ) as page:
+        return page.json()
 
 
 def _get_text_body_mode(original: Literal["none", "notAllowed", "required"]):

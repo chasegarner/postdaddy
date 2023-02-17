@@ -5,17 +5,16 @@ from typing import (
     Optional,
 )
 
-from praw import models as praw_models, Reddit
-
-from indexing.handlers.sources.indexing_bot import get_subreddit_flair
+from indexing.handlers.sources.indexing_bot import (
+    get_subreddit_about,
+    get_subreddit_flair,
+)
 from indexing.handlers.subreddits.metadata import model
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask
 from shared.dynamo import DynamoAdapter
-from shared.reddit.accessor import get_praw_via_password
 from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.reddit.flair import UserVisibleLinkFlair
-from shared.reddit.rules import provide_rules_using_subreddit
 from shared.reddit.validator_model import (
     SubredditMetadata,
 )
@@ -117,9 +116,7 @@ class SubredditMetadataIndexer(
     def get_data_source(
         self, run_info: model.SubredditMetadataInfo
     ) -> Optional[Iterator[_SubredditMetadataContents]]:
-        reddit: Reddit = get_praw_via_password(self._secret)
-        subreddit: praw_models.Subreddit = reddit.subreddit(self._subreddit_name)
-        result = provide_rules_using_subreddit(subreddit)
+        result = get_subreddit_about(self._subreddit_name, self._secret)
         flair = get_subreddit_flair(self._subreddit_name, self._secret)
         contents = _SubredditMetadataContents(result, flair)
         return iter([contents])

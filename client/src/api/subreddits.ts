@@ -218,7 +218,7 @@ interface GetSubredditAttributesPendingResponse {
 
 interface GetSubredditAtrributesFailedResponse {
   status: "failed";
-  reason: "banned" | "private" | "noexist" | "user";
+  reason: SubredditAccessError;
 }
 
 export type GetSubredditAttributesResponse =

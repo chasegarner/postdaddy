@@ -22,4 +22,10 @@ export interface RedditPostValidationRules {
   spoilers_enabled: boolean; // Done
 }
 
-export type SubredditAccessError = "banned" | "private" | "noexist" | "user";
+export type SubredditAccessError =
+  | "banned"
+  | "private"
+  | "quarantined"
+  | "noexist"
+  | "user"
+  | "other";

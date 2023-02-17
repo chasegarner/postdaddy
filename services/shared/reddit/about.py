@@ -1,4 +1,5 @@
-from typing import Any
+import logging
+from typing import Any, Optional
 
 import requests
 
@@ -6,8 +7,15 @@ from shared.reddit import INDEXER_APP_USER_AGENT, error
 from shared.reddit.validator_model import AboutSubreddit
 
 
-def get_info_for_subreddit(subreddit: str) -> AboutSubreddit:
-    data = _get_request(subreddit).json()
+logger = logging.getLogger(__name__)
+
+
+def get_info_for_subreddit(
+    subreddit: str,
+    session: Optional[requests.Session] = None,
+    user_agent: str = INDEXER_APP_USER_AGENT,
+) -> AboutSubreddit:
+    data = _get_request(subreddit, session, user_agent).json()
 
     if "error" in data:
         if error.is_private_subreddit(data):
@@ -19,6 +27,7 @@ def get_info_for_subreddit(subreddit: str) -> AboutSubreddit:
         elif _does_subreddit_not_exist(data):
             raise error.SubredditNoExist
         elif error.is_other_subreddit_error(data):
+            logger.error("Failed to load subreddit data: %s", data)
             raise error.SubredditError
         else:
             raise
@@ -26,10 +35,16 @@ def get_info_for_subreddit(subreddit: str) -> AboutSubreddit:
     return data["data"]
 
 
-def _get_request(subreddit: str):
-    with requests.get(
-        f"https://www.reddit.com/r/{subreddit}/about/.json?",
-        headers={"User-Agent": INDEXER_APP_USER_AGENT},
+def _get_request(subreddit: str, session: Optional[requests.Session], user_agent: str):
+    if not session:
+        the_session = requests
+        url = f"https://www.reddit.com/r/{subreddit}/about/.json?"
+    else:
+        the_session = session
+        url = f"https://oauth.reddit.com/r/{subreddit}/about"
+    with the_session.get(
+        url,
+        headers={"User-Agent": user_agent},
         allow_redirects=False,
     ) as page:
         return page

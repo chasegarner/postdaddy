@@ -312,8 +312,8 @@ class Controller(metaclass=abc.ABCMeta):
     def update_base_settings(self, principal: Principal, settings: dict[str, Any]):
         return self._settings_accessor.set_settings(principal.user_id, settings)
 
-    def _get_reddit_refresh_token(self, principal: Principal, reddit_account_name: str):
-        token_data = self._reddit_accessor.get_refresh_token(
+    def _get_reddit_session(self, principal: Principal, reddit_account_name: str):
+        token_data = self._reddit_accessor.get_authorized_session(
             principal.entity_id, reddit_account_name
         )
         if not token_data:
@@ -323,7 +323,9 @@ class Controller(metaclass=abc.ABCMeta):
         return token_data
 
     def _get_nonspecific_reddit_refresh_token(self, principal: Principal):
-        return self._reddit_accessor.get_non_specific_refresh_token(principal.entity_id)
+        return self._reddit_accessor.get_non_specific_authorized_session(
+            principal.entity_id
+        )
 
     def get_subreddit_metadata(
         self,
@@ -332,16 +334,16 @@ class Controller(metaclass=abc.ABCMeta):
         reddit_account_name: Optional[str],
     ):
         if reddit_account_name:
-            token = self._get_reddit_refresh_token(principal, reddit_account_name).token
+            session = self._get_reddit_session(principal, reddit_account_name)
         else:
-            token = self._get_nonspecific_reddit_refresh_token(principal)
-            if not token:
+            session = self._get_nonspecific_reddit_refresh_token(principal)
+            if not session:
                 raise ErrorResponse(
                     HTTPStatus.FORBIDDEN,
                     "You must connect at least one Reddit account to do this",
                 )
         user_facing_metadata = self._content_validator.provide_metadata(
-            subreddit_name, reddit_account_name, self._reddit_secret, token
+            subreddit_name, session
         )
         del user_facing_metadata["attributes"]  # type: ignore
         return user_facing_metadata
@@ -365,7 +367,7 @@ class Controller(metaclass=abc.ABCMeta):
                     HTTPStatus.FORBIDDEN,
                     "You must connect at least one Reddit account to do this",
                 )
-        result = get_flair_for_subreddit(session, subreddit_name)
+        result = get_flair_for_subreddit(session.session, subreddit_name)
         return result
 
     @require(Permission.ACCESS_CSV_IMPORT)

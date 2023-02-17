@@ -3,18 +3,13 @@ import logging
 import re
 from typing import Optional, cast
 
-from praw import models as praw_models
-from requests import Session
-
 from indexing.handlers.subreddits.handler import (
     GroupedSubredditData,
     SubredditMetadataHandler,
 )
 from shared.post_model import CreatePostRequest
-from shared.reddit.accessor import get_praw
 from shared.reddit.authorization import (
-    RedditSecret,
-    RefreshToken,
+    AuthorizedSession,
 )
 from shared.reddit.flair import UserVisibleLinkFlair, get_flair_for_subreddit
 from shared.reddit.rules import provide_rules_using_subreddit
@@ -60,23 +55,15 @@ class ContentValidator:
     def validate_post(
         self,
         post: CreatePostRequest,
-        reddit_secret: RedditSecret,
-        refresh_token: RefreshToken,
+        session: AuthorizedSession,
         use_cache: bool,
     ):
         subreddit_name = post["content"]["subreddit"]
 
         if use_cache:
-            fetched_rules = self._get_cached_metadata(
-                post, reddit_secret, refresh_token
-            )
+            fetched_rules = self._get_cached_metadata(post, session)
         else:
-            fetched_rules = self.provide_metadata(
-                subreddit_name,
-                refresh_token.account_name,
-                reddit_secret,
-                refresh_token.token,
-            )
+            fetched_rules = self.provide_metadata(subreddit_name, session)
 
         result = self._check_with_rules(post, subreddit_name, fetched_rules)
 
@@ -85,13 +72,12 @@ class ContentValidator:
     def _get_cached_metadata(
         self,
         post: CreatePostRequest,
-        reddit_secret: RedditSecret,
-        refresh_token: RefreshToken,
+        session: AuthorizedSession,
     ):
         subreddit_name = post["content"]["subreddit"]
 
         # First, look in the per-user rules cache
-        per_user_rules_cache_key = f"{refresh_token.account_name}_{subreddit_name}"
+        per_user_rules_cache_key = f"{session.account_name}_{subreddit_name}"
         if per_user_cached_metadata := self._known_rules_per_user.get(
             per_user_rules_cache_key
         ):
@@ -122,12 +108,7 @@ class ContentValidator:
                 return indexed_metadata.metadata
 
         # If the rules aren't cached or indexed, fetch them from Reddit directly
-        fetched_rules = self.provide_metadata(
-            subreddit_name,
-            refresh_token.account_name,
-            reddit_secret,
-            refresh_token.token,
-        )
+        fetched_rules = self.provide_metadata(subreddit_name, session)
 
         # Save the rules for the user and the subreddit
         self._known_rules_per_user[per_user_rules_cache_key] = fetched_rules
@@ -182,16 +163,12 @@ class ContentValidator:
     def provide_metadata(
         self,
         subreddit_name: str,
-        username: Optional[str],
-        reddit_secret: RedditSecret,
-        refresh_token: str,
+        session: AuthorizedSession,
     ):
-        subreddit: praw_models.Subreddit = get_praw(
-            reddit_secret, refresh_token
-        ).subreddit(subreddit_name)
         return provide_rules_using_subreddit(
-            subreddit,
-            username,
+            session.session,
+            subreddit_name,
+            session.account_name,
         )
 
     def validate_post_flair_id(self, flair_id: str, subreddit_name: str):
@@ -201,8 +178,7 @@ class ContentValidator:
     # Used by the CSV upload validation process
     def validate_post_flair(
         self,
-        session: Session,
-        case_sensitive_account_name: str,
+        session: AuthorizedSession,
         post: CreatePostRequest,
         use_cache: bool,
     ):
@@ -213,25 +189,24 @@ class ContentValidator:
             return "", None
 
         if use_cache:
-            flair = self._get_cached_flair(session, case_sensitive_account_name, post)
+            flair = self._get_cached_flair(session, post)
         else:
             flair: list[UserVisibleLinkFlair] = get_flair_for_subreddit(
-                session, subreddit_name
+                session.session, subreddit_name
             )
 
         return _attempt_match_flair(flair, flair_to_find)
 
     def _get_cached_flair(
         self,
-        session: Session,
-        case_sensitive_account_name: str,
+        session: AuthorizedSession,
         post: CreatePostRequest,
     ):
         subreddit_name = post["content"]["subreddit"]
 
         # Check if there's a cached version of flair for the current account and search
         # for a match.
-        known_flair_per_user_key = f"{case_sensitive_account_name}_{subreddit_name}"
+        known_flair_per_user_key = f"{session.account_name}_{subreddit_name}"
         if user_cached := self._known_flair_per_user.get(known_flair_per_user_key):
             return user_cached
 
@@ -263,7 +238,7 @@ class ContentValidator:
         # load the flairs as the user as a last ditch effort. Cache the results so they
         # can be used again without an API lookup.
         manually_loaded_flair: list[UserVisibleLinkFlair] = get_flair_for_subreddit(
-            session, subreddit_name
+            session.session, subreddit_name
         )
         self._known_flair_per_user[known_flair_per_user_key] = manually_loaded_flair
         return manually_loaded_flair

@@ -10,6 +10,7 @@ from shared.reddit.authorization import (
     get_new_access_token_with_password,
 )
 from shared.reddit.flair import get_flair_for_subreddit
+from shared.reddit.rules import provide_rules_using_subreddit
 
 
 class _TempToken(TypedDict):
@@ -50,6 +51,16 @@ def get_subreddit_autocomplete_data(
     access_token = _get_token(secret)
     entries = _get_autocomplete_subreddit_v1(query, nsfw, access_token)
     return iter(entries["subreddits"])
+
+
+def get_subreddit_about(subreddit: str, secret: ScriptAppRedditSecret):
+    access_token = _get_token(secret)
+    session = requests.Session()
+    session.headers = {
+        "Authorization": f"bearer {access_token}",
+        "User-Agent": MAIN_APP_USER_AGENT,
+    }
+    return provide_rules_using_subreddit(session, subreddit)
 
 
 def get_subreddit_flair(subreddit: str, secret: ScriptAppRedditSecret):
