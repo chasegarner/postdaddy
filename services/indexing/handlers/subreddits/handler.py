@@ -13,8 +13,7 @@ from indexing.best import (
     get_five_best_times_for_each_weekday,
     get_ten_best_time_offsets,
 )
-from indexing.handlers.error import SubredditException
-from indexing.handlers.sources import raw_subreddit, raw_subreddit_about
+from indexing.handlers.sources import raw_subreddit
 from indexing.handlers.subreddits.aggregate.model import (
     AGGREGATE_STATUS_SORT_KEY,
     BEST_TIMES_SORT_KEY,
@@ -39,6 +38,8 @@ from indexing.handlers.tasks.ngram_builder import NGramsRow
 from indexing.handlers.tasks.top_listings import TopListingsDataRow, TopListingsIndexRow
 from indexing.handlers.tasks.word_analysis import WordAnalysisRow
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.reddit.about import get_info_for_subreddit
+from shared.reddit.error import SubredditException
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator_model import SubredditErrorCode, SubredditMetadata
 from shared.sqs import SqsAdapter
@@ -85,7 +86,7 @@ class SubredditMetadataHandler:
 
         # Get the name directly from Reddit as a fallback
         try:
-            data = raw_subreddit_about.get_info_for_subreddit(subreddit_name)
+            data = get_info_for_subreddit(subreddit_name)
         except SubredditException:
             return None
         except Exception:
@@ -93,7 +94,7 @@ class SubredditMetadataHandler:
             return subreddit_name.lower()
 
         try:
-            return data["data"]["display_name"]
+            return data["display_name"]
         except KeyError:
             logger.exception(
                 "display_name not found in subreddit information blob for r/%s",

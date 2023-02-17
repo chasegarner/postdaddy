@@ -2,8 +2,7 @@ from typing import Optional
 
 import requests
 
-from indexing.handlers import error
-from shared.reddit import INDEXER_APP_USER_AGENT
+from shared.reddit import INDEXER_APP_USER_AGENT, error
 
 
 def get_listings(subreddit: str, category: str, timeframe: str):

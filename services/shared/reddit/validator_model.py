@@ -5,8 +5,10 @@ from typing import Literal, Optional, TypedDict, Union
 class SubredditErrorCode(str, Enum):
     BANNED = "banned"
     PRIVATE = "private"
+    QUARANTINED = "quarantined"
     NOEXIST = "noexist"
     USER = "user"
+    OTHER = "other"
 
 
 # @Enum
@@ -80,7 +82,7 @@ SubredditMetadata = Union[_AccessibleSubredditMetadata, _InaccessibleSubredditMe
 
 # TODO: Periodically poll this response and look for new attributes
 # vars(instanceof praw.Subreddit)
-class SubredditInfo(TypedDict):
+class AboutSubreddit(TypedDict):
     accept_followers: bool
     accounts_active: int
     accounts_active_is_fuzzed: bool

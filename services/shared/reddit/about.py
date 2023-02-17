@@ -2,11 +2,11 @@ from typing import Any
 
 import requests
 
-from indexing.handlers import error
-from shared.reddit import INDEXER_APP_USER_AGENT
+from shared.reddit import INDEXER_APP_USER_AGENT, error
+from shared.reddit.validator_model import AboutSubreddit
 
 
-def get_info_for_subreddit(subreddit: str) -> dict[str, Any]:
+def get_info_for_subreddit(subreddit: str) -> AboutSubreddit:
     data = _get_request(subreddit).json()
 
     if "error" in data:
@@ -23,7 +23,7 @@ def get_info_for_subreddit(subreddit: str) -> dict[str, Any]:
         else:
             raise
 
-    return data
+    return data["data"]
 
 
 def _get_request(subreddit: str):

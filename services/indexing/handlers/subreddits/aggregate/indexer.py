@@ -5,7 +5,6 @@ from typing import (
     Optional,
 )
 
-from indexing.handlers import error
 from indexing.handlers.common import raw_reddit_date_getter, SubredditInfoGetter
 from indexing.handlers.operations.creator_stats import (
     CreatorInfoGetter,
@@ -36,6 +35,7 @@ from indexing.handlers.tasks.word_analysis import BaseWordAnalysisTask
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
 from shared.dynamo import DynamoAdapter
+from shared.reddit import error
 from shared.util import get_iso_time_string
 
 
