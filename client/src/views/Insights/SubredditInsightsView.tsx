@@ -1,38 +1,26 @@
 import {
-  Badge,
   Box,
   Center,
   Container,
   Grid,
   GridItem,
   Heading,
-  IconButton,
-  Link,
   Spinner,
   Stack,
-  Stat,
-  StatHelpText,
-  StatLabel,
-  StatNumber,
   Tab,
   TabList,
   TabPanel,
   TabPanels,
   Tabs,
-  Text,
 } from "@chakra-ui/react";
 import React from "react";
-import { FiExternalLink } from "react-icons/fi";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   getSubredditData,
   GetSubredditInsightsResponse,
   getSubredditMedia,
   GetSubredditMediaResponse,
-  HighestScoringCreatorData,
-  MostConsistentCreatorData,
 } from "../../api/subreddits";
-import RPTable, { Column } from "../../components/RPTable";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { BestTimesHeatmap } from "./components/BestTimesHeatmap";
 import { WordFrequencyChart } from "./components/WordFrequencyChart";
@@ -46,7 +34,9 @@ import { NGramTable } from "./components/NGramTable";
 import { IndexLoader } from "../../components/IndexLoader";
 import { Paths } from "../../routes";
 import { setPageTitle } from "../../utils";
-import { DateTime } from "luxon";
+import { TopScoringCreators } from "./components/TopScoringCreators";
+import { MostConsistentCreators } from "./components/MostConsistentCreators";
+import { BestDateCard } from "./components/BestDateCard";
 
 function getLastSubreddit() {
   return localStorage.getItem("last-analyzed-subreddit") ?? "mildlyinteresting";
@@ -55,8 +45,6 @@ function getLastSubreddit() {
 function setLastSubreddit(name: string) {
   localStorage.setItem("last-analyzed-subreddit", name);
 }
-
-type View = "times" | "creators" | "titles" | "similar";
 
 export function SubredditInsightsView() {
   const appContext = useApplicationContext();
@@ -77,7 +65,7 @@ export function SubredditInsightsView() {
 
   React.useEffect(() => {
     setSubredditStatisticsResponse(undefined);
-    loadHeatmapData();
+    loadSubredditData();
   }, [subredditName]);
 
   const currentSubreddit = searchParams.get("name") ?? getLastSubreddit();
@@ -95,7 +83,7 @@ export function SubredditInsightsView() {
     );
   }, [subredditStatisticsResponse]);
 
-  async function loadHeatmapData() {
+  async function loadSubredditData() {
     const subredditToLoad = searchParams.get("name");
     if (!subredditToLoad) {
       return;
@@ -197,51 +185,24 @@ export function SubredditInsightsView() {
             gap={5}
           >
             {series.bestTimesSeries?.splice(5).map((bestTime, index) => {
-              const x = DateTime.now()
-                .startOf("week")
-                .plus({ days: bestTime.day })
-                .set({
-                  hour: bestTime.hour,
-                  minute: bestTime.minute,
-                  second: 0,
-                  millisecond: 0,
-                });
               return (
-                <GridItem>
-                  <Card flex={1}>
-                    <Stat key={index}>
-                      <StatLabel>#{index + 1} best</StatLabel>
-                      <StatNumber>
-                        <Text>
-                          {x.setLocale(navigator.language).toLocaleString({
-                            weekday: "long",
-                          })}
-                        </Text>
-                        <Text whiteSpace={"nowrap"}>
-                          {x.setLocale(navigator.language).toLocaleString({
-                            hour: "numeric",
-                            minute: "numeric",
-                            hour12: !settings.use_24_hour_time,
-                          })}
-                        </Text>
-                      </StatNumber>
-                      <StatHelpText
-                        as={Link}
-                        onClick={() =>
-                          navigate(
-                            makeCreatePostPath(
-                              currentSubreddit,
-                              bestTime.day,
-                              bestTime.hour,
-                              bestTime.minute
-                            )
-                          )
-                        }
-                      >
-                        Schedule Post
-                      </StatHelpText>
-                    </Stat>
-                  </Card>
+                <GridItem key={index}>
+                  <BestDateCard
+                    subreddit={currentSubreddit}
+                    rank={index + 1}
+                    bestTime={bestTime}
+                    use24HourTime={settings.use_24_hour_time}
+                    onClick={() =>
+                      navigate(
+                        makeCreatePostPath(
+                          currentSubreddit,
+                          bestTime.day,
+                          bestTime.hour,
+                          bestTime.minute
+                        )
+                      )
+                    }
+                  />
                 </GridItem>
               );
             })}
@@ -310,12 +271,12 @@ export function SubredditInsightsView() {
                 </TabList>
                 <TabPanels>
                   <TabPanel px="0">
-                    <TopContentCreators
+                    <TopScoringCreators
                       rows={subredditStatisticsResponse.creator.highest_scoring}
                     />
                   </TabPanel>
                   <TabPanel px="0">
-                    <ConsistentContentCreators
+                    <MostConsistentCreators
                       rows={subredditStatisticsResponse.creator.most_consistent}
                     />
                   </TabPanel>
@@ -367,108 +328,13 @@ export function SubredditInsightsView() {
       {(subredditStatisticsResponse === undefined ||
         subredditStatisticsResponse.status === "pending") && (
         <IndexLoader
-          reload={loadHeatmapData}
+          reload={loadSubredditData}
           subredditName={currentSubreddit}
           firstTime={subredditStatisticsResponse?.status === "pending"}
         />
       )}
       {subredditStatisticsResponse?.status === "ready" && <Box>{content}</Box>}
     </Container>
-  );
-}
-
-interface TopContentCreatorProps {
-  rows: HighestScoringCreatorData[];
-}
-
-function TopContentCreators(props: TopContentCreatorProps) {
-  const columns: Column<HighestScoringCreatorData>[] = [
-    {
-      header: "Creator",
-      transformer: (row) => (
-        // <Link
-        //   as={RouterLink}
-        //   to={Paths.CreatorInsights + `?user=${row.author}`}
-        // >
-        <Text fontWeight={"medium"}>{row.author}</Text>
-        // </Link>
-      ),
-    },
-    {
-      header: "Total Score",
-      transformer: (row) => row.score.toLocaleString(),
-    },
-    {
-      header: "",
-      transformer: (row) => (
-        <>
-          <IconButton
-            isExternal
-            as={Link}
-            href={`https://reddit.com/u/${row.author}`}
-            variant={"ghost"}
-            aria-label={`go to u/${row.author} on Reddit`}
-            icon={<FiExternalLink />}
-          />
-          {row.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
-        </>
-      ),
-    },
-  ];
-  return (
-    <RPTable
-      columns={columns}
-      rows={props.rows}
-      keyGetter={(row) => row.author}
-    />
-  );
-}
-
-interface ConsistentContentCreatorsProps {
-  rows: MostConsistentCreatorData[];
-}
-
-function ConsistentContentCreators(props: ConsistentContentCreatorsProps) {
-  const columns: Column<MostConsistentCreatorData>[] = [
-    {
-      header: "Creator",
-      transformer: (row) => (
-        // <Link
-        //   as={RouterLink}
-        //   to={Paths.CreatorInsights + `?user=${row.author}`}
-        // >
-        <Text fontWeight={"medium"}>{row.author}</Text>
-        // </Link>
-      ),
-    },
-    {
-      header: "Number of top posts",
-      transformer: (row) => row.total_posts.toLocaleString(),
-      align: "center",
-    },
-    {
-      header: "",
-      transformer: (row) => (
-        <>
-          <IconButton
-            isExternal
-            as={Link}
-            href={`https://reddit.com/u/${row.author}`}
-            variant={"ghost"}
-            aria-label={`go to u/${row.author} on Reddit`}
-            icon={<FiExternalLink />}
-          />
-          {row.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
-        </>
-      ),
-    },
-  ];
-  return (
-    <RPTable
-      columns={columns}
-      rows={props.rows}
-      keyGetter={(row) => row.author}
-    />
   );
 }
 
