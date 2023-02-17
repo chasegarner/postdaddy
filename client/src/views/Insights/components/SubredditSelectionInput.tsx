@@ -10,6 +10,7 @@ interface Props {
   inputDisplayPrefix?: string;
   onSubmit: (currentValue: string) => void;
   showNsfw: boolean;
+  size?: string;
 }
 
 export function SubredditSelectionInput(props: Props) {
@@ -22,6 +23,7 @@ export function SubredditSelectionInput(props: Props) {
       isInvalid={props.isInvalid}
       isLoading={props.isLoading}
       errorMessage={props.errorMessage}
+      size={props.size}
     >
       <SubredditAutoCompleteInput
         initialValue={props.initialValue}
@@ -32,6 +34,7 @@ export function SubredditSelectionInput(props: Props) {
         }}
         submitOnBlur={false}
         showNsfw={props.showNsfw}
+        size={props.size}
       />
     </TargetSelectionButton>
   );

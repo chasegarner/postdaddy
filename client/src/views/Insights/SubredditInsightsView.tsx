@@ -1,14 +1,18 @@
 import {
+  Box,
   Container,
+  Divider,
   Grid,
   GridItem,
   Heading,
+  HStack,
   Stack,
   Tab,
   TabList,
   TabPanel,
   TabPanels,
   Tabs,
+  useColorModeValue,
 } from "@chakra-ui/react";
 import React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -92,42 +96,67 @@ function _SubredditInsightsView(props: InnerProps) {
     );
   }, [insightsData]);
 
+  const shadow = useColorModeValue("md", "md-dark");
+
   return (
-    <Container maxW={"8xl"}>
-      <SubredditSelectionInput
-        initialValue={subredditName}
-        onSubmit={(newValue) => {
-          setSubredditName(newValue);
-        }}
-        isInvalid={insightsData.status === "failed"}
-        isLoading={insightsData.status === "pending"}
-        errorMessage={
-          insightsData.status === "failed" ? insightsData.reason : undefined
-        }
-        inputDisplayPrefix={"r/"}
-        showNsfw={settings.show_nsfw_in_autocomplete}
-      />
-      {insightsData.status === "pending" && (
-        <IndexLoader
-          reload={insightsData.reload}
-          subredditName={subredditName}
-          firstTime={insightsData.firstTime}
-        />
-      )}
-      {insightsData.status === "ready" && (
-        <InsightsView
-          subredditName={subredditName}
-          series={generateSeries(
-            insightsData.statistics.time.data,
-            insightsData.statistics.time.best,
-            settings.timezone ?? undefined,
-            settings.use_24_hour_time
-          )}
-          subredditStats={insightsData.statistics}
-          subredditContent={insightsData.content}
-        />
-      )}
-    </Container>
+    <>
+      <Box
+        backgroundColor={"bg-canvas"}
+        zIndex={1000}
+        top={0}
+        position={"sticky"}
+        boxShadow={shadow}
+      >
+        <Box px={6} py={6}>
+          <Container maxW={"8xl"}>
+            <HStack justify={"space-between"}>
+              <HStack flex={1} spacing={"4"}>
+                <SubredditSelectionInput
+                  size="lg"
+                  initialValue={subredditName}
+                  onSubmit={(newValue) => {
+                    setSubredditName(newValue);
+                  }}
+                  isInvalid={insightsData.status === "failed"}
+                  isLoading={insightsData.status === "pending"}
+                  errorMessage={
+                    insightsData.status === "failed"
+                      ? insightsData.reason
+                      : undefined
+                  }
+                  inputDisplayPrefix={"r/"}
+                  showNsfw={settings.show_nsfw_in_autocomplete}
+                />
+              </HStack>
+              <HStack></HStack>
+            </HStack>
+          </Container>
+        </Box>
+        <Divider />
+      </Box>
+      <Container maxW={"8xl"} mt="6" mb="12">
+        {insightsData.status === "pending" && (
+          <IndexLoader
+            reload={insightsData.reload}
+            subredditName={subredditName}
+            firstTime={insightsData.firstTime}
+          />
+        )}
+        {insightsData.status === "ready" && (
+          <InsightsView
+            subredditName={subredditName}
+            series={generateSeries(
+              insightsData.statistics.time.data,
+              insightsData.statistics.time.best,
+              settings.timezone ?? undefined,
+              settings.use_24_hour_time
+            )}
+            subredditStats={insightsData.statistics}
+            subredditContent={insightsData.content}
+          />
+        )}
+      </Container>
+    </>
   );
 }
 
@@ -144,8 +173,8 @@ function InsightsView(props: InsightsViewProps) {
   const { subredditName, series, subredditStats, subredditContent } = props;
 
   return (
-    <>
-      <Stack>
+    <Stack spacing={"6"}>
+      <Stack spacing={0}>
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Best times to post on r/{subredditName}:
         </Heading>
@@ -186,7 +215,7 @@ function InsightsView(props: InsightsViewProps) {
           </Tabs>
         </Card>
       </Stack>
-      <Stack>
+      <Stack spacing={0}>
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Overall best times to post on r/{subredditName}:
         </Heading>
@@ -219,7 +248,7 @@ function InsightsView(props: InsightsViewProps) {
         </Grid>
       </Stack>
       <Stack spacing={6} direction={{ base: "column", xl: "row" }}>
-        <Stack flex={2}>
+        <Stack spacing={0} flex={2}>
           <Heading fontWeight={"medium"} fontSize={"2xl"}>
             Most frequent title words in top posts for r/{subredditName}:
           </Heading>
@@ -230,7 +259,7 @@ function InsightsView(props: InsightsViewProps) {
             />
           </Card>
         </Stack>
-        <Stack flex={1}>
+        <Stack spacing={0} flex={1}>
           <Heading fontWeight={"medium"} fontSize={"2xl"}>
             Top phrases on r/{subredditName}:
           </Heading>
@@ -243,7 +272,7 @@ function InsightsView(props: InsightsViewProps) {
                 <Tab>5 Words</Tab>
               </TabList>
               <TabPanels>
-                <TabPanel px="0">
+                <TabPanel width={"100%"} px="0">
                   <NGramTable data={subredditStats.title.phrases[2]} />
                 </TabPanel>
                 <TabPanel px="0">
@@ -261,7 +290,7 @@ function InsightsView(props: InsightsViewProps) {
         </Stack>
       </Stack>
       <Stack spacing={6} direction={{ base: "column", xl: "row" }}>
-        <Stack flex={1}>
+        <Stack spacing={0} flex={1}>
           <Heading fontWeight={"medium"} fontSize={"2xl"}>
             Top creators on r/{subredditName}:
           </Heading>
@@ -286,18 +315,20 @@ function InsightsView(props: InsightsViewProps) {
             </Tabs>
           </Card>
         </Stack>
-        <Stack flex={1}>
+        <Stack spacing={0} flex={1}>
           <Heading fontWeight={"medium"} fontSize={"2xl"}>
             Top post titles on r/{subredditName}:
           </Heading>
-          <TopTitlesTable
-            variant="subreddit"
-            data={subredditContent.data}
-            flex={1}
-          />
+          <Card p="8" flex={1}>
+            <TopTitlesTable
+              variant="subreddit"
+              data={subredditContent.data}
+              flex={1}
+            />
+          </Card>
         </Stack>
       </Stack>
-    </>
+    </Stack>
   );
 }
 

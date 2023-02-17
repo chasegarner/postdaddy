@@ -14,6 +14,7 @@ interface Props {
   isInvalid: boolean;
   isLoading: boolean;
   errorMessage?: string;
+  size?: string;
   children: React.ReactElement;
 }
 
@@ -26,7 +27,6 @@ export function TargetSelectionButton(props: Props) {
           { ssr: false }
         )}
         gap={"5"}
-        mb="3"
       >
         <GridItem>{props.children}</GridItem>
         <GridItem>
@@ -36,6 +36,7 @@ export function TargetSelectionButton(props: Props) {
             width={"100%"}
             colorScheme="blue"
             onClick={() => props.onSubmit()}
+            size={props.size}
           >
             Analyze {props.targetName}
           </Button>
