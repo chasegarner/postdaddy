@@ -1,5 +1,4 @@
 import {
-  Box,
   Container,
   Grid,
   GridItem,
@@ -14,11 +13,7 @@ import {
 import React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  getSubredditData,
-  GetSubredditInsightsResponse,
   GetSubredditInsightsSuccessResponse,
-  getSubredditMedia,
-  GetSubredditMediaResponse,
   GetSubredditMediaSuccessResponse,
 } from "../../api/subreddits";
 import { useApplicationContext } from "../../context/UserInfoContext";
@@ -37,6 +32,7 @@ import { setPageTitle } from "../../utils";
 import { TopScoringCreators } from "./components/TopScoringCreators";
 import { MostConsistentCreators } from "./components/MostConsistentCreators";
 import { BestDateCard } from "./components/BestDateCard";
+import { useSubredditInsightsData } from "./hooks";
 
 function getLastSubreddit() {
   return localStorage.getItem("last-analyzed-subreddit") ?? "mildlyinteresting";
@@ -83,51 +79,18 @@ function _SubredditInsightsView(props: InnerProps) {
 
   const { subredditName, setSubredditName } = props;
 
-  React.useEffect(() => {
-    setSubredditStatisticsResponse(undefined);
-    setSubredditContentResponse(undefined);
-    loadSubredditData();
-  }, [subredditName]);
-
-  const [subredditStatisticsResponse, setSubredditStatisticsResponse] =
-    React.useState<GetSubredditInsightsResponse | undefined>();
-  const [subredditContentResponse, setSubredditContentResponse] =
-    React.useState<GetSubredditMediaResponse | undefined>();
+  const insightsData = useSubredditInsightsData(subredditName);
 
   React.useEffect(() => {
+    if (insightsData.status === "ready") {
+      setLastSubreddit(subredditName);
+    }
     setPageTitle(
-      subredditStatisticsResponse
+      insightsData.status === "ready"
         ? `Insights: r/${subredditName}`
         : "Subreddit Insights"
     );
-  }, [subredditStatisticsResponse]);
-
-  async function loadSubredditData() {
-    const subredditData = getSubredditData(subredditName);
-    const subredditMedia = getSubredditMedia(subredditName, "year", 0, 20);
-
-    const [subredditDataResults, subredditMediaResults] = await Promise.all([
-      subredditData,
-      subredditMedia,
-    ]);
-
-    const [success, response] = subredditDataResults;
-    if (success) {
-      setSubredditStatisticsResponse(response);
-      if (response.status === "ready") {
-        setLastSubreddit(subredditName);
-      }
-    }
-
-    const [mediaSuccess, mediaResponse] = subredditMediaResults;
-    if (mediaSuccess) {
-      setSubredditContentResponse(mediaResponse);
-    }
-  }
-
-  const subredditIsInvalid =
-    subredditStatisticsResponse !== undefined &&
-    subredditStatisticsResponse.status === "failed";
+  }, [insightsData]);
 
   return (
     <Container maxW={"8xl"}>
@@ -136,39 +99,34 @@ function _SubredditInsightsView(props: InnerProps) {
         onSubmit={(newValue) => {
           setSubredditName(newValue);
         }}
-        isInvalid={subredditIsInvalid}
-        isLoading={
-          subredditStatisticsResponse === undefined ||
-          subredditStatisticsResponse.status === "pending"
-        }
+        isInvalid={insightsData.status === "failed"}
+        isLoading={insightsData.status === "pending"}
         errorMessage={
-          subredditIsInvalid ? subredditStatisticsResponse.reason : undefined
+          insightsData.status === "failed" ? insightsData.reason : undefined
         }
         inputDisplayPrefix={"r/"}
         showNsfw={settings.show_nsfw_in_autocomplete}
       />
-      {(subredditStatisticsResponse === undefined ||
-        subredditStatisticsResponse.status === "pending") && (
+      {insightsData.status === "pending" && (
         <IndexLoader
-          reload={loadSubredditData}
+          reload={insightsData.reload}
           subredditName={subredditName}
-          firstTime={subredditStatisticsResponse?.status === "pending"}
+          firstTime={insightsData.firstTime}
         />
       )}
-      {subredditStatisticsResponse?.status === "ready" &&
-        subredditContentResponse?.status === "ready" && (
-          <InsightsView
-            subredditName={subredditName}
-            series={generateSeries(
-              subredditStatisticsResponse.time.data,
-              subredditStatisticsResponse.time.best,
-              settings.timezone ?? undefined,
-              settings.use_24_hour_time
-            )}
-            subredditStats={subredditStatisticsResponse}
-            subredditContent={subredditContentResponse}
-          />
-        )}
+      {insightsData.status === "ready" && (
+        <InsightsView
+          subredditName={subredditName}
+          series={generateSeries(
+            insightsData.statistics.time.data,
+            insightsData.statistics.time.best,
+            settings.timezone ?? undefined,
+            settings.use_24_hour_time
+          )}
+          subredditStats={insightsData.statistics}
+          subredditContent={insightsData.content}
+        />
+      )}
     </Container>
   );
 }
