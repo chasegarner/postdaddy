@@ -201,7 +201,7 @@ export async function getSubredditMedia(
   return makeApiResponse(response);
 }
 
-interface GetSubredditAttributesSuccessResponse {
+export interface GetSubredditAttributesSuccessResponse {
   status: "ready";
   attributes: {
     display_name: string;

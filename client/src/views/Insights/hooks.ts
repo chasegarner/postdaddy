@@ -1,5 +1,8 @@
 import React from "react";
 import {
+  getSubredditAttributes,
+  GetSubredditAttributesResponse,
+  GetSubredditAttributesSuccessResponse,
   getSubredditData,
   GetSubredditInsightsResponse,
   GetSubredditInsightsSuccessResponse,
@@ -12,6 +15,7 @@ interface SubredditInsightsDataReady {
   status: "ready";
   statistics: GetSubredditInsightsSuccessResponse;
   content: GetSubredditMediaSuccessResponse;
+  attributes: GetSubredditAttributesSuccessResponse
 }
 
 interface SubredditInsightsDataPending {
@@ -36,6 +40,7 @@ export function useSubredditInsightsData(
   React.useEffect(() => {
     setInsightsResponse(undefined);
     setContentResponse(undefined);
+    setAttributesResponse(undefined);
     loadSubredditData();
   }, [subredditName]);
 
@@ -45,14 +50,17 @@ export function useSubredditInsightsData(
   const [contentResponse, setContentResponse] = React.useState<
     GetSubredditMediaResponse | undefined
   >();
+  const [attributesResponse, setAttributesResponse] = React.useState<GetSubredditAttributesResponse | undefined>();
 
   async function loadSubredditData() {
     const subredditData = getSubredditData(subredditName);
     const subredditMedia = getSubredditMedia(subredditName, "year", 0, 20);
+    const subredditAttributes = getSubredditAttributes(subredditName);
 
-    const [subredditDataResults, subredditMediaResults] = await Promise.all([
+    const [subredditDataResults, subredditMediaResults, subredditAttributesResults] = await Promise.all([
       subredditData,
       subredditMedia,
+      subredditAttributes,
     ]);
 
     const [success, response] = subredditDataResults;
@@ -64,22 +72,31 @@ export function useSubredditInsightsData(
     if (mediaSuccess) {
       setContentResponse(mediaResponse);
     }
+
+    const [attributesSuccess, attributesResponse] = subredditAttributesResults;
+
+    if (attributesSuccess) {
+      setAttributesResponse(attributesResponse);
+    }
   }
 
   if (
     insightsResponse?.status === "ready" &&
-    contentResponse?.status === "ready"
+    contentResponse?.status === "ready" &&
+    attributesResponse?.status === "ready"
   ) {
     return {
       status: "ready",
       statistics: insightsResponse,
       content: contentResponse,
+      attributes: attributesResponse,
     };
   }
 
   if (
     insightsResponse?.status === "failed" ||
-    contentResponse?.status === "failed"
+    contentResponse?.status === "failed" ||
+    attributesResponse?.status === "failed"
   ) {
     return {
       status: "failed",
