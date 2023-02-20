@@ -36,7 +36,7 @@ def get_ten_best_weekly_times(
         best_five_minute_interval_per_hour, -timezone_offset
     )
 
-    top_ten_slots = _get_indices_of_top_n_values(weekly_posts_per_hour_heatmap)
+    top_ten_slots = _get_indices_of_top_n_values(weekly_posts_per_hour_heatmap, 10)
 
     best_times: list[_BestTimeWithDay] = []
 
@@ -56,7 +56,7 @@ def get_ten_best_time_offsets(
     weekly_posts_per_hour_heatmap: list[int],
     best_five_minute_interval_per_hour: list[int],
 ):
-    top_ten_slots = _get_indices_of_top_n_values(weekly_posts_per_hour_heatmap)
+    top_ten_slots = _get_indices_of_top_n_values(weekly_posts_per_hour_heatmap, 10)
 
     best_times: list[_BestTimeSlot] = []
 
@@ -90,20 +90,21 @@ def _get_timezone_offset_in_hours(timezone_name: str):
     return int(utc_timedelta.total_seconds() // 60 // 60)
 
 
-def _get_indices_of_top_n_values(data: list[int]):
-    return heapq.nlargest(10, range(len(data)), data.__getitem__)
+def _get_indices_of_top_n_values(data: list[int], n: int):
+    return heapq.nlargest(n, range(len(data)), data.__getitem__)
 
 
-class _BestTimeCondensed(TypedDict):
+class BestTimeCondensed(TypedDict):
     h: int
     m: int
 
 
-def get_five_best_times_for_each_weekday(
+def get_n_best_times_for_each_weekday(
     weekly_posts_per_hour_heatmap: list[int],
     best_five_minute_interval_per_hour: list[int],
+    n: int,
     timezone: str,
-) -> list[list[_BestTimeCondensed]]:
+) -> list[list[BestTimeCondensed]]:
     if not weekly_posts_per_hour_heatmap or not best_five_minute_interval_per_hour:
         return []
 
@@ -117,7 +118,7 @@ def get_five_best_times_for_each_weekday(
 
     total_days = len(weekly_posts_per_hour_heatmap) // 24
 
-    results: list[list[_BestTimeCondensed]] = []
+    results: list[list[BestTimeCondensed]] = []
 
     for day_index in range(total_days):
         starting_day_index = day_index * 24
@@ -129,9 +130,22 @@ def get_five_best_times_for_each_weekday(
             starting_day_index : (starting_day_index + 24)
         ]
 
-        best_indices = _get_indices_of_top_n_values(day_data)
+        best_indices = _get_indices_of_top_n_values(day_data, n)
         results.append(
             [{"h": index, "m": interval_data[index] * 5} for index in best_indices]
         )
 
     return results
+
+
+def get_best_time_for_each_weekday(
+    weekly_posts_per_hour_heatmap: list[int],
+    best_five_minute_interval_per_hour: list[int],
+    n: int,
+    timezone: str,
+) -> list[BestTimeCondensed]:
+    results = get_n_best_times_for_each_weekday(
+        weekly_posts_per_hour_heatmap, best_five_minute_interval_per_hour, 1, timezone
+    )
+
+    return [item for sublist in results for item in sublist]

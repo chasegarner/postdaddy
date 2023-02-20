@@ -3,14 +3,21 @@ from datetime import timedelta
 import logging
 from typing import (
     Any,
+    Literal,
     Optional,
     Type,
     TypeVar,
+    TypedDict,
+    Union,
     cast,
 )
 
+from cachetools import cachedmethod, TTLCache
+
 from indexing.best import (
-    get_five_best_times_for_each_weekday,
+    BestTimeCondensed,
+    get_best_time_for_each_weekday,
+    get_n_best_times_for_each_weekday,
     get_ten_best_time_offsets,
 )
 from indexing.handlers.sources import raw_subreddit
@@ -220,12 +227,43 @@ def _sanitize_subreddit_query(query: str):
     return ascii_only.translate(str.maketrans("", "", _PUNCTUATION))[:20]
 
 
+class _PendingResponse(TypedDict):
+    status: Literal["pending"]
+
+
+class _FailureResponse(TypedDict):
+    status: Literal["failed"]
+    reason: SubredditErrorCode
+
+
+class _ReadyGetAllDataResponse(TypedDict):
+    status: Literal["ready"]
+    time: dict[str, Any]
+    creator: dict[str, Any]
+    title: dict[str, Any]
+
+
+_GetAllDataResponse = Union[
+    _ReadyGetAllDataResponse, _PendingResponse, _FailureResponse
+]
+
+
+class _ReadyGetBestTimeForEachWeekdayResponse(TypedDict):
+    status: Literal["ready"]
+    data: list[BestTimeCondensed]
+
+
+_GetBestTimeForEachWeekdayResponse = Union[
+    _ReadyGetBestTimeForEachWeekdayResponse, _PendingResponse, _FailureResponse
+]
+
+
 class SubredditPostsHandler:
     def __init__(self, table_adapter: DynamoAdapter, queue_adapter: SqsAdapter):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
 
-    def get_all_data(self, subreddit_name: str, period: Period):
+    def get_all_data(self, subreddit_name: str, period: Period) -> _GetAllDataResponse:
         (
             aggregate_status_row,
             time_row,
@@ -363,23 +401,39 @@ class SubredditPostsHandler:
 
         return {
             "status": "ready",
-            "times": get_five_best_times_for_each_weekday(
-                time_row["heatmap_data"], time_row["best_time_per_hour_data"], timezone
+            "times": get_n_best_times_for_each_weekday(
+                time_row["heatmap_data"],
+                time_row["best_time_per_hour_data"],
+                5,
+                timezone,
             ),
         }
 
-    def get_raw_time_data(self, subreddit_name: str, period: Period):
+    @cachedmethod(cache=TTLCache(maxsize=500, ttl=300))  # type: ignore
+    def get_best_time_for_each_weekday(
+        self, subreddit_name: str, timezone: str
+    ) -> _GetBestTimeForEachWeekdayResponse:
         aggregate_status_row, time_row = self._get_public_data_rows(
-            subreddit_name.lower(), period
+            subreddit_name.lower(), Period.YEAR
         )
 
-        if self._index_if_necessary(subreddit_name, period, aggregate_status_row):
-            return None
+        if incomplete_status := self._index_if_necessary(
+            subreddit_name, Period.YEAR, aggregate_status_row
+        ):
+            return incomplete_status
 
         if time_row is None:
-            return None
+            return {"status": "pending"}
 
-        return time_row
+        return {
+            "status": "ready",
+            "data": get_best_time_for_each_weekday(
+                time_row["heatmap_data"],
+                time_row["best_time_per_hour_data"],
+                1,
+                timezone,
+            ),
+        }
 
     def force_request_indexing(self, subreddit_name: str, period: Period):
         aggregate_status_row = self._get_aggregate_status_row(subreddit_name, period)
@@ -395,7 +449,7 @@ class SubredditPostsHandler:
         subreddit_name: str,
         period: Period,
         aggregate_status_row: Optional[SubredditAggregateStatusRow],
-    ):
+    ) -> Optional[Union[_FailureResponse, _PendingResponse]]:
         if not aggregate_status_row:
             if not raw_subreddit.does_subreddit_exist(subreddit_name):
                 return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}

@@ -2,7 +2,10 @@ import logging
 
 from api.controller import TeamController, UserController
 from api.validate import FileValidator, RedditValidationPipeline
-from indexing.handlers.subreddits.handler import SubredditMetadataHandler
+from indexing.handlers.subreddits.handler import (
+    SubredditMetadataHandler,
+    SubredditPostsHandler,
+)
 from shared.analytics import AnalyticsManager
 from shared.common_routing import make_principal_builder
 from shared.content.filesystem import ContentFilesystem
@@ -95,8 +98,10 @@ _email_updater = EmailUpdater(
     EmailSender(DOMAIN_NAME),
     _event_manager,
 )
+_indexing_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
+_indexing_sqs_adapter = SqsAdapter(_INDEXING_QUEUE_URL)
 _subreddit_rules_handler = SubredditMetadataHandler(
-    DynamoAdapter(_INDEX_TABLE_NAME), SqsAdapter(_INDEXING_QUEUE_URL)
+    _indexing_table_adapter, _indexing_sqs_adapter
 )
 _analytics_manager = AnalyticsManager(DynamoAdapter(_POST_TABLE_NAME))
 _subreddit_manager = SubredditManager(
@@ -115,6 +120,7 @@ _validation_pipeline = RedditValidationPipeline(
     FileValidator(_content_manager),
     _reddit_secret,
     _reddit_connections_accessor,
+    SubredditPostsHandler(_indexing_table_adapter, _indexing_sqs_adapter),
 )
 
 

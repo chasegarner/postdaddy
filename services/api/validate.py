@@ -1,6 +1,8 @@
 import logging
 from typing import Generator, Literal, Optional, TypedDict, Union, cast
 
+from indexing.best import BestTimeCondensed
+from indexing.handlers.subreddits.handler import SubredditPostsHandler
 from shared.content.filesystem import ContentFilesystem, FileRecord
 from shared.error import ResourceNotFoundError, ValidationError
 from shared.post_model import (
@@ -15,7 +17,11 @@ from shared.reddit.accessor import RedditConnectionsAccessor
 from shared.reddit.authorization import AuthorizedSession, RedditSecret
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator import ContentValidator
-from shared.util import is_in_future_with_minute_offset_iso_as_local
+from shared.util import (
+    get_datetime_from_iso_string,
+    get_iso_time_string,
+    is_in_future_with_minute_offset_iso_as_local,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -80,20 +86,20 @@ class RedditValidationPipeline:
         file_validator: FileValidator,
         reddit_secret: RedditSecret,
         reddit_accessor: RedditConnectionsAccessor,
+        subreddit_posts_handler: SubredditPostsHandler,
     ):
         self._content_validator = content_validator
         self._file_validator = file_validator
         self._reddit_secret = reddit_secret
         self._reddit_accessor = reddit_accessor
+        self._posts_handler = subreddit_posts_handler
 
     def validate_single_post(
         self,
         principal: Principal,
         post_request: CreatePostRequest,
     ):
-        validation_result = self._validate_common(
-            principal, post_request, False, None, None
-        )
+        validation_result = self._validate_common(principal, post_request)
 
         if validation_result["status"] == "failure":
             raise ValidationError(validation_result["errors"])
@@ -104,8 +110,10 @@ class RedditValidationPipeline:
         self,
         principal: Principal,
         post_request: CreatePostRequest,
-        use_caches: bool,
-        target_timezone: Optional[str],
+        *,
+        use_caches: bool = False,
+        use_best_time: bool = False,
+        target_timezone: Optional[str] = None,
         sessions: Optional[dict[str, Optional[AuthorizedSession]]] = None,
         file_cache: Optional[dict[str, Optional[MediaFileInfo]]] = None,
     ) -> ValidationResult:
@@ -142,17 +150,33 @@ class RedditValidationPipeline:
 
         errors: dict[str, list[str]] = non_dynamic_errors or {}
 
-        try:
-            if target_timezone and not is_in_future_with_minute_offset_iso_as_local(
-                post_request["scheduled_date"], target_timezone, 2
-            ):
-                errors = _append_error(
-                    errors,
-                    "scheduled_date",
-                    "Posts must be scheduled in the future, no more than 2 minutes in advance.",
+        if target_timezone:
+            try:
+                if (
+                    not use_best_time
+                    and not is_in_future_with_minute_offset_iso_as_local(
+                        post_request["scheduled_date"], target_timezone, 2
+                    )
+                ):
+                    errors = _append_error(
+                        errors,
+                        "scheduled_date",
+                        "Posts must be scheduled in the future, no more than 2 minutes in advance.",
+                    )
+            except:
+                errors = _append_error(errors, "scheduled_date", "Error in date format")
+            if use_best_time:
+                best_times = self._posts_handler.get_best_time_for_each_weekday(
+                    post_request["content"]["subreddit"].lower(), target_timezone
                 )
-        except:
-            errors = _append_error(errors, "scheduled_date", "Error in date format")
+                if best_times["status"] == "ready":
+                    post_request["scheduled_date"] = _replace_with_best_time(
+                        post_request["scheduled_date"], best_times["data"]
+                    )
+                elif best_times["status"] == "pending":
+                    post_request["scheduled_date"] = "pending"
+                else:
+                    post_request["scheduled_date"] = best_times["reason"]
 
         try:
             session = sessions[post_request["account"]]
@@ -260,9 +284,16 @@ class RedditValidationPipeline:
                 continue
 
             validation_result = self._validate_common(
-                principal, row, True, target_timezone, sessions, file_cache
+                principal,
+                row,
+                use_caches=True,
+                target_timezone=target_timezone,
+                sessions=sessions,
+                file_cache=file_cache,
+                use_best_time=row["use_best_time"],
             )
 
+            # Replace the flair text approximation for the flair ID
             if (
                 validation_result["computed_post_info"] is not None
                 and validation_result["computed_post_info"]["flair"] is not None
@@ -315,3 +346,12 @@ def _extend_errors(
         errors[row_name] = values_to_append
 
     return errors
+
+
+def _replace_with_best_time(
+    iso_date: str, best_times_per_weekday: list[BestTimeCondensed]
+):
+    dt = get_datetime_from_iso_string(iso_date)
+    best_time = best_times_per_weekday[dt.weekday()]
+    dt = dt.replace(hour=best_time["h"], minute=best_time["m"])
+    return get_iso_time_string(dt)
