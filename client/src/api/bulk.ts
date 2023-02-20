@@ -142,7 +142,7 @@ export async function deleteImportSession(
 }
 
 interface UpdatePendingPostResponse extends GenericSuccessResponse {
-  updated: PostStub;
+  updated: ValidatedPostStub;
 }
 
 export async function updatePendingPost(

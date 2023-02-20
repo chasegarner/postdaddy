@@ -185,8 +185,15 @@ def update_pending_post(context: RequestContext, principal: Principal):
     if not existing_post:
         raise ErrorResponse(HTTPStatus.NOT_FOUND, "Post does not exist.")
 
-    updated_post = controller.update_imported_post(
+    updated_post, display = controller.update_imported_post(
         principal, request["import_id"], request["index"], request["post"]
     )
 
-    return success({"updated": {**existing_post, "errors": None, **updated_post}})
+    return success(
+        {
+            "updated": {
+                "data": {**existing_post, "errors": None, **updated_post},
+                "display": display,
+            }
+        }
+    )

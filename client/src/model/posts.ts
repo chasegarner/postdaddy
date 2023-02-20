@@ -164,9 +164,17 @@ export interface PostStub {
   };
 }
 
+interface MediaFileInfo {
+  file_id: string;
+  transforms: string;
+  content_type: "image" | "video" | "gif" | "other";
+}
+
 export interface ValidatedPostStub {
   data: PostStub;
   display: {
+    subreddit_display_name: string;
     flair: LinkFlair | null;
-  };
+    media_file_info: MediaFileInfo | null;
+  } | null;
 }

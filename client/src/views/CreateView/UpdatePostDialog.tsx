@@ -6,7 +6,7 @@ import { LinkFlair } from "../../api/subreddits";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import { DialogBox } from "../../components/DialogBox";
 import { showApiError } from "../../context/NotificationContext";
-import { PostStub } from "../../model/posts";
+import { PostStub, ValidatedPostStub } from "../../model/posts";
 import {
   CreateStandalonePostSchema,
   CreateStandalonePostState,
@@ -35,11 +35,7 @@ export interface UpdatePostDialogContentsProps<
   initialFlair: LinkFlair | null;
   importId: string;
   index: number;
-  updateRow: (
-    newRow: PostStub,
-    index: number,
-    newFlair: LinkFlair | null
-  ) => void;
+  updateRow: (newRow: ValidatedPostStub, index: number) => void;
 }
 
 type Props<T extends CreateStandalonePostSchema> =
@@ -74,7 +70,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
     );
 
     if (success) {
-      props.updateRow(response.updated, props.index, newFlair);
+      props.updateRow(response.updated, props.index);
       props.onClose();
     } else {
       showApiError(toast, "Failed to update pending post.", response);

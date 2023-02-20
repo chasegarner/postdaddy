@@ -263,6 +263,14 @@ class RedditValidationPipeline:
                 principal, row, True, target_timezone, sessions, file_cache
             )
 
+            if (
+                validation_result["computed_post_info"] is not None
+                and validation_result["computed_post_info"]["flair"] is not None
+            ):
+                row["content"]["flair"] = validation_result["computed_post_info"][
+                    "flair"
+                ]["id"]
+
             if validation_result["status"] == "success":
                 yield {
                     "data": row,

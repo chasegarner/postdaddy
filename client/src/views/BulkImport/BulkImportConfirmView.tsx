@@ -291,7 +291,7 @@ export function BulkImportConfirmView() {
       header: "Flair",
       errors: (stub) => stub.data.errors?.account,
       transformer: (stub) => {
-        return stub.display.flair
+        return stub.display?.flair
           ? buildFlair(stub.display.flair)
           : stub.data.content.flair;
       },
@@ -364,21 +364,12 @@ export function BulkImportConfirmView() {
     builder: (row) => `${row.data.csv_index}`,
   };
 
-  function updateRow(
-    postStub: PostStub,
-    index: number,
-    newFlair: LinkFlair | null
-  ) {
+  function updateRow(postStub: ValidatedPostStub, index: number) {
     setImportSessionResponse(
       update(importSessionResponse, {
         posts: {
           [index - 1]: {
-            $set: {
-              data: postStub,
-              display: {
-                flair: newFlair,
-              },
-            },
+            $set: postStub,
           },
         },
       })
@@ -417,7 +408,7 @@ export function BulkImportConfirmView() {
                       ),
                       importId: importId,
                       index: row.data.csv_index,
-                      initialFlair: row.display.flair,
+                      initialFlair: row.display?.flair ?? null,
                       updateRow,
                     };
                   return pushModal(UpdatePostDialogContents, ownProps);

@@ -431,7 +431,7 @@ class Controller(metaclass=abc.ABCMeta):
         index: int,
         post: CreatePostRequest,
     ):
-        self._validation_pipeline.validate_single_post(principal, post)
+        display_data = self._validation_pipeline.validate_single_post(principal, post)
         self._importer.update_post(
             principal.entity_id,
             principal.context_id,
@@ -439,7 +439,7 @@ class Controller(metaclass=abc.ABCMeta):
             index,
             post,
         )
-        return post
+        return post, display_data
 
     @require(Permission.ACCESS_CSV_IMPORT)
     def delete_imported_post(self, principal: Principal, import_id: str, index: int):
