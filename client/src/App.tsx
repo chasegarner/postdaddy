@@ -71,7 +71,7 @@ export const App = () => {
 
   React.useEffect(() => {
     updateColorMode();
-  }, [userInfo.state]);
+  }, [userInfo.state.context?.user.settings.color_mode]);
 
   async function getContextOnInitialPageLoad() {
     const [success, response, code] = await reloadUserInfo(userInfo.dispatch);

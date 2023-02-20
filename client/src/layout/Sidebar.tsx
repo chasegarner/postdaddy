@@ -26,7 +26,8 @@ import { CreateContentButton } from "./IconButtonSidebar/CreateContentButton";
 import { SupportDialog } from "../FeedbackDialog";
 import { SidebarItem } from "./SidebarItem";
 import { SidebarGroup } from "./SidebarGroup";
-import { ColorModePopover } from "../components/ColorModePopover";
+import { useActionModal } from "../components/ActionDialog";
+import { SwitchColorModeModal } from "../components/SwitchColorModeModal";
 
 interface Props {
   setLoggedIn: (newValue: boolean) => void;
@@ -44,6 +45,8 @@ export function Sidebar(props: Props) {
     currentLocation.pathname === Paths.CreatePost ? hoverProps : {};
 
   const inviteCount = getInviteCount(appContext);
+
+  const { pushModal } = useActionModal();
 
   const topSidebarContent = (
     <>
@@ -111,15 +114,13 @@ export function Sidebar(props: Props) {
         label="Contact Support"
         isDesktop={props.isDesktop}
       />
-      <ColorModePopover>
-        <SidebarItem
-          onClick={() => {}}
-          icon={<FiMoon />}
-          asIcon={FiMoon}
-          label="Color Mode"
-          isDesktop={props.isDesktop}
-        />
-      </ColorModePopover>
+      <SidebarItem
+        onClick={() => pushModal(SwitchColorModeModal, {})}
+        icon={<FiMoon />}
+        asIcon={FiMoon}
+        label="Color Mode"
+        isDesktop={props.isDesktop}
+      />
       <SidebarItem
         onClick={() => props.clickAction?.()}
         location={Paths.Settings}
