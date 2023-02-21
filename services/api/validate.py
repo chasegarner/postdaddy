@@ -1,7 +1,6 @@
 import logging
 from typing import Generator, Literal, Optional, TypedDict, Union, cast
 
-from indexing.best import BestTimeCondensed
 from indexing.handlers.subreddits.handler import SubredditPostsHandler
 from shared.content.filesystem import ContentFilesystem, FileRecord
 from shared.error import ResourceNotFoundError, ValidationError
@@ -18,8 +17,6 @@ from shared.reddit.authorization import AuthorizedSession, RedditSecret
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator import ContentValidator
 from shared.util import (
-    get_datetime_from_iso_string,
-    get_iso_time_string,
     is_in_future_with_minute_offset_iso_as_local,
 )
 
@@ -75,6 +72,10 @@ def _make_media_info(file_record: FileRecord) -> MediaFileInfo:
     return {
         "file_id": file_record["id"],
         "content_type": "image",  # TODO
+        # TODO: There's potential for a bug here. If a user loads a CSV session, leaves it,
+        # edits the media, and returns to the CSV session, there's a chance that the
+        # old transforms will be used in the scheduled post. A TTL cache would reduce
+        # the chances of this happening.
         "transforms": file_record.get("transforms", ""),
     }
 
@@ -168,17 +169,13 @@ class RedditValidationPipeline:
                 errors = _append_error(errors, "scheduled_date", "Error in date format")
             if use_best_time:
                 using_best_time = True
-                best_times = self._posts_handler.get_best_time_for_each_weekday(
-                    post_request["content"]["subreddit"].lower(), target_timezone
+                post_request[
+                    "scheduled_date"
+                ] = self._posts_handler.get_best_time_for_date_and_subreddit(
+                    post_request["content"]["subreddit"].lower(),
+                    post_request["scheduled_date"],
+                    target_timezone,
                 )
-                if best_times["status"] == "ready":
-                    post_request["scheduled_date"] = _replace_with_best_time(
-                        post_request["scheduled_date"], best_times["data"]
-                    )
-                elif best_times["status"] == "pending":
-                    post_request["scheduled_date"] = "pending"
-                else:
-                    post_request["scheduled_date"] = best_times["reason"]
 
         try:
             session = sessions[post_request["account"]]
@@ -356,12 +353,3 @@ def _extend_errors(
         errors[row_name] = values_to_append
 
     return errors
-
-
-def _replace_with_best_time(
-    iso_date: str, best_times_per_weekday: list[BestTimeCondensed]
-):
-    dt = get_datetime_from_iso_string(iso_date)
-    best_time = best_times_per_weekday[dt.weekday()]
-    dt = dt.replace(hour=best_time["h"], minute=best_time["m"])
-    return get_iso_time_string(dt)

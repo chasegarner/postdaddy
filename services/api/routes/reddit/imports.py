@@ -1,8 +1,9 @@
 import hashlib
 from http import HTTPStatus
 import logging
+from typing import TypedDict
 
-from api.router import get_controller, get_enc_key, router
+from api.router import get_controller, get_enc_key, router, subreddit_posts_handler
 from api.request import create_standalone_post, import_csv, normalize_csv
 from shared.common_routing import resolve_timezone
 from shared.simple_enc import decrypt_and_ub64_str, encrypt_and_b64_str
@@ -14,6 +15,7 @@ from shared.routing import (
     respond,
     success,
 )
+from shared.tc import trycast
 from shared.util import make_short_uuid
 
 
@@ -40,6 +42,42 @@ def get_imported_posts(context: RequestContext, principal: Principal):
     return success(
         {"session": controller.get_import_record(principal, import_id), "posts": result}
     )
+
+
+class _GetBestTimesRequestBase(TypedDict, total=False):
+    localzone: str
+
+
+class _GetBestTimesRequestEntry(TypedDict):
+    subreddit: str
+    date: str
+
+
+class _GetBestTimesRequest(_GetBestTimesRequestBase):
+    localzone: str
+    entries: list[_GetBestTimesRequestEntry]
+
+
+@router.authorized_route("/reddit/posts/import/times", method=HttpMethod.POST)
+def get_best_times(context: RequestContext, principal: Principal):
+    request = trycast(_GetBestTimesRequest, context.body)
+    if request is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing params")
+
+    controller = get_controller(principal)
+    timezone = resolve_timezone(
+        request.get("localzone"), controller.get_base_settings(principal)
+    )
+
+    # TODO: This doesn't cache or de-dup entries.
+    times = [
+        subreddit_posts_handler.get_best_time_for_date_and_subreddit(
+            entry["subreddit"].lower(), entry["date"], timezone
+        )
+        for entry in request["entries"]
+    ]
+
+    return success({"times": times})
 
 
 @router.authorized_route("/reddit/posts/import", method=HttpMethod.PUT)

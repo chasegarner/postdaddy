@@ -12,8 +12,6 @@ from typing import (
     cast,
 )
 
-from cachetools import cachedmethod, TTLCache
-
 from indexing.best import (
     BestTimeCondensed,
     get_best_time_for_each_weekday,
@@ -45,12 +43,13 @@ from indexing.handlers.tasks.ngram_builder import NGramsRow
 from indexing.handlers.tasks.top_listings import TopListingsDataRow, TopListingsIndexRow
 from indexing.handlers.tasks.word_analysis import WordAnalysisRow
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.error import InvalidInputError
 from shared.reddit.about import get_info_for_subreddit
 from shared.reddit.error import SubredditException
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator_model import SubredditErrorCode, SubredditMetadata
 from shared.sqs import SqsAdapter
-from shared.util import get_datetime_from_iso_string, now
+from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 
 logger = logging.getLogger(__name__)
@@ -409,7 +408,6 @@ class SubredditPostsHandler:
             ),
         }
 
-    @cachedmethod(cache=TTLCache(maxsize=500, ttl=300))  # type: ignore
     def get_best_time_for_each_weekday(
         self, subreddit_name: str, timezone: str
     ) -> _GetBestTimeForEachWeekdayResponse:
@@ -434,6 +432,17 @@ class SubredditPostsHandler:
                 timezone,
             ),
         }
+
+    def get_best_time_for_date_and_subreddit(
+        self, subreddit_name: str, iso_date: str, timezone: str
+    ):
+        best_times = self.get_best_time_for_each_weekday(subreddit_name, timezone)
+        if best_times["status"] == "ready":
+            return _replace_with_best_time(iso_date, best_times["data"])
+        elif best_times["status"] == "pending":
+            return "pending"
+        else:
+            return best_times["reason"]
 
     def force_request_indexing(self, subreddit_name: str, period: Period):
         aggregate_status_row = self._get_aggregate_status_row(subreddit_name, period)
@@ -601,3 +610,15 @@ def _find(rows: Any, sort_key: str, type: Type[T]) -> Optional[T]:
         if row["sort_key"] == sort_key:
             return cast(type, row)
     return None
+
+
+def _replace_with_best_time(
+    iso_date: str, best_times_per_weekday: list[BestTimeCondensed]
+):
+    try:
+        dt = get_datetime_from_iso_string(iso_date)
+    except:
+        raise InvalidInputError("Bad date format")
+    best_time = best_times_per_weekday[dt.weekday()]
+    dt = dt.replace(hour=best_time["h"], minute=best_time["m"], second=0, microsecond=0)
+    return get_iso_time_string(dt)
