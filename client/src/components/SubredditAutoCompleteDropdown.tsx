@@ -82,10 +82,13 @@ interface ReloadWaitingProps {
 }
 
 function ReloadWaitingComponent(props: ReloadWaitingProps) {
-  // TODO: Stop after 10 failed loads
-  const interval = useInterval(
-    async () => await props.callback(props.query),
-    200
-  );
+  const [attempt, setAttempt] = React.useState(0);
+
+  const retryDelay = attempt >= 10 ? null : 200 + attempt * 100;
+
+  const interval = useInterval(async () => {
+    setAttempt(attempt + 1);
+    return await props.callback(props.query);
+  }, retryDelay);
   return <Spinner />;
 }
