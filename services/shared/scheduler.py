@@ -686,8 +686,10 @@ def _create_post_from_request(
         content: RawPostContent = {"type": "text", "text": text}
     elif link := inner_content.get("link"):
         content = {"type": "link", "link": link}
-    elif inner_content.get("file_id") and computed_data["media_file_info"]:
-        content = {"type": "media", "info": computed_data["media_file_info"]}
+    elif inner_content.get("file_id") and (
+        media_info := computed_data.get("media_file_info")
+    ):
+        content = {"type": "media", "info": media_info}
     else:
         raise PreconditionError("Post content type could not be determined")
 

@@ -150,6 +150,7 @@ class RedditValidationPipeline:
 
         errors: dict[str, list[str]] = non_dynamic_errors or {}
 
+        using_best_time = False
         if target_timezone:
             try:
                 if (
@@ -166,6 +167,7 @@ class RedditValidationPipeline:
             except:
                 errors = _append_error(errors, "scheduled_date", "Error in date format")
             if use_best_time:
+                using_best_time = True
                 best_times = self._posts_handler.get_best_time_for_each_weekday(
                     post_request["content"]["subreddit"].lower(), target_timezone
                 )
@@ -231,24 +233,29 @@ class RedditValidationPipeline:
                     errors, "file_id", "Selected file does not exist."
                 )
 
+        post_info: ComputedPostRequestInfo = {
+            "subreddit_display_name": post_errors.subreddit_name
+        }
+
+        if flair is not None:
+            post_info["flair"] = flair
+
+        if media_info is not None:
+            post_info["media_file_info"] = media_info
+
+        if using_best_time:
+            post_info["computed_time"] = True
+
         if errors:
             return {
                 "status": "failure",
-                "computed_post_info": {
-                    "subreddit_display_name": post_errors.subreddit_name,
-                    "flair": flair,
-                    "media_file_info": media_info,
-                },
+                "computed_post_info": post_info,
                 "errors": errors,
             }
 
         return {
             "status": "success",
-            "computed_post_info": {
-                "subreddit_display_name": post_errors.subreddit_name,
-                "flair": flair,
-                "media_file_info": media_info,
-            },
+            "computed_post_info": post_info,
         }
 
     def validate_csv_posts(
@@ -296,11 +303,14 @@ class RedditValidationPipeline:
             # Replace the flair text approximation for the flair ID
             if (
                 validation_result["computed_post_info"] is not None
-                and validation_result["computed_post_info"]["flair"] is not None
+                and (
+                    resolved_flair := validation_result["computed_post_info"].get(
+                        "flair"
+                    )
+                )
+                is not None
             ):
-                row["content"]["flair"] = validation_result["computed_post_info"][
-                    "flair"
-                ]["id"]
+                row["content"]["flair"] = resolved_flair["id"]
 
             if validation_result["status"] == "success":
                 yield {

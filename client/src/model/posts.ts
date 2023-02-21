@@ -174,7 +174,8 @@ export interface ValidatedPostStub {
   data: PostStub;
   display: {
     subreddit_display_name: string;
-    flair: LinkFlair | null;
-    media_file_info: MediaFileInfo | null;
+    flair?: LinkFlair;
+    media_file_info?: MediaFileInfo;
+    computed_time?: true;
   } | null;
 }

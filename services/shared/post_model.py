@@ -50,10 +50,14 @@ class MediaFileInfo(TypedDict):
     content_type: Literal["image", "video", "gif", "other"]
 
 
-class ComputedPostRequestInfo(TypedDict):
+class _ComputedPostRequestInfoBase(TypedDict, total=False):
+    flair: UserVisibleLinkFlair
+    media_file_info: MediaFileInfo
+    computed_time: Literal[True]
+
+
+class ComputedPostRequestInfo(_ComputedPostRequestInfoBase):
     subreddit_display_name: str
-    flair: Optional[UserVisibleLinkFlair]
-    media_file_info: Optional[MediaFileInfo]
 
 
 class CsvCreatePostRequest(CreatePostRequest):
