@@ -17,6 +17,7 @@ import {
 import React from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
+  GetSubredditAttributesSuccessResponse,
   GetSubredditInsightsSuccessResponse,
   GetSubredditMediaSuccessResponse,
 } from "../../api/subreddits";
@@ -42,6 +43,7 @@ import { NoExistView } from "../Access/NoExistView";
 import { OtherErrorView } from "../Access/OtherErrorView";
 import { PrivateView } from "../Access/PrivateView";
 import { QuarantinedView } from "../Access/QuarantinedView";
+import { BasicSubredditInfoCard } from "./components/BasicSubredditInfoCard";
 
 function getLastSubreddit() {
   return localStorage.getItem("last-analyzed-subreddit") ?? "mildlyinteresting";
@@ -152,6 +154,7 @@ function _SubredditInsightsView(props: InnerProps) {
             )}
             subredditStats={insightsData.statistics}
             subredditContent={insightsData.content}
+            subredditAttributes={insightsData.attributes}
           />
         )}
         {insightsData.status === "failed" && (
@@ -183,15 +186,28 @@ interface InsightsViewProps {
   series: ReturnType<typeof generateSeries>;
   subredditStats: GetSubredditInsightsSuccessResponse;
   subredditContent: GetSubredditMediaSuccessResponse;
+  subredditAttributes: GetSubredditAttributesSuccessResponse;
 }
 
 function InsightsView(props: InsightsViewProps) {
   const navigate = useNavigate();
   const settings = useApplicationContext().user.settings;
-  const { subredditName, series, subredditStats, subredditContent } = props;
+  const {
+    subredditName,
+    series,
+    subredditStats,
+    subredditContent,
+    subredditAttributes,
+  } = props;
 
   return (
     <Stack spacing={"6"}>
+      <BasicSubredditInfoCard
+        name={subredditAttributes.attributes.display_name}
+        title={subredditAttributes.attributes.title}
+        description={subredditAttributes.attributes.description}
+        imageUrl={subredditAttributes.attributes.icon_url}
+      />
       <Stack spacing={0}>
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Best times to post on r/{subredditName}:

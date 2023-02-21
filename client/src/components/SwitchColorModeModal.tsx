@@ -88,7 +88,7 @@ export function SwitchColorModeModal(props: Props) {
                 value={option.value}
                 onClick={() => updateColorMode(option.value)}
               >
-                <HStack pl={1} spacing={5}>
+                <HStack pl={2} spacing={5}>
                   <Icon as={option.icon} boxSize={6} />
                   <Stack spacing={0}>
                     <Text color="emphasized" fontWeight="medium" fontSize="sm">
