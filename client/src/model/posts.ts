@@ -177,5 +177,6 @@ export interface ValidatedPostStub {
     flair?: LinkFlair;
     media_file_info?: MediaFileInfo;
     computed_time?: true;
+    loading_time?: true;
   } | null;
 }

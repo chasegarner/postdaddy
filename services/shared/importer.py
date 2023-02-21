@@ -134,6 +134,29 @@ class RedditPostImporter:
         )
         return cast(Optional[CsvCreatePostRequestWithKeys], result)
 
+    def get_pending_posts(
+        self,
+        principal_id: str,
+        context_id: str,
+        import_session_id: str,
+        indices: list[int],
+    ):
+        results = self._handle.batch_read(
+            [
+                {
+                    _PRINCIPAL_ID_NAME: _build_principal_id_string(
+                        principal_id, context_id
+                    ),
+                    _SESSION_KEY_NAME: _build_pending_post_string(
+                        import_session_id, index
+                    ),
+                }
+                for index in indices
+            ]
+        )
+        results = cast(list[CsvCreatePostRequestWithKeys], results)
+        return _remove_table_keys_from_post_stubs(results)
+
     def write_pending_posts(
         self,
         principal_id: str,

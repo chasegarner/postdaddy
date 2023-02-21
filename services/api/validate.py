@@ -152,7 +152,27 @@ class RedditValidationPipeline:
         errors: dict[str, list[str]] = non_dynamic_errors or {}
 
         using_best_time = False
+        loading_best_time = False
         if target_timezone:
+            if use_best_time:
+                using_best_time = True
+                best_time_info = (
+                    self._posts_handler.get_best_time_for_date_and_subreddit(
+                        post_request["content"]["subreddit"].lower(),
+                        post_request["scheduled_date"],
+                        target_timezone,
+                    )
+                )
+                if best_time_info["status"] == "ready":
+                    post_request["scheduled_date"] = best_time_info["date"]
+                elif best_time_info["status"] == "pending":
+                    loading_best_time = True
+                else:
+                    errors = _append_error(
+                        errors,
+                        "scheduled_date",
+                        f"Best times not available for this subreddit ({best_time_info['reason']})",
+                    )
             try:
                 if (
                     not use_best_time
@@ -167,15 +187,6 @@ class RedditValidationPipeline:
                     )
             except:
                 errors = _append_error(errors, "scheduled_date", "Error in date format")
-            if use_best_time:
-                using_best_time = True
-                post_request[
-                    "scheduled_date"
-                ] = self._posts_handler.get_best_time_for_date_and_subreddit(
-                    post_request["content"]["subreddit"].lower(),
-                    post_request["scheduled_date"],
-                    target_timezone,
-                )
 
         try:
             session = sessions[post_request["account"]]
@@ -242,6 +253,9 @@ class RedditValidationPipeline:
 
         if using_best_time:
             post_info["computed_time"] = True
+
+        if loading_best_time:
+            post_info["loading_time"] = True
 
         if errors:
             return {

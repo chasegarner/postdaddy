@@ -7,6 +7,7 @@ import {
   HStack,
   Icon,
   IconButton,
+  Spinner,
   Stack,
   Text,
   Tooltip,
@@ -58,7 +59,6 @@ import { Paths } from "../../routes";
 import { ProcessLayout } from "../../layout/ProcessLayout";
 import { LoadingView } from "../LoadingView";
 import { setPageTitle } from "../../utils";
-import { LinkFlair } from "../../api/subreddits";
 import { buildFlair } from "../CreateView/components/FlairSelect";
 
 export function BulkImportConfirmView() {
@@ -116,6 +116,13 @@ export function BulkImportConfirmView() {
       showApiError(toast, "Failed to delete import session.", response);
     }
     returnHome();
+  }
+
+  function displayDateField(stub: ValidatedPostStub) {
+    if (stub.display?.loading_time === true) {
+      return <Spinner size={"sm"} />;
+    }
+    return transformDate(stub.data);
   }
 
   function transformDate(stub: PostStub) {
@@ -211,11 +218,11 @@ export function BulkImportConfirmView() {
     {
       header: "Scheduled Date",
       accessor: "scheduled_date",
-      transformer: (stub) => transformDate(stub.data),
+      transformer: (stub) => displayDateField(stub),
       errors: (stub) => stub.data.errors?.scheduled_date,
       errorTransformer: (stub, errors) => (
         <InvalidFieldComponent
-          content={transformDate(stub.data)}
+          content={displayDateField(stub)}
           errors={errors}
         />
       ),
@@ -399,6 +406,7 @@ export function BulkImportConfirmView() {
               <IconButton
                 aria-label={`Edit row ${row.data.csv_index}`}
                 icon={<FiEdit />}
+                isDisabled={row.display?.loading_time === true}
                 onClick={() => {
                   const ownProps: UpdatePostDialogContentsProps<CreateStandalonePostSchema> =
                     {

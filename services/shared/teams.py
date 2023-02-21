@@ -58,6 +58,7 @@ class Permission(str, Enum):
     ACCESS_CSV_IMPORT = "access_csv_import"
 
 
+# TODO: This kills type-checking for wrapped functions...
 def require(permission: Permission):
     def inner(func: Any):
         @functools.wraps(func)

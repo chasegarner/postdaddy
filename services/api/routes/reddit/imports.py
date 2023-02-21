@@ -3,7 +3,7 @@ from http import HTTPStatus
 import logging
 from typing import TypedDict
 
-from api.router import get_controller, get_enc_key, router, subreddit_posts_handler
+from api.router import get_controller, get_enc_key, router
 from api.request import create_standalone_post, import_csv, normalize_csv
 from shared.common_routing import resolve_timezone
 from shared.simple_enc import decrypt_and_ub64_str, encrypt_and_b64_str
@@ -48,18 +48,13 @@ class _GetBestTimesRequestBase(TypedDict, total=False):
     localzone: str
 
 
-class _GetBestTimesRequestEntry(TypedDict):
-    subreddit: str
-    date: str
-
-
 class _GetBestTimesRequest(_GetBestTimesRequestBase):
-    localzone: str
-    entries: list[_GetBestTimesRequestEntry]
+    session: str
+    entries: list[int]
 
 
-@router.authorized_route("/reddit/posts/import/times", method=HttpMethod.POST)
-def get_best_times(context: RequestContext, principal: Principal):
+@router.authorized_route("/reddit/posts/import/select", method=HttpMethod.POST)
+def reload_pending_posts(context: RequestContext, principal: Principal):
     request = trycast(_GetBestTimesRequest, context.body)
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing params")
@@ -69,15 +64,11 @@ def get_best_times(context: RequestContext, principal: Principal):
         request.get("localzone"), controller.get_base_settings(principal)
     )
 
-    # TODO: This doesn't cache or de-dup entries.
-    times = [
-        subreddit_posts_handler.get_best_time_for_date_and_subreddit(
-            entry["subreddit"].lower(), entry["date"], timezone
-        )
-        for entry in request["entries"]
-    ]
+    posts = controller.get_imported_posts_subset(
+        principal, request["session"], request["entries"], timezone
+    )
 
-    return success({"times": times})
+    return success({"posts": posts})
 
 
 @router.authorized_route("/reddit/posts/import", method=HttpMethod.PUT)

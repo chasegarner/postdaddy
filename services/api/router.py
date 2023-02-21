@@ -115,7 +115,7 @@ _content_manager = ContentFilesystem(
     _content_dynamo_adapter, _tag_manager, _event_manager
 )
 _content_validator = ContentValidator(_subreddit_rules_handler)
-subreddit_posts_handler = SubredditPostsHandler(
+_subreddit_posts_handler = SubredditPostsHandler(
     _indexing_table_adapter, _indexing_sqs_adapter
 )
 _validation_pipeline = RedditValidationPipeline(
@@ -123,7 +123,7 @@ _validation_pipeline = RedditValidationPipeline(
     FileValidator(_content_manager),
     _reddit_secret,
     _reddit_connections_accessor,
-    subreddit_posts_handler,
+    _subreddit_posts_handler,
 )
 
 

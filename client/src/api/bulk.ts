@@ -110,6 +110,26 @@ export async function getPendingPosts(
   return makeApiResponse(response);
 }
 
+interface ReloadPendingPostsResponse extends GenericSuccessResponse {
+  posts: ValidatedPostStub[];
+}
+
+export async function reloadPendingPosts(
+  sessionId: string,
+  entries: number[],
+  localzone: string
+): AsyncApiResponse<ReloadPendingPostsResponse> {
+  const response = await runPostRequest(
+    getApiEndpoint("reddit/posts/import/select"),
+    {
+      session: sessionId,
+      entries,
+      localzone,
+    }
+  );
+  return makeApiResponse(response);
+}
+
 interface UploadAuthorizationTokenReponse extends GenericSuccessResponse {
   token: string;
 }

@@ -54,6 +54,7 @@ class _ComputedPostRequestInfoBase(TypedDict, total=False):
     flair: UserVisibleLinkFlair
     media_file_info: MediaFileInfo
     computed_time: Literal[True]
+    loading_time: Literal[True]
 
 
 class ComputedPostRequestInfo(_ComputedPostRequestInfoBase):

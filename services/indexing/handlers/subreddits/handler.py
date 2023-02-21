@@ -247,13 +247,13 @@ _GetAllDataResponse = Union[
 ]
 
 
-class _ReadyGetBestTimeForEachWeekdayResponse(TypedDict):
+class _ReadyGetBestTimeForDateAndSubredditResponse(TypedDict):
     status: Literal["ready"]
-    data: list[BestTimeCondensed]
+    date: str
 
 
-_GetBestTimeForEachWeekdayResponse = Union[
-    _ReadyGetBestTimeForEachWeekdayResponse, _PendingResponse, _FailureResponse
+_GetBestTimeForDateAndSubredditResponse = Union[
+    _ReadyGetBestTimeForDateAndSubredditResponse, _PendingResponse, _FailureResponse
 ]
 
 
@@ -408,9 +408,9 @@ class SubredditPostsHandler:
             ),
         }
 
-    def get_best_time_for_each_weekday(
-        self, subreddit_name: str, timezone: str
-    ) -> _GetBestTimeForEachWeekdayResponse:
+    def get_best_time_for_date_and_subreddit(
+        self, subreddit_name: str, iso_date: str, timezone: str
+    ) -> _GetBestTimeForDateAndSubredditResponse:
         aggregate_status_row, time_row = self._get_public_data_rows(
             subreddit_name.lower(), Period.YEAR
         )
@@ -423,26 +423,14 @@ class SubredditPostsHandler:
         if time_row is None:
             return {"status": "pending"}
 
-        return {
-            "status": "ready",
-            "data": get_best_time_for_each_weekday(
-                time_row["heatmap_data"],
-                time_row["best_time_per_hour_data"],
-                1,
-                timezone,
-            ),
-        }
+        data = get_best_time_for_each_weekday(
+            time_row["heatmap_data"],
+            time_row["best_time_per_hour_data"],
+            1,
+            timezone,
+        )
 
-    def get_best_time_for_date_and_subreddit(
-        self, subreddit_name: str, iso_date: str, timezone: str
-    ):
-        best_times = self.get_best_time_for_each_weekday(subreddit_name, timezone)
-        if best_times["status"] == "ready":
-            return _replace_with_best_time(iso_date, best_times["data"])
-        elif best_times["status"] == "pending":
-            return "pending"
-        else:
-            return best_times["reason"]
+        return {"status": "ready", "date": _replace_with_best_time(iso_date, data)}
 
     def force_request_indexing(self, subreddit_name: str, period: Period):
         aggregate_status_row = self._get_aggregate_status_row(subreddit_name, period)

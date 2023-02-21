@@ -424,6 +424,23 @@ class Controller(metaclass=abc.ABCMeta):
         )
 
     @require(Permission.ACCESS_CSV_IMPORT)
+    def get_imported_posts_subset(
+        self,
+        principal: Principal,
+        import_session_id: str,
+        indices: list[int],
+        target_timezone: str,
+    ):
+        posts = self._importer.get_pending_posts(
+            principal.entity_id, principal.context_id, import_session_id, indices
+        )
+        return list(
+            self._validation_pipeline.validate_csv_posts(
+                principal, posts, import_session_id, target_timezone
+            )
+        )
+
+    @require(Permission.ACCESS_CSV_IMPORT)
     def update_imported_post(
         self,
         principal: Principal,
