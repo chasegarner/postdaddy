@@ -6,6 +6,7 @@ import requests
 from shared.reddit import MAIN_APP_USER_AGENT
 from shared.reddit import error
 from shared.reddit.about import get_info_for_subreddit
+from shared.util import get_iso_time_string_from_epoch
 from shared.reddit.validator_model import (
     PostRequirements,
     SubredditErrorCode,
@@ -31,6 +32,8 @@ def provide_rules_using_subreddit(
                 "title": "",
                 "description": "",
                 "icon_url": "",
+                "subscriber_count": 0,
+                "created_date": "",
             },
         }
 
@@ -71,9 +74,11 @@ def provide_rules_using_subreddit(
             "nsfw": data["over18"],
             "title": data["title"],
             "description": data["public_description"],
-            "icon_url": data["community_icon"]
+            "icon_url": data["community_icon"].split("?", maxsplit=1)[0]
             if data["community_icon"] != ""
             else data["icon_img"],
+            "subscriber_count": data["subscribers"],
+            "created_date": get_iso_time_string_from_epoch(data["created"]),
         },
     }
 

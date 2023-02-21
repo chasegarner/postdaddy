@@ -202,12 +202,7 @@ function InsightsView(props: InsightsViewProps) {
 
   return (
     <Stack spacing={"6"}>
-      <BasicSubredditInfoCard
-        name={subredditAttributes.attributes.display_name}
-        title={subredditAttributes.attributes.title}
-        description={subredditAttributes.attributes.description}
-        imageUrl={subredditAttributes.attributes.icon_url}
-      />
+      <BasicSubredditInfoCard attributes={subredditAttributes.attributes} />
       <Stack spacing={0}>
         <Heading fontWeight={"medium"} fontSize={"2xl"}>
           Best times to post on r/{subredditName}:

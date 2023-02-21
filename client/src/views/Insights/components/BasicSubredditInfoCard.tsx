@@ -1,25 +1,50 @@
-import { HStack, Image, Stack, Text } from "@chakra-ui/react";
+import { Badge, HStack, Image, Stack, Text } from "@chakra-ui/react";
+import { DateTime } from "luxon";
 import React from "react";
+import { SubredditAttributes } from "../../../api/subreddits";
 import { Card } from "../../../components/Card";
 
 interface Props {
-  name: string;
-  title: string;
-  description: string;
-  imageUrl: string;
+  attributes: SubredditAttributes;
 }
 
 export function BasicSubredditInfoCard(props: Props) {
+  const { attributes } = props;
   return (
     <Card>
       <HStack spacing={6}>
-        <Image src={props.imageUrl} boxSize={"100px"} />
+        <Image
+          borderRadius={"full"}
+          src={attributes.icon_url}
+          boxSize={"100px"}
+        />
         <Stack>
-          <Text>{props.name}</Text>
-          <Text>{props.title}</Text>
-          <Text>{props.description}</Text>
+          <HStack>
+            <Text fontWeight={"semibold"} fontSize="lg">
+              {attributes.title}
+            </Text>
+            {attributes.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
+          </HStack>
+          <Text>{attributes.description}</Text>
+          <Stack spacing={0}>
+            <HStack spacing={2}>
+              <Text fontWeight={"medium"}>Subscribers:</Text>
+              <Text>{attributes.subscriber_count.toLocaleString()}</Text>
+            </HStack>
+            <HStack spacing={2}>
+              <Text fontWeight={"medium"}>Created on:</Text>
+              <Text>{formatDate(attributes.created_date)}</Text>
+            </HStack>
+          </Stack>
         </Stack>
       </HStack>
     </Card>
   );
+}
+
+function formatDate(isoDate: string) {
+  const userLang = navigator.language;
+  return DateTime.fromISO(isoDate)
+    .setLocale(userLang)
+    .toLocaleString(DateTime.DATE_FULL);
 }

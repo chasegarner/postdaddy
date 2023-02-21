@@ -194,15 +194,19 @@ export async function getSubredditMedia(
   return makeApiResponse(response);
 }
 
+export interface SubredditAttributes {
+  display_name: string;
+  nsfw: boolean;
+  title: string;
+  description: string;
+  icon_url: string;
+  subscriber_count: number;
+  created_date: string;
+}
+
 export interface GetSubredditAttributesSuccessResponse {
   status: "ready";
-  attributes: {
-    display_name: string;
-    nsfw: boolean;
-    title: string;
-    description: string;
-    icon_url: string;
-  };
+  attributes: SubredditAttributes;
 }
 
 interface GetSubredditAttributesPendingResponse {

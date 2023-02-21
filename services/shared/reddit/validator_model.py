@@ -53,6 +53,8 @@ class _SubredditAttributes(TypedDict):
     title: str
     description: str
     icon_url: str
+    subscriber_count: int
+    created_date: str
 
 
 class _AccessibleSubredditMetadata(TypedDict):
@@ -67,6 +69,8 @@ class _InaccessibleSubredditAttributes(TypedDict):
     title: Literal[""]
     description: Literal[""]
     icon_url: Literal[""]
+    subscriber_count: Literal[0]
+    created_date: str
 
 
 class _InaccessibleSubredditMetadata(TypedDict):
