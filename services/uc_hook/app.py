@@ -296,6 +296,7 @@ def _get_file_attributes_from_uc_file(
             "type": "video",
             "video": {
                 "resolution": {"x": video_stream["width"], "y": video_stream["height"]},
+                "transforms": "",
             },
         }
     elif content_type == "audio":

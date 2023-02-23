@@ -829,7 +829,7 @@ function buildContentField(stub: ValidatedPostStub): PostBodyContentsUiLayer {
       type: "media",
       info: {
         file_id: stub.data.content.file_id,
-        content_type: stub.display?.media_file_info?.content_type,
+        mime_type: stub.display?.media_file_info?.mime_type,
         transforms: stub.display?.media_file_info?.transforms,
       },
     };

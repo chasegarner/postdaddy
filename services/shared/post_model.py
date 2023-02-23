@@ -47,7 +47,7 @@ class CreatePostRequest(_CreatePostRequestOptional):
 class MediaFileInfo(TypedDict):
     file_id: str
     transforms: str
-    content_type: Literal["image", "video", "gif", "other"]
+    mime_type: str
 
 
 class _ComputedPostRequestInfoBase(TypedDict, total=False):

@@ -35,6 +35,7 @@ class _ImageProperties(TypedDict):
 
 class _VideoProperties(TypedDict):
     resolution: _Resolution
+    transforms: str  # TODO
 
 
 class _ContentRowKeys(TypedDict):
@@ -46,6 +47,7 @@ class _ContentRowKeys(TypedDict):
 
 
 class _BaseRawFileRecord(_ContentRowKeys):
+    v: Literal["v1"]
     filename: str
     mime: str
     nsfw: bool
@@ -241,6 +243,7 @@ class ContentFilesystem:
             "sk2": _compute_filename_sort_key(
                 file_attributes["filename"], file_attributes["upload_date"]
             ),
+            "v": "v1",
             "upload_date": file_attributes["upload_date"],
             "last_modified": file_attributes["upload_date"],
             "filename": filename,
@@ -582,7 +585,7 @@ class ContentFilesystem:
 def _make_user_visible_file(
     file_record: RawFileRecord, known_tags: dict[str, Tag]
 ) -> FileRecord:
-    url_maker = UploadcareFileGetter()
+    url_maker = _UploadcareFileGetter()
     _file_prefix, file_id = file_record["sk"].split("_", maxsplit=1)
     user_visible_file_base: _FileRecordBase = {
         "id": file_id,
@@ -625,32 +628,58 @@ def _make_user_visible_file(
     return user_visible_file
 
 
-class UploadcareFileGetter:
+class _UploadcareFileGetter:
     def __init__(self):
-        pass
+        self._uc_getter = UploadcareUrlGetter()
 
     def get_original_url(self, file_record: RawFileRecord):
-        file_id = self._get_uc_id(file_record)
-        return f"https://ucarecdn.com/{file_id}/"
+        file_id = self._get_file_id(file_record)
+        return self._uc_getter.get_original_url(file_id)
 
     def get_transformed_url(self, file_record: RawFileRecord):
+        file_id = self._get_file_id(file_record)
         if file_record["type"] == "image":
-            return (
-                self.get_original_url(file_record) + file_record["image"]["transforms"]
+            return self._uc_getter.get_transformed_url(
+                file_id, file_record["image"]["transforms"]
             )
-        return self.get_original_url(file_record)
+        elif file_record["type"] == "video":
+            return self._uc_getter.get_transformed_url(
+                file_id, file_record["video"]["transforms"]
+            )
+        return self._uc_getter.get_transformed_url(file_id, "")
 
     def get_preview_url(self, file_record: RawFileRecord):
+        file_id = self._get_file_id(file_record)
         if file_record["type"] == "image":
+            return self._uc_getter.get_preview_url(
+                file_id, file_record["image"]["transforms"], file_record["mime"]
+            )
+        elif file_record["type"] == "video":
+            return self._uc_getter.get_preview_url(
+                file_id, file_record["video"]["transforms"], file_record["mime"]
+            )
+        return self._uc_getter.get_preview_url(file_id, "", file_record["mime"])
+
+    def _get_file_id(self, file_record: RawFileRecord):
+        _file_prefix, file_id = file_record["sk"].split("_", maxsplit=1)
+        return file_id
+
+
+class UploadcareUrlGetter:
+    def get_original_url(self, file_id: str):
+        _prefix, uc_uuid = file_id.split("_", maxsplit=1)
+        return f"https://ucarecdn.com/{uc_uuid}/"
+
+    def get_transformed_url(self, file_id: str, transforms: str):
+        return self.get_original_url(file_id) + transforms
+
+    def get_preview_url(self, file_id: str, transforms: str, mime_type: str):
+        if mime_type.startswith("image/") and mime_type != "image/gif":
             return (
-                self.get_original_url(file_record)
+                self.get_transformed_url(file_id, transforms)
                 + "-/preview/-/quality/smart_retina/-/format/auto/"
             )
-        return self.get_original_url(file_record)
-
-    def _get_uc_id(self, file_record: RawFileRecord):
-        _file_prefix, _uc_prefix, uc_id = file_record["sk"].split("_")
-        return uc_id
+        return self.get_transformed_url(file_id, transforms)
 
 
 def _compute_filename_sort_key(filename: str, upload_date: str):

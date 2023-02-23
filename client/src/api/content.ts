@@ -71,6 +71,7 @@ interface VideoContentFile extends BaseContentFile {
       x: number;
       y: number;
     };
+    transforms: string;
   };
 }
 

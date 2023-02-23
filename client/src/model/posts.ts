@@ -14,11 +14,7 @@ interface LinkContent {
 
 interface MediaContent {
   type: "media";
-  info: {
-    file_id: string;
-    transforms: string;
-    content_type: "image" | "video" | "gif" | "other";
-  };
+  info: MediaFileInfo;
 }
 
 interface InvalidMediaContent {
@@ -177,7 +173,7 @@ export interface PostStub {
 interface MediaFileInfo {
   file_id: string;
   transforms: string;
-  content_type: "image" | "video" | "gif" | "other";
+  mime_type: string;
 }
 
 export interface ValidatedPostStub {
