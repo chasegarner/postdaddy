@@ -14,10 +14,20 @@ interface LinkContent {
 
 interface MediaContent {
   type: "media";
-  file_id: string;
+  info: {
+    file_id: string;
+    transforms: string;
+    content_type: "image" | "video" | "gif" | "other";
+  };
+}
+
+interface InvalidMediaContent {
+  type: "media";
+  info: null;
 }
 
 export type PostBodyContents = TextContent | LinkContent | MediaContent;
+export type PostBodyContentsUiLayer = PostBodyContents | InvalidMediaContent;
 
 interface Metadata {
   id: string;

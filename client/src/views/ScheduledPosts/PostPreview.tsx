@@ -2,11 +2,11 @@ import { Box, HStack, Img, Stack, Text } from "@chakra-ui/react";
 import * as React from "react";
 import { ContentPreview, ContentType } from "../../components/ContentPreview";
 import { HelpCircle } from "../../components/HelpCircle";
-import { PostBodyContents } from "../../model/posts";
+import { PostBodyContentsUiLayer } from "../../model/posts";
 
 interface Props {
   title: string;
-  contents: PostBodyContents;
+  contents: PostBodyContentsUiLayer;
   showPreview: boolean;
   accountName?: string;
   subreddit?: string;

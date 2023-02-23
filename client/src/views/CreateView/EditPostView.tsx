@@ -164,7 +164,7 @@ export function EditPostView() {
             : "",
         fileId:
           existingPost.content.body.type === "media"
-            ? existingPost.content.body.file_id
+            ? existingPost.content.body.info.file_id
             : "",
         subreddit: existingPost.content.subreddit,
         nsfw: existingPost.content.nsfw,

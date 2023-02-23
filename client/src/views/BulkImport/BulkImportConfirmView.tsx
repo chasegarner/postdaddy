@@ -44,6 +44,7 @@ import { showApiError } from "../../context/NotificationContext";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import {
   PostBodyContents,
+  PostBodyContentsUiLayer,
   PostStub,
   ValidatedPostStub,
 } from "../../model/posts";
@@ -176,7 +177,7 @@ export function BulkImportConfirmView() {
           stub.data.content.title.trim() === ""
             ? "(empty)"
             : stub.data.content.title;
-        const contents = buildContentField(stub.data);
+        const contents = buildContentField(stub);
         return (
           <PostPreview
             title={title}
@@ -411,7 +412,7 @@ export function BulkImportConfirmView() {
                   const ownProps: UpdatePostDialogContentsProps<CreateStandalonePostSchema> =
                     {
                       initialValues: convertPostStubToYupFormat(
-                        row.data,
+                        row,
                         normalizedTimezone
                       ),
                       importId: importId,
@@ -760,10 +761,11 @@ function BasicTimeDisplay(props: BasicTimeDisplayProps) {
 }
 
 function convertPostStubToYupFormat(
-  stub: PostStub,
+  stub: ValidatedPostStub,
   timezone: string
 ): Yup.InferType<CreateStandalonePostSchema> {
-  const date = stub.scheduled_date;
+  const postData = stub.data;
+  const date = postData.scheduled_date;
   const userLang = navigator.language;
   const display = DateTime.fromISO(date, {
     zone: "UTC",
@@ -781,48 +783,60 @@ function convertPostStubToYupFormat(
   const { type } = buildContentField(stub);
 
   return {
-    title: stub.content.title,
-    text: stub.content.text,
-    link: stub.content.link ?? "",
-    fileId: stub.content.file_id ?? "",
-    subreddit: stub.content.subreddit,
-    nsfw: stub.content.nsfw,
-    originalContent: stub.content.original_content,
-    spoilers: stub.content.spoilers,
-    repliesToInbox: stub.content.send_replies_to_inbox,
+    title: postData.content.title,
+    text: postData.content.text,
+    link: postData.content.link ?? "",
+    fileId: postData.content.file_id ?? "",
+    subreddit: postData.content.subreddit,
+    nsfw: postData.content.nsfw,
+    originalContent: postData.content.original_content,
+    spoilers: postData.content.spoilers,
+    repliesToInbox: postData.content.send_replies_to_inbox,
     hour: hour as number,
     minute,
     day: day as Date,
     type,
-    account: stub.account,
-    autodeletionKarmaThreshold: stub.deletion_options?.karma_threshold ?? 10,
-    autodeletionIntervalInHours: stub.deletion_options?.interval_in_hours ?? 24,
-    postDeletionEnabled: stub.deletion_options !== null,
+    account: postData.account,
+    autodeletionKarmaThreshold:
+      postData.deletion_options?.karma_threshold ?? 10,
+    autodeletionIntervalInHours:
+      postData.deletion_options?.interval_in_hours ?? 24,
+    postDeletionEnabled: postData.deletion_options !== null,
     postDeletionKarmaThresholdEnabled:
-      typeof stub.deletion_options?.karma_threshold === "number",
-    addComment: stub.content.comments
-      ? stub.content.comments.length > 0
+      typeof postData.deletion_options?.karma_threshold === "number",
+    addComment: postData.content.comments
+      ? postData.content.comments.length > 0
       : false,
-    comment: stub.content.comments?.[0]?.body ?? "",
-    flairId: stub.content.flair ?? undefined,
+    comment: postData.content.comments?.[0]?.body ?? "",
+    flairId: postData.content.flair ?? undefined,
   };
 }
 
-function buildContentField(stub: PostStub): PostBodyContents {
-  if (stub.content.link !== null) {
+function buildContentField(stub: ValidatedPostStub): PostBodyContentsUiLayer {
+  if (stub.data.content.link !== null) {
     return {
       type: "link",
-      link: stub.content.link,
+      link: stub.data.content.link,
     };
-  } else if (stub.content.file_id !== null) {
+  } else if (stub.data.content.file_id !== null) {
+    if (stub.display?.media_file_info === undefined) {
+      return {
+        type: "media",
+        info: null,
+      };
+    }
     return {
       type: "media",
-      file_id: stub.content.file_id,
+      info: {
+        file_id: stub.data.content.file_id,
+        content_type: stub.display?.media_file_info?.content_type,
+        transforms: stub.display?.media_file_info?.transforms,
+      },
     };
   } else {
     return {
       type: "text",
-      text: stub.content.text ?? "",
+      text: stub.data.content.text ?? "",
     };
   }
 }
