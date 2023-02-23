@@ -189,8 +189,8 @@ export function getPathFromSearch(pathId: string) {
   switch (pathId) {
     case "list":
       return Paths.ScheduledPosts;
-    case "calendar":
-      return Paths.Calendar;
+    // case "calendar":
+    //   return Paths.Calendar;
     default:
       return Paths.ScheduledPosts;
   }

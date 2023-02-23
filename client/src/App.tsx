@@ -6,7 +6,6 @@ import { reloadUserInfo, useUserInfo } from "./context/UserInfoContext";
 import UserView from "./views/UserSettings/Settings";
 import { EditPostView } from "./views/CreateView/EditPostView";
 import { Paths } from "./routes";
-import { CalendarView } from "./views/ScheduledPosts/CalendarView";
 import { CompletedPostView } from "./views/ScheduledPosts/CompletedPostView";
 import { ConfirmEmailView } from "./views/ConfirmEmailView";
 import { LoadingView } from "./views/LoadingView";
@@ -125,7 +124,7 @@ export const App = () => {
         <Route path={Paths.ScheduledPosts} element={<ScheduledPostView />} />
         <Route path={Paths.CompletedPosts} element={<CompletedPostView />} />
         <Route path={Paths.FailedPosts} element={<FailedPostsView />} />
-        <Route path={Paths.Calendar} element={<CalendarView />} />
+        {/* <Route path={Paths.Calendar} element={<CalendarView />} /> */}
         <Route path={Paths.ImportPosts} element={<BulkImportHomeView />} />
         <Route path={Paths.PostAnalytics} element={<PostAnalyticsView />} />
         {/* <Route path={Paths.AutoResponder} element={<AutoResponderView />} /> */}

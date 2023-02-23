@@ -10,7 +10,6 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import {
-  FaCalendar,
   FaCalendarCheck,
   FaClock,
   FaExclamationTriangle,
@@ -30,11 +29,11 @@ const buttonData = [
     path: Paths.CompletedPosts,
     icon: <FaCalendarCheck />,
   },
-  {
-    label: "Calendar",
-    path: Paths.Calendar,
-    icon: <FaCalendar />,
-  },
+  // {
+  //   label: "Calendar",
+  //   path: Paths.Calendar,
+  //   icon: <FaCalendar />,
+  // },
   {
     label: "Needs Attention",
     path: Paths.FailedPosts,

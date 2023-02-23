@@ -4,7 +4,7 @@ export enum Paths {
   ScheduledPosts = "/posts/scheduled",
   CompletedPosts = "/posts/completed",
   FailedPosts = "/posts/failed",
-  Calendar = "/posts/calendar",
+  // Calendar = "/posts/calendar",
   ImportPosts = "/posts/import",
   ImportPostsConfirm = "/posts/import/confirm",
   Settings = "/settings",
