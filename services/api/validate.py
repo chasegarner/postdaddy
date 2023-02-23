@@ -2,14 +2,17 @@ import logging
 from typing import Generator, Literal, Optional, TypedDict, Union, cast
 
 from indexing.handlers.subreddits.handler import SubredditPostsHandler
-from shared.content.filesystem import ContentFilesystem, FileRecord
+from shared.content.filesystem import ContentFilesystem, FileRecord, UploadcareUrlGetter
 from shared.error import ResourceNotFoundError, ValidationError
 from shared.post_model import (
     ComputedPostRequestInfo,
     CreatePostRequest,
     CsvCreatePostRequest,
     CsvValidatedPostStub,
+    DisplayCsvValidatedPostStub,
+    DisplayMediaFileInfo,
     MediaFileInfo,
+    UserVisibleComputedPostRequestInfo,
 )
 from shared.principal import Principal
 from shared.reddit.accessor import RedditConnectionsAccessor
@@ -22,6 +25,8 @@ from shared.util import (
 
 
 logger = logging.getLogger(__name__)
+
+_media_url_resolver = UploadcareUrlGetter()
 
 
 class _ValidationSuccess(TypedDict):
@@ -270,6 +275,44 @@ class RedditValidationPipeline:
         }
 
     def validate_csv_posts(
+        self,
+        principal: Principal,
+        entries: list[CsvCreatePostRequest],
+        import_id: str,
+        target_timezone: str,
+    ) -> Generator[CsvValidatedPostStub, None, None]:
+        return self._validate_csv_posts(principal, entries, import_id, target_timezone)
+
+    def validate_csv_posts_for_display(
+        self,
+        principal: Principal,
+        entries: list[CsvCreatePostRequest],
+        import_id: str,
+        target_timezone: str,
+    ) -> Generator[DisplayCsvValidatedPostStub, None, None]:
+        for entry in self._validate_csv_posts(
+            principal, entries, import_id, target_timezone
+        ):
+            original_display = entry["display"]
+            if original_display and "media_file_info" in original_display:
+                info = original_display["media_file_info"]
+                original_display = cast(
+                    UserVisibleComputedPostRequestInfo, original_display
+                )
+                new_info: DisplayMediaFileInfo = {
+                    "url": _media_url_resolver.get_preview_url(
+                        info["file_id"], info["transforms"], info["mime_type"]
+                    ),
+                    "file_id": info["file_id"],
+                }
+                original_display["media_file_info"] = new_info
+            else:
+                original_display = cast(
+                    UserVisibleComputedPostRequestInfo, original_display
+                )
+            yield {"data": entry["data"], "display": original_display}
+
+    def _validate_csv_posts(
         self,
         principal: Principal,
         entries: list[CsvCreatePostRequest],

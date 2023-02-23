@@ -3,6 +3,7 @@ from typing import Any, Iterable, Literal, Optional, TypedDict, Union, cast
 
 from shared import dynamo_filter
 from shared.analytics import PostAnalyticsRow
+from shared.content.filesystem import UploadcareUrlGetter
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.error import (
     CursorError,
@@ -21,6 +22,7 @@ from shared.post_model import (
     PostStatus,
     RawPostContent,
     UserVisiblePost,
+    UserVisiblePostContent,
 )
 from shared.principal import Principal
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
@@ -37,6 +39,8 @@ from shared.util import (
 _IMGUR_POST_PREFIX = "imgur_upload_"
 
 logger = logging.getLogger(__name__)
+
+_media_url_resolver = UploadcareUrlGetter()
 
 
 class AllPosts(TypedDict):
@@ -748,10 +752,11 @@ def _create_post_from_request(
 
 
 def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
+    user_visible_post_content = _make_user_visible_post_content(post)
     if post["lifecycle"] == LifecycleStatus.SCHEDULED:
         return {
             "id": _encode_post_id(post),
-            "content": post["content"],
+            "content": user_visible_post_content,
             "date_created": post["date_created"],
             "date_updated": post["date_updated"],
             "date_scheduled": post["scheduled_date"],
@@ -763,7 +768,7 @@ def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
     elif post["lifecycle"] == LifecycleStatus.ATTENTION:
         return {
             "id": _encode_post_id(post),
-            "content": post["content"],
+            "content": user_visible_post_content,
             "date_created": post["date_created"],
             "date_updated": post["date_updated"],
             "date_scheduled": post["scheduled_date"],
@@ -783,7 +788,7 @@ def _make_user_visible_completed_post(
 ) -> CompletedUserVisiblePost:
     return {
         "id": _encode_post_id(post),
-        "content": post["content"],
+        "content": _make_user_visible_post_content(post),
         "date_created": post["date_created"],
         "date_updated": post["date_updated"],
         "date_scheduled": post["scheduled_date"],
@@ -818,3 +823,27 @@ _TYPE_TO_ENCODING_PREFIX = {"standalone": "s"}
 _ENCODING_PREFIX_TO_TYPE = {
     value: key for key, value in _TYPE_TO_ENCODING_PREFIX.items()
 }
+
+
+def _make_user_visible_post_content(post: DynamoStandalonePost):
+    # TODO: This is dangerous because it overrides type-checking
+    post_content = post["content"]
+    if post_content["body"]["type"] == "media":
+        url = _media_url_resolver.get_preview_url(
+            post_content["body"]["info"]["file_id"],
+            post_content["body"]["info"]["transforms"],
+            post_content["body"]["info"]["mime_type"],
+        )
+        user_visible_post_content = {
+            **post_content,
+            "body": {
+                "type": "media",
+                "info": {
+                    "url": url,
+                    "file_id": post_content["body"]["info"]["file_id"],
+                },
+            },
+        }
+    else:
+        user_visible_post_content = post_content
+    return cast(UserVisiblePostContent, user_visible_post_content)

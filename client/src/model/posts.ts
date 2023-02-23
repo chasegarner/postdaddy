@@ -12,6 +12,11 @@ interface LinkContent {
   link: string;
 }
 
+interface MediaFileInfo {
+  file_id: string;
+  url: string;
+}
+
 interface MediaContent {
   type: "media";
   info: MediaFileInfo;
@@ -168,12 +173,6 @@ export interface PostStub {
     scheduled_date?: string[];
     comment?: string[];
   };
-}
-
-interface MediaFileInfo {
-  file_id: string;
-  transforms: string;
-  mime_type: string;
 }
 
 export interface ValidatedPostStub {

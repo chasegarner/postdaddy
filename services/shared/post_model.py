@@ -50,6 +50,11 @@ class MediaFileInfo(TypedDict):
     mime_type: str
 
 
+class DisplayMediaFileInfo(TypedDict):
+    file_id: str
+    url: str
+
+
 class _ComputedPostRequestInfoBase(TypedDict, total=False):
     flair: UserVisibleLinkFlair
     media_file_info: MediaFileInfo
@@ -58,6 +63,17 @@ class _ComputedPostRequestInfoBase(TypedDict, total=False):
 
 
 class ComputedPostRequestInfo(_ComputedPostRequestInfoBase):
+    subreddit_display_name: str
+
+
+class _UserVisibleComputedPostRequestInfoBase(TypedDict, total=False):
+    flair: UserVisibleLinkFlair
+    media_file_info: DisplayMediaFileInfo
+    computed_time: Literal[True]
+    loading_time: Literal[True]
+
+
+class UserVisibleComputedPostRequestInfo(_UserVisibleComputedPostRequestInfoBase):
     subreddit_display_name: str
 
 
@@ -73,6 +89,11 @@ class CsvCreatePostRequest(CreatePostRequest):
 class CsvValidatedPostStub(TypedDict):
     data: CsvCreatePostRequest
     display: Optional[ComputedPostRequestInfo]
+
+
+class DisplayCsvValidatedPostStub(TypedDict):
+    data: CsvCreatePostRequest
+    display: Optional[UserVisibleComputedPostRequestInfo]
 
 
 class UpdatePendingImportRequest(TypedDict):
@@ -123,12 +144,18 @@ class _TextContent(TypedDict):
     text: str
 
 
-class _MediaContent(TypedDict):
+class _RawMediaContent(TypedDict):
     type: Literal["media"]
     info: MediaFileInfo
 
 
-RawPostContent = Union[_TextContent, _LinkContent, _MediaContent]
+class _DisplayMediaContent(TypedDict):
+    type: Literal["media"]
+    info: DisplayMediaFileInfo
+
+
+RawPostContent = Union[_TextContent, _LinkContent, _RawMediaContent]
+DisplayPostContent = Union[_TextContent, _LinkContent, _DisplayMediaContent]
 
 
 class RawDeletionOptions(TypedDict):
@@ -138,6 +165,13 @@ class RawDeletionOptions(TypedDict):
 
 class DynamoPostContent(_PerSubredditPostOptions, _DefaultablePerSubredditPostOptions):
     body: RawPostContent
+    comments: list[_Comment]
+
+
+class UserVisiblePostContent(
+    _PerSubredditPostOptions, _DefaultablePerSubredditPostOptions
+):
+    body: DisplayPostContent
     comments: list[_Comment]
 
 
@@ -192,7 +226,7 @@ class DynamoPostDeletion(TypedDict):
 
 class UserVisiblePostBase(TypedDict):
     id: str
-    content: DynamoPostContent
+    content: UserVisiblePostContent
     date_created: str
     date_updated: str
     date_scheduled: str

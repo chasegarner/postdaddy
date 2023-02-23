@@ -26,12 +26,26 @@ export const PostPreview = (props: Props) => {
     titleError,
     contentError,
   } = props;
+  const media = contents.type === "media" && contents.info !== null;
+  const brokenMedia = contents.type === "media" && contents.info === null;
   const link = contents.type === "link" ? contents.link : undefined;
   const excerpt = contents.type === "text" ? contents.text : undefined;
   return (
     <Stack overflow={"hidden"} direction="row" spacing="4" align="center">
       {showPreview && (
         <Box flexShrink={0} h="10" w="10">
+          {media &&
+            ContentPreview({
+              initialContentType: ContentType.Image,
+              content: contents.info.url,
+              nsfw,
+            })}
+          {brokenMedia &&
+            ContentPreview({
+              initialContentType: ContentType.BrokenMedia,
+              content: "",
+              nsfw,
+            })}
           {contents.type === "link" &&
             ContentPreview({
               initialContentType: ContentType.Image,

@@ -8,12 +8,14 @@ import {
   PopoverTrigger,
 } from "@chakra-ui/react";
 import React from "react";
+import { FaUnlink } from "react-icons/fa";
 import { FiFileText, FiLink } from "react-icons/fi";
 
 export enum ContentType {
   Image,
   Text,
   Link,
+  BrokenMedia,
 }
 
 interface Props {
@@ -39,6 +41,12 @@ export function ContentPreview(props: Props) {
       return (
         <Center boxSize={10}>
           <FiLink size={30}></FiLink>
+        </Center>
+      );
+    case ContentType.BrokenMedia:
+      return (
+        <Center boxSize={10}>
+          <FaUnlink size={30}></FaUnlink>
         </Center>
       );
     case ContentType.Image:

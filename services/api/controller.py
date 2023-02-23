@@ -418,7 +418,7 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id, principal.context_id, import_session_id
         )
         return list(
-            self._validation_pipeline.validate_csv_posts(
+            self._validation_pipeline.validate_csv_posts_for_display(
                 principal, posts, import_session_id, target_timezone
             )
         )
@@ -435,7 +435,7 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id, principal.context_id, import_session_id, indices
         )
         return list(
-            self._validation_pipeline.validate_csv_posts(
+            self._validation_pipeline.validate_csv_posts_for_display(
                 principal, posts, import_session_id, target_timezone
             )
         )
