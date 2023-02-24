@@ -10,6 +10,7 @@ import {
 import React from "react";
 import { FaUnlink } from "react-icons/fa";
 import { FiFileText, FiLink } from "react-icons/fi";
+import { NsfwAwareImage } from "./NsfwAwareImage";
 
 export enum ContentType {
   Image,
@@ -61,20 +62,12 @@ export function ContentPreview(props: Props) {
               h="10"
               src={props.content}
               alt=""
-              onError={(self) => setContentType(ContentType.Link)}
+              onError={() => setContentType(ContentType.Link)}
               cursor={props.onClick !== undefined ? "pointer" : "auto"}
               onClick={props.onClick}
             />
           }
-          content={
-            <Img
-              filter={"auto"}
-              blur={props.nsfw ? "8px" : "none"}
-              objectFit="cover"
-              src={props.content}
-              alt=""
-            />
-          }
+          content={<NsfwAwareImage url={props.content} nsfw={props.nsfw} />}
         />
       );
     case ContentType.Text:

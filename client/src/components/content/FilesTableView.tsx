@@ -47,7 +47,7 @@ export function FilesTableView(props: Props) {
           <HStack spacing={5}>
             <ContentPreview
               initialContentType={ContentType.Image}
-              content={info.row.original.url}
+              content={info.row.original.preview_url}
               nsfw={info.row.original.nsfw}
             />
             {innerContent}
