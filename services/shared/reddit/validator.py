@@ -304,8 +304,8 @@ def _validate_title(title: str, subreddit_name: str, rules: SubredditSpecificRul
     if not _contains_all(title, rules["title_required_words"]):
         yield f"Title is missing a required word for the subreddit r/{subreddit_name}"
 
-    if not _matches_all_regexes(title, rules["title_regex_requirements"]):
-        yield f"Title does not meet requirements for subreddit r/{subreddit_name}; must match regular expressions"
+    if not _matches_any_regex(title, rules["title_regex_requirements"]):
+        yield f"Title does not meet requirements for subreddit r/{subreddit_name}; must match at least one regular expressions"
 
 
 def _validate_text(text: str, subreddit_name: str, rules: SubredditSpecificRules):
@@ -320,20 +320,20 @@ def _validate_text(text: str, subreddit_name: str, rules: SubredditSpecificRules
 
     body_min_length = rules.get("text_body_min_length") or 0
     if len(text) < body_min_length:
-        yield f"Content body is too short for subreddit r/{subreddit_name}; minimum length is {body_min_length}"
+        yield f"Text body is too short for subreddit r/{subreddit_name}; minimum length is {body_min_length}"
 
     body_max_length = rules.get("text_body_max_length") or 40_000
     if len(text) > body_max_length:
-        yield f"Content body is too long for subreddit r/{subreddit_name}; maximum length is {body_max_length}"
+        yield f"Text body is too long for subreddit r/{subreddit_name}; maximum length is {body_max_length}"
 
     if not _contains_none(text, rules["text_body_blacklist"]):
-        yield f"Content body contains a disallowed word for the subreddit r/{subreddit_name}"
+        yield f"Text body contains a disallowed word for the subreddit r/{subreddit_name}"
 
     if not _contains_all(text, rules["text_body_required_words"]):
-        yield f"Content body is missing a required word for the subreddit r/{subreddit_name}"
+        yield f"Text body is missing a required word for the subreddit r/{subreddit_name}"
 
-    if not _matches_all_regexes(text, rules["text_regex_requirements"]):
-        yield f"Content body does not meet requirements for subreddit r/{subreddit_name}; must match regular expressions"
+    if not _matches_any_regex(text, rules["text_regex_requirements"]):
+        yield f"Text body does not meet requirements for subreddit r/{subreddit_name}; must match at least one regular expressions"
 
 
 def _validate_link(link: str, subreddit_name: str, rules: SubredditSpecificRules):
@@ -383,8 +383,8 @@ def _validate_metadata(
     return errors
 
 
-def _matches_all_regexes(test_string: str, regex_patterns: list[str]):
-    return all(
+def _matches_any_regex(test_string: str, regex_patterns: list[str]):
+    return any(
         [re.match(re.escape(pattern), test_string) for pattern in regex_patterns]
     )
 
