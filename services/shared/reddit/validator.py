@@ -384,12 +384,16 @@ def _validate_metadata(
 
 
 def _matches_any_regex(test_string: str, regex_patterns: list[str]):
+    if len(regex_patterns) == 0:
+        return True
     return any(
         [re.match(re.escape(pattern), test_string) for pattern in regex_patterns]
     )
 
 
 def _contains_any(test_string: str, words: list[str]):
+    if len(words) == 0:
+        return True
     return any([_test_re_word_in(test_string, word) for word in words])
 
 

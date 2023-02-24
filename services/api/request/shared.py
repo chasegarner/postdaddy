@@ -1,15 +1,15 @@
 import contextlib
 from datetime import datetime
 import re
-from typing import Any, Type
+from typing import Any, Mapping, Optional, Type
 
 from marshmallow import fields, Schema, validate, ValidationError as MValidationError
 
 from shared.util import is_in_future_with_minute_offset
 
 
-_TRUTHY = {True, "true", "TRUE", "True", 1, "1", "yes", "YES", "Yes"}
-_FALSY = {False, "false", "FALSE", "False", 0, "0", "no", "NO", "No", ""}
+_TRUTHY = {True, "true", 1, "1", "yes"}
+_FALSY = {False, "false", 0, "0", "no", ""}
 
 _SUBREDDIT_NAME_SIZE_MIN = 3
 _SUBREDDIT_NAME_SIZE_MAX = 21
@@ -21,8 +21,21 @@ _CONTENT_SIZE_LIMIT = 40_000
 _USERNAME_REGEX = re.compile(r"\A[\w-]{3,20}\Z")
 
 
+class CaseInsensitiveBooleanField(fields.Boolean):
+    def _deserialize(
+        self,
+        value: Any,
+        attr: Optional[str],
+        data: Optional[Mapping[str, Any]],
+        **kwargs: Any,
+    ):
+        if isinstance(value, str):
+            value = value.lower().strip()
+        return super()._deserialize(value, attr, data, **kwargs)  # type: ignore
+
+
 def generic_boolean_field(required: bool = True):
-    return fields.Boolean(required=required, truthy=_TRUTHY, falsy=_FALSY)
+    return CaseInsensitiveBooleanField(required=required, truthy=_TRUTHY, falsy=_FALSY)
 
 
 def title_field():

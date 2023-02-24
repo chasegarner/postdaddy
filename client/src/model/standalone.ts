@@ -17,6 +17,7 @@ Yup.addMethod(
         ", "
       )}`,
       (value, context) =>
+        requiredWords.length === 0 ||
         requiredWords.some((word: string) =>
           new RegExp("\\b" + word.toLowerCase() + "\\b").test(
             (value as string).toLowerCase()
