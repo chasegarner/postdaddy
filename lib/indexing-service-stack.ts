@@ -137,15 +137,15 @@ export class IndexingServiceStack extends Stack {
         INDEX_BOT_SECRET_NAME: props.indexBotSecret.secretName,
         INDEX_BOT_SFW_SECRET_NAME: props.sfwIndexBotSecret.secretName,
       },
-      timeout: Duration.minutes(5),
-      reservedConcurrentExecutions: 2,
+      timeout: Duration.seconds(90),
+      reservedConcurrentExecutions: 10,
     });
 
     indexProfilingGroup.grantPublish(indexingLambda);
 
     const sqsEventSource = new SqsEventSource(props.indexingQueue, {
       reportBatchItemFailures: true,
-      batchSize: 3,
+      batchSize: 1,
     });
     indexingLambda.addEventSource(sqsEventSource);
     props.indexingQueue.grantConsumeMessages(indexingLambda);

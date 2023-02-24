@@ -200,7 +200,7 @@ export class UserPoolStack extends Stack {
       fifo: true,
     });
     const sqsLinkUserQueue = new Queue(this, "SocialAccountLinkageQueue", {
-      visibilityTimeout: Duration.seconds(10),
+      visibilityTimeout: Duration.seconds(12),
       fifo: true,
       deadLetterQueue: {
         queue: sqsLinkUserDlq,

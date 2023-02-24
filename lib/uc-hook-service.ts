@@ -59,6 +59,7 @@ export class UcHookServiceStack extends Stack {
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
+      // TODO: Optimize this based on P95 runtime
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
     });
@@ -80,8 +81,8 @@ export class UcHookServiceStack extends Stack {
 
     const ucHookDlq = new Queue(this, "UcHookDlq");
     const ucHookQueue = new Queue(this, "UcHookQueue", {
-      // Should be six times the timeout of the processing lambda according to AWS documentation
-      visibilityTimeout: Duration.seconds(5 * 6),
+      // The visibility timeout doesn't need to be six times the lambda timeout since the add file operation is idempotent.
+      visibilityTimeout: Duration.seconds(30),
       deadLetterQueue: {
         queue: ucHookDlq,
         maxReceiveCount: 3,

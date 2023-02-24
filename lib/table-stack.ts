@@ -338,6 +338,8 @@ export class TableStack extends Stack {
     this.eventDlq = new Queue(this, "EventsDLQ");
     this.eventQueue = new Queue(this, "EventsQueue", {
       // Should be six times the timeout of the processing lambda according to AWS documentation
+      // This is high. However, there are so many event types, there's no guarantee that they're all idempotent, so
+      // will leave this as-is for now.
       visibilityTimeout: Duration.seconds(20 * 6),
       deadLetterQueue: {
         queue: this.eventDlq,
@@ -347,7 +349,7 @@ export class TableStack extends Stack {
 
     this.indexingDlq = new Queue(this, "IndexRequestDLQ");
     this.indexingQueue = new Queue(this, "IndexRequestQueue", {
-      visibilityTimeout: Duration.minutes(30),
+      visibilityTimeout: Duration.seconds(120),
       deadLetterQueue: {
         queue: this.indexingDlq,
         maxReceiveCount: 3,
