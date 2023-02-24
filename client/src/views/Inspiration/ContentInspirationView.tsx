@@ -23,6 +23,8 @@ import { SubredditAutoCompleteInput } from "../../components/SubredditAutoComple
 import { showApiError } from "../../context/NotificationContext";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { setPageTitle } from "../../utils";
+import { LoadingView } from "../LoadingView";
+import { NsfwDisabledView } from "./components/NsfwDisabledView";
 import { ContentView } from "./ContentView";
 import { getLastSubreddit, getLastTimePeriod } from "./shared";
 import { StarButton } from "./StarButton";
@@ -112,9 +114,6 @@ function _ContentInspirationView(props: Props) {
     // TODO: Restore when working on SR manager
     // getUserSubredditInfoCall();
     getSubredditAttributesCall();
-    if (!settings.show_nsfw_in_inspiration) {
-      // TODO
-    }
   }, [props.period, props.subreddit]);
 
   React.useEffect(() => {
@@ -122,6 +121,17 @@ function _ContentInspirationView(props: Props) {
       userSubredditInfo ? `Inspiration: r/${props.subreddit}` : "Inspiration"
     );
   }, [userSubredditInfo]);
+
+  const showContentView =
+    settings.show_nsfw_in_inspiration === true ||
+    (subredditAttributes !== undefined &&
+      subredditAttributes.status === "ready" &&
+      subredditAttributes.attributes.nsfw === false);
+  const isViewBlocked =
+    settings.show_nsfw_in_inspiration === false &&
+    subredditAttributes !== undefined &&
+    subredditAttributes.status === "ready" &&
+    subredditAttributes.attributes.nsfw === true;
 
   return (
     <Stack>
@@ -194,12 +204,20 @@ function _ContentInspirationView(props: Props) {
         </Box>
         <Divider />
       </Box>
-      <ContentView
-        subreddit={props.subreddit}
-        period={props.period}
-        onLoading={() => setViewLoading(true)}
-        onComplete={() => setViewLoading(false)}
-      />
+      <Box px={6} py={6}>
+        {showContentView && (
+          <ContentView
+            subreddit={props.subreddit}
+            period={props.period}
+            onLoading={() => setViewLoading(true)}
+            onComplete={() => setViewLoading(false)}
+          />
+        )}
+        {!showContentView &&
+          subredditAttributes?.status !== "ready" &&
+          subredditAttributes?.status != "pending" && <LoadingView />}
+        {isViewBlocked && <NsfwDisabledView />}
+      </Box>
     </Stack>
   );
 }

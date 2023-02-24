@@ -162,7 +162,7 @@ export function ContentView(props: Props) {
   }, [props.period, props.subreddit]);
 
   return (
-    <Box px={6} py={6}>
+    <>
       {content === undefined && !indexing && !subredditUnavailableReason && (
         <LoadingView />
       )}
@@ -220,6 +220,6 @@ export function ContentView(props: Props) {
       {subredditUnavailableReason === "quarantined" && (
         <QuarantinedView subredditName={props.subreddit} />
       )}
-    </Box>
+    </>
   );
 }
