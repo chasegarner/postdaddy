@@ -28,7 +28,7 @@ class _CreatePostRequestPayload(TypedDict):
     flair: Optional[str]
 
 
-class _DeletionOptions(TypedDict):
+class DeletionOptions(TypedDict):
     interval_in_hours: int
     karma_threshold: Optional[int]
 
@@ -41,7 +41,7 @@ class CreatePostRequest(_CreatePostRequestOptional):
     account: str
     scheduled_date: str
     content: _CreatePostRequestPayload
-    deletion_options: Optional[_DeletionOptions]
+    deletion_options: Optional[DeletionOptions]
 
 
 class MediaFileInfo(TypedDict):

@@ -5,8 +5,8 @@ from typing import Any, Callable, Mapping, Optional, TypedDict, Union, cast
 
 from dateutil import parser as du_parser
 from marshmallow import (
-    fields,
     EXCLUDE,
+    fields,
     pre_load,
     Schema,
     ValidationError as MValidationError,
@@ -16,7 +16,7 @@ from marshmallow import (
 from . import normalize_csv, shared as shared_fields
 from api.date_query import resolve_date_from_query
 from shared.error import PreconditionError, ValidationError
-from shared.post_model import CsvCreatePostRequest
+from shared.post_model import CsvCreatePostRequest, DeletionOptions
 from shared.routing import RequestContext
 from shared.util import get_iso_time_string
 
@@ -118,6 +118,27 @@ KNOWN_KEYS = frozenset(
 )
 
 
+class DeleteAfterField(fields.Integer):
+    def _deserialize(
+        self,
+        value: Any,
+        attr: Optional[str],
+        data: Optional[Mapping[str, Any]],
+        **kwargs: Any,
+    ):
+        if not isinstance(value, str):
+            raise MValidationError("Bad time interval")
+
+        try:
+            int_value = _convert_friendly_interval_to_hours(value)
+        except ValueError:
+            raise MValidationError(
+                f'Unknown time interval {value}; must use suffix "h" for hours or "d" for days'
+            )
+
+        return super()._deserialize(int_value, attr, data, **kwargs)  # type: ignore
+
+
 class PostAtField(fields.DateTime):
     def _deserialize(
         self,
@@ -153,7 +174,9 @@ class _CsvEntrySchema(Schema):
     nsfw = shared_fields.generic_boolean_field(required=False)
     spoiler = shared_fields.generic_boolean_field(required=False)
     oc = shared_fields.generic_boolean_field(required=False)
-    delete_after = shared_fields.deletion_inverval_in_hours_field(required=False)
+    delete_after = shared_fields.deletion_inverval_in_hours_field(
+        DeleteAfterField, required=False
+    )
     delete_if_below = shared_fields.deletion_karma_threshold_field()
     scheduled_date = PostAtField(required=True)
     flair = fields.String(required=False)  # TODO
@@ -181,13 +204,7 @@ class _CsvEntrySchema(Schema):
             ],
         )
 
-        data = shared_fields.clean_data(data)
-        if data.get("delete_after"):
-            data["delete_after"] = _convert_friendly_interval_to_hours(
-                str(data["delete_after"])
-            )
-
-        return data
+        return shared_fields.clean_data(data)
 
     @validates_schema
     def validate_local_semantics(self, data: dict[str, Any], **kwargs: Any):
@@ -363,17 +380,18 @@ def _build_stub(
         "marked_as_deleted": False,
     }
 
-    if interval := row.get("delete_if_below"):
-        request["deletion_options"] = {
+    if (interval := row.get("delete_after")) is not None:
+        deletion_options: DeletionOptions = {
             "interval_in_hours": interval,
             "karma_threshold": row.get("delete_if_below"),
         }
+        request["deletion_options"] = deletion_options
 
     return request
 
 
 def _convert_friendly_interval_to_hours(interval_str: str):
-    cleaned_interval = interval_str.strip().lower()
+    cleaned_interval = interval_str.replace(" ", "").strip().lower()
 
     if cleaned_interval[-1].isdigit():
         return int(cleaned_interval)

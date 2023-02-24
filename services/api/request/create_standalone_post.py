@@ -63,7 +63,7 @@ class InnerStandalonePostRequestSchema(Schema):
 
 
 class _DeletionOptionsSchema(Schema):
-    interval_in_hours = shared_fields.deletion_inverval_in_hours_field()
+    interval_in_hours = shared_fields.deletion_inverval_in_hours_field(fields.Integer)
     karma_threshold = shared_fields.deletion_karma_threshold_field()
 
 

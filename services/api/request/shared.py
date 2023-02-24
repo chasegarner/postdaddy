@@ -1,7 +1,7 @@
 import contextlib
 from datetime import datetime
 import re
-from typing import Any
+from typing import Any, Type
 
 from marshmallow import fields, Schema, validate, ValidationError as MValidationError
 
@@ -63,8 +63,10 @@ def reddit_account_field(required: bool = True):
     )
 
 
-def deletion_inverval_in_hours_field(required: bool = True):
-    return fields.Integer(
+def deletion_inverval_in_hours_field(
+    field_class: Type[fields.Integer], required: bool = True
+):
+    return field_class(
         required=required,
         validate=validate.Range(
             min=1,
