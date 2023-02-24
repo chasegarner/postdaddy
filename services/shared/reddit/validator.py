@@ -301,7 +301,7 @@ def _validate_title(title: str, subreddit_name: str, rules: SubredditSpecificRul
     if not _contains_none(title, rules["title_blacklist"]):
         yield f"Title contains a disallowed word for the subreddit r/{subreddit_name}"
 
-    if not _contains_all(title, rules["title_required_words"]):
+    if not _contains_any(title, rules["title_required_words"]):
         yield f"Title is missing a required word for the subreddit r/{subreddit_name}"
 
     if not _matches_any_regex(title, rules["title_regex_requirements"]):
@@ -329,7 +329,7 @@ def _validate_text(text: str, subreddit_name: str, rules: SubredditSpecificRules
     if not _contains_none(text, rules["text_body_blacklist"]):
         yield f"Text body contains a disallowed word for the subreddit r/{subreddit_name}"
 
-    if not _contains_all(text, rules["text_body_required_words"]):
+    if not _contains_any(text, rules["text_body_required_words"]):
         yield f"Text body is missing a required word for the subreddit r/{subreddit_name}"
 
     if not _matches_any_regex(text, rules["text_regex_requirements"]):
@@ -389,8 +389,8 @@ def _matches_any_regex(test_string: str, regex_patterns: list[str]):
     )
 
 
-def _contains_all(test_string: str, words: list[str]):
-    return all([_test_re_word_in(test_string, word) for word in words])
+def _contains_any(test_string: str, words: list[str]):
+    return any([_test_re_word_in(test_string, word) for word in words])
 
 
 def _contains_none(test_string: str, words: list[str]):

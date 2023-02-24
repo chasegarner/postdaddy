@@ -9,15 +9,15 @@ import { RedditPostValidationRules } from "./validation";
 
 Yup.addMethod(
   Yup.StringSchema,
-  "containsAll",
-  function containsAll(requiredWords: string[]) {
+  "containsAny",
+  function containsAny(requiredWords: string[]) {
     return this.test(
-      "containsAll",
-      `Per subreddit rules, must contain all of the following words: ${requiredWords.join(
+      "containsAny",
+      `Per subreddit rules, must contain at least one of the following words: ${requiredWords.join(
         ", "
       )}`,
       (value, context) =>
-        requiredWords.every((word: string) =>
+        requiredWords.some((word: string) =>
           new RegExp("\\b" + word.toLowerCase() + "\\b").test(
             (value as string).toLowerCase()
           )
@@ -266,7 +266,7 @@ export const createStandalonePostSchema = (
         titleMaxLength,
         `Post titles cannot be longer than ${titleMaxLength} characters.`
       )
-      .containsAll(rules?.title_required_words ?? [])
+      .containsAny(rules?.title_required_words ?? [])
       .containsNone(rules?.title_blacklist ?? [])
       .matchesAtLeastOneRegex(rules?.title_regex_requirements ?? [])
       .required("Posts must have a title."),
@@ -371,7 +371,7 @@ export const createStandalonePostSchema = (
               textMaxLength,
               `Content can be a maximum of ${textMaxLength} characters.`
             )
-            .containsAll(rules?.text_body_required_words ?? [])
+            .containsAny(rules?.text_body_required_words ?? [])
             .containsNone(rules?.text_body_blacklist ?? [])
             .matchesAtLeastOneRegex(rules?.text_regex_requirements ?? []),
       }),

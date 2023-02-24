@@ -2,7 +2,7 @@ import * as Yup from "yup";
 
 declare module "yup" {
   interface StringSchema<TType, TContext, TDefault, TFlags> {
-    containsAll(requiredWords: string[]): this;
+    containsAny(requiredWords: string[]): this;
     containsNone(requiredWords: string[]): this;
     urlStartsWithOneOf(requiredPrefixes: string[]): this;
     matchesAtLeastOneRegex(regexes: string[]): this;
