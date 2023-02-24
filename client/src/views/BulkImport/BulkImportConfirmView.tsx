@@ -170,7 +170,7 @@ export function BulkImportConfirmView() {
       header: "Content",
       errors: (stub) =>
         stub.data.errors?.title ||
-        stub.data.errors?.content ||
+        stub.data.errors?.text ||
         stub.data.errors?.link,
       transformer: (stub) => {
         const title =
@@ -186,7 +186,7 @@ export function BulkImportConfirmView() {
             nsfw={stub.data.content.nsfw}
             titleError={stub.data.errors?.title?.join("; ")}
             contentError={
-              stub.data.errors?.content?.join("; ") ||
+              stub.data.errors?.text?.join("; ") ||
               stub.data.errors?.link?.join("; ")
             }
           />

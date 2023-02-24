@@ -159,7 +159,7 @@ export interface PostStub {
   } | null;
   errors?: {
     title?: string[];
-    content?: string[];
+    text?: string[];
     link?: string[];
     subreddit?: string[];
     account?: string[];

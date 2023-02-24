@@ -146,17 +146,19 @@ class ContentValidator:
         if title_errors:
             errors["title"] = title_errors
 
-        if text_content := post["content"].get("content"):
+        if text_content := post["content"]["text"]:
             text_errors = list(
                 _validate_text(text_content, subreddit_name, subreddit_rules)
             )
             if text_errors:
-                errors["content"] = text_errors
+                errors["text"] = text_errors
 
-        if link := post["content"].get("link"):
+        if link := post["content"]["link"]:
             link_errors = list(_validate_link(link, subreddit_name, subreddit_rules))
             if link_errors:
                 errors["link"] = link_errors
+
+        # TODO: Validate image errors
 
         return {**_validate_metadata(post, subreddit_name, subreddit_rules), **errors}
 
