@@ -22,13 +22,7 @@ import {
   CgPushChevronLeft,
   CgPushChevronRight,
 } from "react-icons/cg";
-import {
-  FaCheck,
-  FaFileImport,
-  FaMinus,
-  FaTimes,
-  FaTrashRestore,
-} from "react-icons/fa";
+import { FaCheck, FaFileImport, FaMinus, FaTrashRestore } from "react-icons/fa";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
 import {
   confirmPendingPosts,
@@ -38,22 +32,15 @@ import {
   getPendingPosts,
 } from "../../api/bulk";
 import { useActionModal } from "../../components/ActionDialog";
-import { HelpCircle } from "../../components/HelpCircle";
 import RPTable, { Column, FloatingColumn } from "../../components/RPTable";
 import { showApiError } from "../../context/NotificationContext";
 import { useDatePreferences } from "../../context/UserInfoContext";
-import {
-  PostBodyContents,
-  PostBodyContentsUiLayer,
-  PostStub,
-  ValidatedPostStub,
-} from "../../model/posts";
+import { PostStub, ValidatedPostStub } from "../../model/posts";
 import {
   UpdatePostDialogContents,
   UpdatePostDialogContentsProps,
 } from "../CreateView/UpdatePostDialog";
 import { PostPreview } from "../ScheduledPosts/PostPreview";
-import * as Yup from "yup";
 import { CreateStandalonePostSchema } from "../../model/standalone";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Paths } from "../../routes";
@@ -61,6 +48,10 @@ import { ProcessLayout } from "../../layout/ProcessLayout";
 import { LoadingView } from "../LoadingView";
 import { setPageTitle } from "../../utils";
 import { buildFlair } from "../CreateView/components/FlairSelect";
+import { BooleanDisplay } from "./components/BooleanDisplay";
+import { TimeInvervalDisplay } from "./components/TimeIntervalDisplay";
+import { InvalidFieldDisplay } from "./components/InvalidFieldDisplay";
+import { buildContentField, convertPostStubToYupFormat } from "./schema";
 
 export function BulkImportConfirmView() {
   const toast = useToast();
@@ -200,7 +191,7 @@ export function BulkImportConfirmView() {
         return `r/${stub.data.content.subreddit}`;
       },
       errorTransformer: (stub, errors) => (
-        <InvalidFieldComponent
+        <InvalidFieldDisplay
           content={`r/${stub.data.content.subreddit}`}
           errors={errors}
         />
@@ -213,7 +204,7 @@ export function BulkImportConfirmView() {
         return stub.data.account;
       },
       errorTransformer: (stub, errors) => (
-        <InvalidFieldComponent content={stub.data.account} errors={errors} />
+        <InvalidFieldDisplay content={stub.data.account} errors={errors} />
       ),
     },
     {
@@ -222,10 +213,7 @@ export function BulkImportConfirmView() {
       transformer: (stub) => displayDateField(stub),
       errors: (stub) => stub.data.errors?.scheduled_date,
       errorTransformer: (stub, errors) => (
-        <InvalidFieldComponent
-          content={displayDateField(stub)}
-          errors={errors}
-        />
+        <InvalidFieldDisplay content={displayDateField(stub)} errors={errors} />
       ),
     },
     {
@@ -237,7 +225,7 @@ export function BulkImportConfirmView() {
         );
       },
       errorTransformer: (stub, errors) => (
-        <InvalidFieldComponent
+        <InvalidFieldDisplay
           content={`${stub.data.content.send_replies_to_inbox}`}
           errors={errors}
         />
@@ -251,7 +239,7 @@ export function BulkImportConfirmView() {
         return <BooleanDisplay value={stub.data.content.nsfw} />;
       },
       errorTransformer: (stub, errors) => (
-        <InvalidFieldComponent
+        <InvalidFieldDisplay
           content={`${stub.data.content.nsfw}`}
           errors={errors}
         />
@@ -268,7 +256,7 @@ export function BulkImportConfirmView() {
         return <BooleanDisplay value={stub.data.content.spoilers} />;
       },
       errorTransformer: (stub, errors) => (
-        <InvalidFieldComponent
+        <InvalidFieldDisplay
           content={`${stub.data.content.spoilers}`}
           errors={errors}
         />
@@ -285,7 +273,7 @@ export function BulkImportConfirmView() {
         return <BooleanDisplay value={stub.data.content.original_content} />;
       },
       errorTransformer: (stub, errors) => (
-        <InvalidFieldComponent
+        <InvalidFieldDisplay
           content={`${stub.data.content.original_content}`}
           errors={errors}
         />
@@ -304,7 +292,7 @@ export function BulkImportConfirmView() {
           : stub.data.content.flair;
       },
       errorTransformer: (stub, errors) => (
-        <InvalidFieldComponent
+        <InvalidFieldDisplay
           content={stub.data.content.flair}
           errors={errors}
         />
@@ -321,7 +309,7 @@ export function BulkImportConfirmView() {
         return stub.data.content.comments?.[0]?.body ?? <Icon as={FaMinus} />;
       },
       errorTransformer: (stub, errors) => (
-        <InvalidFieldComponent
+        <InvalidFieldDisplay
           content={stub.data.content.comments?.[0]?.body}
           errors={errors}
         />
@@ -335,13 +323,13 @@ export function BulkImportConfirmView() {
       errors: (stub) => stub.data.errors?.delete_after,
       transformer: (stub) => {
         return (
-          <BasicTimeDisplay
+          <TimeInvervalDisplay
             hours={stub.data.deletion_options?.interval_in_hours}
           />
         );
       },
       errorTransformer: (stub, errors) => (
-        <InvalidFieldComponent
+        <InvalidFieldDisplay
           content={`${stub.data.deletion_options!.interval_in_hours!}`}
           errors={errors}
         />
@@ -359,7 +347,7 @@ export function BulkImportConfirmView() {
         );
       },
       errorTransformer: (stub, errors) => (
-        <InvalidFieldComponent
+        <InvalidFieldDisplay
           content={`${stub.data.deletion_options!.karma_threshold!}`}
           errors={errors}
         />
@@ -651,24 +639,28 @@ export function BulkImportConfirmView() {
                 aria-label="First page"
                 icon={<CgPushChevronLeft />}
                 onClick={() => setPageNumber(0)}
+                isDisabled={pageNumber === 0}
               />
               <IconButton
                 variant={"ghost"}
                 aria-label="Previous page"
                 icon={<CgChevronLeft />}
                 onClick={() => setPageNumber(pageNumber - 1)}
+                isDisabled={pageNumber === 0}
               />
               <IconButton
                 variant={"ghost"}
                 aria-label="Next page"
                 icon={<CgChevronRight />}
                 onClick={() => setPageNumber(pageNumber + 1)}
+                isDisabled={pageNumber === maxPageNumber}
               />
               <IconButton
                 variant={"ghost"}
                 aria-label="Last page"
                 icon={<CgPushChevronRight />}
                 onClick={() => setPageNumber(maxPageNumber)}
+                isDisabled={pageNumber === maxPageNumber}
               />
             </HStack>
           </HStack>
@@ -687,152 +679,4 @@ export function BulkImportConfirmView() {
       </Stack>
     </ProcessLayout>
   );
-}
-
-function substituteEmptyStringIfNecessary(value: string) {
-  if (value.trim() === "") {
-    return <Text as="i">{"(empty)"}</Text>;
-  }
-  return value;
-}
-
-interface InvalidFieldProps {
-  content: JSX.Element | string | null | undefined;
-  errors: string[] | undefined;
-}
-
-function InvalidFieldComponent(props: InvalidFieldProps) {
-  if (
-    props.content === undefined ||
-    props.errors === undefined ||
-    props.content === null
-  ) {
-    return null;
-  }
-  return (
-    <HStack spacing={3}>
-      <Text fontWeight={"bold"} color={"red.500"}>
-        {typeof props.content === "string" &&
-          substituteEmptyStringIfNecessary(props.content)}
-        {typeof props.content !== "string" && props.content}
-      </Text>
-      <HelpCircle helpContent={props.errors.join("; ")} />
-    </HStack>
-  );
-}
-
-interface BooleanDisplayProps {
-  value: boolean | undefined;
-}
-
-function BooleanDisplay(props: BooleanDisplayProps) {
-  if (props.value) {
-    return <Icon as={FaCheck} />;
-  } else if (props.value === false) {
-    return <Icon as={FaTimes} />;
-  }
-  return <Icon as={FaMinus} />;
-}
-
-interface BasicTimeDisplayProps {
-  hours: number | undefined;
-}
-
-function BasicTimeDisplay(props: BasicTimeDisplayProps) {
-  if (props.hours === undefined) {
-    return <Icon as={FaMinus} />;
-  }
-
-  if (props.hours < 24) {
-    return <>{`${props.hours} hour${props.hours === 1 ? "" : "s"}`}</>;
-  }
-  const days = Math.floor(props.hours / 24);
-  const hours = props.hours % 24;
-
-  if (hours === 0) {
-    return <>{`${days} day${days === 1 ? "" : "s"}`}</>;
-  }
-
-  return (
-    <>{`${days} day${days === 1 ? "" : "s"}, ${hours} hour${
-      hours === 1 ? "" : "s"
-    }`}</>
-  );
-}
-
-function convertPostStubToYupFormat(
-  stub: ValidatedPostStub,
-  timezone: string
-): Yup.InferType<CreateStandalonePostSchema> {
-  const postData = stub.data;
-  const date = postData.scheduled_date;
-  const userLang = navigator.language;
-  const display = DateTime.fromISO(date, {
-    zone: "UTC",
-  }).setZone(timezone, {
-    keepLocalTime: true,
-  });
-
-  const hour = display.isValid ? display.get("hour") : undefined;
-  const minute = display.isValid ? display.get("minute") : undefined;
-
-  const day = display.isValid
-    ? display.set({ hour: 0, minute: 0 }).toJSDate()
-    : undefined;
-
-  const { type } = buildContentField(stub);
-
-  return {
-    title: postData.content.title,
-    text: postData.content.text,
-    link: postData.content.link ?? "",
-    fileId: postData.content.file_id ?? "",
-    subreddit: postData.content.subreddit,
-    nsfw: postData.content.nsfw,
-    originalContent: postData.content.original_content,
-    spoilers: postData.content.spoilers,
-    repliesToInbox: postData.content.send_replies_to_inbox,
-    hour: hour as number,
-    minute,
-    day: day as Date,
-    type,
-    account: postData.account,
-    autodeletionKarmaThreshold:
-      postData.deletion_options?.karma_threshold ?? 10,
-    autodeletionIntervalInHours:
-      postData.deletion_options?.interval_in_hours ?? 24,
-    postDeletionEnabled: postData.deletion_options !== null,
-    postDeletionKarmaThresholdEnabled:
-      typeof postData.deletion_options?.karma_threshold === "number",
-    addComment: postData.content.comments
-      ? postData.content.comments.length > 0
-      : false,
-    comment: postData.content.comments?.[0]?.body ?? "",
-    flairId: postData.content.flair ?? undefined,
-  };
-}
-
-function buildContentField(stub: ValidatedPostStub): PostBodyContentsUiLayer {
-  if (stub.data.content.link !== null) {
-    return {
-      type: "link",
-      link: stub.data.content.link,
-    };
-  } else if (stub.data.content.file_id !== null) {
-    if (stub.display?.media_file_info === undefined) {
-      return {
-        type: "media",
-        info: null,
-      };
-    }
-    return {
-      type: "media",
-      info: stub.display.media_file_info,
-    };
-  } else {
-    return {
-      type: "text",
-      text: stub.data.content.text ?? "",
-    };
-  }
 }
