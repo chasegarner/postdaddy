@@ -54,22 +54,44 @@ import { InvalidFieldDisplay } from "./components/InvalidFieldDisplay";
 import { buildContentField, convertPostStubToYupFormat } from "./schema";
 
 export function BulkImportConfirmView() {
-  const toast = useToast();
-
-  const { timezone, use24HourTime } = useDatePreferences();
-
-  const { showModal, pushModal } = useActionModal();
   const navigate = useNavigate();
+  const [params, _setParams] = useSearchParams();
 
-  const [pageNumber, _setPageNumber] = React.useState(0);
-  const [hideValidRows, setHideValidRows] = React.useState(false);
-
-  const [params, setParams] = useSearchParams();
   const importId = params.get("session");
 
   function returnHome() {
     navigate(Paths.ImportPosts);
   }
+
+  React.useEffect(() => {
+    if (importId === null) {
+      returnHome();
+    }
+  });
+
+  if (importId === null) {
+    return null;
+  }
+
+  return <_BulkImportConfirmView importId={importId} returnHome={returnHome} />;
+}
+
+interface Props {
+  importId: string;
+  returnHome: () => void;
+}
+
+function _BulkImportConfirmView(props: Props) {
+  const toast = useToast();
+
+  const { timezone, use24HourTime } = useDatePreferences();
+
+  const { showModal, pushModal } = useActionModal();
+
+  const [pageNumber, _setPageNumber] = React.useState(0);
+  const [hideValidRows, setHideValidRows] = React.useState(false);
+
+  const { importId, returnHome } = props;
 
   const normalizedTimezone =
     timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -80,15 +102,7 @@ export function BulkImportConfirmView() {
 
   const postData = importSessionResponse?.posts;
 
-  if (importId === null) {
-    return null;
-  }
-
   async function loadPosts() {
-    if (importId == null) {
-      returnHome();
-      return;
-    }
     const [success, response] = await getPendingPosts(
       importId,
       normalizedTimezone
@@ -114,23 +128,7 @@ export function BulkImportConfirmView() {
     if (stub.display?.loading_time === true) {
       return <Spinner size={"sm"} />;
     }
-    return transformDate(stub.data);
-  }
-
-  function transformDate(stub: PostStub) {
-    const date = stub.scheduled_date;
-    const userLang = navigator.language;
-    const display = DateTime.fromISO(date).setLocale(userLang).toLocaleString({
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      hour12: !use24HourTime,
-      timeZone: "utc",
-    });
-    return display;
+    return transformDate(stub.data, use24HourTime);
   }
 
   React.useEffect(() => {
@@ -679,4 +677,20 @@ export function BulkImportConfirmView() {
       </Stack>
     </ProcessLayout>
   );
+}
+
+function transformDate(stub: PostStub, use24HourTime: boolean) {
+  const date = stub.scheduled_date;
+  const userLang = navigator.language;
+  const display = DateTime.fromISO(date).setLocale(userLang).toLocaleString({
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    hour12: !use24HourTime,
+    timeZone: "utc",
+  });
+  return display;
 }
