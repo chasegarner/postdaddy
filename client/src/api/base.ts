@@ -7,7 +7,7 @@ function BASE_ENDPOINT() {
 const DEFAULT_SUCCESS_CODES = new Set([200, 202]);
 
 export interface GenericSuccessResponse {
-  status: "succeeded";
+  status: "success";
 }
 export type ApiErrorType =
   | string

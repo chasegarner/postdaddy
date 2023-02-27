@@ -13,7 +13,6 @@ import {
   Tooltip,
   useToast,
 } from "@chakra-ui/react";
-import update from "immutability-helper";
 import { DateTime } from "luxon";
 import React from "react";
 import {
@@ -24,13 +23,7 @@ import {
 } from "react-icons/cg";
 import { FaCheck, FaFileImport, FaMinus, FaTrashRestore } from "react-icons/fa";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
-import {
-  confirmPendingPosts,
-  deleteImportSession,
-  deletePendingPost,
-  GetImportedPostsResponse,
-  getPendingPosts,
-} from "../../api/bulk";
+import { confirmPendingPosts } from "../../api/bulk";
 import { useActionModal } from "../../components/ActionDialog";
 import RPTable, { Column, FloatingColumn } from "../../components/RPTable";
 import { showApiError } from "../../context/NotificationContext";
@@ -52,6 +45,7 @@ import { BooleanDisplay } from "./components/BooleanDisplay";
 import { TimeInvervalDisplay } from "./components/TimeIntervalDisplay";
 import { InvalidFieldDisplay } from "./components/InvalidFieldDisplay";
 import { buildContentField, convertPostStubToYupFormat } from "./schema";
+import { usePendingPosts, usePendingPostsSuccess } from "./hooks";
 
 export function BulkImportConfirmView() {
   const navigate = useNavigate();
@@ -86,74 +80,356 @@ function _BulkImportConfirmView(props: Props) {
 
   const { timezone, use24HourTime } = useDatePreferences();
 
-  const { showModal, pushModal } = useActionModal();
-
-  const [pageNumber, _setPageNumber] = React.useState(0);
-  const [hideValidRows, setHideValidRows] = React.useState(false);
-
   const { importId, returnHome } = props;
-
   const normalizedTimezone =
     timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-  const [importSessionResponse, setImportSessionResponse] = React.useState<
-    GetImportedPostsResponse | undefined
-  >(undefined);
-
-  const postData = importSessionResponse?.posts;
-
-  async function loadPosts() {
-    const [success, response] = await getPendingPosts(
-      importId,
-      normalizedTimezone
-    );
-    if (success) {
-      setImportSessionResponse(response);
-    } else {
+  const pendingPostObj = usePendingPosts({
+    normalizedTimezone,
+    importId,
+    onLoadError: (response) => {
       showApiError(toast, "Failed to load imported posts.", response);
       returnHome();
-    }
-  }
-
-  async function deleteSession(importId: string) {
-    setImportSessionResponse(undefined);
-    const [success, response] = await deleteImportSession(importId);
-    if (!success) {
-      showApiError(toast, "Failed to delete import session.", response);
-    }
-    returnHome();
-  }
-
-  function displayDateField(stub: ValidatedPostStub) {
-    if (stub.display?.loading_time === true) {
-      return <Spinner size={"sm"} />;
-    }
-    return transformDate(stub.data, use24HourTime);
-  }
+    },
+  });
 
   React.useEffect(() => {
     setPageTitle("Import Posts");
-    loadPosts();
   }, []);
 
-  if (!postData) {
+  if (pendingPostObj.status === "loading") {
     return <LoadingView />;
   }
 
-  const usingFlair =
-    postData.find((post) => post.data.content.flair !== null) !== undefined;
-  const usingDeletions =
-    postData.find((post) => post.data.deletion_options != null) !== undefined;
-  const usingComments =
-    postData.find((post) =>
-      post.data.content.comments ? post.data.content.comments.length > 0 : false
-    ) !== undefined;
-  const usingOc =
-    postData.find((post) => post.data.content.original_content === true) !==
-    undefined;
-  const usingSpoilers =
-    postData.find((post) => post.data.content.spoilers === true) !== undefined;
+  if (pendingPostObj.status === "error") {
+    return <Text>Load failed...</Text>;
+  }
 
+  return (
+    <InnerView
+      pendingPostsManager={pendingPostObj}
+      normalizedTimezone={normalizedTimezone}
+      use24HourTime={use24HourTime}
+      returnHome={() => returnHome()}
+    />
+  );
+}
+
+interface InnerProps {
+  normalizedTimezone: string;
+  use24HourTime: boolean;
+  pendingPostsManager: ReturnType<typeof usePendingPostsSuccess>;
+  returnHome: () => void;
+}
+
+function InnerView(props: InnerProps) {
+  const { pendingPostsManager, normalizedTimezone, use24HourTime, returnHome } =
+    props;
+
+  function onEditClick(postStub: ValidatedPostStub) {
+    const ownProps: UpdatePostDialogContentsProps<CreateStandalonePostSchema> =
+      {
+        initialValues: convertPostStubToYupFormat(postStub, normalizedTimezone),
+        index: postStub.data.csv_index,
+        initialFlair: postStub.display?.flair ?? null,
+        updateRow: pendingPostsManager.posts.update,
+      };
+    return pushModal(UpdatePostDialogContents, ownProps);
+  }
+
+  const { showModal, pushModal } = useActionModal();
+
+  const toast = useToast();
+
+  const columns = React.useMemo(
+    () => buildColumns(use24HourTime, pendingPostsManager.display),
+    [use24HourTime, pendingPostsManager.display]
+  );
+
+  const leftFloatingColumn: FloatingColumn<ValidatedPostStub> = {
+    header: "#",
+    builder: (row) => `${row.data.csv_index}`,
+  };
+
+  const rightFloatingColumn: FloatingColumn<ValidatedPostStub> = {
+    builder: (row) => (
+      <>
+        <ButtonGroup>
+          {row.data.marked_as_scheduled && (
+            <Stack pl={8} justify={"center"} align={"center"}>
+              <Tooltip label="Previously imported.">
+                <span>
+                  <Icon
+                    boxSize={5}
+                    flexGrow={1}
+                    color="green.500"
+                    as={FaCheck}
+                  />
+                </span>
+              </Tooltip>
+            </Stack>
+          )}
+          {!row.data.marked_as_deleted && !row.data.marked_as_scheduled && (
+            <>
+              <IconButton
+                aria-label={`Edit row ${row.data.csv_index}`}
+                icon={<FiEdit />}
+                isDisabled={row.display?.loading_time === true}
+                onClick={() => onEditClick(row)}
+              />
+              <IconButton
+                aria-label={`Delete row ${row.data.csv_index}`}
+                icon={<FiTrash2 />}
+                onClick={async () => {
+                  const [success, response] =
+                    await pendingPostsManager.posts.delete(row);
+                  if (!success) {
+                    showApiError(toast, "Failed to delete post", response);
+                  }
+                }}
+              />
+            </>
+          )}
+          {row.data.marked_as_deleted && (
+            <IconButton
+              aria-label={`Restore row ${row.data.csv_index}`}
+              icon={<FaTrashRestore />}
+            />
+          )}
+        </ButtonGroup>
+      </>
+    ),
+  };
+
+  const nonScheduledPosts = pendingPostsManager.posts.active.data.filter(
+    (post) => !post.data.marked_as_scheduled
+  );
+
+  const validCount = nonScheduledPosts.filter(
+    (item) => item.data.errors === undefined || item.data.errors === null
+  ).length;
+  const invalidCount = nonScheduledPosts.length - validCount;
+  const postsModifiedCount = nonScheduledPosts.filter(
+    (post) => post.data.edited_after_upload === true
+  ).length;
+
+  const canSubmit = validCount > 0;
+  const allValid = validCount === nonScheduledPosts.length;
+
+  async function showConfirmImportDialog(importId: string) {
+    return showModal({
+      title: `Import ${validCount} posts?`,
+      children: (
+        <Stack>
+          <Text>
+            {`${validCount} ${validCount === 1 ? "post" : "posts"}`} will be
+            scheduled immediately.
+          </Text>
+          {!allValid && (
+            <Text>
+              {`${invalidCount} ${
+                invalidCount === 1 ? "post has" : "posts have"
+              }`}{" "}
+              errors and will be ignored.
+            </Text>
+          )}
+        </Stack>
+      ),
+      actionButtonText: `Import ${validCount} ${
+        validCount === 1 ? "Post" : "Posts"
+      }`,
+      actionButtonProps: {
+        leftIcon: <FaFileImport />,
+      },
+      action: async (close, setLoading) => {
+        setLoading(true);
+        const [success, response] = await confirmPendingPosts(
+          importId,
+          normalizedTimezone
+        );
+        if (!success) {
+          showApiError(toast, "Failed to schedule posts.", response);
+        } else {
+          returnHome();
+        }
+        close();
+      },
+    });
+  }
+
+  async function showCancelImportDialog(importFilename: string) {
+    if (postsModifiedCount > 0) {
+      showModal({
+        title: "Cancel Import Session?",
+        children: (
+          <Stack>
+            <Text>Cancel the current import session?</Text>
+            <Text>
+              {postsModifiedCount}{" "}
+              {postsModifiedCount === 1 ? "post has" : "posts have"} been
+              modified since the source file "{importFilename}" was uploaded.
+              Any changes you've made to imported posts will be deleted.
+            </Text>
+            <Text>
+              Alternatively, you can save any changes you've made and return to
+              this screen via the main Bulk Scheduler view later.
+            </Text>
+          </Stack>
+        ),
+        actionButtonText: "Cancel and Delete Imports",
+        actionButtonProps: {
+          colorScheme: "red",
+          leftIcon: <FiTrash2 />,
+        },
+        cancelButtonText: "Don't Cancel Imports",
+        action: async (close, setLoading) => {
+          await pendingPostsManager.session.delete();
+          close();
+        },
+      });
+    } else {
+      pendingPostsManager.session.delete();
+    }
+  }
+
+  return (
+    <ProcessLayout
+      title={pendingPostsManager.session.sourceFilename}
+      backButtonText="Finish later"
+      backButtonAction={returnHome}
+    >
+      <Stack
+        minH={"0"}
+        flex="1 1 auto"
+        justify={"space-between"}
+        spacing={"20"}
+      >
+        <Container flex={0} mt={8}>
+          <Stack align={"center"}>
+            <Heading size="xs">
+              Uploaded {pendingPostsManager.posts.all.count} post(s)
+            </Heading>
+            <Text>
+              You can import all valid posts or make corrections below.
+            </Text>
+            <HStack pt={4} justify={"space-between"}>
+              <Stack direction={{ base: "column", md: "row-reverse" }}>
+                <Button
+                  colorScheme={allValid ? "blue" : "yellow"}
+                  leftIcon={<FaFileImport />}
+                  isDisabled={!canSubmit}
+                  onClick={async () =>
+                    await showConfirmImportDialog(
+                      pendingPostsManager.session.id
+                    )
+                  }
+                >
+                  {allValid
+                    ? "Import Posts"
+                    : `Import ${validCount} Valid Posts`}
+                </Button>
+                <Button
+                  colorScheme="red"
+                  leftIcon={<FiTrash2 />}
+                  onClick={async () =>
+                    await showCancelImportDialog(
+                      pendingPostsManager.session.sourceFilename
+                    )
+                  }
+                >
+                  Cancel Import
+                </Button>
+              </Stack>
+            </HStack>
+          </Stack>
+        </Container>
+        <Stack spacing={0} minH={"0"} flex={1}>
+          <HStack mx={6} justify={"space-between"} flex={0}>
+            <HStack></HStack>
+            <HStack>
+              <Text mr={4} fontSize={"sm"} color={"gray.500"}>
+                Showing rows {pendingPostsManager.paging.firstRow}-
+                {pendingPostsManager.paging.lastRow} of{" "}
+                {pendingPostsManager.posts.active.count}
+              </Text>
+              <IconButton
+                variant={"ghost"}
+                aria-label="First page"
+                icon={<CgPushChevronLeft />}
+                onClick={() => pendingPostsManager.paging.goToFirstPage()}
+                isDisabled={!pendingPostsManager.paging.hasPreviousPage}
+              />
+              <IconButton
+                variant={"ghost"}
+                aria-label="Previous page"
+                icon={<CgChevronLeft />}
+                onClick={() => pendingPostsManager.paging.goToPreviousPage()}
+                isDisabled={!pendingPostsManager.paging.hasPreviousPage}
+              />
+              <IconButton
+                variant={"ghost"}
+                aria-label="Next page"
+                icon={<CgChevronRight />}
+                onClick={() => pendingPostsManager.paging.goToNextPage()}
+                isDisabled={!pendingPostsManager.paging.hasNextPage}
+              />
+              <IconButton
+                variant={"ghost"}
+                aria-label="Last page"
+                icon={<CgPushChevronRight />}
+                onClick={() => pendingPostsManager.paging.goToLastPage()}
+                isDisabled={!pendingPostsManager.paging.hasNextPage}
+              />
+            </HStack>
+          </HStack>
+          <Flex flex={1} overflowX="auto" overflowY={"auto"}>
+            <RPTable
+              columns={columns}
+              rows={pendingPostsManager.posts.visible.data}
+              keyGetter={(row) => row.data.id}
+              leftFloatColumn={leftFloatingColumn}
+              rightFloatColumn={rightFloatingColumn}
+              stickyHeaders={true}
+              // tableProps={{variant: "striped"}}
+            ></RPTable>
+          </Flex>
+        </Stack>
+      </Stack>
+    </ProcessLayout>
+  );
+}
+
+function displayDateField(stub: ValidatedPostStub, use24HourTime: boolean) {
+  if (stub.display?.loading_time === true) {
+    return <Spinner size={"sm"} />;
+  }
+  return transformDate(stub.data, use24HourTime);
+}
+
+function transformDate(stub: PostStub, use24HourTime: boolean) {
+  const date = stub.scheduled_date;
+  const userLang = navigator.language;
+  const display = DateTime.fromISO(date).setLocale(userLang).toLocaleString({
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    hour12: !use24HourTime,
+    timeZone: "utc",
+  });
+  return display;
+}
+
+interface ShowTypes {
+  spoilers?: boolean;
+  flair?: boolean;
+  deletion?: boolean;
+  comments?: boolean;
+}
+
+function buildColumns(use24HourTime: boolean, show: ShowTypes) {
   const columns: Column<ValidatedPostStub, string[]>[] = [
     {
       header: "Content",
@@ -208,10 +484,13 @@ function _BulkImportConfirmView(props: Props) {
     {
       header: "Scheduled Date",
       accessor: "scheduled_date",
-      transformer: (stub) => displayDateField(stub),
+      transformer: (stub) => displayDateField(stub, use24HourTime),
       errors: (stub) => stub.data.errors?.scheduled_date,
       errorTransformer: (stub, errors) => (
-        <InvalidFieldDisplay content={displayDateField(stub)} errors={errors} />
+        <InvalidFieldDisplay
+          content={displayDateField(stub, use24HourTime)}
+          errors={errors}
+        />
       ),
     },
     {
@@ -246,7 +525,7 @@ function _BulkImportConfirmView(props: Props) {
     },
   ];
 
-  if (usingSpoilers) {
+  if (show.spoilers) {
     columns.push({
       header: "Spoilers",
       errors: (stub) => stub.data.errors?.spoiler,
@@ -280,7 +559,7 @@ function _BulkImportConfirmView(props: Props) {
     });
   }
 
-  if (usingFlair) {
+  if (show.flair) {
     columns.push({
       header: "Flair",
       errors: (stub) => stub.data.errors?.account,
@@ -298,7 +577,7 @@ function _BulkImportConfirmView(props: Props) {
     });
   }
 
-  if (usingComments) {
+  if (show.comments) {
     columns.push({
       header: "Comment",
       maxWidth: "sm",
@@ -315,7 +594,7 @@ function _BulkImportConfirmView(props: Props) {
     });
   }
 
-  if (usingDeletions) {
+  if (show.deletion) {
     columns.push({
       header: "Delete After",
       errors: (stub) => stub.data.errors?.delete_after,
@@ -353,344 +632,5 @@ function _BulkImportConfirmView(props: Props) {
     });
   }
 
-  const leftFloatingColumn: FloatingColumn<ValidatedPostStub> = {
-    header: "#",
-    builder: (row) => `${row.data.csv_index}`,
-  };
-
-  function updateRow(postStub: ValidatedPostStub, index: number) {
-    setImportSessionResponse(
-      update(importSessionResponse, {
-        posts: {
-          [index - 1]: {
-            $set: postStub,
-          },
-        },
-      })
-    );
-  }
-
-  const rightFloatingColumn: FloatingColumn<ValidatedPostStub> = {
-    builder: (row) => (
-      <>
-        <ButtonGroup>
-          {row.data.marked_as_scheduled && (
-            <Stack pl={8} justify={"center"} align={"center"}>
-              <Tooltip label="Previously imported.">
-                <span>
-                  <Icon
-                    boxSize={5}
-                    flexGrow={1}
-                    color="green.500"
-                    as={FaCheck}
-                  />
-                </span>
-              </Tooltip>
-            </Stack>
-          )}
-          {!row.data.marked_as_deleted && !row.data.marked_as_scheduled && (
-            <>
-              <IconButton
-                aria-label={`Edit row ${row.data.csv_index}`}
-                icon={<FiEdit />}
-                isDisabled={row.display?.loading_time === true}
-                onClick={() => {
-                  const ownProps: UpdatePostDialogContentsProps<CreateStandalonePostSchema> =
-                    {
-                      initialValues: convertPostStubToYupFormat(
-                        row,
-                        normalizedTimezone
-                      ),
-                      importId: importId,
-                      index: row.data.csv_index,
-                      initialFlair: row.display?.flair ?? null,
-                      updateRow,
-                    };
-                  return pushModal(UpdatePostDialogContents, ownProps);
-                }}
-              />
-              <IconButton
-                aria-label={`Delete row ${row.data.csv_index}`}
-                icon={<FiTrash2 />}
-                onClick={async () => {
-                  setImportSessionResponse(
-                    update(importSessionResponse, {
-                      posts: {
-                        [row.data.csv_index - 1]: {
-                          $set: {
-                            ...row,
-                            data: { ...row.data, marked_as_deleted: true },
-                          },
-                        },
-                      },
-                    })
-                  );
-                  const [success, response] = await deletePendingPost(
-                    importSessionResponse.session.import_id,
-                    row.data.csv_index
-                  );
-                  if (!success) {
-                    showApiError(toast, "Failed to delete rows.", response);
-                    setImportSessionResponse(
-                      update(importSessionResponse, {
-                        posts: {
-                          [row.data.csv_index - 1]: {
-                            $set: {
-                              ...row,
-                              data: { ...row.data, marked_as_deleted: false },
-                            },
-                          },
-                        },
-                      })
-                    );
-                  }
-                }}
-              />
-            </>
-          )}
-          {row.data.marked_as_deleted && (
-            <IconButton
-              aria-label={`Restore row ${row.data.csv_index}`}
-              icon={<FaTrashRestore />}
-            />
-          )}
-        </ButtonGroup>
-      </>
-    ),
-  };
-
-  const nonDeletedPosts = postData.filter(
-    (post) =>
-      post.data.marked_as_deleted === false && !post.data.marked_as_scheduled
-  );
-
-  const validCount = nonDeletedPosts.filter(
-    (item) =>
-      (item.data.errors === undefined || item.data.errors === null) &&
-      !item.data.marked_as_scheduled
-  ).length;
-  const invalidCount = nonDeletedPosts.length - validCount;
-  const allValid = validCount === nonDeletedPosts.length;
-  const canSubmit = validCount > 0;
-  const postsModifiedCount = nonDeletedPosts.filter(
-    (post) => post.data.edited_after_upload === true
-  ).length;
-
-  async function showConfirmImportDialog(importId: string) {
-    return showModal({
-      title: `Import ${validCount} posts?`,
-      children: (
-        <Stack>
-          <Text>
-            {`${validCount} ${validCount === 1 ? "post" : "posts"}`} will be
-            scheduled immediately.
-          </Text>
-          {!allValid && (
-            <Text>
-              {`${invalidCount} ${
-                invalidCount === 1 ? "post has" : "posts have"
-              }`}{" "}
-              errors and will be ignored.
-            </Text>
-          )}
-        </Stack>
-      ),
-      actionButtonText: `Import ${validCount} ${
-        validCount === 1 ? "Post" : "Posts"
-      }`,
-      actionButtonProps: {
-        leftIcon: <FaFileImport />,
-      },
-      action: async (close, setLoading) => {
-        setLoading(true);
-        const [success, response] = await confirmPendingPosts(
-          importId,
-          normalizedTimezone
-        );
-        if (!success) {
-          showApiError(toast, "Failed to schedule posts.", response);
-        } else {
-          returnHome();
-        }
-        close();
-      },
-    });
-  }
-
-  async function showCancelImportDialog(
-    importResponse: GetImportedPostsResponse
-  ) {
-    if (postsModifiedCount > 0) {
-      showModal({
-        title: "Cancel Import Session?",
-        children: (
-          <Stack>
-            <Text>Cancel the current import session?</Text>
-            <Text>
-              {postsModifiedCount}{" "}
-              {postsModifiedCount === 1 ? "post has" : "posts have"} been
-              modified since the source file "
-              {importResponse.session.from_filename}" was uploaded. Any changes
-              you've made to imported posts will be deleted.
-            </Text>
-            <Text>
-              Alternatively, you can save any changes you've made and return to
-              this screen via the main Bulk Scheduler view later.
-            </Text>
-          </Stack>
-        ),
-        actionButtonText: "Cancel and Delete Imports",
-        actionButtonProps: {
-          colorScheme: "red",
-          leftIcon: <FiTrash2 />,
-        },
-        cancelButtonText: "Don't Cancel Imports",
-        action: async (close, setLoading) => {
-          await deleteSession(importResponse.session.import_id);
-          close();
-        },
-      });
-    } else {
-      deleteSession(importResponse.session.import_id);
-    }
-  }
-
-  const firstRow = pageNumber * 100;
-  const lastRow = (pageNumber + 1) * 100;
-
-  const allNonDeletedRows = postData.filter(
-    (row) => row.data.marked_as_deleted === false
-  );
-  const visibleRows = allNonDeletedRows.slice(firstRow, lastRow);
-
-  const visibleCount = visibleRows.length;
-  const allCount = allNonDeletedRows.length;
-
-  const reportedLastRow = Math.min(lastRow, visibleCount + firstRow);
-
-  const maxPageNumber = Math.floor((allNonDeletedRows.length - 1) / 100);
-
-  function setPageNumber(newPageNumber: number) {
-    if (newPageNumber < 0) {
-      _setPageNumber(0);
-    } else {
-      if (newPageNumber > maxPageNumber) {
-        _setPageNumber(maxPageNumber);
-      } else {
-        _setPageNumber(newPageNumber);
-      }
-    }
-  }
-
-  return (
-    <ProcessLayout
-      title={importSessionResponse.session.from_filename}
-      backButtonText="Finish later"
-      backButtonAction={returnHome}
-    >
-      <Stack
-        minH={"0"}
-        flex="1 1 auto"
-        justify={"space-between"}
-        spacing={"20"}
-      >
-        <Container flex={0} mt={8}>
-          <Stack align={"center"}>
-            <Heading size="xs">Uploaded {postData.length} post(s)</Heading>
-            <Text>
-              You can import all valid posts or make corrections below.
-            </Text>
-            <HStack pt={4} justify={"space-between"}>
-              <Stack direction={{ base: "column", md: "row-reverse" }}>
-                <Button
-                  colorScheme={allValid ? "blue" : "yellow"}
-                  leftIcon={<FaFileImport />}
-                  isDisabled={!canSubmit}
-                  onClick={async () => await showConfirmImportDialog(importId)}
-                >
-                  {allValid
-                    ? "Import Posts"
-                    : `Import ${validCount} Valid Posts`}
-                </Button>
-                <Button
-                  colorScheme="red"
-                  leftIcon={<FiTrash2 />}
-                  onClick={async () =>
-                    await showCancelImportDialog(importSessionResponse)
-                  }
-                >
-                  Cancel Import
-                </Button>
-              </Stack>
-            </HStack>
-          </Stack>
-        </Container>
-        <Stack spacing={0} minH={"0"} flex={1}>
-          <HStack mx={6} justify={"space-between"} flex={0}>
-            <HStack></HStack>
-            <HStack>
-              <Text mr={4} fontSize={"sm"} color={"gray.500"}>
-                Showing rows {firstRow + 1}-{reportedLastRow} of {allCount}
-              </Text>
-              <IconButton
-                variant={"ghost"}
-                aria-label="First page"
-                icon={<CgPushChevronLeft />}
-                onClick={() => setPageNumber(0)}
-                isDisabled={pageNumber === 0}
-              />
-              <IconButton
-                variant={"ghost"}
-                aria-label="Previous page"
-                icon={<CgChevronLeft />}
-                onClick={() => setPageNumber(pageNumber - 1)}
-                isDisabled={pageNumber === 0}
-              />
-              <IconButton
-                variant={"ghost"}
-                aria-label="Next page"
-                icon={<CgChevronRight />}
-                onClick={() => setPageNumber(pageNumber + 1)}
-                isDisabled={pageNumber === maxPageNumber}
-              />
-              <IconButton
-                variant={"ghost"}
-                aria-label="Last page"
-                icon={<CgPushChevronRight />}
-                onClick={() => setPageNumber(maxPageNumber)}
-                isDisabled={pageNumber === maxPageNumber}
-              />
-            </HStack>
-          </HStack>
-          <Flex flex={1} overflowX="auto" overflowY={"auto"}>
-            <RPTable
-              columns={columns}
-              rows={visibleRows}
-              keyGetter={(row) => row.data.id}
-              leftFloatColumn={leftFloatingColumn}
-              rightFloatColumn={rightFloatingColumn}
-              stickyHeaders={true}
-              // tableProps={{variant: "striped"}}
-            ></RPTable>
-          </Flex>
-        </Stack>
-      </Stack>
-    </ProcessLayout>
-  );
-}
-
-function transformDate(stub: PostStub, use24HourTime: boolean) {
-  const date = stub.scheduled_date;
-  const userLang = navigator.language;
-  const display = DateTime.fromISO(date).setLocale(userLang).toLocaleString({
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    hour12: !use24HourTime,
-    timeZone: "utc",
-  });
-  return display;
+  return columns;
 }

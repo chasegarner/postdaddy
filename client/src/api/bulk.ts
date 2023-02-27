@@ -145,7 +145,7 @@ export async function getUploadAuthorizationToken(
   return makeApiResponse(response);
 }
 
-interface DeleteImportSessionResponse extends GenericSuccessResponse {
+export interface DeleteImportSessionResponse extends GenericSuccessResponse {
   deleted: string;
 }
 
@@ -161,7 +161,7 @@ export async function deleteImportSession(
   return makeApiResponse(response);
 }
 
-interface UpdatePendingPostResponse extends GenericSuccessResponse {
+export interface UpdatePendingPostResponse extends GenericSuccessResponse {
   updated: ValidatedPostStub;
 }
 
@@ -181,7 +181,7 @@ export async function updatePendingPost(
   return makeApiResponse(response);
 }
 
-interface DeletePendingPostResponse extends GenericSuccessResponse {
+export interface DeletePendingPostResponse extends GenericSuccessResponse {
   deleted: number;
 }
 

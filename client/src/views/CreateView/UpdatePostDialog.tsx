@@ -1,12 +1,13 @@
 import { Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import * as Yup from "yup";
-import { updatePendingPost } from "../../api/bulk";
+import { ApiErrorType, AsyncApiResponse } from "../../api/base";
+import { UpdatePendingPostResponse } from "../../api/bulk";
+import { CreateStandalonePostPayload } from "../../api/post";
 import { LinkFlair } from "../../api/subreddits";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import { DialogBox } from "../../components/DialogBox";
 import { showApiError } from "../../context/NotificationContext";
-import { PostStub, ValidatedPostStub } from "../../model/posts";
 import {
   CreateStandalonePostSchema,
   CreateStandalonePostState,
@@ -33,9 +34,11 @@ export interface UpdatePostDialogContentsProps<
 > {
   initialValues: Yup.InferType<T>;
   initialFlair: LinkFlair | null;
-  importId: string;
   index: number;
-  updateRow: (newRow: ValidatedPostStub, index: number) => void;
+  updateRow: (
+    payload: CreateStandalonePostPayload,
+    index: number
+  ) => AsyncApiResponse<UpdatePendingPostResponse>;
 }
 
 type Props<T extends CreateStandalonePostSchema> =
@@ -63,14 +66,9 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
       "UTC"
     );
 
-    const [success, response] = await updatePendingPost(
-      props.importId,
-      props.index,
-      payload
-    );
+    const [success, response] = await props.updateRow(payload, props.index);
 
     if (success) {
-      props.updateRow(response.updated, props.index);
       props.onClose();
     } else {
       showApiError(toast, "Failed to update pending post.", response);
