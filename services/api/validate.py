@@ -179,11 +179,8 @@ class RedditValidationPipeline:
                         f"Best times not available for this subreddit ({best_time_info['reason']})",
                     )
             try:
-                if (
-                    not use_best_time
-                    and not is_in_future_with_minute_offset_iso_as_local(
-                        post_request["scheduled_date"], target_timezone, 2
-                    )
+                if not is_in_future_with_minute_offset_iso_as_local(
+                    post_request["scheduled_date"], target_timezone, 2
                 ):
                     errors = _append_error(
                         errors,

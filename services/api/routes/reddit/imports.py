@@ -221,7 +221,12 @@ def update_pending_post(context: RequestContext, principal: Principal):
     return success(
         {
             "updated": {
-                "data": {**existing_post, "errors": None, **updated_post},
+                "data": {
+                    **existing_post,
+                    "edited_after_upload": True,
+                    "errors": None,
+                    **updated_post,
+                },
                 "display": display,
             }
         }

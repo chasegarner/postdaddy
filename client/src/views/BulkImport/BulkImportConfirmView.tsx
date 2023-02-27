@@ -201,20 +201,11 @@ function InnerView(props: InnerProps) {
     ),
   };
 
-  const nonScheduledPosts = pendingPostsManager.posts.active.data.filter(
-    (post) => !post.data.marked_as_scheduled
-  );
-
-  const validCount = nonScheduledPosts.filter(
-    (item) => item.data.errors === undefined || item.data.errors === null
-  ).length;
-  const invalidCount = nonScheduledPosts.length - validCount;
-  const postsModifiedCount = nonScheduledPosts.filter(
-    (post) => post.data.edited_after_upload === true
-  ).length;
-
+  const validCount = pendingPostsManager.posts.stats.valid;
   const canSubmit = validCount > 0;
-  const allValid = validCount === nonScheduledPosts.length;
+  const allValid = validCount === pendingPostsManager.posts.pending.count;
+  const invalidCount = pendingPostsManager.posts.stats.invalid;
+  const postsModifiedCount = pendingPostsManager.posts.stats.modified;
 
   async function showConfirmImportDialog(importId: string) {
     return showModal({
@@ -283,12 +274,25 @@ function InnerView(props: InnerProps) {
         },
         cancelButtonText: "Don't Cancel Imports",
         action: async (close, setLoading) => {
-          await pendingPostsManager.session.delete();
-          close();
+          setLoading(true);
+          const [success, response] =
+            await pendingPostsManager.session.delete();
+          if (success) {
+            close();
+            returnHome();
+          } else {
+            showApiError(toast, "Could not delete imports", response);
+          }
+          setLoading(false);
         },
       });
     } else {
-      pendingPostsManager.session.delete();
+      const [success, response] = await pendingPostsManager.session.delete();
+      if (success) {
+        returnHome();
+      } else {
+        showApiError(toast, "Could not delete imports", response);
+      }
     }
   }
 
@@ -307,7 +311,7 @@ function InnerView(props: InnerProps) {
         <Container flex={0} mt={8}>
           <Stack align={"center"}>
             <Heading size="xs">
-              Uploaded {pendingPostsManager.posts.all.count} post(s)
+              Uploaded {pendingPostsManager.posts.stats.uploaded} post(s)
             </Heading>
             <Text>
               You can import all valid posts or make corrections below.
@@ -350,7 +354,7 @@ function InnerView(props: InnerProps) {
               <Text mr={4} fontSize={"sm"} color={"gray.500"}>
                 Showing rows {pendingPostsManager.paging.firstRow}-
                 {pendingPostsManager.paging.lastRow} of{" "}
-                {pendingPostsManager.posts.active.count}
+                {pendingPostsManager.posts.pending.count}
               </Text>
               <IconButton
                 variant={"ghost"}
@@ -385,7 +389,7 @@ function InnerView(props: InnerProps) {
           <Flex flex={1} overflowX="auto" overflowY={"auto"}>
             <RPTable
               columns={columns}
-              rows={pendingPostsManager.posts.visible.data}
+              rows={pendingPostsManager.posts.currentPage.data}
               keyGetter={(row) => row.data.id}
               leftFloatColumn={leftFloatingColumn}
               rightFloatColumn={rightFloatingColumn}

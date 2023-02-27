@@ -151,16 +151,28 @@ export function usePendingPostsSuccess(
   const firstRow = pageNumber * 100;
   const lastRow = (pageNumber + 1) * 100;
 
-  const allNonDeletedRows = importSession.posts.filter(
-    (row) => row.data.marked_as_deleted === false
+  const pendingPosts = importSession.posts.filter(
+    (row) =>
+      row.data.marked_as_deleted === false &&
+      row.data.marked_as_scheduled === false
   );
+  const pendingPostCount = pendingPosts.length;
+  const maxPageNumber = Math.floor((pendingPostCount - 1) / 100);
 
-  const visibleRows = allNonDeletedRows.slice(firstRow, lastRow);
-  const visibleCount = visibleRows.length;
+  const currentPagePosts = pendingPosts.slice(firstRow, lastRow);
 
-  const allCount = allNonDeletedRows.length;
+  const validCount = pendingPosts.filter(
+    (item) => item.data.errors === undefined || item.data.errors === null
+  ).length;
+  const invalidCount = pendingPostCount - validCount;
 
-  const maxPageNumber = Math.floor((allCount - 1) / 100);
+  const modifiedPostCount = pendingPosts.filter(
+    (post) => post.data.edited_after_upload === true
+  ).length;
+
+  const previouslyImportedCount = importSession.posts.filter(
+    (item) => item.data.marked_as_scheduled
+  ).length;
 
   const readyString: "ready" = "ready";
   return {
@@ -171,16 +183,20 @@ export function usePendingPostsSuccess(
       delete: deleteSession,
     },
     posts: {
-      all: {
-        count: importSession.posts.length,
+      stats: {
+        uploaded: importSession.posts.length,
+        imported: previouslyImportedCount,
+        modified: modifiedPostCount,
+        valid: validCount,
+        invalid: invalidCount,
       },
-      active: {
-        data: allNonDeletedRows,
-        count: allCount,
+      pending: {
+        data: pendingPosts,
+        count: pendingPostCount,
       },
-      visible: {
-        data: visibleRows,
-        count: visibleCount,
+      currentPage: {
+        data: currentPagePosts,
+        count: currentPagePosts.length,
       },
       update: updatePost,
       delete: deletePost,
@@ -193,7 +209,7 @@ export function usePendingPostsSuccess(
       hasNextPage: maxPageNumber > pageNumber,
       hasPreviousPage: pageNumber > 0,
       firstRow: firstRow + 1,
-      lastRow: Math.min(lastRow, visibleCount + firstRow),
+      lastRow: Math.min(lastRow, currentPagePosts.length + firstRow),
     },
     display: {
       flair:

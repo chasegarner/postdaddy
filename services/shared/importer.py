@@ -123,16 +123,12 @@ class RedditPostImporter:
     def get_pending_post(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
     ):
-        # keys: _ImportTableKeys = {
-        #     _PRINCIPAL_ID_NAME: _build_principal_id_string(principal_id, context_id),
-        #     _SESSION_KEY_NAME: _build_pending_post_string(import_session_id, index),
-        # }
-        # return self._handle.read_typed(keys, CsvCreatePostRequestWithKeys)
         result = self._handle.read(
             _build_principal_id_key(principal_id, context_id),
             _build_pending_post_key(import_session_id, index),
         )
-        return cast(Optional[CsvCreatePostRequestWithKeys], result)
+        result = cast(CsvCreatePostRequestWithKeys, result)
+        return _remove_table_keys_from_post_stubs([result])[0]
 
     def get_pending_posts(
         self,
@@ -332,13 +328,13 @@ def _add_table_keys_to_post_stubs(
     return new_posts
 
 
-def _remove_table_keys_from_post_stubs(posts: Any):
-    posts = cast(list[dict[str, Any]], posts)
-    for post in posts:
+def _remove_table_keys_from_post_stubs(posts: list[CsvCreatePostRequestWithKeys]):
+    casted_posts = cast(list[dict[str, Any]], posts)
+    for post in casted_posts:
         del post[_SESSION_KEY_NAME]
         del post[_PRINCIPAL_ID_NAME]
 
-    return cast(list[CsvCreatePostRequest], posts)
+    return cast(list[CsvCreatePostRequest], casted_posts)
 
 
 def _build_principal_id_key(principal_id: str, context_id: str) -> DynamoKey:
