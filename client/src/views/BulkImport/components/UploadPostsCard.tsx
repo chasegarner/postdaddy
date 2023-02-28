@@ -1,6 +1,7 @@
 import {
   Button,
   HStack,
+  Link,
   ListItem,
   OrderedList,
   Stack,
@@ -31,7 +32,14 @@ export function UploadPostsCard() {
           <Text fontWeight={"medium"} fontSize={"xl"}>
             How to Use
           </Text>
-          <Button size={"sm"} leftIcon={<FiDownload />}>
+          <Button
+            size={"sm"}
+            leftIcon={<FiDownload />}
+            as={Link}
+            href="/postdaddy-bulk-upload-template.csv"
+            isExternal
+            download
+          >
             Download Template
           </Button>
         </HStack>

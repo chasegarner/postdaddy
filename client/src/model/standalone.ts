@@ -7,6 +7,14 @@ import {
 } from "../utilities/date";
 import { RedditPostValidationRules } from "./validation";
 
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // $& means the whole matched string
+}
+
+function sanitize(value: string) {
+  return escapeRegExp(value.toLowerCase());
+}
+
 Yup.addMethod(
   Yup.StringSchema,
   "containsAny",
@@ -19,7 +27,7 @@ Yup.addMethod(
       (value, context) =>
         requiredWords.length === 0 ||
         requiredWords.some((word: string) =>
-          new RegExp("\\b" + word.toLowerCase() + "\\b").test(
+          new RegExp("(?:^|\\s)" + sanitize(word) + "(?:$|\\s)").test(
             (value as string).toLowerCase()
           )
         )
@@ -98,7 +106,7 @@ Yup.addMethod(
       (value, context) =>
         requiredWords.every(
           (word: string) =>
-            !new RegExp("\\b" + word.toLowerCase() + "\\b").test(
+            !new RegExp("(?:^|\\s)" + sanitize(word) + "(?:$|\\s)").test(
               (value as string).toLowerCase()
             )
         )

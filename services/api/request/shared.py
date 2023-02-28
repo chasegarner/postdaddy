@@ -99,8 +99,12 @@ def deletion_karma_threshold_field():
     )
 
 
+def simple_comment_field():
+    return fields.String(validate=validate.Length(min=5, max=10_000), required=True)
+
+
 class _CommentSchema(Schema):
-    body = fields.String(validate=validate.Length(min=5, max=10_000), required=True)
+    body = simple_comment_field()
     account = reddit_account_field(required=False)
 
 

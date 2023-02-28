@@ -78,7 +78,7 @@ export function SwitchColorModeModal(props: Props) {
     <Modal size="xl" isOpen={props.isOpen} onClose={props.onClose}>
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader>Select Color Mode</ModalHeader>
+        <ModalHeader>Color Mode</ModalHeader>
         <ModalCloseButton />
         <ModalBody>
           <RadioCardGroup defaultValue={initialMode} spacing="3">

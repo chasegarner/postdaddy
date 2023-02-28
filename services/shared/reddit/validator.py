@@ -386,9 +386,7 @@ def _validate_metadata(
 def _matches_any_regex(test_string: str, regex_patterns: list[str]):
     if len(regex_patterns) == 0:
         return True
-    return any(
-        [re.match(re.escape(pattern), test_string) for pattern in regex_patterns]
-    )
+    return any([re.search(pattern, test_string) for pattern in regex_patterns])
 
 
 def _contains_any(test_string: str, words: list[str]):
@@ -403,7 +401,7 @@ def _contains_none(test_string: str, words: list[str]):
 
 def _test_re_word_in(test_string: str, word_to_find: str):
     escaped_string = re.escape(word_to_find)
-    return re.search(f"\\b{escaped_string}\\b", test_string, re.IGNORECASE)
+    return re.search(f"(?:^|\\s){escaped_string}(?:$|\\s)", test_string, re.IGNORECASE)
 
 
 def _transform_url(test_url: str):

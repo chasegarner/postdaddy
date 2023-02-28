@@ -67,6 +67,10 @@ module.exports = (env) => {
               : "public/config-local.json",
             to: "config.json",
           },
+          {
+            from: "public/postdaddy-bulk-upload-template.csv",
+            to: "postdaddy-bulk-upload-template.csv",
+          },
         ],
       }),
       new webpack.EnvironmentPlugin({
