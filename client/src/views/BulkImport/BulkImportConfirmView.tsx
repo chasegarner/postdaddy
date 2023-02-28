@@ -263,7 +263,9 @@ function InnerView(props: InnerProps) {
         <Container flex={0} mt={8}>
           <Stack align={"center"}>
             <Heading size="xs">
-              Uploaded {pendingPostsManager.posts.stats.uploaded} post(s)
+              Uploaded {pendingPostsManager.posts.pending.count} post
+              {pendingPostsManager.posts.stats.uploaded !== 1 ? "s" : ""}
+              {invalidCount > 0 ? `, ${validCount} valid` : ""}
             </Heading>
             <Text>
               You can import all valid posts or make corrections below.

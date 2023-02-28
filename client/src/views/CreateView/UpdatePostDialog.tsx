@@ -166,6 +166,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
                 <FormPostDeletionOptions formik={managed.formik} />
               )}
             </Stack>
+            {/* {JSON.stringify(managed.formik.errors)} */}
           </DialogBox>
         );
       }}
