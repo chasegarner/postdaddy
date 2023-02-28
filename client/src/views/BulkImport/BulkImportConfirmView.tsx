@@ -34,7 +34,7 @@ import {
   buildImportTableColumns,
   buildImportTableFloatingLeftColumn,
   buildImportTableFloatingRightColumn,
-} from "./table";
+} from "./import-table";
 import { PaginationButtonGroup } from "./components/PaginationButtonGroup";
 
 export function BulkImportConfirmView() {

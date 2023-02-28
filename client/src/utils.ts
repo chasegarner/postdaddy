@@ -287,3 +287,32 @@ export function formatBytes(a: number, b = 2) {
 export function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+export function makeGrammaticalList(
+  items: string[],
+  conjunction: string = "and",
+  quoteItems: boolean = true
+) {
+  if (items.length === 0) {
+    return "";
+  }
+  if (items.length === 1) {
+    return quoteItems ? `"${items[0]}"` : items[0];
+  }
+
+  let result = "";
+
+  for (const index in items) {
+    if (Number.parseInt(index) == items.length - 1) {
+      result += `${conjunction} ${quoteItems ? `"` : ""}${items[index]}${
+        quoteItems ? `"` : ""
+      }`;
+    } else {
+      result += `${quoteItems ? `"` : ""}${items[index]}${
+        quoteItems ? `"` : ""
+      }${items.length > 2 ? "," : ""} `;
+    }
+  }
+
+  return result;
+}
