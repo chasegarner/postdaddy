@@ -6,6 +6,7 @@ import {
   HStack,
   Stack,
   Text,
+  Tooltip,
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
@@ -80,6 +81,9 @@ function _BulkImportConfirmView(props: Props) {
       showApiError(toast, "Failed to load imported posts.", response);
       returnHome();
     },
+    onBestTimesLoadError: (response) => {
+      showApiError(toast, "Failed to load best times.", response);
+    },
   });
 
   React.useEffect(() => {
@@ -147,7 +151,6 @@ function InnerView(props: InnerProps) {
   );
 
   const validCount = pendingPostsManager.posts.stats.valid;
-  const canSubmit = validCount > 0;
   const allValid = validCount === pendingPostsManager.posts.pending.count;
   const invalidCount = pendingPostsManager.posts.stats.invalid;
   const postsModifiedCount = pendingPostsManager.posts.stats.modified;
@@ -241,6 +244,10 @@ function InnerView(props: InnerProps) {
     }
   }
 
+  const hasValidPosts = validCount > 0;
+  const hasPostsWithBestTimesLoading =
+    pendingPostsManager.posts.stats.bestTimesLoading > 0;
+
   return (
     <ProcessLayout
       title={pendingPostsManager.session.sourceFilename}
@@ -263,20 +270,29 @@ function InnerView(props: InnerProps) {
             </Text>
             <HStack pt={4} justify={"space-between"}>
               <Stack direction={{ base: "column", md: "row-reverse" }}>
-                <Button
-                  colorScheme={allValid ? "blue" : "yellow"}
-                  leftIcon={<FaFileImport />}
-                  isDisabled={!canSubmit}
-                  onClick={async () =>
-                    await showConfirmImportDialog(
-                      pendingPostsManager.session.id
-                    )
-                  }
+                <Tooltip
+                  isDisabled={!hasPostsWithBestTimesLoading}
+                  label="Can't submit until best times for all posts are loaded."
                 >
-                  {allValid
-                    ? "Import Posts"
-                    : `Import ${validCount} Valid Posts`}
-                </Button>
+                  <span>
+                    <Button
+                      colorScheme={allValid ? "blue" : "yellow"}
+                      leftIcon={<FaFileImport />}
+                      isDisabled={
+                        !hasValidPosts || hasPostsWithBestTimesLoading
+                      }
+                      onClick={async () =>
+                        await showConfirmImportDialog(
+                          pendingPostsManager.session.id
+                        )
+                      }
+                    >
+                      {allValid
+                        ? "Import Posts"
+                        : `Import ${validCount} Valid Posts`}
+                    </Button>
+                  </span>
+                </Tooltip>
                 <Button
                   colorScheme="red"
                   leftIcon={<FiTrash2 />}

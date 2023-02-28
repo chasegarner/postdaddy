@@ -6,15 +6,18 @@ import {
   deletePendingPost,
   GetImportedPostsResponse,
   getPendingPosts,
+  reloadPendingPosts,
   updatePendingPost,
 } from "../../api/bulk";
 import { ValidatedPostStub } from "../../model/posts";
 import { CreateStandalonePostPayload } from "../../api/post";
+import { useInterval } from "@chakra-ui/react";
 
 interface UsePendingPostArguments {
   importId: string;
   normalizedTimezone: string;
   onLoadError: (response: ApiErrorType) => void;
+  onBestTimesLoadError: (response: ApiErrorType) => void;
 }
 
 export function usePendingPosts(args: UsePendingPostArguments) {
@@ -27,6 +30,82 @@ export function usePendingPosts(args: UsePendingPostArguments) {
   }, []);
 
   const [pageNumber, _setPageNumber] = React.useState(0);
+  const [timeLoadingRetryCount, setTimeLoadingRetryCount] = React.useState(0);
+
+  const loadingPosts =
+    importSessionResponse !== "error" &&
+    importSessionResponse?.status === "success"
+      ? importSessionResponse.posts.filter((post) => post.display?.loading_time)
+      : [];
+
+  const loadingTimesFailed = timeLoadingRetryCount >= 5;
+
+  const timeLoadingInterval =
+    loadingPosts.length === 0 || loadingTimesFailed ? null : 20_000;
+
+  function markRemainingLoadingPostsAsFailed() {
+    return update(importSessionResponse, {
+      posts: Object.fromEntries(
+        loadingPosts.map((post) => [
+          post.data.csv_index - 1,
+          {
+            $set: {
+              ...post,
+              display:
+                post.display === null
+                  ? null
+                  : { ...post.display, loading_time: false },
+              data: {
+                ...post.data,
+                scheduled_date: "",
+                errors: {
+                  scheduled_date: [
+                    "Failed to compute the best time, try again later or select a time manually",
+                  ],
+                },
+              },
+            },
+          },
+        ])
+      ),
+    });
+  }
+
+  if (timeLoadingInterval === null && loadingPosts.length > 0) {
+    setImportSessionResponse(markRemainingLoadingPostsAsFailed());
+  }
+
+  useInterval(async () => {
+    if (
+      loadingPosts.length > 0 &&
+      importSessionResponse !== "error" &&
+      importSessionResponse?.status === "success"
+    ) {
+      const [success, response] = await reloadPendingPosts(
+        args.importId,
+        loadingPosts.map((post) => post.data.csv_index),
+        args.normalizedTimezone
+      );
+      if (success) {
+        setImportSessionResponse(
+          update(importSessionResponse, {
+            posts: Object.fromEntries(
+              response.posts.map((post) => [
+                post.data.csv_index - 1,
+                { $set: post },
+              ])
+            ),
+          })
+        );
+        setTimeLoadingRetryCount(timeLoadingRetryCount + 1);
+      } else {
+        setImportSessionResponse(markRemainingLoadingPostsAsFailed());
+        args.onBestTimesLoadError(response);
+        setTimeLoadingRetryCount(5);
+        return;
+      }
+    }
+  }, timeLoadingInterval);
 
   if (importSessionResponse === "error") {
     const errorString: "error" = "error";
@@ -158,6 +237,9 @@ export function usePendingPostsSuccess(
   );
   const pendingPostCount = pendingPosts.length;
   const maxPageNumber = Math.floor((pendingPostCount - 1) / 100);
+  const bestTimesLoading = pendingPosts.filter(
+    (post) => post.display?.loading_time === true
+  ).length;
 
   const currentPagePosts = pendingPosts.slice(firstRow, lastRow);
 
@@ -189,6 +271,7 @@ export function usePendingPostsSuccess(
         modified: modifiedPostCount,
         valid: validCount,
         invalid: invalidCount,
+        bestTimesLoading,
       },
       pending: {
         data: pendingPosts,

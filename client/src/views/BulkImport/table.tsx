@@ -1,10 +1,12 @@
 import React from "react";
 import {
   ButtonGroup,
+  HStack,
   Icon,
   IconButton,
   Spinner,
   Stack,
+  Text,
   Tooltip,
 } from "@chakra-ui/react";
 import { FaCheck, FaMinus, FaTrashRestore } from "react-icons/fa";
@@ -237,7 +239,12 @@ export function buildImportTableColumns(
 
 function displayDateField(stub: ValidatedPostStub, use24HourTime: boolean) {
   if (stub.display?.loading_time === true) {
-    return <Spinner size={"sm"} />;
+    return (
+      <HStack>
+        <Spinner size={"sm"} />
+        <Text>Loading best time...</Text>
+      </HStack>
+    );
   }
   return transformDate(stub, use24HourTime);
 }
@@ -290,12 +297,19 @@ export function buildImportTableFloatingRightColumn(
           )}
           {!row.data.marked_as_deleted && !row.data.marked_as_scheduled && (
             <>
-              <IconButton
-                aria-label={`Edit row ${row.data.csv_index}`}
-                icon={<FiEdit />}
-                isDisabled={row.display?.loading_time === true}
-                onClick={() => onEditClick(row)}
-              />
+              <Tooltip
+                isDisabled={row.display?.loading_time === true ? false : true}
+                label="Can't edit until best time is loaded."
+              >
+                <span>
+                  <IconButton
+                    aria-label={`Edit row ${row.data.csv_index}`}
+                    icon={<FiEdit />}
+                    isDisabled={row.display?.loading_time === true}
+                    onClick={() => onEditClick(row)}
+                  />
+                </span>
+              </Tooltip>
               <IconButton
                 aria-label={`Delete row ${row.data.csv_index}`}
                 icon={<FiTrash2 />}
