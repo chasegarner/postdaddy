@@ -43,27 +43,27 @@ export function BulkImportHomeView() {
         <Stack spacing="4">
           <HeadingGroup title="Instructions" size="xs" />
           <Card>
-            <Tabs variant={"line"}>
+            {/* <Tabs variant={"line"}>
               <TabList>
                 <Tab>Individual Posts</Tab>
               </TabList>
               <TabPanels>
-                <TabPanel>
-                  <Heading size={"xs"} mt={4} mb={5}>
-                    Required Columns
-                  </Heading>
-                  <Box mb={8} overflowX="auto">
-                    <RequiredFieldsTable />
-                  </Box>
-                  <Heading size={"xs"} mt={3} mb={5}>
-                    Optional Columns
-                  </Heading>
-                  <Box overflowX="auto">
-                    <OptionalFieldsTable />
-                  </Box>
-                </TabPanel>
+                <TabPanel> */}
+            <Heading size={"xs"} mt={4} mb={5}>
+              Required Columns
+            </Heading>
+            <Box mb={8} overflowX="auto">
+              <RequiredFieldsTable />
+            </Box>
+            <Heading size={"xs"} mt={3} mb={5}>
+              Optional Columns
+            </Heading>
+            <Box overflowX="auto">
+              <OptionalFieldsTable />
+            </Box>
+            {/* </TabPanel>
               </TabPanels>
-            </Tabs>
+            </Tabs> */}
           </Card>
         </Stack>
       </Stack>

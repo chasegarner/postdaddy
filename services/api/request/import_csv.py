@@ -169,7 +169,7 @@ class _CsvEntrySchema(Schema):
     link = shared_fields.link_field()
     subreddit = shared_fields.subreddit_field()
     account = shared_fields.reddit_account_field()
-    comment = shared_fields.simple_comment_field()
+    comment = shared_fields.simple_comment_field(required=False)
     send_replies = shared_fields.generic_boolean_field()
     nsfw = shared_fields.generic_boolean_field(required=False)
     spoiler = shared_fields.generic_boolean_field(required=False)

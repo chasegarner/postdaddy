@@ -256,7 +256,7 @@ export const createStandalonePostSchema = (
   timezone: string | undefined,
   rules: RedditPostValidationRules | undefined
 ) => {
-  const titleMinLength = rules?.title_min_length ?? 5;
+  const titleMinLength = rules?.title_min_length ?? 1;
   const titleMaxLength = rules?.title_max_length ?? 300;
   const textMinLength = rules?.text_body_min_length ?? 5;
   const textMaxLength = rules?.text_body_max_length ?? 40000;

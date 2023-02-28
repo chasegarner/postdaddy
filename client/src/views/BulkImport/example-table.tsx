@@ -1,4 +1,4 @@
-import { Code, Icon, Stack, Text } from "@chakra-ui/react";
+import { Code, Icon, Stack, Text, TextProps } from "@chakra-ui/react";
 import React from "react";
 import { FaMinus } from "react-icons/fa";
 import RPTable, { Column } from "../../components/RPTable";
@@ -6,139 +6,170 @@ import RPTable, { Column } from "../../components/RPTable";
 interface InstructionRow {
   columnName: string;
   description: string | React.ReactElement;
-  example: string;
   default?: string;
 }
 
 // TODO: Combine content and link fields since they're mutally exclusive anyway...
 
+interface DocTextProps extends Omit<TextProps, "lineHeight"> {}
+
+function DocText(props: DocTextProps) {
+  return (
+    <Text lineHeight={"1.7"} {...props}>
+      {props.children}
+    </Text>
+  );
+}
+
 const requiredRows: InstructionRow[] = [
   {
     columnName: "title",
-    description: "Title for the post.",
-    example: "Look at this cute doggo!",
+    description: (
+      <DocText>
+        Title for the post. Must be between 1 and 300 characters, although many
+        subreddits have different title length requirements.
+      </DocText>
+    ),
   },
   {
     columnName: "text",
     description: (
-      <Stack spacing={4}>
-        <Text>Text content for the post.</Text>
-        <Text>
-          If included, don't put content in the <Code>link</Code> field.
-        </Text>
-      </Stack>
+      <>
+        <DocText>
+          Text content for the post. Must be between 5 and 40,000 characters,
+          although many subreddits have different rules for text content length.
+        </DocText>
+        <DocText>
+          If included, don't include content in the <Code>link</Code> field.
+        </DocText>
+      </>
     ),
-    example: "This is my text...",
   },
   {
     columnName: "link",
     description: (
-      <Stack spacing={4}>
-        <Text>Link for the post.</Text>
-        <Text>
-          If included, don't put content in the <Code>content</Code> field.
-        </Text>
-      </Stack>
+      <>
+        <DocText>
+          Link for the post. Must be a valid URL. Links without a{" "}
+          <Code>http://</Code> or <Code>https://</Code> prefix will have{" "}
+          <Code>https://</Code> added to them by default.
+        </DocText>
+        <DocText>
+          If included, don't include content in the <Code>text</Code> field.
+        </DocText>
+      </>
     ),
-    example: "https://i.imgur.com/12345",
   },
   {
     columnName: "subreddit",
-    description: "Name of the subreddit to submit the post to.",
-    example: "funny or r/funny",
+    description: (
+      <DocText>
+        Name of the subreddit to submit the post to. Can be formatted as{" "}
+        <Code>SubredditName</Code> or <Code>r/SubredditName</Code>.
+      </DocText>
+    ),
   },
   {
     columnName: "account",
-    description: "Name of the linked Reddit account to post with.",
-    example: "ExcellentBathTub or u/ExcellentBathTub",
+    description: (
+      <DocText>
+        Name of the linked Reddit account to post with. Can be formatted as{" "}
+        <Code>SampleAccount</Code> or <Code>u/SampleAccount</Code>.
+      </DocText>
+    ),
   },
   {
     columnName: "post_at",
-    description:
-      "Time at which to submit the post, or a value for the magic scheduler.",
-    example: "TBD",
+    description: (
+      <>
+        <DocText>Date and time at which to schedule the post.</DocText>
+        <DocText>
+          <Code>YYYY-MM-DD HH:MM</Code> is the recommended format, but many
+          common date and time formats are recognized.
+        </DocText>
+        <DocText>
+          To use the best time feature, specify an absolute or relative date
+          prefixed with <Code>best_</Code>. For example, to use the best time
+          for tomorrow, use <Code>best_tomorrow</Code>. To use the best time on
+          a specific date, use <Code>best_2024-03-01</Code>.
+        </DocText>
+        <DocText>
+          You can also use statements like <Code>best_next_wednesday</Code>,{" "}
+          <Code>best_in_3_saturdays</Code>, and <Code>best_in_90_days</Code>.
+        </DocText>
+        <DocText>
+          The timezone for all uploaded posts is determined by your timezone
+          setting.
+        </DocText>
+      </>
+    ),
   },
 ];
 
 const optionalRows: InstructionRow[] = [
   {
     columnName: "flair",
-    description: "Title of the flair to assign to the post.",
-    example: "TBD",
+    description:
+      "Title of the flair to assign to the post. If the flair contains an emoji, will attempt to match the text best as possible.",
   },
   {
     columnName: "send_replies",
     description: "Sends all post comments to the inbox.",
-    default: "true",
-    example: "TBD",
+    default: "yes",
   },
   {
     columnName: "nsfw",
     description: "Marks a post as NSFW (Not Safe for Work).",
-    default: "false",
-    example: "TBD",
+    default: "no",
   },
   {
     columnName: "spoiler",
     description:
       "Marks a post as containing a spoiler. Not available on all subreddits.",
-    default: "false",
-    example: "TBD",
+    default: "no",
   },
   {
     columnName: "oc",
     description:
-      "Marks a post as being original content. Not available on all subreddits.",
-    default: "false",
-    example: "TBD",
+      "Marks a post as original content. Not available on all subreddits.",
+    default: "no",
   },
   {
     columnName: "delete_after",
     description: (
-      <Stack spacing={4}>
-        <Text>Amount of time after which to delete a post.</Text>
-        <Text>
+      <>
+        <DocText>
+          Amount of time after which to delete a post. Accepts a number suffixed
+          with <Code>d</Code> (for days) or <Code>h</Code> (for hours). For
+          example, <Code>12h</Code> or <Code>3d</Code>. Cannot exceed 96 hours
+          (4 days).
+        </DocText>
+        <DocText>
           If <Code>delete_if_below</Code> is specified, it will delete only if
           the score is less than the amount specified in the field.
-        </Text>
-      </Stack>
+        </DocText>
+      </>
     ),
-    example: "TBD",
   },
   {
     columnName: "delete_if_below",
     description: (
-      <Stack spacing={4}>
-        <Text>
+      <>
+        <DocText>
           Minimum score required to not delete the post in the duration
-          specified by <Code>delete_after</Code>.
-        </Text>
-        <Text>
-          <Code>delete_after</Code> must be specified to use this field.
-        </Text>
-      </Stack>
+          specified by <Code>delete_after</Code>. Must be a number.
+        </DocText>
+        <DocText>
+          <Code>delete_after</Code> must be provided to use this field.
+        </DocText>
+      </>
     ),
-    example: "TBD",
   },
   {
     columnName: "comment",
     description:
-      "Comment added to the post immediately after the post is published. Made by the same user making the post. Leave empty for no comment.",
-    example: "TBD",
+      "Comment added to the post immediately after the post is published. Leave empty for no comment. Comments can be up to 10,000 characters long.",
   },
-  // {
-  //   columnName: "comment_user",
-  //   description: (
-  //     <Stack spacing={4}>
-  //       <Text>Name of the account with which to post the comment.</Text>
-  //       <Text>
-  //         If not specified, defaults to the user selected in the{" "}
-  //         <Code>account</Code> field.
-  //       </Text>
-  //     </Stack>
-  //   ),
-  //   example: "TBD",
-  // },
 ];
 
 const requiredFieldColumns: Column<InstructionRow>[] = [
@@ -148,19 +179,17 @@ const requiredFieldColumns: Column<InstructionRow>[] = [
   },
   {
     header: "Description",
-    transformer: (row) =>
-      typeof row.description === "string" ? (
-        <Text>{row.description}</Text>
-      ) : (
-        row.description
-      ),
+    transformer: (row) => (
+      <Stack spacing={4}>
+        {typeof row.description === "string" ? (
+          <DocText>{row.description}</DocText>
+        ) : (
+          row.description
+        )}
+      </Stack>
+    ),
     whiteSpace: "normal",
     minWidth: "250px",
-  },
-  {
-    header: "Example",
-    transformer: (row) => <Text>{row.example}</Text>,
-    whiteSpace: "normal",
   },
 ];
 
@@ -170,18 +199,21 @@ const optionalFieldColumns: Column<InstructionRow>[] = [
     transformer: (row) => <Code>{row.columnName}</Code>,
   },
   {
-    header: "Default Value (if empty)",
+    header: "Value If Empty",
     transformer: (row) =>
       row.default ? <Code>{row.default}</Code> : <Icon as={FaMinus} />,
   },
   {
     header: "Description",
-    transformer: (row) =>
-      typeof row.description === "string" ? (
-        <Text>{row.description}</Text>
-      ) : (
-        row.description
-      ),
+    transformer: (row) => (
+      <Stack spacing={4}>
+        {typeof row.description === "string" ? (
+          <DocText>{row.description}</DocText>
+        ) : (
+          row.description
+        )}
+      </Stack>
+    ),
     whiteSpace: "normal",
     minWidth: "250px",
   },
