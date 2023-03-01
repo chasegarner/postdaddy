@@ -3,13 +3,12 @@ from dataclasses import dataclass
 from typing import (
     Generic,
     TypeVar,
-    Union,
 )
 
 from shared.error import PreconditionError
 
 
-DynamoDbBaseTypes = Union[int, str, bool, None]
+DynamoDbBaseTypes = int | str | bool | None
 T = TypeVar("T", str, int)
 
 
@@ -106,14 +105,7 @@ class GteFilter(BinaryFilterBase):
         return ">="
 
 
-BinaryFilter = Union[
-    EqFilter,
-    NeFilter,
-    LtFilter,
-    LteFilter,
-    GtFilter,
-    GteFilter,
-]
+BinaryFilter = EqFilter | NeFilter | LtFilter | LteFilter | GtFilter | GteFilter
 
 
 @dataclass
@@ -149,11 +141,7 @@ class InFilter:
         return f"{name_key} IN ({value_key_expression})"
 
 
-RangeFilter = Union[
-    BetweenFilter[str],
-    BetweenFilter[int],
-    InFilter,
-]
+RangeFilter = BetweenFilter[str] | BetweenFilter[int] | InFilter
 
 
 @dataclass
@@ -176,11 +164,9 @@ class ContainsFunctionFilter(Generic[T]):
         return f"contains ({name_key}, {value_key})"
 
 
-FunctionFilter = Union[
-    BeginsWithFunctionFilter,
-    ContainsFunctionFilter[str],
-    ContainsFunctionFilter[int],
-]
+FunctionFilter = (
+    BeginsWithFunctionFilter | ContainsFunctionFilter[str] | ContainsFunctionFilter[int]
+)
 
 
 @dataclass
@@ -212,8 +198,8 @@ class AndFilter(CompoundFilterBase):
         return "AND"
 
 
-CompoundFilter = Union[AndFilter, OrFilter]
-Filter = Union[BinaryFilter, RangeFilter, FunctionFilter, CompoundFilter]
+CompoundFilter = AndFilter | OrFilter
+Filter = BinaryFilter | RangeFilter | FunctionFilter | CompoundFilter
 
 
 def build_filter_expression(filter: Filter):

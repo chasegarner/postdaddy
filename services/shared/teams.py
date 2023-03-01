@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from enum import Enum
 import functools
 import logging
-from typing import Any, Literal, Optional, Union, cast
+from typing import Any, Literal, Optional, cast
 from typing_extensions import TypedDict
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
@@ -540,7 +540,7 @@ class TeamManager:
 
         invite_records = list(self._adapter.query_all(query))
         invite_records = cast(
-            list[Union[TeamMembershipRow, ContextMembershipRow]], invite_records
+            list[TeamMembershipRow | ContextMembershipRow], invite_records
         )
         return invite_records
 

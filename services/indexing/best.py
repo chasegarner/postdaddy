@@ -1,4 +1,5 @@
 import datetime
+from decimal import Decimal
 import heapq
 from typing import TypeVar, TypedDict
 
@@ -95,8 +96,8 @@ def _get_indices_of_top_n_values(data: list[int], n: int):
 
 
 class BestTimeCondensed(TypedDict):
-    h: int
-    m: int
+    h: int | Decimal
+    m: int | Decimal
 
 
 def get_n_best_times_for_each_weekday(

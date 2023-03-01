@@ -1,6 +1,6 @@
 import logging
 import time
-from typing import Any, Literal, Optional, TypedDict, Union, cast
+from typing import Any, Literal, Optional, TypedDict, cast
 
 from shared.content.tags import Tag, TagManager
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
@@ -78,9 +78,12 @@ class _OtherRawFileRecord(_BaseRawFileRecord):
     type: Literal["other"]
 
 
-RawFileRecord = Union[
-    _ImageRawFileRecord, _VideoRawFileRecord, _AudioRawFileRecord, _OtherRawFileRecord
-]
+RawFileRecord = (
+    _ImageRawFileRecord
+    | _VideoRawFileRecord
+    | _AudioRawFileRecord
+    | _OtherRawFileRecord
+)
 
 
 class _FileRecordBase(TypedDict):
@@ -117,9 +120,7 @@ class _OtherFileRecord(_FileRecordBase):
     type: Literal["other"]
 
 
-FileRecord = Union[
-    _ImageFileRecord, _VideoFileRecord, _AudioFileRecord, _OtherFileRecord
-]
+FileRecord = _ImageFileRecord | _VideoFileRecord | _AudioFileRecord | _OtherFileRecord
 
 
 class Files(TypedDict):
@@ -157,12 +158,12 @@ class _OtherFileAttributes(NewFileAttributesBase):
     type: Literal["other"]
 
 
-NewFileAttributes = Union[
-    _ImageFileAttributes,
-    _VideoFileAttributes,
-    _AudioFileAttributes,
-    _OtherFileAttributes,
-]
+NewFileAttributes = (
+    _ImageFileAttributes
+    | _VideoFileAttributes
+    | _AudioFileAttributes
+    | _OtherFileAttributes
+)
 
 
 class _MutableFileFields(TypedDict, total=False):

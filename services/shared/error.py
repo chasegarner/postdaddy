@@ -1,9 +1,9 @@
-from typing import Any, Union
+from typing import Any
 
 
 class ValidationError(Exception):
     def __init__(
-        self, messages: Union[str, list[str], dict[str, Any]], *args: Any, **kwargs: Any
+        self, messages: str | list[str] | dict[str, Any], *args: Any, **kwargs: Any
     ):
         super().__init__(*args, **kwargs)
         self.messages = messages

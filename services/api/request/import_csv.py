@@ -1,7 +1,7 @@
 import csv
 from datetime import datetime
 import logging
-from typing import Any, Callable, Mapping, Optional, TypedDict, Union, cast
+from typing import Any, Callable, Mapping, Optional, TypedDict, cast
 
 from dateutil import parser as du_parser
 from marshmallow import (
@@ -184,7 +184,7 @@ class _CsvEntrySchema(Schema):
     @pre_load
     def clean_data(
         self,
-        data: Union[dict[str, Any], list[Any], str, int, bool, None],
+        data: dict[str, Any] | list[Any] | str | int | bool | None,
         *args: Any,
         **kwargs: Any,
     ):

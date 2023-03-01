@@ -1,6 +1,6 @@
 from decimal import Decimal
 import logging
-from typing import Any, Optional, TypeVar, TypedDict, Union, cast
+from typing import Any, Optional, TypeVar, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.error import PreconditionError
@@ -29,7 +29,7 @@ class _SessionRecord(_ImportTableKeys):
     uploaded_by: str
     last_edited_by: Optional[str]
     last_modified_date: str  # This isn't optional because open import sessions are sorted by this field
-    post_count: Union[int, Decimal]
+    post_count: int | Decimal
 
 
 class _UserVisibleSessionRecord(TypedDict):

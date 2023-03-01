@@ -1,7 +1,7 @@
 import contextlib
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Literal, Mapping, Optional, Union, cast, get_args
+from typing import Any, Literal, Mapping, Optional, cast, get_args
 
 from marshmallow import (
     fields,
@@ -48,7 +48,7 @@ class SubsequentGetPostsRequest:
     cursor: str
 
 
-GetPostsRequest = Union[NewGetPostsRequest, SubsequentGetPostsRequest]
+GetPostsRequest = NewGetPostsRequest | SubsequentGetPostsRequest
 
 
 class _GetPostsRequestSchema(Schema):
@@ -70,7 +70,7 @@ class _GetPostsRequestSchema(Schema):
     @pre_load
     def clean_data(
         self,
-        data: Union[dict[str, Any], list[Any], str, int, bool, None],
+        data: dict[str, Any] | list[Any] | str | int | bool | None,
         *args: Any,
         **kwargs: Any,
     ):

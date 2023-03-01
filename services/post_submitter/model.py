@@ -1,5 +1,5 @@
 from decimal import Decimal
-from typing import Any, Literal, Optional, TypedDict, Union
+from typing import Any, Literal, Optional, TypedDict
 
 from shared import post_model as shared_model
 
@@ -20,7 +20,7 @@ class UpdateStatsPayload(TypedDict):
     principal_id: str
     sort_key: str
     account: str
-    current_times_refreshed: Union[int, Decimal]
+    current_times_refreshed: int | Decimal
     reddit_post_id: str
     posted_date: str
     deleted: bool
@@ -35,9 +35,9 @@ class ConditionalDeletePostPayload(TypedDict):
     karma_threshold: Optional[int]
 
 
-SubmissionServiceMessageTypes = Union[
-    NewPostPayload, UpdateStatsPayload, ConditionalDeletePostPayload
-]
+SubmissionServiceMessageTypes = (
+    NewPostPayload | UpdateStatsPayload | ConditionalDeletePostPayload
+)
 
 
 class NonRetryableError(Exception):

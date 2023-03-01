@@ -1,5 +1,5 @@
 import logging
-from typing import Literal, TypedDict, Union, cast
+from typing import Literal, TypedDict, cast
 
 import requests
 
@@ -20,7 +20,7 @@ class RichTextFlairItemEmoji(TypedDict):
     u: str
 
 
-RichTextFlairItem = Union[RichTextFlairItemText, RichTextFlairItemEmoji]
+RichTextFlairItem = RichTextFlairItemText | RichTextFlairItemEmoji
 
 
 class LinkFlairV2ItemBase(TypedDict):
@@ -59,8 +59,8 @@ class FlairErrorItem(TypedDict):
     data: _FlairErrorItemData
 
 
-LinkFlairV2Item = Union[LinkTextFlairV2Item, LinkRichTextFlairV2Item]
-LinkFlairV2ResponseData = Union[list[LinkFlairV2Item], FlairErrorItem]
+LinkFlairV2Item = LinkTextFlairV2Item | LinkRichTextFlairV2Item
+LinkFlairV2ResponseData = list[LinkFlairV2Item] | FlairErrorItem
 
 
 class BaseUserVisibleFlair(TypedDict):
@@ -81,7 +81,7 @@ class _UserVisibleRichTextFlair(BaseUserVisibleFlair):
     f: str
 
 
-UserVisibleLinkFlair = Union[_UserVisibleTextOnlyFlair, _UserVisibleRichTextFlair]
+UserVisibleLinkFlair = _UserVisibleTextOnlyFlair | _UserVisibleRichTextFlair
 
 
 def get_flair_for_subreddit(

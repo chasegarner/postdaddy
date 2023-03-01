@@ -1,5 +1,5 @@
 import logging
-from typing import Literal, Optional, TypedDict, Union
+from typing import Literal, Optional, TypedDict
 
 import requests
 
@@ -11,9 +11,7 @@ PricingCategories = Literal["business", "personal"]
 PaymentPeriod = Literal["monthly", "annual"]
 PersonalSubscriptionTypeLiteral = Literal["personal", "premium"]
 TeamSubscriptionTypeLiteral = Literal["small_business", "enterprise"]
-SubscriptionTypeLiteral = Union[
-    PersonalSubscriptionTypeLiteral, TeamSubscriptionTypeLiteral
-]
+SubscriptionTypeLiteral = PersonalSubscriptionTypeLiteral | TeamSubscriptionTypeLiteral
 
 
 class PriceLookupKeys(TypedDict):

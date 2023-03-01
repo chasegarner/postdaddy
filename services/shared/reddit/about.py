@@ -15,7 +15,11 @@ def get_info_for_subreddit(
     session: Optional[requests.Session] = None,
     user_agent: str = INDEXER_APP_USER_AGENT,
 ) -> AboutSubreddit:
-    data = _get_request(subreddit, session, user_agent).json()
+    # TODO: If the subreddit name is invalid, don't even bother reaching out to Reddit
+    try:
+        data = _get_request(subreddit, session, user_agent).json()
+    except requests.JSONDecodeError:
+        raise error.SubredditNoExist
 
     if "error" in data:
         if error.is_private_subreddit(data):

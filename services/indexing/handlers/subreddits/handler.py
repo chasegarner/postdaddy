@@ -8,7 +8,6 @@ from typing import (
     Type,
     TypeVar,
     TypedDict,
-    Union,
     cast,
 )
 
@@ -242,9 +241,7 @@ class _ReadyGetAllDataResponse(TypedDict):
     title: dict[str, Any]
 
 
-_GetAllDataResponse = Union[
-    _ReadyGetAllDataResponse, _PendingResponse, _FailureResponse
-]
+_GetAllDataResponse = _ReadyGetAllDataResponse | _PendingResponse | _FailureResponse
 
 
 class _ReadyGetBestTimeForDateAndSubredditResponse(TypedDict):
@@ -252,9 +249,9 @@ class _ReadyGetBestTimeForDateAndSubredditResponse(TypedDict):
     date: str
 
 
-_GetBestTimeForDateAndSubredditResponse = Union[
-    _ReadyGetBestTimeForDateAndSubredditResponse, _PendingResponse, _FailureResponse
-]
+_GetBestTimeForDateAndSubredditResponse = (
+    _ReadyGetBestTimeForDateAndSubredditResponse | _PendingResponse | _FailureResponse
+)
 
 
 class SubredditPostsHandler:
@@ -446,7 +443,7 @@ class SubredditPostsHandler:
         subreddit_name: str,
         period: Period,
         aggregate_status_row: Optional[SubredditAggregateStatusRow],
-    ) -> Optional[Union[_FailureResponse, _PendingResponse]]:
+    ) -> Optional[_FailureResponse | _PendingResponse]:
         if not aggregate_status_row:
             if not raw_subreddit.does_subreddit_exist(subreddit_name):
                 return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}
@@ -608,5 +605,7 @@ def _replace_with_best_time(
     except:
         raise InvalidInputError("Bad date format")
     best_time = best_times_per_weekday[dt.weekday()]
-    dt = dt.replace(hour=best_time["h"], minute=best_time["m"], second=0, microsecond=0)
+    dt = dt.replace(
+        hour=int(best_time["h"]), minute=int(best_time["m"]), second=0, microsecond=0
+    )
     return get_iso_time_string(dt)

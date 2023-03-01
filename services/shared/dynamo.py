@@ -12,7 +12,6 @@ from typing import (
     Type,
     TypeVar,
     TypedDict,
-    Union,
     cast,
 )
 
@@ -210,7 +209,7 @@ class DynamoAdapter:
 
     def read_typed(
         self,
-        keys: Union[TypedDict, dict[str, str]],
+        keys: TypedDict | dict[str, str],
         type_: Type[T],
         *,
         consistent: bool = False,
@@ -400,7 +399,7 @@ class DynamoAdapter:
             Item=formatted_item, ConditionExpression=condition_expression
         )
 
-    def batch_write(self, items: Iterable[Union[TypedDict, dict[str, Any]]]):
+    def batch_write(self, items: Iterable[TypedDict | dict[str, Any]]):
         with self.table.batch_writer() as writer:
             for item in items:
                 writer.put_item(cast(dict[str, Any], item))

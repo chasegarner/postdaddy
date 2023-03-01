@@ -1,5 +1,5 @@
 from collections import Counter
-from typing import Any, Union
+from typing import Any
 
 from shared.error import PreconditionError
 
@@ -118,8 +118,8 @@ class CsvImportError(Exception):
 class InvalidCsvHeaderError(CsvImportError):
     def __init__(
         self,
-        missing_keys: Union[set[str], frozenset[str]],
-        unknown_keys: Union[set[str], frozenset[str]],
+        missing_keys: set[str] | frozenset[str],
+        unknown_keys: set[str] | frozenset[str],
         *args: Any,
         **kwargs: Any,
     ):

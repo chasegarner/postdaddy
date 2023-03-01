@@ -1,6 +1,6 @@
 import abc
 from decimal import Decimal
-from typing import Generic, Optional, TypeVar, TypedDict, Union
+from typing import Generic, Optional, TypeVar, TypedDict
 
 
 T = TypeVar("T")
@@ -10,7 +10,7 @@ class TitleInfo(TypedDict):
     title: str
     author: str
     subreddit: str
-    score: Union[int, Decimal]
+    score: int | Decimal
     permalink: str
     nsfw: bool
     media: bool

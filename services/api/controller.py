@@ -2,7 +2,7 @@ import abc
 from datetime import datetime
 from http import HTTPStatus
 import logging
-from typing import Any, Literal, Optional, Union
+from typing import Any, Literal, Optional
 from zoneinfo import ZoneInfo
 
 from api.validate import RedditValidationPipeline
@@ -202,9 +202,7 @@ class Controller(metaclass=abc.ABCMeta):
             principal.id, principal.context_id
         )
 
-    def can_schedule_post(
-        self, principal: Principal, scheduled_date: Union[str, datetime]
-    ):
+    def can_schedule_post(self, principal: Principal, scheduled_date: str | datetime):
         if (post_limit := self.subscription(principal).get_post_limit()) is None:
             return True
         if isinstance(scheduled_date, str):

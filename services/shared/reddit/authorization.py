@@ -2,7 +2,7 @@ import base64
 from dataclasses import dataclass
 import logging
 from time import time
-from typing import Literal, Optional, TypedDict, Union, cast
+from typing import Literal, Optional, TypedDict, cast
 from urllib.parse import quote_plus
 
 import requests
@@ -45,7 +45,7 @@ class AuthorizationErrorResponse(TypedDict):
     ]
 
 
-AuthorizationResponse = Union[AuthorizationSuccessResponse, AuthorizationErrorResponse]
+AuthorizationResponse = AuthorizationSuccessResponse | AuthorizationErrorResponse
 
 
 class AuthRecordUser(TypedDict):
@@ -97,7 +97,7 @@ class TemporaryAuthorizationAdapter:
 
     def get_user_for_record(
         self, response: AuthorizationResponse
-    ) -> Union[AuthRecordUser, None]:
+    ) -> Optional[AuthRecordUser]:
         # casted_response = cast(AuthorizationResponse, response)
 
         record = cast(

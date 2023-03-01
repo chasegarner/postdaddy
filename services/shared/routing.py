@@ -17,7 +17,6 @@ from typing import (
     Tuple,
     TypeVar,
     TypedDict,
-    Union,
     cast,
     overload,
 )
@@ -59,7 +58,7 @@ class ErrorResponse(Exception):
     def __init__(
         self,
         status_code: HTTPStatus,
-        message: Union[str, list[str], dict[str, Any]],
+        message: str | list[str] | dict[str, Any],
         exception: Optional[Exception] = None,
         *args: object,
         **kwargs: object,
@@ -117,10 +116,10 @@ class CaseInsensitiveStringMapping(Mapping[str, _T], Generic[_T]):
         ...
 
     @overload
-    def get(self, key: str, default_value: Union[str, _T]) -> Union[str, _T]:
+    def get(self, key: str, default_value: str | _T) -> str | _T:
         ...
 
-    def get(self, key: str, default_value: Optional[_T] = None) -> Union[str, _T, None]:
+    def get(self, key: str, default_value: Optional[_T] = None) -> str | _T | None:
         try:
             return self[key]
         except KeyError:
@@ -157,10 +156,8 @@ OtherPrincipalType = TypeVar("OtherPrincipalType")
 
 
 PrincipalBuilder = Callable[[RequestContext], PrincipalType]
-PublicRouteHandler = Callable[[RequestContext], Union[dict[str, Any], TypedDict]]
-RouteHandler = Callable[
-    [RequestContext, PrincipalType], Union[dict[str, Any], TypedDict]
-]
+PublicRouteHandler = Callable[[RequestContext], dict[str, Any] | TypedDict]
+RouteHandler = Callable[[RequestContext, PrincipalType], dict[str, Any] | TypedDict]
 RouteOptions = NamedTuple(
     "RouteOptions",
     [
@@ -169,7 +166,7 @@ RouteOptions = NamedTuple(
     ],
 )
 PublicRoutes = dict[str, dict[HttpMethod, PublicRouteHandler]]
-Routes = dict[str, dict[HttpMethod, Union[RouteHandler[PrincipalType], RouteOptions]]]
+Routes = dict[str, dict[HttpMethod, RouteHandler[PrincipalType] | RouteOptions]]
 RequestValidator = Callable[[RequestContext], Tuple[bool, str]]
 
 
@@ -338,7 +335,7 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
 
 
 def handle_known_exceptions(
-    func: Callable[[], Union[dict[str, Any], TypedDict]], is_dev: bool
+    func: Callable[[], dict[str, Any] | TypedDict], is_dev: bool
 ):
     try:
         return func()
@@ -523,7 +520,7 @@ def make_cookie_strings(cookies: dict[str, Cookie], expire: bool):
     return [cookie.as_string(cookie_name) for cookie_name, cookie in cookies.items()]
 
 
-def success(body: Optional[Union[dict[str, Any], TypedDict]] = None):
+def success(body: Optional[dict[str, Any] | TypedDict] = None):
     if not body:
         body = {}
     return respond(HTTPStatus.OK, {"status": "success", **body})
@@ -531,12 +528,12 @@ def success(body: Optional[Union[dict[str, Any], TypedDict]] = None):
 
 def _respond_with_error(
     status_code: HTTPStatus,
-    error_message: Union[str, list[str], dict[str, Any]],
+    error_message: str | list[str] | dict[str, Any],
     *,
     exception: Optional[Exception] = None,
     show_exception: bool,
 ):
-    response_body: dict[str, Union[str, list[str], dict[str, Any]]] = {
+    response_body: dict[str, str | list[str] | dict[str, Any]] = {
         "error": error_message
     }
     if show_exception and exception:

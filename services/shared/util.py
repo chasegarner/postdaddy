@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone, tzinfo
 import decimal
 from hashlib import md5
 import os
-from typing import Any, Optional, Union
+from typing import Any, Optional
 import uuid
 from zoneinfo import ZoneInfo
 
@@ -29,11 +29,11 @@ def get_iso_time_string(date: Optional[datetime] = None):
     return date.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def get_iso_time_string_from_epoch(epoch: Union[int, float, decimal.Decimal]):
+def get_iso_time_string_from_epoch(epoch: int | float | decimal.Decimal):
     return get_iso_time_string(get_datetime_from_epoch(epoch))
 
 
-def get_datetime_from_epoch(epoch: Union[int, float, decimal.Decimal]):
+def get_datetime_from_epoch(epoch: int | float | decimal.Decimal):
     return datetime.fromtimestamp(int(epoch))
 
 

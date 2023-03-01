@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, tzinfo
 from decimal import Decimal
 from enum import Enum
 import logging
-from typing import Literal, Optional, TypedDict, Union, cast
+from typing import Literal, Optional, TypedDict, cast
 
 from shared import dynamo_filter
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
@@ -57,11 +57,11 @@ class PostAnalyticsRow(TypedDict):
     account: str
     subreddit: str
     post_title: str
-    score: Union[int, Decimal]
-    comment_count: Union[int, Decimal]
+    score: int | Decimal
+    comment_count: int | Decimal
     posted_date: str
     last_refreshed: str
-    times_refreshed: Union[int, Decimal]
+    times_refreshed: int | Decimal
     deleted: bool
     deletion_cause: Optional[DeletionCause]
     fire_date: Optional[str]
@@ -70,9 +70,9 @@ class PostAnalyticsRow(TypedDict):
 
 
 class BaseAnalytics(TypedDict):
-    posts: Union[int, Decimal]
-    score: Union[int, Decimal]
-    comments: Union[int, Decimal]
+    posts: int | Decimal
+    score: int | Decimal
+    comments: int | Decimal
 
 
 class AllAnalytics(TypedDict):
@@ -158,7 +158,7 @@ class AnalyticsManager:
         principal_id: str,
         sort_key: str,
         post_date: str,
-        current_times_refreshed: Union[int, Decimal],
+        current_times_refreshed: int | Decimal,
         post_stats: PostStats,
         deleted: bool,
     ):
@@ -179,7 +179,7 @@ class AnalyticsManager:
         principal_id: str,
         sort_key: str,
         post_date: str,
-        current_times_refreshed: Union[int, Decimal],
+        current_times_refreshed: int | Decimal,
     ):
         # TODO: A no-op increment should not be allowed to be the final run of the event
         # If get_next_fire_date returns None, it should use a fixed value of nearest 10 minutes instead

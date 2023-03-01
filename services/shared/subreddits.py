@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import Enum
-from typing import cast, Literal, Optional, TypedDict, Union
+from typing import cast, Literal, Optional, TypedDict
 
 from indexing.handlers.subreddits.handler import SubredditMetadataHandler
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -21,10 +21,10 @@ class _SubredditManagementFilterLookupsIndexRow(TypedDict):
     id: str
     sk: str
     name: str
-    scheduled_count: Union[int, Decimal]
-    completed_count: Union[int, Decimal]
-    draft_count: Union[int, Decimal]
-    attention_count: Union[int, Decimal]
+    scheduled_count: int | Decimal
+    completed_count: int | Decimal
+    draft_count: int | Decimal
+    attention_count: int | Decimal
 
 
 PostCategoryLookupKeys = Literal[

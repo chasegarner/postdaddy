@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import Enum
-from typing import TypedDict, Literal, Optional, Union
+from typing import TypedDict, Literal, Optional
 
 from shared.analytics import DeletionCause
 from shared.reddit.flair import UserVisibleLinkFlair
@@ -78,7 +78,7 @@ class UserVisibleComputedPostRequestInfo(_UserVisibleComputedPostRequestInfoBase
 
 
 class CsvCreatePostRequest(CreatePostRequest):
-    csv_index: Union[int, Decimal]
+    csv_index: int | Decimal
     errors: Optional[dict[str, list[str]]]
     edited_after_upload: bool
     marked_as_scheduled: bool
@@ -154,8 +154,8 @@ class _DisplayMediaContent(TypedDict):
     info: DisplayMediaFileInfo
 
 
-RawPostContent = Union[_TextContent, _LinkContent, _RawMediaContent]
-DisplayPostContent = Union[_TextContent, _LinkContent, _DisplayMediaContent]
+RawPostContent = _TextContent | _LinkContent | _RawMediaContent
+DisplayPostContent = _TextContent | _LinkContent | _DisplayMediaContent
 
 
 class RawDeletionOptions(TypedDict):
@@ -247,8 +247,8 @@ class CompletedUserVisiblePost(UserVisiblePostBase):
     status: Literal[PostStatus.COMPLETED]
     link: str
     caveats: list[str]
-    score: Union[int, Decimal]
-    comments: Union[int, Decimal]
+    score: int | Decimal
+    comments: int | Decimal
     last_refreshed: str
     deleted: bool
     deletion_cause: Optional[DeletionCause]
@@ -261,6 +261,6 @@ class FailedUserVisiblePost(UserVisiblePostBase):
     failure_reason: str
 
 
-UserVisiblePost = Union[
-    ScheduledUserVisiblePost, CompletedUserVisiblePost, FailedUserVisiblePost
-]
+UserVisiblePost = (
+    ScheduledUserVisiblePost | CompletedUserVisiblePost | FailedUserVisiblePost
+)

@@ -2,7 +2,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 import json
 import logging
-from typing import Callable, Optional, TypedDict, Union, cast
+from typing import Callable, Optional, TypedDict, cast
 
 import boto3
 from botocore import exceptions
@@ -161,7 +161,7 @@ class UserPool:
 
     def _handle_get_attributes(
         self,
-        cb: Callable[[], Union[AdminGetUserResponseTypeDef, GetUserResponseTypeDef]],
+        cb: Callable[[], AdminGetUserResponseTypeDef | GetUserResponseTypeDef],
     ):
         try:
             response = cb()

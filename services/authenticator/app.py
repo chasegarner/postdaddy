@@ -5,7 +5,7 @@ import re
 import traceback
 from urllib.parse import quote_plus
 import time
-from typing import Any, Optional, TypedDict, Union, cast
+from typing import Any, Optional, TypedDict, cast
 
 from aws_lambda_powertools import Tracer
 
@@ -133,7 +133,7 @@ def respond_with_error(
     *,
     exception: Optional[Exception] = None,
 ):
-    response_body: dict[str, Union[str, list[str]]] = {
+    response_body: dict[str, str | list[str]] = {
         "type": "code",
         "error": error_message,
     }
@@ -148,7 +148,7 @@ def respond_with_error_message(
     *,
     exception: Optional[Exception] = None,
 ):
-    response_body: dict[str, Union[str, list[str]]] = {
+    response_body: dict[str, str | list[str]] = {
         "type": "message",
         "error": error_message,
     }

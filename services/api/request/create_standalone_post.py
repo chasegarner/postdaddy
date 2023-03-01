@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Mapping, Union, cast
+from typing import Any, Mapping, cast
 
 from marshmallow import (
     fields,
@@ -35,7 +35,7 @@ class InnerStandalonePostRequestSchema(Schema):
     @pre_load
     def clean_data(
         self,
-        data: Union[dict[str, Any], list[Any], str, int, bool, None],
+        data: dict[str, Any] | list[Any] | str | int | bool | None,
         *args: Any,
         **kwargs: Any,
     ):
@@ -120,5 +120,5 @@ def validate_update_pending_post_request(context: RequestContext):
 
 
 class LoadError(ValueError):
-    def __init__(self, errors: Union[dict[str, Any], list[str], str]):
+    def __init__(self, errors: dict[str, Any] | list[str] | str):
         self.errors = errors

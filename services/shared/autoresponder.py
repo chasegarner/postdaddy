@@ -2,7 +2,7 @@
 # It will also have to only be enabled in a single PostDaddy account to prevent
 # race conditions where double messages might be sent.
 
-from typing import Iterator, Literal, Optional, Union, cast
+from typing import Iterator, Literal, Optional, cast
 from typing_extensions import TypedDict
 
 from praw import models as praw_models
@@ -47,7 +47,7 @@ class ReplyRecord(TypedDict):
     nsfw_subreddit: bool
 
 
-MessageRecord = Union[DmRecord, ReplyRecord]
+MessageRecord = DmRecord | ReplyRecord
 
 
 class _BaseRecord(TypedDict):
@@ -96,10 +96,10 @@ class IncludePostReplyAutoReply(_PostReplyAutoReply):
     include: set[str]
 
 
-PostReplyAutoReply = Union[
-    AllPostReplyAutoReply, NsfwPostReplyAutoReply, IncludePostReplyAutoReply
-]
-AutoResponderRecord = Union[DmAutoReply, PostReplyAutoReply]
+PostReplyAutoReply = (
+    AllPostReplyAutoReply | NsfwPostReplyAutoReply | IncludePostReplyAutoReply
+)
+AutoResponderRecord = DmAutoReply | PostReplyAutoReply
 
 
 class AutoRespondRecord(_BaseRecord):
@@ -169,7 +169,7 @@ class AutoResponder:
             principal_id=principal_id,
             account_name=account,
         ).inbox
-        all_messages: Iterator[Union[praw_models.Message, praw_models.Comment]] = inbox.all()  # type: ignore
+        all_messages: Iterator[praw_models.Message | praw_models.Comment] = inbox.all()  # type: ignore
         for message in all_messages:
             if message.created_utc < last_runtime:
                 break
@@ -178,7 +178,7 @@ class AutoResponder:
     def _filter_eligible_messages(
         self,
         account: str,
-        messages: list[Union[praw_models.Comment, praw_models.Message]],
+        messages: list[praw_models.Comment | praw_models.Message],
     ):
         users = [message.author.name for message in messages]
         users_already_messaged = self._get_users_with_previous_interaction(
@@ -219,7 +219,7 @@ class AutoResponder:
         pass
 
     def respond_to_new_messages(
-        self, messages: Iterator[Union[praw_models.Message, praw_models.Comment]]
+        self, messages: Iterator[praw_models.Message | praw_models.Comment]
     ):
         pass
 
@@ -289,4 +289,4 @@ def _get_next_fire_date():
     )
 
 
-EVENT_TYPES = Union[AccountControlRecord, EnrollmentEvent]
+EVENT_TYPES = AccountControlRecord | EnrollmentEvent

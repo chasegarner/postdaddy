@@ -1,6 +1,6 @@
 import functools
 from http import HTTPStatus
-from typing import Any, Callable, Literal, Optional, TypedDict, Union
+from typing import Any, Callable, Literal, Optional, TypedDict
 
 from aws_lambda_powertools import Tracer
 import pytz
@@ -27,7 +27,7 @@ class _NonSpoofedUser(TypedDict):
     spoofing_user: None
 
 
-AuthorizedUser = Union[_SpoofedUser, _NonSpoofedUser]
+AuthorizedUser = _SpoofedUser | _NonSpoofedUser
 
 
 def _build_authorized_user(

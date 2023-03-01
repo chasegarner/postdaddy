@@ -1,7 +1,7 @@
 import abc
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any, TypedDict, Union, cast
+from typing import Any, TypedDict, cast
 
 from indexing.handlers.operations.top_listings import (
     InfoGetter,
@@ -18,9 +18,9 @@ class TopListingsIndexRow(TypedDict):
     sort_key: str
     last_updated: str
     failed: bool
-    index_version: Union[int, Decimal]
-    row_count: Union[int, Decimal]
-    media_row_count: Union[int, Decimal]
+    index_version: int | Decimal
+    row_count: int | Decimal
+    media_row_count: int | Decimal
 
 
 class _TopListingsDataRowBase(TypedDict, total=False):

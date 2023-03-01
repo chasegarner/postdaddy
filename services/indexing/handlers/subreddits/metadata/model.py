@@ -4,7 +4,6 @@ from typing import (
     Optional,
     TypeVar,
     TypedDict,
-    Union,
 )
 
 from indexing.task import RunInfoProtocol
@@ -38,7 +37,7 @@ class PendingSubredditMetadataRow(TypedDict):
     flair: Optional[list[UserVisibleLinkFlair]]
 
 
-SubredditMetadataRow = Union[IndexedSubredditMetadataRow, PendingSubredditMetadataRow]
+SubredditMetadataRow = IndexedSubredditMetadataRow | PendingSubredditMetadataRow
 
 
 @dataclass

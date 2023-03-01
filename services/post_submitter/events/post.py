@@ -1,6 +1,6 @@
 import logging
 import pathlib
-from typing import Literal, TypedDict, Union, cast
+from typing import Literal, TypedDict, cast
 
 import praw
 from praw import exceptions
@@ -45,12 +45,12 @@ class PrawSubmitVideoArguments(PrawSubmitArgumentsBase):
     videogif: bool
 
 
-PrawSubmitArguments = Union[
-    PrawSubmitTextContentArguments,
-    PrawSubmitLinkContentArguments,
-    PrawSubmitImageArguments,
-    PrawSubmitVideoArguments,
-]
+PrawSubmitArguments = (
+    PrawSubmitTextContentArguments
+    | PrawSubmitLinkContentArguments
+    | PrawSubmitImageArguments
+    | PrawSubmitVideoArguments
+)
 
 
 _RETRYABLE_REDDIT_ERRORS = {"RATELIMIT", "SUBREDDIT_RATELIMIT"}

@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 import logging
-from typing import Any, Optional, Union
+from typing import Any, Optional
 from typing_extensions import TypedDict
 
 from shared.dynamo import DynamoAdapter, DynamoKey
@@ -20,7 +20,7 @@ from shared.sqs import SqsAdapter
 from shared.util import get_epoch_with_offset, get_iso_time_string, make_short_uuid, now
 
 
-_AnyDict = Union[dict[str, Any], TypedDict]
+_AnyDict = dict[str, Any] | TypedDict
 
 
 _SYSTEM_PRINCIPAL_ID = "system"

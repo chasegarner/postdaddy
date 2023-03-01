@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Iterable, Literal, Optional, TypedDict, Union, cast
+from typing import Any, Iterable, Literal, Optional, TypedDict, cast
 
 from shared import dynamo_filter
 from shared.analytics import PostAnalyticsRow
@@ -287,7 +287,7 @@ class PostScheduler:
             all_posts = list(self._engine.query_all(query))
             posts = self._build_posts(
                 principal_id,
-                cast(list[Union[DynamoStandalonePost, PostAnalyticsRow]], all_posts),
+                cast(list[DynamoStandalonePost | PostAnalyticsRow], all_posts),
                 index_name,
                 key_name,
                 query["ascending"],
@@ -305,7 +305,7 @@ class PostScheduler:
             posts = self._build_posts(
                 principal_id,
                 cast(
-                    list[Union[DynamoStandalonePost, PostAnalyticsRow]],
+                    list[DynamoStandalonePost | PostAnalyticsRow],
                     results["Items"],
                 ),
                 index_name,
@@ -329,7 +329,7 @@ class PostScheduler:
     def _build_posts(
         self,
         principal_id: str,
-        raw_rows: list[Union[DynamoStandalonePost, PostAnalyticsRow]],
+        raw_rows: list[DynamoStandalonePost | PostAnalyticsRow],
         index_name: str,
         key_name: str,
         ascending: bool,
@@ -345,7 +345,7 @@ class PostScheduler:
     def _build_posts_ascending(
         self,
         principal_id: str,
-        raw_rows: list[Union[DynamoStandalonePost, PostAnalyticsRow]],
+        raw_rows: list[DynamoStandalonePost | PostAnalyticsRow],
         index_name: str,
         key_name: str,
     ):
@@ -419,7 +419,7 @@ class PostScheduler:
     def _build_posts_descending(
         self,
         principal_id: str,
-        raw_rows: list[Union[DynamoStandalonePost, PostAnalyticsRow]],
+        raw_rows: list[DynamoStandalonePost | PostAnalyticsRow],
         index_name: str,
         key_name: str,
     ):

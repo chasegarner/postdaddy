@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import Union, cast
+from typing import cast
 
 from api.context_types import ApplicationContextResponse
 from api.controller import TeamController
@@ -83,7 +83,7 @@ def update_account_settings(context: RequestContext, principal: Principal):
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
         if not isinstance(value, (int, str, bool)) and value is not None:
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
-    new_settings = cast(dict[str, Union[str, int, bool]], new_settings)
+    new_settings = cast(dict[str, str | int | bool], new_settings)
     controller.update_base_settings(principal, new_settings)
     return success()
 

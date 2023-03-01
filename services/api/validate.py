@@ -1,5 +1,5 @@
 import logging
-from typing import Generator, Literal, Optional, TypedDict, Union, cast
+from typing import Generator, Literal, Optional, TypedDict, cast
 
 from indexing.handlers.subreddits.handler import SubredditPostsHandler
 from shared.content.filesystem import ContentFilesystem, FileRecord, UploadcareUrlGetter
@@ -40,7 +40,7 @@ class _ValidationFailure(TypedDict):
     errors: dict[str, list[str]]
 
 
-ValidationResult = Union[_ValidationSuccess, _ValidationFailure]
+ValidationResult = _ValidationSuccess | _ValidationFailure
 
 
 class FileValidator:

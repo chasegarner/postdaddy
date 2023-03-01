@@ -1,6 +1,6 @@
 from http import HTTPStatus
 import logging
-from typing import TypedDict, Union
+from typing import TypedDict
 
 from aws_lambda_powertools import Tracer
 
@@ -80,7 +80,7 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
 
 class SubredditDataRequest(TypedDict):
     name: str
-    period: Union[Period, str]
+    period: Period | str
 
 
 @router.authorized_route("/reddit/data/subreddit/all", method=HttpMethod.GET)
@@ -108,7 +108,7 @@ def get_subreddit_attributes(context: RequestContext, _principal: Principal):
 class _InspirationPageBase(TypedDict, total=False):
     size: str
     page: str
-    period: Union[Period, str]
+    period: Period | str
 
 
 class InspirationPage(_InspirationPageBase):

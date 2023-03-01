@@ -1,5 +1,5 @@
 import json
-from typing import Any, Generator, Optional, TypeVar, Union
+from typing import Any, Generator, Optional, TypeVar
 from typing_extensions import TypedDict
 
 import boto3
@@ -18,7 +18,7 @@ class SqsAdapter:
 
     def enqueue(
         self,
-        payload: Union[TypedDict, dict[str, Any]],
+        payload: TypedDict | dict[str, Any],
         delay_in_minutes: int = 0,
         deduplication_id: Optional[str] = None,
     ):
@@ -45,7 +45,7 @@ class SqsAdapter:
 
     def batch_enqueue(
         self,
-        payloads: list[Union[TypedDict, dict[str, Any]]],
+        payloads: list[TypedDict | dict[str, Any]],
         delay_in_minutes: int = 0,
     ):
         for chunk in chunks(payloads, 10):

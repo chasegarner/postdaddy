@@ -1,4 +1,4 @@
-from typing import Any, Optional, Literal, TypedDict, Union, cast
+from typing import Any, Optional, Literal, TypedDict, cast
 
 import requests
 
@@ -52,7 +52,7 @@ class ImgurFailureResponse(TypedDict):
     status: int
 
 
-ImgurUploadResponse = Union[ImgurSuccessUploadResponse, ImgurFailureResponse]
+ImgurUploadResponse = ImgurSuccessUploadResponse | ImgurFailureResponse
 
 
 class ImgurSuccessDeleteResponse(TypedDict):
@@ -61,7 +61,7 @@ class ImgurSuccessDeleteResponse(TypedDict):
     status: Literal[200]
 
 
-ImgurDeleteResponse = Union[ImgurSuccessDeleteResponse, ImgurFailureResponse]
+ImgurDeleteResponse = ImgurSuccessDeleteResponse | ImgurFailureResponse
 
 
 class ImgurClient:

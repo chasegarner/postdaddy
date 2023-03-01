@@ -1,6 +1,6 @@
 import abc
 import logging
-from typing import Any, Literal, Mapping, TypedDict, TypeVar, Union
+from typing import Any, Literal, Mapping, TypedDict, TypeVar
 
 from boto3.dynamodb.types import TypeDeserializer
 
@@ -18,17 +18,12 @@ class DynamoRecordInfo(DynamoData):
     ApproximateCreationDateTime: int
     SequenceNumber: str
     SizeBytes: int
-    StreamViewType: Union[
-        Literal["KEYS_ONLY"],
-        Literal["NEW_IMAGE"],
-        Literal["OLD_IMAGE"],
-        Literal["NEW_AND_OLD_IMAGES"],
-    ]
+    StreamViewType: Literal["KEYS_ONLY", "NEW_IMAGE", "OLD_IMAGE", "NEW_AND_OLD_IMAGES"]
 
 
 class StreamRecord(TypedDict):
     eventID: str
-    eventName: Union[Literal["INSERT"], Literal["MODIFY"], Literal["REMOVE"]]
+    eventName: Literal["INSERT", "MODIFY", "REMOVE"]
     eventVersion: str
     eventSource: Literal["aws:dynamodb"]
     awsRegion: str

@@ -1,4 +1,4 @@
-from typing import Literal, Union
+from typing import Literal
 from typing_extensions import TypedDict
 
 from shared.event_manager import EventManager
@@ -39,4 +39,4 @@ def run_delete_all_scheduled_posts_event(
     event_manager.run_event(principal.entity_id, payload)
 
 
-DeleteEventType = Union[DeleteAllScheduledPostsEvent, DeleteAccountEvent]
+DeleteEventType = DeleteAllScheduledPostsEvent | DeleteAccountEvent

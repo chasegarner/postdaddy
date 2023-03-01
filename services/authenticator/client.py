@@ -5,7 +5,7 @@ import json
 import logging
 import secrets
 import string
-from typing import Any, Optional, TypedDict, Union
+from typing import Any, Optional, TypedDict
 
 import boto3
 from botocore import exceptions
@@ -33,7 +33,7 @@ class ErrorTokenResponse(TypedDict):
     error: str
 
 
-TokenResponse = Union[SuccessTokenReponse, ErrorTokenResponse]
+TokenResponse = SuccessTokenReponse | ErrorTokenResponse
 
 
 logger = logging.getLogger(__name__)

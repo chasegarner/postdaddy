@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Literal, Optional, TypedDict, Union
+from typing import Literal, Optional, TypedDict
 
 
 class SubredditErrorCode(str, Enum):
@@ -79,7 +79,7 @@ class _InaccessibleSubredditMetadata(TypedDict):
     attributes: _InaccessibleSubredditAttributes
 
 
-SubredditMetadata = Union[_AccessibleSubredditMetadata, _InaccessibleSubredditMetadata]
+SubredditMetadata = _AccessibleSubredditMetadata | _InaccessibleSubredditMetadata
 
 
 # TODO: This doesn't seem to include things like "Allow multiple images per post"

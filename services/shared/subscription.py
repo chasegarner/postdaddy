@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from dateutil.relativedelta import relativedelta
-from typing import Any, Literal, Optional, TypedDict, Union, cast
+from typing import Any, Literal, Optional, TypedDict, cast
 
 from shared.config import (
     PaymentPeriod as SubscriptionPeriod,
@@ -18,7 +18,7 @@ from shared.util import (
 )
 
 
-SubscriptionPlan = Union[SubscriptionTypeLiteral, Literal["none-personal", "none-team"]]
+SubscriptionPlan = SubscriptionTypeLiteral | Literal["none-personal", "none-team"]
 
 
 _SUBSCRIPTION_KEY = "subscription"
@@ -60,7 +60,7 @@ class _PendingUpdateDowngrade(TypedDict):
     new_period: SubscriptionPeriod
 
 
-PendingUpdate = Union[_PendingUpdateCancellation, _PendingUpdateDowngrade]
+PendingUpdate = _PendingUpdateCancellation | _PendingUpdateDowngrade
 
 
 class _SubscriptionRow(TypedDict):
