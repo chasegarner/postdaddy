@@ -168,6 +168,9 @@ class SubredditMetadataHandler:
         query: str,
         data_row: Optional[SubredditMetadataRow],
     ):
+        if query.startswith("u_"):
+            return False
+
         if not data_row:
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
@@ -447,6 +450,8 @@ class SubredditPostsHandler:
         if not aggregate_status_row:
             if not raw_subreddit.does_subreddit_exist(subreddit_name):
                 return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}
+            if subreddit_name.startswith("u_"):
+                return {"status": "failed", "reason": SubredditErrorCode.USER}
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
             self._request_indexing(subreddit_name, period, first_index=True)

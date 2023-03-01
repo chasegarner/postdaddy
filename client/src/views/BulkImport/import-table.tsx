@@ -330,6 +330,9 @@ export function buildImportTableFloatingRightColumn(
 }
 
 function makeSubredditDisplayName(subredditName: string) {
+  if (subredditName.trim() === "") {
+    return "(empty)";
+  }
   if (subredditName.startsWith("u_")) {
     return `u/${subredditName.slice(2)}`;
   }

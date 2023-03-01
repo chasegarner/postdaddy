@@ -36,8 +36,8 @@ const requiredRows: InstructionRow[] = [
     description: (
       <>
         <DocText>
-          Text content for the post. Must be between 5 and 40,000 characters,
-          although many subreddits have different rules for text content length.
+          Text content for the post. Can be up to 40,000 characters, although
+          many subreddits have different rules for text content length.
         </DocText>
         <DocText>
           If included, don't include content in the <Code>link</Code> field.

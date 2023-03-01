@@ -160,24 +160,31 @@ class RedditValidationPipeline:
         loading_best_time = False
         if target_timezone:
             if use_best_time:
-                using_best_time = True
-                best_time_info = (
-                    self._posts_handler.get_best_time_for_date_and_subreddit(
-                        post_request["content"]["subreddit"].lower(),
-                        post_request["scheduled_date"],
-                        target_timezone,
-                    )
-                )
-                if best_time_info["status"] == "ready":
-                    post_request["scheduled_date"] = best_time_info["date"]
-                elif best_time_info["status"] == "pending":
-                    loading_best_time = True
-                else:
+                if post_request["content"]["subreddit"].lower().startswith("u_"):
                     errors = _append_error(
                         errors,
                         "scheduled_date",
-                        f"Best times not available for this subreddit ({best_time_info['reason']})",
+                        "Best times are not available for user subreddits",
                     )
+                else:
+                    using_best_time = True
+                    best_time_info = (
+                        self._posts_handler.get_best_time_for_date_and_subreddit(
+                            post_request["content"]["subreddit"].lower(),
+                            post_request["scheduled_date"],
+                            target_timezone,
+                        )
+                    )
+                    if best_time_info["status"] == "ready":
+                        post_request["scheduled_date"] = best_time_info["date"]
+                    elif best_time_info["status"] == "pending":
+                        loading_best_time = True
+                    else:
+                        errors = _append_error(
+                            errors,
+                            "scheduled_date",
+                            f"Best times not available for this subreddit ({best_time_info['reason']})",
+                        )
             try:
                 if not is_in_future_with_minute_offset_iso_as_local(
                     post_request["scheduled_date"], target_timezone, 2
