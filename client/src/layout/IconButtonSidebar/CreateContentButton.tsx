@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  Box,
   IconButton,
   IconButtonProps,
   Popover,
@@ -76,11 +77,13 @@ export function CreateContentButton(props: Props) {
     <Popover trigger="hover" placement="right" gutter={16}>
       <PopoverTrigger>{button}</PopoverTrigger>
       <Portal>
-        <PopoverContent>
-          <PopoverBody>
-            <Stack>{links}</Stack>
-          </PopoverBody>
-        </PopoverContent>
+        <Box position={"relative"} zIndex={5000}>
+          <PopoverContent>
+            <PopoverBody>
+              <Stack>{links}</Stack>
+            </PopoverBody>
+          </PopoverContent>
+        </Box>
       </Portal>
     </Popover>
   );

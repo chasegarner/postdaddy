@@ -137,7 +137,7 @@ function _ContentInspirationView(props: Props) {
     <Stack>
       <Box
         backgroundColor={"bg-canvas"}
-        zIndex={1000}
+        zIndex={500}
         top={0}
         position={"sticky"}
         boxShadow={shadow}
