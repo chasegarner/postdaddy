@@ -1,6 +1,5 @@
 import json
-from typing import Any, Generator, Optional, TypeVar
-from typing_extensions import TypedDict
+from typing import Any, Generator, Mapping, Optional, TypeVar
 
 import boto3
 from mypy_boto3_sqs import SQSClient
@@ -18,7 +17,7 @@ class SqsAdapter:
 
     def enqueue(
         self,
-        payload: TypedDict | dict[str, Any],
+        payload: Mapping[str, Any],
         delay_in_minutes: int = 0,
         deduplication_id: Optional[str] = None,
     ):
@@ -45,7 +44,7 @@ class SqsAdapter:
 
     def batch_enqueue(
         self,
-        payloads: list[TypedDict | dict[str, Any]],
+        payloads: list[Mapping[str, Any]],
         delay_in_minutes: int = 0,
     ):
         for chunk in chunks(payloads, 10):

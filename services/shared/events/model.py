@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Generic, Optional, TypeVar
+from typing import Any, Generic, Mapping, Optional, TypeVar
 from typing_extensions import TypedDict
 
 
@@ -55,7 +55,7 @@ def generate_batch_item_failures(failed_ids: list[str]):
     return {"batchItemFailures": [{"itemIdentifier": id_} for id_ in failed_ids]}
 
 
-EventPayloadType = TypeVar("EventPayloadType", bound=dict[str, Any] | TypedDict)
+EventPayloadType = TypeVar("EventPayloadType", bound=Mapping[str, Any])
 EventTypeLiteral = TypeVar("EventTypeLiteral", bound=EventType)
 # SystemEventTypeLiteral = TypeVar("SystemEventTypeLiteral", bound=SystemEventType)
 
@@ -79,7 +79,7 @@ class RawEvent(TypedDict):
     principal_id: str
     event_type: EventType
     # retry_data: Optional[_RetryInfo]
-    payload: dict[str, Any] | TypedDict
+    payload: Mapping[str, Any]
     uuid: str  # To cross-reference in logs
 
 
@@ -92,7 +92,7 @@ class RawScheduledEvent(TypedDict):
     ttl: Optional[int]
     event_type: EventType
     uuid: str
-    payload: dict[str, Any] | TypedDict
+    payload: Mapping[str, Any]
     retry_data: Optional[RetryInfo]
     disabled: bool
     status: ScheduledEventStatus

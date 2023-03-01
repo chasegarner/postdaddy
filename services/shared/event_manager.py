@@ -1,7 +1,6 @@
 from datetime import datetime, timedelta
 import logging
-from typing import Any, Optional
-from typing_extensions import TypedDict
+from typing import Any, Mapping, Optional
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.error import PreconditionError
@@ -20,7 +19,7 @@ from shared.sqs import SqsAdapter
 from shared.util import get_epoch_with_offset, get_iso_time_string, make_short_uuid, now
 
 
-_AnyDict = dict[str, Any] | TypedDict
+_AnyDict = Mapping[str, Any]
 
 
 _SYSTEM_PRINCIPAL_ID = "system"

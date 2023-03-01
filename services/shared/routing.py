@@ -16,7 +16,6 @@ from typing import (
     Optional,
     Tuple,
     TypeVar,
-    TypedDict,
     cast,
     overload,
 )
@@ -156,8 +155,8 @@ OtherPrincipalType = TypeVar("OtherPrincipalType")
 
 
 PrincipalBuilder = Callable[[RequestContext], PrincipalType]
-PublicRouteHandler = Callable[[RequestContext], dict[str, Any] | TypedDict]
-RouteHandler = Callable[[RequestContext, PrincipalType], dict[str, Any] | TypedDict]
+PublicRouteHandler = Callable[[RequestContext], Mapping[str, Any]]
+RouteHandler = Callable[[RequestContext, PrincipalType], Mapping[str, Any]]
 RouteOptions = NamedTuple(
     "RouteOptions",
     [
@@ -334,9 +333,7 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
         return decorator
 
 
-def handle_known_exceptions(
-    func: Callable[[], dict[str, Any] | TypedDict], is_dev: bool
-):
+def handle_known_exceptions(func: Callable[[], Mapping[str, Any]], is_dev: bool):
     try:
         return func()
     except LimitError as e:
@@ -520,7 +517,7 @@ def make_cookie_strings(cookies: dict[str, Cookie], expire: bool):
     return [cookie.as_string(cookie_name) for cookie_name, cookie in cookies.items()]
 
 
-def success(body: Optional[dict[str, Any] | TypedDict] = None):
+def success(body: Optional[Mapping[str, Any]] = None):
     if not body:
         body = {}
     return respond(HTTPStatus.OK, {"status": "success", **body})
