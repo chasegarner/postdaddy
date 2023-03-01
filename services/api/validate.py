@@ -364,6 +364,9 @@ class RedditValidationPipeline:
                 row["content"]["flair"] = resolved_flair["id"]
 
             if validation_result["status"] == "success":
+                row["content"]["subreddit"] = validation_result["computed_post_info"][
+                    "subreddit_display_name"
+                ]
                 yield {
                     "data": row,
                     "display": validation_result["computed_post_info"],

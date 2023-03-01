@@ -63,12 +63,11 @@ export function buildImportTableColumns(
     {
       header: "Subreddit",
       errors: (stub) => stub.data.errors?.subreddit,
-      transformer: (stub) => {
-        return `r/${stub.data.content.subreddit}`;
-      },
+      transformer: (stub) =>
+        makeSubredditDisplayName(stub.data.content.subreddit),
       errorTransformer: (stub, errors) => (
         <InvalidFieldDisplay
-          content={`r/${stub.data.content.subreddit}`}
+          content={makeSubredditDisplayName(stub.data.content.subreddit)}
           errors={errors}
         />
       ),
@@ -328,4 +327,11 @@ export function buildImportTableFloatingRightColumn(
     ),
   };
   return rightFloatingColumn;
+}
+
+function makeSubredditDisplayName(subredditName: string) {
+  if (subredditName.startsWith("u_")) {
+    return `u/${subredditName.slice(2)}`;
+  }
+  return `r/${subredditName}`;
 }

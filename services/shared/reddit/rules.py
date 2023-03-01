@@ -101,13 +101,6 @@ def _get_about_subreddit_or_error(
     except error.SubredditError:
         return SubredditErrorCode.OTHER
 
-    display_name = about_subreddit["display_name"]
-
-    if display_name.startswith("u_"):
-        if username:
-            if display_name.lower() != f"u_{username}".lower():
-                return SubredditErrorCode.USER
-
     return about_subreddit
 
 

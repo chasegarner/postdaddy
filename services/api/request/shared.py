@@ -19,6 +19,7 @@ _CONTENT_SIZE_LIMIT = 40_000
 
 # https://github.com/reddit-archive/reddit/blob/753b17407e9a9dca09558526805922de24133d53/r2/r2/lib/validator/validator.py#L1570
 _USERNAME_REGEX = re.compile(r"\A[\w-]{3,20}\Z")
+_SUBREDDIT_NAME_REGEX = re.compile(r"\A(?!_)[A-Za-z0-9_]{3,21}\Z")
 
 
 class CaseInsensitiveBooleanField(fields.Boolean):
@@ -58,11 +59,27 @@ def link_field():
     return fields.Url(schemes=["http", "https"], allow_none=True, missing=lambda: None)
 
 
+class SubredditField(fields.String):
+    def _deserialize(
+        self,
+        value: Any,
+        attr: Optional[str],
+        data: Optional[Mapping[str, Any]],
+        **kwargs: Any,
+    ):
+        if isinstance(value, str):
+            if value.startswith("r/"):
+                value = value[2:]
+            elif value.startswith("u/"):
+                value = "u_" + value[2:]
+        return super()._deserialize(value, attr, data, **kwargs)  # type: ignore
+
+
 def subreddit_field():
-    return fields.String(
+    return SubredditField(
         required=True,
-        validate=validate.Length(
-            min=_SUBREDDIT_NAME_SIZE_MIN, max=_SUBREDDIT_NAME_SIZE_MAX
+        validate=validate.Regexp(
+            _SUBREDDIT_NAME_REGEX, error="Subreddit name is invalid"
         ),
     )
 
@@ -121,8 +138,6 @@ def post_comments_field():
 
 def clean_data(data: dict[str, Any]):
     with contextlib.suppress(KeyError):
-        data["subreddit"] = _clean_subreddit_name(data["subreddit"])
-    with contextlib.suppress(KeyError):
         data["account"] = _clean_account_name(data["account"])
     with contextlib.suppress(KeyError):
         if data["link"]:
@@ -134,16 +149,6 @@ def strip_strings_in_place(data: dict[str, Any]):
     for key in data.keys():
         if isinstance(value := data[key], str):
             data[key] = value.strip()
-
-
-def _clean_subreddit_name(name: str):
-    try:
-        name = name.replace("/r/", "")
-        return name.replace(
-            "r/", ""
-        ).lower()  # TODO: This doesn't preserve proper capitalization.
-    except AttributeError:
-        return name
 
 
 def _clean_account_name(name: str):

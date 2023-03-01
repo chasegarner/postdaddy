@@ -122,10 +122,18 @@ class ContentValidator:
         metadata: SubredditMetadata,
     ):
         if (reason := metadata["code"]) is not None:
-            return PostErrors(subreddit_name, {"subreddit": [reason.title()]})
+            return PostErrors(subreddit_name, {"subreddit": [reason]})
 
         subreddit_rules = cast(SubredditSpecificRules, metadata["rules"])
         subreddit_display_name = metadata["attributes"]["display_name"]
+        account_name = post["account"]
+
+        if subreddit_display_name.startswith("u_"):
+            if account_name:
+                if subreddit_display_name.lower() != f"u_{account_name}".lower():
+                    return PostErrors(
+                        subreddit_display_name, {"subreddit": [SubredditErrorCode.USER]}
+                    )
 
         return PostErrors(
             subreddit_display_name,
