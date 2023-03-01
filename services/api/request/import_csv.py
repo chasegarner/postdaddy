@@ -98,26 +98,6 @@ class _DeleteRestorePendingPostSchema(Schema):
 REQUIRED_COLUMNS = frozenset(["title", "subreddit", "account", "post_at"])
 
 
-KNOWN_KEYS = frozenset(
-    [
-        "title",
-        "text",
-        "link",
-        "subreddit",
-        "account",
-        "comment",
-        "send_replies",
-        "nsfw",
-        "spoiler",
-        "oc",
-        "delete_after",
-        "delete_if_below",
-        "post_at",
-        "flair",
-    ]
-)
-
-
 class DeleteAfterField(fields.Integer):
     def _deserialize(
         self,
@@ -203,6 +183,9 @@ class _CsvEntrySchema(Schema):
                 "flair",
             ],
         )
+
+        if data.get("link") is None and data.get("text") is None:
+            data["text"] = ""
 
         return shared_fields.clean_data(data)
 
@@ -312,7 +295,6 @@ def _validate_import_csv_data(
     reader: Any, on_truncate: Callable[[], None]
 ):  # csv.DictReader[str]
     schema = _CsvEntrySchema(unknown=EXCLUDE)
-    # TODO: Need to check for bad fields here
     # TODO: Maybe add the row number here?
     for index, row in enumerate(reader):
         if index == 9_999:

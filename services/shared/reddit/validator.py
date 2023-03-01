@@ -154,7 +154,7 @@ class ContentValidator:
         if title_errors:
             errors["title"] = title_errors
 
-        if text_content := post["content"]["text"]:
+        if (text_content := post["content"]["text"]) is not None:
             text_errors = list(
                 _validate_text(text_content, subreddit_name, subreddit_rules)
             )

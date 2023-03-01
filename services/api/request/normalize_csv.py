@@ -19,6 +19,8 @@ OPTIONAL_COLUMNS = frozenset(
         "delete_after",
         "delete_if_below",
         "flair",
+        # Used in testing
+        "_description",
     ]
 )
 

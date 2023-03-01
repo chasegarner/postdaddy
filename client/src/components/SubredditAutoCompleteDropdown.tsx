@@ -13,6 +13,7 @@ interface Props {
   showNsfw: boolean;
 }
 
+// TODO: Add a 100ms delay for fetching new results to reduce the amount of calls to the API
 export function SubredditAutoCompleteInput(props: Props) {
   const [value, setValue] = React.useState(props.initialValue);
   const [suggestions, setSuggestions] = React.useState<

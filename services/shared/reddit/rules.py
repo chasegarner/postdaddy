@@ -48,7 +48,7 @@ def provide_rules_using_subreddit(
             "title_blacklist": requirements["title_blacklisted_strings"],
             "title_required_words": requirements["title_required_strings"],
             "title_min_length": requirements["title_text_min_length"],
-            "title_max_length": requirements["body_text_max_length"],
+            "title_max_length": requirements["title_text_max_length"],
             "title_regex_requirements": requirements["title_regexes"],
             "text_enabled": data["submission_type"] != "link",
             "text_body_mode": _get_text_body_mode(

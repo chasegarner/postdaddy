@@ -61,7 +61,10 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
 
   const { timezone, use24HourTime } = useDatePreferences();
 
-  const schema = createStandalonePostSchema(timezone, validationRules);
+  const schema = React.useMemo(
+    () => createStandalonePostSchema(timezone, validationRules),
+    [validationRules, timezone]
+  );
 
   async function revalidateForm() {
     await formik.validateForm();

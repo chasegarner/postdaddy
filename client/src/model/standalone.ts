@@ -54,12 +54,10 @@ Yup.addMethod(
     return this.test(
       "requiredConditionally",
       errorMessage,
-      (value, context) =>
-        (test === true &&
-          value !== null &&
-          value !== undefined &&
-          value !== "") ||
-        test === false
+      (value, context) => {
+        const isDefined = value !== null && value != undefined && value != "";
+        return (test === true && isDefined) || test === false;
+      }
     );
   }
 );
@@ -360,6 +358,11 @@ export const createStandalonePostSchema = (
         is: "text",
         then: (schema) =>
           schema
+            .default("")
+            .requiredConditionally(
+              rules?.text_body_mode === "required",
+              "Body text is required on this subreddit."
+            )
             .isAllowed(
               rules?.text_enabled ?? true,
               "Text posts are not allowed on this subreddit."
@@ -367,10 +370,6 @@ export const createStandalonePostSchema = (
             .mustBeEmptyIf(
               rules?.text_body_mode === "title_only",
               "Body text is not allowed on this subreddit."
-            )
-            .requiredConditionally(
-              rules?.text_body_mode === "required",
-              "Body text is required on this subreddit."
             )
             .min(
               textMinLength,
