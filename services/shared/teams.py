@@ -2,7 +2,16 @@ from dataclasses import dataclass
 from enum import Enum
 import functools
 import logging
-from typing import Any, Literal, Optional, cast
+from typing import (
+    Any,
+    Callable,
+    Concatenate,
+    Literal,
+    Optional,
+    ParamSpec,
+    TypeVar,
+    cast,
+)
 from typing_extensions import TypedDict
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
@@ -58,20 +67,28 @@ class Permission(str, Enum):
     ACCESS_CSV_IMPORT = "access_csv_import"
 
 
-# TODO: This kills type-checking for wrapped functions...
+_P = ParamSpec("_P")
+_T = TypeVar("_T")
+
+_SelfType = TypeVar("_SelfType")
+
+
 def require(permission: Permission):
-    def inner(func: Any):
+    def inner(
+        func: Callable[Concatenate[_SelfType, Principal, _P], _T]
+    ) -> Callable[Concatenate[_SelfType, Principal, _P], _T]:
         @functools.wraps(func)
-        def wrapper(*args: Any, **kwargs: Any):
-            try:
-                principal: Principal = args[1]
-            except IndexError:
-                raise PreconditionError("Principal not found")
+        def wrapper(
+            self_type: _SelfType,
+            principal: Principal,
+            *args: _P.args,
+            **kwargs: _P.kwargs,
+        ):
             if principal.is_team():
                 has_permission = True
                 if not has_permission:
                     raise PermissionsError("Not allowed")
-            return func(*args, **kwargs)
+            return func(self_type, principal, *args, **kwargs)
 
         return wrapper
 
