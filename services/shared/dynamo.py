@@ -532,20 +532,29 @@ class DynamoAdapter:
             values_to_update, {partition_key["name"], sort_key_name}
         )
         condition_components = build_expression(condition)
-        return self.table.update_item(
-            Key=_build_keys(partition_key, sort_key),
-            UpdateExpression=update_components.expression,
-            ConditionExpression=condition_components.expression_string,
-            ExpressionAttributeNames={
-                **update_components.attribute_names,
-                **condition_components.attribute_names,
-            },
-            ExpressionAttributeValues={
-                **update_components.attribute_values,
-                **condition_components.attribute_values,
-            },
-            ReturnValues="NONE",
-        )
+        try:
+            self.table.update_item(
+                Key=_build_keys(partition_key, sort_key),
+                UpdateExpression=update_components.expression,
+                ConditionExpression=condition_components.expression_string,
+                ExpressionAttributeNames={
+                    **update_components.attribute_names,
+                    **condition_components.attribute_names,
+                },
+                ExpressionAttributeValues={
+                    **update_components.attribute_values,
+                    **condition_components.attribute_values,
+                },
+                ReturnValues="NONE",
+            )
+        except ClientError as e:
+            if error := e.response.get("Error"):
+                if code := error.get("Code"):
+                    if code == "ConditionalCheckFailedException":
+                        return False
+            raise
+
+        return True
 
     def update_int_by_delta(
         self,

@@ -3,6 +3,7 @@ import logging
 from typing import Any, Optional, TypeVar, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.dynamo_expression import EqExpression
 from shared.error import PreconditionError
 from shared.post_model import CreatePostRequest, CsvCreatePostRequest
 from shared.util import get_iso_time_string
@@ -28,7 +29,7 @@ class _SessionRecord(_ImportTableKeys):
     filename: str
     uploaded_by: str
     last_edited_by: Optional[str]
-    last_modified_date: str  # This isn't optional because open import sessions are sorted by this field
+    last_modified: str  # This isn't optional because open import sessions are sorted by this field
     post_count: int | Decimal
 
 
@@ -68,7 +69,7 @@ class RedditPostImporter:
             _make_user_facing_session_data(key)
             for key in sorted(
                 active_imports,
-                key=lambda item: item["last_modified_date"],
+                key=lambda item: item["last_modified"],
                 reverse=True,
             )
             if key["completed_date"] is None
@@ -196,7 +197,7 @@ class RedditPostImporter:
             "upload_date": upload_date,
             "completed_date": None,
             "uploaded_by": principal_id,
-            "last_modified_date": upload_date,
+            "last_modified": upload_date,
             "last_edited_by": None,
             "filename": filename,
             "post_count": post_count,
@@ -243,7 +244,7 @@ class RedditPostImporter:
             {"marked_as_deleted": True},
             strict_update=True,
         )
-        # TODO: Update the last updated time and user
+        self._touch_session(principal_id, context_id, import_session_id)
 
     def mark_post_as_restored(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
@@ -256,7 +257,7 @@ class RedditPostImporter:
             {"marked_as_deleted": False},
             strict_update=True,
         )
-        # TODO: Update the last updated time and user
+        self._touch_session(principal_id, context_id, import_session_id)
 
     def mark_post_as_scheduled(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
@@ -269,7 +270,7 @@ class RedditPostImporter:
             {"marked_as_scheduled": True},
             strict_update=True,
         )
-        # TODO: Update the last updated time and user
+        self._touch_session(principal_id, context_id, import_session_id)
 
     def update_post(
         self,
@@ -285,7 +286,7 @@ class RedditPostImporter:
             _build_pending_post_key(import_session_id, index),
             {**new_post, "errors": None, "edited_after_upload": True},
         )
-        # TODO: Update the last updated time and user
+        self._touch_session(principal_id, context_id, import_session_id)
 
     def complete_import_session(
         self,
@@ -293,19 +294,24 @@ class RedditPostImporter:
         context_id: str,
         import_session_id: str,
     ):
-        # TODO: Ensure that the session is not already completed, except when deleting on team/user deletes
         # Completing the session record is good enough. The TTL on the associated temporary items will eventually
         # clear them out automatically.
-        self._complete_session_record(principal_id, context_id, import_session_id)
-        # TODO: Update the last updated time and user
-
-    def _complete_session_record(
-        self, principal_id: str, context_id: str, import_session_id: str
-    ):
-        self._handle.update(
+        self._handle.update_if(
             _build_principal_id_key(principal_id, context_id),
             _build_import_session_key(import_session_id),
             {"completed_date": get_iso_time_string()},
+            EqExpression("completed_date", None),
+        )
+
+    def _touch_session(
+        self, principal_id: str, context_id: str, import_session_id: str
+    ):
+        # TODO: Also update "last_edited_by"
+        self._handle.update_if(
+            _build_principal_id_key(principal_id, context_id),
+            _build_import_session_key(import_session_id),
+            {"last_modified": get_iso_time_string()},
+            EqExpression("completed_date", None),
         )
 
 
@@ -377,7 +383,7 @@ def _make_user_facing_session_data(record: _SessionRecord) -> _UserVisibleSessio
         "import_id": record[_SESSION_KEY_NAME].split("_")[-1],
         "from_filename": record["filename"],
         "upload_date": record["upload_date"],
-        "last_modified": record["last_modified_date"],
+        "last_modified": record["last_modified"],
     }
 
 
