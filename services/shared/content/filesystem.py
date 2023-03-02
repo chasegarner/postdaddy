@@ -4,12 +4,12 @@ from typing import Any, Literal, Optional, TypedDict, cast
 
 from shared.content.tags import Tag, TagManager
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
-from shared.dynamo_filter import (
-    AndFilter,
-    BeginsWithFunctionFilter,
-    EqFilter,
-    Filter,
-    InFilter,
+from shared.dynamo_expression import (
+    AndExpression,
+    BeginsWithFunctionExpression,
+    EqExpression,
+    Expression,
+    InExpression,
 )
 from shared.error import InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
@@ -474,7 +474,7 @@ class ContentFilesystem:
     ):
         index_info = _SORT_TO_INDEX_NAME[sort_by]
 
-        filter_contents: list[Filter] = []
+        filter_contents: list[Expression] = []
 
         filename_starts_with = filters.get("filename_starts_with")
         if filename_starts_with:
@@ -484,32 +484,34 @@ class ContentFilesystem:
 
         if sort_by != "name":
             filter_contents.append(
-                BeginsWithFunctionFilter("sk2", filename_starts_with.lower())
+                BeginsWithFunctionExpression("sk2", filename_starts_with.lower())
             )
 
         if (nsfw_value := filters.get("nsfw")) is not None:
-            filter_contents.append(EqFilter("nsfw", nsfw_value))
+            filter_contents.append(EqExpression("nsfw", nsfw_value))
 
         if (mime_types := filters.get("mime_types")) is not None:
             filter_contents.append(
-                InFilter("mime", [mime_type.lower() for mime_type in mime_types])
+                InExpression("mime", [mime_type.lower() for mime_type in mime_types])
             )
 
         if (content_types := filters.get("types")) is not None:
             filter_contents.append(
-                InFilter(
+                InExpression(
                     "mime", [content_type.lower() for content_type in content_types]
                 )
             )
 
         if (tags := filters.get("tags")) is not None:
-            filter_contents.append(AndFilter([InFilter("tags", [tag]) for tag in tags]))
+            filter_contents.append(
+                AndExpression([InExpression("tags", [tag]) for tag in tags])
+            )
 
         args_builder = QueryArgsBuilder(
             _make_pkey(principal_id),
             index_name=index_info["name"],
             ascending=ascending,
-            filter=AndFilter(filter_contents) if filter_contents else None,
+            filter=AndExpression(filter_contents) if filter_contents else None,
         )
 
         if sort_by == "name":

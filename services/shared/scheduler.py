@@ -1,7 +1,7 @@
 import logging
 from typing import Any, Iterable, Literal, Optional, TypedDict, cast
 
-from shared import dynamo_filter
+from shared import dynamo_expression
 from shared.analytics import PostAnalyticsRow
 from shared.content.filesystem import UploadcareUrlGetter
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
@@ -200,21 +200,21 @@ class PostScheduler:
         status = f"{status.lower()}_" if status else ""
         base_key = f"post_{status}{context}_"
 
-        filter: Optional[dynamo_filter.Filter]
+        filter: Optional[dynamo_expression.Expression]
         if accounts and subreddits:
-            filter = dynamo_filter.AndFilter(
+            filter = dynamo_expression.AndExpression(
                 [
-                    dynamo_filter.OrFilter(
+                    dynamo_expression.OrExpression(
                         [
-                            dynamo_filter.EqFilter(
+                            dynamo_expression.EqExpression(
                                 "normalized_account", account.lower()
                             )
                             for account in accounts
                         ]
                     ),
-                    dynamo_filter.OrFilter(
+                    dynamo_expression.OrExpression(
                         [
-                            dynamo_filter.EqFilter(
+                            dynamo_expression.EqExpression(
                                 "contents.normalized_subreddit", subreddit.lower()
                             )
                             for subreddit in subreddits
@@ -223,16 +223,18 @@ class PostScheduler:
                 ]
             )
         elif accounts and not subreddits:
-            filter = dynamo_filter.OrFilter(
+            filter = dynamo_expression.OrExpression(
                 [
-                    dynamo_filter.EqFilter("normalized_account", account.lower())
+                    dynamo_expression.EqExpression(
+                        "normalized_account", account.lower()
+                    )
                     for account in accounts
                 ]
             )
         elif subreddits and not accounts:
-            filter = dynamo_filter.OrFilter(
+            filter = dynamo_expression.OrExpression(
                 [
-                    dynamo_filter.EqFilter(
+                    dynamo_expression.EqExpression(
                         "contents.normalized_subreddit", subreddit.lower()
                     )
                     for subreddit in subreddits

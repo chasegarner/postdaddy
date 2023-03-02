@@ -1,12 +1,12 @@
-from shared import dynamo_filter
+from shared import dynamo_expression
 
 
 def test_filter_builder():
-    expression = dynamo_filter.build_filter_expression(
-        dynamo_filter.AndFilter(
+    expression = dynamo_expression.build_expression(
+        dynamo_expression.AndExpression(
             [
-                dynamo_filter.EqFilter("account", "chasegarner"),
-                dynamo_filter.EqFilter("contents.subreddit", "apple"),
+                dynamo_expression.EqExpression("account", "chasegarner"),
+                dynamo_expression.EqExpression("contents.subreddit", "apple"),
             ]
         )
     )
@@ -19,18 +19,18 @@ def test_filter_builder():
 
 
 def test_filter_builder2():
-    expression = dynamo_filter.build_filter_expression(
-        dynamo_filter.AndFilter(
+    expression = dynamo_expression.build_expression(
+        dynamo_expression.AndExpression(
             [
-                dynamo_filter.OrFilter(
+                dynamo_expression.OrExpression(
                     [
-                        dynamo_filter.EqFilter("account", account)
+                        dynamo_expression.EqExpression("account", account)
                         for account in ["chasegarner", "jakegarner"]
                     ]
                 ),
-                dynamo_filter.OrFilter(
+                dynamo_expression.OrExpression(
                     [
-                        dynamo_filter.EqFilter("contents.subreddit", subreddit)
+                        dynamo_expression.EqExpression("contents.subreddit", subreddit)
                         for subreddit in ["apple", "microsoft"]
                     ]
                 ),

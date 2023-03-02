@@ -18,7 +18,7 @@ from typing import (
 from botocore.exceptions import ClientError
 import boto3
 
-from shared.dynamo_filter import build_filter_expression, DynamoDbBaseTypes, Filter
+from shared.dynamo_expression import build_expression, DynamoDbBaseTypes, Expression
 from shared.metrics import use_metrics
 from shared.tc import trycast
 
@@ -58,7 +58,7 @@ class QueryOpArgs(TypedDict):
     last_key: Optional[Any]
     limit: Optional[int]
     ascending: bool
-    filter: Optional[Filter]
+    filter: Optional[Expression]
     additional_attribute_values: dict[str, DynamoDbBaseTypes]
     predicate_extension: str
 
@@ -68,7 +68,7 @@ class ParallelQueryOpArgs(TypedDict):
     index_name: Optional[str]
     limit: Optional[int]
     ascending: bool
-    filter: Optional[Filter]
+    filter: Optional[Expression]
     additional_attribute_value_ranges: list[dict[str, DynamoDbBaseTypes]]
     predicate_extension: str
 
@@ -79,7 +79,7 @@ class QueryArgsBuilder:
     limit: Optional[int] = None
     last_key: Optional[Any] = None
     index_name: Optional[str] = None
-    filter: Optional[Filter] = None
+    filter: Optional[Expression] = None
     ascending: bool = True
 
     def all(self) -> QueryOpArgs:
@@ -284,13 +284,13 @@ class DynamoAdapter:
         if args["index_name"]:
             kwargs["IndexName"] = args["index_name"]
         if args["filter"]:
-            expression = build_filter_expression(args["filter"])
+            expression = build_expression(args["filter"])
             kwargs["ExpressionAttributeNames"] = expression.attribute_names
             args["additional_attribute_values"] = {
                 **args["additional_attribute_values"],
                 **expression.attribute_values,
             }
-            kwargs["FilterExpression"] = expression.expression_string
+            kwargs["ExpressionExpression"] = expression.expression_string
         kwargs["ScanIndexForward"] = args["ascending"]
         kwargs["ConsistentRead"] = consistent
         return self.table.query(
@@ -347,13 +347,13 @@ class DynamoAdapter:
         if args["index_name"]:
             kwargs["IndexName"] = args["index_name"]
         if args["filter"]:
-            expression = build_filter_expression(args["filter"])
+            expression = build_expression(args["filter"])
             kwargs["ExpressionAttributeNames"] = expression.attribute_names
             args["additional_attribute_values"] = {
                 **args["additional_attribute_values"],
                 **expression.attribute_values,
             }
-            kwargs["FilterExpression"] = expression.expression_string
+            kwargs["ExpressionExpression"] = expression.expression_string
         kwargs["ConsistentRead"] = consistent
         last_key: Optional[dict[str, str]] = None
         while True:
@@ -516,6 +516,35 @@ class DynamoAdapter:
             ExpressionAttributeValues=components.attribute_values,
             ReturnValues="NONE",
             **kwargs,
+        )
+
+    def update_if(
+        self,
+        partition_key: DynamoKey,
+        sort_key: Optional[DynamoKey],
+        values_to_update: dict[str, Any],
+        condition: Expression,
+    ):
+        if len(values_to_update) == 0:
+            raise ValueError("Update statement should contain values to update")
+        sort_key_name = sort_key["name"] if sort_key is not None else ""
+        update_components = _build_update_components(
+            values_to_update, {partition_key["name"], sort_key_name}
+        )
+        condition_components = build_expression(condition)
+        return self.table.update_item(
+            Key=_build_keys(partition_key, sort_key),
+            UpdateExpression=update_components.expression,
+            ConditionExpression=condition_components.expression_string,
+            ExpressionAttributeNames={
+                **update_components.attribute_names,
+                **condition_components.attribute_names,
+            },
+            ExpressionAttributeValues={
+                **update_components.attribute_values,
+                **condition_components.attribute_values,
+            },
+            ReturnValues="NONE",
         )
 
     def update_int_by_delta(

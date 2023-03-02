@@ -13,7 +13,7 @@ T = TypeVar("T", str, int)
 
 
 @dataclass
-class FilterExpression:
+class ExpressionExpression:
     attribute_names: dict[str, str]
     attribute_values: dict[str, DynamoDbBaseTypes]
     expression_string: str
@@ -55,7 +55,7 @@ class _AttributeHelper:
 
 
 @dataclass
-class BinaryFilterBase(metaclass=abc.ABCMeta):
+class BinaryExpressionBase(metaclass=abc.ABCMeta):
     attribute_name: str
     test: DynamoDbBaseTypes
 
@@ -69,47 +69,54 @@ class BinaryFilterBase(metaclass=abc.ABCMeta):
         return f"{name_key} {self.operator} {value_key}"
 
 
-class EqFilter(BinaryFilterBase):
+class EqExpression(BinaryExpressionBase):
     @property
     def operator(self):
         return "="
 
 
-class NeFilter(BinaryFilterBase):
+class NeExpression(BinaryExpressionBase):
     @property
     def operator(self):
         return "<>"
 
 
-class LtFilter(BinaryFilterBase):
+class LtExpression(BinaryExpressionBase):
     @property
     def operator(self):
         return "<"
 
 
-class GtFilter(BinaryFilterBase):
+class GtExpression(BinaryExpressionBase):
     @property
     def operator(self):
         return ">"
 
 
-class LteFilter(BinaryFilterBase):
+class LteExpression(BinaryExpressionBase):
     @property
     def operator(self):
         return "<="
 
 
-class GteFilter(BinaryFilterBase):
+class GteExpression(BinaryExpressionBase):
     @property
     def operator(self):
         return ">="
 
 
-BinaryFilter = EqFilter | NeFilter | LtFilter | LteFilter | GtFilter | GteFilter
+BinaryExpression = (
+    EqExpression
+    | NeExpression
+    | LtExpression
+    | LteExpression
+    | GtExpression
+    | GteExpression
+)
 
 
 @dataclass
-class BetweenFilter(Generic[T]):
+class BetweenExpression(Generic[T]):
     attribute_name: str
     min_value: T
     max_value: T
@@ -129,7 +136,7 @@ class BetweenFilter(Generic[T]):
 
 
 @dataclass
-class InFilter:
+class InExpression:
     attribute_name: str
     values: list[DynamoDbBaseTypes]
 
@@ -141,11 +148,11 @@ class InFilter:
         return f"{name_key} IN ({value_key_expression})"
 
 
-RangeFilter = BetweenFilter[str] | BetweenFilter[int] | InFilter
+RangeExpression = BetweenExpression[str] | BetweenExpression[int] | InExpression
 
 
 @dataclass
-class BeginsWithFunctionFilter:
+class BeginsWithFunctionExpression:
     attribute_name: str
     value: str
 
@@ -155,7 +162,7 @@ class BeginsWithFunctionFilter:
 
 
 @dataclass
-class ContainsFunctionFilter(Generic[T]):
+class ContainsFunctionExpression(Generic[T]):
     attribute_name: str
     value: T
 
@@ -164,14 +171,16 @@ class ContainsFunctionFilter(Generic[T]):
         return f"contains ({name_key}, {value_key})"
 
 
-FunctionFilter = (
-    BeginsWithFunctionFilter | ContainsFunctionFilter[str] | ContainsFunctionFilter[int]
+FunctionExpression = (
+    BeginsWithFunctionExpression
+    | ContainsFunctionExpression[str]
+    | ContainsFunctionExpression[int]
 )
 
 
 @dataclass
-class CompoundFilterBase(metaclass=abc.ABCMeta):
-    filters: list["Filter"]
+class CompoundExpressionBase(metaclass=abc.ABCMeta):
+    filters: list["Expression"]
 
     @property
     @abc.abstractmethod
@@ -186,25 +195,27 @@ class CompoundFilterBase(metaclass=abc.ABCMeta):
         )
 
 
-class OrFilter(CompoundFilterBase):
+class OrExpression(CompoundExpressionBase):
     @property
     def operator(self):
         return "OR"
 
 
-class AndFilter(CompoundFilterBase):
+class AndExpression(CompoundExpressionBase):
     @property
     def operator(self):
         return "AND"
 
 
-CompoundFilter = AndFilter | OrFilter
-Filter = BinaryFilter | RangeFilter | FunctionFilter | CompoundFilter
+CompoundExpression = AndExpression | OrExpression
+Expression = (
+    BinaryExpression | RangeExpression | FunctionExpression | CompoundExpression
+)
 
 
-def build_filter_expression(filter: Filter):
+def build_expression(filter: Expression):
     helper = _AttributeHelper()
     expression_string = filter.build(helper)
-    return FilterExpression(
+    return ExpressionExpression(
         helper.attribute_names, helper.attribute_values, expression_string
     )

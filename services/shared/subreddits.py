@@ -4,7 +4,11 @@ from typing import cast, Literal, Optional, TypedDict
 
 from indexing.handlers.subreddits.handler import SubredditMetadataHandler
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.dynamo_filter import EqFilter, Filter as DynamoFilter, GtFilter
+from shared.dynamo_expression import (
+    EqExpression,
+    Expression as DynamoExpression,
+    GtExpression,
+)
 from shared.error import ResourceNotFoundError
 from shared.principal import Principal
 from shared.util import get_iso_time_string
@@ -110,11 +114,11 @@ class SubredditManager:
     def get_favorited_subreddits(self, principal: Principal):
         return self._get_user_visible_subreddits(
             principal,
-            EqFilter("favorited", True),
+            EqExpression("favorited", True),
         )
 
     def _get_user_visible_subreddits(
-        self, principal: Principal, filter: Optional[DynamoFilter]
+        self, principal: Principal, filter: Optional[DynamoExpression]
     ):
         args = QueryArgsBuilder(_make_pid_key(principal), filter=filter).begins_with(
             "sk", "sr_"
@@ -169,7 +173,7 @@ class SubredditManager:
 
         args = QueryArgsBuilder(
             _make_pid_key(principal),
-            filter=GtFilter(key_name, 0),
+            filter=GtExpression(key_name, 0),
             index_name="FilterLookups",
         ).begins_with("sk", query_string)
 

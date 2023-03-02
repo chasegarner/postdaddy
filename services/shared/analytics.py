@@ -5,7 +5,7 @@ from enum import Enum
 import logging
 from typing import Literal, Optional, TypedDict, cast
 
-from shared import dynamo_filter
+from shared import dynamo_expression
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import PreconditionError
 from shared.util import (
@@ -327,28 +327,34 @@ class AnalyticsManager:
 def _make_query_args_builder(
     principal_id: str, accounts: list[str], subreddits: list[str]
 ):
-    filter: Optional[dynamo_filter.Filter]
+    filter: Optional[dynamo_expression.Expression]
     if accounts and subreddits:
-        filter = dynamo_filter.AndFilter(
+        filter = dynamo_expression.AndExpression(
             [
-                dynamo_filter.OrFilter(
-                    [dynamo_filter.EqFilter("account", account) for account in accounts]
-                ),
-                dynamo_filter.OrFilter(
+                dynamo_expression.OrExpression(
                     [
-                        dynamo_filter.EqFilter("subreddit", subreddit)
+                        dynamo_expression.EqExpression("account", account)
+                        for account in accounts
+                    ]
+                ),
+                dynamo_expression.OrExpression(
+                    [
+                        dynamo_expression.EqExpression("subreddit", subreddit)
                         for subreddit in subreddits
                     ]
                 ),
             ]
         )
     elif accounts and not subreddits:
-        filter = dynamo_filter.OrFilter(
-            [dynamo_filter.EqFilter("account", account) for account in accounts]
+        filter = dynamo_expression.OrExpression(
+            [dynamo_expression.EqExpression("account", account) for account in accounts]
         )
     elif subreddits and not accounts:
-        filter = dynamo_filter.OrFilter(
-            [dynamo_filter.EqFilter("subreddit", subreddit) for subreddit in subreddits]
+        filter = dynamo_expression.OrExpression(
+            [
+                dynamo_expression.EqExpression("subreddit", subreddit)
+                for subreddit in subreddits
+            ]
         )
     else:
         filter = None
