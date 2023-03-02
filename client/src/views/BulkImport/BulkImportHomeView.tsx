@@ -1,5 +1,6 @@
 import {
   Box,
+  Divider,
   Grid,
   GridItem,
   Heading,
@@ -24,9 +25,18 @@ export function BulkImportHomeView() {
   }, []);
 
   return (
-    <Box as="section" py="8" maxW={{ base: "xl", md: "7xl" }} mx="auto">
-      <Stack spacing={6}>
-        <Grid autoRows={"1fr"} templateColumns={"3fr 2fr"} gap={"10"}>
+    <Box as="section" px={6} py="8" maxW={{ base: "xl", md: "7xl" }} mx="auto">
+      <HeadingGroup
+        title={"Import Posts"}
+        description={"Upload posts with a spreadsheet."}
+      />
+      <Divider mt={5} mb={8} />
+      <Stack spacing={8}>
+        <Grid
+          autoRows={{ base: "inherit", lg: "1fr" }}
+          templateColumns={{ base: "1fr", lg: "4fr 2fr" }}
+          gap={"10"}
+        >
           <GridItem>
             <Stack height={"100%"} spacing={4}>
               <Heading size={"xs"}>Upload Posts</Heading>
@@ -34,8 +44,8 @@ export function BulkImportHomeView() {
             </Stack>
           </GridItem>
           <GridItem>
-            <Stack height={"100%"} spacing="4">
-              <HeadingGroup title="Import History" size="xs" />
+            <Stack height={{ base: "inherit", lg: "100%" }} spacing="4">
+              <HeadingGroup title="Saved Imports" size="xs" />
               <ImportHistoryCard />
             </Stack>
           </GridItem>

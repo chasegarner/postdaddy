@@ -316,3 +316,15 @@ export function makeGrammaticalList(
 
   return result;
 }
+
+export function truncateStringWithEllipsis(
+  toShorten: string,
+  targetLength: number
+) {
+  if (toShorten.length < targetLength) {
+    return toShorten;
+  }
+  return (
+    toShorten.slice(0, targetLength - Math.min(3, toShorten.length)) + "..."
+  );
+}

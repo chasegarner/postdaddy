@@ -297,7 +297,7 @@ def _validate_import_csv_data(
     schema = _CsvEntrySchema(unknown=EXCLUDE)
     # TODO: Maybe add the row number here?
     for index, row in enumerate(reader):
-        if index == 9_999:
+        if index == 499:
             on_truncate()
             return
         logger.debug(f"Looking at row: {row}")

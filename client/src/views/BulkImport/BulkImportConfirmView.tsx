@@ -27,7 +27,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Paths } from "../../routes";
 import { ProcessLayout } from "../../layout/ProcessLayout";
 import { LoadingView } from "../LoadingView";
-import { setPageTitle } from "../../utils";
+import { setPageTitle, truncateStringWithEllipsis } from "../../utils";
 import { convertPostStubToYupFormat } from "./schema";
 import { usePendingPosts, usePendingPostsSuccess } from "./hooks";
 import {
@@ -157,7 +157,7 @@ function InnerView(props: InnerProps) {
 
   async function showConfirmImportDialog(importId: string) {
     return showModal({
-      title: `Import ${validCount} posts?`,
+      title: `Import ${validCount} post${validCount === 1 ? "" : "s"}?`,
       children: (
         <Stack>
           <Text>
@@ -169,7 +169,8 @@ function InnerView(props: InnerProps) {
               {`${invalidCount} ${
                 invalidCount === 1 ? "post has" : "posts have"
               }`}{" "}
-              errors and will be ignored.
+              errors and will be ignored. You can return to this screen and
+              correct the errors later.
             </Text>
           )}
         </Stack>
@@ -180,6 +181,7 @@ function InnerView(props: InnerProps) {
       actionButtonProps: {
         leftIcon: <FaFileImport />,
       },
+      cancelButtonText: "Keep Editing",
       action: async (close, setLoading) => {
         setLoading(true);
         const [success, response] = await confirmPendingPosts(
@@ -199,28 +201,29 @@ function InnerView(props: InnerProps) {
   async function showCancelImportDialog(importFilename: string) {
     if (postsModifiedCount > 0) {
       showModal({
-        title: "Cancel Import Session?",
+        title: "Delete Import Session",
         children: (
           <Stack>
             <Text>Cancel the current import session?</Text>
             <Text>
               {postsModifiedCount}{" "}
               {postsModifiedCount === 1 ? "post has" : "posts have"} been
-              modified since the source file "{importFilename}" was uploaded.
-              Any changes you've made to imported posts will be deleted.
+              modified since the original file <b>{importFilename}</b> was
+              uploaded. Any changes you've made to pending posts in the editor
+              will be lost.
             </Text>
-            <Text>
+            {/* <Text>
               Alternatively, you can save any changes you've made and return to
-              this screen via the main Bulk Scheduler view later.
-            </Text>
+              this screen via the main Import Posts view later.
+            </Text> */}
           </Stack>
         ),
-        actionButtonText: "Cancel and Delete Imports",
+        actionButtonText: "Delete Pending Imports",
         actionButtonProps: {
           colorScheme: "red",
           leftIcon: <FiTrash2 />,
         },
-        cancelButtonText: "Don't Cancel Imports",
+        cancelButtonText: "Continue Editing",
         action: async (close, setLoading) => {
           setLoading(true);
           const [success, response] =
@@ -250,7 +253,10 @@ function InnerView(props: InnerProps) {
 
   return (
     <ProcessLayout
-      title={pendingPostsManager.session.sourceFilename}
+      title={truncateStringWithEllipsis(
+        pendingPostsManager.session.sourceFilename,
+        30
+      )}
       backButtonText="Finish later"
       backButtonAction={returnHome}
     >

@@ -1,10 +1,13 @@
 import {
   HStack,
+  Icon,
   IconButton,
   Link,
+  ListItem,
   Skeleton,
   Stack,
   Text,
+  UnorderedList,
   useToast,
 } from "@chakra-ui/react";
 import { Link as ReactRouterLink } from "react-router-dom";
@@ -22,12 +25,20 @@ import {
   showApiError,
 } from "../../../context/NotificationContext";
 import { Paths } from "../../../routes";
+import { FaCheckCircle } from "react-icons/fa";
+import { useActionModal } from "../../../components/ActionDialog";
+import { DateTime } from "luxon";
+import { useDatePreferences } from "../../../context/UserInfoContext";
+import { truncateStringWithEllipsis } from "../../../utils";
 
 export function ImportHistoryCard() {
+  const { showModal } = useActionModal();
   const toast = useToast();
   const [openImportSessions, setOpenImportSessions] = React.useState<
     BulkImportSession[] | undefined | "failed"
   >();
+
+  const { timezone, use24HourTime } = useDatePreferences();
 
   React.useEffect(() => {
     getSessions();
@@ -43,9 +54,8 @@ export function ImportHistoryCard() {
   }
 
   return (
-    <Card height={"100%"}>
-      <Stack>
-        <Text fontWeight={"medium"}>Incomplete Imports</Text>
+    <Card height={{ base: "inherit", lg: "100%" }}>
+      <Stack height="100%">
         {openImportSessions === undefined && (
           <Stack pt={2} spacing={4}>
             <Skeleton height={6} />
@@ -55,46 +65,141 @@ export function ImportHistoryCard() {
         )}
         {openImportSessions !== "failed" &&
           openImportSessions !== undefined &&
-          openImportSessions.map((session) => (
-            <HStack key={session.import_id}>
-              <Link
-                as={ReactRouterLink}
-                to={Paths.ImportPostsConfirm + `?session=${session.import_id}`}
-              >
-                {session.from_filename} - {session.upload_date}
-              </Link>
-              <IconButton
-                variant={"ghost"}
-                icon={<FiTrash2 />}
-                size={"xs"}
-                aria-label={`Delete import ${session.from_filename}`}
-                onClick={async () => {
-                  const [success, response] = await deleteImportSession(
-                    session.import_id
-                  );
-                  if (success) {
-                    generateNotification(
-                      {
-                        title: "Incomplete import removed.",
-                        description: `Removed import successfully.`,
-                        type: NotificationType.Success,
-                        hasClose: true,
-                      },
-                      toast
-                    );
-                    await getSessions();
-                  } else {
-                    showApiError(
-                      toast,
-                      "Failed to delete import session.",
-                      response
-                    );
-                  }
-                }}
+          openImportSessions.length === 0 && (
+            <Stack
+              direction={{ base: "row", lg: "column" }}
+              py={{ base: 6, lg: 0 }}
+              spacing={"6"}
+              height={"100%"}
+              flex={1}
+              align={"center"}
+              justify={"center"}
+            >
+              <Icon
+                color={"chakra-subtle-bg"}
+                boxSize={"20"}
+                as={FaCheckCircle}
               />
-            </HStack>
-          ))}
+              <Text fontSize={"lg"} color="chakra-placeholder-color">
+                All imports complete.
+              </Text>
+            </Stack>
+          )}
+        {openImportSessions !== "failed" &&
+          openImportSessions !== undefined && (
+            <UnorderedList spacing={3}>
+              {openImportSessions.map((session) => (
+                <ListItem>
+                  <HStack
+                    key={session.import_id}
+                    justify={"space-between"}
+                    align={"flex-start"}
+                  >
+                    <Link
+                      as={ReactRouterLink}
+                      to={
+                        Paths.ImportPostsConfirm +
+                        `?session=${session.import_id}`
+                      }
+                    >
+                      <Stack spacing={0}>
+                        <Text>
+                          {truncateStringWithEllipsis(
+                            session.from_filename,
+                            30
+                          )}
+                        </Text>
+                        <Text fontSize={"xs"} color="chakra-placeholder-color">
+                          {makeDateString(
+                            session.upload_date,
+                            timezone,
+                            use24HourTime
+                          )}
+                        </Text>
+                      </Stack>
+                    </Link>
+                    <IconButton
+                      variant={"ghost"}
+                      icon={<FiTrash2 />}
+                      size={"md"}
+                      aria-label={`Delete import ${session.from_filename}`}
+                      onClick={() =>
+                        showModal({
+                          title: "Delete Import Session",
+                          actionButtonText: "Delete",
+                          cancelButtonText: "Keep",
+                          actionButtonProps: { colorScheme: "red" },
+                          children: (
+                            <Stack>
+                              <Text>
+                                Delete import session from file{" "}
+                                <b>{session.from_filename}</b>?
+                              </Text>
+                              {session.last_modified !==
+                                session.upload_date && (
+                                <Text>
+                                  Posts have been edited since upload.
+                                </Text>
+                              )}
+                              <Text>All unscheduled posts will be lost.</Text>
+                            </Stack>
+                          ),
+                          action: async (close, setLoading) => {
+                            setLoading(true);
+                            const [success, response] =
+                              await deleteImportSession(session.import_id);
+                            if (success) {
+                              generateNotification(
+                                {
+                                  title: "Deleted saved import session.",
+                                  description: `Removed session from file ${truncateStringWithEllipsis(
+                                    session.from_filename,
+                                    25
+                                  )} successfully.`,
+                                  type: NotificationType.Success,
+                                  hasClose: true,
+                                },
+                                toast
+                              );
+                              close();
+                              await getSessions();
+                            } else {
+                              showApiError(
+                                toast,
+                                "Failed to delete import session.",
+                                response
+                              );
+                            }
+                            setLoading(false);
+                          },
+                        })
+                      }
+                    />
+                  </HStack>
+                </ListItem>
+              ))}
+            </UnorderedList>
+          )}
       </Stack>
     </Card>
   );
+}
+
+function makeDateString(
+  iso_date: string,
+  timezone: string | undefined,
+  use24HourTime: boolean
+) {
+  const userLang = navigator.language;
+  return DateTime.fromISO(iso_date)
+    .setZone(timezone)
+    .setLocale(userLang)
+    .toLocaleString({
+      year: "numeric",
+      day: "numeric",
+      month: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      hour12: !use24HourTime,
+    });
 }
