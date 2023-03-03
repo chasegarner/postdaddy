@@ -35,7 +35,6 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
     props: Props<ResponseType, ErrorType, DataType, CursorType>,
     initialCursor: CursorType
   ) {
-    console.log("New standard paginator created");
     this.reset(initialCursor);
     this.props = props;
   }
@@ -163,7 +162,6 @@ export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
     paginator: Paginator<ResponseType, ErrorType, DataType, CursorType>,
     stateSetter: React.Dispatch<React.SetStateAction<DataType[] | undefined>>
   ) {
-    console.log("Creating a new wrapped paginator");
     this.paginator = paginator;
     this.stateSetter = stateSetter;
   }

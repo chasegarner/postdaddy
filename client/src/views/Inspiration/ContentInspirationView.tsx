@@ -118,9 +118,9 @@ function _ContentInspirationView(props: Props) {
 
   React.useEffect(() => {
     setPageTitle(
-      userSubredditInfo ? `Inspiration: r/${props.subreddit}` : "Inspiration"
+      subredditAttributes ? `Inspiration: r/${props.subreddit}` : "Inspiration"
     );
-  }, [userSubredditInfo]);
+  }, [subredditAttributes?.status]);
 
   const showContentView =
     settings.show_nsfw_in_inspiration === true ||

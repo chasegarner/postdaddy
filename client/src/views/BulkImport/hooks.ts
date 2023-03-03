@@ -128,7 +128,6 @@ export function usePendingPosts(args: UsePendingPostArguments) {
     );
     if (success) {
       setImportSessionResponse(response);
-      console.log("Response loaded");
     } else {
       setImportSessionResponse("error");
       args.onLoadError(response);

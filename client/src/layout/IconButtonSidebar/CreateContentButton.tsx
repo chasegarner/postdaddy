@@ -11,7 +11,7 @@ import {
   Stack,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Paths } from "../../routes";
 import { SidebarLink } from "../../components/SidebarLink";
 import { FaFileCsv } from "react-icons/fa";
@@ -19,13 +19,19 @@ import { BsPencilSquare } from "react-icons/bs";
 import { SidebarGroup } from "../SidebarGroup";
 
 interface Props {
-  hoverProps: Partial<IconButtonProps>;
-  activeProps: Partial<IconButtonProps>;
   isDesktop: boolean;
   onClick?: () => void;
 }
 
+const createPages = new Set([Paths.CreatePost, Paths.ImportPosts]);
+
 export function CreateContentButton(props: Props) {
+  const currentLocation = useLocation();
+  const hoverProps = { color: "blue.700", bg: "white" };
+  const activeProps = createPages.has(currentLocation.pathname as Paths)
+    ? hoverProps
+    : {};
+
   const button = (
     <IconButton
       aria-label="Create content"
@@ -39,8 +45,8 @@ export function CreateContentButton(props: Props) {
       variant="outline"
       transition="background .1s ease-out"
       fontSize={24}
-      _hover={props.hoverProps}
-      {...props.activeProps}
+      _hover={hoverProps}
+      {...activeProps}
     >
       Create a Post
     </IconButton>
@@ -77,9 +83,11 @@ export function CreateContentButton(props: Props) {
     <Popover trigger="hover" placement="right" gutter={16}>
       <PopoverTrigger>{button}</PopoverTrigger>
       <Portal>
-        <Box position={"relative"} zIndex={5000}>
+        <Box position={"absolute"} zIndex={5000}>
           <PopoverContent>
-            <PopoverBody>
+            <PopoverBody
+              backgroundColor={useColorModeValue("bg-accent", "blue.900")}
+            >
               <Stack>{links}</Stack>
             </PopoverBody>
           </PopoverContent>

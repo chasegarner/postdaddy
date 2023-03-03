@@ -29,17 +29,18 @@ interface PeriodSwitcherProps extends StackProps {
 }
 
 export const PeriodSwitcher = (props: PeriodSwitcherProps) => {
+  const { onSwitch, initialMonthly, ...stackProps } = props;
   return (
-    <Stack align="center" {...props}>
+    <Stack align="center" {...stackProps}>
       <VisuallyHidden as="label" htmlFor="switcher">
         Switch price duration
       </VisuallyHidden>
       <HStack spacing="3">
         <Text fontWeight="semibold">Monthly</Text>
         <Switch
-          defaultChecked={!props.initialMonthly}
+          defaultChecked={!initialMonthly}
           onChange={(event) =>
-            props.onSwitch(event.target.checked ? "annual" : "monthly")
+            onSwitch(event.target.checked ? "annual" : "monthly")
           }
           id="switcher"
         />

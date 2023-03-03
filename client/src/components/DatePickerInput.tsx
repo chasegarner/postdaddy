@@ -52,6 +52,7 @@ export default function DatePickerInput(props: Props) {
   const numberOfMonths = useBreakpointValue({ base: 1, lg: 2 }, { ssr: false });
 
   const backgroundColor = useColorModeValue("white", "gray.800");
+  const boxShadow = useColorModeValue("sm", "sm-dark");
 
   React.useEffect(() => {
     if (value !== undefined) {
@@ -178,7 +179,7 @@ export default function DatePickerInput(props: Props) {
             {...popper.attributes["popper"]}
             ref={setPopperElement}
             role="dialog"
-            boxShadow={useColorModeValue("sm", "sm-dark")}
+            boxShadow={boxShadow}
           >
             <DayPicker
               numberOfMonths={numberOfMonths}

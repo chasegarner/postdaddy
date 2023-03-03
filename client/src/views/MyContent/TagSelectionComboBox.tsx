@@ -49,7 +49,6 @@ export function TagSelectionComboBox(props: Props) {
     selectedTags: ContentTag[],
     inputValue: string
   ): SelectionItem[] {
-    console.log("Rendering");
     const cleanedInputValue = inputValue.trim();
     const availableActions: ActionListItem[] = [];
     const isInputNew =

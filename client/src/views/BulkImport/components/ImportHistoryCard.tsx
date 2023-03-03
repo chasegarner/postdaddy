@@ -89,7 +89,7 @@ export function ImportHistoryCard() {
           openImportSessions !== undefined && (
             <UnorderedList spacing={3}>
               {openImportSessions.map((session) => (
-                <ListItem>
+                <ListItem key={session.import_id}>
                   <HStack
                     key={session.import_id}
                     justify={"space-between"}

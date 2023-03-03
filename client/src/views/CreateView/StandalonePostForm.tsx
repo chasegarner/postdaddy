@@ -59,7 +59,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     >
       {(managed) => {
         return (
-          <Container mt={4} maxW={"6xl"}>
+          <Container py="8" maxW={"7xl"}>
             {appContext.context.reddit.accounts.length === 0 &&
               appContext.user.email_verified && (
                 <Banner

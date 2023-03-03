@@ -149,19 +149,19 @@ interface SettingCard<T> {
 const settingCards: SettingCard<AllSettings>[] = [
   {
     title: "Date Preferences",
-    description: "Options that apply inside PostDaddy",
+    description: "Date display options and timezone override for PostDaddy.",
     settings: timeSettings,
   },
   {
     title: "Content Preferences",
-    description: "...",
+    description: "Content controls and display options for PostDaddy.",
     settings: contentSettings,
   },
 ];
 
 export const AccountPreferences = (props: StackProps) => {
   const cards = settingCards.map((card) => (
-    <Stack as="section" spacing="6" {...props}>
+    <Stack key={card.title} as="section" spacing="6" {...props}>
       <HeadingGroup
         title={card.title}
         size="xs"
@@ -312,7 +312,7 @@ function PreferencesCard(props: PreferencesCardProps) {
                   }
                 >
                   {setting.options.map((option) => (
-                    <option key={option.value} value={option.value}>
+                    <option key={option.label} value={option.value}>
                       {option.label}
                     </option>
                   ))}
@@ -338,7 +338,7 @@ function generateUpdateNotification(
         ? `Setting "${setting.displayName}" has been updated.`
         : `Setting "${setting.displayName}" was not updated.`,
       hasClose: true,
-      type: result ? NotificationType.Informational : NotificationType.Error,
+      type: result ? NotificationType.Success : NotificationType.Error,
     },
     toast
   );

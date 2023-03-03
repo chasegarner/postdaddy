@@ -39,11 +39,6 @@ interface Props {
 export function Sidebar(props: Props) {
   const appContext = useApplicationContext();
   const feedbackState = useDisclosure();
-  const hoverProps = { color: "blue.700", bg: "white" };
-  const currentLocation = useLocation();
-  const activeProps =
-    currentLocation.pathname === Paths.CreatePost ? hoverProps : {};
-
   const inviteCount = getInviteCount(appContext);
 
   const { pushModal } = useActionModal();
@@ -52,8 +47,6 @@ export function Sidebar(props: Props) {
     <>
       <CreateContentButton
         onClick={() => props.clickAction?.()}
-        activeProps={activeProps}
-        hoverProps={hoverProps}
         isDesktop={props.isDesktop}
       />
       <Section

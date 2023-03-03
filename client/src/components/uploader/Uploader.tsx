@@ -131,16 +131,12 @@ export function Uploader(props: Props) {
   });
 
   React.useEffect(() => {
-    console.log("Use effect called");
-
     const onUploadStart = (e: any) => {
-      console.log("Upload has started");
       props.onUploadStart?.();
       setUploaderState({ status: "uploading", progress: 0 });
     };
 
     const handleUploadProgress = (e: any) => {
-      console.log("Upload progress");
       const event: LrUploadProgressEvent = e;
       if (event.detail.data === 0) {
         return;
@@ -150,7 +146,6 @@ export function Uploader(props: Props) {
     };
 
     const handleUploadFinish = async (e: any) => {
-      console.log("Upload has finished");
       const event: LrDataOutputEvent = e;
       const uuids = event.detail.data.map((file) => "uc_" + file.uuid);
       await sleep(5000);
@@ -162,35 +157,34 @@ export function Uploader(props: Props) {
       });
     };
 
-    const uploadFail = (e: any) => {
-      console.log("Upload has failed");
-      console.log(e);
-    };
+    // const uploadFail = (e: any) => {
+    //   console.log("Upload has failed");
+    //   console.log(e);
+    // };
 
-    const validationError = (e: any) => {
-      console.log("Validation error");
-      console.log(e);
-    };
+    // const validationError = (e: any) => {
+    //   console.log("Validation error");
+    //   console.log(e);
+    // };
 
-    const handleDataOutput = async (e: any) => {
-      console.log("Data output");
-    };
+    // const handleDataOutput = async (e: any) => {
+    //   console.log("Data output");
+    // };
 
     window.addEventListener("LR_UPLOAD_START", onUploadStart);
     window.addEventListener("LR_UPLOAD_PROGRESS", handleUploadProgress);
     window.addEventListener("LR_UPLOAD_FINISH", handleUploadFinish);
-    window.addEventListener("LR_UPLOAD_ERROR", uploadFail);
-    window.addEventListener("LR_VALIDATION_ERROR", validationError);
-    window.addEventListener("LR_DATA_OUTPUT", handleDataOutput);
+    // window.addEventListener("LR_UPLOAD_ERROR", uploadFail);
+    // window.addEventListener("LR_VALIDATION_ERROR", validationError);
+    // window.addEventListener("LR_DATA_OUTPUT", handleDataOutput);
 
     return () => {
-      console.log("Use effect cleanup called");
       window.removeEventListener("LR_UPLOAD_START", onUploadStart);
       window.removeEventListener("LR_UPLOAD_PROGRESS", handleUploadProgress);
       window.removeEventListener("LR_UPLOAD_FINISH", handleUploadFinish);
-      window.removeEventListener("LR_UPLOAD_ERROR", uploadFail);
-      window.removeEventListener("LR_VALIDATION_ERROR", validationError);
-      window.removeEventListener("LR_DATA_OUTPUT", handleDataOutput);
+      // window.removeEventListener("LR_UPLOAD_ERROR", uploadFail);
+      // window.removeEventListener("LR_VALIDATION_ERROR", validationError);
+      // window.removeEventListener("LR_DATA_OUTPUT", handleDataOutput);
     };
   }, []);
 
