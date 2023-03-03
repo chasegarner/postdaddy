@@ -485,20 +485,20 @@ class Controller(metaclass=abc.ABCMeta):
         accepted: list[int] = []
         to_schedule: list[tuple[CsvCreatePostRequest, ComputedPostRequestInfo]] = []
         errors: dict[int, list[str]] = {}
-        all_posts = self._importer.get_imported_posts_from_session(
-            principal.entity_id, principal.context_id, import_id
-        )
-        all_posts = self._validation_pipeline.validate_csv_posts(
+        all_posts = [
+            post
+            for post in self._importer.get_imported_posts_from_session(
+                principal.entity_id, principal.context_id, import_id
+            )
+            if not post["marked_as_deleted"] and not post["marked_as_scheduled"]
+        ]
+        validated_posts = self._validation_pipeline.validate_csv_posts(
             principal,
-            [
-                post
-                for post in all_posts
-                if not post["marked_as_deleted"] and not post["marked_as_scheduled"]
-            ],
+            all_posts,
             import_id,
             target_timezone,
         )
-        for post_stub in all_posts:
+        for post_stub in validated_posts:
             post = post_stub["data"]
             csv_index = int(post["csv_index"])
             if post.get("errors"):
@@ -522,9 +522,15 @@ class Controller(metaclass=abc.ABCMeta):
             accepted.append(csv_index)
 
         self._post_scheduler.schedule_posts(principal, to_schedule)
+        self._importer.update_and_schedule_posts(
+            principal.entity_id,
+            principal.context_id,
+            import_id,
+            [post for post, _info in to_schedule],
+        )
 
-        if not errors:
-            self._importer.complete_import_session(
+        if len(all_posts) == len(to_schedule):
+            self._importer.delete_import_session(
                 principal.entity_id, principal.context_id, import_id
             )
 

@@ -119,6 +119,22 @@ function InnerView(props: InnerProps) {
   const { pendingPostsManager, normalizedTimezone, use24HourTime, returnHome } =
     props;
 
+  React.useEffect(() => {
+    if (pendingPostsManager.posts.pending.count === 0) {
+      deleteSession();
+    }
+  }, [pendingPostsManager.posts.pending.count]);
+
+  async function deleteSession() {
+    const response = await pendingPostsManager.session.delete();
+    if (response[0]) {
+      returnHome();
+    } else {
+      showApiError(toast, "Could not delete imports", response[1]);
+    }
+    return response;
+  }
+
   function onEditClick(postStub: ValidatedPostStub) {
     const ownProps: UpdatePostDialogContentsProps<CreateStandalonePostSchema> =
       {
@@ -226,24 +242,15 @@ function InnerView(props: InnerProps) {
         cancelButtonText: "Continue Editing",
         action: async (close, setLoading) => {
           setLoading(true);
-          const [success, response] =
-            await pendingPostsManager.session.delete();
+          const [success] = await deleteSession();
           if (success) {
             close();
-            returnHome();
-          } else {
-            showApiError(toast, "Could not delete imports", response);
           }
           setLoading(false);
         },
       });
     } else {
-      const [success, response] = await pendingPostsManager.session.delete();
-      if (success) {
-        returnHome();
-      } else {
-        showApiError(toast, "Could not delete imports", response);
-      }
+      await deleteSession();
     }
   }
 
@@ -270,7 +277,7 @@ function InnerView(props: InnerProps) {
           <Stack align={"center"}>
             <Heading size="xs">
               Uploaded {pendingPostsManager.posts.pending.count} post
-              {pendingPostsManager.posts.stats.uploaded !== 1 ? "s" : ""}
+              {pendingPostsManager.posts.pending.count !== 1 ? "s" : ""}
               {invalidCount > 0 ? `, ${validCount} valid` : ""}
             </Heading>
             <Text>

@@ -252,10 +252,6 @@ export function usePendingPostsSuccess(
     (post) => post.data.edited_after_upload === true
   ).length;
 
-  const previouslyImportedCount = importSession.posts.filter(
-    (item) => item.data.marked_as_scheduled
-  ).length;
-
   const readyString: "ready" = "ready";
   return {
     status: readyString,
@@ -266,8 +262,6 @@ export function usePendingPostsSuccess(
     },
     posts: {
       stats: {
-        uploaded: importSession.posts.length,
-        imported: previouslyImportedCount,
         modified: modifiedPostCount,
         valid: validCount,
         invalid: invalidCount,

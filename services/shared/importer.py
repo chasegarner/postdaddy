@@ -1,6 +1,6 @@
 from decimal import Decimal
 import logging
-from typing import Any, Optional, TypeVar, TypedDict, cast
+from typing import Any, Iterable, Optional, TypeVar, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import EqExpression
@@ -225,9 +225,7 @@ class RedditPostImporter:
         )
         logger.debug("Batch delete complete for session %s", import_session_id)
 
-        # TODO: Make sure that the session isn't completed before deleting!
-        # The session is deleted afterward because _get_imported_posts_from_session looks up
-        # the row
+        # The session is deleted after the post rows because _get_imported_posts_from_session looks up the session record
         self._handle.delete(
             _build_principal_id_key(principal_id, context_id),
             _build_import_session_key(import_session_id),
@@ -236,41 +234,58 @@ class RedditPostImporter:
     def mark_post_as_deleted(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
     ):
-        # TODO: Make sure that the session isn't already completed/post isn't already scheduled
-        # TODO: Make sure strict update actually works
-        self._handle.update(
+        post_was_deleted = self._handle.update_if(
             _build_principal_id_key(principal_id, context_id),
             _build_pending_post_key(import_session_id, index),
             {"marked_as_deleted": True},
-            strict_update=True,
+            EqExpression("marked_as_scheduled", False),
         )
-        self._touch_session(principal_id, context_id, import_session_id)
+        if post_was_deleted:
+            self._touch_session(principal_id, context_id, import_session_id)
 
     def mark_post_as_restored(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
     ):
-        # TODO: Make sure that the session isn't already completed/post isn't already scheduled
-        # TODO: Make sure strict update actually works
-        self._handle.update(
+        post_was_restored = self._handle.update_if(
             _build_principal_id_key(principal_id, context_id),
             _build_pending_post_key(import_session_id, index),
             {"marked_as_deleted": False},
-            strict_update=True,
+            EqExpression("marked_as_scheduled", False),
         )
-        self._touch_session(principal_id, context_id, import_session_id)
+        if post_was_restored:
+            self._touch_session(principal_id, context_id, import_session_id)
 
+    # Deprecated, having to individually update each post is a bottleneck.
+    # Remove this if update_and_schedule_posts works as intended.
     def mark_post_as_scheduled(
         self, principal_id: str, context_id: str, import_session_id: str, index: int
     ):
-        # TODO: Make sure that the session isn't already completed
-        # TODO: Make sure strict update actually works
-        self._handle.update(
+        post_was_scheduled = self._handle.update(
             _build_principal_id_key(principal_id, context_id),
             _build_pending_post_key(import_session_id, index),
             {"marked_as_scheduled": True},
             strict_update=True,
         )
-        self._touch_session(principal_id, context_id, import_session_id)
+        if post_was_scheduled:
+            self._touch_session(principal_id, context_id, import_session_id)
+
+    def update_and_schedule_posts(
+        self,
+        principal_id: str,
+        context_id: str,
+        import_session_id: str,
+        posts: Iterable[CsvCreatePostRequest],
+    ):
+        posts_with_keys = _add_table_keys_to_post_stubs(
+            principal_id, context_id, import_session_id, posts
+        )
+        for post in posts_with_keys:
+            post["marked_as_scheduled"] = True
+        self._handle.batch_write(
+            _add_table_keys_to_post_stubs(
+                principal_id, context_id, import_session_id, posts_with_keys
+            )
+        )
 
     def update_post(
         self,
@@ -280,34 +295,20 @@ class RedditPostImporter:
         index: int,
         new_post: CreatePostRequest,
     ):
-        # TODO: Make sure post isn't already scheduled
-        self._handle.update(
+        post_was_updated = self._handle.update_if(
             _build_principal_id_key(principal_id, context_id),
             _build_pending_post_key(import_session_id, index),
             {**new_post, "errors": None, "edited_after_upload": True},
+            EqExpression("marked_as_scheduled", False),
         )
-        self._touch_session(principal_id, context_id, import_session_id)
-
-    def complete_import_session(
-        self,
-        principal_id: str,
-        context_id: str,
-        import_session_id: str,
-    ):
-        # Completing the session record is good enough. The TTL on the associated temporary items will eventually
-        # clear them out automatically.
-        self._handle.update_if(
-            _build_principal_id_key(principal_id, context_id),
-            _build_import_session_key(import_session_id),
-            {"completed_date": get_iso_time_string()},
-            EqExpression("completed_date", None),
-        )
+        if post_was_updated:
+            self._touch_session(principal_id, context_id, import_session_id)
 
     def _touch_session(
         self, principal_id: str, context_id: str, import_session_id: str
     ):
         # TODO: Also update "last_edited_by"
-        self._handle.update_if(
+        return self._handle.update_if(
             _build_principal_id_key(principal_id, context_id),
             _build_import_session_key(import_session_id),
             {"last_modified": get_iso_time_string()},
@@ -319,7 +320,7 @@ def _add_table_keys_to_post_stubs(
     principal_id: str,
     context_id: str,
     import_session_id: str,
-    posts: list[CsvCreatePostRequest],
+    posts: Iterable[CsvCreatePostRequest],
 ) -> list[CsvCreatePostRequestWithKeys]:
 
     for post in posts:
@@ -334,7 +335,7 @@ def _add_table_keys_to_post_stubs(
     return new_posts
 
 
-def _remove_table_keys_from_post_stubs(posts: list[CsvCreatePostRequestWithKeys]):
+def _remove_table_keys_from_post_stubs(posts: Iterable[CsvCreatePostRequestWithKeys]):
     casted_posts = cast(list[dict[str, Any]], posts)
     for post in casted_posts:
         del post[_SESSION_KEY_NAME]
