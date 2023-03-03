@@ -1,6 +1,11 @@
 import { useToast } from "@chakra-ui/react";
 import * as React from "react";
-import { FiAlertCircle, FiCheckCircle, FiInfo } from "react-icons/fi";
+import {
+  FiAlertCircle,
+  FiAlertTriangle,
+  FiCheckCircle,
+  FiInfo,
+} from "react-icons/fi";
 import { ApiErrorType } from "../api/base";
 import { Notification } from "../components/Notification";
 
@@ -8,6 +13,7 @@ export enum NotificationType {
   Informational,
   Error,
   Success,
+  Warning,
 }
 
 export interface Notification {
@@ -79,13 +85,19 @@ function buildIcon(
     case NotificationType.Informational:
       return {
         icon: FiInfo,
-        backgroundColor: "blue",
+        backgroundColor: "blue.400",
+        color: "white",
+      };
+    case NotificationType.Warning:
+      return {
+        icon: FiAlertTriangle,
+        backgroundColor: "yellow.400",
         color: "white",
       };
     case NotificationType.Error:
       return {
         icon: FiAlertCircle,
-        backgroundColor: "red",
+        backgroundColor: "red.500",
         color: "white",
       };
   }

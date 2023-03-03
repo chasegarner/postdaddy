@@ -10,7 +10,7 @@ import {
 } from "../api/bulk";
 
 interface CsvDropzoneProps {
-  onUploadComplete: (sessionId: string) => void;
+  onUploadComplete: (sessionId: string, truncated: boolean) => void;
   onUploadFailure: (error: ServerError | string, filename: string) => void;
   onDeleteClick: () => void;
   dropzoneProps?: Partial<
@@ -54,7 +54,7 @@ export function CsvDropzone(props: CsvDropzoneProps) {
 
   return (
     <Dropzone
-      description="CSV file up to 2MB"
+      description="CSV file, 500 rows max"
       loading={uploading}
       loadingChildren={
         <Stack spacing={1} align={"center"}>
@@ -69,7 +69,7 @@ export function CsvDropzone(props: CsvDropzoneProps) {
           )}
         </Stack>
       }
-      maxSizeInMegabytes={2}
+      maxSizeInMegabytes={1}
       acceptedMimeTypes={{ "text/csv": [".csv"] }}
       onFileDrop={async (file, clearData) => {
         const contents = (await file.text()).trim();
@@ -106,7 +106,10 @@ export function CsvDropzone(props: CsvDropzoneProps) {
           return;
         }
 
-        props.onUploadComplete(uploadResponse.import_id);
+        props.onUploadComplete(
+          uploadResponse.import_id,
+          uploadResponse.truncated
+        );
         setUploading(false);
       }}
       onClear={async () => {

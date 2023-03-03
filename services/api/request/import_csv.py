@@ -150,7 +150,7 @@ class _CsvEntrySchema(Schema):
     subreddit = shared_fields.subreddit_field()
     account = shared_fields.reddit_account_field()
     comment = shared_fields.simple_comment_field(required=False)
-    send_replies = shared_fields.generic_boolean_field()
+    send_replies = shared_fields.generic_boolean_field(required=False)
     nsfw = shared_fields.generic_boolean_field(required=False)
     spoiler = shared_fields.generic_boolean_field(required=False)
     oc = shared_fields.generic_boolean_field(required=False)
@@ -297,7 +297,7 @@ def _validate_import_csv_data(
     schema = _CsvEntrySchema(unknown=EXCLUDE)
     # TODO: Maybe add the row number here?
     for index, row in enumerate(reader):
-        if index == 499:
+        if index == 500:
             on_truncate()
             return
         logger.debug(f"Looking at row: {row}")

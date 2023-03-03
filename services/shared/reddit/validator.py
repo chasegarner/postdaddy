@@ -300,11 +300,11 @@ def _best_match_flair(
 def _validate_title(title: str, subreddit_name: str, rules: SubredditSpecificRules):
     title_min_length = rules.get("title_min_length") or 2
     if len(title) < title_min_length:
-        yield f"Title is too short for subreddit r/{subreddit_name}; minimum length is {title_min_length}"
+        yield f"Title is too short for subreddit r/{subreddit_name}, minimum length is {title_min_length}"
 
     title_max_length = rules.get("title_max_length") or 300
     if len(title) > title_max_length:
-        yield f"Title is too long for subreddit r/{subreddit_name}; maximum length is {title_max_length}"
+        yield f"Title is too long for subreddit r/{subreddit_name}, maximum length is {title_max_length}"
 
     if not _contains_none(title, rules["title_blacklist"]):
         yield f"Title contains a disallowed word for the subreddit r/{subreddit_name}"
@@ -313,7 +313,7 @@ def _validate_title(title: str, subreddit_name: str, rules: SubredditSpecificRul
         yield f"Title is missing a required word for the subreddit r/{subreddit_name}"
 
     if not _matches_any_regex(title, rules["title_regex_requirements"]):
-        yield f"Title does not meet requirements for subreddit r/{subreddit_name}; must match at least one regular expressions"
+        yield f"Title does not meet requirements for subreddit r/{subreddit_name}, must match at least one regular expressions"
 
 
 def _validate_text(text: str, subreddit_name: str, rules: SubredditSpecificRules):
@@ -328,11 +328,11 @@ def _validate_text(text: str, subreddit_name: str, rules: SubredditSpecificRules
 
     body_min_length = rules.get("text_body_min_length") or 0
     if len(text) < body_min_length:
-        yield f"Text body is too short for subreddit r/{subreddit_name}; minimum length is {body_min_length}"
+        yield f"Text body is too short for subreddit r/{subreddit_name}, minimum length is {body_min_length}"
 
     body_max_length = rules.get("text_body_max_length") or 40_000
     if len(text) > body_max_length:
-        yield f"Text body is too long for subreddit r/{subreddit_name}; maximum length is {body_max_length}"
+        yield f"Text body is too long for subreddit r/{subreddit_name}, maximum length is {body_max_length}"
 
     if not _contains_none(text, rules["text_body_blacklist"]):
         yield f"Text body contains a disallowed word for the subreddit r/{subreddit_name}"
@@ -341,7 +341,7 @@ def _validate_text(text: str, subreddit_name: str, rules: SubredditSpecificRules
         yield f"Text body is missing a required word for the subreddit r/{subreddit_name}"
 
     if not _matches_any_regex(text, rules["text_regex_requirements"]):
-        yield f"Text body does not meet requirements for subreddit r/{subreddit_name}; must match at least one regular expressions"
+        yield f"Text body does not meet requirements for subreddit r/{subreddit_name}, must match at least one regular expressions"
 
 
 def _validate_link(link: str, subreddit_name: str, rules: SubredditSpecificRules):

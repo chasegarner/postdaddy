@@ -245,13 +245,20 @@ function displayDateField(stub: ValidatedPostStub, use24HourTime: boolean) {
       </HStack>
     );
   }
+  if (stub.data.scheduled_date === "") {
+    return <Text as="i">(empty)</Text>;
+  }
   return transformDate(stub, use24HourTime);
 }
 
 function transformDate(stub: ValidatedPostStub, use24HourTime: boolean) {
-  const date = stub.data.scheduled_date;
+  const dateString = stub.data.scheduled_date;
   const userLang = navigator.language;
-  const display = DateTime.fromISO(date).setLocale(userLang).toLocaleString({
+  const date = DateTime.fromISO(dateString);
+  if (!date.isValid) {
+    return dateString;
+  }
+  const display = date.setLocale(userLang).toLocaleString({
     weekday: "long",
     year: "numeric",
     month: "long",
@@ -331,7 +338,7 @@ export function buildImportTableFloatingRightColumn(
 
 function makeSubredditDisplayName(subredditName: string) {
   if (subredditName.trim() === "") {
-    return "(empty)";
+    return "";
   }
   if (subredditName.startsWith("u_")) {
     return `u/${subredditName.slice(2)}`;

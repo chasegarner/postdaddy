@@ -15,6 +15,7 @@ import { CreateStandalonePostPayload } from "./post";
 
 interface UploadBulkPostsResponse extends GenericSuccessResponse {
   import_id: string;
+  truncated: boolean;
 }
 
 interface BaseError {

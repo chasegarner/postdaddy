@@ -57,9 +57,22 @@ export function UploadPostsCard() {
           </ListItem>
         </OrderedList>
         <CsvDropzone
-          onUploadComplete={(sessionId) =>
-            navigate(Paths.ImportPostsConfirm + `?session=${sessionId}`)
-          }
+          onUploadComplete={(sessionId, truncated) => {
+            if (truncated) {
+              generateNotification(
+                {
+                  title: "Import File Truncated",
+                  description:
+                    "PostDaddy supports a maximum of 500 posts per import. Upload the rest as seperate files.",
+                  type: NotificationType.Warning,
+                  hasClose: true,
+                },
+                toast,
+                false
+              );
+            }
+            navigate(Paths.ImportPostsConfirm + `?session=${sessionId}`);
+          }}
           onUploadFailure={(error: ServerError | string, filename: string) => {
             const readableError = makeFriendlyCsvError(error, filename);
             generateNotification(
