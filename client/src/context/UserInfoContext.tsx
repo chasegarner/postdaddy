@@ -120,6 +120,7 @@ function useDatePreferences() {
   return {
     timezone: settings.timezone ?? undefined,
     use24HourTime: settings.use_24_hour_time,
+    firstDay: settings.first_day,
   };
 }
 

@@ -62,7 +62,7 @@ const timeSettings: Setting<TimeSettings>[] = [
     description: "Starting day of the week for data sorting and display.",
     type: "select",
     defaultValue: "sunday",
-    internalName: "first_day_of_week",
+    internalName: "first_day",
     options: [
       {
         label: "Sunday",
@@ -74,31 +74,10 @@ const timeSettings: Setting<TimeSettings>[] = [
       },
     ],
   },
-  // {
-  //   displayName: "Color mode",
-  //   description: "The color scheme that PostDaddy uses.",
-  //   type: "select",
-  //   defaultValue: undefined,
-  //   internalName: "color_mode",
-  //   options: [
-  //     {
-  //       label: "System",
-  //       value: "system",
-  //     },
-  //     {
-  //       label: "Light",
-  //       value: "light",
-  //     },
-  //     {
-  //       label: "Dark",
-  //       value: "dark",
-  //     },
-  //   ],
-  // },
   {
     displayName: "Use 24 hour time",
     description:
-      "If selected, all time formats and inputs will be displayed in military time.",
+      "If selected, all time formats and inputs will be displayed in 24 hour time.",
     type: "switch",
     defaultValue: false,
     internalName: "use_24_hour_time",
@@ -182,7 +161,7 @@ const defaultState: State<AllSettings, string | boolean> = {
     loading: false,
     updatedValue: undefined,
   },
-  first_day_of_week: {
+  first_day: {
     loading: false,
     updatedValue: undefined,
   },

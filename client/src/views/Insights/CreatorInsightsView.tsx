@@ -52,7 +52,7 @@ function setLastView(view: string) {
 }
 
 export function CreatorInsightsView() {
-  const { timezone, use24HourTime } = useDatePreferences();
+  const { timezone, use24HourTime, firstDay } = useDatePreferences();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [redditUser, setRedditUser] = React.useState(getLastRedditUser());
@@ -133,13 +133,15 @@ export function CreatorInsightsView() {
       creatorInsightsResponse.posts.time,
       undefined,
       timezone,
-      use24HourTime
+      use24HourTime,
+      firstDay
     );
     const commentSeries = generateSeries(
       creatorInsightsResponse.comments.time,
       undefined,
       timezone,
-      use24HourTime
+      use24HourTime,
+      firstDay
     );
     commentAnalysis = (
       <>

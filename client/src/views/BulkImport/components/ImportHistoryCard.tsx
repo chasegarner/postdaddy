@@ -81,7 +81,7 @@ export function ImportHistoryCard() {
                 as={FaCheckCircle}
               />
               <Text fontSize={"lg"} color="chakra-placeholder-color">
-                All imports complete.
+                No pending imports.
               </Text>
             </Stack>
           )}

@@ -56,7 +56,7 @@ export interface Settings {
 export interface TimeSettings {
   use_24_hour_time: boolean;
   timezone: string | null;
-  first_day_of_week: string | null;
+  first_day: "sunday" | "monday";
 }
 
 export interface ContentSettings {

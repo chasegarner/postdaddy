@@ -10,7 +10,8 @@ export function generateSeries(
   utcHeatmapData: number[],
   bestTimeSlots: BestTimeSlot[] | undefined,
   userTimezone: string | undefined,
-  use24HourTime: boolean
+  use24HourTime: boolean,
+  firstDay: "sunday" | "monday"
 ) {
   const now = DateTime.now();
   const offsetNow = now.setZone(userTimezone);
@@ -46,10 +47,12 @@ export function generateSeries(
     sundayData,
   ];
 
-  const heatmapSeries = dataDays.map((data, index) => {
+  const heatmapSeries = dataDays.map((_data, index) => {
+    const adjustedIndex = firstDay === "monday" ? (index + 6) % 7 : index;
+
     return {
-      name: days[index],
-      data: tagData(data),
+      name: days[adjustedIndex],
+      data: tagData(dataDays[adjustedIndex]!, use24HourTime),
     };
   });
 
@@ -111,7 +114,7 @@ function sum(values: number[]) {
   );
 }
 
-export const hourLabels = [
+const hour12Labels = [
   "12am",
   "1am",
   "2am",
@@ -138,7 +141,39 @@ export const hourLabels = [
   "11pm",
 ];
 
-function tagData(data: number[]) {
+const hour24Labels = [
+  "0",
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20",
+  "21",
+  "22",
+  "23",
+];
+
+export function getHourLabels(use24HourTime: boolean) {
+  return use24HourTime ? hour24Labels : hour12Labels;
+}
+
+function tagData(data: number[], use24HourTime: boolean) {
+  const hourLabels = getHourLabels(use24HourTime);
   const seriesData = [];
   for (let i = 0; i < hourLabels.length; ++i) {
     seriesData.push({

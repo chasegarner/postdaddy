@@ -1,11 +1,12 @@
 import React from "react";
 import { useColorMode } from "@chakra-ui/react";
 import { ApexOptions } from "apexcharts";
-import { hourLabels } from "../series";
+import { getHourLabels } from "../series";
 import ReactApexChart from "react-apexcharts";
 
 interface Props {
   series: number[];
+  use24HourTime: boolean;
 }
 
 export function BestHoursBarChart(props: Props) {
@@ -39,7 +40,7 @@ export function BestHoursBarChart(props: Props) {
     },
     theme,
     xaxis: {
-      categories: hourLabels,
+      categories: getHourLabels(props.use24HourTime),
     },
     tooltip: {
       y: {

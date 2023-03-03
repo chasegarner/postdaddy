@@ -150,7 +150,8 @@ function _SubredditInsightsView(props: InnerProps) {
               insightsData.statistics.time.data,
               insightsData.statistics.time.best,
               settings.timezone ?? undefined,
-              settings.use_24_hour_time
+              settings.use_24_hour_time,
+              settings.first_day
             )}
             subredditStats={insightsData.statistics}
             subredditContent={insightsData.content}
@@ -192,6 +193,7 @@ interface InsightsViewProps {
 function InsightsView(props: InsightsViewProps) {
   const navigate = useNavigate();
   const settings = useApplicationContext().user.settings;
+  const firstDay = settings.first_day;
   const {
     subredditName,
     series,
@@ -223,7 +225,9 @@ function InsightsView(props: InsightsViewProps) {
                     navigate(
                       makeCreatePostPath(
                         subredditName,
-                        dayOfWeekMappingToSeriesSunday[seriesIndex]!,
+                        firstDay === "monday"
+                          ? dayOfWeekMappingToSeriesMonday[seriesIndex]!
+                          : dayOfWeekMappingToSeriesSunday[seriesIndex]!,
                         dataPointIndex,
                         0
                       )
@@ -232,7 +236,10 @@ function InsightsView(props: InsightsViewProps) {
                 />
               </TabPanel>
               <TabPanel px="0">
-                <BestHoursBarChart series={series.hourlyColumnSeries} />
+                <BestHoursBarChart
+                  series={series.hourlyColumnSeries}
+                  use24HourTime={settings.use_24_hour_time}
+                />
               </TabPanel>
               <TabPanel px="0">
                 <BestDaysPieChart
@@ -370,7 +377,6 @@ function makeCreatePostPath(
   return `${Paths.CreatePost}?subreddit=${subreddit}&dayOfWeek=${dayOfWeek}&hour=${hour}&minutes=${minute}`;
 }
 
-// TODO: Need one for Monday as first day of the week
 const dayOfWeekMappingToSeriesSunday: Record<number, number> = {
   0: 5,
   1: 4,
@@ -379,4 +385,14 @@ const dayOfWeekMappingToSeriesSunday: Record<number, number> = {
   4: 1,
   5: 0,
   6: 6,
+};
+
+const dayOfWeekMappingToSeriesMonday: Record<number, number> = {
+  0: 6,
+  1: 4,
+  2: 4,
+  3: 3,
+  4: 2,
+  5: 1,
+  6: 0,
 };

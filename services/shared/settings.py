@@ -13,6 +13,9 @@ VIEW_TYPES = get_args(ViewType)
 ColorMode = Literal["light", "dark", "system"]
 COLOR_MODES = get_args(ColorMode)
 
+FirstDay = Literal["sunday", "monday"]
+FIRST_DAYS = get_args(FirstDay)
+
 
 class UserSettings(TypedDict):
     use_24_hour_time: bool
@@ -24,6 +27,7 @@ class UserSettings(TypedDict):
     show_nsfw_in_autocomplete: bool
     censor_nsfw: bool
     show_nsfw_in_inspiration: bool
+    first_day: FirstDay
 
 
 def _is_bool(x: Any):
@@ -48,6 +52,7 @@ DEFAULT_SETTINGS: UserSettings = {
     "show_nsfw_in_autocomplete": True,
     "censor_nsfw": True,
     "show_nsfw_in_inspiration": True,
+    "first_day": "sunday",
 }
 VALIDATORS = {
     "use_24_hour_time": _is_bool,
@@ -59,6 +64,7 @@ VALIDATORS = {
     "show_nsfw_in_autocomplete": _is_bool,
     "censor_nsfw": _is_bool,
     "show_nsfw_in_inspiration": _is_bool,
+    "first_day": functools.partial(_in, FIRST_DAYS),
 }
 
 
