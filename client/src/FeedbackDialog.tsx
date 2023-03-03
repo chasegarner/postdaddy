@@ -72,7 +72,7 @@ export function SupportDialog(props: Props) {
               {
                 title: "Support Request Sent",
                 description: "Thank you. We'll review it as soon as we can.",
-                type: NotificationType.Informational,
+                type: NotificationType.Success,
                 hasClose: true,
               },
               toast

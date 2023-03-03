@@ -1,7 +1,10 @@
 import React from "react";
 import "react-day-picker/dist/style.css";
 import { useFormik } from "formik";
-import { useDatePreferences } from "../../context/UserInfoContext";
+import {
+  useApplicationContext,
+  useDatePreferences,
+} from "../../context/UserInfoContext";
 import {
   createStandalonePostSchema,
   CreateStandalonePostSchema,
@@ -61,8 +64,12 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
 
   const { timezone, use24HourTime } = useDatePreferences();
 
+  const accounts = useApplicationContext().context.reddit.accounts.map(
+    (account) => account.username
+  );
+
   const schema = React.useMemo(
-    () => createStandalonePostSchema(timezone, validationRules),
+    () => createStandalonePostSchema(accounts, timezone, validationRules),
     [validationRules, timezone]
   );
 

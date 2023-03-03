@@ -688,16 +688,15 @@ def _create_post_from_request(
     deletion_options = request.get("deletion_options")
     inner_content = request["content"]
 
-    if (text := inner_content.get("text")) is not None:
-        content: RawPostContent = {"type": "text", "text": text}
-    elif link := inner_content.get("link"):
-        content = {"type": "link", "link": link}
+    if link := inner_content.get("link"):
+        content: RawPostContent = {"type": "link", "link": link}
     elif inner_content.get("file_id") and (
         media_info := computed_data.get("media_file_info")
     ):
         content = {"type": "media", "info": media_info}
     else:
-        raise PreconditionError("Post content type could not be determined")
+        text = inner_content.get("text") or ""
+        content = {"type": "text", "text": text}
 
     comments = inner_content.get("comments")
 

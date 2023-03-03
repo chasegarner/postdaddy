@@ -1,5 +1,4 @@
 import csv
-from datetime import datetime
 import logging
 from typing import Any, Callable, Mapping, Optional, TypedDict, cast
 
@@ -119,7 +118,7 @@ class DeleteAfterField(fields.Integer):
         return super()._deserialize(int_value, attr, data, **kwargs)  # type: ignore
 
 
-class PostAtField(fields.DateTime):
+class PostAtField(fields.String):
     def _deserialize(
         self,
         value: Any,
@@ -140,6 +139,8 @@ class PostAtField(fields.DateTime):
             dt = du_parser.parse(value)
         except:
             raise MValidationError("Scheduled date not found or recognized")
+        reduce_by_minutes = dt.minute % 5
+        dt = dt.replace(minute=(dt.minute - reduce_by_minutes), second=0, microsecond=0)
         return get_iso_time_string(dt)
 
 
@@ -195,13 +196,6 @@ class _CsvEntrySchema(Schema):
         if data.get("text") and data.get("link"):
             raise MValidationError(
                 "Post may contain text content or a link, but not both", "link"
-            )
-        scheduled_date = data.get("scheduled_date")
-        if isinstance(scheduled_date, datetime):
-            # Because the timezone is fluid until the user opts to import posts, we don't want to validate
-            # the post time against UTC here.
-            shared_fields.validate_scheduled_date(
-                scheduled_date, "scheduled_date", validate_in_future=False
             )
         return data
 

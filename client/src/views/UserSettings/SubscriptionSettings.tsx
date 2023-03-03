@@ -221,7 +221,7 @@ function generateUpdateNotification(
         ? `Setting "${setting.displayName}" has been updated.`
         : `Setting "${setting.displayName}" was not updated.`,
       hasClose: true,
-      type: result ? NotificationType.Informational : NotificationType.Error,
+      type: result ? NotificationType.Success : NotificationType.Error,
     },
     toast
   );

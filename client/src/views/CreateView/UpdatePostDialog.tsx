@@ -126,6 +126,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
                 formik={managed.formik}
                 validationRules={managed.validationRules}
                 reactive={false}
+                hideMedia={true}
               />
               <FormTitleInput formik={managed.formik} />
               {managed.formik.values.type === "text" && (

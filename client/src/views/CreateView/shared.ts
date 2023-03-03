@@ -56,7 +56,7 @@ async function createPost(
       {
         title: "Post Scheduled",
         description: "The operation completed successfully.",
-        type: NotificationType.Informational,
+        type: NotificationType.Success,
         hasClose: true,
       },
       toast
@@ -87,7 +87,7 @@ async function editPost(
       {
         title: "Post Updated",
         description: "The operation completed successfully.",
-        type: NotificationType.Informational,
+        type: NotificationType.Success,
         hasClose: true,
       },
       toast

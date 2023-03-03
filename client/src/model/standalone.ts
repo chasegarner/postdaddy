@@ -251,6 +251,7 @@ const urlRegex = new RegExp(
 );
 
 export const createStandalonePostSchema = (
+  accounts: string[],
   timezone: string | undefined,
   rules: RedditPostValidationRules | undefined
 ) => {
@@ -322,7 +323,7 @@ export const createStandalonePostSchema = (
         "The Original Content tag is required for this subreddit."
       ),
     repliesToInbox: Yup.boolean().required(),
-    account: Yup.string().required(),
+    account: Yup.string().oneOf(accounts).required(),
     day: Yup.date()
       .min(getToday(timezone).toJSDate(), "Day must be today or in the future.")
       .required("A valid date is required."),

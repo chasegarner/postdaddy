@@ -179,7 +179,7 @@ export const AccountsTable = (props: Props) => {
                           {
                             title: "Reddit Account Unlinked",
                             description: `Removed Reddit account "${account.username}" successfully.`,
-                            type: NotificationType.Informational,
+                            type: NotificationType.Success,
                             hasClose: true,
                           },
                           toast

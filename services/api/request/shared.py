@@ -165,11 +165,9 @@ def _ensure_scheme(url: str):
     return url
 
 
-def validate_scheduled_date(
-    scheduled_date: datetime, field_name: str, validate_in_future: bool = True
-):
+def validate_scheduled_date(scheduled_date: datetime, field_name: str):
     # Validate that the time is not in the past or within 2 minutes
-    if validate_in_future and not is_in_future_with_minute_offset(scheduled_date, 2):
+    if not is_in_future_with_minute_offset(scheduled_date, 2):
         raise MValidationError(
             "Posts must be scheduled more than 2 minutes in advance", field_name
         )
