@@ -2,6 +2,7 @@ from shared.events.context import RunnerContext
 from shared.dynamo import DynamoAdapter
 from shared.events.model import EventType
 from shared.importer import RedditPostImporter
+from shared.principal import ProxyPrincipal
 from shared.teams import DeleteContextEventPayload, DeleteTeamEventPayload
 
 
@@ -20,11 +21,10 @@ def _delete_active_import_sessions_for_team(
     importer = RedditPostImporter(DynamoAdapter(context.import_reddit_post_table_name))
 
     for context_id in delete_team_payload["contexts"]:
-        sessions = importer.get_all_active_import_sessions(principal_id, context_id)
+        principal = ProxyPrincipal(principal_id, context_id, "events")
+        sessions = importer.get_all_active_import_sessions(principal)
         for session in sessions:
-            importer.delete_import_session(
-                principal_id, context_id, session["import_id"]
-            )
+            importer.delete_import_session(principal, session["import_id"])
 
     return True
 
@@ -34,13 +34,12 @@ def _delete_active_import_sessions_for_context(
     principal_id: str,
     delete_context_payload: DeleteContextEventPayload,
 ):
-    importer = RedditPostImporter(DynamoAdapter(context.import_reddit_post_table_name))
-    sessions = importer.get_all_active_import_sessions(
-        principal_id, delete_context_payload["context_id"]
+    principal = ProxyPrincipal(
+        principal_id, delete_context_payload["context_id"], "events"
     )
+    importer = RedditPostImporter(DynamoAdapter(context.import_reddit_post_table_name))
+    sessions = importer.get_all_active_import_sessions(principal)
     for session in sessions:
-        importer.delete_import_session(
-            principal_id, delete_context_payload["context_id"], session["import_id"]
-        )
+        importer.delete_import_session(principal, session["import_id"])
 
     return True

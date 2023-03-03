@@ -377,8 +377,7 @@ class Controller(metaclass=abc.ABCMeta):
         entries: list[CsvCreatePostRequest],
     ):
         self._importer.write_pending_posts(
-            principal.entity_id,
-            principal.context_id,
+            principal,
             import_id,
             filename,
             entries,
@@ -389,22 +388,18 @@ class Controller(metaclass=abc.ABCMeta):
         self,
         principal: Principal,
     ):
-        return self._importer.get_all_active_import_sessions(
-            principal.entity_id, principal.context_id
-        )
+        return self._importer.get_all_active_import_sessions(principal)
 
     @require(Permission.ACCESS_CSV_IMPORT)
     def get_import_record(self, principal: Principal, import_session_id: str):
-        return self._importer.get_import_session(
-            principal.entity_id, principal.context_id, import_session_id
-        )
+        return self._importer.get_import_session(principal, import_session_id)
 
     @require(Permission.ACCESS_CSV_IMPORT)
     def get_imported_post(
         self, principal: Principal, import_session_id: str, index: int
     ):
         dynamo_post = self._importer.get_pending_post(
-            principal.entity_id, principal.context_id, import_session_id, index
+            principal, import_session_id, index
         )
         return dynamo_post
 
@@ -413,7 +408,7 @@ class Controller(metaclass=abc.ABCMeta):
         self, principal: Principal, import_session_id: str, target_timezone: str
     ):
         posts = self._importer.get_imported_posts_from_session(
-            principal.entity_id, principal.context_id, import_session_id
+            principal, import_session_id
         )
         return list(
             self._validation_pipeline.validate_csv_posts_for_display(
@@ -429,9 +424,7 @@ class Controller(metaclass=abc.ABCMeta):
         indices: list[int],
         target_timezone: str,
     ):
-        posts = self._importer.get_pending_posts(
-            principal.entity_id, principal.context_id, import_session_id, indices
-        )
+        posts = self._importer.get_pending_posts(principal, import_session_id, indices)
         return list(
             self._validation_pipeline.validate_csv_posts_for_display(
                 principal, posts, import_session_id, target_timezone
@@ -448,8 +441,7 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         display_data = self._validation_pipeline.validate_single_post(principal, post)
         self._importer.update_post(
-            principal.entity_id,
-            principal.context_id,
+            principal,
             import_session_id,
             index,
             post,
@@ -458,21 +450,15 @@ class Controller(metaclass=abc.ABCMeta):
 
     @require(Permission.ACCESS_CSV_IMPORT)
     def delete_imported_post(self, principal: Principal, import_id: str, index: int):
-        self._importer.mark_post_as_deleted(
-            principal.entity_id, principal.context_id, import_id, index
-        )
+        self._importer.mark_post_as_deleted(principal, import_id, index)
 
     @require(Permission.ACCESS_CSV_IMPORT)
     def restore_imported_post(self, principal: Principal, import_id: str, index: int):
-        self._importer.mark_post_as_restored(
-            principal.entity_id, principal.context_id, import_id, index
-        )
+        self._importer.mark_post_as_restored(principal, import_id, index)
 
     @require(Permission.ACCESS_CSV_IMPORT)
     def delete_open_import_session(self, principal: Principal, import_id: str):
-        self._importer.delete_import_session(
-            principal.entity_id, principal.context_id, import_id
-        )
+        self._importer.delete_import_session(principal, import_id)
         return import_id
 
     @require(Permission.SCHEDULE_POSTS)
@@ -488,7 +474,7 @@ class Controller(metaclass=abc.ABCMeta):
         all_posts = [
             post
             for post in self._importer.get_imported_posts_from_session(
-                principal.entity_id, principal.context_id, import_id
+                principal, import_id
             )
             if not post["marked_as_deleted"] and not post["marked_as_scheduled"]
         ]
@@ -516,23 +502,18 @@ class Controller(metaclass=abc.ABCMeta):
             if not computed_data:
                 continue
             to_schedule.append((post, computed_data))
-            self._importer.mark_post_as_scheduled(
-                principal.entity_id, principal.context_id, import_id, csv_index
-            )
+            self._importer.mark_post_as_scheduled(principal, import_id, csv_index)
             accepted.append(csv_index)
 
         self._post_scheduler.schedule_posts(principal, to_schedule)
         self._importer.update_and_schedule_posts(
-            principal.entity_id,
-            principal.context_id,
+            principal,
             import_id,
             [post for post, _info in to_schedule],
         )
 
         if len(all_posts) == len(to_schedule):
-            self._importer.delete_import_session(
-                principal.entity_id, principal.context_id, import_id
-            )
+            self._importer.delete_import_session(principal, import_id)
 
         return accepted, errors
 

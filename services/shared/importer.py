@@ -6,6 +6,7 @@ from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import EqExpression
 from shared.error import PreconditionError
 from shared.post_model import CreatePostRequest, CsvCreatePostRequest
+from shared.principal import Principal
 from shared.util import get_iso_time_string
 
 
@@ -25,7 +26,6 @@ class _ImportTableKeys(TypedDict):
 class _SessionRecord(_ImportTableKeys):
     # session_key: session_<file_checksum>
     upload_date: str
-    completed_date: Optional[str]
     filename: str
     uploaded_by: str
     last_edited_by: Optional[str]
@@ -58,11 +58,12 @@ class RedditPostImporter:
         self._handle = post_table_adapter
 
     def get_all_active_import_sessions(
-        self, principal_id: str, context_id: str
+        self,
+        principal: Principal,
     ) -> list[_UserVisibleSessionRecord]:
-        query = QueryArgsBuilder(
-            _build_principal_id_key(principal_id, context_id)
-        ).begins_with(_SESSION_KEY_NAME, _IMPORT_SESSION_KEY_PREFIX)
+        query = QueryArgsBuilder(_build_principal_id_key(principal)).begins_with(
+            _SESSION_KEY_NAME, _IMPORT_SESSION_KEY_PREFIX
+        )
         active_imports = list(self._handle.query_all(query))
         active_imports = cast(list[_SessionRecord], active_imports)
         return [
@@ -72,45 +73,34 @@ class RedditPostImporter:
                 key=lambda item: item["last_modified"],
                 reverse=True,
             )
-            if key["completed_date"] is None
         ]
 
-    def get_import_session(
-        self, principal_id: str, context_id: str, import_session_id: str
-    ):
-        record = self._get_session_record(principal_id, context_id, import_session_id)
+    def get_import_session(self, principal: Principal, import_session_id: str):
+        record = self._get_session_record(principal, import_session_id)
         if not record:
             return None
         return _make_user_facing_session_data(record)
 
-    def _get_session_record(
-        self, principal_id: str, context_id: str, import_session_id: str
-    ):
+    def _get_session_record(self, principal: Principal, import_session_id: str):
         keys: _ImportTableKeys = {
-            _PRINCIPAL_ID_NAME: _build_principal_id_string(principal_id, context_id),
-            _SESSION_KEY_NAME: f"{_IMPORT_SESSION_KEY_PREFIX}{import_session_id}",
+            _PRINCIPAL_ID_NAME: _build_principal_id_string(principal),
+            _SESSION_KEY_NAME: _build_import_session_string(import_session_id),
         }
         return self._handle.read_typed(keys, _SessionRecord)
 
     def get_imported_posts_from_session(
-        self, principal_id: str, context_id: str, import_session_id: str
+        self, principal: Principal, import_session_id: str
     ):
-        posts = self._get_imported_posts_from_session(
-            principal_id, context_id, import_session_id
-        )
+        posts = self._get_imported_posts_from_session(principal, import_session_id)
         return _remove_table_keys_from_post_stubs(posts)
 
     def _get_imported_posts_from_session(
-        self, principal_id: str, context_id: str, import_session_id: str
+        self, principal: Principal, import_session_id: str
     ) -> list[CsvCreatePostRequestWithKeys]:
-        session_info = self._get_session_record(
-            principal_id, context_id, import_session_id
-        )
+        session_info = self._get_session_record(principal, import_session_id)
         if not session_info:
             return []
-        query = QueryArgsBuilder(
-            _build_principal_id_key(principal_id, context_id)
-        ).between_many(
+        query = QueryArgsBuilder(_build_principal_id_key(principal)).between_many(
             _SESSION_KEY_NAME,
             _make_ranges(int(session_info["post_count"]), 200, 1),
             f"post_{import_session_id}_",
@@ -122,10 +112,10 @@ class RedditPostImporter:
         return cast(list[CsvCreatePostRequestWithKeys], posts)
 
     def get_pending_post(
-        self, principal_id: str, context_id: str, import_session_id: str, index: int
+        self, principal: Principal, import_session_id: str, index: int
     ):
         result = self._handle.read(
-            _build_principal_id_key(principal_id, context_id),
+            _build_principal_id_key(principal),
             _build_pending_post_key(import_session_id, index),
         )
         result = cast(CsvCreatePostRequestWithKeys, result)
@@ -133,17 +123,14 @@ class RedditPostImporter:
 
     def get_pending_posts(
         self,
-        principal_id: str,
-        context_id: str,
+        principal: Principal,
         import_session_id: str,
         indices: list[int],
     ):
         results = self._handle.batch_read(
             [
                 {
-                    _PRINCIPAL_ID_NAME: _build_principal_id_string(
-                        principal_id, context_id
-                    ),
+                    _PRINCIPAL_ID_NAME: _build_principal_id_string(principal),
                     _SESSION_KEY_NAME: _build_pending_post_string(
                         import_session_id, index
                     ),
@@ -156,8 +143,7 @@ class RedditPostImporter:
 
     def write_pending_posts(
         self,
-        principal_id: str,
-        context_id: str,
+        principal: Principal,
         import_session_id: str,
         filename: str,
         posts: list[CsvCreatePostRequest],
@@ -166,16 +152,13 @@ class RedditPostImporter:
         upload_date = get_iso_time_string()
 
         self._write_session_record(
-            principal_id,
-            context_id,
+            principal,
             import_session_id,
             len(posts),
             filename,
             upload_date,
         )
-        temp_posts = _add_table_keys_to_post_stubs(
-            principal_id, context_id, import_session_id, posts
-        )
+        temp_posts = _add_table_keys_to_post_stubs(principal, import_session_id, posts)
         self._write_pending_posts(temp_posts)
 
     def _write_pending_posts(self, posts: list[CsvCreatePostRequestWithKeys]):
@@ -184,19 +167,17 @@ class RedditPostImporter:
 
     def _write_session_record(
         self,
-        principal_id: str,
-        context_id: str,
+        principal: Principal,
         import_session_id: str,
         post_count: int,
         filename: str,
         upload_date: str,
     ):
         record: _SessionRecord = {
-            _PRINCIPAL_ID_NAME: _build_principal_id_string(principal_id, context_id),
+            _PRINCIPAL_ID_NAME: _build_principal_id_string(principal),
             _SESSION_KEY_NAME: _build_import_session_string(import_session_id),
             "upload_date": upload_date,
-            "completed_date": None,
-            "uploaded_by": principal_id,
+            "uploaded_by": principal.user_id,
             "last_modified": upload_date,
             "last_edited_by": None,
             "filename": filename,
@@ -204,21 +185,17 @@ class RedditPostImporter:
         }
         self._handle.write(record)
 
-    def delete_import_session(
-        self, principal_id: str, context_id: str, import_session_id: str
-    ):
+    def delete_import_session(self, principal: Principal, import_session_id: str):
         logger.debug("Getting all posts from session %s", import_session_id)
-        posts = self._get_imported_posts_from_session(
-            principal_id, context_id, import_session_id
-        )
+        posts = self._get_imported_posts_from_session(principal, import_session_id)
         logger.debug("Done getting posts from session %s", import_session_id)
 
         logger.debug("Starting batch delete for session %s", import_session_id)
         self._handle.batch_delete(
             [
                 {
-                    "principal_id": post["principal_id"],
-                    "session_key": post["session_key"],
+                    _PRINCIPAL_ID_NAME: post[_PRINCIPAL_ID_NAME],
+                    _SESSION_KEY_NAME: post[_SESSION_KEY_NAME],
                 }
                 for post in posts
             ]
@@ -227,107 +204,100 @@ class RedditPostImporter:
 
         # The session is deleted after the post rows because _get_imported_posts_from_session looks up the session record
         self._handle.delete(
-            _build_principal_id_key(principal_id, context_id),
+            _build_principal_id_key(principal),
             _build_import_session_key(import_session_id),
         )
 
     def mark_post_as_deleted(
-        self, principal_id: str, context_id: str, import_session_id: str, index: int
+        self, principal: Principal, import_session_id: str, index: int
     ):
         post_was_deleted = self._handle.update_if(
-            _build_principal_id_key(principal_id, context_id),
+            _build_principal_id_key(principal),
             _build_pending_post_key(import_session_id, index),
             {"marked_as_deleted": True},
             EqExpression("marked_as_scheduled", False),
         )
         if post_was_deleted:
-            self._touch_session(principal_id, context_id, import_session_id)
+            self._touch_session(principal, import_session_id)
 
     def mark_post_as_restored(
-        self, principal_id: str, context_id: str, import_session_id: str, index: int
+        self, principal: Principal, import_session_id: str, index: int
     ):
         post_was_restored = self._handle.update_if(
-            _build_principal_id_key(principal_id, context_id),
+            _build_principal_id_key(principal),
             _build_pending_post_key(import_session_id, index),
             {"marked_as_deleted": False},
             EqExpression("marked_as_scheduled", False),
         )
         if post_was_restored:
-            self._touch_session(principal_id, context_id, import_session_id)
+            self._touch_session(principal, import_session_id)
 
     # Deprecated, having to individually update each post is a bottleneck.
     # Remove this if update_and_schedule_posts works as intended.
     def mark_post_as_scheduled(
-        self, principal_id: str, context_id: str, import_session_id: str, index: int
+        self, principal: Principal, import_session_id: str, index: int
     ):
         post_was_scheduled = self._handle.update(
-            _build_principal_id_key(principal_id, context_id),
+            _build_principal_id_key(principal),
             _build_pending_post_key(import_session_id, index),
             {"marked_as_scheduled": True},
             strict_update=True,
         )
         if post_was_scheduled:
-            self._touch_session(principal_id, context_id, import_session_id)
+            self._touch_session(principal, import_session_id)
 
     def update_and_schedule_posts(
         self,
-        principal_id: str,
-        context_id: str,
+        principal: Principal,
         import_session_id: str,
         posts: Iterable[CsvCreatePostRequest],
     ):
         posts_with_keys = _add_table_keys_to_post_stubs(
-            principal_id, context_id, import_session_id, posts
+            principal, import_session_id, posts
         )
         for post in posts_with_keys:
             post["marked_as_scheduled"] = True
         self._handle.batch_write(
-            _add_table_keys_to_post_stubs(
-                principal_id, context_id, import_session_id, posts_with_keys
-            )
+            _add_table_keys_to_post_stubs(principal, import_session_id, posts_with_keys)
         )
 
     def update_post(
         self,
-        principal_id: str,
-        context_id: str,
+        principal: Principal,
         import_session_id: str,
         index: int,
         new_post: CreatePostRequest,
     ):
         post_was_updated = self._handle.update_if(
-            _build_principal_id_key(principal_id, context_id),
+            _build_principal_id_key(principal),
             _build_pending_post_key(import_session_id, index),
             {**new_post, "errors": None, "edited_after_upload": True},
             EqExpression("marked_as_scheduled", False),
         )
         if post_was_updated:
-            self._touch_session(principal_id, context_id, import_session_id)
+            self._touch_session(principal, import_session_id)
 
-    def _touch_session(
-        self, principal_id: str, context_id: str, import_session_id: str
-    ):
-        # TODO: Also update "last_edited_by"
-        return self._handle.update_if(
-            _build_principal_id_key(principal_id, context_id),
+    def _touch_session(self, principal: Principal, import_session_id: str):
+        self._handle.update(
+            _build_principal_id_key(principal),
             _build_import_session_key(import_session_id),
-            {"last_modified": get_iso_time_string()},
-            EqExpression("completed_date", None),
+            {
+                "last_modified": get_iso_time_string(),
+                "last_edited_by": principal.user_id,
+            },
+            strict_update=True,
         )
 
 
 def _add_table_keys_to_post_stubs(
-    principal_id: str,
-    context_id: str,
+    principal: Principal,
     import_session_id: str,
     posts: Iterable[CsvCreatePostRequest],
 ) -> list[CsvCreatePostRequestWithKeys]:
 
     for post in posts:
         post_with_keys = cast(CsvCreatePostRequestWithKeys, post)
-        post_with_keys[_PRINCIPAL_ID_NAME] = _build_principal_id_string(
-            principal_id, context_id
-        )
+        post_with_keys[_PRINCIPAL_ID_NAME] = _build_principal_id_string(principal)
         post_with_keys[_SESSION_KEY_NAME] = _build_pending_post_string(
             import_session_id, int(post["csv_index"])
         )
@@ -344,15 +314,15 @@ def _remove_table_keys_from_post_stubs(posts: Iterable[CsvCreatePostRequestWithK
     return cast(list[CsvCreatePostRequest], casted_posts)
 
 
-def _build_principal_id_key(principal_id: str, context_id: str) -> DynamoKey:
+def _build_principal_id_key(principal: Principal) -> DynamoKey:
     return {
         "name": _PRINCIPAL_ID_NAME,
-        "value": _build_principal_id_string(principal_id, context_id),
+        "value": _build_principal_id_string(principal),
     }
 
 
-def _build_principal_id_string(principal_id: str, context_id: str):
-    return f"{principal_id}_{context_id}"
+def _build_principal_id_string(principal: Principal):
+    return f"{principal.entity_id}_{principal.context_id}"
 
 
 def _build_import_session_key(import_session_id: str) -> DynamoKey:
