@@ -13,12 +13,13 @@ interface Props {
   showNsfw: boolean;
 }
 
-// TODO: Add a 100ms delay for fetching new results to reduce the amount of calls to the API
 export function SubredditAutoCompleteInput(props: Props) {
   const [value, setValue] = React.useState(props.initialValue);
   const [suggestions, setSuggestions] = React.useState<
     SubredditItem[] | undefined
   >([]);
+  const [waiting, setWaiting] = React.useState(false);
+  const [delay, setDelay] = React.useState<number | null>(200);
 
   async function loadNewSuggestions(query: string) {
     const [success, response] = await getSubredditAutoCompletions(
@@ -37,10 +38,18 @@ export function SubredditAutoCompleteInput(props: Props) {
   }
 
   React.useEffect(() => {
-    if (value === undefined || value.trim() !== "") {
-      loadNewSuggestions(value);
+    if (waiting == false) {
+      if (value === undefined || value.trim() !== "") {
+        loadNewSuggestions(value);
+      }
+      setDelay(null);
     }
-  }, []);
+    setWaiting(false);
+  }, [waiting]);
+
+  useInterval(() => {
+    setWaiting(true);
+  }, delay);
 
   return (
     <AutoCompleteInput
@@ -57,7 +66,7 @@ export function SubredditAutoCompleteInput(props: Props) {
       size={props.size}
       onChange={(e) => {
         setValue(e);
-        loadNewSuggestions(e);
+        setDelay(500);
         props.onChange?.(e);
       }}
       onSelect={(item) => {

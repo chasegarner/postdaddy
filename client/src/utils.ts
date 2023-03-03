@@ -177,7 +177,6 @@ async function refreshTokens() {
 }
 
 function storeCredentialsIfLocalhost(result: request.Response) {
-  // TODO: Ensure that we're not in the prod stage
   if (window.location.hostname.endsWith(".internal")) {
     Cookies.set("auth", result.body["auth"]);
     Cookies.set("refresh", result.body["refresh"]);

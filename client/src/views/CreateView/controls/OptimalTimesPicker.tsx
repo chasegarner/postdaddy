@@ -31,8 +31,6 @@ interface Props {
   onTimeChange: (hour: number, minute: number) => void;
 }
 
-// TODO: Display an error message for private subreddits
-
 type ComponentState =
   | "uninitialized"
   | "loading"

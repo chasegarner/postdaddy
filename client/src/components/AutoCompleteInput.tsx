@@ -8,6 +8,7 @@ import {
   InputProps,
   List,
   ListItem,
+  useColorModeValue,
 } from "@chakra-ui/react";
 
 interface BaseInputProps
@@ -31,6 +32,7 @@ interface Props<T> {
 }
 
 export function AutoCompleteInput<T>(props: Props<T>) {
+  const shadow = useColorModeValue("sm", "sm-dark");
   return (
     <Downshift
       itemToString={props.stringBuilder}
@@ -106,6 +108,7 @@ export function AutoCompleteInput<T>(props: Props<T>) {
                       borderRadius="lg"
                       backgroundColor={"bg-surface"}
                       width="100%"
+                      boxShadow={{ base: "none", md: shadow }}
                       {...getMenuProps()}
                     >
                       {props.items.map((item, index) => (
