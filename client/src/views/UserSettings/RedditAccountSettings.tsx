@@ -110,23 +110,23 @@ export const AccountsTable = (props: Props) => {
         },
       },
       {
-        header: "Creation Date",
+        header: "Account Created",
         transformer: (account) => {
-          const date = DateTime.fromISO(account.date_created);
-          const durationAgo = date.toRelativeCalendar();
-          // TODO: Set zone
+          const date = DateTime.fromISO(account.date_created)
+            .setZone(timezone)
+            .setLocale(navigator.language);
+          const durationAgo = date.toRelative();
           return durationAgo !== null
             ? durationAgo
-            : date
-                .setLocale(navigator.language)
-                .setZone(timezone)
-                .toLocaleString(DateTime.DATE_FULL);
+            : date.toLocaleString(DateTime.DATE_FULL);
         },
       },
       {
         header: "Total Karma",
         transformer: (account) => {
-          return `${account.comment_karma + account.link_karma}`;
+          return `${(
+            account.comment_karma + account.link_karma
+          ).toLocaleString()}`;
         },
       },
       // {

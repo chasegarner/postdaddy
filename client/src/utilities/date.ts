@@ -57,6 +57,21 @@ export function getWeekDateRangeFromStartDate(
   };
 }
 
+export function getMonthDateRangeFromStartDate(
+  timezone?: string,
+  dayOffset = 0
+): DateRange {
+  const startDate = DateTime.now()
+    .plus({ days: dayOffset })
+    .setZone(timezone)
+    .startOf("day");
+  const endDate = startDate.plus({ days: 30 }).endOf("day");
+  return {
+    start: startDate.toISO(),
+    end: endDate.toISO(),
+  };
+}
+
 export function getMonthDateRange(
   date?: DateTime,
   timezone?: string

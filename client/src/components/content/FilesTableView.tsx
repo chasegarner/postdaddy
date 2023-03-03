@@ -46,7 +46,11 @@ export function FilesTableView(props: Props) {
         return (
           <HStack spacing={5}>
             <ContentPreview
-              initialContentType={ContentType.Image}
+              initialContentType={
+                info.row.original.type === "image"
+                  ? ContentType.Image
+                  : ContentType.Video
+              }
               content={info.row.original.preview_url}
               nsfw={info.row.original.nsfw}
             />

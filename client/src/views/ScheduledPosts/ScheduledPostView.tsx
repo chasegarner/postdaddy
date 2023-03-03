@@ -12,7 +12,10 @@ import { useDatePreferences } from "../../context/UserInfoContext";
 import { FiArrowDown, FiArrowUp } from "react-icons/fi";
 import { generateEndButtons } from "./common";
 import { DateTime } from "luxon";
-import { getWeekDateRangeFromStartDate } from "../../utilities/date";
+import {
+  getMonthDateRangeFromStartDate,
+  getWeekDateRangeFromStartDate,
+} from "../../utilities/date";
 import { setPageTitle } from "../../utils";
 
 export function ScheduledPostView() {
@@ -29,7 +32,7 @@ export function ScheduledPostView() {
       status="scheduled"
       dateRangeOptions={{
         mode: "future",
-        initialRange: getWeekDateRangeFromStartDate(timezone),
+        initialRange: getMonthDateRangeFromStartDate(timezone),
         managed: false,
       }}
       paginate={true}
