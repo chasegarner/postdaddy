@@ -73,7 +73,7 @@ def validate_jwt(raw_token: str):
     except jwt_exceptions.InvalidTokenError:
         logger.exception("Invalid token detected while decoding the token")
         return False
-    except jwt_exceptions.PyJWKError as e:
+    except jwt_exceptions.PyJWKError:
         # TODO: Metric here
         logger.exception("Failed to decode the token due to an internal error")
         raise

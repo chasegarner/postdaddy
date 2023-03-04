@@ -58,7 +58,7 @@ class PostEnqueuer:
 
         items = results.get("Items", [])
 
-        logger.warning(f"{len(items)} item(s) found")
+        logger.warning("%s item(s) found", len(items))
 
         for item in items:
             item = cast(dict[str, Any], item)

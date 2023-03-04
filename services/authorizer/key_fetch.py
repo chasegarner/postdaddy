@@ -54,7 +54,9 @@ def get_known_key(key_id: str, region: str, pool_id: str):
             raise UnknownKeyError(key_id)
     logger.warning(
         "The keys used for the authorizer had to be loaded from the Cognito user pool (region: "
-        f"{region}, pool_id: {pool_id}). These should be cached in the authorizer itself to reduce latency."
+        "%s, pool_id: %s). These should be cached in the authorizer itself to reduce latency.",
+        region,
+        pool_id,
     )
     return matching_key
 
@@ -67,8 +69,12 @@ def _fetch_known_keys(region: str, pool_id: str):
         f"https://cognito-idp.{region}.amazonaws.com/{pool_id}/.well-known/jwks.json"
     )
 
-    with requests.get(key_url) as response:
-        data = response.json()
+    try:
+        with requests.get(key_url, timeout=5) as response:
+            data = response.json()
+    except requests.Timeout:
+        logger.error("Request to Cognito well-known keys timed out")
+        raise
 
     return {key_data["kid"]: key_data for key_data in data["keys"]}
 

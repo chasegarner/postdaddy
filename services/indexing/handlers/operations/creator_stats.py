@@ -111,10 +111,13 @@ class CreatorStatisticsPerSubreddit(Generic[T]):
             stats["nsfw"] = True
 
 
+_KNOWN_LIKELY_VERIFICATION_FLAIR = frozenset(["ver", "vreq", "."])
+
+
 def _is_likely_verification_flair(flair_text: str):
     flair_text = flair_text.lower()
     if "verified" in flair_text or "approved" in flair_text:
         return True
-    if flair_text == "ver" or flair_text == "vreq" or flair_text == ".":
+    if flair_text in _KNOWN_LIKELY_VERIFICATION_FLAIR:
         return True
     return False

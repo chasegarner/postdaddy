@@ -306,15 +306,15 @@ def _prepare_post_for_praw(
         if use_imgur:
             if file_record["mime"] == "image/gif":
                 result = context.imgur_uploader.upload_video(file_path, True)
-                if result["success"] == False:
+                if result["success"] is False:
                     return None
             elif file_record["type"] == "image":
                 result = context.imgur_uploader.upload_image(file_path)
-                if result["success"] == False:
+                if result["success"] is False:
                     return None
             else:
                 result = context.imgur_uploader.upload_video(file_path, False)
-                if result["success"] == False:
+                if result["success"] is False:
                     return None
             context.scheduler.write_imgur_record(
                 principal_id,

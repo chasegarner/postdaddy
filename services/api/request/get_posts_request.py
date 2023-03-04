@@ -144,7 +144,10 @@ def validate_get_posts_request(context: RequestContext):
         return SubsequentGetPostsRequest(**validated_body)
 
     if "year" in validated_body:
-        validated_body["range"] = _compute_range_from_date_bounds(validated_body)
+        try:
+            validated_body["range"] = _compute_range_from_date_bounds(validated_body)
+        except ValueError:
+            raise ValidationError("Invalid date")
 
     if "start" in validated_body:
         validated_body["range"] = _make_range(validated_body)

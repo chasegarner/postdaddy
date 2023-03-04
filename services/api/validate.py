@@ -194,7 +194,7 @@ class RedditValidationPipeline:
                         "scheduled_date",
                         "Posts must be scheduled in the future, no more than 2 minutes in advance.",
                     )
-            except:
+            except ValueError:
                 errors = _append_error(errors, "scheduled_date", "Error in date format")
 
         try:

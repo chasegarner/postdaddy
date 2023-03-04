@@ -68,38 +68,41 @@ def resolve_date_from_query(query: str, today: Optional[datetime] = None):
 
 
 def _resolve_literal_query(today: datetime, query: QueryLiteral):
-    if query == "today":
-        return get_n_days_from_today(today, 0)
-    elif query == "tomorrow":
-        return get_n_days_from_today(today, 1)
-    elif query == "monday":
-        return get_next_date_from_weekday_and_week_offset(today, 0, 0)
-    elif query == "next_monday":
-        return get_next_date_from_weekday_and_week_offset(today, 0, 1)
-    elif query == "tuesday":
-        return get_next_date_from_weekday_and_week_offset(today, 1, 0)
-    elif query == "next_tuesday":
-        return get_next_date_from_weekday_and_week_offset(today, 1, 1)
-    elif query == "wednesday":
-        return get_next_date_from_weekday_and_week_offset(today, 2, 0)
-    elif query == "next_wednesday":
-        return get_next_date_from_weekday_and_week_offset(today, 2, 1)
-    elif query == "thursday":
-        return get_next_date_from_weekday_and_week_offset(today, 3, 0)
-    elif query == "next_thursday":
-        return get_next_date_from_weekday_and_week_offset(today, 3, 1)
-    elif query == "friday":
-        return get_next_date_from_weekday_and_week_offset(today, 4, 0)
-    elif query == "next_friday":
-        return get_next_date_from_weekday_and_week_offset(today, 4, 1)
-    elif query == "saturday":
-        return get_next_date_from_weekday_and_week_offset(today, 5, 0)
-    elif query == "next_saturday":
-        return get_next_date_from_weekday_and_week_offset(today, 5, 1)
-    elif query == "sunday":
-        return get_next_date_from_weekday_and_week_offset(today, 6, 0)
-    elif query == "next_sunday":
-        return get_next_date_from_weekday_and_week_offset(today, 6, 1)
+    match query:
+        case "today":
+            date = get_n_days_from_today(today, 0)
+        case "tomorrow":
+            date = get_n_days_from_today(today, 1)
+        case "monday":
+            date = get_next_date_from_weekday_and_week_offset(today, 0, 0)
+        case "next_monday":
+            date = get_next_date_from_weekday_and_week_offset(today, 0, 1)
+        case "tuesday":
+            date = get_next_date_from_weekday_and_week_offset(today, 1, 0)
+        case "next_tuesday":
+            date = get_next_date_from_weekday_and_week_offset(today, 1, 1)
+        case "wednesday":
+            date = get_next_date_from_weekday_and_week_offset(today, 2, 0)
+        case "next_wednesday":
+            date = get_next_date_from_weekday_and_week_offset(today, 2, 1)
+        case "thursday":
+            date = get_next_date_from_weekday_and_week_offset(today, 3, 0)
+        case "next_thursday":
+            date = get_next_date_from_weekday_and_week_offset(today, 3, 1)
+        case "friday":
+            date = get_next_date_from_weekday_and_week_offset(today, 4, 0)
+        case "next_friday":
+            date = get_next_date_from_weekday_and_week_offset(today, 4, 1)
+        case "saturday":
+            date = get_next_date_from_weekday_and_week_offset(today, 5, 0)
+        case "next_saturday":
+            date = get_next_date_from_weekday_and_week_offset(today, 5, 1)
+        case "sunday":
+            date = get_next_date_from_weekday_and_week_offset(today, 6, 0)
+        case "next_sunday":
+            date = get_next_date_from_weekday_and_week_offset(today, 6, 1)
+
+    return date
 
 
 def get_next_date_from_weekday_and_week_offset(

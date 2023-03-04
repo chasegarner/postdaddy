@@ -294,7 +294,7 @@ def _validate_import_csv_data(
         if index == 500:
             on_truncate()
             return
-        logger.debug(f"Looking at row: {row}")
+        logger.debug("Looking at row: %s", row)
         yield _validate_csv_row(index + 1, row, schema)
 
 
@@ -382,8 +382,8 @@ def _convert_friendly_interval_to_hours(interval_str: str):
     raise ValueError
 
 
-def _delete_fields_if_empty_string(data: dict[str, Any], fields: list[str]):
-    for field in fields:
+def _delete_fields_if_empty_string(data: dict[str, Any], csv_fields: list[str]):
+    for field in csv_fields:
         if data.get(field) == "":
             del data[field]
 

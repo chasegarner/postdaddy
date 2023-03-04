@@ -53,7 +53,7 @@ async function createPost(
   const [success, response] = await createStandalonePost(payload);
 
   if (success) {
-    // The use of sleep here and below is to allow Dynamo GSIs time to become fully consistent.
+    // The use of sleep(...) here and below is to allow Dynamo GSIs time to become fully consistent.
     // I hate it, but it's the best solution outside of additional time and complexity.
     await sleep(2000);
     generateNotification(

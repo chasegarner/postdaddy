@@ -126,16 +126,24 @@ class HighLevelCognitoClient:
             "code": code,
             "redirect_uri": redirect_uri,
         }
-        with requests.post(self.token_endpoint, headers=headers, data=data) as response:
-            token_data: TokenResponse = response.json()
+        try:
+            with requests.post(
+                self.token_endpoint, headers=headers, data=data, timeout=5
+            ) as response:
+                token_data: TokenResponse = response.json()
+        except requests.Timeout:
+            logger.error(
+                "Request to the token endpoint (%s) timed out", self.token_endpoint
+            )
+            raise RuntimeError("Login timed out")
 
         if "error" in token_data:
             logger.error("Critical error; failed to get tokens for a federated login")
             logger.error("Request to %s: data [%s]", self.token_endpoint, data)
             logger.error("Response: [%s]", token_data)
             raise RuntimeError("Failed to complete login; internal error")
-        else:
-            return Tokens(token_data["access_token"], token_data["refresh_token"])
+
+        return Tokens(token_data["access_token"], token_data["refresh_token"])
 
     def refresh_token(self, tokens: Tokens):  # TODO: Get username from auth token
         decoded_token: dict[str, str] = jwt.decode(tokens.auth, options={"verify_signature": False})  # type: ignore

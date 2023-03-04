@@ -11,9 +11,6 @@ from shared.util import is_in_future_with_minute_offset
 _TRUTHY = {True, "true", 1, "1", "yes"}
 _FALSY = {False, "false", 0, "0", "no", ""}
 
-_SUBREDDIT_NAME_SIZE_MIN = 3
-_SUBREDDIT_NAME_SIZE_MAX = 21
-
 _TITLE_SIZE_LIMIT = 300
 _CONTENT_SIZE_LIMIT = 40_000
 

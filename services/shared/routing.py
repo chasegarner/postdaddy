@@ -17,7 +17,6 @@ from typing import (
     Tuple,
     TypeVar,
     cast,
-    overload,
 )
 
 from shared.error import (
@@ -109,14 +108,6 @@ class CaseInsensitiveStringMapping(Mapping[str, _T], Generic[_T]):
 
     def __str__(self):
         return str(self._raw_headers.items())
-
-    @overload
-    def get(self, key: str) -> Optional[_T]:
-        ...
-
-    @overload
-    def get(self, key: str, default_value: str | _T) -> str | _T:
-        ...
 
     def get(self, key: str, default_value: Optional[_T] = None) -> str | _T | None:
         try:

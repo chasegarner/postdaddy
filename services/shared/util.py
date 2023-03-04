@@ -17,8 +17,8 @@ def now(zone_aware: bool = True):
     return datetime.utcnow()
 
 
-def tz_now(timezone: str):
-    return datetime.utcnow().replace(tzinfo=pytz.timezone(timezone))
+def tz_now(zone: str):
+    return datetime.utcnow().replace(tzinfo=pytz.timezone(zone))
 
 
 def get_iso_time_string(date: Optional[datetime] = None):
@@ -51,12 +51,9 @@ def compute_local_date_bounds(
     if day is not None and (day < 1 or day > 31):
         raise ValueError("Invalid day")
 
-    try:
-        base_date = get_datetime_from_iso_string(
-            f"{year}-{month if month else '01'}-{day if day else '01'}T00:00:00Z"
-        )
-    except ValueError:
-        raise
+    base_date = get_datetime_from_iso_string(
+        f"{year}-{month if month else '01'}-{day if day else '01'}T00:00:00Z"
+    )
 
     offsetted_start_date = base_date + timedelta(hours=-utc_offset)
 
@@ -152,11 +149,9 @@ def get_epoch_with_offset(delta: timedelta):
     return int((now() + delta).timestamp())
 
 
-def convert_simple_date_to_datetime(
-    date_string: str, timezone: Optional[tzinfo] = None
-):
+def convert_simple_date_to_datetime(date_string: str, zone: Optional[tzinfo] = None):
     year, month, day = date_string.split("-")
-    return datetime(int(year), int(month), int(day), tzinfo=timezone)
+    return datetime(int(year), int(month), int(day), tzinfo=zone)
 
 
 def make_short_uuid() -> str:

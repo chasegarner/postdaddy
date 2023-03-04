@@ -82,7 +82,7 @@ class HeaderNormalizer:
         ]
         if len(found_columns) > 1:
             raise BadCsvSchemaError(found_columns)
-        elif len(found_columns) == 0:
+        if len(found_columns) == 0:
             return
         if found_columns[0] in alias_list:
             self._process_alias(found_columns[0], target)

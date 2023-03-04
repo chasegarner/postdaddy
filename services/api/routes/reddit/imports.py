@@ -109,9 +109,9 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
 
     controller = get_controller(principal)
 
-    sum = hashlib.md5(context.body.encode("utf-8")).hexdigest()
+    checksum = hashlib.md5(context.body.encode("utf-8")).hexdigest()
 
-    if parts[2] != sum:
+    if parts[2] != checksum:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, {"type": "bad-token"})
 
     try:
@@ -130,7 +130,7 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
             HTTPStatus.BAD_REQUEST,
             {"type": "duplicate-columns", "duplicates": e.duplicates},
         )
-    except normalize_csv.NotACsvFile as e:
+    except normalize_csv.NotACsvFile:
         raise ErrorResponse(
             HTTPStatus.BAD_REQUEST,
             {

@@ -203,6 +203,8 @@ class SubredditAutocompleteHandler:
             if now() > (last_updated + timedelta(days=3)):
                 self._request_indexing(query, nsfw)
 
+        return None
+
     def _get_all_data_rows(self, query: str, nsfw: bool):
         result = self._table_adapter.read(
             {"name": "id", "value": _make_autocomplete_partition_key(query)},
