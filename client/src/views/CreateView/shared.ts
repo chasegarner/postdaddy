@@ -19,6 +19,7 @@ import {
   editStandalonePost,
 } from "../../api/post";
 import { DeletionOptions } from "../../model/posts";
+import { sleep } from "../../utils";
 
 // TODO: Some things in here are verified by the rules and others are not. Should probably be one way or the other.
 // I've put them in here so I don't have to nuke the contents of the content box in the form if it's a title only
@@ -52,6 +53,9 @@ async function createPost(
   const [success, response] = await createStandalonePost(payload);
 
   if (success) {
+    // The use of sleep here and below is to allow Dynamo GSIs time to become fully consistent.
+    // I hate it, but it's the best solution outside of additional time and complexity.
+    await sleep(2000);
     generateNotification(
       {
         title: "Post Scheduled",
@@ -83,6 +87,7 @@ async function editPost(
   const [success, response] = await editStandalonePost(id, payload);
 
   if (success) {
+    await sleep(2000);
     generateNotification(
       {
         title: "Post Updated",

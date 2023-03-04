@@ -66,7 +66,7 @@ export function CreateContentButton(props: Props) {
         location={Paths.ImportPosts}
         icon={FaFileCsv}
       >
-        Bulk Import Posts
+        Import Posts
       </SidebarLink>
     </>
   );
