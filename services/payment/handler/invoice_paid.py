@@ -37,7 +37,10 @@ def handle(
 
     if billing_reason == KnownBillingReason.SUBSCRIPTION_CREATED:
         logger.info("Received subscription invoice paid event; nothing to do")
-    elif billing_reason == KnownBillingReason.SUBSCRIPTION_UPDATED:
+    elif billing_reason in {
+        KnownBillingReason.SUBSCRIPTION_CONTINUE,
+        KnownBillingReason.SUBSCRIPTION_UPDATED,
+    }:
         stripe_customer_id = event["data"]["object"]["customer"]
         stripe_subscription_id = event["data"]["object"]["subscription"]
 
