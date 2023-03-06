@@ -29,7 +29,7 @@ interface GetAllPostAnalyticsResponse extends GenericSuccessResponse {
 }
 
 export interface AnalyticsFilters {
-  range?: DateRange;
+  range: DateRange;
   accounts?: string[];
   subreddits?: string[];
 }

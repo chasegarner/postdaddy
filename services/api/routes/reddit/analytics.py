@@ -17,8 +17,8 @@ def get_post_analytics(context: RequestContext, principal: Principal):
     results = controller.get_post_analytics(
         principal,
         timezone,
-        request.get("start_date"),
-        request.get("end_date"),
+        request["start_date"],
+        request["end_date"],
         request.get("accounts"),
         request.get("subreddits"),
     )

@@ -8,21 +8,20 @@ from shared.routing import RequestContext
 
 
 class _GetAllAnalyticsRequestBase(TypedDict, total=False):
-    start_date: datetime
-    end_date: datetime
     localzone: str
     accounts: list[str]
     subreddits: list[str]
 
 
 class _GetAllAnalyticsRequest(_GetAllAnalyticsRequestBase):
-    pass
+    start_date: datetime
+    end_date: datetime
 
 
 class _GetAllAnalyticsSchema(Schema):
     localzone = fields.String(required=False)
-    start_date = fields.DateTime(required=False)
-    end_date = fields.DateTime(required=False)
+    start_date = fields.DateTime(required=True)
+    end_date = fields.DateTime(required=True)
     accounts = fields.List(fields.String(required=True), required=False)
     subreddits = fields.List(fields.String(required=True), required=False)
 

@@ -52,7 +52,12 @@ export function PostAnalyticsView() {
 
   React.useEffect(() => {
     setPageTitle("Post Analytics");
-    getAllPostAnalytics({});
+    getAllPostAnalytics({
+      range: {
+        startDate: "",
+        endDate: "",
+      },
+    });
   }, []);
 
   return (
@@ -143,7 +148,7 @@ function EngagementOverTimeChart() {
       type: "line",
     },
     {
-      name: "Scheduled Posts",
+      name: "Post Volume",
       data: [2, 5, 6, 1, 10, 4],
       type: "column",
     },

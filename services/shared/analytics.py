@@ -208,7 +208,7 @@ class AnalyticsManager:
         principal_id: str,
         context_id: str,
         timezone: tzinfo,
-        date_range: Optional[DateRange],
+        date_range: DateRange,
         accounts: Optional[list[str]],
         subreddits: Optional[list[str]],
     ) -> AllAnalytics:
@@ -217,14 +217,14 @@ class AnalyticsManager:
         if subreddits is None:
             subreddits = []
 
-        if date_range:
-            posts = self._get_post_stats_for_date_range(
-                principal_id, context_id, date_range, accounts, subreddits
-            )
-        else:
-            posts = self._get_post_stats_for_all_time(
-                principal_id, context_id, accounts, subreddits
-            )
+        posts = self._get_post_stats_for_date_range(
+            principal_id, context_id, date_range, accounts, subreddits
+        )
+
+        # TODO?: In the future, support unlimited date ranges if it makes sense.
+        # posts = self._get_post_stats_for_all_time(
+        #     principal_id, context_id, accounts, subreddits
+        # )
 
         summary_analytics: BaseAnalytics = {"posts": 0, "score": 0, "comments": 0}
 

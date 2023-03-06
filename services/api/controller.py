@@ -220,15 +220,12 @@ class Controller(metaclass=abc.ABCMeta):
         self,
         principal: Principal,
         target_timezone: str,
-        start_date: Optional[datetime],
-        end_date: Optional[datetime],
+        start_date: datetime,
+        end_date: datetime,
         accounts: Optional[list[str]],
         subreddits: Optional[list[str]],
     ):
-        if start_date is not None and end_date is not None:
-            date_range = AnalyticsDateRange(start_date, end_date)
-        else:
-            date_range = None
+        date_range = AnalyticsDateRange(start_date, end_date)
         return self._analytics_manager.get_all_analytics(
             principal.id,
             principal.context_id,
