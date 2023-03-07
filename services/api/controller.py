@@ -226,7 +226,7 @@ class Controller(metaclass=abc.ABCMeta):
         subreddits: Optional[list[str]],
     ):
         date_range = AnalyticsDateRange(start_date, end_date)
-        return self._analytics_manager.get_all_analytics(
+        return self._analytics_manager.get_all_analytics_aggregated_by_day(
             principal.id,
             principal.context_id,
             ZoneInfo(target_timezone),

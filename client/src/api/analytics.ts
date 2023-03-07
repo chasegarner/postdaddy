@@ -19,7 +19,10 @@ export interface BaseAnalytics {
 
 export interface AllPostAnalytics {
   summary: BaseAnalytics;
-  daily: Record<string, BaseAnalytics>;
+  time: {
+    aggregate: "daily";
+    data: Record<string, BaseAnalytics>;
+  };
   per_account: Record<string, BaseAnalytics>;
   per_subreddit: Record<string, BaseAnalytics>;
 }

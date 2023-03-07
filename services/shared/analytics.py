@@ -75,9 +75,14 @@ class BaseAnalytics(TypedDict):
     comments: int | Decimal
 
 
+class _TimeAnalytics(TypedDict):
+    aggregate: Literal["daily"]
+    data: dict[str, BaseAnalytics]
+
+
 class AllAnalytics(TypedDict):
     summary: BaseAnalytics
-    daily: dict[str, BaseAnalytics]
+    time: _TimeAnalytics
     per_account: dict[str, BaseAnalytics]
     per_subreddit: dict[str, BaseAnalytics]
 
@@ -203,7 +208,7 @@ class AnalyticsManager:
             },
         )
 
-    def get_all_analytics(
+    def get_all_analytics_aggregated_by_day(
         self,
         principal_id: str,
         context_id: str,
@@ -287,7 +292,7 @@ class AnalyticsManager:
 
         return {
             "summary": summary_analytics,
-            "daily": all_daily_analytics,
+            "time": {"aggregate": "daily", "data": all_daily_analytics},
             "per_account": all_account_analytics,
             "per_subreddit": all_subreddit_analytics,
         }

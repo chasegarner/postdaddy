@@ -1,6 +1,6 @@
 import {
+  Button,
   Container,
-  Divider,
   Heading,
   HStack,
   Stack,
@@ -12,11 +12,25 @@ import {
 import { ApexOptions } from "apexcharts";
 import React from "react";
 import ReactApexChart from "react-apexcharts";
-import { AllPostAnalytics, getAllPostAnalytics } from "../../api/analytics";
+import { FaReddit, FaUser } from "react-icons/fa";
+import {
+  AllPostAnalytics,
+  BaseAnalytics,
+  getAllPostAnalytics,
+} from "../../api/analytics";
 import { Card } from "../../components/Card";
+import DateRangePickerButton from "../../components/DateRangePickerButton";
 import RPTable, { Column } from "../../components/RPTable";
+import { useDatePreferences } from "../../context/UserInfoContext";
+import {
+  DateRange,
+  getSimpleDateFromString,
+  getSimpleDatesInRange,
+  getWeekDateRangeFromStartDate,
+  makeIsoStringDateRange,
+} from "../../utilities/date";
 import { setPageTitle } from "../../utils";
-import { FilterToolbar } from "../ScheduledPosts/FilterToolbar";
+import { LoadingView } from "../LoadingView";
 
 interface TopPostData {
   id: string;
@@ -46,24 +60,75 @@ const cols: Column<TopPostData>[] = [
 ];
 
 export function PostAnalyticsView() {
+  const { timezone } = useDatePreferences();
+
   const [allAnalytics, setAllAnalytics] = React.useState<
     AllPostAnalytics | undefined
   >();
 
-  React.useEffect(() => {
-    setPageTitle("Post Analytics");
-    getAllPostAnalytics({
+  const [dateRange, setDateRange] = React.useState<DateRange>(
+    getWeekDateRangeFromStartDate(timezone, -6)
+  );
+
+  async function loadAnalytics() {
+    const [success, response] = await getAllPostAnalytics({
       range: {
-        startDate: "",
-        endDate: "",
+        startDate: dateRange.start,
+        endDate: dateRange.end,
       },
     });
+    if (success) {
+      setAllAnalytics(response.analytics);
+    }
+  }
+
+  React.useEffect(() => {
+    loadAnalytics();
+  }, [dateRange]);
+
+  React.useEffect(() => {
+    setPageTitle("Post Analytics");
   }, []);
+
+  if (!allAnalytics) {
+    return <LoadingView />;
+  }
 
   return (
     <Container p="6" maxWidth={"8xl"}>
       <Stack spacing={8}>
-        <FilterToolbar
+        <HStack justify={"space-between"}>
+          <DateRangePickerButton
+            fromDate={getSimpleDateFromString(dateRange.start)}
+            toDate={getSimpleDateFromString(dateRange.end)}
+            onRangeChanged={(range) => {
+              setDateRange(
+                makeIsoStringDateRange(range.from, range.to, timezone)
+              );
+            }}
+          />
+          <HStack>
+            <Button
+              backgroundColor={"transparent"}
+              onClick={() => {}}
+              leftIcon={<FaUser />}
+              borderColor={"chakra-border-color"}
+              borderWidth="1px"
+            >
+              All Accounts
+            </Button>
+            <Button
+              backgroundColor={"transparent"}
+              onClick={() => {}}
+              leftIcon={<FaReddit />}
+              borderColor={"chakra-border-color"}
+              borderWidth="1px"
+            >
+              All Subreddits
+            </Button>
+          </HStack>
+        </HStack>
+        {/* <FilterToolbar
           selectedAccount={undefined}
           updateSelectedAccount={() => {}}
           selectedSubreddit={undefined}
@@ -75,12 +140,16 @@ export function PostAnalyticsView() {
           showDateRange={true}
           usePastDates={true}
           hasRows={false}
-        />
+        /> */}
         <StatsSummaryStack />
         <Stack spacing={6}>
           <Heading size={"sm"}>Engagement Over Time</Heading>
           <Card>
-            <EngagementOverTimeChart />
+            <EngagementOverTimeChart
+              dailyData={allAnalytics.time.data}
+              dateRange={dateRange}
+              timezone={timezone}
+            />
           </Card>
         </Stack>
         <Stack spacing={6}>
@@ -129,8 +198,18 @@ function StatsSummaryStack() {
   );
 }
 
-function EngagementOverTimeChart() {
+interface EngagementOverTimeProps {
+  dateRange: DateRange;
+  timezone: string | undefined;
+  dailyData: Record<string, BaseAnalytics>;
+}
+
+function EngagementOverTimeChart(props: EngagementOverTimeProps) {
   const { colorMode, toggleColorMode } = useColorMode();
+  const { dateRange, timezone, dailyData } = props;
+
+  const seriesData = buildDailySeries(dateRange, dailyData, timezone);
+  console.log(seriesData);
 
   const theme: ApexTheme = {
     mode: colorMode === "dark" ? "dark" : "light",
@@ -139,17 +218,17 @@ function EngagementOverTimeChart() {
   const series = [
     {
       name: "Comments",
-      data: [10, 20, 15, 11, 30, 27],
+      data: seriesData.comments,
       type: "line",
     },
     {
       name: "Scores",
-      data: [100, 200, 20, 5, 89, 101],
+      data: seriesData.scores,
       type: "line",
     },
     {
       name: "Post Volume",
-      data: [2, 5, 6, 1, 10, 4],
+      data: seriesData.posts,
       type: "column",
     },
   ];
@@ -168,12 +247,12 @@ function EngagementOverTimeChart() {
     stroke: {
       curve: "straight",
     },
-    // grid: {
-    //   row: {
-    //     colors: ['#f3f3f3', 'transparent'], // takes an array which will be repeated on columns
-    //     opacity: 0.5
-    //   },
-    // },
+    grid: {
+      row: {
+        colors: ["#f3f3f3", "transparent"], // takes an array which will be repeated on columns
+        opacity: 0.5,
+      },
+    },
     markers: {
       size: 5,
       hover: {
@@ -182,14 +261,7 @@ function EngagementOverTimeChart() {
     },
     theme,
     xaxis: {
-      categories: [
-        "2022-11-01",
-        "2022-11-02",
-        "2022-11-03",
-        "2022-11-04",
-        "2022-11-05",
-        "2022-11-06",
-      ],
+      categories: seriesData.labels,
     },
     yaxis: [
       {
@@ -210,4 +282,23 @@ function EngagementOverTimeChart() {
       height={400}
     />
   );
+}
+
+function buildDailySeries(
+  dateRange: DateRange,
+  data: Record<string, BaseAnalytics>,
+  timezone: string | undefined
+) {
+  const dates = getSimpleDatesInRange(dateRange, timezone);
+
+  const comments = dates.map((dateLabel) => data[dateLabel]?.comments ?? 0);
+  const scores = dates.map((dateLabel) => data[dateLabel]?.score ?? 0);
+  const posts = dates.map((dateLabel) => data[dateLabel]?.posts ?? 0);
+
+  return {
+    labels: dates,
+    comments,
+    scores,
+    posts,
+  };
 }

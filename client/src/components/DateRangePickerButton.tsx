@@ -116,7 +116,6 @@ export default function DateRangePickerButton(props: Props) {
               mode="range"
               selected={internalRange}
               onSelect={onRangeChanged}
-              max={60}
               captionLayout="dropdown"
             />
           </Box>

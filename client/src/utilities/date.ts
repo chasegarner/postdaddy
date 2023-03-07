@@ -157,3 +157,25 @@ export function getSimpleDateFromString(isoDate: string) {
     .setZone("local", { keepLocalTime: true })
     .toJSDate();
 }
+
+export function getSimpleDatesInRange(
+  range: DateRange,
+  timezone: string | undefined
+) {
+  const startDate = DateTime.fromISO(range.start);
+  const endDate = DateTime.fromISO(range.end);
+
+  if (endDate <= startDate) {
+    return [];
+  }
+
+  const dates: string[] = [];
+  let currentDate = startDate;
+
+  while (currentDate <= endDate) {
+    dates.push(currentDate.toFormat("yyyy-MM-dd"));
+    currentDate = currentDate.plus({ days: 1 });
+  }
+
+  return dates;
+}
