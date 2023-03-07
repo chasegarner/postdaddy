@@ -224,8 +224,7 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         date_range = AnalyticsDateRange(start_date, end_date)
         return self._analytics_manager.get_all_analytics_aggregated_by_day(
-            principal.id,
-            principal.context_id,
+            principal,
             ZoneInfo(target_timezone),
             date_range,
             accounts,

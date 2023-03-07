@@ -8,6 +8,7 @@ from typing import Literal, Optional, TypedDict, cast
 from shared import dynamo_expression
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import PreconditionError
+from shared.principal import Principal
 from shared.util import (
     compute_rounded_date_with_offset,
     get_datetime_from_iso_string,
@@ -100,7 +101,7 @@ class DateRange:
 
         running_date = self.start_date
 
-        while running_date < self.end_date:
+        while running_date <= self.end_date:
             dates.append(running_date)
             running_date = running_date + timedelta(days=1)
 
@@ -120,17 +121,16 @@ class AnalyticsManager:
 
     def write_analytics_row_for_post(
         self,
-        principal_id: str,
-        context_id: str,
+        principal: Principal,
         parent_id: str,
         parent_calendar_key: str,
         parent_composite_key: str,
         post_details: PostDetails,
     ):
         posted_date = get_iso_time_string_from_epoch(post_details.posted_utc)
-        sort_key = f"analytics_{context_id}_{posted_date}_{parent_id}"
+        sort_key = f"analytics_{principal.context_id}_{posted_date}_{parent_id}"
         analytics_row: PostAnalyticsRow = {
-            "principal_id": principal_id,
+            "principal_id": principal.entity_id,
             "sort_key": sort_key,
             "calendar_key": f"{parent_calendar_key}_analytics",
             "composite_key": f"{parent_composite_key}_analytics",
@@ -151,16 +151,16 @@ class AnalyticsManager:
         self._adapter.write(analytics_row)
         return sort_key
 
-    def request_update_for_post(self, principal_id: str, sort_key: str):
+    def request_update_for_post(self, entity_id: str, sort_key: str):
         self._adapter.update(
-            {"name": "principal_id", "value": principal_id},
+            {"name": "principal_id", "value": entity_id},
             {"name": "sort_key", "value": sort_key},
             {"fire_date": _get_nearest_five_minutes()},
         )
 
     def update_analytics_row_for_post(
         self,
-        principal_id: str,
+        entity_id: str,
         sort_key: str,
         post_date: str,
         current_times_refreshed: int | Decimal,
@@ -168,7 +168,7 @@ class AnalyticsManager:
         deleted: bool,
     ):
         self._adapter.update(
-            {"name": "principal_id", "value": principal_id},
+            {"name": "principal_id", "value": entity_id},
             {"name": "sort_key", "value": sort_key},
             {
                 "score": post_stats.score,
@@ -181,7 +181,7 @@ class AnalyticsManager:
 
     def perform_no_op_increment(
         self,
-        principal_id: str,
+        entity_id: str,
         sort_key: str,
         post_date: str,
         current_times_refreshed: int | Decimal,
@@ -190,7 +190,7 @@ class AnalyticsManager:
         # If get_next_fire_date returns None, it should use a fixed value of nearest 10 minutes instead
         # It should only retry up to 3 times though
         self._adapter.update(
-            {"name": "principal_id", "value": principal_id},
+            {"name": "principal_id", "value": entity_id},
             {"name": "sort_key", "value": sort_key},
             {
                 "times_refreshed": current_times_refreshed + 1,
@@ -198,9 +198,9 @@ class AnalyticsManager:
             },
         )
 
-    def mark_as_deleted(self, principal_id: str, sort_key: str, reason: DeletionCause):
+    def mark_as_deleted(self, entity_id: str, sort_key: str, reason: DeletionCause):
         self._adapter.update(
-            {"name": "principal_id", "value": principal_id},
+            {"name": "principal_id", "value": entity_id},
             {"name": "sort_key", "value": sort_key},
             {
                 "deleted": True,
@@ -210,8 +210,7 @@ class AnalyticsManager:
 
     def get_all_analytics_aggregated_by_day(
         self,
-        principal_id: str,
-        context_id: str,
+        principal: Principal,
         timezone: tzinfo,
         date_range: DateRange,
         accounts: Optional[list[str]],
@@ -223,7 +222,7 @@ class AnalyticsManager:
             subreddits = []
 
         posts = self._get_post_stats_for_date_range(
-            principal_id, context_id, date_range, accounts, subreddits
+            principal, date_range, accounts, subreddits
         )
 
         # TODO?: In the future, support unlimited date ranges if it makes sense.
@@ -299,38 +298,34 @@ class AnalyticsManager:
 
     def _get_post_stats_for_all_time(
         self,
-        principal_id: str,
-        context_id: str,
+        principal: Principal,
         accounts: list[str],
         subreddits: list[str],
     ):
-        args = _make_query_args_builder(principal_id, accounts, subreddits).begins_with(
-            "sort_key", f"analytics_{context_id}_"
+        args = _make_query_args_builder(principal, accounts, subreddits).begins_with(
+            "sort_key", f"analytics_{principal.context_id}_"
         )
         results = self._adapter.query_all(args)
         return cast(list[PostAnalyticsRow], results)
 
     def _get_post_stats_for_date_range(
         self,
-        principal_id: str,
-        context_id: str,
+        principal: Principal,
         date_range: DateRange,
         accounts: list[str],
         subreddits: list[str],
     ) -> list[PostAnalyticsRow]:
-        args = _make_query_args_builder(
-            principal_id, accounts, subreddits
-        ).between_many(
+        args = _make_query_args_builder(principal, accounts, subreddits).between_many(
             "sort_key",
             _make_string_ranges_for_date_range(date_range),
-            f"analytics_{context_id}_",
+            f"analytics_{principal.context_id}_",
         )
         results = self._adapter.query_all_parallel(args, task_name="GetPostAnalytics")
         return cast(list[PostAnalyticsRow], results)
 
 
 def _make_query_args_builder(
-    principal_id: str, accounts: list[str], subreddits: list[str]
+    principal: Principal, accounts: list[str], subreddits: list[str]
 ):
     filter: Optional[dynamo_expression.Expression]
     if accounts and subreddits:
@@ -364,7 +359,7 @@ def _make_query_args_builder(
     else:
         filter = None
     return QueryArgsBuilder(
-        {"name": "principal_id", "value": principal_id}, filter=filter
+        {"name": "principal_id", "value": principal.entity_id}, filter=filter
     )
 
 
@@ -385,7 +380,7 @@ def _get_simple_date_from_post_and_timezone(iso_date: str, timezone: tzinfo):
     offset_dt = dt.astimezone(timezone)
 
     # TODO: Idk if this works
-    return f"{offset_dt.year}-{offset_dt.month:01d}-{offset_dt.day:01d}"
+    return f"{offset_dt.year}-{offset_dt.month:02d}-{offset_dt.day:02d}"
 
 
 def _get_nearest_five_minutes(dt: Optional[datetime] = None):

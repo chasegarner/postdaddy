@@ -254,8 +254,7 @@ def post_to_reddit(
         )
 
     analytics_sort_key = context.analytics.write_analytics_row_for_post(
-        body["principal_id"],
-        body["context_id"],
+        principal,
         body["id"],
         post["calendar_key"],
         post["composite_key"],
