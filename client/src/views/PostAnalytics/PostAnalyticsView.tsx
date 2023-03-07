@@ -120,6 +120,7 @@ export function PostAnalyticsView() {
           <DateRangePickerButton
             fromDate={getSimpleDateFromString(dateRange.start)}
             toDate={getSimpleDateFromString(dateRange.end)}
+            mode="past"
             onRangeChanged={(range) => {
               setDateRange(
                 makeIsoStringDateRange(range.from, range.to, timezone)

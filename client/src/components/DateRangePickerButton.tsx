@@ -12,6 +12,9 @@ import {
 } from "@chakra-ui/react";
 import { FaRegCalendarAlt } from "react-icons/fa";
 import { DateTime } from "luxon";
+import { differenceInCalendarDays } from "date-fns";
+
+type DateMode = "past" | "future" | "all";
 
 interface RequiredDateRange {
   to: Date;
@@ -23,6 +26,7 @@ interface Props {
   toDate: Date;
   onRangeChanged: (range: RequiredDateRange) => void;
   footer?: (close: () => void) => React.ReactNode;
+  mode?: DateMode;
 }
 
 export default function DateRangePickerButton(props: Props) {
@@ -73,6 +77,25 @@ export default function DateRangePickerButton(props: Props) {
     }
   }
 
+  let hiddenFunction: ((date: Date) => boolean) | undefined = undefined;
+  let toDate: Date | undefined = undefined;
+  let fromDate: Date | undefined = undefined;
+  let defaultMonth: Date | undefined = internalRange?.from;
+
+  if (props.mode === "all") {
+    hiddenFunction = undefined;
+    toDate = undefined;
+    fromDate = undefined;
+  } else if (props.mode === "future") {
+    hiddenFunction = isPastDate;
+    toDate = undefined;
+    fromDate = new Date();
+  } else if (props.mode === "past") {
+    hiddenFunction = isFutureDate;
+    toDate = new Date();
+    fromDate = undefined;
+  }
+
   return (
     <Box>
       <Stack direction={"row"} ref={popperRef}>
@@ -114,11 +137,15 @@ export default function DateRangePickerButton(props: Props) {
           >
             <DayPicker
               numberOfMonths={numberOfMonths}
+              pagedNavigation={true}
               initialFocus={isPopperOpen}
               mode="range"
               selected={internalRange}
               onSelect={onRangeChanged}
               captionLayout="dropdown"
+              fromDate={fromDate}
+              toDate={toDate}
+              defaultMonth={defaultMonth}
             />
             {props.footer && (
               <Box pb="6" px="6">
@@ -138,4 +165,12 @@ function makeShortDate(date: Date | undefined) {
         .setLocale(navigator.language)
         .toLocaleString(DateTime.DATE_SHORT)
     : "(none)";
+}
+
+function isPastDate(date: Date) {
+  return differenceInCalendarDays(date, new Date()) < 0;
+}
+
+function isFutureDate(date: Date) {
+  return differenceInCalendarDays(date, new Date()) > 0;
 }
