@@ -180,6 +180,7 @@ def _encode_v0_message(
         "event_type": "post",
         "principal_id": dynamo_formatted_post["principal_id"],
         "context_id": dynamo_formatted_post["context_id"],
+        "user_id": dynamo_formatted_post["created_by"],
         "id": dynamo_formatted_post["id"],
         "sort_key": dynamo_formatted_post["sort_key"],
         "account": dynamo_formatted_post["account"],

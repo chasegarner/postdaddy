@@ -27,6 +27,7 @@ Yup.addMethod(
       (value, context) =>
         requiredWords.length === 0 ||
         requiredWords.some((word: string) =>
+          // Critical TODO: Bug if word is followed by punctuation
           new RegExp("(?:^|\\s)" + sanitize(word) + "(?:$|\\s)").test(
             (value as string).toLowerCase()
           )

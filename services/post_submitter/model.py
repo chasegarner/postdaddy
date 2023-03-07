@@ -8,6 +8,7 @@ class NewPostPayload(TypedDict):
     event_type: Literal["post"]
     principal_id: str
     context_id: str
+    user_id: str
     sort_key: str
     id: str
     account: str

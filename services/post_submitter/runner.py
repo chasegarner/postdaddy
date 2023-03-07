@@ -96,10 +96,9 @@ def _run_event(
     event_body: SubmissionServiceMessageTypes,
     context: SubmissionContext,
 ):
-    principal_id = event_body["principal_id"]
-    entity_id, _context_id = principal_id.split("_")
+    entity_id = event_body["principal_id"]
     account_name = event_body["account"]
-    tracer.put_annotation("principal", principal_id)
+    tracer.put_annotation("principal", entity_id)
     tracer.put_annotation("reddit_account", account_name)
     tracer.put_annotation("operation", event_body["event_type"])
     client = get_praw_via_accessor(
@@ -109,7 +108,7 @@ def _run_event(
         account_name=account_name,
     )
     with use_metrics() as metrics:
-        metrics.set_property("PrincipalId", principal_id)
+        metrics.set_property("PrincipalId", entity_id)
         metrics.set_property("AccountName", account_name)
         try:
             if event_body["event_type"] == "post":

@@ -109,7 +109,7 @@ class PostScheduler:
         complete_post = _create_post_from_request(
             principal, post_request, computed_data, False, existing_post_id
         )
-        existing_post = self.get_raw_post(principal.id, complete_post["sort_key"])
+        existing_post = self.get_raw_post(principal, complete_post["sort_key"])
         if not existing_post:
             raise ValidationError("Post with update request does not exist")
 
@@ -125,7 +125,7 @@ class PostScheduler:
 
         # We can skip recomputing composite_key here since it's been recomputed in its base form
         self._update_post_internal(
-            principal.id, complete_post["sort_key"], updated_content
+            principal, complete_post["sort_key"], updated_content
         )
 
         updated_content = cast(DynamoStandalonePost, updated_content)
@@ -135,39 +135,39 @@ class PostScheduler:
         return _make_user_visible_post(merged_post)
 
     def _update_post_internal(
-        self, principal_id: str, sort_key: str, values_to_update: dict[str, Any]
+        self, principal: Principal, sort_key: str, values_to_update: dict[str, Any]
     ):
         self._engine.update(
-            {"name": "principal_id", "value": principal_id},
+            _make_standalone_post_partition_key(principal),
             {"name": "sort_key", "value": sort_key},
             values_to_update,
             strict_update=True,
         )
 
-    def get_post(self, principal_id: str, user_visible_post_id: str):
+    def get_post(self, principal: Principal, user_visible_post_id: str):
         sort_key = _decode_post_id(user_visible_post_id)
-        post = self.get_raw_post(principal_id, sort_key)
+        post = self.get_raw_post(principal, sort_key)
         if not post:
             return None
         return _make_user_visible_post(post)
 
-    def get_raw_post(self, principal_id: str, sort_key: str):
+    def get_raw_post(self, principal: Principal, sort_key: str):
         post = self._engine.read(
-            {"name": "principal_id", "value": principal_id},
+            _make_standalone_post_partition_key(principal),
             {"name": "sort_key", "value": sort_key},
         )
         return cast(Optional[DynamoStandalonePost], post)
 
     def _update_post_status(
         self,
-        principal_id: str,
+        principal: Principal,
         sort_key: str,
         lifecycle_status: LifecycleStatus,
         post_status: PostStatus,
         additional_values: dict[str, Any],
     ):
         # TODO: This burns a read with every update. Is there a better way?
-        row = self.get_raw_post(principal_id, sort_key)
+        row = self.get_raw_post(principal, sort_key)
 
         if not row:
             raise RuntimeError(
@@ -183,12 +183,11 @@ class PostScheduler:
             **additional_values,
         }
 
-        self._update_post_internal(principal_id, sort_key, values_to_update)
+        self._update_post_internal(principal, sort_key, values_to_update)
 
     def get_posts(
         self,
-        principal_id: str,
-        context: str,
+        principal: Principal,
         status: Optional[str],
         accounts: list[str],
         subreddits: list[str],
@@ -198,7 +197,7 @@ class PostScheduler:
         all: bool,
     ):
         status = f"{status.lower()}_" if status else ""
-        base_key = f"post_{status}{context}_"
+        base_key = f"post_{status}{principal.context_id}_"
 
         filter: Optional[dynamo_expression.Expression]
         if accounts and subreddits:
@@ -244,7 +243,7 @@ class PostScheduler:
             filter = None
 
         query_args_builder = QueryArgsBuilder(
-            partition_key={"name": "principal_id", "value": principal_id},
+            partition_key=_make_standalone_post_partition_key(principal),
             limit=limit,
             index_name="GroupLookupIndex" if status else "CalendarLookupIndex",
             ascending=order == "ascending",
@@ -261,9 +260,9 @@ class PostScheduler:
                 "composite_key" if status else "calendar_key", base_key
             )
 
-        return self._make_get_post_query(principal_id, query_args, all)
+        return self._make_get_post_query(principal, query_args, all)
 
-    def get_posts_subsequent_page(self, principal_id: str, cursor: str):
+    def get_posts_subsequent_page(self, principal: Principal, cursor: str):
         if self._enc_key is None:
             raise ValueError("Internal error. Cursor encryption key was not defined.")
         try:
@@ -273,12 +272,12 @@ class PostScheduler:
 
         # Reset principal_id here to prevent a security flaw where a user could steal another's
         # cursor to access their records.
-        key: DynamoKey = {"name": "principal_id", "value": principal_id}
+        key: DynamoKey = _make_standalone_post_partition_key(principal)
         query["partition_key"] = key
 
-        return self._make_get_post_query(principal_id, query, False)
+        return self._make_get_post_query(principal, query, False)
 
-    def _make_get_post_query(self, principal_id: str, query: QueryOpArgs, all: bool):
+    def _make_get_post_query(self, principal: Principal, query: QueryOpArgs, all: bool):
         index_name = query["index_name"]
         if not index_name:
             raise PreconditionError("Missing index")
@@ -288,7 +287,7 @@ class PostScheduler:
         if all:
             all_posts = list(self._engine.query_all(query))
             posts = self._build_posts(
-                principal_id,
+                principal,
                 cast(list[DynamoStandalonePost | PostAnalyticsRow], all_posts),
                 index_name,
                 key_name,
@@ -305,7 +304,7 @@ class PostScheduler:
                 )
             results = self._engine.query(query)
             posts = self._build_posts(
-                principal_id,
+                principal,
                 cast(
                     list[DynamoStandalonePost | PostAnalyticsRow],
                     results["Items"],
@@ -330,7 +329,7 @@ class PostScheduler:
     # I hate this solution but it'll do for now
     def _build_posts(
         self,
-        principal_id: str,
+        principal: Principal,
         raw_rows: list[DynamoStandalonePost | PostAnalyticsRow],
         index_name: str,
         key_name: str,
@@ -338,15 +337,13 @@ class PostScheduler:
     ):
         if ascending:
             return self._build_posts_ascending(
-                principal_id, raw_rows, index_name, key_name
+                principal, raw_rows, index_name, key_name
             )
-        return self._build_posts_descending(
-            principal_id, raw_rows, index_name, key_name
-        )
+        return self._build_posts_descending(principal, raw_rows, index_name, key_name)
 
     def _build_posts_ascending(
         self,
-        principal_id: str,
+        principal: Principal,
         raw_rows: list[DynamoStandalonePost | PostAnalyticsRow],
         index_name: str,
         key_name: str,
@@ -371,10 +368,9 @@ class PostScheduler:
                         )
                         analytics = self._engine.read_from_index(
                             index_name=index_name,
-                            partition_key={
-                                "name": "principal_id",
-                                "value": principal_id,
-                            },
+                            partition_key=_make_standalone_post_partition_key(
+                                principal
+                            ),
                             sort_key={
                                 "name": key_name,
                                 "value": current_row[key_name] + "_analytics",
@@ -420,7 +416,7 @@ class PostScheduler:
 
     def _build_posts_descending(
         self,
-        principal_id: str,
+        principal: Principal,
         raw_rows: list[DynamoStandalonePost | PostAnalyticsRow],
         index_name: str,
         key_name: str,
@@ -453,7 +449,7 @@ class PostScheduler:
                     row_key: str = current_row[key_name]
                     completed_post = self._engine.read_from_index(
                         index_name=index_name,
-                        partition_key={"name": "principal_id", "value": principal_id},
+                        partition_key=_make_standalone_post_partition_key(principal),
                         sort_key={
                             "name": key_name,
                             "value": row_key.removesuffix("_analytics"),
@@ -471,10 +467,9 @@ class PostScheduler:
 
         return posts
 
-    def get_failure_count(self, principal_id: str, context: str):
+    def get_failure_count(self, principal: Principal):
         results = self.get_posts(
-            principal_id,
-            context,
+            principal,
             LifecycleStatus.ATTENTION,
             [],
             [],
@@ -487,10 +482,10 @@ class PostScheduler:
             return "10+"
         return str(len(results))
 
-    def delete_post(self, principal_id: str, user_visible_post_id: str):
+    def delete_post(self, principal: Principal, user_visible_post_id: str):
         sort_key = _decode_post_id(user_visible_post_id)
         self._engine.delete_conditionally(
-            {"name": "principal_id", "value": principal_id},
+            _make_standalone_post_partition_key(principal),
             {"name": "sort_key", "value": sort_key},
             {
                 "property_name": "lifecycle",
@@ -513,23 +508,23 @@ class PostScheduler:
 
     def mark_post_as_succeeded(
         self,
-        principal_id: str,
+        principal: Principal,
         sort_key: str,
         posted_date: str,
         url: str,
         caveats: list[str],
     ):
         return self._update_post_status(
-            principal_id,
+            principal,
             sort_key,
             LifecycleStatus.COMPLETED,
             PostStatus.COMPLETED,
             {"posted_date": posted_date, "url": url, "caveats": caveats},
         )
 
-    def mark_post_as_failed(self, principal_id: str, sort_key: str, reason: str):
+    def mark_post_as_failed(self, principal: Principal, sort_key: str, reason: str):
         return self._update_post_status(
-            principal_id,
+            principal,
             sort_key,
             LifecycleStatus.ATTENTION,
             PostStatus.FAILED,
@@ -537,11 +532,11 @@ class PostScheduler:
         )
 
     def reschedule_post(
-        self, principal_id: str, sort_key: str, retry_interval_in_seconds: int
+        self, principal: Principal, sort_key: str, retry_interval_in_seconds: int
     ):
         # TODO: Save retry information, increment retry count
         return self._update_post_status(
-            principal_id,
+            principal,
             sort_key,
             LifecycleStatus.SCHEDULED,
             PostStatus.RESCHEDULED,
@@ -707,7 +702,7 @@ def _create_post_from_request(
         flair_id = None
 
     dict_version: DynamoStandalonePost = {
-        "principal_id": principal.id,
+        "principal_id": _make_standalone_post_partition_key_value(principal),
         "sort_key": f"{post_type}_{post_id}",
         "composite_key": f"{secondary_post_type}_{lifecycle_status}_{principal.context_id}_{scheduled_date}_{post_id}",
         "calendar_key": f"{secondary_post_type}_{principal.context_id}_{scheduled_date}_{post_id}",
@@ -848,3 +843,14 @@ def _make_user_visible_post_content(post: DynamoStandalonePost):
     else:
         user_visible_post_content = post_content
     return cast(UserVisiblePostContent, user_visible_post_content)
+
+
+def _make_standalone_post_partition_key(principal: Principal) -> DynamoKey:
+    return {
+        "name": "principal_id",
+        "value": _make_standalone_post_partition_key_value(principal),
+    }
+
+
+def _make_standalone_post_partition_key_value(principal: Principal):
+    return principal.entity_id

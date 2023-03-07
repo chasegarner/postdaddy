@@ -166,10 +166,10 @@ class Controller(metaclass=abc.ABCMeta):
 
     @require(Permission.DELETE_POSTS)
     def delete_scheduled_post(self, principal: Principal, post_id: str):
-        self._post_scheduler.delete_post(principal.id, post_id)
+        self._post_scheduler.delete_post(principal, post_id)
 
     def get_standalone_post(self, principal: Principal, post_id: str):
-        return self._post_scheduler.get_post(principal.id, post_id)
+        return self._post_scheduler.get_post(principal, post_id)
 
     def get_all_posts(
         self,
@@ -183,8 +183,7 @@ class Controller(metaclass=abc.ABCMeta):
         no_page: bool,
     ):
         return self._post_scheduler.get_posts(
-            principal.id,
-            principal.context_id,
+            principal,
             status,
             accounts,
             subreddits,
@@ -195,12 +194,10 @@ class Controller(metaclass=abc.ABCMeta):
         )
 
     def get_all_posts_subsequent(self, principal: Principal, cursor: str):
-        return self._post_scheduler.get_posts_subsequent_page(principal.id, cursor)
+        return self._post_scheduler.get_posts_subsequent_page(principal, cursor)
 
     def get_failed_post_count(self, principal: Principal):
-        return self._post_scheduler.get_failure_count(
-            principal.id, principal.context_id
-        )
+        return self._post_scheduler.get_failure_count(principal)
 
     def can_schedule_post(self, principal: Principal, scheduled_date: str | datetime):
         if (post_limit := self.subscription(principal).get_post_limit()) is None:

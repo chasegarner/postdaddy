@@ -11,6 +11,7 @@ import requests
 from post_submitter.context import SubmissionContext
 from post_submitter.model import NewPostPayload, NonRetryableError
 from shared.analytics import PostDetails
+from shared.principal import ProxyPrincipal
 from shared.util import get_iso_time_string, now
 
 
@@ -90,11 +91,15 @@ def post_to_reddit(
     subreddit: praw_models.Subreddit = client.subreddit(body["content"]["subreddit"])
     caveats: list[PostCaveats] = []
 
+    principal = ProxyPrincipal(
+        body["principal_id"], body["context_id"], body["user_id"]
+    )
+
     try:
         submission_arguments = _prepare_post_for_praw(body, subreddit, context, caveats)
     except MediaNotFoundError:
         context.scheduler.mark_post_as_failed(
-            body["principal_id"],
+            principal,
             body["sort_key"],
             f"Media content was removed from PostDaddy before the post was submitted",
         )
@@ -102,7 +107,7 @@ def post_to_reddit(
     except:
         logger.exception("Failed to prepare args to PRAW; probably a media file issue")
         context.scheduler.mark_post_as_failed(
-            body["principal_id"],
+            principal,
             body["sort_key"],
             f"Failed to prepare the post; application error",
         )
@@ -111,7 +116,7 @@ def post_to_reddit(
     if submission_arguments is None:
         logger.error("File likely not found for submission")
         context.scheduler.mark_post_as_failed(
-            body["principal_id"],
+            principal,
             body["sort_key"],
             f"Failed to prepare the post; application error",
         )
@@ -130,7 +135,7 @@ def post_to_reddit(
             f"Got a 500 back from Reddit, rescheduling to run in 5 minutes; id: {body['id']}"
         )
         context.scheduler.reschedule_post(
-            body["principal_id"], body["sort_key"], retry_interval_in_seconds=300
+            principal, body["sort_key"], retry_interval_in_seconds=300
         )
         return
     except exceptions.RedditAPIException as e:
@@ -140,13 +145,11 @@ def post_to_reddit(
         if error_type in _RETRYABLE_REDDIT_ERRORS:
             # TODO: This should respect retry/rate limiting settings.
             context.scheduler.reschedule_post(
-                body["principal_id"], body["sort_key"], retry_interval_in_seconds=900
+                principal, body["sort_key"], retry_interval_in_seconds=900
             )
             return
         else:
-            context.scheduler.mark_post_as_failed(
-                body["principal_id"], body["sort_key"], str(e)
-            )
+            context.scheduler.mark_post_as_failed(principal, body["sort_key"], str(e))
             if error_type in _NONRETRYABLE_REDDIT_ERRORS:
                 raise NonRetryableError(str(e), send_to_dlq=False)
             else:
@@ -157,7 +160,7 @@ def post_to_reddit(
             "PRAW got an exception, this is probably because of a token problem"
         )
         context.scheduler.mark_post_as_failed(
-            body["principal_id"],
+            principal,
             body["sort_key"],
             f"Bad token; please relink Reddit account \"{body['account']}\" and reschedule the post",
         )
@@ -177,7 +180,7 @@ def post_to_reddit(
         logger.error("SQS formatted post: %s", body)
         logger.error("PRAW formatted post: %s", submission_arguments)
         context.scheduler.mark_post_as_failed(
-            body["principal_id"],
+            principal,
             body["sort_key"],
             f"Application error; code {body['id']}",
         )
@@ -185,7 +188,7 @@ def post_to_reddit(
     except Exception as e:
         logger.error(f"Caught a completely unexpected exception; body {body['id']}")
         context.scheduler.mark_post_as_failed(
-            body["principal_id"],
+            principal,
             body["sort_key"],
             f"Application error; code {body['id']}",
         )
@@ -212,7 +215,7 @@ def post_to_reddit(
                 caveats.append("comment_failed")
 
     context.scheduler.mark_post_as_succeeded(
-        body["principal_id"],
+        principal,
         body["sort_key"],
         post_date,
         submission.permalink,
@@ -220,7 +223,7 @@ def post_to_reddit(
     )
 
     # TODO: Having to reload the entire post here just to get the new keys is wasteful
-    post = context.scheduler.get_raw_post(body["principal_id"], body["sort_key"])
+    post = context.scheduler.get_raw_post(principal, body["sort_key"])
 
     if not post:
         raise RuntimeError("No way we can get here if the previous call succeeds")
