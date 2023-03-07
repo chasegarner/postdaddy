@@ -29,6 +29,7 @@ interface Props {
   footer?: (close: () => void) => React.ReactNode;
   mode?: DateMode;
   size?: ButtonProps["size"];
+  maxDays?: number;
 }
 
 export default function DateRangePickerButton(props: Props) {
@@ -149,6 +150,7 @@ export default function DateRangePickerButton(props: Props) {
               fromDate={fromDate}
               toDate={toDate}
               defaultMonth={defaultMonth}
+              max={props.maxDays}
             />
             {props.footer && (
               <Box pb="6" px="6">

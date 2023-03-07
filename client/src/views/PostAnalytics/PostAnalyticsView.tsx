@@ -4,7 +4,6 @@ import { FaReddit, FaUser } from "react-icons/fa";
 import { AllPostAnalytics, getAllPostAnalytics } from "../../api/analytics";
 import { Card } from "../../components/Card";
 import DateRangePickerButton from "../../components/DateRangePickerButton";
-import RPTable, { Column } from "../../components/RPTable";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import {
   DateRange,
@@ -16,33 +15,6 @@ import { setPageTitle } from "../../utils";
 import { LoadingView } from "../LoadingView";
 import { EnagagementChart } from "./components/EngagementChart";
 import { StatsSummaryStack } from "./components/StatsSummaryStack";
-
-interface TopPostData {
-  id: string;
-  title: string;
-  account: string;
-  posted_date: string;
-  points: number;
-  comment_count: number;
-}
-
-const data: TopPostData[] = [
-  {
-    id: "1",
-    title: "",
-    account: "",
-    posted_date: "",
-    points: 100,
-    comment_count: 100,
-  },
-];
-
-const cols: Column<TopPostData>[] = [
-  {
-    header: "Post",
-    accessor: "points",
-  },
-];
 
 type DatePresets =
   | "last-7-days"
@@ -106,6 +78,7 @@ export function PostAnalyticsView() {
             toDate={getSimpleDateFromString(dateRange.end)}
             mode="past"
             size={"lg"}
+            maxDays={90}
             onRangeChanged={(range) => {
               setDateRange(
                 makeIsoStringDateRange(range.from, range.to, timezone)
@@ -192,7 +165,7 @@ export function PostAnalyticsView() {
         </HStack>
         <StatsSummaryStack summary={allAnalytics.summary} />
         <Stack spacing={6}>
-          <Heading size={"sm"}>Engagement Over Time</Heading>
+          <Heading size={"sm"}>Posts &amp; Engagement</Heading>
           <Card>
             <EnagagementChart
               dailyData={allAnalytics.time.data}
@@ -200,10 +173,6 @@ export function PostAnalyticsView() {
               timezone={timezone}
             />
           </Card>
-        </Stack>
-        <Stack spacing={6}>
-          <Heading size={"sm"}>Top Posts</Heading>
-          <RPTable rows={data} columns={cols} keyGetter={(row) => row.id} />
         </Stack>
       </Stack>
     </Container>
