@@ -1,23 +1,7 @@
-import {
-  Button,
-  Container,
-  Heading,
-  HStack,
-  Stack,
-  Stat,
-  StatLabel,
-  StatNumber,
-  useColorMode,
-} from "@chakra-ui/react";
-import { ApexOptions } from "apexcharts";
+import { Button, Container, Heading, HStack, Stack } from "@chakra-ui/react";
 import React from "react";
-import ReactApexChart from "react-apexcharts";
 import { FaReddit, FaUser } from "react-icons/fa";
-import {
-  AllPostAnalytics,
-  BaseAnalytics,
-  getAllPostAnalytics,
-} from "../../api/analytics";
+import { AllPostAnalytics, getAllPostAnalytics } from "../../api/analytics";
 import { Card } from "../../components/Card";
 import DateRangePickerButton from "../../components/DateRangePickerButton";
 import RPTable, { Column } from "../../components/RPTable";
@@ -26,12 +10,12 @@ import {
   DateRange,
   getOffsetDateRangeFromToday,
   getSimpleDateFromString,
-  getSimpleDatesInRange,
-  getWeekDateRangeFromStartDate,
   makeIsoStringDateRange,
 } from "../../utilities/date";
 import { setPageTitle } from "../../utils";
 import { LoadingView } from "../LoadingView";
+import { EnagagementChart } from "./components/EngagementChart";
+import { StatsSummaryStack } from "./components/StatsSummaryStack";
 
 interface TopPostData {
   id: string;
@@ -121,6 +105,7 @@ export function PostAnalyticsView() {
             fromDate={getSimpleDateFromString(dateRange.start)}
             toDate={getSimpleDateFromString(dateRange.end)}
             mode="past"
+            size={"lg"}
             onRangeChanged={(range) => {
               setDateRange(
                 makeIsoStringDateRange(range.from, range.to, timezone)
@@ -189,6 +174,7 @@ export function PostAnalyticsView() {
               leftIcon={<FaUser />}
               borderColor={"chakra-border-color"}
               borderWidth="1px"
+              size={"lg"}
             >
               All Accounts
             </Button>
@@ -198,16 +184,17 @@ export function PostAnalyticsView() {
               leftIcon={<FaReddit />}
               borderColor={"chakra-border-color"}
               borderWidth="1px"
+              size={"lg"}
             >
               All Subreddits
             </Button>
           </HStack>
         </HStack>
-        <StatsSummaryStack />
+        <StatsSummaryStack summary={allAnalytics.summary} />
         <Stack spacing={6}>
           <Heading size={"sm"}>Engagement Over Time</Heading>
           <Card>
-            <EngagementOverTimeChart
+            <EnagagementChart
               dailyData={allAnalytics.time.data}
               dateRange={dateRange}
               timezone={timezone}
@@ -221,150 +208,4 @@ export function PostAnalyticsView() {
       </Stack>
     </Container>
   );
-}
-
-function StatsSummaryStack() {
-  return (
-    <HStack spacing={6}>
-      <Card flex="1 1 0%">
-        <Stat>
-          <StatLabel>Posts Scheduled</StatLabel>
-          <StatNumber>190</StatNumber>
-        </Stat>
-      </Card>
-      <Card flex="1 1 0%">
-        <Stat>
-          <StatLabel>Total Score</StatLabel>
-          <StatNumber>2000</StatNumber>
-        </Stat>
-      </Card>
-      <Card flex="1 1 0%">
-        <Stat>
-          <StatLabel>Average Score/Post</StatLabel>
-          <StatNumber>10</StatNumber>
-        </Stat>
-      </Card>
-      <Card flex="1 1 0%">
-        <Stat>
-          <StatLabel>Comments Received</StatLabel>
-          <StatNumber>178</StatNumber>
-        </Stat>
-      </Card>
-      <Card flex="1 1 0%">
-        <Stat>
-          <StatLabel>Average Comments/Post</StatLabel>
-          <StatNumber>3</StatNumber>
-        </Stat>
-      </Card>
-    </HStack>
-  );
-}
-
-interface EngagementOverTimeProps {
-  dateRange: DateRange;
-  timezone: string | undefined;
-  dailyData: Record<string, BaseAnalytics>;
-}
-
-function EngagementOverTimeChart(props: EngagementOverTimeProps) {
-  const { colorMode, toggleColorMode } = useColorMode();
-  const { dateRange, timezone, dailyData } = props;
-
-  const seriesData = buildDailySeries(dateRange, dailyData, timezone);
-  console.log(seriesData);
-
-  const theme: ApexTheme = {
-    mode: colorMode === "dark" ? "dark" : "light",
-  };
-
-  const series = [
-    {
-      name: "Comments",
-      data: seriesData.comments,
-      type: "line",
-    },
-    {
-      name: "Scores",
-      data: seriesData.scores,
-      type: "line",
-    },
-    {
-      name: "Post Volume",
-      data: seriesData.posts,
-      type: "column",
-    },
-  ];
-
-  const options: ApexOptions = {
-    chart: {
-      type: "line",
-      toolbar: {
-        show: false,
-      },
-      background: "rgba(0, 0, 0, 0.0)",
-    },
-    dataLabels: {
-      enabled: false,
-    },
-    stroke: {
-      curve: "straight",
-    },
-    grid: {
-      row: {
-        colors: ["#f3f3f3", "transparent"], // takes an array which will be repeated on columns
-        opacity: 0.5,
-      },
-    },
-    markers: {
-      size: 5,
-      hover: {
-        size: 6,
-      },
-    },
-    theme,
-    xaxis: {
-      categories: seriesData.labels,
-    },
-    yaxis: [
-      {
-        opposite: true,
-        title: {
-          text: "Posts Scheduled",
-        },
-      },
-      {},
-    ],
-  };
-
-  return (
-    <ReactApexChart
-      options={options}
-      series={series}
-      type="line"
-      height={400}
-    />
-  );
-}
-
-function buildDailySeries(
-  dateRange: DateRange,
-  data: Record<string, BaseAnalytics>,
-  timezone: string | undefined
-) {
-  const dates = getSimpleDatesInRange(dateRange, timezone);
-
-  const comments = dates.map((dateLabel) => data[dateLabel]?.comments ?? 0);
-  const scores = dates.map((dateLabel) => data[dateLabel]?.score ?? 0);
-  const posts = dates.map((dateLabel) => data[dateLabel]?.posts ?? 0);
-
-  return {
-    labels: dates,
-    comments,
-    scores,
-    posts,
-  };
-}
-
-function getLast7Days(timezone: string | undefined) {
-  return getWeekDateRangeFromStartDate(timezone, -6);
 }

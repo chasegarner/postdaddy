@@ -6,6 +6,7 @@ import { usePopper } from "react-popper";
 import {
   Box,
   Button,
+  ButtonProps,
   Stack,
   useBreakpointValue,
   useColorModeValue,
@@ -27,6 +28,7 @@ interface Props {
   onRangeChanged: (range: RequiredDateRange) => void;
   footer?: (close: () => void) => React.ReactNode;
   mode?: DateMode;
+  size?: ButtonProps["size"];
 }
 
 export default function DateRangePickerButton(props: Props) {
@@ -105,6 +107,7 @@ export default function DateRangePickerButton(props: Props) {
           leftIcon={<FaRegCalendarAlt />}
           borderColor={"chakra-border-color"}
           borderWidth="1px"
+          size={props.size}
         >
           <>
             {makeShortDate(props.fromDate)} - {makeShortDate(props.toDate)}
