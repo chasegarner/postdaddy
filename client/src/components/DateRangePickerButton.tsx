@@ -22,6 +22,7 @@ interface Props {
   fromDate: Date;
   toDate: Date;
   onRangeChanged: (range: RequiredDateRange) => void;
+  footer?: (close: () => void) => React.ReactNode;
 }
 
 export default function DateRangePickerButton(props: Props) {
@@ -42,6 +43,7 @@ export default function DateRangePickerButton(props: Props) {
   });
 
   const backgroundColor = useColorModeValue("white", "gray.800");
+  const boxShadow = useColorModeValue("sm", "sm-dark");
   const numberOfMonths = useBreakpointValue({ base: 1, lg: 2 }, { ssr: false });
 
   const closePopper = () => {
@@ -107,7 +109,7 @@ export default function DateRangePickerButton(props: Props) {
             {...popper.attributes["popper"]}
             ref={setPopperElement}
             role="dialog"
-            boxShadow={useColorModeValue("sm", "sm-dark")}
+            boxShadow={boxShadow}
             borderRadius={"lg"}
           >
             <DayPicker
@@ -118,6 +120,11 @@ export default function DateRangePickerButton(props: Props) {
               onSelect={onRangeChanged}
               captionLayout="dropdown"
             />
+            {props.footer && (
+              <Box pb="6" px="6">
+                {props.footer(closePopper)}
+              </Box>
+            )}
           </Box>
         </FocusTrap>
       )}

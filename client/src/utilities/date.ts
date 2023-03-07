@@ -108,6 +108,14 @@ export function getWithinOffsetDateRange(
   }
 }
 
+export function getOffsetDateRangeFromToday(
+  offsetInDays: number,
+  timezone: string | undefined
+) {
+  const startDate = DateTime.now().setZone(timezone).startOf("day");
+  return getWithinOffsetDateRange(startDate, offsetInDays);
+}
+
 export function isInDailyPast(
   otherDate: DateTime,
   timezone: string | undefined

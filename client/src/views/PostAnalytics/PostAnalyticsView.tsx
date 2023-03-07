@@ -24,6 +24,7 @@ import RPTable, { Column } from "../../components/RPTable";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import {
   DateRange,
+  getOffsetDateRangeFromToday,
   getSimpleDateFromString,
   getSimpleDatesInRange,
   getWeekDateRangeFromStartDate,
@@ -59,6 +60,13 @@ const cols: Column<TopPostData>[] = [
   },
 ];
 
+type DatePresets =
+  | "last-7-days"
+  | "last-30-days"
+  | "last-90-days"
+  | "last-6-months"
+  | "last-12-months";
+
 export function PostAnalyticsView() {
   const { timezone } = useDatePreferences();
 
@@ -66,9 +74,18 @@ export function PostAnalyticsView() {
     AllPostAnalytics | undefined
   >();
 
-  const [dateRange, setDateRange] = React.useState<DateRange>(
-    getWeekDateRangeFromStartDate(timezone, -6)
+  const [selectedRangePreset, setSelectedRangePreset] = React.useState<
+    DatePresets | undefined
+  >("last-7-days");
+
+  const [dateRange, _setDateRange] = React.useState<DateRange>(
+    getOffsetDateRangeFromToday(-6, timezone)
   );
+
+  function setDateRange(dateRange: DateRange, preset?: DatePresets) {
+    _setDateRange(dateRange);
+    setSelectedRangePreset(preset);
+  }
 
   async function loadAnalytics() {
     const [success, response] = await getAllPostAnalytics({
@@ -90,6 +107,8 @@ export function PostAnalyticsView() {
     setPageTitle("Post Analytics");
   }, []);
 
+  const buttonSize = { base: "xs", lg: "sm" };
+
   if (!allAnalytics) {
     return <LoadingView />;
   }
@@ -106,6 +125,61 @@ export function PostAnalyticsView() {
                 makeIsoStringDateRange(range.from, range.to, timezone)
               );
             }}
+            footer={(closeDateOverlay) => (
+              <HStack>
+                <Button
+                  colorScheme={
+                    selectedRangePreset === "last-7-days" ? "blue" : "gray"
+                  }
+                  size={buttonSize}
+                  onClick={() => {
+                    setDateRange(
+                      getOffsetDateRangeFromToday(-6, timezone),
+                      "last-7-days"
+                    );
+                    closeDateOverlay();
+                  }}
+                >
+                  Last 7 days
+                </Button>
+                <Button
+                  colorScheme={
+                    selectedRangePreset === "last-30-days" ? "blue" : "gray"
+                  }
+                  size={buttonSize}
+                  onClick={() => {
+                    setDateRange(
+                      getOffsetDateRangeFromToday(-29, timezone),
+                      "last-30-days"
+                    );
+                    closeDateOverlay();
+                  }}
+                >
+                  Last 30 days
+                </Button>
+                <Button
+                  colorScheme={
+                    selectedRangePreset === "last-90-days" ? "blue" : "gray"
+                  }
+                  size={buttonSize}
+                  onClick={() => {
+                    setDateRange(
+                      getOffsetDateRangeFromToday(-89, timezone),
+                      "last-90-days"
+                    );
+                    closeDateOverlay();
+                  }}
+                >
+                  Last 90 days
+                </Button>
+                {/* <Button colorScheme={selectedRangePreset === "last-6-months" ? "blue" : "gray"} size={buttonSize} onClick={() => {
+                setDateRange(getOffsetDateRangeFromToday(-179, timezone), "last-6-months")
+              }}>Last 6 months</Button>
+              <Button colorScheme={selectedRangePreset === "last-12-months" ? "blue" : "gray"} size={buttonSize} onClick={() => {
+                setDateRange(getOffsetDateRangeFromToday(-364, timezone), "last-12-months")
+              }}>Last 12 months</Button> */}
+              </HStack>
+            )}
           />
           <HStack>
             <Button
@@ -128,19 +202,6 @@ export function PostAnalyticsView() {
             </Button>
           </HStack>
         </HStack>
-        {/* <FilterToolbar
-          selectedAccount={undefined}
-          updateSelectedAccount={() => {}}
-          selectedSubreddit={undefined}
-          onSubredditChange={() => {}}
-          onDateRangeChange={() => {}}
-          resetTable={() => {}}
-          rows={undefined}
-          onClickRefresh={() => {}}
-          showDateRange={true}
-          usePastDates={true}
-          hasRows={false}
-        /> */}
         <StatsSummaryStack />
         <Stack spacing={6}>
           <Heading size={"sm"}>Engagement Over Time</Heading>
@@ -301,4 +362,8 @@ function buildDailySeries(
     scores,
     posts,
   };
+}
+
+function getLast7Days(timezone: string | undefined) {
+  return getWeekDateRangeFromStartDate(timezone, -6);
 }
