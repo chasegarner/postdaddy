@@ -109,7 +109,9 @@ class RedditAccountHandler(TableEventHandler):
             raise PreconditionError(
                 f"Unsupported event hit the stream handler; inserted item: {new_item}"
             )
-        self._usage_manager.add_reddit_account(new_item["principal_id"])
+        self._usage_manager.add_reddit_account(
+            new_item["principal_id"], new_item["account_name"]
+        )
 
     def handle_modify(self, record: DynamoRecordInfo):
         raise PreconditionError("Modify events are unsupported for this table")
@@ -120,7 +122,9 @@ class RedditAccountHandler(TableEventHandler):
             raise PreconditionError(
                 f"Unsupported event hit the stream handler; removed item: {old_item}"
             )
-        self._usage_manager.delete_reddit_account(old_item["principal_id"])
+        self._usage_manager.delete_reddit_account(
+            old_item["principal_id"], old_item["account_name"]
+        )
 
     def _cast(self, record: dict[str, Any]):
         return cast(AccountConnectionRecord, record)

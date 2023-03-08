@@ -22,13 +22,13 @@ from shared.reddit.authorization import (
     RedditConnectionsAccessor,
     RedditSecret,
 )
+from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
 from shared.routing import PrincipalRouter
 from shared.scheduler import PostScheduler
 from shared.secret import get_secret, get_typed_secret
 from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
-from shared.subreddits import SubredditManager
 from shared.subscription import SubscriptionManager
 from shared.teams import TeamManager
 from shared.usage import UsageManager

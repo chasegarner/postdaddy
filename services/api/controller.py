@@ -35,6 +35,7 @@ from shared.reddit.authorization import (
 )
 from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.flair import get_flair_for_subreddit
+from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
 
 # TODO: controller has no business importing from the routing library
@@ -43,7 +44,6 @@ from shared.routing import (
 )
 from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
-from shared.subreddits import SubredditManager
 from shared.subscription import (
     SubscriptionManager,
 )
