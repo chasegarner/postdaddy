@@ -50,6 +50,7 @@ class UserVisibleSubredditData(TypedDict):
     favorited: bool
 
 
+# TODO (UPDATE): Start tracking this now cause it'll be a pain in the ass to backfill
 # TODO: In the future, you may want to consider linking subreddit suggestions at the account level
 # rather than the context level, but this seems like overkill for the time being.
 
