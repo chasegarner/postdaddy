@@ -1,5 +1,6 @@
 from http import HTTPStatus
 import logging
+from typing import Any, Mapping
 
 from api.controller import Controller
 from api.request import create_standalone_post, get_posts_request
@@ -44,6 +45,7 @@ def _get_all_posts(principal: Principal, entity: Controller, context: RequestCon
 
     if isinstance(request, get_posts_request.SubsequentGetPostsRequest):
         payload = entity.get_all_posts_subsequent(principal, request.cursor)
+        results: Mapping[str, Any] = payload
     else:
         payload = entity.get_all_posts(
             principal,
@@ -55,8 +57,14 @@ def _get_all_posts(principal: Principal, entity: Controller, context: RequestCon
             date_range=request.range,
             no_page=request.all,
         )
+        results = {
+            **payload,
+            "filters": {
+                "account": entity.get_account_filters(principal, request.status)
+            },
+        }
 
-    return respond(HTTPStatus.OK, payload)
+    return success(results)
 
 
 @router.authorized_route("/reddit/posts", method=HttpMethod.POST)

@@ -22,6 +22,7 @@ from shared.reddit.authorization import (
     RedditConnectionsAccessor,
     RedditSecret,
 )
+from shared.reddit.filter_tracker import AccountFilterTracker
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
 from shared.routing import PrincipalRouter
@@ -104,9 +105,11 @@ _subreddit_rules_handler = SubredditMetadataHandler(
     _indexing_table_adapter, _indexing_sqs_adapter
 )
 _analytics_manager = AnalyticsManager(DynamoAdapter(_POST_TABLE_NAME))
+_subreddit_table_adapter = DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME)
 _subreddit_manager = SubredditManager(
-    DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME), _subreddit_rules_handler
+    _subreddit_table_adapter, _subreddit_rules_handler
 )
+_reddit_account_filter_tracker = AccountFilterTracker(_subreddit_table_adapter)
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
 _uc_authorizer = UcAuthorizer(_uc_keys, _enc_key)
 _content_dynamo_adapter = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
@@ -157,6 +160,7 @@ def _build_user_controller():
         tag_manager=_tag_manager,
         content_validator=_content_validator,
         validation_pipeline=_validation_pipeline,
+        account_tracker_filter=_reddit_account_filter_tracker,
     )
 
 
@@ -180,6 +184,7 @@ def _build_team_controller():
         tag_manager=_tag_manager,
         content_validator=_content_validator,
         validation_pipeline=_validation_pipeline,
+        account_tracker_filter=_reddit_account_filter_tracker,
     )
 
 

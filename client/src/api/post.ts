@@ -95,6 +95,9 @@ export type GetPostsRequestArguments =
 export interface GetPostsResponse extends GenericSuccessResponse {
   posts: PostRow[];
   cursor: string | null;
+  filters?: {
+    account: string[];
+  };
 }
 
 export async function getPosts(

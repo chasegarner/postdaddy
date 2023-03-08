@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.dynamo_expression import GtExpression
+from shared.dynamo_expression import Expression, GtExpression, OrExpression
 from shared.post_model import LifecycleStatus
 from shared.principal import Principal
 
@@ -53,12 +53,27 @@ class AccountFilterTracker:
             category,
         )
 
+    def get_accounts(self, principal: Principal):
+        return self._get_accounts(
+            principal,
+            OrExpression(
+                [
+                    GtExpression(LifecycleStatus.ATTENTION, 0),
+                    GtExpression(LifecycleStatus.COMPLETED, 0),
+                    GtExpression(LifecycleStatus.SCHEDULED, 0),
+                ]
+            ),
+        )
+
     def get_accounts_for_category(
         self, principal: Principal, category: LifecycleStatus
     ):
+        return self._get_accounts(principal, GtExpression(category, 0))
+
+    def _get_accounts(self, principal: Principal, filter_expression: Expression):
         args = QueryArgsBuilder(
             _make_partition_key(principal),
-            filter=GtExpression(category, 0),
+            filter=filter_expression,
         ).begins_with(_SORT_KEY_NAME, _SORT_KEY_PREFIX)
 
         results = list(self._adapter.query_all(args))

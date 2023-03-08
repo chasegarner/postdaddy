@@ -26,6 +26,7 @@ from shared.post_model import (
     ComputedPostRequestInfo,
     CreatePostRequest,
     CsvCreatePostRequest,
+    LifecycleStatus,
 )
 from shared.principal import Principal
 from shared.reddit.authorization import (
@@ -34,6 +35,7 @@ from shared.reddit.authorization import (
     RedditSecret,
 )
 from shared.reddit.file_metadata import RedditMetadataManager
+from shared.reddit.filter_tracker import AccountFilterTracker
 from shared.reddit.flair import get_flair_for_subreddit
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
@@ -83,6 +85,7 @@ class Controller(metaclass=abc.ABCMeta):
         tag_manager: TagManager,
         content_validator: ContentValidator,
         validation_pipeline: RedditValidationPipeline,
+        account_tracker_filter: AccountFilterTracker,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -102,6 +105,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._tag_manager = tag_manager
         self._content_validator = content_validator
         self._validation_pipeline = validation_pipeline
+        self._account_tracker_filter = account_tracker_filter
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -524,6 +528,15 @@ class Controller(metaclass=abc.ABCMeta):
             principal,
             self._event_manager,
         )
+
+    def get_account_filters(
+        self, principal: Principal, category: Optional[LifecycleStatus]
+    ):
+        if category:
+            return self._account_tracker_filter.get_accounts_for_category(
+                principal, category
+            )
+        return self._account_tracker_filter.get_accounts(principal)
 
     def get_subreddit_filter_autocompletions(self, principal: Principal):
         pass
