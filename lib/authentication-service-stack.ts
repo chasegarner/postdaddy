@@ -5,6 +5,7 @@ import {
 } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, Stack, StackProps, Tags } from "aws-cdk-lib";
+import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
@@ -19,6 +20,7 @@ import { RetentionDays } from "aws-cdk-lib/aws-logs";
 import {
   ARecord,
   IAliasRecordTarget,
+  IHostedZone,
   RecordTarget,
 } from "aws-cdk-lib/aws-route53";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
@@ -29,7 +31,8 @@ import { CertificateStack } from "./certificate-stack";
 import { UserPoolStack } from "./user-stack";
 
 interface AuthenticationServiceStackProps extends StackProps {
-  certificateStack: CertificateStack;
+  localCertificate: Certificate;
+  hostedZone: IHostedZone;
   userPoolStack: UserPoolStack;
   stage: string;
   webDomainName: string;
@@ -130,7 +133,7 @@ export class AuthenticationServiceStack extends Stack {
 
     const domainName = new DomainName(this, "AuthenticationApiDomainName", {
       domainName: `auth.${props.webDomainName}`,
-      certificate: props.certificateStack.localCertificate,
+      certificate: props.localCertificate,
     });
 
     const debugOrigins =
@@ -187,7 +190,7 @@ export class AuthenticationServiceStack extends Stack {
     new ARecord(this, "AuthenticationApiARecord", {
       target: RecordTarget.fromAlias(apiDomainRecordTarget),
       recordName: `auth.${props.webDomainName}`,
-      zone: props.certificateStack.hostedZone,
+      zone: props.hostedZone,
     });
 
     signupAlertSnsTopic.grantPublish(lambda);

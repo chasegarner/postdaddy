@@ -24,6 +24,7 @@ import { UcHookServiceStack } from "./uc-hook-service";
 import { UsageTrackerServiceStack } from "./usage-tracker-service-stack";
 import { UserPoolStack } from "./user-stack";
 import { WebClientAppStack } from "./web-client-app-stack";
+import { RegionSpecificCertificatesStack } from "./region-specific-certificates";
 
 interface ApplicationStageProps extends StageProps {
   stage: string;
@@ -61,11 +62,41 @@ export class ApplicationStage extends Stage {
 
     const stripePublishableKey = props.stageConfig.stripePublishableKey;
 
+    const subdomains = [
+      "www",
+      "auth",
+      "app",
+      "api",
+      "support",
+      "blog",
+      "status",
+      "payments",
+      "hooks",
+    ];
+
     const certificateStack = new CertificateStack(this, "Certificates", {
       stage: props.stage,
       webDomainName,
       hostedZoneId: props.stageConfig.hostedZoneId,
+      subdomains,
     });
+
+    const regionSpecificCertificateStack = new RegionSpecificCertificatesStack(
+      this,
+      "RegionSpecificCertificates",
+      {
+        webDomainName,
+        hostedZone: certificateStack.hostedZone,
+        localCertificate: certificateStack.localCertificate,
+        stage: props.stage,
+        subdomains,
+        env: {
+          region: "us-east-1",
+        },
+        crossRegionReferences: true,
+        defaultRegion: props.stageConfig.region,
+      }
+    );
 
     const sharedResourceStack = new SharedResourceStack(this, "Resources", {
       stage: props.stage,
@@ -78,17 +109,19 @@ export class ApplicationStage extends Stage {
       env: props.env,
       stage: props.stage,
       cognitoCustomDomainCertificate:
-        certificateStack.cognitoCustomDomainCertificate,
+        regionSpecificCertificateStack.cognitoCustomDomainCertificate,
       hostedZone: certificateStack.hostedZone,
       temporaryAuthorizationTable:
         sharedResourceStack.pendingAuthorizationsTable,
       miscAuthTable: sharedResourceStack.miscAuthTable,
+      crossRegionReferences: true,
     });
 
     new AuthenticationServiceStack(this, "AuthenticationService", {
       stage: props.stage,
       webDomainName,
-      certificateStack,
+      localCertificate: certificateStack.localCertificate,
+      hostedZone: certificateStack.hostedZone,
       userPoolStack,
       pendingAuthorizationsTable:
         sharedResourceStack.pendingAuthorizationsTable,
@@ -100,19 +133,22 @@ export class ApplicationStage extends Stage {
     if (props.publishWebsites) {
       new HomepageAppStack(this, "HomepageApp", {
         stage: props.stage,
-        certificateStack,
+        hostedZone: certificateStack.hostedZone,
+        cloudfrontCertificate:
+          regionSpecificCertificateStack.cloudfrontCertificate,
         webDomainName,
         baseApiEndpoint,
         countryWhitelist,
         authApiEndpoint,
         paymentApiEndpoint,
+        crossRegionReferences: true,
       });
 
       new WebClientAppStack(this, "WebClientApp", {
         webDomainName,
         baseApiEndpoint,
         cloudfrontCertificateArn:
-          certificateStack.cloudfrontCertificate.certificateArn,
+          regionSpecificCertificateStack.cloudfrontCertificate.certificateArn,
         applicationSubdomain: props.stageConfig.applicationSubdomain,
         hostedZone: certificateStack.hostedZone,
         countryWhitelist,
@@ -120,6 +156,7 @@ export class ApplicationStage extends Stage {
         paymentApiEndpoint,
         stripePublishableKey,
         rum: props.stageConfig.rum,
+        crossRegionReferences: true,
       });
     }
 

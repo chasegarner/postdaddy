@@ -1,4 +1,5 @@
 import { RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
+import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import {
   CloudFrontWebDistribution,
   Function,
@@ -6,7 +7,12 @@ import {
   FunctionEventType,
   GeoRestriction,
 } from "aws-cdk-lib/aws-cloudfront";
-import { ARecord, CnameRecord, RecordTarget } from "aws-cdk-lib/aws-route53";
+import {
+  ARecord,
+  CnameRecord,
+  IHostedZone,
+  RecordTarget,
+} from "aws-cdk-lib/aws-route53";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import {
@@ -15,7 +21,6 @@ import {
   Source,
 } from "aws-cdk-lib/aws-s3-deployment";
 import { Construct } from "constructs";
-import { CertificateStack } from "./certificate-stack";
 
 interface HomepageAppStackProps extends StackProps {
   stage: string;
@@ -23,7 +28,8 @@ interface HomepageAppStackProps extends StackProps {
   baseApiEndpoint: string;
   authApiEndpoint: string;
   paymentApiEndpoint: string;
-  certificateStack: CertificateStack;
+  hostedZone: IHostedZone;
+  cloudfrontCertificate: Certificate;
   countryWhitelist: string[];
 }
 
@@ -85,8 +91,7 @@ export class HomepageAppStack extends Stack {
         viewerCertificate: {
           aliases: [props.webDomainName],
           props: {
-            acmCertificateArn:
-              props.certificateStack.cloudfrontCertificate.certificateArn,
+            acmCertificateArn: props.cloudfrontCertificate.certificateArn,
             sslSupportMethod: "sni-only",
           },
         },
@@ -101,12 +106,12 @@ export class HomepageAppStack extends Stack {
     );
 
     new ARecord(this, "HomepageARecord", {
-      zone: props.certificateStack.hostedZone,
+      zone: props.hostedZone,
       target: RecordTarget.fromAlias(new CloudFrontTarget(distribution)),
     });
 
     new CnameRecord(this, "HomepageWwwCnameRecord", {
-      zone: props.certificateStack.hostedZone,
+      zone: props.hostedZone,
       domainName: props.webDomainName,
       recordName: "www",
     });
