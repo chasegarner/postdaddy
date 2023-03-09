@@ -158,12 +158,15 @@ export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
   private stateSetter: React.Dispatch<
     React.SetStateAction<DataType[] | undefined>
   >;
+  private hasNextSetter: React.Dispatch<React.SetStateAction<boolean>>;
   constructor(
     paginator: Paginator<ResponseType, ErrorType, DataType, CursorType>,
-    stateSetter: React.Dispatch<React.SetStateAction<DataType[] | undefined>>
+    stateSetter: React.Dispatch<React.SetStateAction<DataType[] | undefined>>,
+    hasNextSetter: React.Dispatch<React.SetStateAction<boolean>>
   ) {
     this.paginator = paginator;
     this.stateSetter = stateSetter;
+    this.hasNextSetter = hasNextSetter;
   }
 
   updateItem = (index: number, data: DataType) => {
@@ -178,9 +181,14 @@ export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
 
   async reload(initialCursor: CursorType) {
     this.stateSetter(undefined);
+    this.hasNextSetter(false);
     this.paginator.reset(initialCursor);
     this.paginator.loadData();
   }
+
+  loadNext = () => {
+    this.paginator.loadData();
+  };
 }
 
 export function usePaginator<ResponseType, ErrorType, DataType, CursorType>(
@@ -188,6 +196,7 @@ export function usePaginator<ResponseType, ErrorType, DataType, CursorType>(
   initialCursor: CursorType
 ) {
   const [data, setData] = React.useState<DataType[] | undefined>();
+  const [hasNext, setHasNext] = React.useState(false);
 
   function onSuccess(
     data: DataType[],
@@ -196,6 +205,7 @@ export function usePaginator<ResponseType, ErrorType, DataType, CursorType>(
   ) {
     props.onSuccess(data, lastCursor, hasNext);
     setData(data);
+    setHasNext(hasNext);
   }
 
   const wrappedPaginator = useMemo(
@@ -208,13 +218,15 @@ export function usePaginator<ResponseType, ErrorType, DataType, CursorType>(
           },
           initialCursor
         ),
-        setData
+        setData,
+        setHasNext
       ),
     []
   );
 
   return {
     data,
+    hasNext,
     paginator: wrappedPaginator,
   };
 }
