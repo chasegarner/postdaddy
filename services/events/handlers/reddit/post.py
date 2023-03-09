@@ -5,6 +5,7 @@ from shared.events.reddit import (
     RedditPostUpdatedPayload,
 )
 from shared.events.model import EventType
+from shared.principal import SimplePrincipal
 from shared.reddit.file_metadata import RedditMetadataManager
 
 
@@ -21,6 +22,11 @@ def handle_reddit_post_created(
 ):
     manager = RedditMetadataManager(context.content_filesystem)
     manager.handle_new_post(principal_id, payload["new_info"])
+    context.account_filter_tracker.increment_category_count(
+        SimplePrincipal.from_id(principal_id),
+        payload["new_info"]["lifecycle"],
+        payload["new_info"]["account"],
+    )
     return True
 
 
@@ -29,6 +35,17 @@ def handle_reddit_post_updated(
 ):
     manager = RedditMetadataManager(context.content_filesystem)
     manager.handle_update_post(principal_id, payload["old_info"], payload["new_info"])
+    if payload["old_info"]["lifecycle"] != payload["new_info"]["lifecycle"]:
+        context.account_filter_tracker.decrement_category_count(
+            SimplePrincipal.from_id(principal_id),
+            payload["old_info"]["lifecycle"],
+            payload["old_info"]["account"],
+        )
+        context.account_filter_tracker.increment_category_count(
+            SimplePrincipal.from_id(principal_id),
+            payload["new_info"]["lifecycle"],
+            payload["new_info"]["account"],
+        )
     return True
 
 
@@ -37,4 +54,9 @@ def handle_reddit_post_deleted(
 ):
     manager = RedditMetadataManager(context.content_filesystem)
     manager.handle_deleted_post(principal_id, payload["old_info"])
+    context.account_filter_tracker.decrement_category_count(
+        SimplePrincipal.from_id(principal_id),
+        payload["old_info"]["lifecycle"],
+        payload["old_info"]["account"],
+    )
     return True

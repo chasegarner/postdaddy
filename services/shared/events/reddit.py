@@ -1,8 +1,21 @@
-from typing import Literal
+from typing import Literal, Optional
 from typing_extensions import TypedDict
 
 from shared.events.model import EventCore, EventType
-from shared.reddit.file_metadata import PostInfo
+from shared.post_model import LifecycleStatus
+
+
+class PostInstance(TypedDict):
+    scheduled_date: Optional[str]
+    content_id: Optional[str]
+    subreddit: str
+    account: str
+    post_id: str
+    lifecycle: LifecycleStatus
+
+
+class PostInfo(PostInstance):
+    file_id: Optional[str]
 
 
 class RedditPostCreatedPayload(TypedDict):

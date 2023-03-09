@@ -29,6 +29,9 @@ export interface AllPostAnalytics {
 
 interface GetAllPostAnalyticsResponse extends GenericSuccessResponse {
   analytics: AllPostAnalytics;
+  filters: {
+    account: string[];
+  };
 }
 
 export interface AnalyticsFilters {

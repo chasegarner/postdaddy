@@ -8,6 +8,7 @@ from shared.dynamo import DynamoAdapter
 from shared.email import EmailSender
 from shared.event_manager import EventManager
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
+from shared.reddit.filter_tracker import AccountFilterTracker
 from shared.teams import TeamManager
 from shared.user import UserPool
 
@@ -25,6 +26,7 @@ class RunnerContext:
     import_reddit_post_table_name: str
     uc_secret: UcKeys
     content_filesystem_table_name: str
+    subreddit_manager_table_name: str
 
     @cached_property
     def content_filesystem(self):
@@ -45,3 +47,7 @@ class RunnerContext:
             UserPool(self.user_pool_id),
             self.event_manager,
         )
+
+    @cached_property
+    def account_filter_tracker(self):
+        return AccountFilterTracker(DynamoAdapter(self.subreddit_manager_table_name))

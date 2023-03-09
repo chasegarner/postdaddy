@@ -167,6 +167,7 @@ export class ApplicationStage extends Stage {
       importRedditPostTable: tableStack.importRedditPostTable,
       ucSecret: tableStack.ucSecret,
       contentFilesystemTable: tableStack.contentFilesystemTable,
+      subredditManagerTable: tableStack.subredditManagementTable,
     });
 
     new EventLoaderServiceStack(this, "EventLoaderService", {

@@ -1,18 +1,7 @@
-from typing import Optional, TypedDict, cast
+from typing import cast
 
 from shared.content.filesystem import ContentFilesystem
-
-
-class PostInstance(TypedDict):
-    scheduled_date: Optional[str]
-    content_id: Optional[str]
-    subreddit: str
-    account: str
-    post_id: str
-
-
-class PostInfo(PostInstance):
-    file_id: Optional[str]
+from shared.events.reddit import PostInfo, PostInstance
 
 
 class RedditMetadataManager:

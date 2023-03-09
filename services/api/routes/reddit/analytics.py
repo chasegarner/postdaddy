@@ -22,5 +22,6 @@ def get_post_analytics(context: RequestContext, principal: Principal):
         request.get("accounts"),
         request.get("subreddits"),
     )
+    user_filter = controller.get_account_filters(principal, None)
 
-    return success({"analytics": results})
+    return success({"analytics": results, "filters": {"account": user_filter}})

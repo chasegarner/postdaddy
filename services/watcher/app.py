@@ -59,6 +59,7 @@ class PostHandler(TableEventHandler):
                     "account": new_item["account"],
                     "post_id": new_item["id"],
                     "file_id": new_item["content"]["body"].get("file_id"),
+                    "lifecycle": new_item["lifecycle"],
                 }
             },
         }
@@ -77,6 +78,7 @@ class PostHandler(TableEventHandler):
                     "account": new_item["account"],
                     "post_id": new_item["id"],
                     "file_id": new_item["content"]["body"].get("file_id"),
+                    "lifecycle": new_item["lifecycle"],
                 },
                 "old_info": {
                     "scheduled_date": old_item["scheduled_date"],
@@ -85,6 +87,7 @@ class PostHandler(TableEventHandler):
                     "account": old_item["account"],
                     "post_id": old_item["id"],
                     "file_id": old_item["content"]["body"].get("file_id"),
+                    "lifecycle": old_item["lifecycle"],
                 },
             },
         }
@@ -102,6 +105,7 @@ class PostHandler(TableEventHandler):
                     "account": old_item["account"],
                     "post_id": old_item["id"],
                     "file_id": old_item["content"]["body"].get("file_id"),
+                    "lifecycle": old_item["lifecycle"],
                 }
             },
         }

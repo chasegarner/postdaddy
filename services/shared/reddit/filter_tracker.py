@@ -6,7 +6,7 @@ from typing import TypedDict, cast
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import Expression, GtExpression, OrExpression
 from shared.post_model import LifecycleStatus
-from shared.principal import Principal
+from shared.principal import SimplePrincipal
 
 
 _SORT_KEY_NAME = "sk"
@@ -31,7 +31,7 @@ class AccountFilterTracker:
 
     def increment_category_count(
         self,
-        principal: Principal,
+        principal: SimplePrincipal,
         category: LifecycleStatus,
         case_sensitive_username: str,
     ):
@@ -43,7 +43,7 @@ class AccountFilterTracker:
 
     def decrement_category_count(
         self,
-        principal: Principal,
+        principal: SimplePrincipal,
         category: LifecycleStatus,
         case_sensitive_username: str,
     ):
@@ -53,7 +53,7 @@ class AccountFilterTracker:
             category,
         )
 
-    def get_accounts(self, principal: Principal):
+    def get_accounts(self, principal: SimplePrincipal):
         return self._get_accounts(
             principal,
             OrExpression(
@@ -66,11 +66,11 @@ class AccountFilterTracker:
         )
 
     def get_accounts_for_category(
-        self, principal: Principal, category: LifecycleStatus
+        self, principal: SimplePrincipal, category: LifecycleStatus
     ):
         return self._get_accounts(principal, GtExpression(category, 0))
 
-    def _get_accounts(self, principal: Principal, filter_expression: Expression):
+    def _get_accounts(self, principal: SimplePrincipal, filter_expression: Expression):
         args = QueryArgsBuilder(
             _make_partition_key(principal),
             filter=filter_expression,
@@ -84,11 +84,11 @@ class AccountFilterTracker:
         ]
 
 
-def _make_partition_key(principal: Principal) -> DynamoKey:
+def _make_partition_key(principal: SimplePrincipal) -> DynamoKey:
     return {"name": "id", "value": _make_partition_key_string(principal)}
 
 
-def _make_partition_key_string(principal: Principal) -> str:
+def _make_partition_key_string(principal: SimplePrincipal) -> str:
     return principal.id
 
 

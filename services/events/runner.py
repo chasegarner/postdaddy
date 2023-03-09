@@ -52,6 +52,7 @@ _ALARM_TOPIC_ARN = require("ALARM_TOPIC_ARN")
 _IMPORT_REDDIT_POST_TABLE_NAME = require("IMPORT_REDDIT_POST_TABLE_NAME")
 _UC_SECRET_NAME = require("UC_SECRET_NAME")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
+_SUBREDDIT_MANAGER_TABLE_NAME = require("SUBREDDIT_MANAGER_TABLE_NAME")
 
 
 logging.getLogger().setLevel(logging.INFO)
@@ -75,6 +76,7 @@ _runner_context = RunnerContext(
     _IMPORT_REDDIT_POST_TABLE_NAME,
     get_typed_secret(_UC_SECRET_NAME, UcKeys),
     _CONTENT_FILESYSTEM_TABLE_NAME,
+    _SUBREDDIT_MANAGER_TABLE_NAME,
 )
 _notification_sender = NotificationSender(
     standard_topic=_STANDARD_TOPIC_ARN, urgent_topic=_ALARM_TOPIC_ARN
