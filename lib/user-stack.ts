@@ -22,11 +22,6 @@ import {
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { CnameRecord, IHostedZone } from "aws-cdk-lib/aws-route53";
 import { Queue } from "aws-cdk-lib/aws-sqs";
-import {
-  AwsCustomResource,
-  AwsCustomResourcePolicy,
-  PhysicalResourceId,
-} from "aws-cdk-lib/custom-resources";
 import { Construct } from "constructs";
 import path = require("path");
 
@@ -58,7 +53,7 @@ export class UserPoolStack extends Stack {
     //   : undefined;
     const userPoolEmail = undefined;
 
-    this.userPool = new UserPool(this, "OfToolsUserPool", {
+    this.userPool = new UserPool(this, "PostDaddyUserPool", {
       signInCaseSensitive: false,
       selfSignUpEnabled: true,
       autoVerify: {},
@@ -83,14 +78,14 @@ export class UserPoolStack extends Stack {
     });
 
     if (isPublicFacingStage) {
-      const userPoolDomain = this.userPool.addDomain("CDomain", {
+      const userPoolDomain = this.userPool.addDomain("UserPoolFederateDomain", {
         customDomain: {
           domainName: `federate.${props.webDomainName}`,
           certificate: props.cognitoCustomDomainCertificate,
         },
       });
 
-      new CnameRecord(this, "CognitoDomainCnameRecord", {
+      new CnameRecord(this, "UserPoolFederateDomainCname", {
         recordName: "federate",
         domainName: userPoolDomain.cloudFrontDomainName,
         zone: props.hostedZone,
@@ -103,7 +98,7 @@ export class UserPoolStack extends Stack {
     const facebookClientSecret = process.env["POSTDADDY_FACEBOOK_APP_SECRET"];
 
     if (facebookClientId && facebookClientSecret) {
-      new UserPoolIdentityProviderFacebook(this, "FacebookPool", {
+      new UserPoolIdentityProviderFacebook(this, "FacebookIdentityProvider", {
         userPool: this.userPool,
         clientId: facebookClientId,
         clientSecret: facebookClientSecret,
@@ -119,7 +114,7 @@ export class UserPoolStack extends Stack {
     const googleClientSecret = process.env["POSTDADDY_GOOGLE_APP_SECRET"];
 
     if (googleClientId && googleClientSecret) {
-      new UserPoolIdentityProviderGoogle(this, "GooglePool", {
+      new UserPoolIdentityProviderGoogle(this, "GoogleIdentityProvider", {
         userPool: this.userPool,
         clientId: googleClientId,
         clientSecret: googleClientSecret,
@@ -134,7 +129,7 @@ export class UserPoolStack extends Stack {
       supportedIdentityProviders.push(UserPoolClientIdentityProvider.GOOGLE);
     }
 
-    const poolClient = this.userPool.addClient("RPWebAppPoolClient", {
+    const poolClient = this.userPool.addClient("PostDaddyUserPoolClient", {
       authFlows: {
         adminUserPassword: true,
       },
@@ -161,40 +156,8 @@ export class UserPoolStack extends Stack {
       supportedIdentityProviders,
     });
 
-    //TODO: IDK if this is a secure thing to do.
-    const describeCognitoUserPoolClient = new AwsCustomResource(
-      this,
-      "DescribeCognitoUserPoolClient",
-      {
-        resourceType: "Custom::DescribeCognitoUserPoolClient",
-        onCreate: {
-          region: props.env!.region!,
-          service: "CognitoIdentityServiceProvider",
-          action: "describeUserPoolClient",
-          parameters: {
-            UserPoolId: this.userPool.userPoolId,
-            ClientId: poolClient.userPoolClientId,
-          },
-          physicalResourceId: PhysicalResourceId.of(
-            poolClient.userPoolClientId
-          ),
-        },
-        // TODO: can we restrict this policy more?
-        policy: AwsCustomResourcePolicy.fromSdkCalls({
-          resources: AwsCustomResourcePolicy.ANY_RESOURCE,
-        }),
-      }
-    );
-
-    this.clientSecret = describeCognitoUserPoolClient.getResponseField(
-      "UserPoolClient.ClientSecret"
-    );
-    this.clientId = describeCognitoUserPoolClient.getResponseField(
-      "UserPoolClient.ClientId"
-    );
-
-    // this.clientId = poolClient.userPoolClientId;
-    // this.clientSecret = poolClient.userPoolClientSecret.unsafeUnwrap()
+    this.clientId = poolClient.userPoolClientId;
+    this.clientSecret = poolClient.userPoolClientSecret.unsafeUnwrap();
 
     const sqsLinkUserDlq = new Queue(this, "SocialAccountLinkageDLQ", {
       fifo: true,
@@ -208,9 +171,9 @@ export class UserPoolStack extends Stack {
       },
     });
 
-    const preSignUpLambda = new DockerImageFunction(
+    const preSignUpTriggerLambda = new DockerImageFunction(
       this,
-      "UserPreSignUpLambda",
+      "UserPoolPreSignUpTriggerLambda",
       {
         code: DockerImageCode.fromImageAsset(
           path.join(__dirname, "..", "services"),
@@ -231,10 +194,10 @@ export class UserPoolStack extends Stack {
       }
     );
 
-    sqsLinkUserQueue.grantSendMessages(preSignUpLambda);
+    sqsLinkUserQueue.grantSendMessages(preSignUpTriggerLambda);
 
-    preSignUpLambda.role?.attachInlinePolicy(
-      new Policy(this, "UserPreSignUpLambdaPolicy", {
+    preSignUpTriggerLambda.role?.attachInlinePolicy(
+      new Policy(this, "UserPoolPreSignUpLambdaPolicy", {
         statements: [
           new PolicyStatement({
             actions: [
@@ -258,16 +221,19 @@ export class UserPoolStack extends Stack {
       })
     );
 
-    this.userPool.addTrigger(UserPoolOperation.PRE_SIGN_UP, preSignUpLambda);
+    this.userPool.addTrigger(
+      UserPoolOperation.PRE_SIGN_UP,
+      preSignUpTriggerLambda
+    );
 
-    const postPreSignUpLambda = new DockerImageFunction(
+    const socialLinkageLambda = new DockerImageFunction(
       this,
-      "UserPostPreSignUpLambda",
+      "UserPoolSocialLinkageLambda",
       {
         code: DockerImageCode.fromImageAsset(
           path.join(__dirname, "..", "services"),
           {
-            cmd: ["authenticator.post_pre_signup.handler"],
+            cmd: ["authenticator.social_linkage.handler"],
           }
         ),
         // Required because Docker is building on an Apple ARM platform. Either an ARM target
@@ -285,8 +251,8 @@ export class UserPoolStack extends Stack {
       }
     );
 
-    postPreSignUpLambda.role?.attachInlinePolicy(
-      new Policy(this, "UserPostPreSignUpLambdaPolicy", {
+    socialLinkageLambda.role?.attachInlinePolicy(
+      new Policy(this, "UserPoolSocialLinkageLambdaPolicy", {
         statements: [
           new PolicyStatement({
             actions: [
@@ -307,19 +273,26 @@ export class UserPoolStack extends Stack {
     );
 
     props.temporaryAuthorizationTable.grant(
-      postPreSignUpLambda,
+      socialLinkageLambda,
       "dynamodb:PutItem"
     );
 
     props.miscAuthTable.grant(
-      postPreSignUpLambda,
+      socialLinkageLambda,
       "dynamodb:PutItem",
       "dynamodb:GetItem"
     );
 
-    const postAuthenticationLambda = new DockerImageFunction(
+    const sqsEventSource = new SqsEventSource(sqsLinkUserQueue, {
+      reportBatchItemFailures: true,
+      batchSize: 1,
+    });
+    socialLinkageLambda.addEventSource(sqsEventSource);
+    sqsLinkUserQueue.grantConsumeMessages(socialLinkageLambda);
+
+    const postConfirmationTriggerLambda = new DockerImageFunction(
       this,
-      "PostAuthenticationLambda",
+      "UserPoolPostConfirmationTriggerLambda",
       {
         code: DockerImageCode.fromImageAsset(
           path.join(__dirname, "..", "services"),
@@ -338,8 +311,8 @@ export class UserPoolStack extends Stack {
       }
     );
 
-    postAuthenticationLambda.role?.attachInlinePolicy(
-      new Policy(this, "PostAuthenticationLambdaPolicy", {
+    postConfirmationTriggerLambda.role?.attachInlinePolicy(
+      new Policy(this, "UserPoolPostConfirmationTriggerLambdaPolicy", {
         statements: [
           new PolicyStatement({
             actions: ["cognito-idp:AdminUpdateUserAttributes"],
@@ -352,15 +325,7 @@ export class UserPoolStack extends Stack {
 
     this.userPool.addTrigger(
       UserPoolOperation.POST_CONFIRMATION,
-      postAuthenticationLambda
+      postConfirmationTriggerLambda
     );
-
-    const sqsEventSource = new SqsEventSource(sqsLinkUserQueue, {
-      reportBatchItemFailures: true,
-      batchSize: 1,
-    });
-    postPreSignUpLambda.addEventSource(sqsEventSource);
-
-    sqsLinkUserQueue.grantConsumeMessages(postPreSignUpLambda);
   }
 }
