@@ -49,6 +49,7 @@ class PostHandler(TableEventHandler):
 
     def handle_insert(self, record: DynamoRecordInfo):
         new_item = self._cast(get_new_image(record))
+        principal_id = f"{new_item['principal_id']}_{new_item['context_id']}"
         payload: RedditPostCreatedEvent = {
             "event_type": EventType.REDDIT_POST_CREATED,
             "payload": {
@@ -63,11 +64,12 @@ class PostHandler(TableEventHandler):
                 }
             },
         }
-        self._event_manager.run_event(new_item["principal_id"], payload)
+        self._event_manager.run_event(principal_id, payload)
 
     def handle_modify(self, record: DynamoRecordInfo):
         new_item = self._cast(get_new_image(record))
         old_item = self._cast(get_old_image(record))
+        principal_id = f"{new_item['principal_id']}_{new_item['context_id']}"
         payload: RedditPostUpdatedEvent = {
             "event_type": EventType.REDDIT_POST_UPDATED,
             "payload": {
@@ -91,10 +93,11 @@ class PostHandler(TableEventHandler):
                 },
             },
         }
-        self._event_manager.run_event(new_item["principal_id"], payload)
+        self._event_manager.run_event(principal_id, payload)
 
     def handle_remove(self, record: DynamoRecordInfo):
         old_item = self._cast(get_old_image(record))
+        principal_id = f"{old_item['principal_id']}_{old_item['context_id']}"
         payload: RedditPostDeletedEvent = {
             "event_type": EventType.REDDIT_POST_DELETED,
             "payload": {
@@ -109,7 +112,7 @@ class PostHandler(TableEventHandler):
                 }
             },
         }
-        self._event_manager.run_event(old_item["principal_id"], payload)
+        self._event_manager.run_event(principal_id, payload)
 
     def _cast(self, item: dict[str, Any]):
         return cast(DynamoStandalonePost, item)
