@@ -24,7 +24,7 @@ interface UsageTrackerServiceStackProps extends StackProps {
   usageTable: Table;
   subscriptionsTable: Table;
   redditAccountsTable: Table;
-  redditPostsTable: Table;
+  postTable: Table;
   contentFilesystemTable: Table;
   alarmTopic: ITopic;
 }
@@ -54,8 +54,8 @@ export class UsageTrackerServiceStack extends Stack {
         environment: {
           STAGE: props.stage,
           USAGE_TABLE_NAME: props.usageTable.tableName,
-          POST_TABLE_NAME: props.redditPostsTable.tableName,
-          ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
+          POST_TABLE_NAME: props.postTable.tableName,
+          REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
           SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
           CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         },
@@ -65,7 +65,7 @@ export class UsageTrackerServiceStack extends Stack {
 
     props.subscriptionsTable.grantStreamRead(usageTrackerLambda);
     props.redditAccountsTable.grantStreamRead(usageTrackerLambda);
-    props.redditPostsTable.grantStreamRead(usageTrackerLambda);
+    props.postTable.grantStreamRead(usageTrackerLambda);
     props.contentFilesystemTable.grantStreamRead(usageTrackerLambda);
 
     const deadLetterQueue = new Queue(this, "UsageStreamsDLQ");
@@ -115,7 +115,7 @@ export class UsageTrackerServiceStack extends Stack {
     );
 
     usageTrackerLambda.addEventSource(
-      new DynamoEventSource(props.redditPostsTable, {
+      new DynamoEventSource(props.postTable, {
         startingPosition: StartingPosition.LATEST,
         bisectBatchOnError: true,
         reportBatchItemFailures: true,

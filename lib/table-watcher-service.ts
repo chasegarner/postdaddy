@@ -21,7 +21,7 @@ import * as path from "path";
 
 interface TableWatcherServiceStackProps extends StackProps {
   stage: string;
-  redditPostsTable: Table;
+  postTable: Table;
   contentFilesystemTable: Table;
   eventQueue: Queue;
   eventTable: Table;
@@ -52,7 +52,7 @@ export class TableWatcherServiceStack extends Stack {
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,
-          POST_TABLE_NAME: props.redditPostsTable.tableName,
+          POST_TABLE_NAME: props.postTable.tableName,
           EVENT_QUEUE_URL: props.eventQueue.queueUrl,
           EVENT_TABLE_NAME: props.eventTable.tableName,
           CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
@@ -61,13 +61,13 @@ export class TableWatcherServiceStack extends Stack {
       }
     );
 
-    props.redditPostsTable.grantStreamRead(tableWatcherLambda);
+    props.postTable.grantStreamRead(tableWatcherLambda);
     props.eventQueue.grantSendMessages(tableWatcherLambda);
 
     const deadLetterQueue = new Queue(this, "TableWatcherServiceDLQ");
 
     tableWatcherLambda.addEventSource(
-      new DynamoEventSource(props.redditPostsTable, {
+      new DynamoEventSource(props.postTable, {
         startingPosition: StartingPosition.LATEST,
         bisectBatchOnError: true,
         reportBatchItemFailures: true,

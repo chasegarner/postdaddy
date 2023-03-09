@@ -197,7 +197,7 @@ export class UserPoolStack extends Stack {
     sqsLinkUserQueue.grantSendMessages(preSignUpTriggerLambda);
 
     preSignUpTriggerLambda.role?.attachInlinePolicy(
-      new Policy(this, "UserPoolPreSignUpLambdaPolicy", {
+      new Policy(this, "UserPoolPreSignUpTriggerLambdaPolicy", {
         statements: [
           new PolicyStatement({
             actions: [

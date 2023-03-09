@@ -20,13 +20,13 @@ import {
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { RetentionDays } from "aws-cdk-lib/aws-logs";
-import { ISecret, Secret } from "aws-cdk-lib/aws-secretsmanager";
+import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 
-interface PostSchedulerServiceStackProps extends StackProps {
+interface Props extends StackProps {
   api: HttpApi;
   webDomainName: string;
   baseApiEndpoint: string;
@@ -35,7 +35,7 @@ interface PostSchedulerServiceStackProps extends StackProps {
   alarmTopic: ITopic;
   subscriptionsTable: Table;
   usageTable: Table;
-  redditSecretName: string;
+  redditApplicationSecret: ISecret;
   userPoolId: string;
   pendingAuthorizationsTable: Table;
   postTable: Table;
@@ -54,12 +54,8 @@ interface PostSchedulerServiceStackProps extends StackProps {
   imgurClientId: string;
 }
 
-export class PostSchedulerServiceStack extends Stack {
-  constructor(
-    scope: Construct,
-    id: string,
-    props: PostSchedulerServiceStackProps
-  ) {
+export class ApiServiceStack extends Stack {
+  constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
     const profilingGroup = new ProfilingGroup(this, "MainApiProfilingGroup", {
@@ -67,7 +63,7 @@ export class PostSchedulerServiceStack extends Stack {
       computePlatform: ComputePlatform.AWS_LAMBDA,
     });
 
-    const lambda = new DockerImageFunction(this, "RedditPostSchedulerLambda", {
+    const lambda = new DockerImageFunction(this, "ApiServiceLambda", {
       memorySize: 1024,
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
@@ -85,7 +81,7 @@ export class PostSchedulerServiceStack extends Stack {
         BASE_API_ENDPOINT: props.baseApiEndpoint,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         USAGE_TABLE_NAME: props.usageTable.tableName,
-        REDDIT_SECRET_NAME: props.redditSecretName,
+        REDDIT_SECRET_NAME: props.redditApplicationSecret.secretName,
         REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
         SETTINGS_TABLE_NAME: props.settingsTable.tableName,
         CURSOR_ENC_KEY_NAME: props.cursorEncSecret.secretName,
@@ -112,11 +108,8 @@ export class PostSchedulerServiceStack extends Stack {
     profilingGroup.grantPublish(lambda);
     props.cursorEncSecret.grantRead(lambda);
 
-    // TODO: Update for production, setting a retention period
-    // lambda.logGroup.applyRemovalPolicy(RemovalPolicy.DESTROY);
-
     lambda.role?.attachInlinePolicy(
-      new Policy(this, "ReadUserPoolPolicy", {
+      new Policy(this, "ApiServiceInlinePolicy", {
         statements: [
           new PolicyStatement({
             actions: [
@@ -139,7 +132,7 @@ export class PostSchedulerServiceStack extends Stack {
     );
 
     const lambdaIntegration = new HttpLambdaIntegration(
-      "RPSLambdaApiIntegration",
+      "ApiServiceHttpIntegration",
       lambda
     );
 
@@ -248,7 +241,7 @@ export class PostSchedulerServiceStack extends Stack {
       }),
       threshold: 1,
       evaluationPeriods: 1,
-      alarmDescription: "The Lambda-based Feedback Bot failed unexpectedly.",
+      alarmDescription: "The main API service is returning errors.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
@@ -259,16 +252,11 @@ export class PostSchedulerServiceStack extends Stack {
       }),
       threshold: 1,
       evaluationPeriods: 1,
-      alarmDescription: "The Lamba-based Feedback Bot is getting throttled.",
+      alarmDescription: "The main API service is getting throttled.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    const applicationSecret = Secret.fromSecretNameV2(
-      this,
-      "RedditScheduleAppSecretRef",
-      props.redditSecretName
-    );
-    applicationSecret.grantRead(lambda);
+    props.redditApplicationSecret.grantRead(lambda);
 
     props.pendingAuthorizationsTable.grant(
       lambda,

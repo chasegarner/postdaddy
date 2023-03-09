@@ -30,7 +30,7 @@ logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
 _POST_TABLE_NAME = require("POST_TABLE_NAME")
-_ACCOUNTS_TABLE_NAME = require("ACCOUNTS_TABLE_NAME")
+_REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
@@ -176,7 +176,7 @@ def handler(event: StreamEvent, _context: LambdaContext):
 
 
 _TABLE_NAMES_TO_HANDLERS: dict[str, TableEventHandler] = {
-    _ACCOUNTS_TABLE_NAME: RedditAccountHandler(_usage_manager),
+    _REDDIT_ACCOUNTS_TABLE_NAME: RedditAccountHandler(_usage_manager),
     _POST_TABLE_NAME: PostHandler(_usage_manager),
     _SUBSCRIPTION_TABLE_NAME: SubscriptionHandler(_usage_manager),
     _CONTENT_FILESYSTEM_TABLE_NAME: FileQuotaHandler(_usage_manager),

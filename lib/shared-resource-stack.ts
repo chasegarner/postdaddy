@@ -11,14 +11,21 @@ import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 
-interface TableStackProps extends StackProps {
+interface Props extends StackProps {
   stage: string;
   alarmTopicArn: string;
 }
 
-export class TableStack extends Stack {
-  postTable: Table;
+export class SharedResourceStack extends Stack {
   fireDateIndexName: string;
+
+  standardAlertSnsTopic: Topic;
+  alarmTopic: ITopic;
+
+  postTable: Table;
+  indexTable: Table;
+  contentFilesystemTable: Table;
+  subredditManagementTable: Table;
   redditAccountsTable: Table;
   settingsTable: Table;
   subscriptionsTable: Table;
@@ -29,25 +36,24 @@ export class TableStack extends Stack {
   autoResponderTable: Table;
   scheduledEventsTable: Table;
   teamTable: Table;
-  standardAlertSnsTopic: Topic;
-  alarmTopic: ITopic;
-  stripeSecret: ISecret;
-  indexBotSecret: ISecret;
-  sfwIndexBotSecret: ISecret;
+
   eventQueue: Queue;
   eventDlq: Queue;
   indexingQueue: Queue;
   indexingDlq: Queue;
-  indexTable: Table;
-  contentFilesystemTable: Table;
-  subredditManagementTable: Table;
+
+  redditApplicationSecret: ISecret;
+  stripeSecret: ISecret;
+  indexBotSecret: ISecret;
+  sfwIndexBotSecret: ISecret;
   ucSecret: ISecret;
   encKeySecret: ISecret;
-  constructor(scope: Construct, id: string, props: TableStackProps) {
+
+  constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
     // TODO: Before going into production, some backup and replication options should be specified.
-    this.postTable = new Table(this, "RedditPostTable", {
+    this.postTable = new Table(this, "PostTable", {
       partitionKey: { name: "principal_id", type: AttributeType.STRING },
       sortKey: { name: "sort_key", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
@@ -74,26 +80,20 @@ export class TableStack extends Stack {
       sortKey: { name: "calendar_key", type: AttributeType.STRING },
     });
 
-    this.redditAccountsTable = new Table(
-      this,
-      "RegisteredRedditAccountsTable",
-      {
-        partitionKey: {
-          name: "principal_id",
-          type: AttributeType.STRING,
-        },
-        sortKey: {
-          name: "sort_key",
-          type: AttributeType.STRING,
-        },
-        billingMode: BillingMode.PAY_PER_REQUEST,
-        removalPolicy:
-          props.stage !== "prod"
-            ? RemovalPolicy.DESTROY
-            : RemovalPolicy.SNAPSHOT,
-        stream: StreamViewType.NEW_AND_OLD_IMAGES,
-      }
-    );
+    this.redditAccountsTable = new Table(this, "RedditAccountsTable", {
+      partitionKey: {
+        name: "principal_id",
+        type: AttributeType.STRING,
+      },
+      sortKey: {
+        name: "sort_key",
+        type: AttributeType.STRING,
+      },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy:
+        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+      stream: StreamViewType.NEW_AND_OLD_IMAGES,
+    });
 
     this.settingsTable = new Table(this, "SettingsTable", {
       partitionKey: {
@@ -305,34 +305,40 @@ export class TableStack extends Stack {
       props.alarmTopicArn
     );
 
+    this.redditApplicationSecret = Secret.fromSecretNameV2(
+      this,
+      "RedditApplicationKeys",
+      "RedditApplicationKeys"
+    );
+
     this.encKeySecret = Secret.fromSecretNameV2(
       this,
-      "EncKeySecretReference",
-      "CursorKey"
+      "GenericEncryptionKey",
+      "GenericEncryptionKey"
     );
 
     this.stripeSecret = Secret.fromSecretNameV2(
       this,
-      "StripeKeysRef",
+      "StripeKeys",
       "StripeKeys"
     );
 
     this.indexBotSecret = Secret.fromSecretNameV2(
       this,
-      "IndexBotSecretRef",
-      "IndexBot"
+      "RedditIndexingUserNSFW",
+      "RedditIndexingUser_NSFW"
     );
 
     this.sfwIndexBotSecret = Secret.fromSecretNameV2(
       this,
-      "SfwIndexBotSecretRef",
-      "SfwIndexBot"
+      "RedditIndexingUserSFW",
+      "RedditIndexingUser_SFW"
     );
 
     this.ucSecret = Secret.fromSecretNameV2(
       this,
-      "UploadcareSecretRef",
-      "Uploadcare"
+      "UploadcareKeys",
+      "UploadcareKeys"
     );
 
     this.eventDlq = new Queue(this, "EventsDLQ");

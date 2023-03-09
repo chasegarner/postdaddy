@@ -28,7 +28,11 @@ export class FeedbackServiceStack extends Stack {
   constructor(scope: Construct, id: string, props: FeedbackServiceStackProps) {
     super(scope, id, props);
 
-    const telegramSecretName = "TelegramFeedbackKey";
+    const secret = Secret.fromSecretNameV2(
+      this,
+      "TelegramSecret",
+      "TelegramFeedbackKey"
+    );
 
     const alarmSnsTopic = Topic.fromTopicArn(
       this,
@@ -50,7 +54,7 @@ export class FeedbackServiceStack extends Stack {
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
-        TELEGRAM_SECRET_NAME: telegramSecretName,
+        TELEGRAM_SECRET_NAME: secret.secretName,
         USER_POOL_ID: props.userPoolId,
       },
       logRetention: RetentionDays.FIVE_DAYS,
@@ -60,12 +64,6 @@ export class FeedbackServiceStack extends Stack {
 
     // TODO: Update for production, setting a retention period
     // lambda.logGroup.applyRemovalPolicy(RemovalPolicy.DESTROY);
-
-    const secret = Secret.fromSecretNameV2(
-      this,
-      "TelegramSecretReference",
-      telegramSecretName
-    );
 
     feedbackLambda.role?.attachInlinePolicy(
       new Policy(this, "ReadUserPoolPolicyForFeedback", {

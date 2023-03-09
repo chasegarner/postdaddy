@@ -13,7 +13,7 @@ import {
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
-import { Secret } from "aws-cdk-lib/aws-secretsmanager";
+import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
@@ -22,7 +22,7 @@ import * as path from "path";
 interface PostSubmissionServiceStackProps extends StackProps {
   stage: string;
   redditAccountsTable: Table;
-  redditSecretName: string;
+  redditApplicationSecret: ISecret;
   baseApiEndpoint: string;
   postTable: Table;
   alarmTopic: ITopic;
@@ -71,7 +71,7 @@ export class PostSubmissionServiceStack extends Stack {
         STAGE: props.stage,
         POST_QUEUE_URL: this.queue.queueUrl,
         REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
-        REDDIT_SECRET_NAME: props.redditSecretName,
+        REDDIT_SECRET_NAME: props.redditApplicationSecret.secretName,
         BASE_API_ENDPOINT: props.baseApiEndpoint,
         POST_TABLE_NAME: props.postTable.tableName,
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
@@ -108,12 +108,7 @@ export class PostSubmissionServiceStack extends Stack {
 
     this.queue.grantConsumeMessages(lambda);
 
-    const applicationSecret = Secret.fromSecretNameV2(
-      this,
-      "RedditAppSecretRef",
-      props.redditSecretName
-    );
-    applicationSecret.grantRead(lambda);
+    props.redditApplicationSecret.grantRead(lambda);
 
     const alarmSnsTopic = Topic.fromTopicArn(
       this,

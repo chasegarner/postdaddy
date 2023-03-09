@@ -25,7 +25,6 @@ interface EventRunnerServiceStackProps extends StackProps {
   eventDql: Queue;
   stage: string;
   redditAccountsTable: Table;
-  redditSecretName: string;
   autoResponderTable: Table;
   postTable: Table;
   standardTopic: Topic;
@@ -37,6 +36,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   teamTable: Table;
   eventTable: Table;
   importRedditPostTable: Table;
+  redditApplicationSecret: ISecret;
   ucSecret: ISecret;
   contentFilesystemTable: Table;
   subredditManagerTable: Table;
@@ -72,7 +72,7 @@ export class EventRunnerServiceStack extends Stack {
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
-        REDDIT_SECRET_NAME: props.redditSecretName,
+        REDDIT_SECRET_NAME: props.redditApplicationSecret.secretName,
         AUTORESPONDER_TABLE_NAME: props.autoResponderTable.tableName,
         REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
         POST_TABLE_NAME: props.postTable.tableName,
@@ -186,13 +186,7 @@ export class EventRunnerServiceStack extends Stack {
     props.eventQueue.grantConsumeMessages(lambda);
     props.eventQueue.grantSendMessages(lambda);
 
-    const applicationSecret = Secret.fromSecretNameV2(
-      this,
-      "RedditAppSecretRef",
-      props.redditSecretName
-    );
-    applicationSecret.grantRead(lambda);
-
+    props.redditApplicationSecret.grantRead(lambda);
     props.ucSecret.grantRead(lambda);
 
     const alarmAction = new SnsAction(props.alarmTopic);

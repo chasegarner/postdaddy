@@ -54,7 +54,7 @@ export class EventLoaderServiceStack extends Stack {
     props.eventTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
     props.eventQueue.grantSendMessages(lambda);
 
-    new Rule(this, "EventLoaderRule", {
+    new Rule(this, "EventLoaderCronRule", {
       schedule: Schedule.cron({
         minute: "*/1",
       }),
