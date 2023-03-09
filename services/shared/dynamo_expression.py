@@ -13,7 +13,7 @@ T = TypeVar("T", str, int)
 
 
 @dataclass
-class ExpressionExpression:
+class ExpressionData:
     attribute_names: dict[str, str]
     attribute_values: dict[str, DynamoDbBaseTypes]
     expression_string: str
@@ -216,6 +216,6 @@ Expression = (
 def build_expression(filter: Expression):
     helper = _AttributeHelper()
     expression_string = filter.build(helper)
-    return ExpressionExpression(
+    return ExpressionData(
         helper.attribute_names, helper.attribute_values, expression_string
     )

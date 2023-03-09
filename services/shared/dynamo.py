@@ -290,7 +290,7 @@ class DynamoAdapter:
                 **args["additional_attribute_values"],
                 **expression.attribute_values,
             }
-            kwargs["ExpressionExpression"] = expression.expression_string
+            kwargs["FilterExpression"] = expression.expression_string
         kwargs["ScanIndexForward"] = args["ascending"]
         kwargs["ConsistentRead"] = consistent
         return self.table.query(
@@ -353,7 +353,7 @@ class DynamoAdapter:
                 **args["additional_attribute_values"],
                 **expression.attribute_values,
             }
-            kwargs["ExpressionExpression"] = expression.expression_string
+            kwargs["FilterExpression"] = expression.expression_string
         kwargs["ConsistentRead"] = consistent
         last_key: Optional[dict[str, str]] = None
         while True:
