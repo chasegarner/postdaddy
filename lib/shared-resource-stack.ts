@@ -96,7 +96,7 @@ export class SharedResourceStack extends Stack {
 
     this.settingsTable = new Table(this, "SettingsTable", {
       partitionKey: {
-        name: "principal_id",
+        name: "entity_id",
         type: AttributeType.STRING,
       },
       sortKey: {

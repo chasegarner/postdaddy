@@ -68,19 +68,23 @@ VALIDATORS = {
 }
 
 
+_PARTITION_KEY_NAME = "entity_id"
+_SORT_KEY_NAME = "sort_key"
+
+
 class SettingsAccessor:
     def __init__(self, settings_table_name: str):
         self._adapter = DynamoAdapter(settings_table_name)
 
-    def get_settings(self, principal_id: str) -> UserSettings:
-        settings_data = self._adapter.read(**_make_keys(principal_id))
+    def get_settings(self, entity_id: str) -> UserSettings:
+        settings_data = self._adapter.read(**_make_keys(entity_id))
 
         if settings_data:
             with contextlib.suppress(KeyError):
-                del settings_data["principal_id"]
+                del settings_data[_PARTITION_KEY_NAME]
 
             with contextlib.suppress(KeyError):
-                del settings_data["sort_key"]
+                del settings_data[_SORT_KEY_NAME]
 
         settings_data = cast(Optional[UserSettings], settings_data)
 
@@ -89,7 +93,7 @@ class SettingsAccessor:
             **(settings_data if settings_data is not None else {}),
         }  # type: ignore
 
-    def set_settings(self, principal_id: str, settings: dict[str, Any]):
+    def set_settings(self, entity_id: str, settings: dict[str, Any]):
         values_to_update = {
             setting_name: setting_value
             for setting_name, setting_value in settings.items()
@@ -99,13 +103,13 @@ class SettingsAccessor:
         if not values_to_update:
             return
         self._adapter.update(
-            **_make_keys(principal_id),
+            **_make_keys(entity_id),
             values_to_update=values_to_update,
         )
 
 
 def _make_keys(principal_id: str) -> dict[str, DynamoKey]:
     return {
-        "partition_key": {"name": "principal_id", "value": principal_id},
-        "sort_key": {"name": "sort_key", "value": "settings"},
+        "partition_key": {"name": _PARTITION_KEY_NAME, "value": principal_id},
+        _SORT_KEY_NAME: {"name": _SORT_KEY_NAME, "value": "settings"},
     }
