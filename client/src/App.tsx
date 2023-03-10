@@ -127,7 +127,6 @@ export const App = () => {
         {/* <Route path={Paths.Calendar} element={<CalendarView />} /> */}
         <Route path={Paths.ImportPosts} element={<BulkImportHomeView />} />
         <Route path={Paths.PostAnalytics} element={<PostAnalyticsView />} />
-        {/* <Route path={Paths.AutoResponder} element={<AutoResponderView />} /> */}
         <Route path={Paths.MyContent} element={<MyContentView />} />
         <Route
           path={Paths.SubredditInsights}

@@ -15,7 +15,6 @@ from shared.user import UserPool
 
 @dataclass
 class RunnerContext:
-    autoresponder_table_name: str
     reddit_secret: RedditSecret
     reddit_account_accessor: RedditConnectionsAccessor
     post_table_name: str

@@ -14,7 +14,6 @@ class ScheduledEventStatus(str, Enum):
 
 class EventType(str, Enum):
     # One-time Events
-    REGISTER_AUTORESPONDER = "register-autoresponder"
     DELETE_SCHEDULED_POSTS = "delete-scheduled-posts"
     DELETE_ACCOUNT = "delete-account"
     CONFIRM_EMAIL = "confirm-email"
@@ -29,9 +28,6 @@ class EventType(str, Enum):
     REDDIT_POST_CREATED = "reddit-post-created"
     REDDIT_POST_UPDATED = "reddit-post-updated"
     REDDIT_POST_DELETED = "reddit-post-deleted"
-
-    # Recurring, tapers off
-    AUTORESPONDER = "autoresponder"
 
     # Recurring, runs forever, but may slow down for not-active users
     UPDATE_REDDIT_ACCOUNT_INFO = "update-reddit-account-info"

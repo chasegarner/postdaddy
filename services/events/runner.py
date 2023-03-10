@@ -6,7 +6,7 @@ from typing import Any, Callable, Optional, cast
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
-from events.handlers import autoresponder, deletion, importer, tags, teams
+from events.handlers import deletion, importer, tags, teams
 from events.handlers.reddit import post
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
@@ -38,7 +38,6 @@ NextEventTimeHandler = Callable[
 
 REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 REDDIT_SECRET = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
-AUTORESPONDER_TABLE_NAME = require("AUTORESPONDER_TABLE_NAME")
 DOMAIN_NAME = require("DOMAIN_NAME")
 BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
 REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
@@ -65,7 +64,6 @@ _accessor = RedditConnectionsAccessor(
     reddit_secret=REDDIT_SECRET,
 )
 _runner_context = RunnerContext(
-    AUTORESPONDER_TABLE_NAME,
     REDDIT_SECRET,
     _accessor,
     POST_TABLE_NAME,
@@ -95,7 +93,6 @@ def _build_event_handler_list(*handler_maps: dict[EventType, EventHandler]):
 
 
 _all_event_handlers: dict[EventType, list[EventHandler]] = _build_event_handler_list(
-    autoresponder.register_event_types(),
     deletion.register_event_types(),
     teams.register_event_types(),
     importer.register_event_types(),

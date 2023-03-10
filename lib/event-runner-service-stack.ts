@@ -25,7 +25,6 @@ interface EventRunnerServiceStackProps extends StackProps {
   eventDql: Queue;
   stage: string;
   redditAccountsTable: Table;
-  autoResponderTable: Table;
   postTable: Table;
   standardTopic: Topic;
   alarmTopic: ITopic;
@@ -73,7 +72,6 @@ export class EventRunnerServiceStack extends Stack {
       environment: {
         STAGE: props.stage,
         REDDIT_SECRET_NAME: props.redditApplicationSecret.secretName,
-        AUTORESPONDER_TABLE_NAME: props.autoResponderTable.tableName,
         REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
         POST_TABLE_NAME: props.postTable.tableName,
         DOMAIN_NAME: props.webDomainName,
@@ -113,17 +111,6 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:BatchWriteItem",
       "dynamodb:DeleteItem",
       "dynamodb:GetItem"
-    );
-
-    props.autoResponderTable.grant(
-      lambda,
-      "dynamodb:BatchGetItem",
-      "dynamodb:BatchWriteItem",
-      "dynamodb:GetItem",
-      "dynamodb:PutItem",
-      "dynamodb:Query",
-      "dynamodb:UpdateItem",
-      "dynamodb:DeleteItem"
     );
 
     // TODO: Probably too many permissions

@@ -33,7 +33,6 @@ export class SharedResourceStack extends Stack {
   usageTable: Table;
   importRedditPostTable: Table;
   miscAuthTable: Table;
-  autoResponderTable: Table;
   scheduledEventsTable: Table;
   teamTable: Table;
 
@@ -184,15 +183,6 @@ export class SharedResourceStack extends Stack {
       timeToLiveAttribute: "ttl",
       removalPolicy:
         props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
-    });
-
-    this.autoResponderTable = new Table(this, "AutoResponderTable", {
-      partitionKey: { name: "principal_id", type: AttributeType.STRING },
-      sortKey: { name: "sort_key", type: AttributeType.STRING },
-      billingMode: BillingMode.PAY_PER_REQUEST,
-      removalPolicy:
-        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
-      stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
     this.scheduledEventsTable = new Table(this, "ScheduledEventsTable", {

@@ -192,7 +192,6 @@ export class ApplicationStage extends Stage {
       stage: props.stage,
       redditAccountsTable: sharedResourceStack.redditAccountsTable,
       redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
-      autoResponderTable: sharedResourceStack.autoResponderTable,
       webDomainName,
       baseApiEndpoint,
       standardTopic: sharedResourceStack.standardAlertSnsTopic,
