@@ -92,34 +92,34 @@ class UsageManager:
             COMPLETED_POST_COUNT_COLUMN_NAME,
         )
 
-    def add_reddit_account(self, principal_id: str, username: str):
+    def add_reddit_account(self, entity_id: str, username: str):
         self._data_handle.increment(
             {"name": "principal_id", "value": username.lower()},
             {"name": SORT_KEY_NAME, "value": "global"},
             "active-connections",
         )
         self._data_handle.increment(
-            {"name": "principal_id", "value": principal_id},
+            {"name": "principal_id", "value": entity_id},
             {"name": SORT_KEY_NAME, "value": REDDIT_ACCOUNTS_SORT_KEY_VALUE},
             REDDIT_ACCOUNTS_COLUMN_NAME,
         )
 
-    def delete_reddit_account(self, principal_id: str, username: str):
+    def delete_reddit_account(self, entity_id: str, username: str):
         self._data_handle.decrement(
             {"name": "principal_id", "value": username.lower()},
             {"name": SORT_KEY_NAME, "value": "global"},
             "active-connections",
         )
         self._data_handle.decrement(
-            {"name": "principal_id", "value": principal_id},
+            {"name": "principal_id", "value": entity_id},
             {"name": SORT_KEY_NAME, "value": REDDIT_ACCOUNTS_SORT_KEY_VALUE},
             REDDIT_ACCOUNTS_COLUMN_NAME,
             0,
         )
 
-    def get_reddit_account_count(self, principal_id: str):
+    def get_reddit_account_count(self, entity_id: str):
         row = self._data_handle.read(
-            {"name": "principal_id", "value": principal_id},
+            {"name": "principal_id", "value": entity_id},
             {"name": SORT_KEY_NAME, "value": REDDIT_ACCOUNTS_SORT_KEY_VALUE},
         )
         if not row:

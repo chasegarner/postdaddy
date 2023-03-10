@@ -9,7 +9,7 @@ from indexing.handlers.subreddits.handler import (
 )
 from shared.post_model import CreatePostRequest
 from shared.reddit.authorization import (
-    AuthorizedSession,
+    AuthorizedRedditSession,
 )
 from shared.reddit.flair import UserVisibleLinkFlair, get_flair_for_subreddit
 from shared.reddit.rules import provide_rules_using_subreddit
@@ -55,7 +55,7 @@ class ContentValidator:
     def validate_post(
         self,
         post: CreatePostRequest,
-        session: AuthorizedSession,
+        session: AuthorizedRedditSession,
         use_cache: bool,
     ):
         subreddit_name = post["content"]["subreddit"]
@@ -72,7 +72,7 @@ class ContentValidator:
     def _get_cached_metadata(
         self,
         post: CreatePostRequest,
-        session: AuthorizedSession,
+        session: AuthorizedRedditSession,
     ):
         subreddit_name = post["content"]["subreddit"]
 
@@ -173,7 +173,7 @@ class ContentValidator:
     def provide_metadata(
         self,
         subreddit_name: str,
-        session: AuthorizedSession,
+        session: AuthorizedRedditSession,
     ):
         return provide_rules_using_subreddit(
             session.session,
@@ -188,7 +188,7 @@ class ContentValidator:
     # Used by the CSV upload validation process
     def validate_post_flair(
         self,
-        session: AuthorizedSession,
+        session: AuthorizedRedditSession,
         post: CreatePostRequest,
         use_cache: bool,
     ):
@@ -209,7 +209,7 @@ class ContentValidator:
 
     def _get_cached_flair(
         self,
-        session: AuthorizedSession,
+        session: AuthorizedRedditSession,
         post: CreatePostRequest,
     ):
         subreddit_name = post["content"]["subreddit"]

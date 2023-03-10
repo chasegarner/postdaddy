@@ -32,12 +32,12 @@ def get_praw_via_accessor(
     *,
     reddit_secret: RedditSecret,
     accessor: RedditConnectionsAccessor,
-    principal_id: str,
+    entity_id: str,
     account_name: str,
 ):
-    token_data = accessor.get_refresh_token(principal_id, account_name)
+    token_data = accessor.get_refresh_token(entity_id, account_name)
     if not token_data:
         raise ResourceNotFoundError(
-            f'Reddit account "{account_name}" is not linked to principal_id "{principal_id}"'
+            f'Reddit account "{account_name}" is not linked to entity_id "{entity_id}"'
         )
     return get_praw(reddit_secret, token_data.token)

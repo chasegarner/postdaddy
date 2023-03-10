@@ -10,8 +10,8 @@ from api.router import (
 from shared.common_routing import require_verified_email
 from shared.principal import Principal, ProxyPrincipal
 from shared.reddit.authorization import (
-    AuthorizationResponse,
-    TemporaryAuthorizationAdapter,
+    RedditAuthorizationResponse,
+    TemporaryRedditAuthorizationAdapter,
 )
 from shared.routing import (
     ErrorResponse,
@@ -26,9 +26,9 @@ from shared.tc import trycast
 
 def _build_user_from_reddit_response(context: RequestContext):
     # Allow this cast because the type has already been checked
-    response = cast(AuthorizationResponse, context.query_params)
+    response = cast(RedditAuthorizationResponse, context.query_params)
 
-    user_info = TemporaryAuthorizationAdapter(
+    user_info = TemporaryRedditAuthorizationAdapter(
         PENDING_AUTHORIZATIONS_TABLE_NAME
     ).get_user_for_record(response)
     if not user_info:
@@ -36,7 +36,7 @@ def _build_user_from_reddit_response(context: RequestContext):
             HTTPStatus.NOT_FOUND, "Connection request expired or not found"
         )
     return ProxyPrincipal(
-        entity_id=user_info["principal_id"],
+        entity_id=user_info["entity_id"],
         context_id="dummy_context",
         _user_id=user_info["user_id"],
     )
@@ -67,7 +67,7 @@ def _validate_reddit_response(context: RequestContext):
     # to AuthorizationResponse
     if "state" not in context.query_params:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Request missing state parameter")
-    return cast(AuthorizationResponse, context.query_params)
+    return cast(RedditAuthorizationResponse, context.query_params)
 
 
 class _DeleteRedditAccountConnectionRequest(TypedDict):

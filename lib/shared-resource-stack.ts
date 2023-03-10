@@ -82,11 +82,11 @@ export class SharedResourceStack extends Stack {
 
     this.redditAccountsTable = new Table(this, "RedditAccountsTable", {
       partitionKey: {
-        name: "principal_id",
+        name: "entity_id",
         type: AttributeType.STRING,
       },
       sortKey: {
-        name: "sort_key",
+        name: "sk",
         type: AttributeType.STRING,
       },
       billingMode: BillingMode.PAY_PER_REQUEST,

@@ -30,7 +30,7 @@ from shared.post_model import (
 )
 from shared.principal import Principal
 from shared.reddit.authorization import (
-    AuthorizationResponse,
+    RedditAuthorizationResponse,
     RedditConnectionsAccessor,
     RedditSecret,
 )
@@ -269,7 +269,7 @@ class Controller(metaclass=abc.ABCMeta):
     def connect_reddit_account(
         self,
         principal: Principal,
-        authorization_response: AuthorizationResponse,
+        authorization_response: RedditAuthorizationResponse,
     ):
         if not self.can_link_reddit_account(principal):
             raise LimitError(

@@ -16,7 +16,7 @@ from shared.post_model import (
 )
 from shared.principal import Principal
 from shared.reddit.accessor import RedditConnectionsAccessor
-from shared.reddit.authorization import AuthorizedSession, RedditSecret
+from shared.reddit.authorization import AuthorizedRedditSession, RedditSecret
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator import ContentValidator
 from shared.util import (
@@ -120,7 +120,7 @@ class RedditValidationPipeline:
         use_caches: bool = False,
         use_best_time: bool = False,
         target_timezone: Optional[str] = None,
-        sessions: Optional[dict[str, Optional[AuthorizedSession]]] = None,
+        sessions: Optional[dict[str, Optional[AuthorizedRedditSession]]] = None,
         file_cache: Optional[dict[str, Optional[MediaFileInfo]]] = None,
     ) -> ValidationResult:
 
@@ -339,7 +339,7 @@ class RedditValidationPipeline:
             ],
         )
 
-        sessions: dict[str, Optional[AuthorizedSession]] = {}
+        sessions: dict[str, Optional[AuthorizedRedditSession]] = {}
 
         for row in entries:
 

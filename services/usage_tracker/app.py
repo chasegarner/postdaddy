@@ -12,7 +12,7 @@ from shared.dynamo_stream import (
 )
 from shared.error import PreconditionError
 from shared.post_model import DynamoStandalonePost, LifecycleStatus
-from shared.reddit.authorization import AccountConnectionRecord
+from shared.reddit.authorization import RawAccountConnectionRecord
 from shared.types import LambdaContext
 from shared.usage import UsageManager
 from shared.util import require
@@ -105,12 +105,12 @@ class RedditAccountHandler(TableEventHandler):
 
     def handle_insert(self, record: DynamoRecordInfo):
         new_item = self._cast(get_new_image(record))
-        if not new_item["sort_key"].startswith("account_"):
+        if not new_item["sk"].startswith("account_"):
             raise PreconditionError(
                 f"Unsupported event hit the stream handler; inserted item: {new_item}"
             )
         self._usage_manager.add_reddit_account(
-            new_item["principal_id"], new_item["account_name"]
+            new_item["entity_id"], new_item["account_name"]
         )
 
     def handle_modify(self, record: DynamoRecordInfo):
@@ -118,16 +118,16 @@ class RedditAccountHandler(TableEventHandler):
 
     def handle_remove(self, record: DynamoRecordInfo):
         old_item = self._cast(get_old_image(record))
-        if not old_item["sort_key"].startswith("account_"):
+        if not old_item["sk"].startswith("account_"):
             raise PreconditionError(
                 f"Unsupported event hit the stream handler; removed item: {old_item}"
             )
         self._usage_manager.delete_reddit_account(
-            old_item["principal_id"], old_item["account_name"]
+            old_item["entity_id"], old_item["account_name"]
         )
 
     def _cast(self, record: dict[str, Any]):
-        return cast(AccountConnectionRecord, record)
+        return cast(RawAccountConnectionRecord, record)
 
 
 class SubscriptionHandler(TableEventHandler):

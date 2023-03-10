@@ -104,7 +104,7 @@ def _run_event(
     client = get_praw_via_accessor(
         reddit_secret=_reddit_secret,
         accessor=_accessor,
-        principal_id=entity_id,
+        entity_id=entity_id,
         account_name=account_name,
     )
     with use_metrics() as metrics:

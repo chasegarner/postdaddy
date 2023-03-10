@@ -166,7 +166,7 @@ class AutoResponder:
         inbox = get_praw_via_accessor(
             reddit_secret=self._reddit_secret,
             accessor=self._reddit_connections_accessor,
-            principal_id=principal_id,
+            entity_id=principal_id,
             account_name=account,
         ).inbox
         all_messages: Iterator[praw_models.Message | praw_models.Comment] = inbox.all()  # type: ignore
