@@ -5,19 +5,20 @@ from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 
-REDDIT_ACCOUNTS_COLUMN_NAME = "accounts"
-REDDIT_ACCOUNTS_SORT_KEY_VALUE = "reddit"
-FILES_SORT_KEY_VALUE = "files"
-FILES_COUNT_COLUMN_NAME = "count"
-FILES_SIZE_COLUMN_NAME = "size"
-TEAM_MEMBER_COUNT_COLUMN_NAME = "members"
-TEAM_SORT_KEY_VALUE = "team"
-SORT_KEY_NAME = "usage_type"
-POST_COUNT_COLUMN_NAME = "scheduled_post_count"
-COMPLETED_POST_COUNT_COLUMN_NAME = "completed_post_count"
+_PARTITION_KEY_NAME = "id"
+_SORT_KEY_NAME = "usage_type"
+_REDDIT_ACCOUNTS_COLUMN_NAME = "accounts"
+_REDDIT_ACCOUNTS_SORT_KEY_VALUE = "reddit"
+_FILES_SORT_KEY_VALUE = "files"
+_FILES_COUNT_COLUMN_NAME = "count"
+_FILES_SIZE_COLUMN_NAME = "size"
+_TEAM_MEMBER_COUNT_COLUMN_NAME = "members"
+_TEAM_SORT_KEY_VALUE = "team"
+_POST_COUNT_COLUMN_NAME = "scheduled_post_count"
+_COMPLETED_POST_COUNT_COLUMN_NAME = "completed_post_count"
 
 
-class FileQuotaInfo(TypedDict):
+class _FileQuotaInfo(TypedDict):
     size: int
     count: int
 
@@ -31,12 +32,12 @@ class UsageManager:
     ):
         date = _reduce_datetime_to_month_granularity(date_to_query)
         row = self._data_handle.read(
-            {"name": "principal_id", "value": principal_id},
-            {"name": SORT_KEY_NAME, "value": date},
+            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _SORT_KEY_NAME, "value": date},
         )
         if not row:
             return 0
-        return cast(int, row[POST_COUNT_COLUMN_NAME])
+        return cast(int, row[_POST_COUNT_COLUMN_NAME])
 
     def get_cumulative_current_month_scheduled_posts(self, principal_id: str):
         return self.get_cumulative_monthly_scheduled_posts(principal_id, now())
@@ -46,31 +47,31 @@ class UsageManager:
     ):
         date = _reduce_datetime_to_month_granularity(date_to_query)
         row = self._data_handle.read(
-            {"name": "principal_id", "value": principal_id},
-            {"name": SORT_KEY_NAME, "value": date},
+            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _SORT_KEY_NAME, "value": date},
         )
         if not row:
             return 0
 
         try:
-            return cast(int, row[COMPLETED_POST_COUNT_COLUMN_NAME])
+            return cast(int, row[_COMPLETED_POST_COUNT_COLUMN_NAME])
         except KeyError:
             return 0
 
     def add_scheduled_post(self, principal_id: str, scheduled_date: str):
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
         self._data_handle.increment(
-            {"name": "principal_id", "value": principal_id},
-            {"name": SORT_KEY_NAME, "value": month_timestamp},
-            POST_COUNT_COLUMN_NAME,
+            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _SORT_KEY_NAME, "value": month_timestamp},
+            _POST_COUNT_COLUMN_NAME,
         )
 
     def delete_scheduled_post(self, principal_id: str, scheduled_date: str):
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
         self._data_handle.decrement(
-            {"name": "principal_id", "value": principal_id},
-            {"name": SORT_KEY_NAME, "value": month_timestamp},
-            POST_COUNT_COLUMN_NAME,
+            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _SORT_KEY_NAME, "value": month_timestamp},
+            _POST_COUNT_COLUMN_NAME,
             0,
         )
 
@@ -87,100 +88,100 @@ class UsageManager:
         # to decrement the scheduled post count when I update this one.
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
         self._data_handle.increment(
-            {"name": "principal_id", "value": principal_id},
-            {"name": SORT_KEY_NAME, "value": month_timestamp},
-            COMPLETED_POST_COUNT_COLUMN_NAME,
+            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _SORT_KEY_NAME, "value": month_timestamp},
+            _COMPLETED_POST_COUNT_COLUMN_NAME,
         )
 
     def add_reddit_account(self, entity_id: str, username: str):
         self._data_handle.increment(
-            {"name": "principal_id", "value": username.lower()},
-            {"name": SORT_KEY_NAME, "value": "global"},
+            {"name": _PARTITION_KEY_NAME, "value": username.lower()},
+            {"name": _SORT_KEY_NAME, "value": "global"},
             "active-connections",
         )
         self._data_handle.increment(
-            {"name": "principal_id", "value": entity_id},
-            {"name": SORT_KEY_NAME, "value": REDDIT_ACCOUNTS_SORT_KEY_VALUE},
-            REDDIT_ACCOUNTS_COLUMN_NAME,
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": _REDDIT_ACCOUNTS_SORT_KEY_VALUE},
+            _REDDIT_ACCOUNTS_COLUMN_NAME,
         )
 
     def delete_reddit_account(self, entity_id: str, username: str):
         self._data_handle.decrement(
-            {"name": "principal_id", "value": username.lower()},
-            {"name": SORT_KEY_NAME, "value": "global"},
+            {"name": _PARTITION_KEY_NAME, "value": username.lower()},
+            {"name": _SORT_KEY_NAME, "value": "global"},
             "active-connections",
         )
         self._data_handle.decrement(
-            {"name": "principal_id", "value": entity_id},
-            {"name": SORT_KEY_NAME, "value": REDDIT_ACCOUNTS_SORT_KEY_VALUE},
-            REDDIT_ACCOUNTS_COLUMN_NAME,
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": _REDDIT_ACCOUNTS_SORT_KEY_VALUE},
+            _REDDIT_ACCOUNTS_COLUMN_NAME,
             0,
         )
 
     def get_reddit_account_count(self, entity_id: str):
         row = self._data_handle.read(
-            {"name": "principal_id", "value": entity_id},
-            {"name": SORT_KEY_NAME, "value": REDDIT_ACCOUNTS_SORT_KEY_VALUE},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": _REDDIT_ACCOUNTS_SORT_KEY_VALUE},
         )
         if not row:
             return 0
-        return cast(int, row[REDDIT_ACCOUNTS_COLUMN_NAME])
+        return cast(int, row[_REDDIT_ACCOUNTS_COLUMN_NAME])
 
     def add_team_member(self, principal_id: str):
         _assert_team(principal_id)
         self._data_handle.increment(
-            {"name": "principal_id", "value": principal_id},
-            {"name": SORT_KEY_NAME, "value": TEAM_SORT_KEY_VALUE},
-            TEAM_MEMBER_COUNT_COLUMN_NAME,
+            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _SORT_KEY_NAME, "value": _TEAM_SORT_KEY_VALUE},
+            _TEAM_MEMBER_COUNT_COLUMN_NAME,
         )
 
     def delete_team_member(self, principal_id: str):
         _assert_team(principal_id)
         self._data_handle.decrement(
-            {"name": "principal_id", "value": principal_id},
-            {"name": SORT_KEY_NAME, "value": TEAM_SORT_KEY_VALUE},
-            TEAM_MEMBER_COUNT_COLUMN_NAME,
+            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _SORT_KEY_NAME, "value": _TEAM_SORT_KEY_VALUE},
+            _TEAM_MEMBER_COUNT_COLUMN_NAME,
             0,
         )
 
     def get_team_member_count(self, principal_id: str):
         _assert_team(principal_id)
         row = self._data_handle.read(
-            {"name": "principal_id", "value": principal_id},
-            {"name": SORT_KEY_NAME, "value": TEAM_SORT_KEY_VALUE},
+            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _SORT_KEY_NAME, "value": _TEAM_SORT_KEY_VALUE},
         )
         if not row:
             return 0
-        return cast(int, row[TEAM_MEMBER_COUNT_COLUMN_NAME])
+        return cast(int, row[_TEAM_MEMBER_COUNT_COLUMN_NAME])
 
-    def get_file_quota_info(self, principal_id: str) -> FileQuotaInfo:
+    def get_file_quota_info(self, principal_id: str) -> _FileQuotaInfo:
         row = self._data_handle.read(
-            {"name": "principal_id", "value": principal_id},
-            {"name": SORT_KEY_NAME, "value": FILES_SORT_KEY_VALUE},
+            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _SORT_KEY_NAME, "value": _FILES_SORT_KEY_VALUE},
         )
         if not row:
             return {"size": 0, "count": 0}
 
         return {
-            "size": cast(int, row[FILES_SIZE_COLUMN_NAME]),
-            "count": cast(int, row[FILES_COUNT_COLUMN_NAME]),
+            "size": cast(int, row[_FILES_SIZE_COLUMN_NAME]),
+            "count": cast(int, row[_FILES_COUNT_COLUMN_NAME]),
         }
 
     def add_file(self, principal_id: str, size: int):
-        partition_key: DynamoKey = {"name": "principal_id", "value": principal_id}
-        sort_key: DynamoKey = {"name": SORT_KEY_NAME, "value": FILES_SORT_KEY_VALUE}
+        partition_key: DynamoKey = {"name": _PARTITION_KEY_NAME, "value": principal_id}
+        sort_key: DynamoKey = {"name": _SORT_KEY_NAME, "value": _FILES_SORT_KEY_VALUE}
         self._data_handle.update_int_by_delta(
-            partition_key, sort_key, FILES_SIZE_COLUMN_NAME, size
+            partition_key, sort_key, _FILES_SIZE_COLUMN_NAME, size
         )
-        self._data_handle.increment(partition_key, sort_key, FILES_COUNT_COLUMN_NAME)
+        self._data_handle.increment(partition_key, sort_key, _FILES_COUNT_COLUMN_NAME)
 
     def delete_file(self, principal_id: str, size: int):
-        partition_key: DynamoKey = {"name": "principal_id", "value": principal_id}
-        sort_key: DynamoKey = {"name": SORT_KEY_NAME, "value": FILES_SORT_KEY_VALUE}
+        partition_key: DynamoKey = {"name": _PARTITION_KEY_NAME, "value": principal_id}
+        sort_key: DynamoKey = {"name": _SORT_KEY_NAME, "value": _FILES_SORT_KEY_VALUE}
         self._data_handle.update_int_by_delta(
-            partition_key, sort_key, FILES_SIZE_COLUMN_NAME, -size
+            partition_key, sort_key, _FILES_SIZE_COLUMN_NAME, -size
         )
-        self._data_handle.decrement(partition_key, sort_key, FILES_COUNT_COLUMN_NAME)
+        self._data_handle.decrement(partition_key, sort_key, _FILES_COUNT_COLUMN_NAME)
 
 
 def _reduce_timestamp_to_month_granularity(iso_date: str):

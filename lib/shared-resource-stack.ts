@@ -127,7 +127,7 @@ export class SharedResourceStack extends Stack {
 
     this.usageTable = new Table(this, "PerCycleUsageTable", {
       partitionKey: {
-        name: "principal_id",
+        name: "id",
         type: AttributeType.STRING,
       },
       sortKey: {
