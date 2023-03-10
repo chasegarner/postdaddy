@@ -24,7 +24,7 @@ import { UcHookServiceStack } from "./uc-hook-service";
 import { UsageTrackerServiceStack } from "./usage-tracker-service-stack";
 import { UserPoolStack } from "./user-stack";
 import { WebClientAppStack } from "./web-client-app-stack";
-import { RegionSpecificCertificatesStack } from "./region-specific-certificates";
+import { RegionSpecificCertificatesStack } from "./region-specific-certificate-stack";
 
 interface ApplicationStageProps extends StageProps {
   stage: string;
