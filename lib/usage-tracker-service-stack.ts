@@ -94,7 +94,7 @@ export class UsageTrackerServiceStack extends Stack {
             eventName: FilterRule.isEqual("INSERT"),
             dynamodb: {
               NewImage: {
-                sort_key: {
+                sk: {
                   S: FilterRule.beginsWith("account_"),
                 },
               },
@@ -104,7 +104,7 @@ export class UsageTrackerServiceStack extends Stack {
             eventName: FilterRule.isEqual("REMOVE"),
             dynamodb: {
               OldImage: {
-                sort_key: {
+                sk: {
                   S: FilterRule.beginsWith("account_"),
                 },
               },

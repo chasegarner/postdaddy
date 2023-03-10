@@ -12,7 +12,7 @@ from shared.dynamo_stream import (
 )
 from shared.error import PreconditionError
 from shared.post_model import DynamoStandalonePost, LifecycleStatus
-from shared.reddit.authorization import RawAccountConnectionRecord
+from shared.reddit.authorization import RawRedditAccountInfoRow
 from shared.types import LambdaContext
 from shared.usage import UsageManager
 from shared.util import require
@@ -127,7 +127,7 @@ class RedditAccountHandler(TableEventHandler):
         )
 
     def _cast(self, record: dict[str, Any]):
-        return cast(RawAccountConnectionRecord, record)
+        return cast(RawRedditAccountInfoRow, record)
 
 
 class SubscriptionHandler(TableEventHandler):

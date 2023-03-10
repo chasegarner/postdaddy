@@ -728,7 +728,7 @@ class Controller(metaclass=abc.ABCMeta):
 class UserController(Controller):
     def can_access_reddit_account(self, principal: Principal, account_name: str):
         return (
-            self._reddit_accessor.get_account(principal.user_id, account_name)
+            self._reddit_accessor.get_account_info(principal.user_id, account_name)
             is not None
         )
 

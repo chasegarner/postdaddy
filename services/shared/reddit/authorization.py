@@ -19,6 +19,8 @@ from shared.util import (
 
 _PARTITION_KEY_NAME = "entity_id"
 _SORT_KEY_NAME = "sk"
+_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "account_"
+_ACCOUNT_TOKENS_SORT_KEY_PREFIX = "tokens_"
 
 _SCOPES = "submit identity flair read edit privatemessages mysubreddits"
 _SECONDS_IN_AN_HOUR = 3600
@@ -125,16 +127,12 @@ class _AccessTokenPayload(TypedDict):
     scope: str
 
 
-class RawAccountConnectionRecord(TypedDict):
+class RawRedditAccountInfoRow(TypedDict):
     entity_id: str
     sk: str
     account_name: str
-    access_token: str
-    access_token_expiry: int
-    refresh_token: str
     date_added: str
     authorized_by: str
-    scope: set[str]
     avatar: str
     link_karma: int
     comment_karma: int
@@ -154,6 +152,16 @@ class RedditAccountInfo(TypedDict):
     date_created: str
     # score: str
     last_updated: str
+
+
+class _RawRedditAccountTokenRow(TypedDict):
+    entity_id: str
+    sk: str
+    account_name: str
+    access_token: str
+    access_token_expiry: int
+    refresh_token: str
+    scope: set[str]
 
 
 class RedditSecret(TypedDict):
@@ -177,29 +185,18 @@ def _get_reddit_account_info(auth_token: str) -> _RedditIdentityResponse:
         return response.json()
 
 
-# TODO: Separate Reddit keys from account info rows (eg: entity_id keys_<name>
-# vs entity_id account_<name>)
-
-
-def _make_registration_record(
+def _make_account_information_record(
     entity_id: str,
     user_id: str,
     account_name: str,
     account_info: _RedditIdentityResponse,
-    response_data: _AccessTokenPayload,
-) -> RawAccountConnectionRecord:
-    if not response_data["refresh_token"]:
-        raise RuntimeError("Did not retrieve refresh token from Reddit")
+) -> RawRedditAccountInfoRow:
     return {
         _PARTITION_KEY_NAME: entity_id,
-        _SORT_KEY_NAME: f"account_{account_name.lower()}",
+        _SORT_KEY_NAME: f"{_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX}{account_name.lower()}",
         "account_name": account_name,
-        "access_token": response_data["access_token"],
-        "access_token_expiry": int(time()) + (3600 - 60),
-        "refresh_token": response_data["refresh_token"],
         "date_added": get_iso_time_string(),
         "authorized_by": user_id,
-        "scope": set(response_data["scope"].split()),
         "avatar": account_info["snoovatar_img"],
         "link_karma": account_info["link_karma"],
         "comment_karma": account_info["comment_karma"],
@@ -209,6 +206,24 @@ def _make_registration_record(
         "last_updated": get_iso_time_string(),
         "is_suspended": account_info["is_suspended"],
         "is_verified": account_info["verified"],
+    }
+
+
+def _make_account_token_record(
+    entity_id: str,
+    account_name: str,
+    response_data: _AccessTokenPayload,
+) -> _RawRedditAccountTokenRow:
+    if not response_data["refresh_token"]:
+        raise RuntimeError("Did not retrieve refresh token from Reddit")
+    return {
+        _PARTITION_KEY_NAME: entity_id,
+        _SORT_KEY_NAME: f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{account_name.lower()}",
+        "account_name": account_name,
+        "access_token": response_data["access_token"],
+        "access_token_expiry": int(time()) + (3600 - 60),
+        "refresh_token": response_data["refresh_token"],
+        "scope": set(response_data["scope"].split()),
     }
 
 
@@ -352,17 +367,23 @@ class RedditConnectionsAccessor:
         # This will revoke the existing access token, if one exists
         self.delete_connection(entity_id, standardized_username)
 
-        record = _make_registration_record(
+        tokens = _make_account_token_record(
+            entity_id,
+            display_username,
+            access_token_payload,
+        )
+        self._adapter.write(tokens)
+
+        info = _make_account_information_record(
             entity_id,
             user_id,
             display_username,
             account_info,
-            access_token_payload,
         )
-        self._adapter.write(record)
+        self._adapter.write(info)
 
     def _get_access_token(self, entity_id: str, account_name: str):
-        current_record = self._get_connection_record(entity_id, account_name)
+        current_record = self._get_account_token_record(entity_id, account_name)
 
         if not current_record:
             raise ResourceNotFoundError(
@@ -394,13 +415,13 @@ class RedditConnectionsAccessor:
         return AuthorizedRedditSession(session, display_account_name)
 
     def get_non_specific_authorized_session(self, entity_id: str):
-        accounts = self._get_connection_records(entity_id)
+        accounts = self._get_account_token_records(entity_id)
         if not accounts:
             return
         return self.get_authorized_session(entity_id, accounts[0]["account_name"])
 
     def get_refresh_token(self, entity_id: str, account_name: str):
-        current_record = self._get_connection_record(entity_id, account_name)
+        current_record = self._get_account_token_record(entity_id, account_name)
 
         if not current_record:
             return None
@@ -410,52 +431,56 @@ class RedditConnectionsAccessor:
         )
 
     def get_non_specific_refresh_token(self, entity_id: str):
-        accounts = self._get_connection_records(entity_id)
+        accounts = self._get_account_token_records(entity_id)
         if not accounts:
             return
         return accounts[0]["refresh_token"]
 
     def delete_connection(self, entity_id: str, account_name: str):
-        if not (record := self._get_connection_record(entity_id, account_name)):
-            return
-
-        self._adapter.delete(**_make_keys(entity_id, account_name))
-        _revoke_token(record["refresh_token"], self._reddit_secret)
+        if tokens := self._get_account_token_record(entity_id, account_name):
+            self._adapter.delete(**_make_token_keys(entity_id, account_name))
+            _revoke_token(tokens["refresh_token"], self._reddit_secret)
+        self._adapter.delete(**_make_info_keys(entity_id, account_name))
 
     def get_accounts(self, entity_id: str) -> list[RedditAccountInfo]:
-        account_rows = self._get_connection_records(entity_id)
-        return [
-            {
-                "username": row["account_name"],
-                "avatar": row["avatar"],
-                "link_karma": row["link_karma"],
-                "comment_karma": row["comment_karma"],
-                "is_verified": row["is_verified"],
-                "is_suspended": row["is_suspended"],
-                "date_created": row["date_account_created"],
-                # "score": _compute_posting_score(row),
-                "last_updated": row["last_updated"],
-            }
-            for row in account_rows
-        ]
+        account_rows = self._get_account_info_records(entity_id)
+        return [_make_user_facing_reddit_account_info(row) for row in account_rows]
 
-    def get_account(self, entity_id: str, account_name: str):
-        result = self._adapter.read(**_make_keys(entity_id, account_name))
-        return cast(Optional[RawAccountConnectionRecord], result)
-
-    def _get_connection_record(self, entity_id: str, account_name: str):
-        return cast(
-            Optional[RawAccountConnectionRecord],
-            self._adapter.read(**_make_keys(entity_id, account_name.lower())),
+    def get_account_info(self, entity_id: str, account_name: str):
+        result = self._adapter.read(**_make_info_keys(entity_id, account_name))
+        if not result:
+            return None
+        return _make_user_facing_reddit_account_info(
+            cast(RawRedditAccountInfoRow, result)
         )
 
-    def _get_connection_records(self, entity_id: str):
+    def _get_account_info_record(self, entity_id: str, account_name: str):
+        return cast(
+            Optional[RawRedditAccountInfoRow],
+            self._adapter.read(**_make_info_keys(entity_id, account_name.lower())),
+        )
+
+    def _get_account_token_record(self, entity_id: str, account_name: str):
+        return cast(
+            Optional[_RawRedditAccountTokenRow],
+            self._adapter.read(**_make_token_keys(entity_id, account_name.lower())),
+        )
+
+    def _get_account_info_records(self, entity_id: str):
         results = self._adapter.query(
             QueryArgsBuilder(
                 partition_key={"name": _PARTITION_KEY_NAME, "value": entity_id}
-            ).begins_with(_SORT_KEY_NAME, "account_")
+            ).begins_with(_SORT_KEY_NAME, _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX)
         )
-        return cast(list[RawAccountConnectionRecord], results.get("Items", []))
+        return cast(list[RawRedditAccountInfoRow], results.get("Items", []))
+
+    def _get_account_token_records(self, entity_id: str):
+        results = self._adapter.query(
+            QueryArgsBuilder(
+                partition_key={"name": _PARTITION_KEY_NAME, "value": entity_id}
+            ).begins_with(_SORT_KEY_NAME, _ACCOUNT_TOKENS_SORT_KEY_PREFIX)
+        )
+        return cast(list[_RawRedditAccountTokenRow], results.get("Items", []))
 
     def _update_connection(
         self, entity_id: str, account_name: str, payload: _AccessTokenPayload
@@ -464,22 +489,47 @@ class RedditConnectionsAccessor:
             values_to_update={
                 "access_token": payload["access_token"],
                 "access_token_expiry": int(time()) + payload["expires_in"] - 60,
-                "scope": payload["scope"],
+                "scope": set(payload["scope"].split()),
             },
-            **_make_keys(entity_id, account_name.lower()),
+            **_make_token_keys(entity_id, account_name.lower()),
         )
 
 
-def _make_keys(entity_id: str, account_name: str) -> dict[str, DynamoKey]:
+def _make_info_keys(entity_id: str, account_name: str) -> dict[str, DynamoKey]:
     return {
         "partition_key": {"name": _PARTITION_KEY_NAME, "value": entity_id},
         _SORT_KEY_NAME: {
             "name": _SORT_KEY_NAME,
-            "value": f"account_{account_name.lower()}",
+            "value": f"{_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX}{account_name.lower()}",
+        },
+    }
+
+
+def _make_token_keys(entity_id: str, account_name: str) -> dict[str, DynamoKey]:
+    return {
+        "partition_key": {"name": _PARTITION_KEY_NAME, "value": entity_id},
+        _SORT_KEY_NAME: {
+            "name": _SORT_KEY_NAME,
+            "value": f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{account_name.lower()}",
         },
     }
 
 
 # TODO: Implement Redditor score for likelihood of being banned/suspended/etc.
-# def _compute_posting_score(row: RawAccountConnectionRecord):
+# def _compute_posting_score(row: RawRedditAccountInfoRow):
 #     return "green"
+
+
+def _make_user_facing_reddit_account_info(
+    row: RawRedditAccountInfoRow,
+) -> RedditAccountInfo:
+    return {
+        "username": row["account_name"],
+        "avatar": row["avatar"],
+        "link_karma": row["link_karma"],
+        "comment_karma": row["comment_karma"],
+        "is_verified": row["is_verified"],
+        "is_suspended": row["is_suspended"],
+        "date_created": row["date_account_created"],
+        "last_updated": row["last_updated"],
+    }
