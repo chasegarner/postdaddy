@@ -20,7 +20,7 @@ interface FeedbackServiceStackProps extends StackProps {
   api: HttpApi;
   userPoolArn: string;
   stage: string;
-  alarmTopic: ITopic;
+  highPriorityAlertTopic: ITopic;
   userPoolId: string;
 }
 
@@ -34,12 +34,7 @@ export class FeedbackServiceStack extends Stack {
       "TelegramFeedbackKey"
     );
 
-    const alarmSnsTopic = Topic.fromTopicArn(
-      this,
-      "AlarmSnsTopicMainApiLambdas",
-      props.alarmTopic.topicArn
-    );
-    const alarmAction = new SnsAction(alarmSnsTopic);
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 
     const feedbackLambda = new DockerImageFunction(this, "FeedbackLambda", {
       memorySize: 1024,
@@ -49,8 +44,6 @@ export class FeedbackServiceStack extends Stack {
           cmd: ["api.feedback.app.handler"],
         }
       ),
-      // Required because Docker is building on an Apple ARM platform. Either an ARM target
-      // must be specified here or x86_64 must be specified to the Docker build command.
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,

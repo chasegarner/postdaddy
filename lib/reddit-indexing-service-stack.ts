@@ -25,7 +25,7 @@ import { Construct } from "constructs";
 import path = require("path");
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
 
-interface IndexingServiceStackProps extends StackProps {
+interface Props extends StackProps {
   stage: string;
   domainName: string;
   certificate: Certificate;
@@ -33,15 +33,15 @@ interface IndexingServiceStackProps extends StackProps {
   authorizerServiceStack: AuthorizerServiceStack;
   userPoolId: string;
   mainApi: HttpApi;
-  indexTable: Table;
-  indexingQueue: Queue;
+  redditIndexTable: Table;
+  redditIndexingQueue: Queue;
   indexBotSecret: ISecret;
   sfwIndexBotSecret: ISecret;
   settingsTable: Table;
 }
 
-export class IndexingServiceStack extends Stack {
-  constructor(scope: Construct, id: string, props: IndexingServiceStackProps) {
+export class RedditIndexingServiceStack extends Stack {
+  constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
     // TODO: Alarms
@@ -61,8 +61,8 @@ export class IndexingServiceStack extends Stack {
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,
-          INDEX_TABLE_NAME: props.indexTable.tableName,
-          EVENT_QUEUE_URL: props.indexingQueue.queueUrl,
+          INDEX_TABLE_NAME: props.redditIndexTable.tableName,
+          EVENT_QUEUE_URL: props.redditIndexingQueue.queueUrl,
           USER_POOL_ID: props.userPoolId,
           INDEX_BOT_SECRET_NAME: props.indexBotSecret.secretName,
           SETTINGS_TABLE_NAME: props.settingsTable.tableName,
@@ -99,14 +99,14 @@ export class IndexingServiceStack extends Stack {
       ),
     });
 
-    props.indexTable.grant(
+    props.redditIndexTable.grant(
       apiLambda,
       "dynamodb:Query",
       "dynamodb:GetItem",
       "dynamodb:BatchGetItem"
     );
 
-    props.indexingQueue.grantSendMessages(apiLambda);
+    props.redditIndexingQueue.grantSendMessages(apiLambda);
 
     props.indexBotSecret.grantRead(apiLambda);
     props.sfwIndexBotSecret.grantRead(apiLambda);
@@ -133,7 +133,7 @@ export class IndexingServiceStack extends Stack {
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
-        INDEX_TABLE_NAME: props.indexTable.tableName,
+        INDEX_TABLE_NAME: props.redditIndexTable.tableName,
         INDEX_BOT_SECRET_NAME: props.indexBotSecret.secretName,
         INDEX_BOT_SFW_SECRET_NAME: props.sfwIndexBotSecret.secretName,
       },
@@ -143,16 +143,16 @@ export class IndexingServiceStack extends Stack {
 
     indexProfilingGroup.grantPublish(indexingLambda);
 
-    const sqsEventSource = new SqsEventSource(props.indexingQueue, {
+    const sqsEventSource = new SqsEventSource(props.redditIndexingQueue, {
       reportBatchItemFailures: true,
       batchSize: 1,
     });
     indexingLambda.addEventSource(sqsEventSource);
-    props.indexingQueue.grantConsumeMessages(indexingLambda);
+    props.redditIndexingQueue.grantConsumeMessages(indexingLambda);
     props.indexBotSecret.grantRead(indexingLambda);
     props.sfwIndexBotSecret.grantRead(indexingLambda);
 
-    props.indexTable.grant(
+    props.redditIndexTable.grant(
       indexingLambda,
       "dynamodb:BatchGetItem",
       "dynamodb:Query",

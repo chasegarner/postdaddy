@@ -19,28 +19,24 @@ import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 
-interface PostSubmissionServiceStackProps extends StackProps {
+interface Props extends StackProps {
   stage: string;
   redditAccountsTable: Table;
   redditApplicationSecret: ISecret;
   baseApiEndpoint: string;
   postTable: Table;
-  alarmTopic: ITopic;
+  highPriorityAlertTopic: ITopic;
   contentFilesystemTable: Table;
   imgurClientId: string;
 }
 
-export class PostSubmissionServiceStack extends Stack {
+export class RedditPostSubmissionServiceStack extends Stack {
   queue: Queue;
-  constructor(
-    scope: Construct,
-    id: string,
-    props: PostSubmissionServiceStackProps
-  ) {
+  constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
-    const scheduledPostDlq = new Queue(this, "ScheduledPostDLQ");
-    this.queue = new Queue(this, "ScheduledPostQueue", {
+    const scheduledPostDlq = new Queue(this, "RedditScheduledPostDLQ");
+    this.queue = new Queue(this, "RedditScheduledPostQueue", {
       deadLetterQueue: {
         queue: scheduledPostDlq,
         maxReceiveCount: 1,
@@ -49,14 +45,14 @@ export class PostSubmissionServiceStack extends Stack {
 
     const profilingGroup = new ProfilingGroup(
       this,
-      "PostSubmissionProfilingGroup",
+      "RedditPostSubmissionProfilingGroup",
       {
         profilingGroupName: "PostSubmitter",
         computePlatform: ComputePlatform.AWS_LAMBDA,
       }
     );
 
-    const lambda = new DockerImageFunction(this, "PostSubmissionLambda", {
+    const lambda = new DockerImageFunction(this, "RedditPostSubmissionLambda", {
       memorySize: 1024,
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
@@ -64,12 +60,9 @@ export class PostSubmissionServiceStack extends Stack {
           cmd: ["post_submitter.runner.handler"],
         }
       ),
-      // Required because Docker is building on an Apple ARM platform. Either an ARM target
-      // must be specified here or x86_64 must be specified to the Docker build command.
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
-        POST_QUEUE_URL: this.queue.queueUrl,
         REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
         REDDIT_SECRET_NAME: props.redditApplicationSecret.secretName,
         BASE_API_ENDPOINT: props.baseApiEndpoint,
@@ -110,16 +103,11 @@ export class PostSubmissionServiceStack extends Stack {
 
     props.redditApplicationSecret.grantRead(lambda);
 
-    const alarmSnsTopic = Topic.fromTopicArn(
-      this,
-      "AlarmSnsTopicSubmissionLambda",
-      props.alarmTopic.topicArn
-    );
-    const alarmAction = new SnsAction(alarmSnsTopic);
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 
     // TODO: Add a high latency alarm
 
-    new Alarm(this, "SubmissionErrorAlarm", {
+    new Alarm(this, "RedditPostSubmissionErrorAlarm", {
       metric: lambda.metricErrors({
         period: Duration.minutes(5),
         statistic: "sum",
@@ -130,7 +118,7 @@ export class PostSubmissionServiceStack extends Stack {
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "SubmissionThrottleAlarm", {
+    new Alarm(this, "RedditPostSubmissionThrottleAlarm", {
       metric: lambda.metricThrottles({
         period: Duration.minutes(5),
         statistic: "sum",
@@ -141,7 +129,7 @@ export class PostSubmissionServiceStack extends Stack {
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "PostFailureDLQAlarm", {
+    new Alarm(this, "RedditPostFailureDLQAlarm", {
       metric: scheduledPostDlq.metricApproximateNumberOfMessagesVisible({
         statistic: "sum",
         period: Duration.minutes(5),

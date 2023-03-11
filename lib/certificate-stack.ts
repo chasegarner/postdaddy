@@ -16,7 +16,7 @@ interface Props extends StackProps {
 
 export class CertificateStack extends Stack {
   hostedZone: IHostedZone;
-  localCertificate: Certificate;
+  regionalCertificate: Certificate;
 
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
@@ -30,17 +30,13 @@ export class CertificateStack extends Stack {
       }
     );
 
-    this.localCertificate = new Certificate(
-      this,
-      "AppLocalEndpointCertificate",
-      {
-        domainName: props.webDomainName,
-        subjectAlternativeNames: props.subdomains.map(
-          (subdomain) => `${subdomain}.${props.webDomainName}`
-        ),
-        validation: CertificateValidation.fromDns(this.hostedZone),
-      }
-    );
+    this.regionalCertificate = new Certificate(this, "RegionalCertificate", {
+      domainName: props.webDomainName,
+      subjectAlternativeNames: props.subdomains.map(
+        (subdomain) => `${subdomain}.${props.webDomainName}`
+      ),
+      validation: CertificateValidation.fromDns(this.hostedZone),
+    });
 
     new EmailIdentity(this, "EmailSenderIdentity", {
       identity: Identity.publicHostedZone(this.hostedZone),

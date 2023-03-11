@@ -18,8 +18,8 @@ interface EventLoaderServiceStackProps extends StackProps {
   stage: string;
   eventTable: Table;
   eventTableFireIndexName: string;
-  eventQueue: Queue;
-  alarmTopic: ITopic;
+  eventsQueue: Queue;
+  highPriorityAlertTopic: ITopic;
 }
 
 export class EventLoaderServiceStack extends Stack {
@@ -39,20 +39,18 @@ export class EventLoaderServiceStack extends Stack {
           cmd: ["events.loader.handler"],
         }
       ),
-      // Required because Docker is building on an Apple ARM platform. Either an ARM target
-      // must be specified here or x86_64 must be specified to the Docker build command.
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
         EVENT_TABLE_NAME: props.eventTable.tableName,
-        EVENT_QUEUE_URL: props.eventQueue.queueUrl,
+        EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
         FIRE_DATE_INDEX_NAME: props.eventTableFireIndexName,
       },
       timeout: Duration.minutes(5),
     });
 
     props.eventTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
-    props.eventQueue.grantSendMessages(lambda);
+    props.eventsQueue.grantSendMessages(lambda);
 
     new Rule(this, "EventLoaderCronRule", {
       schedule: Schedule.cron({
@@ -61,12 +59,7 @@ export class EventLoaderServiceStack extends Stack {
       targets: [new LambdaFunction(lambda)],
     });
 
-    const alarmSnsTopic = Topic.fromTopicArn(
-      this,
-      "AlarmSnsTopicEventLoaderLambda",
-      props.alarmTopic.topicArn
-    );
-    const alarmAction = new SnsAction(alarmSnsTopic);
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 
     // TODO: Add a long runtime alarm
 

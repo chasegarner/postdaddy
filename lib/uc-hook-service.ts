@@ -23,13 +23,13 @@ interface UcHookServiceStackProps extends StackProps {
   api: HttpApi;
   userPoolArn: string;
   stage: string;
-  alarmTopic: ITopic;
+  highPriorityAlertTopic: ITopic;
   userPoolId: string;
   contentFilesystemTable: Table;
   ucSecret: ISecret;
   webDomainName: string;
   encKeySecret: ISecret;
-  usageTable: Table;
+  usageTrackingTable: Table;
   subscriptionTable: Table;
 }
 
@@ -45,8 +45,6 @@ export class UcHookServiceStack extends Stack {
           cmd: ["uc_hook.app.handler"],
         }
       ),
-      // Required because Docker is building on an Apple ARM platform. Either an ARM target
-      // must be specified here or x86_64 must be specified to the Docker build command.
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
@@ -55,7 +53,7 @@ export class UcHookServiceStack extends Stack {
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         DOMAIN_NAME: props.webDomainName,
         ENC_KEY_SECRET_NAME: props.encKeySecret.secretName,
-        USAGE_TABLE_NAME: props.usageTable.tableName,
+        USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
       },
       logRetention: RetentionDays.FIVE_DAYS,
@@ -119,18 +117,13 @@ export class UcHookServiceStack extends Stack {
       "dynamodb:PutItem"
     );
 
-    props.usageTable.grant(lambda, "dynamodb:GetItem");
+    props.usageTrackingTable.grant(lambda, "dynamodb:GetItem");
     props.subscriptionTable.grant(lambda, "dynamodb:GetItem");
 
     props.ucSecret.grantRead(lambda);
     props.encKeySecret.grantRead(lambda);
 
-    const alarmSnsTopic = Topic.fromTopicArn(
-      this,
-      "UcHookLambdaAlarmSnsTopic",
-      props.alarmTopic.topicArn
-    );
-    const alarmAction = new SnsAction(alarmSnsTopic);
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 
     // TODO: Add a high latency alarm
 

@@ -22,7 +22,7 @@ if STAGE == "localstack":
 DEBUG = STAGE != "prod"
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 DATE_INDEX_NAME = require("DATE_INDEX_NAME")
-SQS_ENDPOINT = require("POST_QUEUE_URL")
+REDDIT_POST_QUEUE_URL = require("REDDIT_POST_QUEUE_URL")
 USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 
@@ -42,7 +42,7 @@ def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
     PostEnqueuer(
         POST_TABLE_NAME,
         DATE_INDEX_NAME,
-        SQS_ENDPOINT,
+        REDDIT_POST_QUEUE_URL,
         usage_manager,
         subscription_manager,
     ).enqueue_for_timestamp(event_iso_date)

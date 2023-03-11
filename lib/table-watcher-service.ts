@@ -23,9 +23,9 @@ interface TableWatcherServiceStackProps extends StackProps {
   stage: string;
   postTable: Table;
   contentFilesystemTable: Table;
-  eventQueue: Queue;
+  eventsQueue: Queue;
   eventTable: Table;
-  alarmTopic: ITopic;
+  highPriorityAlertTopic: ITopic;
 }
 
 export class TableWatcherServiceStack extends Stack {
@@ -47,13 +47,11 @@ export class TableWatcherServiceStack extends Stack {
             cmd: ["watcher.app.handler"],
           }
         ),
-        // Required because Docker is building on an Apple ARM platform. Either an ARM target
-        // must be specified here or x86_64 must be specified to the Docker build command.
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,
           POST_TABLE_NAME: props.postTable.tableName,
-          EVENT_QUEUE_URL: props.eventQueue.queueUrl,
+          EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
           EVENT_TABLE_NAME: props.eventTable.tableName,
           CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         },
@@ -62,7 +60,7 @@ export class TableWatcherServiceStack extends Stack {
     );
 
     props.postTable.grantStreamRead(tableWatcherLambda);
-    props.eventQueue.grantSendMessages(tableWatcherLambda);
+    props.eventsQueue.grantSendMessages(tableWatcherLambda);
 
     const deadLetterQueue = new Queue(this, "TableWatcherServiceDLQ");
 
@@ -157,12 +155,7 @@ export class TableWatcherServiceStack extends Stack {
       })
     );
 
-    const alarmSnsTopic = Topic.fromTopicArn(
-      this,
-      "AlarmSnsTopicTableWatcherLambda",
-      props.alarmTopic.topicArn
-    );
-    const alarmAction = new SnsAction(alarmSnsTopic);
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 
     // TODO: Add a high latency alarm
 

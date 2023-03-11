@@ -48,7 +48,7 @@ export class PaymentServiceStack extends Stack {
     const stripeEventDlq = new Queue(this, "StripeEventDLQ", {
       fifo: true,
     });
-    const stripeEventQueue = new Queue(this, "StripeEventQueue", {
+    const stripeEventsQueue = new Queue(this, "StripeeventsQueue", {
       deadLetterQueue: {
         queue: stripeEventDlq,
         maxReceiveCount: 3,
@@ -64,14 +64,12 @@ export class PaymentServiceStack extends Stack {
           cmd: ["payment.api.handler"],
         }
       ),
-      // Required because Docker is building on an Apple ARM platform. Either an ARM target
-      // must be specified here or x86_64 must be specified to the Docker build command.
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
         DOMAIN_NAME: props.webDomainName,
         TEMP_PAYMENT_TABLE_NAME: paymentIdTableName,
-        STRIPE_EVENT_QUEUE_URL: stripeEventQueue.queueUrl,
+        STRIPE_EVENT_QUEUE_URL: stripeEventsQueue.queueUrl,
         USER_POOL_ID: props.userPoolId,
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
@@ -119,7 +117,7 @@ export class PaymentServiceStack extends Stack {
     );
 
     props.stripeSecret.grantRead(lambda);
-    stripeEventQueue.grantSendMessages(lambda);
+    stripeEventsQueue.grantSendMessages(lambda);
 
     const debugOrigins =
       props.stage === "dev"
@@ -230,12 +228,10 @@ export class PaymentServiceStack extends Stack {
             cmd: ["payment.listener.handler"],
           }
         ),
-        // Required because Docker is building on an Apple ARM platform. Either an ARM target
-        // must be specified here or x86_64 must be specified to the Docker build command.
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,
-          POST_QUEUE_URL: stripeEventQueue.queueUrl,
+          POST_QUEUE_URL: stripeEventsQueue.queueUrl,
           STRIPE_SECRET_NAME: props.stripeSecret.secretName,
           SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         },
@@ -255,11 +251,11 @@ export class PaymentServiceStack extends Stack {
       "dynamodb:DeleteItem"
     );
 
-    const sqsEventSource = new SqsEventSource(stripeEventQueue, {
+    const sqsEventSource = new SqsEventSource(stripeEventsQueue, {
       reportBatchItemFailures: true,
     });
     stripeEventHandlerLambda.addEventSource(sqsEventSource);
 
-    stripeEventQueue.grantConsumeMessages(stripeEventHandlerLambda);
+    stripeEventsQueue.grantConsumeMessages(stripeEventHandlerLambda);
   }
 }

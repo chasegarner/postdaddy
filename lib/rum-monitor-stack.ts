@@ -24,7 +24,7 @@ export class RumMonitorStack extends Stack {
       })
     );
 
-    new CfnAppMonitor(this, "PDAppRumMonitor", {
+    new CfnAppMonitor(this, "ApplicationRumMonitor", {
       domain: "app." + props.webDomainName,
       name: "PostDaddyWebApp",
       appMonitorConfiguration: {

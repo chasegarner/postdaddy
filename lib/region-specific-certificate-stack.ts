@@ -10,7 +10,7 @@ interface Props extends StackProps {
   stage: string;
   webDomainName: string;
   hostedZone: IHostedZone;
-  localCertificate: Certificate;
+  regionalCertificate: Certificate;
   subdomains: string[];
   defaultRegion: string;
 }
@@ -23,11 +23,11 @@ export class RegionSpecificCertificatesStack extends Stack {
     super(scope, id, props);
 
     if (props.defaultRegion === props.env?.region) {
-      this.cloudfrontCertificate = props.localCertificate;
+      this.cloudfrontCertificate = props.regionalCertificate;
     } else {
       this.cloudfrontCertificate = new Certificate(
         this,
-        "AppCloudfrontEndpointCertificate",
+        "CloudfrontCertificate",
         {
           domainName: props.webDomainName,
           subjectAlternativeNames: props.subdomains.map(

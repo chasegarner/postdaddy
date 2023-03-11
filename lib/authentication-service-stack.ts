@@ -30,13 +30,13 @@ import * as path from "path";
 import { UserPoolStack } from "./user-stack";
 
 interface AuthenticationServiceStackProps extends StackProps {
-  localCertificate: Certificate;
+  regionalCertificate: Certificate;
   hostedZone: IHostedZone;
   userPoolStack: UserPoolStack;
   stage: string;
   webDomainName: string;
   pendingAuthorizationsTable: Table;
-  alarmTopic: ITopic;
+  highPriorityAlertTopic: ITopic;
   miscAuthTable: Table;
   appSecretKey: ISecret;
 }
@@ -60,8 +60,6 @@ export class AuthenticationServiceStack extends Stack {
           cmd: ["authenticator.app.handler"],
         }
       ),
-      // Required because Docker is building on an Apple ARM platform. Either an ARM target
-      // must be specified here or x86_64 must be specified to the Docker build command.
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
@@ -132,7 +130,7 @@ export class AuthenticationServiceStack extends Stack {
 
     const domainName = new DomainName(this, "AuthenticationApiDomainName", {
       domainName: `auth.${props.webDomainName}`,
-      certificate: props.localCertificate,
+      certificate: props.regionalCertificate,
     });
 
     const debugOrigins =
@@ -194,12 +192,7 @@ export class AuthenticationServiceStack extends Stack {
 
     signupAlertSnsTopic.grantPublish(lambda);
 
-    const alarmSnsTopic = Topic.fromTopicArn(
-      this,
-      "AlarmSnsTopicAuthenticationLambda",
-      props.alarmTopic.topicArn
-    );
-    const alarmAction = new SnsAction(alarmSnsTopic);
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 
     // TODO: Add a high latency alarm
 

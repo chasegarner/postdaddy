@@ -18,10 +18,10 @@ interface PostLoaderServiceStackProps extends StackProps {
   stage: string;
   postTable: Table;
   fireDateIndexName: string;
-  postQueue: Queue;
-  alarmTopic: ITopic;
+  redditPostQueue: Queue;
+  highPriorityAlertTopic: ITopic;
   subscriptionTable: Table;
-  usageTable: Table;
+  usageTrackingTable: Table;
 }
 
 export class PostLoaderServiceStack extends Stack {
@@ -40,15 +40,13 @@ export class PostLoaderServiceStack extends Stack {
           cmd: ["post_submitter.loader.handler"],
         }
       ),
-      // Required because Docker is building on an Apple ARM platform. Either an ARM target
-      // must be specified here or x86_64 must be specified to the Docker build command.
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
         POST_TABLE_NAME: props.postTable.tableName,
         DATE_INDEX_NAME: props.fireDateIndexName,
-        POST_QUEUE_URL: props.postQueue.queueUrl,
-        USAGE_TABLE_NAME: props.usageTable.tableName,
+        REDDIT_POST_QUEUE_URL: props.redditPostQueue.queueUrl,
+        USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
       },
       timeout: Duration.seconds(20),
@@ -56,23 +54,22 @@ export class PostLoaderServiceStack extends Stack {
 
     props.postTable.grant(lambda, "dynamodb:Query", "dynamodb:UpdateItem");
     props.subscriptionTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
-    props.usageTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
+    props.usageTrackingTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:Query"
+    );
 
-    props.postQueue.grantSendMessages(lambda);
+    props.redditPostQueue.grantSendMessages(lambda);
 
-    new Rule(this, "PostEnqueueRule", {
+    new Rule(this, "PostEnqueueCronRule", {
       schedule: Schedule.cron({
         minute: "*/5",
       }),
       targets: [new LambdaFunction(lambda)],
     });
 
-    const alarmSnsTopic = Topic.fromTopicArn(
-      this,
-      "AlarmSnsTopicFeedbackLambda",
-      props.alarmTopic.topicArn
-    );
-    const alarmAction = new SnsAction(alarmSnsTopic);
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 
     // TODO: Add a high latency alarm
 

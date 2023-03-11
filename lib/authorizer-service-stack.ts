@@ -18,7 +18,7 @@ import * as path from "path";
 
 interface AuthorizerServiceStackProps extends StackProps {
   stage: string;
-  alarmTopic: ITopic;
+  highPriorityAlertTopic: ITopic;
   userPoolId: string;
   appSecretKey: ISecret;
 }
@@ -43,8 +43,6 @@ export class AuthorizerServiceStack extends Stack {
           cmd: ["authorizer.app.handler"],
         }
       ),
-      // Required because Docker is building on an Apple ARM platform. Either an ARM target
-      // must be specified here or x86_64 must be specified to the Docker build command.
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
@@ -57,12 +55,7 @@ export class AuthorizerServiceStack extends Stack {
 
     props.appSecretKey.grantRead(this.lambda);
 
-    const alarmSnsTopic = Topic.fromTopicArn(
-      this,
-      "AlarmSnsTopicRedditAuthorizer",
-      props.alarmTopic.topicArn
-    );
-    const alarmAction = new SnsAction(alarmSnsTopic);
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 
     // TODO: Add a high latency alarm.
 
@@ -101,8 +94,6 @@ export class AuthorizerServiceStack extends Stack {
             cmd: ["authorizer.hmac.handler"],
           }
         ),
-        // Required because Docker is building on an Apple ARM platform. Either an ARM target
-        // must be specified here or x86_64 must be specified to the Docker build command.
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,

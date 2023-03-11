@@ -11,11 +11,11 @@ import { EventRunnerServiceStack } from "./event-runner-service-stack";
 import { FeedbackServiceStack } from "./feedback-service-stack";
 import { HomepageAppStack } from "./homepage-app-stack";
 import { HooksApiStack } from "./hooks-api-stack";
-import { IndexingServiceStack } from "./indexing-service-stack";
+import { RedditIndexingServiceStack } from "./reddit-indexing-service-stack";
 import { PaymentServiceStack } from "./payment-service-stack";
 import { PostLoaderServiceStack } from "./post-loader-service-stack";
 import { ApiServiceStack } from "./api-service-stack";
-import { PostSubmissionServiceStack } from "./post-submission-service-stack";
+import { RedditPostSubmissionServiceStack } from "./reddit-post-submission-service-stack";
 import { RumMonitorStack } from "./rum-monitor-stack";
 import { StageConfig } from "./stage-config";
 import { SharedResourceStack } from "./shared-resource-stack";
@@ -87,7 +87,7 @@ export class ApplicationStage extends Stage {
       {
         webDomainName,
         hostedZone: certificateStack.hostedZone,
-        localCertificate: certificateStack.localCertificate,
+        regionalCertificate: certificateStack.regionalCertificate,
         stage: props.stage,
         subdomains,
         env: {
@@ -120,12 +120,12 @@ export class ApplicationStage extends Stage {
     new AuthenticationServiceStack(this, "AuthenticationService", {
       stage: props.stage,
       webDomainName,
-      localCertificate: certificateStack.localCertificate,
+      regionalCertificate: certificateStack.regionalCertificate,
       hostedZone: certificateStack.hostedZone,
       userPoolStack,
       pendingAuthorizationsTable:
         sharedResourceStack.pendingAuthorizationsTable,
-      alarmTopic: sharedResourceStack.alarmTopic,
+      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
       miscAuthTable: sharedResourceStack.miscAuthTable,
       appSecretKey: sharedResourceStack.encKeySecret,
     });
@@ -169,7 +169,7 @@ export class ApplicationStage extends Stage {
       "AuthorizerService",
       {
         stage: props.stage,
-        alarmTopic: sharedResourceStack.alarmTopic,
+        highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
         userPoolId: userPoolStack.userPool.userPoolId,
         env: props.env,
         appSecretKey: sharedResourceStack.encKeySecret,
@@ -179,7 +179,7 @@ export class ApplicationStage extends Stage {
     new PaymentServiceStack(this, "PaymentService", {
       stage: props.stage,
       webDomainName,
-      certificate: certificateStack.localCertificate,
+      certificate: certificateStack.regionalCertificate,
       hostedZone: certificateStack.hostedZone,
       subscriptionsTable: sharedResourceStack.subscriptionsTable,
       userPoolId: userPoolStack.userPool.userPoolId,
@@ -187,21 +187,21 @@ export class ApplicationStage extends Stage {
     });
 
     new EventRunnerServiceStack(this, "EventRunnerService", {
-      eventQueue: sharedResourceStack.eventQueue,
-      eventDql: sharedResourceStack.eventDlq,
+      eventsQueue: sharedResourceStack.eventsQueue,
+      eventsDlq: sharedResourceStack.eventsDlq,
       stage: props.stage,
       redditAccountsTable: sharedResourceStack.redditAccountsTable,
       redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
       webDomainName,
       baseApiEndpoint,
-      standardTopic: sharedResourceStack.standardAlertSnsTopic,
-      alarmTopic: sharedResourceStack.alarmTopic,
+      normalPriorityAlertTopic: sharedResourceStack.normalPriorityAlertTopic,
+      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
       postTable: sharedResourceStack.postTable,
       teamTable: sharedResourceStack.teamTable,
       userPoolArn: userPoolStack.userPool.userPoolArn,
       userPoolId: userPoolStack.userPool.userPoolId,
       eventTable: sharedResourceStack.scheduledEventsTable,
-      importRedditPostTable: sharedResourceStack.importRedditPostTable,
+      redditPostImportTable: sharedResourceStack.redditPostImportTable,
       ucSecret: sharedResourceStack.ucSecret,
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
       subredditManagerTable: sharedResourceStack.subredditManagementTable,
@@ -211,13 +211,13 @@ export class ApplicationStage extends Stage {
       stage: props.stage,
       eventTable: sharedResourceStack.scheduledEventsTable,
       eventTableFireIndexName: sharedResourceStack.fireDateIndexName,
-      eventQueue: sharedResourceStack.eventQueue,
-      alarmTopic: sharedResourceStack.alarmTopic,
+      eventsQueue: sharedResourceStack.eventsQueue,
+      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
     });
 
     const baseApiStack = new BaseApiStack(this, "BaseApiStack", {
       webDomainName,
-      certificate: certificateStack.localCertificate,
+      certificate: certificateStack.regionalCertificate,
       stage: props.stage,
       authorizerServiceStack,
       hostedZone: certificateStack.hostedZone,
@@ -229,9 +229,9 @@ export class ApplicationStage extends Stage {
       baseApiEndpoint,
       userPoolArn: userPoolStack.userPool.userPoolArn,
       stage: props.stage,
-      alarmTopic: sharedResourceStack.alarmTopic,
+      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
       subscriptionsTable: sharedResourceStack.subscriptionsTable,
-      usageTable: sharedResourceStack.usageTable,
+      usageTrackingTable: sharedResourceStack.usageTrackingTable,
       redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
       cursorEncSecret: sharedResourceStack.encKeySecret,
       userPoolId: userPoolStack.userPool.userPoolId,
@@ -240,12 +240,12 @@ export class ApplicationStage extends Stage {
       postTable: sharedResourceStack.postTable,
       redditAccountsTable: sharedResourceStack.redditAccountsTable,
       settingsTable: sharedResourceStack.settingsTable,
-      importRedditPostTable: sharedResourceStack.importRedditPostTable,
-      eventQueue: sharedResourceStack.eventQueue,
+      redditPostImportTable: sharedResourceStack.redditPostImportTable,
+      eventsQueue: sharedResourceStack.eventsQueue,
       teamTable: sharedResourceStack.teamTable,
       eventTable: sharedResourceStack.scheduledEventsTable,
-      indexingQueue: sharedResourceStack.indexingQueue,
-      indexTable: sharedResourceStack.indexTable,
+      redditIndexingQueue: sharedResourceStack.redditIndexingQueue,
+      redditIndexTable: sharedResourceStack.redditIndexTable,
       subredditManagementTable: sharedResourceStack.subredditManagementTable,
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
       ucSecret: sharedResourceStack.ucSecret,
@@ -256,7 +256,7 @@ export class ApplicationStage extends Stage {
       api: baseApiStack.api,
       userPoolArn: userPoolStack.userPool.userPoolArn,
       stage: props.stage,
-      alarmTopic: sharedResourceStack.alarmTopic,
+      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
       userPoolId: userPoolStack.userPool.userPoolId,
     });
 
@@ -264,35 +264,36 @@ export class ApplicationStage extends Stage {
       stage: props.stage,
       subscriptionsTable: sharedResourceStack.subscriptionsTable,
       redditAccountsTable: sharedResourceStack.redditAccountsTable,
-      usageTable: sharedResourceStack.usageTable,
+      usageTrackingTable: sharedResourceStack.usageTrackingTable,
       postTable: sharedResourceStack.postTable,
-      alarmTopic: sharedResourceStack.alarmTopic,
+      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
     });
 
-    const postSubmissionServiceStack = new PostSubmissionServiceStack(
-      this,
-      "PostSubmissionService",
-      {
-        stage: props.stage,
-        redditAccountsTable: sharedResourceStack.redditAccountsTable,
-        redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
-        baseApiEndpoint,
-        postTable: sharedResourceStack.postTable,
-        alarmTopic: sharedResourceStack.alarmTopic,
-        contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
-        imgurClientId,
-      }
-    );
+    const redditPostSubmissionServiceStack =
+      new RedditPostSubmissionServiceStack(
+        this,
+        "RedditPostSubmissionService",
+        {
+          stage: props.stage,
+          redditAccountsTable: sharedResourceStack.redditAccountsTable,
+          redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
+          baseApiEndpoint,
+          postTable: sharedResourceStack.postTable,
+          highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+          contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
+          imgurClientId,
+        }
+      );
 
     new PostLoaderServiceStack(this, "PostLoaderService", {
       stage: props.stage,
       postTable: sharedResourceStack.postTable,
       fireDateIndexName: sharedResourceStack.fireDateIndexName,
-      postQueue: postSubmissionServiceStack.queue,
-      alarmTopic: sharedResourceStack.alarmTopic,
+      redditPostQueue: redditPostSubmissionServiceStack.queue,
+      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
       subscriptionTable: sharedResourceStack.subscriptionsTable,
-      usageTable: sharedResourceStack.usageTable,
+      usageTrackingTable: sharedResourceStack.usageTrackingTable,
     });
 
     const pipelineName = "PostDaddyConfiguration";
@@ -312,24 +313,24 @@ export class ApplicationStage extends Stage {
       pipelineName,
     });
 
-    new IndexingServiceStack(this, "IndexingService", {
+    new RedditIndexingServiceStack(this, "RedditIndexingService", {
       stage: props.stage,
       domainName: webDomainName,
-      certificate: certificateStack.localCertificate,
+      certificate: certificateStack.regionalCertificate,
       hostedZone: certificateStack.hostedZone,
       authorizerServiceStack,
       userPoolId: userPoolStack.userPool.userPoolId,
       mainApi: baseApiStack.api,
       indexBotSecret: sharedResourceStack.indexBotSecret,
       sfwIndexBotSecret: sharedResourceStack.sfwIndexBotSecret,
-      indexingQueue: sharedResourceStack.indexingQueue,
-      indexTable: sharedResourceStack.indexTable,
+      redditIndexingQueue: sharedResourceStack.redditIndexingQueue,
+      redditIndexTable: sharedResourceStack.redditIndexTable,
       settingsTable: sharedResourceStack.settingsTable,
     });
 
     const hooksApiStack = new HooksApiStack(this, "HooksApiStack", {
       webDomainName,
-      certificate: certificateStack.localCertificate,
+      certificate: certificateStack.regionalCertificate,
       stage: props.stage,
       hostedZone: certificateStack.hostedZone,
     });
@@ -338,22 +339,22 @@ export class ApplicationStage extends Stage {
       stage: props.stage,
       userPoolArn: userPoolStack.userPool.userPoolArn,
       userPoolId: userPoolStack.userPool.userPoolId,
-      alarmTopic: sharedResourceStack.alarmTopic,
+      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
       ucSecret: sharedResourceStack.ucSecret,
       api: hooksApiStack.api,
       webDomainName,
       encKeySecret: sharedResourceStack.encKeySecret,
-      usageTable: sharedResourceStack.usageTable,
+      usageTrackingTable: sharedResourceStack.usageTrackingTable,
       subscriptionTable: sharedResourceStack.subscriptionsTable,
     });
 
     new TableWatcherServiceStack(this, "TableWatcherService", {
       stage: props.stage,
       postTable: sharedResourceStack.postTable,
-      eventQueue: sharedResourceStack.eventQueue,
+      eventsQueue: sharedResourceStack.eventsQueue,
       eventTable: sharedResourceStack.scheduledEventsTable,
-      alarmTopic: sharedResourceStack.alarmTopic,
+      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
     });
   }

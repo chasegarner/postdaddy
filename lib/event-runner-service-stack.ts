@@ -21,20 +21,20 @@ import { Construct } from "constructs";
 import * as path from "path";
 
 interface EventRunnerServiceStackProps extends StackProps {
-  eventQueue: Queue;
-  eventDql: Queue;
+  eventsQueue: Queue;
+  eventsDlq: Queue;
   stage: string;
   redditAccountsTable: Table;
   postTable: Table;
-  standardTopic: Topic;
-  alarmTopic: ITopic;
+  normalPriorityAlertTopic: Topic;
+  highPriorityAlertTopic: ITopic;
   webDomainName: string;
   baseApiEndpoint: string;
   userPoolArn: string;
   userPoolId: string;
   teamTable: Table;
   eventTable: Table;
-  importRedditPostTable: Table;
+  redditPostImportTable: Table;
   redditApplicationSecret: ISecret;
   ucSecret: ISecret;
   contentFilesystemTable: Table;
@@ -66,8 +66,6 @@ export class EventRunnerServiceStack extends Stack {
           cmd: ["events.runner.handler"],
         }
       ),
-      // Required because Docker is building on an Apple ARM platform. Either an ARM target
-      // must be specified here or x86_64 must be specified to the Docker build command.
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
@@ -78,11 +76,11 @@ export class EventRunnerServiceStack extends Stack {
         BASE_API_ENDPOINT: props.baseApiEndpoint,
         USER_POOL_ID: props.userPoolId,
         TEAM_TABLE_NAME: props.teamTable.tableName,
-        EVENT_QUEUE_URL: props.eventQueue.queueUrl,
-        STANDARD_TOPIC_ARN: props.standardTopic.topicArn,
-        ALARM_TOPIC_ARN: props.alarmTopic.topicArn,
+        EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
+        STANDARD_TOPIC_ARN: props.normalPriorityAlertTopic.topicArn,
+        ALARM_TOPIC_ARN: props.highPriorityAlertTopic.topicArn,
         EVENT_TABLE_NAME: props.eventTable.tableName,
-        IMPORT_REDDIT_POST_TABLE_NAME: props.importRedditPostTable.tableName,
+        IMPORT_REDDIT_POST_TABLE_NAME: props.redditPostImportTable.tableName,
         UC_SECRET_NAME: props.ucSecret.secretName,
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         SUBREDDIT_MANAGER_TABLE_NAME: props.subredditManagerTable.tableName,
@@ -93,8 +91,8 @@ export class EventRunnerServiceStack extends Stack {
 
     profilingGroup.grantPublish(lambda);
 
-    props.standardTopic.grantPublish(lambda);
-    props.alarmTopic.grantPublish(lambda);
+    props.normalPriorityAlertTopic.grantPublish(lambda);
+    props.highPriorityAlertTopic.grantPublish(lambda);
 
     // Granting individually so that "scan" isn't granted.
     props.redditAccountsTable.grant(
@@ -126,7 +124,7 @@ export class EventRunnerServiceStack extends Stack {
 
     props.eventTable.grant(lambda, "dynamodb:PutItem", "dynamodb:UpdateItem");
 
-    props.importRedditPostTable.grant(
+    props.redditPostImportTable.grant(
       lambda,
       "dynamodb:BatchWriteItem",
       "dynamodb:DeleteItem",
@@ -164,19 +162,19 @@ export class EventRunnerServiceStack extends Stack {
       })
     );
 
-    const sqsEventSource = new SqsEventSource(props.eventQueue, {
+    const sqsEventSource = new SqsEventSource(props.eventsQueue, {
       reportBatchItemFailures: true,
       batchSize: 5,
     });
     lambda.addEventSource(sqsEventSource);
 
-    props.eventQueue.grantConsumeMessages(lambda);
-    props.eventQueue.grantSendMessages(lambda);
+    props.eventsQueue.grantConsumeMessages(lambda);
+    props.eventsQueue.grantSendMessages(lambda);
 
     props.redditApplicationSecret.grantRead(lambda);
     props.ucSecret.grantRead(lambda);
 
-    const alarmAction = new SnsAction(props.alarmTopic);
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 
     // TODO: Add a high latency alarm
 
@@ -203,7 +201,7 @@ export class EventRunnerServiceStack extends Stack {
     }).addAlarmAction(alarmAction);
 
     new Alarm(this, "EventRunnerFailureDlqAlarm", {
-      metric: props.eventDql.metricApproximateNumberOfMessagesVisible({
+      metric: props.eventsDlq.metricApproximateNumberOfMessagesVisible({
         statistic: "sum",
         period: Duration.minutes(5),
       }),

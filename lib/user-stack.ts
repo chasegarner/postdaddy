@@ -181,8 +181,6 @@ export class UserPoolStack extends Stack {
             cmd: ["authenticator.pre_signup.handler"],
           }
         ),
-        // Required because Docker is building on an Apple ARM platform. Either an ARM target
-        // must be specified here or x86_64 must be specified to the Docker build command.
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,
@@ -236,8 +234,6 @@ export class UserPoolStack extends Stack {
             cmd: ["authenticator.social_linkage.handler"],
           }
         ),
-        // Required because Docker is building on an Apple ARM platform. Either an ARM target
-        // must be specified here or x86_64 must be specified to the Docker build command.
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,
@@ -300,8 +296,6 @@ export class UserPoolStack extends Stack {
             cmd: ["authenticator.post_authentication.handler"],
           }
         ),
-        // Required because Docker is building on an Apple ARM platform. Either an ARM target
-        // must be specified here or x86_64 must be specified to the Docker build command.
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,

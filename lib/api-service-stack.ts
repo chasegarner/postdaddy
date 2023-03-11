@@ -32,21 +32,21 @@ interface Props extends StackProps {
   baseApiEndpoint: string;
   userPoolArn: string;
   stage: string;
-  alarmTopic: ITopic;
+  highPriorityAlertTopic: ITopic;
   subscriptionsTable: Table;
-  usageTable: Table;
+  usageTrackingTable: Table;
   redditApplicationSecret: ISecret;
   userPoolId: string;
   pendingAuthorizationsTable: Table;
   postTable: Table;
   redditAccountsTable: Table;
   settingsTable: Table;
-  importRedditPostTable: Table;
-  eventQueue: Queue;
+  redditPostImportTable: Table;
+  eventsQueue: Queue;
   teamTable: Table;
   eventTable: Table;
-  indexingQueue: Queue;
-  indexTable: Table;
+  redditIndexingQueue: Queue;
+  redditIndexTable: Table;
   subredditManagementTable: Table;
   contentFilesystemTable: Table;
   ucSecret: ISecret;
@@ -71,8 +71,6 @@ export class ApiServiceStack extends Stack {
           cmd: ["api.app.handler"],
         }
       ),
-      // Required because Docker is building on an Apple ARM platform. Either an ARM target
-      // must be specified here or x86_64 must be specified to the Docker build command.
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
@@ -80,7 +78,7 @@ export class ApiServiceStack extends Stack {
         DOMAIN_NAME: props.webDomainName,
         BASE_API_ENDPOINT: props.baseApiEndpoint,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
-        USAGE_TABLE_NAME: props.usageTable.tableName,
+        USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
         REDDIT_SECRET_NAME: props.redditApplicationSecret.secretName,
         REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
         SETTINGS_TABLE_NAME: props.settingsTable.tableName,
@@ -88,12 +86,12 @@ export class ApiServiceStack extends Stack {
         USER_POOL_ID: props.userPoolId,
         PENDING_AUTHORIZATIONS_TABLE_NAME:
           props.pendingAuthorizationsTable.tableName,
-        IMPORT_REDDIT_POST_TABLE_NAME: props.importRedditPostTable.tableName,
-        EVENT_QUEUE_URL: props.eventQueue.queueUrl,
+        IMPORT_REDDIT_POST_TABLE_NAME: props.redditPostImportTable.tableName,
+        EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
         TEAM_TABLE_NAME: props.teamTable.tableName,
         EVENT_TABLE_NAME: props.eventTable.tableName,
-        INDEXING_QUEUE_URL: props.indexingQueue.queueUrl,
-        INDEX_TABLE_NAME: props.indexTable.tableName,
+        INDEXING_QUEUE_URL: props.redditIndexingQueue.queueUrl,
+        INDEX_TABLE_NAME: props.redditIndexTable.tableName,
         SUBREDDIT_MANAGEMENT_TABLE_NAME:
           props.subredditManagementTable.tableName,
         UC_SECRET_NAME: props.ucSecret.secretName,
@@ -205,10 +203,14 @@ export class ApiServiceStack extends Stack {
       "dynamodb:UpdateItem"
     );
 
-    props.eventQueue.grantSendMessages(lambda);
+    props.eventsQueue.grantSendMessages(lambda);
 
-    props.indexingQueue.grantSendMessages(lambda);
-    props.indexTable.grant(lambda, "dynamodb:GetItem", "dynamodb:BatchGetItem");
+    props.redditIndexingQueue.grantSendMessages(lambda);
+    props.redditIndexTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:BatchGetItem"
+    );
 
     props.contentFilesystemTable.grant(
       lambda,
@@ -225,12 +227,7 @@ export class ApiServiceStack extends Stack {
 
     props.ucSecret.grantRead(lambda);
 
-    const alarmSnsTopic = Topic.fromTopicArn(
-      this,
-      "AlarmSnsTopicMainApiLambdas",
-      props.alarmTopic.topicArn
-    );
-    const alarmAction = new SnsAction(alarmSnsTopic);
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 
     // TODO: Add a high latency alarm
 
@@ -291,9 +288,13 @@ export class ApiServiceStack extends Stack {
       props.subscriptionsTable.grant(lambda, "dynamodb:GetItem");
     }
 
-    props.usageTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
+    props.usageTrackingTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:Query"
+    );
 
-    props.importRedditPostTable.grant(
+    props.redditPostImportTable.grant(
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",

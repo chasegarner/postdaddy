@@ -19,27 +19,27 @@ interface Props extends StackProps {
 export class SharedResourceStack extends Stack {
   fireDateIndexName: string;
 
-  standardAlertSnsTopic: Topic;
-  alarmTopic: ITopic;
+  normalPriorityAlertTopic: Topic;
+  highPriorityAlertTopic: ITopic;
 
   postTable: Table;
-  indexTable: Table;
+  redditIndexTable: Table;
   contentFilesystemTable: Table;
   subredditManagementTable: Table;
   redditAccountsTable: Table;
   settingsTable: Table;
   subscriptionsTable: Table;
   pendingAuthorizationsTable: Table;
-  usageTable: Table;
-  importRedditPostTable: Table;
+  usageTrackingTable: Table;
+  redditPostImportTable: Table;
   miscAuthTable: Table;
   scheduledEventsTable: Table;
   teamTable: Table;
 
-  eventQueue: Queue;
-  eventDlq: Queue;
-  indexingQueue: Queue;
-  indexingDlq: Queue;
+  eventsQueue: Queue;
+  eventsDlq: Queue;
+  redditIndexingQueue: Queue;
+  redditIndexingDlq: Queue;
 
   redditApplicationSecret: ISecret;
   stripeSecret: ISecret;
@@ -127,7 +127,7 @@ export class SharedResourceStack extends Stack {
       }
     );
 
-    this.usageTable = new Table(this, "PerCycleUsageTable", {
+    this.usageTrackingTable = new Table(this, "UsageTrackingTable", {
       partitionKey: {
         name: "id",
         type: AttributeType.STRING,
@@ -167,7 +167,7 @@ export class SharedResourceStack extends Stack {
       },
     });
 
-    this.importRedditPostTable = new Table(this, "ImportRedditPostTable", {
+    this.redditPostImportTable = new Table(this, "RedditPostImportTable", {
       partitionKey: { name: "principal_id", type: AttributeType.STRING },
       sortKey: { name: "session_key", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
@@ -287,13 +287,17 @@ export class SharedResourceStack extends Stack {
       // nonKeyAttributes: filesystemTableProjectedAttributes,
     });
 
-    this.standardAlertSnsTopic = new Topic(this, "StandardAlertTopic", {
-      displayName: "UserSignupAlertTopic",
-    });
-
-    this.alarmTopic = Topic.fromTopicArn(
+    this.normalPriorityAlertTopic = new Topic(
       this,
-      "AlarmTopic",
+      "NormalPriorityAlertTopic",
+      {
+        displayName: "NormalPriorityAlertTopic",
+      }
+    );
+
+    this.highPriorityAlertTopic = Topic.fromTopicArn(
+      this,
+      "HighPriorityAlertTopic",
       props.alarmTopicArn
     );
 
@@ -333,35 +337,35 @@ export class SharedResourceStack extends Stack {
       "UploadcareKeys"
     );
 
-    this.eventDlq = new Queue(this, "EventsDLQ");
-    this.eventQueue = new Queue(this, "EventsQueue", {
+    this.eventsDlq = new Queue(this, "EventsDLQ");
+    this.eventsQueue = new Queue(this, "EventsQueue", {
       // Should be six times the timeout of the processing lambda according to AWS documentation
       // This is high. However, there are so many event types, there's no guarantee that they're all idempotent, so
       // will leave this as-is for now.
       visibilityTimeout: Duration.seconds(20 * 6),
       deadLetterQueue: {
-        queue: this.eventDlq,
+        queue: this.eventsDlq,
         maxReceiveCount: 3,
       },
     });
 
-    this.indexingDlq = new Queue(this, "IndexRequestDLQ");
-    this.indexingQueue = new Queue(this, "IndexRequestQueue", {
+    this.redditIndexingDlq = new Queue(this, "RedditIndexingDLQ");
+    this.redditIndexingQueue = new Queue(this, "RedditIndexingQueue", {
       visibilityTimeout: Duration.seconds(120),
       deadLetterQueue: {
-        queue: this.indexingDlq,
+        queue: this.redditIndexingDlq,
         maxReceiveCount: 3,
       },
     });
 
-    this.indexTable = new Table(this, "IndexTable", {
+    this.redditIndexTable = new Table(this, "RedditIndexTable", {
       partitionKey: { name: "id", type: AttributeType.STRING },
       sortKey: { name: "sort_key", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy: RemovalPolicy.SNAPSHOT,
     });
 
-    this.indexTable.addLocalSecondaryIndex({
+    this.redditIndexTable.addLocalSecondaryIndex({
       indexName: "Secondary",
       sortKey: {
         name: "sk2",

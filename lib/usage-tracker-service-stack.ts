@@ -21,12 +21,12 @@ import * as path from "path";
 
 interface UsageTrackerServiceStackProps extends StackProps {
   stage: string;
-  usageTable: Table;
+  usageTrackingTable: Table;
   subscriptionsTable: Table;
   redditAccountsTable: Table;
   postTable: Table;
   contentFilesystemTable: Table;
-  alarmTopic: ITopic;
+  highPriorityAlertTopic: ITopic;
 }
 
 export class UsageTrackerServiceStack extends Stack {
@@ -48,12 +48,10 @@ export class UsageTrackerServiceStack extends Stack {
             cmd: ["usage_tracker.app.handler"],
           }
         ),
-        // Required because Docker is building on an Apple ARM platform. Either an ARM target
-        // must be specified here or x86_64 must be specified to the Docker build command.
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,
-          USAGE_TABLE_NAME: props.usageTable.tableName,
+          USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
           POST_TABLE_NAME: props.postTable.tableName,
           REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
           SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
@@ -195,7 +193,7 @@ export class UsageTrackerServiceStack extends Stack {
       })
     );
 
-    props.usageTable.grant(
+    props.usageTrackingTable.grant(
       usageTrackerLambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
@@ -203,12 +201,7 @@ export class UsageTrackerServiceStack extends Stack {
       "dynamodb:Query"
     );
 
-    const alarmSnsTopic = Topic.fromTopicArn(
-      this,
-      "AlarmSnsTopicSubmissionLambda",
-      props.alarmTopic.topicArn
-    );
-    const alarmAction = new SnsAction(alarmSnsTopic);
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 
     // TODO: Add a high latency alarm
 
