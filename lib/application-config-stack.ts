@@ -1,10 +1,12 @@
-import { Stack, StackProps } from "aws-cdk-lib";
+import { Duration, Stack, StackProps } from "aws-cdk-lib";
 import {
   CfnApplication,
   CfnConfigurationProfile,
   CfnDeploymentStrategy,
   CfnEnvironment,
 } from "aws-cdk-lib/aws-appconfig";
+import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
 import { Effect, PolicyStatement, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import {
@@ -14,6 +16,7 @@ import {
   Permission,
 } from "aws-cdk-lib/aws-lambda";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
+import { ITopic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
 import path = require("path");
 
@@ -21,9 +24,8 @@ interface ApplicationConfigStackProps extends StackProps {
   pipelineName: string;
   stripeSecret: ISecret;
   subscriptionTable: Table;
+  highPriorityAlertTopic: ITopic;
 }
-
-// TODO: Can I attach an alarm to failed config validation?
 
 export class ApplicationConfigStack extends Stack {
   application: CfnApplication;
@@ -62,6 +64,20 @@ export class ApplicationConfigStack extends Stack {
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
       },
     });
+
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+
+    new Alarm(this, "AppConfigValidationErrorAlarm", {
+      metric: lambda.metricErrors({
+        period: Duration.minutes(1),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription:
+        "The application configuration validator lambda failed to validate the new configuration.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
 
     props.stripeSecret.grantRead(lambda);
     props.subscriptionTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
