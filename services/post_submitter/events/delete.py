@@ -22,7 +22,7 @@ def delete_if_necessary(
         logger.info(f"Delete condition met for post id {body['reddit_id']}")
         submission.delete()
         context.analytics.mark_as_deleted(
-            body["principal_id"],
+            body["entity_id"],
             body["analytics_sort_key"],
             DeletionCause.DELETED_BY_AUTODELETE,
         )

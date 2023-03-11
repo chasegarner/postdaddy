@@ -33,13 +33,6 @@ class SqsAdapter:
             QueueUrl=self._queue_url,
             MessageBody=json.dumps(payload, default=default_type_error_handler),
             DelaySeconds=(delay_in_minutes * 60),
-            # MessageAttributes={
-            #     "Version": {"StringValue": "0", "DataType": "String"},
-            #     "Principal": {
-            #         "StringValue": payload["principal_id"],
-            #         "DataType": "String",
-            #     },
-            # },
         )
 
     def batch_enqueue(

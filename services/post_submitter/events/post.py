@@ -91,9 +91,7 @@ def post_to_reddit(
     subreddit: praw_models.Subreddit = client.subreddit(body["content"]["subreddit"])
     caveats: list[PostCaveats] = []
 
-    principal = ProxyPrincipal(
-        body["principal_id"], body["context_id"], body["user_id"]
-    )
+    principal = ProxyPrincipal(body["entity_id"], body["context_id"], body["user_id"])
 
     try:
         submission_arguments = _prepare_post_for_praw(body, subreddit, context, caveats)
@@ -263,7 +261,7 @@ def post_to_reddit(
 
     if body["deletion_options"]:
         context.scheduler.schedule_post_deletion(
-            body["principal_id"],
+            body["entity_id"],
             analytics_sort_key,
             body["account"],
             submission.id,
@@ -292,11 +290,11 @@ def _prepare_post_for_praw(
             base_post_content["flair_id"] = flair_id
 
     inner_content = dynamo_formatted_post["content"]["body"]
-    principal_id = dynamo_formatted_post["principal_id"]
+    entity_id = dynamo_formatted_post["entity_id"]
 
     if inner_content["type"] == "media":
         file_record = context.filesystem.get_file_info(
-            principal_id, inner_content["info"]["file_id"]
+            entity_id, inner_content["info"]["file_id"]
         )
         if not file_record:
             raise MediaNotFoundError(
@@ -319,7 +317,8 @@ def _prepare_post_for_praw(
                 if result["success"] is False:
                     return None
             context.scheduler.write_imgur_record(
-                principal_id,
+                entity_id,
+                dynamo_formatted_post["context_id"],
                 dynamo_formatted_post["sort_key"],
                 dynamo_formatted_post["account"],
                 result["data"]["link"],

@@ -36,6 +36,8 @@ from shared.util import (
 )
 
 
+_PARTITION_KEY_NAME = "entity_id"
+_SORT_KEY_NAME = "sort_key"
 _IMGUR_POST_PREFIX = "imgur_upload_"
 
 logger = logging.getLogger(__name__)
@@ -49,7 +51,7 @@ class AllPosts(TypedDict):
 
 
 class RawImgurRecord(TypedDict):
-    principal_id: str
+    entity_id: str
     sort_key: str
     composite_key: str
     posted_as: str
@@ -109,7 +111,7 @@ class PostScheduler:
         complete_post = _create_post_from_request(
             principal, post_request, computed_data, False, existing_post_id
         )
-        existing_post = self.get_raw_post(principal, complete_post["sort_key"])
+        existing_post = self.get_raw_post(principal, complete_post[_SORT_KEY_NAME])
         if not existing_post:
             raise ValidationError("Post with update request does not exist")
 
@@ -125,7 +127,7 @@ class PostScheduler:
 
         # We can skip recomputing composite_key here since it's been recomputed in its base form
         self._update_post_internal(
-            principal, complete_post["sort_key"], updated_content
+            principal, complete_post[_SORT_KEY_NAME], updated_content
         )
 
         updated_content = cast(DynamoStandalonePost, updated_content)
@@ -139,7 +141,7 @@ class PostScheduler:
     ):
         self._engine.update(
             _make_standalone_post_partition_key(principal),
-            {"name": "sort_key", "value": sort_key},
+            {"name": _SORT_KEY_NAME, "value": sort_key},
             values_to_update,
             strict_update=True,
         )
@@ -154,7 +156,7 @@ class PostScheduler:
     def get_raw_post(self, principal: Principal, sort_key: str):
         post = self._engine.read(
             _make_standalone_post_partition_key(principal),
-            {"name": "sort_key", "value": sort_key},
+            {"name": _SORT_KEY_NAME, "value": sort_key},
         )
         return cast(Optional[DynamoStandalonePost], post)
 
@@ -270,7 +272,7 @@ class PostScheduler:
         except:
             raise CursorError("Invalid cursor")
 
-        # Reset principal_id here to prevent a security flaw where a user could steal another's
+        # Reset entity_id here to prevent a security flaw where a user could steal another's
         # cursor to access their records.
         key: DynamoKey = _make_standalone_post_partition_key(principal)
         query["partition_key"] = key
@@ -402,7 +404,9 @@ class PostScheduler:
                     posts.append(_make_user_visible_post(current_row))
             elif current_row["type"] == "analytics":
                 if last_post:
-                    logger.warning("Found analytics row %s", current_row["sort_key"])
+                    logger.warning(
+                        "Found analytics row %s", current_row[_SORT_KEY_NAME]
+                    )
                     posts.append(
                         _make_user_visible_completed_post(last_post, current_row)
                     )
@@ -444,7 +448,7 @@ class PostScheduler:
                 last_analytics = current_row
                 if i == (len(raw_rows) - 1):
                     logger.warning(
-                        "Analytics id %s is on a boundary", current_row["sort_key"]
+                        "Analytics id %s is on a boundary", current_row[_SORT_KEY_NAME]
                     )
                     row_key: str = current_row[key_name]
                     completed_post = self._engine.read_from_index(
@@ -486,7 +490,7 @@ class PostScheduler:
         sort_key = _decode_post_id(user_visible_post_id)
         self._engine.delete_conditionally(
             _make_standalone_post_partition_key(principal),
-            {"name": "sort_key", "value": sort_key},
+            {"name": _SORT_KEY_NAME, "value": sort_key},
             {
                 "property_name": "lifecycle",
                 "value": LifecycleStatus.COMPLETED,
@@ -494,14 +498,14 @@ class PostScheduler:
             },
         )
 
-    # def delete_all_scheduled_posts(self, principal_id: str, context: str):
+    # def delete_all_scheduled_posts(self, entity_id: str, context: str):
     #     posts = self.get_posts(
-    #         principal_id, context, "scheduled", [], [], 50, "ascending", None, True
+    #         entity_id, context, "scheduled", [], [], 50, "ascending", None, True
     #     )
     #     logger.warning("Posts to delete: %s", posts)
     #     self._engine.batch_delete(
     #         [
-    #             {"principal_id": post["principal_id"], "sort_key": post["sort_key"]}
+    #             {"entity_id": post["entity_id"], _SORT_KEY_NAME: post[_SORT_KEY_NAME]}
     #             for post in posts["posts"]
     #         ]
     #     )
@@ -549,7 +553,7 @@ class PostScheduler:
 
     def schedule_post_deletion(
         self,
-        principal_id: str,
+        entity_id: str,
         analytics_sort_key: str,
         account: str,
         reddit_id: str,
@@ -562,8 +566,8 @@ class PostScheduler:
         )
 
         deletion: DynamoPostDeletion = {
-            "principal_id": principal_id,
-            "sort_key": f"deletion_{analytics_sort_key.split('_')[-1]}",
+            _PARTITION_KEY_NAME: entity_id,
+            _SORT_KEY_NAME: f"deletion_{analytics_sort_key.split('_')[-1]}",
             "analytics_sort_key": analytics_sort_key,
             "reddit_id": reddit_id,
             "karma_threshold": karma_threshold,
@@ -574,43 +578,44 @@ class PostScheduler:
         }
         self._engine.write(deletion)
 
-    # TODO: Unused
-    def cancel_post_deletion(self, principal_id: str, post_id: str):
+    # TODO: Unused/unfinished
+    def cancel_post_deletion(self, entity_id: str, post_id: str):
         sort_key = f"deletion_{post_id}"
         self._engine.delete(
-            {"name": "principal_id", "value": principal_id},
-            {"name": "sort_key", "value": sort_key},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": sort_key},
         )
 
     def write_imgur_record(
         self,
-        principal_id: str,
+        entity_id: str,
+        context_id: str,
         attached_to: str,
         posted_as: str,
         imgur_link: str,
         imgur_delete_hash: str,
     ):
         imgur_record: RawImgurRecord = {
-            "principal_id": principal_id,
-            "sort_key": f"{_IMGUR_POST_PREFIX}{imgur_link}",
-            "composite_key": f"{_IMGUR_POST_PREFIX}{get_iso_time_string()}_{imgur_delete_hash}",
+            _PARTITION_KEY_NAME: entity_id,
+            _SORT_KEY_NAME: f"{_IMGUR_POST_PREFIX}{imgur_link}",
+            "composite_key": f"{_IMGUR_POST_PREFIX}{context_id}_{get_iso_time_string()}_{imgur_delete_hash}",
             "attached_to": attached_to,
             "posted_as": posted_as,
             "imgur_delete_hash": imgur_delete_hash,
         }
         self._engine.write(imgur_record)
 
-    def get_imgur_posts(self, principal_id: str):
+    def get_imgur_posts(self, entity_id: str, context_id: str):
         if not self._enc_key:
             raise PreconditionError("Missing key")
 
         query_args = QueryArgsBuilder(
-            {"name": "principal_id", "value": principal_id},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
             index_name="GroupLookupIndex",
-        ).begins_with("composite_key", _IMGUR_POST_PREFIX)
+        ).begins_with("composite_key", f"{_IMGUR_POST_PREFIX}{context_id}_")
         return self._get_imgur_posts(query_args, self._enc_key)
 
-    def get_imgur_posts_subsequent(self, principal_id: str, cursor: str):
+    def get_imgur_posts_subsequent(self, entity_id: str, cursor: str):
         if self._enc_key is None:
             raise ValueError("Internal error. Cursor key is not defined.")
         try:
@@ -618,7 +623,7 @@ class PostScheduler:
         except:
             raise CursorError("Invalid cursor")
 
-        if query["partition_key"]["value"] != principal_id:
+        if query["partition_key"]["value"] != entity_id:
             raise DisallowedOperationError("Invalid cursor")
 
         return self._get_imgur_posts(query, self._enc_key)
@@ -637,7 +642,7 @@ class PostScheduler:
         return {
             "records": [
                 {
-                    "link": item["sort_key"].replace(_IMGUR_POST_PREFIX, ""),
+                    "link": item[_SORT_KEY_NAME].removeprefix(_IMGUR_POST_PREFIX),
                     "posted_as": item["posted_as"],
                 }
                 for item in items
@@ -645,10 +650,10 @@ class PostScheduler:
             "cursor": cursor,
         }
 
-    def delete_imgur_post(self, principal_id: str, link: str):
-        partition_key: DynamoKey = {"name": "principal_id", "value": principal_id}
+    def delete_imgur_post(self, entity_id: str, link: str):
+        partition_key: DynamoKey = {"name": _PARTITION_KEY_NAME, "value": entity_id}
         sort_key: DynamoKey = {
-            "name": "sort_key",
+            "name": _SORT_KEY_NAME,
             "value": f"{_IMGUR_POST_PREFIX}{link}",
         }
 
@@ -702,8 +707,8 @@ def _create_post_from_request(
         flair_id = None
 
     dict_version: DynamoStandalonePost = {
-        "principal_id": _make_standalone_post_partition_key_value(principal),
-        "sort_key": f"{post_type}_{post_id}",
+        _PARTITION_KEY_NAME: _make_standalone_post_partition_key_value(principal),
+        _SORT_KEY_NAME: f"{post_type}_{post_id}",
         "composite_key": f"{secondary_post_type}_{lifecycle_status}_{principal.context_id}_{scheduled_date}_{post_id}",
         "calendar_key": f"{secondary_post_type}_{principal.context_id}_{scheduled_date}_{post_id}",
         "scheduled_date": scheduled_date,
@@ -847,7 +852,7 @@ def _make_user_visible_post_content(post: DynamoStandalonePost):
 
 def _make_standalone_post_partition_key(principal: Principal) -> DynamoKey:
     return {
-        "name": "principal_id",
+        "name": _PARTITION_KEY_NAME,
         "value": _make_standalone_post_partition_key_value(principal),
     }
 

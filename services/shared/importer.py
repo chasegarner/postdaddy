@@ -10,8 +10,8 @@ from shared.principal import Principal
 from shared.util import get_iso_time_string
 
 
-_PRINCIPAL_ID_NAME = "principal_id"
-_SESSION_KEY_NAME = "session_key"
+_PARTITION_KEY_NAME = "principal_id"
+_SORT_KEY_NAME = "session_key"
 _IMPORT_SESSION_KEY_PREFIX = "session_"
 
 
@@ -62,7 +62,7 @@ class RedditPostImporter:
         principal: Principal,
     ) -> list[_UserVisibleSessionRecord]:
         query = QueryArgsBuilder(_build_principal_id_key(principal)).begins_with(
-            _SESSION_KEY_NAME, _IMPORT_SESSION_KEY_PREFIX
+            _SORT_KEY_NAME, _IMPORT_SESSION_KEY_PREFIX
         )
         active_imports = list(self._handle.query_all(query))
         active_imports = cast(list[_SessionRecord], active_imports)
@@ -83,8 +83,8 @@ class RedditPostImporter:
 
     def _get_session_record(self, principal: Principal, import_session_id: str):
         keys: _ImportTableKeys = {
-            _PRINCIPAL_ID_NAME: _build_principal_id_string(principal),
-            _SESSION_KEY_NAME: _build_import_session_string(import_session_id),
+            _PARTITION_KEY_NAME: _build_principal_id_string(principal),
+            _SORT_KEY_NAME: _build_import_session_string(import_session_id),
         }
         return self._handle.read_typed(keys, _SessionRecord)
 
@@ -101,7 +101,7 @@ class RedditPostImporter:
         if not session_info:
             return []
         query = QueryArgsBuilder(_build_principal_id_key(principal)).between_many(
-            _SESSION_KEY_NAME,
+            _SORT_KEY_NAME,
             _make_ranges(int(session_info["post_count"]), 200, 1),
             f"post_{import_session_id}_",
         )
@@ -130,8 +130,8 @@ class RedditPostImporter:
         results = self._handle.batch_read(
             [
                 {
-                    _PRINCIPAL_ID_NAME: _build_principal_id_string(principal),
-                    _SESSION_KEY_NAME: _build_pending_post_string(
+                    _PARTITION_KEY_NAME: _build_principal_id_string(principal),
+                    _SORT_KEY_NAME: _build_pending_post_string(
                         import_session_id, index
                     ),
                 }
@@ -174,8 +174,8 @@ class RedditPostImporter:
         upload_date: str,
     ):
         record: _SessionRecord = {
-            _PRINCIPAL_ID_NAME: _build_principal_id_string(principal),
-            _SESSION_KEY_NAME: _build_import_session_string(import_session_id),
+            _PARTITION_KEY_NAME: _build_principal_id_string(principal),
+            _SORT_KEY_NAME: _build_import_session_string(import_session_id),
             "upload_date": upload_date,
             "uploaded_by": principal.user_id,
             "last_modified": upload_date,
@@ -194,8 +194,8 @@ class RedditPostImporter:
         self._handle.batch_delete(
             [
                 {
-                    _PRINCIPAL_ID_NAME: post[_PRINCIPAL_ID_NAME],
-                    _SESSION_KEY_NAME: post[_SESSION_KEY_NAME],
+                    _PARTITION_KEY_NAME: post[_PARTITION_KEY_NAME],
+                    _SORT_KEY_NAME: post[_SORT_KEY_NAME],
                 }
                 for post in posts
             ]
@@ -297,8 +297,8 @@ def _add_table_keys_to_post_stubs(
 
     for post in posts:
         post_with_keys = cast(CsvCreatePostRequestWithKeys, post)
-        post_with_keys[_PRINCIPAL_ID_NAME] = _build_principal_id_string(principal)
-        post_with_keys[_SESSION_KEY_NAME] = _build_pending_post_string(
+        post_with_keys[_PARTITION_KEY_NAME] = _build_principal_id_string(principal)
+        post_with_keys[_SORT_KEY_NAME] = _build_pending_post_string(
             import_session_id, int(post["csv_index"])
         )
     new_posts = cast(list[CsvCreatePostRequestWithKeys], posts)
@@ -308,15 +308,15 @@ def _add_table_keys_to_post_stubs(
 def _remove_table_keys_from_post_stubs(posts: Iterable[CsvCreatePostRequestWithKeys]):
     casted_posts = cast(list[dict[str, Any]], posts)
     for post in casted_posts:
-        del post[_SESSION_KEY_NAME]
-        del post[_PRINCIPAL_ID_NAME]
+        del post[_SORT_KEY_NAME]
+        del post[_PARTITION_KEY_NAME]
 
     return cast(list[CsvCreatePostRequest], casted_posts)
 
 
 def _build_principal_id_key(principal: Principal) -> DynamoKey:
     return {
-        "name": _PRINCIPAL_ID_NAME,
+        "name": _PARTITION_KEY_NAME,
         "value": _build_principal_id_string(principal),
     }
 
@@ -327,7 +327,7 @@ def _build_principal_id_string(principal: Principal):
 
 def _build_import_session_key(import_session_id: str) -> DynamoKey:
     return {
-        "name": _SESSION_KEY_NAME,
+        "name": _SORT_KEY_NAME,
         "value": _build_import_session_string(import_session_id),
     }
 
@@ -338,7 +338,7 @@ def _build_import_session_string(import_session_id: str):
 
 def _build_pending_post_key(import_session_id: str, index: int) -> DynamoKey:
     return {
-        "name": _SESSION_KEY_NAME,
+        "name": _SORT_KEY_NAME,
         "value": _build_pending_post_string(import_session_id, index),
     }
 
@@ -351,7 +351,7 @@ def _build_pending_post_string(import_session_id: str, index: int):
 
 def _make_user_facing_session_data(record: _SessionRecord) -> _UserVisibleSessionRecord:
     return {
-        "import_id": record[_SESSION_KEY_NAME].split("_")[-1],
+        "import_id": record[_SORT_KEY_NAME].split("_")[-1],
         "from_filename": record["filename"],
         "upload_date": record["upload_date"],
         "last_modified": record["last_modified"],

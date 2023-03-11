@@ -718,7 +718,9 @@ class Controller(metaclass=abc.ABCMeta):
     def get_imgur_posts(self, principal: Principal, cursor: Optional[str]):
         if cursor:
             return self._post_scheduler.get_imgur_posts_subsequent(principal.id, cursor)
-        return self._post_scheduler.get_imgur_posts(principal.id)
+        return self._post_scheduler.get_imgur_posts(
+            principal.entity_id, principal.context_id
+        )
 
     @require(Permission.DELETE_CONTENT)
     def delete_imgur_post(self, principal: Principal, imgur_link: str):

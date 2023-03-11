@@ -69,7 +69,7 @@ VALIDATORS = {
 
 
 _PARTITION_KEY_NAME = "entity_id"
-_SORT_KEY_NAME = "sort_key"
+_SORT_KEY_NAME = "sk"
 
 
 class SettingsAccessor:

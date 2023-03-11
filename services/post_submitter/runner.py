@@ -96,7 +96,7 @@ def _run_event(
     event_body: SubmissionServiceMessageTypes,
     context: SubmissionContext,
 ):
-    entity_id = event_body["principal_id"]
+    entity_id = event_body["entity_id"]
     account_name = event_body["account"]
     tracer.put_annotation("principal", entity_id)
     tracer.put_annotation("reddit_account", account_name)

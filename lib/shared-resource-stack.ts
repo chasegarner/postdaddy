@@ -53,7 +53,7 @@ export class SharedResourceStack extends Stack {
 
     // TODO: Before going into production, some backup and replication options should be specified.
     this.postTable = new Table(this, "PostTable", {
-      partitionKey: { name: "principal_id", type: AttributeType.STRING },
+      partitionKey: { name: "entity_id", type: AttributeType.STRING },
       sortKey: { name: "sort_key", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
@@ -69,13 +69,15 @@ export class SharedResourceStack extends Stack {
       sortKey: { name: "composite_key", type: AttributeType.STRING },
     });
 
-    this.postTable.addLocalSecondaryIndex({
+    this.postTable.addGlobalSecondaryIndex({
       indexName: "GroupLookupIndex",
+      partitionKey: { name: "entity_id", type: AttributeType.STRING },
       sortKey: { name: "composite_key", type: AttributeType.STRING },
     });
 
-    this.postTable.addLocalSecondaryIndex({
+    this.postTable.addGlobalSecondaryIndex({
       indexName: "CalendarLookupIndex",
+      partitionKey: { name: "entity_id", type: AttributeType.STRING },
       sortKey: { name: "calendar_key", type: AttributeType.STRING },
     });
 
@@ -100,7 +102,7 @@ export class SharedResourceStack extends Stack {
         type: AttributeType.STRING,
       },
       sortKey: {
-        name: "sort_key",
+        name: "sk",
         type: AttributeType.STRING,
       },
       billingMode: BillingMode.PAY_PER_REQUEST,
@@ -145,7 +147,7 @@ export class SharedResourceStack extends Stack {
         type: AttributeType.STRING,
       },
       sortKey: {
-        name: "composite_key",
+        name: "sk",
         type: AttributeType.STRING,
       },
       billingMode: BillingMode.PAY_PER_REQUEST,
@@ -160,7 +162,7 @@ export class SharedResourceStack extends Stack {
       },
       indexName: "ByStripeId",
       sortKey: {
-        name: "composite_key",
+        name: "sk",
         type: AttributeType.STRING,
       },
     });

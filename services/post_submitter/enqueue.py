@@ -18,6 +18,8 @@ from shared.usage import UsageManager
 from shared.util import default_type_error_handler, get_datetime_from_iso_string
 
 
+_ENTITY_ID_LITERAL = "entity_id"
+
 logger = logging.getLogger(__name__)
 
 
@@ -76,14 +78,14 @@ class PostEnqueuer:
 
     def _enqueue_scheduled_post(self, item: DynamoStandalonePost):
         entity_post_limit = self._subscription_manager.get_subscription_or_default(
-            item["principal_id"]
+            item[_ENTITY_ID_LITERAL]
         ).get_post_limit()
 
         if entity_post_limit is not None:
             date = get_datetime_from_iso_string(item["scheduled_date"])
             if (
                 self._usage_manager.get_cumulative_monthly_completed_posts(
-                    item["principal_id"], date
+                    item[_ENTITY_ID_LITERAL], date
                 )
                 >= entity_post_limit
             ):
@@ -93,9 +95,9 @@ class PostEnqueuer:
         self._enqueue_post(item)
 
     def _enqueue_post(self, item: DynamoStandalonePost):
-        # TODO: This should probably use scheduler
+        # TODO: This should use scheduler
         self._dynamo_adapter.update(
-            {"name": "principal_id", "value": item["principal_id"]},
+            {"name": _ENTITY_ID_LITERAL, "value": item[_ENTITY_ID_LITERAL]},
             {
                 "name": "sort_key",
                 "value": item["sort_key"],
@@ -105,8 +107,9 @@ class PostEnqueuer:
         self._enqueue_item(item)
 
     def _cancel_post(self, item: DynamoStandalonePost):
+        # TODO: This should use scheduler
         self._dynamo_adapter.update(
-            {"name": "principal_id", "value": item["principal_id"]},
+            {"name": _ENTITY_ID_LITERAL, "value": item[_ENTITY_ID_LITERAL]},
             {
                 "name": "sort_key",
                 "value": item["sort_key"],
@@ -122,7 +125,7 @@ class PostEnqueuer:
             MessageAttributes={
                 "Version": {"StringValue": "0", "DataType": "String"},
                 "RequestedBy": {
-                    "StringValue": post_item["principal_id"],
+                    "StringValue": post_item[_ENTITY_ID_LITERAL],
                     "DataType": "String",
                 },
             },
@@ -131,7 +134,7 @@ class PostEnqueuer:
     def _enqueue_post_deletion(self, deletion_item: DynamoPostDeletion):
         message: ConditionalDeletePostPayload = {
             "event_type": "deletion",
-            "principal_id": deletion_item["principal_id"],
+            _ENTITY_ID_LITERAL: deletion_item[_ENTITY_ID_LITERAL],
             "analytics_sort_key": deletion_item["analytics_sort_key"],
             "reddit_id": deletion_item["reddit_id"],
             "account": deletion_item["account"],
@@ -143,7 +146,7 @@ class PostEnqueuer:
             MessageAttributes={
                 "Version": {"StringValue": "0", "DataType": "String"},
                 "RequestedBy": {
-                    "StringValue": deletion_item["principal_id"],
+                    "StringValue": deletion_item[_ENTITY_ID_LITERAL],
                     "DataType": "String",
                 },
             },
@@ -152,7 +155,7 @@ class PostEnqueuer:
     def _enqueue_stats_update(self, update_row: PostAnalyticsRow):
         message: UpdateStatsPayload = {
             "event_type": "update-stats",
-            "principal_id": update_row["principal_id"],
+            _ENTITY_ID_LITERAL: update_row[_ENTITY_ID_LITERAL],
             "sort_key": update_row["sort_key"],
             "account": update_row["account"],
             "current_times_refreshed": update_row["times_refreshed"],
@@ -166,7 +169,7 @@ class PostEnqueuer:
             MessageAttributes={
                 "Version": {"StringValue": "0", "DataType": "String"},
                 "RequestedBy": {
-                    "StringValue": update_row["principal_id"],
+                    "StringValue": update_row[_ENTITY_ID_LITERAL],
                     "DataType": "String",
                 },
             },
@@ -178,7 +181,7 @@ def _encode_v0_message(
 ) -> NewPostPayload:
     return {
         "event_type": "post",
-        "principal_id": dynamo_formatted_post["principal_id"],
+        _ENTITY_ID_LITERAL: dynamo_formatted_post[_ENTITY_ID_LITERAL],
         "context_id": dynamo_formatted_post["context_id"],
         "user_id": dynamo_formatted_post["created_by"],
         "id": dynamo_formatted_post["id"],

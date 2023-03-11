@@ -182,7 +182,7 @@ class _DynamoPostParameters(TypedDict):
 
 
 class _DynamoPostBase(TypedDict):
-    principal_id: str
+    entity_id: str
     context_id: str
     sort_key: str
     composite_key: str
@@ -213,7 +213,7 @@ class DynamoStandalonePost(_DynamoPostBase, UserEditableFieldsDynamoStandalonePo
 
 
 class DynamoPostDeletion(TypedDict):
-    principal_id: str
+    entity_id: str
     sort_key: str
     analytics_sort_key: str
     reddit_id: str

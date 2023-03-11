@@ -51,7 +51,7 @@ class PostHandler(TableEventHandler):
             )
 
         self._usage_manager.add_scheduled_post(
-            new_item["principal_id"], new_item["scheduled_date"]
+            new_item["entity_id"], new_item["scheduled_date"]
         )
 
     def handle_modify(self, record: DynamoRecordInfo):
@@ -71,7 +71,7 @@ class PostHandler(TableEventHandler):
             and updated_item["status"] == LifecycleStatus.SCHEDULED
         ):
             self._usage_manager.update_scheduled_post(
-                updated_item["principal_id"],
+                updated_item["entity_id"],
                 previous_item["scheduled_date"],
                 updated_item["scheduled_date"],
             )
@@ -80,7 +80,7 @@ class PostHandler(TableEventHandler):
             and updated_item["status"] == LifecycleStatus.COMPLETED
         ):
             self._usage_manager.record_post(
-                updated_item["principal_id"], updated_item["scheduled_date"]
+                updated_item["entity_id"], updated_item["scheduled_date"]
             )
 
     def handle_remove(self, record: DynamoRecordInfo):
@@ -92,7 +92,7 @@ class PostHandler(TableEventHandler):
             )
 
         self._usage_manager.delete_scheduled_post(
-            removed_item["principal_id"], removed_item["scheduled_date"]
+            removed_item["entity_id"], removed_item["scheduled_date"]
         )
 
     def _cast(self, item: dict[str, Any]):

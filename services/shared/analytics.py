@@ -18,6 +18,9 @@ from shared.util import (
 )
 
 
+_PARTITION_KEY_NAME = "entity_id"
+_SORT_KEY_NAME = "sort_key"
+
 logger = logging.getLogger(__name__)
 
 
@@ -45,7 +48,7 @@ class DeletionCause(Enum):
 
 class PostAnalyticsRow(TypedDict):
     # The user or team ID
-    principal_id: str
+    entity_id: str
     # Used for generating the analytics view
     # "analytics_<context_id>_<post_date>_<post_uuid>"
     sort_key: str
@@ -130,8 +133,8 @@ class AnalyticsManager:
         posted_date = get_iso_time_string_from_epoch(post_details.posted_utc)
         sort_key = f"analytics_{principal.context_id}_{posted_date}_{parent_id}"
         analytics_row: PostAnalyticsRow = {
-            "principal_id": principal.entity_id,
-            "sort_key": sort_key,
+            _PARTITION_KEY_NAME: principal.entity_id,
+            _SORT_KEY_NAME: sort_key,
             "calendar_key": f"{parent_calendar_key}_analytics",
             "composite_key": f"{parent_composite_key}_analytics",
             "account": str(post_details.account),
@@ -153,8 +156,8 @@ class AnalyticsManager:
 
     def request_update_for_post(self, entity_id: str, sort_key: str):
         self._adapter.update(
-            {"name": "principal_id", "value": entity_id},
-            {"name": "sort_key", "value": sort_key},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": sort_key},
             {"fire_date": _get_nearest_five_minutes()},
         )
 
@@ -168,8 +171,8 @@ class AnalyticsManager:
         deleted: bool,
     ):
         self._adapter.update(
-            {"name": "principal_id", "value": entity_id},
-            {"name": "sort_key", "value": sort_key},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": sort_key},
             {
                 "score": post_stats.score,
                 "comment_count": post_stats.comment_count,
@@ -190,8 +193,8 @@ class AnalyticsManager:
         # If get_next_fire_date returns None, it should use a fixed value of nearest 10 minutes instead
         # It should only retry up to 3 times though
         self._adapter.update(
-            {"name": "principal_id", "value": entity_id},
-            {"name": "sort_key", "value": sort_key},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": sort_key},
             {
                 "times_refreshed": current_times_refreshed + 1,
                 "fire_date": _get_next_fire_date(post_date),
@@ -200,8 +203,8 @@ class AnalyticsManager:
 
     def mark_as_deleted(self, entity_id: str, sort_key: str, reason: DeletionCause):
         self._adapter.update(
-            {"name": "principal_id", "value": entity_id},
-            {"name": "sort_key", "value": sort_key},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": sort_key},
             {
                 "deleted": True,
                 "deletion_cause": reason,
@@ -227,7 +230,7 @@ class AnalyticsManager:
 
         # TODO?: In the future, support unlimited date ranges if it makes sense.
         # posts = self._get_post_stats_for_all_time(
-        #     principal_id, context_id, accounts, subreddits
+        #     entity_id, context_id, accounts, subreddits
         # )
 
         summary_analytics: BaseAnalytics = {"posts": 0, "score": 0, "comments": 0}
@@ -303,7 +306,7 @@ class AnalyticsManager:
         subreddits: list[str],
     ):
         args = _make_query_args_builder(principal, accounts, subreddits).begins_with(
-            "sort_key", f"analytics_{principal.context_id}_"
+            _SORT_KEY_NAME, f"analytics_{principal.context_id}_"
         )
         results = self._adapter.query_all(args)
         return cast(list[PostAnalyticsRow], results)
@@ -316,7 +319,7 @@ class AnalyticsManager:
         subreddits: list[str],
     ) -> list[PostAnalyticsRow]:
         args = _make_query_args_builder(principal, accounts, subreddits).between_many(
-            "sort_key",
+            _SORT_KEY_NAME,
             _make_string_ranges_for_date_range(date_range),
             f"analytics_{principal.context_id}_",
         )
@@ -359,7 +362,7 @@ def _make_query_args_builder(
     else:
         filter = None
     return QueryArgsBuilder(
-        {"name": "principal_id", "value": principal.entity_id}, filter=filter
+        {"name": _PARTITION_KEY_NAME, "value": principal.entity_id}, filter=filter
     )
 
 

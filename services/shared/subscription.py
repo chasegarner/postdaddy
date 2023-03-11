@@ -21,6 +21,8 @@ from shared.util import (
 SubscriptionPlan = SubscriptionTypeLiteral | Literal["none-personal", "none-team"]
 
 
+_PARTITION_KEY_NAME = "id"
+_SORT_KEY_NAME = "sk"
 _SUBSCRIPTION_KEY = "subscription"
 _FREE_PERSONAL_POST_COUNT = 5
 
@@ -65,7 +67,7 @@ PendingUpdate = _PendingUpdateCancellation | _PendingUpdateDowngrade
 
 class _SubscriptionRow(TypedDict):
     id: str
-    composite_key: Literal["subscription"]
+    sk: Literal["subscription"]
     stripe_id: str
     owner: str
     next_billing_date: str
@@ -207,8 +209,8 @@ class SubscriptionManager:
             period_end_date, period
         )
         subscription_row: _SubscriptionRow = {
-            "id": principal_id,
-            "composite_key": _SUBSCRIPTION_KEY,
+            _PARTITION_KEY_NAME: principal_id,
+            _SORT_KEY_NAME: _SUBSCRIPTION_KEY,
             "next_billing_date": next_billing_date,
             "expiry_date": expiry_date,
             "plan": plan,
@@ -223,8 +225,8 @@ class SubscriptionManager:
 
     def _delete_subscription(self, principal_id: str):
         self._data_handle.delete(
-            {"name": "id", "value": principal_id},
-            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
         )
 
     def update_subscription_end_date(
@@ -239,8 +241,11 @@ class SubscriptionManager:
             period_end_date, existing_subscription["period"]
         )
         self._data_handle.update(
-            {"name": "id", "value": existing_subscription["id"]},
-            {"name": "composite_key", "value": existing_subscription["composite_key"]},
+            {
+                "name": _PARTITION_KEY_NAME,
+                "value": existing_subscription[_PARTITION_KEY_NAME],
+            },
+            {"name": _SORT_KEY_NAME, "value": existing_subscription[_SORT_KEY_NAME]},
             {
                 "next_billing_date": next_billing_date,
                 "expiry_date": expiry_date,
@@ -268,8 +273,11 @@ class SubscriptionManager:
             "wallet_type": wallet_type,
         }
         self._data_handle.update(
-            {"name": "id", "value": subscription_row["id"]},
-            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            {
+                "name": _PARTITION_KEY_NAME,
+                "value": subscription_row[_PARTITION_KEY_NAME],
+            },
+            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
             {"card_info": card_info},
         )
 
@@ -322,8 +330,8 @@ class SubscriptionManager:
 
     def _get_subscription_row(self, principal_id: str):
         subscription_row = self._data_handle.read(
-            {"name": "id", "value": principal_id},
-            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
         )
         return cast(Optional[_SubscriptionRow], subscription_row)
 
@@ -381,8 +389,8 @@ class SubscriptionManager:
             updates["next_billing_date"] = next_billing_date
             updates["expiry_date"] = expiry_date
         self._data_handle.update(
-            {"name": "id", "value": principal_id},
-            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
             updates,
         )
 
@@ -392,16 +400,22 @@ class SubscriptionManager:
             "type": "cancel",
         }
         self._data_handle.update(
-            {"name": "id", "value": subscription_row["id"]},
-            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            {
+                "name": _PARTITION_KEY_NAME,
+                "value": subscription_row[_PARTITION_KEY_NAME],
+            },
+            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
             {"pending_updates": cancellation_action},
         )
 
     def restore_subscription(self, subscription_id: str):
         subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
         self._data_handle.update(
-            {"name": "id", "value": subscription_row["id"]},
-            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            {
+                "name": _PARTITION_KEY_NAME,
+                "value": subscription_row[_PARTITION_KEY_NAME],
+            },
+            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
             {"pending_updates": None},
         )
 
@@ -418,8 +432,11 @@ class SubscriptionManager:
             "new_period": new_period,
         }
         self._data_handle.update(
-            {"name": "id", "value": subscription_row["id"]},
-            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            {
+                "name": _PARTITION_KEY_NAME,
+                "value": subscription_row[_PARTITION_KEY_NAME],
+            },
+            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
             {"pending_updates": downgrade_action},
         )
 
@@ -433,7 +450,7 @@ class SubscriptionManager:
         subscription_row = self._data_handle.read_from_index(
             index_name="ByStripeId",
             partition_key={"name": "stripe_id", "value": subscription_id},
-            sort_key={"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            sort_key={"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
             type_=_SubscriptionRow,
         )
         if not subscription_row:
@@ -445,12 +462,15 @@ class SubscriptionManager:
     def delete_subscription(self, subscription_id: str):
         subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
         self._data_handle.delete(
-            {"name": "id", "value": subscription_row["id"]},
-            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            {
+                "name": _PARTITION_KEY_NAME,
+                "value": subscription_row[_PARTITION_KEY_NAME],
+            },
+            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
         )
         subscription_row = cast(dict[str, Any], subscription_row)
         subscription_row[
-            "composite_key"
+            _SORT_KEY_NAME
         ] = f"subscription_expired_{get_iso_time_string()}"
         self._data_handle.write(subscription_row)
 
@@ -466,8 +486,11 @@ class SubscriptionManager:
         # if subscription_row["period"] == SubscriptionPeriod.MONTHLY and new_period == SubscriptionPeriod.YEARLY:
         #     new_expiry_date = get_datetime_from_iso_string(subscription_row["expiry_date"]) + timedelta(days=365)
         self._data_handle.update(
-            {"name": "id", "value": subscription_row["id"]},
-            {"name": "composite_key", "value": _SUBSCRIPTION_KEY},
+            {
+                "name": _PARTITION_KEY_NAME,
+                "value": subscription_row[_PARTITION_KEY_NAME],
+            },
+            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
             {"plan": new_plan, "period": new_period, "amount": new_amount},
         )
 

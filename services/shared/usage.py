@@ -28,26 +28,26 @@ class UsageManager:
         self._data_handle = DynamoAdapter(usage_table_name)
 
     def get_cumulative_monthly_scheduled_posts(
-        self, principal_id: str, date_to_query: datetime
+        self, entity_id: str, date_to_query: datetime
     ):
         date = _reduce_datetime_to_month_granularity(date_to_query)
         row = self._data_handle.read(
-            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": date},
         )
         if not row:
             return 0
         return cast(int, row[_POST_COUNT_COLUMN_NAME])
 
-    def get_cumulative_current_month_scheduled_posts(self, principal_id: str):
-        return self.get_cumulative_monthly_scheduled_posts(principal_id, now())
+    def get_cumulative_current_month_scheduled_posts(self, entity_id: str):
+        return self.get_cumulative_monthly_scheduled_posts(entity_id, now())
 
     def get_cumulative_monthly_completed_posts(
-        self, principal_id: str, date_to_query: datetime
+        self, entity_id: str, date_to_query: datetime
     ):
         date = _reduce_datetime_to_month_granularity(date_to_query)
         row = self._data_handle.read(
-            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": date},
         )
         if not row:
@@ -58,37 +58,37 @@ class UsageManager:
         except KeyError:
             return 0
 
-    def add_scheduled_post(self, principal_id: str, scheduled_date: str):
+    def add_scheduled_post(self, entity_id: str, scheduled_date: str):
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
         self._data_handle.increment(
-            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": month_timestamp},
             _POST_COUNT_COLUMN_NAME,
         )
 
-    def delete_scheduled_post(self, principal_id: str, scheduled_date: str):
+    def delete_scheduled_post(self, entity_id: str, scheduled_date: str):
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
         self._data_handle.decrement(
-            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": month_timestamp},
             _POST_COUNT_COLUMN_NAME,
             0,
         )
 
     def update_scheduled_post(
-        self, principal_id: str, old_scheduled_date: str, new_scheduled_date: str
+        self, entity_id: str, old_scheduled_date: str, new_scheduled_date: str
     ):
         if not _is_same_month(old_scheduled_date, new_scheduled_date):
-            self.add_scheduled_post(principal_id, new_scheduled_date)
-            self.delete_scheduled_post(principal_id, old_scheduled_date)
+            self.add_scheduled_post(entity_id, new_scheduled_date)
+            self.delete_scheduled_post(entity_id, old_scheduled_date)
 
     # TODO: Could use posted_date rather than scheduled_date here but with caveats
-    def record_post(self, principal_id: str, scheduled_date: str):
+    def record_post(self, entity_id: str, scheduled_date: str):
         # TODO: I don't remember the point of tracking this statistic if I'm not going
         # to decrement the scheduled post count when I update this one.
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
         self._data_handle.increment(
-            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": month_timestamp},
             _COMPLETED_POST_COUNT_COLUMN_NAME,
         )

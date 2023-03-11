@@ -33,12 +33,14 @@ class StripePriceResponse(TypedDict):
     url: str
 
 
+_PARTITION_KEY_NAME = "id"
+_SORT_KEY_NAME = "sk"
 _CUSTOMER_KEY = "stripe_customer"
 
 
 class CustomerRow(TypedDict):
     id: str
-    composite_key: Literal["stripe_customer"]
+    sk: Literal["stripe_customer"]
     stripe_id: str
 
 
@@ -62,29 +64,33 @@ class StripeManager:
             metadata={"user_id": user_id}, email_address=email_address
         )
         self._table_adapter.write(
-            {"id": user_id, "composite_key": _CUSTOMER_KEY, "stripe_id": customer}
+            {
+                _PARTITION_KEY_NAME: user_id,
+                _SORT_KEY_NAME: _CUSTOMER_KEY,
+                "stripe_id": customer,
+            }
         )
         return customer
 
     def _get_stripe_info_for_user(self, user_id: str):
         data = self._table_adapter.read(
-            {"name": "id", "value": user_id},
-            {"name": "composite_key", "value": _CUSTOMER_KEY},
+            {"name": _PARTITION_KEY_NAME, "value": user_id},
+            {"name": _SORT_KEY_NAME, "value": _CUSTOMER_KEY},
         )
         return cast(Optional[CustomerRow], data)
 
     def delete_stripe_customer(self, customer_id: str):
         customer_row = self._get_customer_row_from_stripe_id(customer_id)
         self._table_adapter.delete(
-            {"name": "id", "value": customer_row["id"]},
-            {"name": "composite_key", "value": _CUSTOMER_KEY},
+            {"name": _PARTITION_KEY_NAME, "value": customer_row[_PARTITION_KEY_NAME]},
+            {"name": _SORT_KEY_NAME, "value": _CUSTOMER_KEY},
         )
 
     def _get_customer_row_from_stripe_id(self, customer_id: str):
         customer = self._table_adapter.read_from_index(
             index_name="ByStripeId",
             partition_key={"name": "stripe_id", "value": customer_id},
-            sort_key={"name": "composite_key", "value": _CUSTOMER_KEY},
+            sort_key={"name": _SORT_KEY_NAME, "value": _CUSTOMER_KEY},
             type_=CustomerRow,
         )
         if not customer:
@@ -131,7 +137,7 @@ class StripeManager:
                 metadata=metadata, email=email_address, api_key=self._keys["secret_key"]
             ),
         )
-        return result["id"]
+        return result[_PARTITION_KEY_NAME]
 
     def create_subscription(
         self, customer_id: str, price_id: str, metadata: Optional[dict[str, Any]] = None
@@ -166,7 +172,9 @@ class StripeManager:
         existing_subscription = self.get_subscription(subscription_id)
         items = [
             {
-                "id": existing_subscription["items"]["data"][0]["id"],
+                _PARTITION_KEY_NAME: existing_subscription["items"]["data"][0][
+                    _PARTITION_KEY_NAME
+                ],
                 "price": new_price_id,
             }
         ]
@@ -175,7 +183,7 @@ class StripeManager:
             Invoice,
             stripe.Invoice.upcoming(
                 customer=existing_subscription["customer"],
-                subscription=existing_subscription["id"],
+                subscription=existing_subscription[_PARTITION_KEY_NAME],
                 subscription_items=items,
                 subscription_proration_date=proration_date,
                 api_key=self._keys["secret_key"],
@@ -223,7 +231,9 @@ class StripeManager:
                 proration_date=proration_date,
                 items=[
                     {
-                        "id": existing_subscription["items"]["data"][0]["id"],
+                        _PARTITION_KEY_NAME: existing_subscription["items"]["data"][0][
+                            _PARTITION_KEY_NAME
+                        ],
                         "price": new_price_id,
                         # "metadata": {
                         #     **existing_subscription["metadata"],
