@@ -1,12 +1,6 @@
-import {
-  CorsHttpMethod,
-  DomainName,
-  HttpApi,
-  HttpNoneAuthorizer,
-} from "@aws-cdk/aws-apigatewayv2-alpha";
+import { HttpApi } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
-import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import { AttributeType, BillingMode, Table } from "aws-cdk-lib/aws-dynamodb";
 import { HttpMethod } from "aws-cdk-lib/aws-events";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
@@ -18,12 +12,6 @@ import {
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
-import {
-  ARecord,
-  IAliasRecordTarget,
-  IHostedZone,
-  RecordTarget,
-} from "aws-cdk-lib/aws-route53";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
@@ -32,11 +20,11 @@ import * as path from "path";
 interface PaymentServiceStackProps extends StackProps {
   stage: string;
   webDomainName: string;
-  certificate: Certificate;
-  hostedZone: IHostedZone;
   subscriptionsTable: Table;
   userPoolId: string;
   stripeSecret: ISecret;
+  mainApi: HttpApi;
+  hooksApi: HttpApi;
 }
 
 export class PaymentServiceStack extends Stack {
@@ -87,14 +75,6 @@ export class PaymentServiceStack extends Stack {
     lambda.role?.attachInlinePolicy(
       new Policy(this, "PaymentLambdaPolicy", {
         statements: [
-          // new PolicyStatement({
-          //   actions: [
-          //     "cognito-idp:GetUser",
-          //     "cognito-idp:UpdateUserAttributes",
-          //   ],
-          //   resources: [props.userPoolArn],
-          //   effect: Effect.ALLOW,
-          // }),
           new PolicyStatement({
             actions: ["secretsmanager:GetSecretValue"],
             resources: [
@@ -124,74 +104,26 @@ export class PaymentServiceStack extends Stack {
     props.stripeSecret.grantRead(lambda);
     stripeEventsQueue.grantSendMessages(lambda);
 
-    const debugOrigins =
-      props.stage === "dev"
-        ? [
-            "http://postdaddy.internal:8080",
-            "http://app.postdaddy.internal:8081",
-          ]
-        : [];
-
-    const lambdaIntegration = new HttpLambdaIntegration(
-      "PaymentsLambdaApiIntegration",
+    const subscriptionRoutesLambdaIntegration = new HttpLambdaIntegration(
+      "SubscriptionRoutesIntegration",
       lambda
     );
 
-    const domainName = new DomainName(this, "ApiDomainName", {
-      domainName: `payments.${props.webDomainName}`,
-      certificate: props.certificate,
+    props.mainApi.addRoutes({
+      path: "/subscription/{proxy+}",
+      integration: subscriptionRoutesLambdaIntegration,
+      methods: [HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT],
     });
 
-    const api = new HttpApi(this, "PaymentsApi", {
-      corsPreflight: {
-        allowHeaders: [
-          "Authorization",
-          "Content-Type",
-          "x-auth",
-          "x-refresh",
-          "x-csrf",
-          "x-id",
-        ],
-        allowMethods: [
-          CorsHttpMethod.GET,
-          CorsHttpMethod.POST,
-          CorsHttpMethod.PUT,
-        ],
-        allowOrigins: [
-          `https://app.${props.webDomainName}`,
-          `https://${props.webDomainName}`,
-          ...debugOrigins,
-        ],
-        allowCredentials: true,
-      },
-      defaultIntegration: lambdaIntegration,
-      defaultDomainMapping: {
-        domainName,
-        mappingKey: "v1",
-      },
-    });
+    const stripeListenerLambdaIntegration = new HttpLambdaIntegration(
+      "StripeListenerLambdaIntegration",
+      lambda
+    );
 
-    api.addRoutes({
-      path: "/{proxy+}",
-      integration: lambdaIntegration,
-      methods: [HttpMethod.OPTIONS],
-      authorizer: new HttpNoneAuthorizer(),
-    });
-
-    const apiDomainRecordTarget: IAliasRecordTarget = {
-      bind: (one, two) => {
-        return {
-          hostedZoneId: domainName.regionalHostedZoneId,
-          dnsName: domainName.regionalDomainName,
-        };
-      },
-    };
-
-    // Must also add an A alias record pointing to API endpoint
-    new ARecord(this, "PaymentsARecord", {
-      target: RecordTarget.fromAlias(apiDomainRecordTarget),
-      recordName: `payments.${props.webDomainName}`,
-      zone: props.hostedZone,
+    props.hooksApi.addRoutes({
+      path: "/stripe",
+      integration: stripeListenerLambdaIntegration,
+      methods: [HttpMethod.POST],
     });
 
     const stripeTempPaymentTable = new Table(this, "StripeTemporaryPayment", {

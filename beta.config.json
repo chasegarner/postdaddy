@@ -4,7 +4,6 @@
   "webDomainName": "pdapp-beta.xyz",
   "baseApiEndpoint": "https://api.pdapp-beta.xyz/v1",
   "authApiEndpoint": "https://auth.pdapp-beta.xyz/v1",
-  "paymentApiEndpoint": "https://payments.pdapp-beta.xyz/v1",
   "hostedZoneId": "Z0634471NVRHJI2HWL84",
   "applicationSubdomain": "app",
   "alarmTopicArn": "arn:aws:sns:us-west-2:257527685719:Default_CloudWatch_Alarms_Topic",

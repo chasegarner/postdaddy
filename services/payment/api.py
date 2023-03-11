@@ -406,7 +406,7 @@ def get_payment_method(context: RequestContext, principal: Principal):
     return success({"card": card_info})
 
 
-@router.route("/process-event", method=HttpMethod.POST)
+@router.route("/stripe", method=HttpMethod.POST)
 def process_event(context: RequestContext):
     event = _validate_webhook_data(context)
     _enqueue_item(event)

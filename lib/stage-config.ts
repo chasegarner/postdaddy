@@ -30,7 +30,6 @@ export interface StageConfig {
   webDomainName: string;
   baseApiEndpoint: string;
   authApiEndpoint: string;
-  paymentApiEndpoint: string;
   applicationSubdomain: string;
   alarmTopicArn: string;
   countryWhitelistPerCapita: string[];

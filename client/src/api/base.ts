@@ -26,10 +26,6 @@ export function getAuthEndpoint(suffix: string) {
   return `${AUTH_ENDPOINT_BASE}/${suffix}`;
 }
 
-export function getPaymentEndpoint(suffix: string) {
-  return `${PAYMENT_ENDPOINT_BASE}/${suffix}`;
-}
-
 export function makeApiResponse<T, E = ApiErrorType>(
   response: request.Response | NoDataError,
   successCodes: Set<number> = DEFAULT_SUCCESS_CODES

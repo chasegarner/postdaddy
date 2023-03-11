@@ -30,7 +30,6 @@ const theTheme = extendTheme(
 window.APP_NAME = "PostDaddy";
 window.MAIN_ENDPOINT_BASE = "web.null";
 window.AUTH_ENDPOINT_BASE = "web.null";
-window.PAYMENT_ENDPOINT_BASE = "web.null";
 window.APP_DOMAIN_NAME = "web.null";
 window.STRIPE_PUBLISHABLE_KEY = null;
 
@@ -53,7 +52,6 @@ type RumConfig = EnabledRumConfig | DisabledRumConfig;
 interface Config {
   main_endpoint: string;
   auth_endpoint: string;
-  payment_endpoint: string;
   domain: string;
   stripe_publishable_key: string;
   rum: RumConfig;
@@ -66,7 +64,6 @@ fetch("/config.json")
   .then((data: Config) => {
     window.MAIN_ENDPOINT_BASE = data["main_endpoint"];
     window.AUTH_ENDPOINT_BASE = data["auth_endpoint"];
-    window.PAYMENT_ENDPOINT_BASE = data["payment_endpoint"];
     window.APP_DOMAIN_NAME = data["domain"];
     window.STRIPE_PUBLISHABLE_KEY = data["stripe_publishable_key"];
 

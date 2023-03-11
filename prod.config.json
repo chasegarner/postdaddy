@@ -4,7 +4,6 @@
   "webDomainName": "postdaddy.com",
   "baseApiEndpoint": "https://api.postdaddy.com/v1",
   "authApiEndpoint": "https://auth.postdaddy.com/v1",
-  "paymentApiEndpoint": "https://payments.postdaddy.com/v1",
   "hostedZoneId": "Z0343986QHBK1WAZWZJL",
   "applicationSubdomain": "app",
   "alarmTopicArn": "arn:aws:sns:us-west-2:127965374081:PostDaddyProdDefaultAlarmsTopic",

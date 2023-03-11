@@ -27,7 +27,6 @@ interface HomepageAppStackProps extends StackProps {
   webDomainName: string;
   baseApiEndpoint: string;
   authApiEndpoint: string;
-  paymentApiEndpoint: string;
   hostedZone: IHostedZone;
   cloudfrontCertificate: Certificate;
   countryWhitelist: string[];

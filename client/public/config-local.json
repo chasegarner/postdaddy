@@ -1,7 +1,6 @@
 {
   "main_endpoint": "http://postdaddy.execute-api.localhost.localstack.cloud:4566",
   "auth_endpoint": "http://postdaddy-auth.execute-api.localhost.localstack.cloud:4566",
-  "payment_endpoint": "http://postdaddy-payment.execute-api.localhost.localstack.cloud:4566",
   "stripe_publishable_key": "pk_test_51KNMYgCmjpxNSDINVJ1uwyfggajBCcSgROFgYG7kIEbP5OrAx1P8AH0IVQ2K3AEB16EgGM9RUDtIHg5A9juruFkb00vLcVUx8S",
   "domain": "postdaddy.internal:8081",
   "rum": {

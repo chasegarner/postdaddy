@@ -49,7 +49,6 @@ export class ApplicationStage extends Stage {
     this.webDomainName = webDomainName;
     const baseApiEndpoint = props.stageConfig.baseApiEndpoint;
     const authApiEndpoint = props.stageConfig.authApiEndpoint;
-    const paymentApiEndpoint = props.stageConfig.paymentApiEndpoint;
     const alarmTopicArn = props.stageConfig.alarmTopicArn;
     const countryWhitelistPerCapita: string[] =
       props.stageConfig.countryWhitelistPerCapita;
@@ -70,7 +69,6 @@ export class ApplicationStage extends Stage {
       "support",
       "blog",
       "status",
-      "payments",
       "hooks",
     ];
 
@@ -140,7 +138,6 @@ export class ApplicationStage extends Stage {
         baseApiEndpoint,
         countryWhitelist,
         authApiEndpoint,
-        paymentApiEndpoint,
         crossRegionReferences: true,
       });
 
@@ -153,7 +150,6 @@ export class ApplicationStage extends Stage {
         hostedZone: certificateStack.hostedZone,
         countryWhitelist,
         authApiEndpoint,
-        paymentApiEndpoint,
         stripePublishableKey,
         rum: props.stageConfig.rum,
         crossRegionReferences: true,
@@ -176,16 +172,6 @@ export class ApplicationStage extends Stage {
         appSecretKey: sharedResourceStack.encKeySecret,
       }
     );
-
-    new PaymentServiceStack(this, "PaymentService", {
-      stage: props.stage,
-      webDomainName,
-      certificate: certificateStack.regionalCertificate,
-      hostedZone: certificateStack.hostedZone,
-      subscriptionsTable: sharedResourceStack.subscriptionsTable,
-      userPoolId: userPoolStack.userPool.userPoolId,
-      stripeSecret: sharedResourceStack.stripeSecret,
-    });
 
     new EventRunnerServiceStack(this, "EventRunnerService", {
       eventsQueue: sharedResourceStack.eventsQueue,
@@ -361,6 +347,16 @@ export class ApplicationStage extends Stage {
       eventTable: sharedResourceStack.scheduledEventsTable,
       highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
+    });
+
+    new PaymentServiceStack(this, "PaymentService", {
+      stage: props.stage,
+      webDomainName,
+      subscriptionsTable: sharedResourceStack.subscriptionsTable,
+      userPoolId: userPoolStack.userPool.userPoolId,
+      stripeSecret: sharedResourceStack.stripeSecret,
+      mainApi: baseApiStack.api,
+      hooksApi: hooksApiStack.api,
     });
   }
 }

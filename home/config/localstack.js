@@ -4,6 +4,4 @@ module.exports = {
     "http://postdaddy-auth.execute-api.localhost.localstack.cloud:4566",
   MAIN_ENDPOINT_BASE:
     "http://postdaddy.execute-api.localhost.localstack.cloud:4566",
-  PAYMENT_ENDPOINT_BASE:
-    "http://postdaddy-payment.execute-api.localhost.localstack.cloud:4566",
 };

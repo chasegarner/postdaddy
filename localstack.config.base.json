@@ -4,7 +4,6 @@
   "webDomainName": "postdaddy.internal:8081",
   "baseApiEndpoint": "http://postdaddy.execute-api.localhost.localstack.cloud:4566",
   "authApiEndpoint": "http://postdaddy-auth.execute-api.localhost.localstack.cloud:4566",
-  "paymentApiEndpoint": "http://postdaddy-payment.execute-api.localhost.localstack.cloud:4566",
   "hostedZoneId": "YXCY5RXGG0IBVB5",
   "applicationSubdomain": "app",
   "alarmTopicArn": "arn:aws:sns:us-west-2:802095835634:AlarmTopic",
