@@ -59,7 +59,7 @@ def validate_jwt(raw_token: str):
     try:
         matching_key = get_known_key(key_id, REGION, USER_POOL_ID)
     except UnknownKeyError as e:
-        logger.error('Key ID "{}" is not a known JWT key', e.requested_key_id)
+        logger.error('Key ID "%s" is not a known JWT key', e.requested_key_id)
         return False
 
     public_key: str = jwt.algorithms.RSAAlgorithm.from_jwk(json.dumps(matching_key))

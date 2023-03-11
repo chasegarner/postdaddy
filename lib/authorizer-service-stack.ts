@@ -66,27 +66,25 @@ export class AuthorizerServiceStack extends Stack {
 
     // TODO: Add a high latency alarm.
 
-    new Alarm(this, "RedditApiAuthorizerErrorAlarm", {
+    new Alarm(this, "AuthorizerLambdaErrorAlarm", {
       metric: this.lambda.metricErrors({
         period: Duration.minutes(5),
         statistic: "sum",
       }),
       threshold: 1,
       evaluationPeriods: 1,
-      alarmDescription:
-        "The Lambda-based authorizer for the Reddit APIs failed unexpectedly.",
+      alarmDescription: "The authorizer lambda is erroring out.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "RedditApiAuthorizerThrottleAlarm", {
+    new Alarm(this, "AuthorizerLambdaThrottleAlarm", {
       metric: this.lambda.metricThrottles({
         period: Duration.minutes(5),
         statistic: "sum",
       }),
       threshold: 1,
       evaluationPeriods: 1,
-      alarmDescription:
-        "The Lamba-based authorizer for the Reddit APIs is getting throttled.",
+      alarmDescription: "The authorizer lambda is getting throttled.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
