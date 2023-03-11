@@ -2,7 +2,7 @@ import {
   HttpLambdaAuthorizer,
   HttpLambdaResponseType,
 } from "@aws-cdk/aws-apigatewayv2-authorizers-alpha";
-import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import {
@@ -11,6 +11,7 @@ import {
   DockerImageFunction,
   Function,
 } from "aws-cdk-lib/aws-lambda";
+import { RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
@@ -51,7 +52,11 @@ export class AuthorizerServiceStack extends Stack {
         APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
       },
       timeout: Duration.seconds(20),
+      logRetention: RetentionDays.THREE_MONTHS,
     });
+    this.lambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
+    );
 
     props.appSecretKey.grantRead(this.lambda);
 
@@ -100,7 +105,11 @@ export class AuthorizerServiceStack extends Stack {
           APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
         },
         timeout: Duration.seconds(5),
+        logRetention: RetentionDays.THREE_MONTHS,
       }
+    );
+    this.lambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
     );
 
     props.appSecretKey.grantRead(this.hmacAuthorizerLambda);

@@ -20,6 +20,7 @@ import {
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
+import { RetentionDays } from "aws-cdk-lib/aws-logs";
 import { CnameRecord, IHostedZone } from "aws-cdk-lib/aws-route53";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
@@ -67,7 +68,7 @@ export class UserPoolStack extends Stack {
         uid: new StringAttribute({ mutable: true }),
       },
       removalPolicy:
-        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.RETAIN,
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     if (isPublicFacingStage) {
@@ -182,7 +183,11 @@ export class UserPoolStack extends Stack {
         },
         timeout: Duration.seconds(20),
         memorySize: 1024,
+        logRetention: RetentionDays.THREE_MONTHS,
       }
+    );
+    preSignUpTriggerLambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
     );
 
     sqsLinkUserQueue.grantSendMessages(preSignUpTriggerLambda);
@@ -237,7 +242,11 @@ export class UserPoolStack extends Stack {
         },
         timeout: Duration.seconds(10),
         memorySize: 1024,
+        logRetention: RetentionDays.THREE_MONTHS,
       }
+    );
+    socialLinkageLambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
     );
 
     socialLinkageLambda.role?.attachInlinePolicy(
@@ -295,7 +304,11 @@ export class UserPoolStack extends Stack {
         },
         timeout: Duration.seconds(10),
         memorySize: 1024,
+        logRetention: RetentionDays.THREE_MONTHS,
       }
+    );
+    postConfirmationTriggerLambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
     );
 
     postConfirmationTriggerLambda.role?.attachInlinePolicy(

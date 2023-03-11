@@ -1,6 +1,6 @@
 import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
-import { Duration, Stack, StackProps, Tags } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
@@ -50,13 +50,13 @@ export class FeedbackServiceStack extends Stack {
         TELEGRAM_SECRET_NAME: secret.secretName,
         USER_POOL_ID: props.userPoolId,
       },
-      logRetention: RetentionDays.FIVE_DAYS,
+      logRetention: RetentionDays.THREE_MONTHS,
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
     });
-
-    // TODO: Update for production, setting a retention period
-    // lambda.logGroup.applyRemovalPolicy(RemovalPolicy.DESTROY);
+    feedbackLambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
+    );
 
     feedbackLambda.role?.attachInlinePolicy(
       new Policy(this, "ReadUserPoolPolicyForFeedback", {

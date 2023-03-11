@@ -51,13 +51,12 @@ export class SharedResourceStack extends Stack {
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
-    // TODO: Before going into production, some backup and replication options should be specified.
     this.postTable = new Table(this, "PostTable", {
       partitionKey: { name: "entity_id", type: AttributeType.STRING },
       sortKey: { name: "sort_key", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
-        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
@@ -92,7 +91,7 @@ export class SharedResourceStack extends Stack {
       },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
-        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
@@ -107,7 +106,7 @@ export class SharedResourceStack extends Stack {
       },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
-        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     this.pendingAuthorizationsTable = new Table(
@@ -121,9 +120,7 @@ export class SharedResourceStack extends Stack {
         timeToLiveAttribute: "ttl",
         billingMode: BillingMode.PAY_PER_REQUEST,
         removalPolicy:
-          props.stage !== "prod"
-            ? RemovalPolicy.DESTROY
-            : RemovalPolicy.SNAPSHOT,
+          props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       }
     );
 
@@ -138,7 +135,7 @@ export class SharedResourceStack extends Stack {
       },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
-        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     this.subscriptionsTable = new Table(this, "SubscriptionTable", {
@@ -151,7 +148,8 @@ export class SharedResourceStack extends Stack {
         type: AttributeType.STRING,
       },
       billingMode: BillingMode.PAY_PER_REQUEST,
-      removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
@@ -173,7 +171,7 @@ export class SharedResourceStack extends Stack {
       billingMode: BillingMode.PAY_PER_REQUEST,
       timeToLiveAttribute: "ttl",
       removalPolicy:
-        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     // Used for:
@@ -184,7 +182,7 @@ export class SharedResourceStack extends Stack {
       billingMode: BillingMode.PAY_PER_REQUEST,
       timeToLiveAttribute: "ttl",
       removalPolicy:
-        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     this.scheduledEventsTable = new Table(this, "ScheduledEventsTable", {
@@ -192,7 +190,7 @@ export class SharedResourceStack extends Stack {
       sortKey: { name: "sort_key", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
-        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
@@ -213,7 +211,7 @@ export class SharedResourceStack extends Stack {
       },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
-        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       // stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
@@ -228,7 +226,7 @@ export class SharedResourceStack extends Stack {
       sortKey: { name: "sk", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
-        props.stage !== "prod" ? RemovalPolicy.DESTROY : RemovalPolicy.SNAPSHOT,
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
       timeToLiveAttribute: "ttl",
     });
@@ -362,7 +360,8 @@ export class SharedResourceStack extends Stack {
       partitionKey: { name: "id", type: AttributeType.STRING },
       sortKey: { name: "sort_key", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
-      removalPolicy: RemovalPolicy.SNAPSHOT,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     this.redditIndexTable.addLocalSecondaryIndex({
@@ -380,7 +379,8 @@ export class SharedResourceStack extends Stack {
         partitionKey: { name: "id", type: AttributeType.STRING },
         sortKey: { name: "sk", type: AttributeType.STRING },
         billingMode: BillingMode.PAY_PER_REQUEST,
-        removalPolicy: RemovalPolicy.SNAPSHOT,
+        removalPolicy:
+          props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       }
     );
 

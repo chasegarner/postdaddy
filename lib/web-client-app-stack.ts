@@ -11,6 +11,7 @@ import { Construct } from "constructs";
 import { RumConfig } from "./stage-config";
 
 interface WebClientAppStackProps extends StackProps {
+  stage: string;
   webDomainName: string;
   baseApiEndpoint: string;
   authApiEndpoint: string;
@@ -31,7 +32,8 @@ export class WebClientAppStack extends Stack {
     const deploymentBucket = new Bucket(this, "RpFrontendDeploymentBucket", {
       websiteIndexDocument: "index.html",
       publicReadAccess: true,
-      removalPolicy: RemovalPolicy.DESTROY, // TODO: Change for production
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     const distribution = new CloudFrontWebDistribution(
@@ -45,7 +47,6 @@ export class WebClientAppStack extends Stack {
           },
         ],
         geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
-        // loggingConfig TODO before production
         viewerCertificate: {
           aliases: [siteDomain],
           props: {

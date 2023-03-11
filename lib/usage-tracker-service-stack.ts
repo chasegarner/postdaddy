@@ -1,4 +1,4 @@
-import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
@@ -14,6 +14,7 @@ import {
   DynamoEventSource,
   SqsDlq,
 } from "aws-cdk-lib/aws-lambda-event-sources";
+import { RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
@@ -58,7 +59,11 @@ export class UsageTrackerServiceStack extends Stack {
           CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         },
         timeout: Duration.seconds(20),
+        logRetention: RetentionDays.THREE_MONTHS,
       }
+    );
+    usageTrackerLambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
     );
 
     props.subscriptionsTable.grantStreamRead(usageTrackerLambda);

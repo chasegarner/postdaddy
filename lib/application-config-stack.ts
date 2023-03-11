@@ -1,4 +1,4 @@
-import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import {
   CfnApplication,
   CfnConfigurationProfile,
@@ -15,6 +15,7 @@ import {
   DockerImageFunction,
   Permission,
 } from "aws-cdk-lib/aws-lambda";
+import { RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
@@ -25,6 +26,7 @@ interface ApplicationConfigStackProps extends StackProps {
   stripeSecret: ISecret;
   subscriptionTable: Table;
   highPriorityAlertTopic: ITopic;
+  stage: string;
 }
 
 export class ApplicationConfigStack extends Stack {
@@ -63,7 +65,11 @@ export class ApplicationConfigStack extends Stack {
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
       },
+      logRetention: RetentionDays.THREE_MONTHS,
     });
+    lambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
+    );
 
     const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 

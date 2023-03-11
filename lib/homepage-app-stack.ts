@@ -41,7 +41,8 @@ export class HomepageAppStack extends Stack {
       websiteIndexDocument: "index.html",
       websiteErrorDocument: "index.html",
       publicReadAccess: true,
-      removalPolicy: RemovalPolicy.DESTROY, // TODO: Change for production
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     const subdirectoryIndexHtmlFunction = new Function(
@@ -87,7 +88,6 @@ export class HomepageAppStack extends Stack {
           },
         ],
         geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
-        // loggingConfig TODO before production
         viewerCertificate: {
           aliases: [props.webDomainName],
           props: {

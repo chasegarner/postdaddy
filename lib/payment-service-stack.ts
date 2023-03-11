@@ -74,10 +74,13 @@ export class PaymentServiceStack extends Stack {
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
       },
-      logRetention: RetentionDays.FIVE_DAYS,
+      logRetention: RetentionDays.THREE_MONTHS,
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
     });
+    lambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
+    );
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "PaymentLambdaPolicy", {
@@ -197,7 +200,8 @@ export class PaymentServiceStack extends Stack {
       },
       timeToLiveAttribute: "ttl",
       billingMode: BillingMode.PAY_PER_REQUEST,
-      removalPolicy: RemovalPolicy.DESTROY, // TODO: Remove this line in prod
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     stripeTempPaymentTable.grant(
@@ -237,7 +241,11 @@ export class PaymentServiceStack extends Stack {
         },
         timeout: Duration.seconds(20),
         tracing: Tracing.ACTIVE,
+        logRetention: RetentionDays.THREE_MONTHS,
       }
+    );
+    stripeEventHandlerLambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
     );
 
     props.stripeSecret.grantRead(stripeEventHandlerLambda);

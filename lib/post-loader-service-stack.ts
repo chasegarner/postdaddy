@@ -1,4 +1,4 @@
-import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
@@ -9,6 +9,7 @@ import {
   DockerImageCode,
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
+import { RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
@@ -50,7 +51,11 @@ export class PostLoaderServiceStack extends Stack {
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
       },
       timeout: Duration.seconds(20),
+      logRetention: RetentionDays.THREE_MONTHS,
     });
+    lambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
+    );
 
     props.postTable.grant(lambda, "dynamodb:Query", "dynamodb:UpdateItem");
     props.subscriptionTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");

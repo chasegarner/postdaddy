@@ -4,7 +4,7 @@ import {
   HttpApi,
 } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
-import { Duration, Stack, StackProps, Tags } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
@@ -73,13 +73,14 @@ export class AuthenticationServiceStack extends Stack {
         MISC_AUTH_TABLE_NAME: props.miscAuthTable.tableName,
         APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
       },
-      logRetention: RetentionDays.FIVE_DAYS,
+      logRetention: RetentionDays.THREE_MONTHS,
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
+      memorySize: 1024,
     });
-
-    // TODO: Update for production, setting a retention period
-    // lambda.logGroup.applyRemovalPolicy(RemovalPolicy.DESTROY);
+    lambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
+    );
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "AuthenticationUserPoolPolicy", {

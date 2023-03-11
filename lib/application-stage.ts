@@ -157,6 +157,7 @@ export class ApplicationStage extends Stage {
         stripePublishableKey,
         rum: props.stageConfig.rum,
         crossRegionReferences: true,
+        stage: props.stage,
       });
     }
 
@@ -304,6 +305,8 @@ export class ApplicationStage extends Stage {
         stripeSecret: sharedResourceStack.stripeSecret,
         pipelineName,
         subscriptionTable: sharedResourceStack.subscriptionsTable,
+        highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+        stage: props.stage,
       }
     );
     new ConfigurationPipelineStack(this, "ConfigPipeline", {
@@ -324,8 +327,10 @@ export class ApplicationStage extends Stage {
       indexBotSecret: sharedResourceStack.indexBotSecret,
       sfwIndexBotSecret: sharedResourceStack.sfwIndexBotSecret,
       redditIndexingQueue: sharedResourceStack.redditIndexingQueue,
+      redditIndexingDlq: sharedResourceStack.redditIndexingDlq,
       redditIndexTable: sharedResourceStack.redditIndexTable,
       settingsTable: sharedResourceStack.settingsTable,
+      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
     });
 
     const hooksApiStack = new HooksApiStack(this, "HooksApiStack", {

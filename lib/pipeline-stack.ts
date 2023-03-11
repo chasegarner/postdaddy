@@ -126,6 +126,7 @@ export class PipelineStack extends Stack {
           },
         }),
       },
+      useChangeSets: false,
     });
 
     const unitTestStep = new ShellStep("BackendUnitTestStep", {

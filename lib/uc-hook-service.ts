@@ -1,5 +1,5 @@
 import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
-import { Duration, Stack, StackProps, Tags } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
@@ -56,14 +56,14 @@ export class UcHookServiceStack extends Stack {
         USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
       },
-      logRetention: RetentionDays.FIVE_DAYS,
+      logRetention: RetentionDays.THREE_MONTHS,
       // TODO: Optimize this based on P95 runtime
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
     });
-
-    // TODO: Update for production, setting a retention period
-    // lambda.logGroup.applyRemovalPolicy(RemovalPolicy.DESTROY);
+    lambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
+    );
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "ReadUserPoolPolicy", {

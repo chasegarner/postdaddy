@@ -4,8 +4,10 @@ import {
   HttpNoneAuthorizer,
 } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
-import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
+import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import {
   ComputePlatform,
   ProfilingGroup,
@@ -18,8 +20,10 @@ import {
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
+import { RetentionDays } from "aws-cdk-lib/aws-logs";
 import { IHostedZone } from "aws-cdk-lib/aws-route53";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
+import { ITopic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import path = require("path");
@@ -35,16 +39,17 @@ interface Props extends StackProps {
   mainApi: HttpApi;
   redditIndexTable: Table;
   redditIndexingQueue: Queue;
+  redditIndexingDlq: Queue;
   indexBotSecret: ISecret;
   sfwIndexBotSecret: ISecret;
   settingsTable: Table;
+  highPriorityAlertTopic: ITopic;
 }
 
 export class RedditIndexingServiceStack extends Stack {
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
-    // TODO: Alarms
     // TODO: Rate-limiting (WAF)
 
     const apiLambda = new DockerImageFunction(
@@ -69,7 +74,11 @@ export class RedditIndexingServiceStack extends Stack {
         },
         timeout: Duration.seconds(20),
         tracing: Tracing.ACTIVE,
+        logRetention: RetentionDays.THREE_MONTHS,
       }
+    );
+    apiLambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
     );
 
     const lambdaIntegration = new HttpLambdaIntegration(
@@ -122,6 +131,30 @@ export class RedditIndexingServiceStack extends Stack {
       }
     );
 
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+
+    new Alarm(this, "IndexingApiErrorsAlarm", {
+      metric: apiLambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The indexing API is erroring out.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "IndexingApiThrottlingAlarm", {
+      metric: apiLambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The indexing API is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
     const indexingLambda = new DockerImageFunction(this, "IndexingLambda", {
       memorySize: 1024,
       code: DockerImageCode.fromImageAsset(
@@ -139,7 +172,11 @@ export class RedditIndexingServiceStack extends Stack {
       },
       timeout: Duration.seconds(90),
       reservedConcurrentExecutions: 10,
+      logRetention: RetentionDays.THREE_MONTHS,
     });
+    indexingLambda.logGroup.applyRemovalPolicy(
+      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
+    );
 
     indexProfilingGroup.grantPublish(indexingLambda);
 
@@ -161,5 +198,38 @@ export class RedditIndexingServiceStack extends Stack {
       "dynamodb:PutItem",
       "dynamodb:UpdateItem"
     );
+
+    new Alarm(this, "IndexingServiceErrorAlarm", {
+      metric: indexingLambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The Reddit indexing service is erroring out.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "IndexingServiceThrottleAlarm", {
+      metric: indexingLambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The Lamba-based Post Submitter is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "IndexingServiceDlqAlarm", {
+      metric: props.redditIndexingDlq.metricApproximateNumberOfMessagesVisible({
+        statistic: "sum",
+        period: Duration.minutes(5),
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "Indexing Service has jobs in the DLQ.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
   }
 }
