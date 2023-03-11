@@ -26,6 +26,8 @@ class TagUpdate(TypedDict):
     pass
 
 
+_PARTITION_KEY_NAME = "pid"
+_SORT_KEY_NAME = "sk"
 _HEX_COLOR_RE = re.compile(r"#[0-9A-Fa-f]{6}")
 
 
@@ -40,8 +42,8 @@ class TagManager:
         _validate_tag_color(hex_color)
         tag_id = make_short_uuid()
         new_tag: _RawTag = {
-            "pid": principal_id,
-            "sk": _make_sk_string(tag_id),
+            _PARTITION_KEY_NAME: principal_id,
+            _SORT_KEY_NAME: _make_sk_string(tag_id),
             "sk2": _make_sk2_string(text_value, tag_id),
             "tag_name": text_value,
             "hex_color": hex_color,
@@ -92,12 +94,17 @@ class TagManager:
         return [_build_user_facing_tag(tag) for tag in tags]
 
     def _get_tags(self, principal_id: str):
-        args = QueryArgsBuilder(_make_pkey(principal_id)).begins_with("sk", "tag_")
+        args = QueryArgsBuilder(_make_pkey(principal_id)).begins_with(
+            _SORT_KEY_NAME, "tag_"
+        )
         return cast(Generator[_RawTag, None, None], self._table_adapter.query_all(args))
 
     def get_specified_tags(self, principal_id: str, tag_ids: Collection[str]):
         raw_tags = self._table_adapter.batch_read(
-            [{"pid": principal_id, "sk": _make_sk_string(id)} for id in tag_ids]
+            [
+                {_PARTITION_KEY_NAME: principal_id, _SORT_KEY_NAME: _make_sk_string(id)}
+                for id in tag_ids
+            ]
         )
         raw_tags = cast(list[_RawTag], raw_tags)
         return [_build_user_facing_tag(tag) for tag in raw_tags]
@@ -145,7 +152,7 @@ def _validate_tag_color(hex_color: str):
 
 
 def _build_user_facing_tag(tag: _RawTag) -> Tag:
-    _prefix, tag_id = tag["sk"].split("_")
+    _prefix, tag_id = tag[_SORT_KEY_NAME].split("_")
     return {
         "id": tag_id,
         "name": tag["tag_name"],
@@ -155,11 +162,11 @@ def _build_user_facing_tag(tag: _RawTag) -> Tag:
 
 
 def _make_pkey(principal_id: str) -> DynamoKey:
-    return {"name": "pid", "value": principal_id}
+    return {"name": _PARTITION_KEY_NAME, "value": principal_id}
 
 
 def _make_sk(tag_id: str) -> DynamoKey:
-    return {"name": "sk", "value": _make_sk_string(tag_id)}
+    return {"name": _SORT_KEY_NAME, "value": _make_sk_string(tag_id)}
 
 
 def _make_sk_string(tag_id: str):

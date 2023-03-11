@@ -16,6 +16,9 @@ from shared.event_manager import EventManager
 from shared.util import get_iso_time_string
 
 
+_PARTITION_KEY_NAME = "pid"
+_SORT_KEY_NAME = "sk"
+
 logger = logging.getLogger(__name__)
 
 
@@ -239,8 +242,8 @@ class ContentFilesystem:
     ):
         filename = _validate_filename(file_attributes["filename"])
         base_record: _BaseRawFileRecord = {
-            "pid": principal_id,
-            "sk": _make_skey_value(file_id),
+            _PARTITION_KEY_NAME: principal_id,
+            _SORT_KEY_NAME: _make_skey_value(file_id),
             "sk2": _compute_filename_sort_key(
                 file_attributes["filename"], file_attributes["upload_date"]
             ),
@@ -282,8 +285,8 @@ class ContentFilesystem:
 
     def record_file_upload_status(self, file_id: str, code: UploadStatusCode):
         upload_status_row: UploadStatusRow = {
-            "pid": f"file_{file_id}",
-            "sk": "upload_status",
+            _PARTITION_KEY_NAME: f"file_{file_id}",
+            _SORT_KEY_NAME: "upload_status",
             "code": code,
             "ttl": int(time.time()) + (60 * 5),
         }
@@ -291,11 +294,18 @@ class ContentFilesystem:
 
     def get_upload_status_codes(self, file_ids: list[str]):
         results = self._table_adapter.batch_read(
-            [{"pid": f"file_{file_id}", "sk": "upload_status"} for file_id in file_ids]
+            [
+                {
+                    _PARTITION_KEY_NAME: f"file_{file_id}",
+                    _SORT_KEY_NAME: "upload_status",
+                }
+                for file_id in file_ids
+            ]
         )
         results = cast(list[UploadStatusRow], results)
         populated_results: dict[str, UploadStatusCode] = {
-            result["pid"].removeprefix("file_"): result["code"] for result in results
+            result[_PARTITION_KEY_NAME].removeprefix("file_"): result["code"]
+            for result in results
         }
         for file_id in file_ids:
             if file_id not in populated_results:
@@ -393,7 +403,10 @@ class ContentFilesystem:
             )
         self._table_adapter.batch_delete(
             [
-                {"pid": principal_id, "sk": _make_skey_value(file_id)}
+                {
+                    _PARTITION_KEY_NAME: principal_id,
+                    _SORT_KEY_NAME: _make_skey_value(file_id),
+                }
                 for file_id in file_ids
             ]
         )
@@ -437,7 +450,7 @@ class ContentFilesystem:
         self, principal_id: str, file_id: str, metadata_key_prefix: str
     ):
         args = QueryArgsBuilder(_make_pkey(principal_id)).begins_with(
-            "sk", _make_metadata_skey_value(file_id, metadata_key_prefix)
+            _SORT_KEY_NAME, _make_metadata_skey_value(file_id, metadata_key_prefix)
         )
         results = self._table_adapter.query_all(args)
         results = cast(list[dict[str, Any]], results)
@@ -451,7 +464,7 @@ class ContentFilesystem:
         suffixes_to_query: list[str],
     ):
         args = QueryArgsBuilder(_make_pkey(principal_id)).begins_with_many(
-            "sk",
+            _SORT_KEY_NAME,
             [
                 _make_metadata_skey_value(
                     file_id, f"{common_metadata_key_prefix}{suffix}"
@@ -553,7 +566,10 @@ class ContentFilesystem:
     def bulk_get_files(self, principal_id: str, file_ids: list[str]):
         raw_results = self._table_adapter.batch_read(
             [
-                {"pid": principal_id, "sk": _make_skey_value(file_id)}
+                {
+                    _PARTITION_KEY_NAME: principal_id,
+                    _SORT_KEY_NAME: _make_skey_value(file_id),
+                }
                 for file_id in file_ids
             ]
         )
@@ -589,7 +605,7 @@ def _make_user_visible_file(
     file_record: RawFileRecord, known_tags: dict[str, Tag]
 ) -> FileRecord:
     url_maker = _UploadcareFileGetter()
-    _file_prefix, file_id = file_record["sk"].split("_", maxsplit=1)
+    _file_prefix, file_id = file_record[_SORT_KEY_NAME].split("_", maxsplit=1)
     user_visible_file_base: _FileRecordBase = {
         "id": file_id,
         "upload_date": file_record["upload_date"],
@@ -664,7 +680,7 @@ class _UploadcareFileGetter:
         return self._uc_getter.get_preview_url(file_id, "", file_record["mime"])
 
     def _get_file_id(self, file_record: RawFileRecord):
-        _file_prefix, file_id = file_record["sk"].split("_", maxsplit=1)
+        _file_prefix, file_id = file_record[_SORT_KEY_NAME].split("_", maxsplit=1)
         return file_id
 
 
@@ -696,11 +712,11 @@ class FileDoesNotExistError(Exception):
 
 
 def _make_pkey(principal_id: str) -> DynamoKey:
-    return {"name": "pid", "value": principal_id}
+    return {"name": _PARTITION_KEY_NAME, "value": principal_id}
 
 
 def _make_skey(file_id: str) -> DynamoKey:
-    return {"name": "sk", "value": _make_skey_value(file_id)}
+    return {"name": _SORT_KEY_NAME, "value": _make_skey_value(file_id)}
 
 
 def _make_skey_value(file_id: str) -> str:
@@ -708,7 +724,10 @@ def _make_skey_value(file_id: str) -> str:
 
 
 def _make_metadata_skey(file_id: str, metadata_key: str) -> DynamoKey:
-    return {"name": "sk", "value": _make_metadata_skey_value(file_id, metadata_key)}
+    return {
+        "name": _SORT_KEY_NAME,
+        "value": _make_metadata_skey_value(file_id, metadata_key),
+    }
 
 
 def _make_metadata_skey_value(file_id: str, metadata_key: str) -> str:
@@ -717,7 +736,9 @@ def _make_metadata_skey_value(file_id: str, metadata_key: str) -> str:
 
 def _unnamespace_metadata(metadata: dict[str, Any]):
     return {
-        key[4:]: value for key, value in metadata.items() if key not in {"pid", "sk"}
+        key[4:]: value
+        for key, value in metadata.items()
+        if key not in {_PARTITION_KEY_NAME, _SORT_KEY_NAME}
     }
 
 

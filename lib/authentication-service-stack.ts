@@ -27,7 +27,6 @@ import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
 import * as path from "path";
-import { CertificateStack } from "./certificate-stack";
 import { UserPoolStack } from "./user-stack";
 
 interface AuthenticationServiceStackProps extends StackProps {
