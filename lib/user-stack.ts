@@ -20,7 +20,7 @@ import {
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
-import { RetentionDays } from "aws-cdk-lib/aws-logs";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { CnameRecord, IHostedZone } from "aws-cdk-lib/aws-route53";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
@@ -183,12 +183,14 @@ export class UserPoolStack extends Stack {
         },
         timeout: Duration.seconds(20),
         memorySize: 1024,
-        logRetention: RetentionDays.THREE_MONTHS,
       }
     );
-    preSignUpTriggerLambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "UserPoolPreSignUpTriggerLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${preSignUpTriggerLambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     sqsLinkUserQueue.grantSendMessages(preSignUpTriggerLambda);
 
@@ -242,12 +244,14 @@ export class UserPoolStack extends Stack {
         },
         timeout: Duration.seconds(10),
         memorySize: 1024,
-        logRetention: RetentionDays.THREE_MONTHS,
       }
     );
-    socialLinkageLambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "UserPoolSocialLinkageLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${socialLinkageLambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     socialLinkageLambda.role?.attachInlinePolicy(
       new Policy(this, "UserPoolSocialLinkageLambdaPolicy", {
@@ -304,12 +308,14 @@ export class UserPoolStack extends Stack {
         },
         timeout: Duration.seconds(10),
         memorySize: 1024,
-        logRetention: RetentionDays.THREE_MONTHS,
       }
     );
-    postConfirmationTriggerLambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "UserPoolPostConfirmationTriggerLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${postConfirmationTriggerLambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     postConfirmationTriggerLambda.role?.attachInlinePolicy(
       new Policy(this, "UserPoolPostConfirmationTriggerLambdaPolicy", {

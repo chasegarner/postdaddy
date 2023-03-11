@@ -14,7 +14,7 @@ import {
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
-import { RetentionDays } from "aws-cdk-lib/aws-logs";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret, Secret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
@@ -88,11 +88,13 @@ export class EventRunnerServiceStack extends Stack {
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
-      logRetention: RetentionDays.THREE_MONTHS,
     });
-    lambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "EventRunnerServiceLogGroup", {
+      logGroupName: `/aws/lambda/${lambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     profilingGroup.grantPublish(lambda);
 

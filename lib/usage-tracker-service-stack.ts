@@ -14,7 +14,7 @@ import {
   DynamoEventSource,
   SqsDlq,
 } from "aws-cdk-lib/aws-lambda-event-sources";
-import { RetentionDays } from "aws-cdk-lib/aws-logs";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
@@ -59,12 +59,14 @@ export class UsageTrackerServiceStack extends Stack {
           CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         },
         timeout: Duration.seconds(20),
-        logRetention: RetentionDays.THREE_MONTHS,
       }
     );
-    usageTrackerLambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "UsageTrackerLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${usageTrackerLambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     props.subscriptionsTable.grantStreamRead(usageTrackerLambda);
     props.redditAccountsTable.grantStreamRead(usageTrackerLambda);

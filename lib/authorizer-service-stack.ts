@@ -11,7 +11,7 @@ import {
   DockerImageFunction,
   Function,
 } from "aws-cdk-lib/aws-lambda";
-import { RetentionDays } from "aws-cdk-lib/aws-logs";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
@@ -52,11 +52,13 @@ export class AuthorizerServiceStack extends Stack {
         APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
       },
       timeout: Duration.seconds(20),
-      logRetention: RetentionDays.THREE_MONTHS,
     });
-    this.lambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "AuthorizerLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${this.lambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     props.appSecretKey.grantRead(this.lambda);
 
@@ -105,12 +107,14 @@ export class AuthorizerServiceStack extends Stack {
           APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
         },
         timeout: Duration.seconds(5),
-        logRetention: RetentionDays.THREE_MONTHS,
       }
     );
-    this.lambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "HmacAuthorizerLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${this.hmacAuthorizerLambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     props.appSecretKey.grantRead(this.hmacAuthorizerLambda);
   }

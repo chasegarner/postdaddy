@@ -16,7 +16,7 @@ import {
   DockerImageFunction,
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
-import { RetentionDays } from "aws-cdk-lib/aws-logs";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import {
   ARecord,
   IAliasRecordTarget,
@@ -73,14 +73,16 @@ export class AuthenticationServiceStack extends Stack {
         MISC_AUTH_TABLE_NAME: props.miscAuthTable.tableName,
         APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
       },
-      logRetention: RetentionDays.THREE_MONTHS,
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
       memorySize: 1024,
     });
-    lambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "AuthenticationLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${lambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "AuthenticationUserPoolPolicy", {

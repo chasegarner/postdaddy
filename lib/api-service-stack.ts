@@ -19,7 +19,7 @@ import {
   DockerImageFunction,
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
-import { RetentionDays } from "aws-cdk-lib/aws-logs";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
@@ -98,13 +98,15 @@ export class ApiServiceStack extends Stack {
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         IMGUR_CLIENT_ID: props.imgurClientId,
       },
-      logRetention: RetentionDays.THREE_MONTHS,
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
     });
-    lambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "ApiServiceLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${lambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     profilingGroup.grantPublish(lambda);
     props.cursorEncSecret.grantRead(lambda);

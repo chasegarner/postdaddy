@@ -11,7 +11,7 @@ import {
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
-import { RetentionDays } from "aws-cdk-lib/aws-logs";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
@@ -56,14 +56,16 @@ export class UcHookServiceStack extends Stack {
         USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
       },
-      logRetention: RetentionDays.THREE_MONTHS,
       // TODO: Optimize this based on P95 runtime
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
     });
-    lambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "UcHookListenerLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${lambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "ReadUserPoolPolicy", {

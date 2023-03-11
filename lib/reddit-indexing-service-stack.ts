@@ -20,7 +20,7 @@ import {
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
-import { RetentionDays } from "aws-cdk-lib/aws-logs";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { IHostedZone } from "aws-cdk-lib/aws-route53";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic } from "aws-cdk-lib/aws-sns";
@@ -74,12 +74,14 @@ export class RedditIndexingServiceStack extends Stack {
         },
         timeout: Duration.seconds(20),
         tracing: Tracing.ACTIVE,
-        logRetention: RetentionDays.THREE_MONTHS,
       }
     );
-    apiLambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "IndexingServiceApiLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${apiLambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     const lambdaIntegration = new HttpLambdaIntegration(
       "IndexingServiceApiLambdaIntegration",
@@ -172,11 +174,13 @@ export class RedditIndexingServiceStack extends Stack {
       },
       timeout: Duration.seconds(90),
       reservedConcurrentExecutions: 10,
-      logRetention: RetentionDays.THREE_MONTHS,
     });
-    indexingLambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "IndexingLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${indexingLambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     indexProfilingGroup.grantPublish(indexingLambda);
 

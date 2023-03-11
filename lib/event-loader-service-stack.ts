@@ -9,7 +9,7 @@ import {
   DockerImageCode,
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
-import { RetentionDays } from "aws-cdk-lib/aws-logs";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
@@ -48,11 +48,13 @@ export class EventLoaderServiceStack extends Stack {
         FIRE_DATE_INDEX_NAME: props.eventTableFireIndexName,
       },
       timeout: Duration.minutes(5),
-      logRetention: RetentionDays.THREE_MONTHS,
     });
-    lambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "EventLoaderServiceLogGroup", {
+      logGroupName: `/aws/lambda/${lambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     props.eventTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");
     props.eventsQueue.grantSendMessages(lambda);

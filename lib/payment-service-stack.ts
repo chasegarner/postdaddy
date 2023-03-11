@@ -17,7 +17,7 @@ import {
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
-import { RetentionDays } from "aws-cdk-lib/aws-logs";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import {
   ARecord,
   IAliasRecordTarget,
@@ -56,7 +56,7 @@ export class PaymentServiceStack extends Stack {
       fifo: true,
     });
 
-    const lambda = new DockerImageFunction(this, "PaymentServiceStackLambda", {
+    const lambda = new DockerImageFunction(this, "PaymentServiceLambda", {
       memorySize: 1024,
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "..", "services"),
@@ -74,13 +74,15 @@ export class PaymentServiceStack extends Stack {
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
       },
-      logRetention: RetentionDays.THREE_MONTHS,
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
     });
-    lambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "PaymentServiceLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${lambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "PaymentLambdaPolicy", {
@@ -241,12 +243,14 @@ export class PaymentServiceStack extends Stack {
         },
         timeout: Duration.seconds(20),
         tracing: Tracing.ACTIVE,
-        logRetention: RetentionDays.THREE_MONTHS,
       }
     );
-    stripeEventHandlerLambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "StripeEventHandlerLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${stripeEventHandlerLambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     props.stripeSecret.grantRead(stripeEventHandlerLambda);
 

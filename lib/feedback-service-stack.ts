@@ -10,7 +10,7 @@ import {
   DockerImageFunction,
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
-import { RetentionDays } from "aws-cdk-lib/aws-logs";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
@@ -50,13 +50,15 @@ export class FeedbackServiceStack extends Stack {
         TELEGRAM_SECRET_NAME: secret.secretName,
         USER_POOL_ID: props.userPoolId,
       },
-      logRetention: RetentionDays.THREE_MONTHS,
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
     });
-    feedbackLambda.logGroup.applyRemovalPolicy(
-      props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
-    );
+    new LogGroup(this, "FeedbackLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${feedbackLambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     feedbackLambda.role?.attachInlinePolicy(
       new Policy(this, "ReadUserPoolPolicyForFeedback", {
