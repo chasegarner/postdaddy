@@ -111,5 +111,5 @@ class SettingsAccessor:
 def _make_keys(principal_id: str) -> dict[str, DynamoKey]:
     return {
         "partition_key": {"name": _PARTITION_KEY_NAME, "value": principal_id},
-        _SORT_KEY_NAME: {"name": _SORT_KEY_NAME, "value": "settings"},
+        "sort_key": {"name": _SORT_KEY_NAME, "value": "settings"},
     }

@@ -101,6 +101,7 @@ def _run_event(
     tracer.put_annotation("principal", entity_id)
     tracer.put_annotation("reddit_account", account_name)
     tracer.put_annotation("operation", event_body["event_type"])
+    # Critical TODO: If this line fails, jobs get backed up
     client = get_praw_via_accessor(
         reddit_secret=_reddit_secret,
         accessor=_accessor,

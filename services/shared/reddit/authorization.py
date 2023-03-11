@@ -498,7 +498,7 @@ class RedditConnectionsAccessor:
 def _make_info_keys(entity_id: str, account_name: str) -> dict[str, DynamoKey]:
     return {
         "partition_key": {"name": _PARTITION_KEY_NAME, "value": entity_id},
-        _SORT_KEY_NAME: {
+        "sort_key": {
             "name": _SORT_KEY_NAME,
             "value": f"{_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX}{account_name.lower()}",
         },
@@ -508,7 +508,7 @@ def _make_info_keys(entity_id: str, account_name: str) -> dict[str, DynamoKey]:
 def _make_token_keys(entity_id: str, account_name: str) -> dict[str, DynamoKey]:
     return {
         "partition_key": {"name": _PARTITION_KEY_NAME, "value": entity_id},
-        _SORT_KEY_NAME: {
+        "sort_key": {
             "name": _SORT_KEY_NAME,
             "value": f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{account_name.lower()}",
         },

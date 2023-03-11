@@ -39,10 +39,10 @@ export class PostSubmissionServiceStack extends Stack {
   ) {
     super(scope, id, props);
 
-    const scheduledPostDql = new Queue(this, "ScheduledPostDQL");
+    const scheduledPostDlq = new Queue(this, "ScheduledPostDLQ");
     this.queue = new Queue(this, "ScheduledPostQueue", {
       deadLetterQueue: {
-        queue: scheduledPostDql,
+        queue: scheduledPostDlq,
         maxReceiveCount: 1,
       },
     });
@@ -142,7 +142,7 @@ export class PostSubmissionServiceStack extends Stack {
     }).addAlarmAction(alarmAction);
 
     new Alarm(this, "PostFailureDLQAlarm", {
-      metric: scheduledPostDql.metricApproximateNumberOfMessagesVisible({
+      metric: scheduledPostDlq.metricApproximateNumberOfMessagesVisible({
         statistic: "sum",
         period: Duration.minutes(5),
       }),

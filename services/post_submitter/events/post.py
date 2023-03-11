@@ -207,7 +207,7 @@ def post_to_reddit(
                 logger.error("Posting comments as another account is not supported yet")
                 continue
             try:
-                submission.reply(comment)
+                submission.reply(comment["body"])
             except Exception as e:
                 logger.exception("Posting a comment failed")
                 caveats.append("comment_failed")
@@ -355,22 +355,21 @@ def _prepare_post_for_praw(
 
 
 def _get_flair(dynamo_formatted_post: NewPostPayload, subreddit: praw_models.Subreddit):
-    flair_content = dynamo_formatted_post["content"].get("flair")
-    if not flair_content:
+    flair_id = dynamo_formatted_post["content"].get("flair")
+    if not flair_id:
         return None
     try:
         choices = list(subreddit.flair.link_templates.user_selectable())
     except (pc_exceptions.PrawcoreException, exceptions.PRAWException):
         raise RuntimeError("Failed to get possible subreddit flairs")
     try:
-        return next(x for x in choices if x["flair_text"] == flair_content)[
-            "flair_template_id"
-        ]
+        matched = any(x for x in choices if x["flair_template_id"] == flair_id)
+        return flair_id if matched else "missing"
     except Exception:
-        logger.warning(
-            "Subreddit %s missing flair with text %s",
+        logger.error(
+            "Failed to process matched flair for subreddit %s, flair ID %s",
             subreddit.display_name,
-            flair_content,
+            flair_id,
         )
         return "missing"
 

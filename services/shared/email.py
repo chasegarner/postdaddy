@@ -65,7 +65,7 @@ class EmailSender:
                     },
                     "Body": {
                         "Text": {
-                            "Data": f"Hello PostDaddy user!\n\n{body}\n\n-The PostDaddy team",
+                            "Data": f"Hello PostDaddy user!\n\n{body}\n\n- The PostDaddy team",
                             "Charset": "utf-8",
                         }
                     },
