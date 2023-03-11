@@ -42,7 +42,7 @@ class RunnerContext:
     @cached_property
     def team_manager(self):
         return TeamManager(
-            self.team_table_name,
+            DynamoAdapter(self.team_table_name),
             UserPool(self.user_pool_id),
             self.event_manager,
         )

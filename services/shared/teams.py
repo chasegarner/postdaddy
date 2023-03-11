@@ -31,6 +31,8 @@ from shared.util import get_iso_time_string, make_short_uuid
 # TODO: Limit how many teams a user can join to 10.
 
 
+_PARTITION_KEY_NAME = "id"
+_SORT_KEY_NAME = "sk"
 METADATA_ROW_KEY = "METADATA"
 MEMBERSHIP_CONTROL_ROW_KEY = "MEMBERSHIP"
 
@@ -121,10 +123,10 @@ class ContextPermissions(TypedDict):
 class TeamRow(TypedDict):
     # Although this is named team_context_id, for a team row, it only
     # contains the team_id
-    team_context_id: str
+    id: str
     name: str
     description: str
-    sort_key: str
+    sk: str
     creator: str
 
 
@@ -132,8 +134,8 @@ class TeamMembershipRow(TypedDict):
     # This type can represent a membership or an invite. In the case of an
     # invite, pending is True and sort_key can be an email address instead of the
     # typical UUID.
-    team_context_id: str
-    sort_key: str
+    id: str
+    sk: str
     role: UserTeamRole
     pending: bool
     invited_by: str
@@ -178,21 +180,21 @@ class TeamUser:
 
 
 class ContextRow(TypedDict):
-    team_context_id: str
+    id: str
     name: str
     description: str
-    sort_key: str
+    sk: str
 
 
 class ContextMembershipRow(TypedDict):
-    team_context_id: str
-    sort_key: str
+    id: str
+    sk: str
     permissions: ContextPermissions
 
 
 class ContextRedditAccountAssociationRow(TypedDict):
-    team_context_id: str
-    sort_key: str
+    id: str
+    sk: str
 
 
 class TeamResponse(TypedDict):
@@ -248,11 +250,11 @@ logger = logging.getLogger(__name__)
 class TeamManager:
     def __init__(
         self,
-        team_table_name: str,
+        team_table_adapter: DynamoAdapter,
         user_pool: UserPool,
         event_manager: EventManager,
     ):
-        self._adapter = DynamoAdapter(team_table_name)
+        self._adapter = team_table_adapter
         self._user_pool = user_pool
         self._event_manager = event_manager
 
@@ -303,25 +305,25 @@ class TeamManager:
 
     def _delete_team_metadata_row(self, team_id: str):
         self._adapter.delete(
-            {"name": "team_context_id", "value": team_id},
-            {"name": "sort_key", "value": METADATA_ROW_KEY},
+            {"name": _PARTITION_KEY_NAME, "value": team_id},
+            {"name": _SORT_KEY_NAME, "value": METADATA_ROW_KEY},
         )
 
     def _delete_all_team_membership_rows(self, team_id: str):
         self._adapter.query_batch_delete(
             QueryArgsBuilder(
                 {
-                    "name": "team_context_id",
+                    "name": _PARTITION_KEY_NAME,
                     "value": _make_membership_row_partition_key(team_id),
                 }
             ).all(),
-            "sort_key",
+            _SORT_KEY_NAME,
         )
 
     def get_team_metadata(self, team_id: str):
         data = self._adapter.read(
-            {"name": "team_context_id", "value": team_id},
-            {"name": "sort_key", "value": METADATA_ROW_KEY},
+            {"name": _PARTITION_KEY_NAME, "value": team_id},
+            {"name": _SORT_KEY_NAME, "value": METADATA_ROW_KEY},
         )
         data = cast(Optional[TeamRow], data)
         if not data:
@@ -343,8 +345,8 @@ class TeamManager:
         if description:
             updates["description"] = description
         self._adapter.update(
-            {"name": "team_context_id", "value": team_id},
-            {"name": "sort_key", "value": METADATA_ROW_KEY},
+            {"name": _PARTITION_KEY_NAME, "value": team_id},
+            {"name": _SORT_KEY_NAME, "value": METADATA_ROW_KEY},
             updates,
         )
 
@@ -353,7 +355,7 @@ class TeamManager:
             raise PermissionsError("User does not have permission to view team users")
         query = QueryArgsBuilder(
             {
-                "name": "team_context_id",
+                "name": _PARTITION_KEY_NAME,
                 "value": _make_membership_row_partition_key(team_id),
             }
         ).all()
@@ -364,20 +366,20 @@ class TeamManager:
         return [self._get_user_info_for_team(row) for row in memberships]
 
     def _get_user_info_for_team(self, row: TeamMembershipRow):
-        if "@" not in row["sort_key"]:
-            user = self._user_pool.get_user_via_username(row["sort_key"][1:])
+        if "@" not in row[_SORT_KEY_NAME]:
+            user = self._user_pool.get_user_via_username(row[_SORT_KEY_NAME][1:])
             if not user:
                 raise ResourceNotFoundError("User not found")
             name = user.name or ""
             email = user.email
         else:
-            user = {"name": "", "email": row["sort_key"]}
+            user = {"name": "", "email": row[_SORT_KEY_NAME]}
             name = ""
-            email = row["sort_key"]
+            email = row[_SORT_KEY_NAME]
         return TeamUser(
             name,
             email,
-            row["sort_key"],
+            row[_SORT_KEY_NAME],
             row["pending"],
             row["role"],
             row["invited_by"],
@@ -424,8 +426,8 @@ class TeamManager:
             else:
                 invite = cast(TeamMembershipRow, invite)
             payload: InviteEventPayload = {
-                "app_user_id_or_email": invite["sort_key"],
-                "team_id": invite["team_context_id"].split("_")[-1],
+                "app_user_id_or_email": invite[_SORT_KEY_NAME],
+                "team_id": invite[_PARTITION_KEY_NAME].split("_")[-1],
                 "inviter_email": invite["invited_by"],
             }
             unsafe_payload = cast(Any, payload)
@@ -487,13 +489,13 @@ class TeamManager:
         if not user_id:
             raise ResourceNotFoundError("User not found")
         invites = self._get_membership_records(email_address)
-        new_rows = [{**invite, "sort_key": user_id} for invite in invites]
+        new_rows = [{**invite, _SORT_KEY_NAME: user_id} for invite in invites]
 
         self._adapter.batch_delete(
             [
                 {
-                    "team_context_id": invite["team_context_id"],
-                    "sort_key": invite["sort_key"],
+                    _PARTITION_KEY_NAME: invite[_PARTITION_KEY_NAME],
+                    _SORT_KEY_NAME: invite[_SORT_KEY_NAME],
                 }
                 for invite in invites
             ]
@@ -517,7 +519,7 @@ class TeamManager:
             invite = membership.get("pending")
             if invite is None:
                 membership = cast(ContextMembershipRow, membership)
-                _constant, team_id, _context_id = membership["team_context_id"].split(
+                _constant, team_id, _context_id = membership[_PARTITION_KEY_NAME].split(
                     "_"
                 )
                 try:
@@ -531,7 +533,7 @@ class TeamManager:
                 invites.append(self._populate_invite(membership))
             else:
                 membership = cast(TeamMembershipRow, membership)
-                _constant, team_id = membership["team_context_id"].split("_")
+                _constant, team_id = membership[_PARTITION_KEY_NAME].split("_")
                 teams[team_id] = self._populate_team_membership(membership)
 
         return {"invites": invites, "teams": [team for team in teams.values()]}
@@ -551,8 +553,8 @@ class TeamManager:
 
     def _get_membership_records(self, uid_or_email_address: str):
         query = QueryArgsBuilder(
-            {"name": "sort_key", "value": uid_or_email_address}, index_name="ByUser"
-        ).begins_with("team_context_id", f"{MEMBERSHIP_CONTROL_ROW_KEY}_")
+            {"name": _SORT_KEY_NAME, "value": uid_or_email_address}, index_name="ByUser"
+        ).begins_with(_PARTITION_KEY_NAME, f"{MEMBERSHIP_CONTROL_ROW_KEY}_")
 
         invite_records = list(self._adapter.query_all(query))
         invite_records = cast(
@@ -564,19 +566,21 @@ class TeamManager:
         # for invite in invite_records:
         #     if not invite["pending"]:
         #         continue
-        team_id = invite["team_context_id"].split("_")[-1]
+        team_id = invite[_PARTITION_KEY_NAME].split("_")[-1]
         metadata = self.get_team_metadata(team_id)
         name = metadata.name if metadata else "(error)"
         requestor = self._user_pool.get_user_via_username(invite["invited_by"][1:])
         if not requestor:
             raise ResourceNotFoundError("Requestor user not found")
-        if "@" not in invite["sort_key"]:
-            target_user = self._user_pool.get_user_via_username(invite["sort_key"][1:])
+        if "@" not in invite[_SORT_KEY_NAME]:
+            target_user = self._user_pool.get_user_via_username(
+                invite[_SORT_KEY_NAME][1:]
+            )
             if not target_user:
                 raise ResourceNotFoundError("Target user not found")
             email_address = target_user.email
         else:
-            email_address = invite["sort_key"]
+            email_address = invite[_SORT_KEY_NAME]
         return Invite(
             team_id,
             name,
@@ -589,14 +593,16 @@ class TeamManager:
     def _populate_team_membership(self, team_membership: TeamMembershipRow):
         # if team_membership["pending"]:
         #     continue
-        team_id = team_membership["team_context_id"].split("_")[-1]
+        team_id = team_membership[_PARTITION_KEY_NAME].split("_")[-1]
         metadata = self.get_team_metadata(team_id)
         name = metadata.name if metadata else "(error)"
         description = metadata.description if metadata else "error"
         return TeamMembership(name, description, team_id, team_membership["role"], [])
 
     def _populate_context_membership(self, context_membership: ContextMembershipRow):
-        _constant, team_context_id = context_membership["team_context_id"].split("_", 1)
+        _constant, team_context_id = context_membership[_PARTITION_KEY_NAME].split(
+            "_", 1
+        )
         metadata = self.get_context_metadata(team_context_id)
         name = metadata.name if metadata else "(error)"
         return ContextMembership(
@@ -616,10 +622,10 @@ class TeamManager:
             )
         self._adapter.update(
             {
-                "name": "team_context_id",
+                "name": _PARTITION_KEY_NAME,
                 "value": _make_membership_row_partition_key(team_id),
             },
-            {"name": "sort_key", "value": promotee_id},
+            {"name": _SORT_KEY_NAME, "value": promotee_id},
             {"role": UserTeamRole.ADMINISTRATOR},
         )
 
@@ -632,10 +638,10 @@ class TeamManager:
             )
         self._adapter.update(
             {
-                "name": "team_context_id",
+                "name": _PARTITION_KEY_NAME,
                 "value": _make_membership_row_partition_key(team_id),
             },
-            {"name": "sort_key", "value": demotee_id},
+            {"name": _SORT_KEY_NAME, "value": demotee_id},
             {"role": UserTeamRole.MEMBER},
         )
 
@@ -659,10 +665,10 @@ class TeamManager:
     def _get_user_team_record(self, *, user_id: str, team_id: str):
         result = self._adapter.read(
             {
-                "name": "team_context_id",
+                "name": _PARTITION_KEY_NAME,
                 "value": _make_membership_row_partition_key(team_id),
             },
-            {"name": "sort_key", "value": user_id},
+            {"name": _SORT_KEY_NAME, "value": user_id},
         )
         result = cast(Optional[TeamMembershipRow], result)
         return result
@@ -684,9 +690,9 @@ class TeamManager:
 
     def deny_invite(self, user_id: str, team_id: str):
         args = QueryArgsBuilder(
-            {"name": "sort_key", "value": user_id}, index_name="ByUser"
-        ).begins_with("team_context_id", _make_membership_row_partition_key(team_id))
-        self._adapter.query_batch_delete(args, "team_context_id")
+            {"name": _SORT_KEY_NAME, "value": user_id}, index_name="ByUser"
+        ).begins_with(_PARTITION_KEY_NAME, _make_membership_row_partition_key(team_id))
+        self._adapter.query_batch_delete(args, _PARTITION_KEY_NAME)
 
     def leave_team(self, user_id: str, team_id: str):
         membership = self._get_user_team_record(user_id=user_id, team_id=team_id)
@@ -704,10 +710,10 @@ class TeamManager:
         # TODO: Ensure that strict_update works cause otherwise you can break into any team
         self._adapter.update(
             {
-                "name": "team_context_id",
+                "name": _PARTITION_KEY_NAME,
                 "value": _make_membership_row_partition_key(team_id),
             },
-            {"name": "sort_key", "value": user_id},
+            {"name": _SORT_KEY_NAME, "value": user_id},
             {"pending": False, "date_joined": get_iso_time_string()},
             strict_update=True,
         )
@@ -730,8 +736,8 @@ class TeamManager:
 
     def get_context_metadata(self, team_context_id: str):
         data = self._adapter.read(
-            {"name": "team_context_id", "value": team_context_id},
-            {"name": "sort_key", "value": METADATA_ROW_KEY},
+            {"name": _PARTITION_KEY_NAME, "value": team_context_id},
+            {"name": _SORT_KEY_NAME, "value": METADATA_ROW_KEY},
         )
         data = cast(Optional[ContextRow], data)
         if not data:
@@ -742,14 +748,14 @@ class TeamManager:
         results = list(
             self._adapter.query_all(
                 QueryArgsBuilder(
-                    {"name": "sort_key", "value": METADATA_ROW_KEY},
+                    {"name": _SORT_KEY_NAME, "value": METADATA_ROW_KEY},
                     index_name="ByUser",
-                ).begins_with("team_context_id", f"{team_id}_")
+                ).begins_with(_PARTITION_KEY_NAME, f"{team_id}_")
             )
         )
         results = cast(list[ContextRow], results)
         return [
-            context_row["team_context_id"].split("_")[-1] for context_row in results
+            context_row[_PARTITION_KEY_NAME].split("_")[-1] for context_row in results
         ]
 
     def delete_context(self, team_id: str, context_id: str):
@@ -758,18 +764,18 @@ class TeamManager:
         team_context_id = f"{team_id}_{context_id}"
         # Delete the context metadata row
         self._adapter.delete(
-            {"name": "team_context_id", "value": team_context_id},
-            {"name": "sort_key", "value": METADATA_ROW_KEY},
+            {"name": _PARTITION_KEY_NAME, "value": team_context_id},
+            {"name": _SORT_KEY_NAME, "value": METADATA_ROW_KEY},
         )
         # Delete all context memberships
         self._adapter.query_batch_delete(
             QueryArgsBuilder(
                 {
-                    "name": "team_context_id",
+                    "name": _PARTITION_KEY_NAME,
                     "value": _make_membership_row_partition_key(team_context_id),
                 }
             ).all(),
-            "sort_key",
+            _SORT_KEY_NAME,
         )
 
     def add_user_to_context(self, user_id: str, team_context_id: str):
@@ -779,8 +785,8 @@ class TeamManager:
 
     def delete_user_from_context(self, user_id: str, team_context_id: str):
         self._adapter.delete(
-            {"name": "sort_key", "value": user_id},
-            {"name": "team_context_id", "value": team_context_id},
+            {"name": _SORT_KEY_NAME, "value": user_id},
+            {"name": _PARTITION_KEY_NAME, "value": team_context_id},
         )
 
     def update_user_permissions_for_context(self):
@@ -791,8 +797,8 @@ class TeamManager:
 
     def get_user_permissions_for_context(self, user_id: str, team_context_id: str):
         result = self._adapter.read(
-            {"name": "sort_key", "value": user_id},
-            {"name": "team_context_id", "value": team_context_id},
+            {"name": _SORT_KEY_NAME, "value": user_id},
+            {"name": _PARTITION_KEY_NAME, "value": team_context_id},
         )
         result = cast(Optional[ContextMembershipRow], result)
         if not result:
@@ -815,8 +821,8 @@ class TeamManager:
         self, team_context_id: str, account_name: str
     ):
         result = self._adapter.read(
-            {"name": "sort_key", "value": _build_reddit_account_key(account_name)},
-            {"name": "team_context_id", "value": team_context_id},
+            {"name": _SORT_KEY_NAME, "value": _build_reddit_account_key(account_name)},
+            {"name": _PARTITION_KEY_NAME, "value": team_context_id},
         )
         result = cast(Optional[ContextRedditAccountAssociationRow], result)
         return result is not None
@@ -834,10 +840,10 @@ def _build_team_row(
     *, creator: str, team_id: str, team_metadata: TeamMetadata
 ) -> TeamRow:
     return {
-        "team_context_id": team_id,
+        _PARTITION_KEY_NAME: team_id,
         "name": team_metadata.name,
         "description": team_metadata.description,
-        "sort_key": METADATA_ROW_KEY,
+        _SORT_KEY_NAME: METADATA_ROW_KEY,
         "creator": creator,
     }
 
@@ -851,8 +857,8 @@ def _build_team_membership_row(
     pending: bool = False,
 ) -> TeamMembershipRow:
     return {
-        "team_context_id": _make_membership_row_partition_key(team_id),
-        "sort_key": user_id_or_email_address,
+        _PARTITION_KEY_NAME: _make_membership_row_partition_key(team_id),
+        _SORT_KEY_NAME: user_id_or_email_address,
         "role": role,
         "pending": pending,
         "invited_by": invited_by,
@@ -865,10 +871,10 @@ def _build_context_row(
     team_context_id: str, context_metadata: ContextMetadata
 ) -> ContextRow:
     return {
-        "team_context_id": team_context_id,
+        _PARTITION_KEY_NAME: team_context_id,
         "name": context_metadata.name,
         "description": context_metadata.description,
-        "sort_key": METADATA_ROW_KEY,
+        _SORT_KEY_NAME: METADATA_ROW_KEY,
     }
 
 
@@ -876,8 +882,8 @@ def _build_context_membership(
     *, user_id: str, team_context_id: str, is_admin: bool = False
 ) -> ContextMembershipRow:
     return {
-        "team_context_id": _make_membership_row_partition_key(team_context_id),
-        "sort_key": user_id,
+        _PARTITION_KEY_NAME: _make_membership_row_partition_key(team_context_id),
+        _SORT_KEY_NAME: user_id,
         "permissions": {
             "is_admin": is_admin,
             "can_schedule_posts": True,
@@ -898,8 +904,8 @@ def _build_reddit_context_row(
     *, team_context_id: str, reddit_account_name: str
 ) -> ContextRedditAccountAssociationRow:
     return {
-        "team_context_id": team_context_id,
-        "sort_key": _build_reddit_account_key(reddit_account_name),
+        _PARTITION_KEY_NAME: team_context_id,
+        _SORT_KEY_NAME: _build_reddit_account_key(reddit_account_name),
     }
 
 

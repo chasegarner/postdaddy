@@ -202,11 +202,11 @@ export class SharedResourceStack extends Stack {
 
     this.teamTable = new Table(this, "TeamTable", {
       partitionKey: {
-        name: "team_context_id",
+        name: "id",
         type: AttributeType.STRING,
       },
       sortKey: {
-        name: "sort_key",
+        name: "sk",
         type: AttributeType.STRING,
       },
       billingMode: BillingMode.PAY_PER_REQUEST,
@@ -217,8 +217,8 @@ export class SharedResourceStack extends Stack {
 
     this.teamTable.addGlobalSecondaryIndex({
       indexName: "ByUser",
-      partitionKey: { name: "sort_key", type: AttributeType.STRING },
-      sortKey: { name: "team_context_id", type: AttributeType.STRING },
+      partitionKey: { name: "sk", type: AttributeType.STRING },
+      sortKey: { name: "id", type: AttributeType.STRING },
     });
 
     this.contentFilesystemTable = new Table(this, "ContentFilesystemTable", {
