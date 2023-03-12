@@ -141,7 +141,6 @@ def get_n_best_times_for_each_weekday(
 def get_best_time_for_each_weekday(
     weekly_posts_per_hour_heatmap: list[int],
     best_five_minute_interval_per_hour: list[int],
-    n: int,
     timezone: str,
 ) -> list[BestTimeCondensed]:
     results = get_n_best_times_for_each_weekday(

@@ -485,16 +485,16 @@ def respond_with_cookies(
             if not expire_cookies
             else {},
             headers=headers,
-            cookies=make_cookie_strings(cookies, expire_cookies),
+            cookies=make_cookie_strings(cookies),
         )
     return respond(
         status_code,
         headers=headers,
-        cookies=make_cookie_strings(cookies, expire_cookies),
+        cookies=make_cookie_strings(cookies),
     )
 
 
-def make_cookie_strings(cookies: dict[str, Cookie], expire: bool):
+def make_cookie_strings(cookies: dict[str, Cookie]):
     return [cookie.as_string(cookie_name) for cookie_name, cookie in cookies.items()]
 
 

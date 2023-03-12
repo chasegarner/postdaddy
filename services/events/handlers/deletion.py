@@ -21,9 +21,9 @@ def register_event_types():
 
 
 def run_delete_scheduled_posts_event(
-    context: RunnerContext,
-    principal_id: str,
-    event: DeleteAllScheduledPostsEventPayload,
+    _context: RunnerContext,
+    _principal_id: str,
+    _event: DeleteAllScheduledPostsEventPayload,
 ):
     logger.warning("Delete all scheduled post event received")
     # PostScheduler(context.post_table_name).delete_all_scheduled_posts(
@@ -33,7 +33,7 @@ def run_delete_scheduled_posts_event(
 
 
 def run_delete_account_event(
-    context: RunnerContext, principal_id: str, event: DeleteAccountEvent
+    _context: RunnerContext, _principal_id: str, _event: DeleteAccountEvent
 ):
     return True
 

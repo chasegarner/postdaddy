@@ -329,9 +329,9 @@ class AnalyticsManager:
 def _make_query_args_builder(
     principal: Principal, accounts: list[str], subreddits: list[str]
 ):
-    filter: dynamo_expression.Expression | None
+    analytics_filter: dynamo_expression.Expression | None
     if accounts and subreddits:
-        filter = dynamo_expression.AndExpression(
+        analytics_filter = dynamo_expression.AndExpression(
             [
                 dynamo_expression.OrExpression(
                     [
@@ -348,20 +348,21 @@ def _make_query_args_builder(
             ]
         )
     elif accounts and not subreddits:
-        filter = dynamo_expression.OrExpression(
+        analytics_filter = dynamo_expression.OrExpression(
             [dynamo_expression.EqExpression("account", account) for account in accounts]
         )
     elif subreddits and not accounts:
-        filter = dynamo_expression.OrExpression(
+        analytics_filter = dynamo_expression.OrExpression(
             [
                 dynamo_expression.EqExpression("subreddit", subreddit)
                 for subreddit in subreddits
             ]
         )
     else:
-        filter = None
+        analytics_filter = None
     return QueryArgsBuilder(
-        {"name": _PARTITION_KEY_NAME, "value": principal.entity_id}, filter=filter
+        {"name": _PARTITION_KEY_NAME, "value": principal.entity_id},
+        filter=analytics_filter,
     )
 
 

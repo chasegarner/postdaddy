@@ -86,7 +86,7 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
 
 
 @router.route("/subscription/prices", method=HttpMethod.GET)
-def get_prices(context: RequestContext):
+def get_prices(_context: RequestContext):
     price_info = _pricing_manager.get_public_personal_plan_user_facing_price_data(
         _app_config["pricing"]
     )
@@ -94,7 +94,7 @@ def get_prices(context: RequestContext):
 
 
 @router.authorized_route("/subscription/update/prices", method=HttpMethod.GET)
-def get_prices_for_user(context: RequestContext, principal: Principal):
+def get_prices_for_user(_context: RequestContext, principal: Principal):
     subscription = _subscription_manager.get_subscription(principal.user_id)
     if subscription is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User does not have a subscription")
@@ -146,7 +146,7 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
 
 
 @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)
-def cancel_subscription(context: RequestContext, principal: Principal):
+def cancel_subscription(_context: RequestContext, principal: Principal):
     subscription_id = _subscription_manager.get_stripe_subscription_id(
         principal.user_id
     )
@@ -168,7 +168,7 @@ def cancel_subscription(context: RequestContext, principal: Principal):
 
 
 @router.authorized_route("/subscription/cancel/undo", method=HttpMethod.PUT)
-def undo_cancel_subscription(context: RequestContext, principal: Principal):
+def undo_cancel_subscription(_context: RequestContext, principal: Principal):
     subscription_id = _subscription_manager.get_stripe_subscription_id(
         principal.user_id
     )
@@ -195,7 +195,7 @@ def _restore_subscription(subscription_id: str, principal: Principal):
 
 @router.authorized_route("/subscription/payment/change", method=HttpMethod.GET)
 def initiate_change_payment_method(
-    context: RequestContext, principal: AuthenticatedPrincipal
+    _context: RequestContext, principal: AuthenticatedPrincipal
 ):
     if ":8081" in DOMAIN_NAME:
         scheme = "http"
@@ -219,7 +219,7 @@ def initiate_change_payment_method(
 
 
 @router.authorized_route("/subscription/payment/next", method=HttpMethod.GET)
-def get_next_payment(context: RequestContext, principal: Principal):
+def get_next_payment(_context: RequestContext, principal: Principal):
     subscription = _subscription_manager.get_subscription(principal.user_id)
     if not subscription:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't a subscription")
@@ -398,7 +398,7 @@ def update_subscription(context: RequestContext, principal: Principal):
 
 
 @router.authorized_route("/subscription/payment", method=HttpMethod.GET)
-def get_payment_method(context: RequestContext, principal: Principal):
+def get_payment_method(_context: RequestContext, principal: Principal):
     card_info = _subscription_manager.get_subscription_card_info(principal.user_id)
     if not card_info:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")

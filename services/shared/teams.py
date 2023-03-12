@@ -68,7 +68,7 @@ _T = TypeVar("_T")
 _SelfType = TypeVar("_SelfType")
 
 
-def require(permission: Permission):
+def require(_permission: Permission):
     def inner(
         func: Callable[Concatenate[_SelfType, Principal, _P], _T]
     ) -> Callable[Concatenate[_SelfType, Principal, _P], _T]:

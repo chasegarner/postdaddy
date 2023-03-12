@@ -23,5 +23,5 @@ class timeit:
         self.time = perf_counter()
         return self
 
-    def __exit__(self, type: Any, value: Any, traceback: Any):
+    def __exit__(self, type_: Any, value: Any, traceback: Any):
         self.time = perf_counter() - self.time

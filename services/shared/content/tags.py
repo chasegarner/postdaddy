@@ -103,8 +103,11 @@ class TagManager:
     def get_specified_tags(self, principal_id: str, tag_ids: Collection[str]):
         raw_tags = self._table_adapter.batch_read(
             [
-                {_PARTITION_KEY_NAME: principal_id, _SORT_KEY_NAME: _make_sk_string(id)}
-                for id in tag_ids
+                {
+                    _PARTITION_KEY_NAME: principal_id,
+                    _SORT_KEY_NAME: _make_sk_string(tag_id),
+                }
+                for tag_id in tag_ids
             ]
         )
         raw_tags = cast(list[_RawTag], raw_tags)

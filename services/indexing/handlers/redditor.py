@@ -208,10 +208,10 @@ class RedditorHandler:
         )
 
 
-def _find(rows: Any, sort_key: str, type: type[T]) -> T | None:
+def _find(rows: Any, sort_key: str, type_: type[T]) -> T | None:
     for row in rows:
         if row["sort_key"] == sort_key:
-            return cast(type, row)
+            return cast(type_, row)
     return None
 
 

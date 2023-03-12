@@ -258,7 +258,7 @@ def _get_metadata_from_payload(payload: UcWebhookPayloadV07):
 
 
 def _get_file_attributes_from_uc_file(
-    user_id: str, payload: UcWebhookPayloadV07, metadata: ExpectedMetadata
+    user_id: str, payload: UcWebhookPayloadV07, _metadata: ExpectedMetadata
 ):
     content_type = cast(ContentType, payload["data"]["content_info"]["mime"]["type"])
     attributes_base: NewFileAttributesBase = {

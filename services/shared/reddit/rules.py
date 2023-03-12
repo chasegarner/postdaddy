@@ -82,7 +82,7 @@ def provide_rules_using_subreddit(
 
 
 def _get_about_subreddit_or_error(
-    session: requests.Session, subreddit_name: str, username: str | None
+    session: requests.Session, subreddit_name: str, _username: str | None
 ):
     try:
         about_subreddit = get_info_for_subreddit(

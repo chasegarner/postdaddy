@@ -15,7 +15,7 @@ def delete_if_necessary(
     body: ConditionalDeletePostPayload,
     context: SubmissionContext,
 ):
-    submission: praw_models.Submission = client.submission(id=body["reddit_id"])
+    submission: praw_models.Submission = client.submission(id=body["reddit_id"])  # type: ignore
 
     if body["karma_threshold"] is None or submission.score < body["karma_threshold"]:
         logger.info("Delete condition met for post id %s", body["reddit_id"])

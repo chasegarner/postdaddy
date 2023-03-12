@@ -4,7 +4,6 @@ from typing import Any, Literal, TypedDict, cast
 from payment.handler.types import RequestData
 from shared.stripe import StripeManager
 from shared.stripe_types import Session
-from shared.subscription import SubscriptionManager
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +26,6 @@ class CheckoutSessionCompletedEvent(TypedDict):
 
 def handle(
     raw_event: dict[str, Any],
-    subscription_manager: SubscriptionManager,
     stripe_manager: StripeManager,
 ):
     event = cast(CheckoutSessionCompletedEvent, raw_event)

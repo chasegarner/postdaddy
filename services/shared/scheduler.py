@@ -195,15 +195,15 @@ class PostScheduler:
         subreddits: list[str],
         limit: int,
         order: Literal["ascending", "descending"],
-        range: DateRange | None,
-        all: bool,
+        range_: DateRange | None,
+        all_: bool,
     ):
         status = f"{status.lower()}_" if status else ""
         base_key = f"post_{status}{principal.context_id}_"
 
-        filter: dynamo_expression.Expression | None
+        filter_: dynamo_expression.Expression | None
         if accounts and subreddits:
-            filter = dynamo_expression.AndExpression(
+            filter_ = dynamo_expression.AndExpression(
                 [
                     dynamo_expression.OrExpression(
                         [
@@ -224,7 +224,7 @@ class PostScheduler:
                 ]
             )
         elif accounts and not subreddits:
-            filter = dynamo_expression.OrExpression(
+            filter_ = dynamo_expression.OrExpression(
                 [
                     dynamo_expression.EqExpression(
                         "normalized_account", account.lower()
@@ -233,7 +233,7 @@ class PostScheduler:
                 ]
             )
         elif subreddits and not accounts:
-            filter = dynamo_expression.OrExpression(
+            filter_ = dynamo_expression.OrExpression(
                 [
                     dynamo_expression.EqExpression(
                         "contents.normalized_subreddit", subreddit.lower()
@@ -242,27 +242,27 @@ class PostScheduler:
                 ]
             )
         else:
-            filter = None
+            filter_ = None
 
         query_args_builder = QueryArgsBuilder(
             partition_key=_make_standalone_post_partition_key(principal),
             limit=limit,
             index_name="GroupLookupIndex" if status else "CalendarLookupIndex",
             ascending=order == "ascending",
-            filter=filter,
+            filter=filter_,
         )
-        if range is not None:
+        if range_ is not None:
             query_args = query_args_builder.between(
                 "composite_key" if status else "calendar_key",
-                base_key + range["start"],
-                base_key + range.get("end", "2100-01-00T00:00:00.000Z"),
+                base_key + range_["start"],
+                base_key + range_.get("end", "2100-01-00T00:00:00.000Z"),
             )
         else:
             query_args = query_args_builder.begins_with(
                 "composite_key" if status else "calendar_key", base_key
             )
 
-        return self._make_get_post_query(principal, query_args, all)
+        return self._make_get_post_query(principal, query_args, all_)
 
     def get_posts_subsequent_page(self, principal: Principal, cursor: str):
         if self._enc_key is None:
@@ -279,14 +279,16 @@ class PostScheduler:
 
         return self._make_get_post_query(principal, query, False)
 
-    def _make_get_post_query(self, principal: Principal, query: QueryOpArgs, all: bool):
+    def _make_get_post_query(
+        self, principal: Principal, query: QueryOpArgs, all_: bool
+    ):
         index_name = query["index_name"]
         if not index_name:
             raise PreconditionError("Missing index")
         key_name = (
             "composite_key" if index_name == "GroupLookupIndex" else "calendar_key"
         )
-        if all:
+        if all_:
             all_posts = list(self._engine.query_all(query))
             posts = self._build_posts(
                 principal,
@@ -813,8 +815,8 @@ def _encode_post_id(post: DynamoStandalonePost):
     return f"{prefix}{post['id']}"
 
 
-def _decode_post_id(id: str):
-    prefix, short_post_id = id[:1], id[1:]
+def _decode_post_id(id_: str):
+    prefix, short_post_id = id_[:1], id_[1:]
     type_ = _ENCODING_PREFIX_TO_TYPE[prefix]
     return f"{type_}_{short_post_id}"
 

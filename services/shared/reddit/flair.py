@@ -1,3 +1,4 @@
+from http import HTTPStatus
 import logging
 from typing import Literal, TypedDict, cast
 
@@ -89,7 +90,7 @@ def get_flair_for_subreddit(
     with session.get(
         make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2")
     ) as response:
-        if response.status_code != 200:
+        if response.status_code != HTTPStatus.OK:
             return []
         data = response.json()
 

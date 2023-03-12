@@ -14,7 +14,7 @@ class _BaseUpdateRequest(TypedDict):
 
 @router.authorized_route("/content/upload/get-link", method=HttpMethod.GET)
 @require_verified_email
-def get_signed_upload_url(context: RequestContext, principal: Principal):
+def get_signed_upload_url(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     params = controller.get_signed_upload_url_params(principal)
     if params:
@@ -24,10 +24,6 @@ def get_signed_upload_url(context: RequestContext, principal: Principal):
 
 class _UpdateFilenameRequest(_BaseUpdateRequest):
     name: str
-
-
-def poll_for_file_completion(context: RequestContext, principal: Principal):
-    pass
 
 
 @router.authorized_route("/content/update/filename", method=HttpMethod.PUT)
@@ -171,7 +167,7 @@ def delete_files(context: RequestContext, principal: Principal):
 
 
 @router.authorized_route("/content/tags", method=HttpMethod.GET)
-def get_all_tags(context: RequestContext, principal: Principal):
+def get_all_tags(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     tags = controller.get_all_content_tags(principal)
 

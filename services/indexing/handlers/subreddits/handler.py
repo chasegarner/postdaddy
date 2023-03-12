@@ -355,20 +355,20 @@ class SubredditPostsHandler:
             query_result = self._table_adapter.query(args)
             items = cast(list[TopListingsDataRow], query_result["Items"])
             if end_index + 1 < top_posts_index_row["media_row_count"]:
-                next = end_index + 1
+                next_index = end_index + 1
             else:
-                next = None
+                next_index = None
         else:
             items = []
-            next = None
+            next_index = None
 
         ret: dict[str, Any] = {
             "status": "ready",
             "data": [item["data"] for item in items],
         }
 
-        if next:
-            ret["next"] = next
+        if next_index:
+            ret["next"] = next_index
 
         return ret
 
@@ -415,7 +415,6 @@ class SubredditPostsHandler:
         data = get_best_time_for_each_weekday(
             time_row["heatmap_data"],
             time_row["best_time_per_hour_data"],
-            1,
             timezone,
         )
 
@@ -584,10 +583,10 @@ class SubredditPostsHandler:
         )
 
 
-def _find(rows: Any, sort_key: str, type: type[T]) -> T | None:
+def _find(rows: Any, sort_key: str, type_: type[T]) -> T | None:
     for row in rows:
         if row["sort_key"] == sort_key:
-            return cast(type, row)
+            return cast(type_, row)
     return None
 
 

@@ -29,13 +29,13 @@ class VerifiedUniqueUuidBuilder(IdBuilder):
 
     def _get_unique_id(self) -> str:
         while True:
-            id = str(uuid.uuid4())
-            if self._is_unique(id):
-                self._write_id(id)
-                return id
+            id_ = str(uuid.uuid4())
+            if self._is_unique(id_):
+                self._write_id(id_)
+                return id_
 
-    def _is_unique(self, id: str) -> bool:
-        return not self._table_adapter.read({"name": "id", "value": f"unique_{id}"})
+    def _is_unique(self, id_: str) -> bool:
+        return not self._table_adapter.read({"name": "id", "value": f"unique_{id_}"})
 
-    def _write_id(self, id: str):
-        self._table_adapter.write({"id": f"unique_{id}"})
+    def _write_id(self, id_: str):
+        self._table_adapter.write({"id": f"unique_{id_}"})

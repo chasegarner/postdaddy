@@ -51,7 +51,7 @@ def get_users_in_team(context: RequestContext, principal: Principal):
 
 
 @router.authorized_route("/team/users", method=HttpMethod.PUT)
-def update_team_users(context: RequestContext, principal: Principal):
+def update_team_users(_context: RequestContext, _principal: Principal):
     return respond(HTTPStatus.NOT_IMPLEMENTED)
 
 
@@ -99,7 +99,7 @@ def accept_or_deny_invite(context: RequestContext, principal: Principal):
 
 @router.authorized_route("/teams/invite", method=HttpMethod.GET)
 @require_verified_email
-def get_team_invites_for_user(context: RequestContext, principal: Principal):
+def get_team_invites_for_user(_context: RequestContext, _principal: Principal):
     return respond(HTTPStatus.NOT_IMPLEMENTED)
 
 

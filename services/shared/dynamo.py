@@ -132,10 +132,10 @@ class QueryArgsBuilder:
             "predicate_extension": predicate_extension,
         }
 
-    def between(self, sort_key_name: str, min: str, max: str) -> QueryOpArgs:
+    def between(self, sort_key_name: str, minimum: str, maximum: str) -> QueryOpArgs:
         additional_attribute_values: dict[str, DynamoDbBaseTypes] = {
-            ":min": min,
-            ":max": max,
+            ":min": minimum,
+            ":max": maximum,
         }
         predicate_extension = f"AND {sort_key_name} BETWEEN :min AND :max"
         return {
@@ -158,8 +158,8 @@ class QueryArgsBuilder:
         if range_prefix is None:
             range_prefix = ""
         additional_attribute_value_ranges: list[dict[str, DynamoDbBaseTypes]] = [
-            {":min": f"{range_prefix}{min}", ":max": f"{range_prefix}{max}"}
-            for min, max in ranges
+            {":min": f"{range_prefix}{minimum}", ":max": f"{range_prefix}{maximum}"}
+            for minimum, maximum in ranges
         ]
         predicate_extension = f"AND {sort_key_name} BETWEEN :min AND :max"
         return {

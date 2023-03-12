@@ -44,7 +44,7 @@ def confirm_email_address(context: RequestContext, principal: AuthenticatedPrinc
 
 @router.authorized_route("/user/email/resend-verify", method=HttpMethod.POST)
 def resend_confirmation_email(
-    context: RequestContext, principal: AuthenticatedPrincipal
+    _context: RequestContext, principal: AuthenticatedPrincipal
 ):
     get_controller(principal).resend_confirm_email_update_email(principal.user)
     return respond(HTTPStatus.OK)

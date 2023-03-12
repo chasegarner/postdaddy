@@ -1,3 +1,4 @@
+from http import HTTPStatus
 from typing import Any
 
 
@@ -27,14 +28,14 @@ class SubredditNoExist(SubredditException):
 
 def is_banned_subreddit(data: dict[str, Any]):
     try:
-        return data["reason"] == "banned" and data["error"] == 404
+        return data["reason"] == "banned" and data["error"] == HTTPStatus.NOT_FOUND
     except:
         return False
 
 
 def is_quarantined_subreddit(data: dict[str, Any]):
     try:
-        return data["reason"] == "quarantined" and data["error"] == 403
+        return data["reason"] == "quarantined" and data["error"] == HTTPStatus.FORBIDDEN
     except:
         return False
 
@@ -43,7 +44,7 @@ def is_private_subreddit(data: dict[str, Any]):
     try:
         return (data["reason"] == "private" or data["reason"] == "gold_only") and data[
             "error"
-        ] == 403
+        ] == HTTPStatus.FORBIDDEN
     except:
         return False
 

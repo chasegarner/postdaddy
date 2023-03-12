@@ -11,7 +11,7 @@ from shared.util import get_gravitar
 
 
 @router.authorized_route("/context", method=HttpMethod.GET)
-def get_context(context: RequestContext, principal: AuthenticatedPrincipal):
+def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
     controller = get_controller(principal)
     user = principal.user
     accounts = controller.get_connected_reddit_accounts(principal)
@@ -105,7 +105,7 @@ def update_account_debug(context: RequestContext, principal: Principal):
 
 
 @router.authorized_route("/usage/files", method=HttpMethod.GET)
-def get_file_usage(context: RequestContext, principal: Principal):
+def get_file_usage(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     stats = controller.get_file_usage_stats(principal)
     return success(

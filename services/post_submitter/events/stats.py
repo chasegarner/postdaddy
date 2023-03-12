@@ -15,7 +15,7 @@ def update_post_stats(
     body: UpdateStatsPayload,
     context: SubmissionContext,
 ):
-    submission: praw_models.Submission = client.submission(id=body["reddit_post_id"])
+    submission: praw_models.Submission = client.submission(id=body["reddit_post_id"])  # type: ignore
 
     try:
         post_details = PostStats(

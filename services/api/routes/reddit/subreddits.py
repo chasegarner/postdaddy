@@ -9,7 +9,7 @@ from shared.tc import trycast
 
 
 @router.authorized_route("/reddit/subreddits/list/drafts", method=HttpMethod.GET)
-def get_draft_subreddit_filters(context: RequestContext, principal: Principal):
+def get_draft_subreddit_filters(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     results = controller.get_subreddit_filter_autocompletions_for_drafts_list_view(
         principal
@@ -19,7 +19,7 @@ def get_draft_subreddit_filters(context: RequestContext, principal: Principal):
 
 
 @router.authorized_route("/reddit/subreddits/list/scheduled", method=HttpMethod.GET)
-def get_scheduled_subreddit_filters(context: RequestContext, principal: Principal):
+def get_scheduled_subreddit_filters(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     results = controller.get_subreddit_filter_autocompletions_for_scheduled_list_view(
         principal
@@ -29,7 +29,7 @@ def get_scheduled_subreddit_filters(context: RequestContext, principal: Principa
 
 
 @router.authorized_route("/reddit/subreddits/list/attention", method=HttpMethod.GET)
-def get_attention_subreddit_filters(context: RequestContext, principal: Principal):
+def get_attention_subreddit_filters(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     results = controller.get_subreddit_filter_autocompletions_for_attention_list_view(
         principal
@@ -39,7 +39,7 @@ def get_attention_subreddit_filters(context: RequestContext, principal: Principa
 
 
 @router.authorized_route("/reddit/subreddits/list/completed", method=HttpMethod.GET)
-def get_completed_subreddit_filters(context: RequestContext, principal: Principal):
+def get_completed_subreddit_filters(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     results = controller.get_subreddit_filter_autocompletions_for_completed_list_view(
         principal

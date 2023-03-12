@@ -365,13 +365,13 @@ def _make_ranges(total: int, chunk_size: int, starts_with: int = 0):
     chunks: list[tuple[str, str]] = []
 
     for i in range(chunk_count):
-        min = (i * chunk_size) + starts_with
-        max = min + chunk_size - 1
-        chunks.append((f"{min:04}", f"{max:04}"))
+        minimum = (i * chunk_size) + starts_with
+        maximum = minimum + chunk_size - 1
+        chunks.append((f"{minimum:04}", f"{maximum:04}"))
 
     if remainder:
-        min = (chunk_size * chunk_count) + starts_with
-        max = min + remainder - 1
-        chunks.append((f"{min:04}", f"{max:04}"))
+        minimum = (chunk_size * chunk_count) + starts_with
+        maximum = minimum + remainder - 1
+        chunks.append((f"{minimum:04}", f"{maximum:04}"))
 
     return chunks

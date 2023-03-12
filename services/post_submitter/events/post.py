@@ -153,7 +153,7 @@ def post_to_reddit(
             else:
                 # Unknown error type
                 raise NonRetryableError(str(e), send_to_dlq=True)
-    except pc_exceptions.ResponseException as e:
+    except pc_exceptions.ResponseException:
         logger.exception(
             "PRAW got an exception, this is probably because of a token problem"
         )
@@ -205,8 +205,8 @@ def post_to_reddit(
                 logger.error("Posting comments as another account is not supported yet")
                 continue
             try:
-                submission.reply(comment["body"])
-            except Exception as e:
+                submission.reply(comment["body"])  # type: ignore
+            except Exception:
                 logger.exception("Posting a comment failed")
                 caveats.append("comment_failed")
 

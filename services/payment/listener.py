@@ -72,6 +72,6 @@ def _handle_stripe_event(
     elif event["type"] == "customer.deleted":
         customer_deleted.handle(event, stripe_manager)
     elif event["type"] == "checkout.session.completed":
-        checkout_session_completed.handle(event, subscription_manager, stripe_manager)
+        checkout_session_completed.handle(event, stripe_manager)
     else:
         logger.error("Unhandled event type %s", event["type"])

@@ -90,7 +90,7 @@ def _split_and_sanitize(words: str, stop_id: int):
     words = words.replace("&amp;", "and")
     words = words.replace("…", ".")
 
-    def replace_instance(m: re.Match[str]):
+    def replace_instance(_m: re.Match[str]):
         nonlocal substop
         replacement = f" #{stop_id}-{substop}# "
         substop += 1

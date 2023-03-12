@@ -119,9 +119,9 @@ class SubredditManager:
         )
 
     def _get_user_visible_subreddits(
-        self, principal: Principal, filter: DynamoExpression | None
+        self, principal: Principal, filter_: DynamoExpression | None
     ):
-        args = QueryArgsBuilder(_make_pid_key(principal), filter=filter).begins_with(
+        args = QueryArgsBuilder(_make_pid_key(principal), filter=filter_).begins_with(
             "sk", "sr_"
         )
         results = list(self._adapter.query_all(args))

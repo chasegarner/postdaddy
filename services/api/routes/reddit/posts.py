@@ -118,7 +118,7 @@ def delete_scheduled_post(context: RequestContext, principal: Principal):
 
 @router.authorized_route("/reddit/posts/all", method=HttpMethod.DELETE)
 @require_verified_email
-def delete_all_scheduled_posts(context: RequestContext, principal: Principal):
+def delete_all_scheduled_posts(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     controller.request_delete_all_scheduled_posts(principal)
     return respond(HTTPStatus.ACCEPTED, {"status": "enqueued"})

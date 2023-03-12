@@ -44,7 +44,7 @@ def _build_user_from_reddit_response(context: RequestContext):
 
 @router.authorized_route("/reddit/connect-account", method=HttpMethod.POST)
 @require_verified_email
-def stage_reddit_connection(context: RequestContext, principal: Principal):
+def stage_reddit_connection(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     redirect_url = controller.initiate_connect_reddit_account(principal)
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
@@ -86,7 +86,7 @@ def delete_reddit_account_connection(context: RequestContext, principal: Princip
 
 
 @router.authorized_route("/reddit/context/accounts", method=HttpMethod.GET)
-def get_available_reddit_accounts(context: RequestContext, principal: Principal):
+def get_available_reddit_accounts(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     accounts = controller.get_connected_reddit_accounts(principal)
     return respond(HTTPStatus.OK, body=accounts)

@@ -187,7 +187,7 @@ class CompoundExpressionBase(metaclass=abc.ABCMeta):
         if len(self.filters) < 1:
             raise PreconditionError("No filters in compound filter")
         return f" {self.operator} ".join(
-            f"({filter.build(attribute_helper)})" for filter in self.filters
+            f"({filter_.build(attribute_helper)})" for filter_ in self.filters
         )
 
 
@@ -209,9 +209,9 @@ Expression = (
 )
 
 
-def build_expression(filter: Expression):
+def build_expression(filter_: Expression):
     helper = _AttributeHelper()
-    expression_string = filter.build(helper)
+    expression_string = filter_.build(helper)
     return ExpressionData(
         helper.attribute_names, helper.attribute_values, expression_string
     )

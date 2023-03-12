@@ -5,5 +5,5 @@ from trycast import trycast as tc_original  # type: ignore
 T = TypeVar("T")
 
 
-def trycast(type: type[T], obj: Any) -> T | None:
-    return cast(type | None, tc_original(type, obj))
+def trycast(type_: type[T], obj: Any) -> T | None:
+    return cast(type_ | None, tc_original(type_, obj))
