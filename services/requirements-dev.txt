@@ -68,6 +68,8 @@ pytest==7.2.1
     # via -r requirements-dev.in
 python-dateutil==2.8.2
     # via botocore
+ruff==0.0.254
+    # via -r requirements-dev.in
 s3transfer==0.6.0
     # via boto3
 six==1.16.0
