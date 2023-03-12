@@ -1,12 +1,11 @@
 import datetime
 from decimal import Decimal
 import heapq
-from typing import TypeVar, TypedDict
+from typing import TypedDict, TypeVar
 
 import pytz
 
 from shared.error import PreconditionError
-
 
 T = TypeVar("T")
 

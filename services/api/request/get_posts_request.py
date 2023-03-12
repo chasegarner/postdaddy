@@ -4,22 +4,22 @@ from datetime import datetime
 from typing import Any, Literal, Mapping, Optional, cast, get_args
 
 from marshmallow import (
+    Schema,
+    ValidationError as MValidationError,
     fields,
     post_load,
     pre_load,
-    Schema,
-    ValidationError as MValidationError,
     validate,
     validates_schema,
 )
 
-from . import shared as shared_fields
 from shared.error import ValidationError
 from shared.post_model import LifecycleStatus
 from shared.routing import RequestContext
 from shared.types import DateRange
 from shared.util import compute_local_date_bounds, get_iso_time_string
 
+from . import shared as shared_fields
 
 Status = Literal[
     LifecycleStatus.SCHEDULED, LifecycleStatus.COMPLETED, LifecycleStatus.ATTENTION

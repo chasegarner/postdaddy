@@ -1,10 +1,10 @@
 from shared.events.context import RunnerContext
+from shared.events.model import EventType
 from shared.events.reddit import (
     RedditPostCreatedPayload,
     RedditPostDeletedPayload,
     RedditPostUpdatedPayload,
 )
-from shared.events.model import EventType
 from shared.principal import SimplePrincipal
 from shared.reddit.file_metadata import RedditMetadataManager
 

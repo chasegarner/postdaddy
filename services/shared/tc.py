@@ -2,7 +2,6 @@ from typing import Any, Optional, Type, TypeVar, cast
 
 from trycast import trycast as tc_original  # type: ignore
 
-
 T = TypeVar("T")
 
 

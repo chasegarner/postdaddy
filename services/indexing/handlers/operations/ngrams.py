@@ -4,7 +4,6 @@ import re
 from typing import Generator, Optional, TypedDict
 import unicodedata
 
-
 _STOP_WORDS = frozenset(
     [
         "in",

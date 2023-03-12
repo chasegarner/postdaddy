@@ -1,6 +1,5 @@
 import logging
 
-from .enqueue import PostEnqueuer
 from shared.dynamo import DynamoAdapter
 from shared.subscription import SubscriptionManager
 from shared.types import (
@@ -11,6 +10,7 @@ from shared.types import (
 from shared.usage import UsageManager
 from shared.util import require
 
+from .enqueue import PostEnqueuer
 
 STAGE = require("STAGE")
 

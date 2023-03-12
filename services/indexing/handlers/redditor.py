@@ -2,21 +2,12 @@ import abc
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import (
-    Any,
-    Iterator,
-    Literal,
-    Optional,
-    Type,
-    TypeVar,
-    TypedDict,
-    cast,
-)
+from typing import Any, Iterator, Literal, Optional, Type, TypedDict, TypeVar, cast
 
 from indexing.handlers.common import (
     CommentInfoGetter,
-    raw_reddit_date_getter,
     SubredditInfoGetter,
+    raw_reddit_date_getter,
 )
 from indexing.handlers.sources import raw_redditor
 from indexing.handlers.tasks.heatmap_builder import (
@@ -33,7 +24,6 @@ from indexing.task import IndexingTask, RunInfoProtocol
 from shared.dynamo import DynamoAdapter
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
-
 
 T = TypeVar("T")
 

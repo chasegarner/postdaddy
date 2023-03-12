@@ -15,7 +15,6 @@ from shared.error import InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
 from shared.util import get_iso_time_string
 
-
 _PARTITION_KEY_NAME = "pid"
 _SORT_KEY_NAME = "sk"
 

@@ -5,8 +5,8 @@ from typing import Any
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
 from indexing.handlers.autocomplete import (
-    SubredditAutocompleteIndexer,
     SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE,
+    SubredditAutocompleteIndexer,
 )
 from indexing.handlers.redditor import (
     COMMENTS_QUEUE_EVENT_TYPE,
@@ -14,8 +14,8 @@ from indexing.handlers.redditor import (
     RedditorCommentIndexer,
     RedditorPostIndexer,
 )
-from indexing.handlers.subreddits.aggregate.model import SUBREDDIT_QUEUE_EVENT_TYPE
 from indexing.handlers.subreddits.aggregate.indexer import SubredditIndexer
+from indexing.handlers.subreddits.aggregate.model import SUBREDDIT_QUEUE_EVENT_TYPE
 from indexing.handlers.subreddits.metadata.indexer import SubredditMetadataIndexer
 from indexing.handlers.subreddits.metadata.model import (
     SUBREDDIT_METADATA_QUEUE_EVENT_TYPE,
@@ -25,7 +25,6 @@ from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.secret import get_optional_typed_secret
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import require
-
 
 _INDEX_BOT_SECRET_NAME = require("INDEX_BOT_SECRET_NAME")
 _INDEX_BOT_SFW_SECRET_NAME = require("INDEX_BOT_SFW_SECRET_NAME")

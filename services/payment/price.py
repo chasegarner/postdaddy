@@ -3,11 +3,10 @@ import itertools
 import json
 from typing import Any, Optional, TypedDict
 
-from cachetools import cached, TTLCache
+from cachetools import TTLCache, cached
 from cachetools.keys import hashkey
 import pytz
 
-from .model import Price, SaleDescription, UserFacingPrices
 from shared.config import (
     PaymentPeriod,
     PriceLookupKeys,
@@ -20,6 +19,8 @@ from shared.config import (
 from shared.error import PreconditionError
 from shared.stripe import StripeManager
 from shared.util import convert_simple_date_to_datetime
+
+from .model import Price, SaleDescription, UserFacingPrices
 
 
 class _IntermediateSaleInfo(TypedDict):

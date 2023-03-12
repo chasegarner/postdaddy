@@ -5,18 +5,14 @@ from typing import Any, Optional, cast
 import boto3
 from mypy_boto3_sqs import SQSClient
 
-from .model import ConditionalDeletePostPayload, NewPostPayload, UpdateStatsPayload
 from shared.analytics import PostAnalyticsRow
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.post_model import (
-    DynamoPostDeletion,
-    DynamoStandalonePost,
-    PostStatus,
-)
+from shared.post_model import DynamoPostDeletion, DynamoStandalonePost, PostStatus
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
 from shared.util import default_type_error_handler, get_datetime_from_iso_string
 
+from .model import ConditionalDeletePostPayload, NewPostPayload, UpdateStatsPayload
 
 _ENTITY_ID_LITERAL = "entity_id"
 

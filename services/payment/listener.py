@@ -4,13 +4,6 @@ from typing import Any
 
 from aws_lambda_powertools import Tracer
 
-from .handler import (
-    checkout_session_completed,
-    customer_deleted,
-    invoice_paid,
-    subscription_deleted,
-    subscription_updated,
-)
 from shared.dynamo import DynamoAdapter
 from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
@@ -18,6 +11,13 @@ from shared.subscription import SubscriptionManager
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import require
 
+from .handler import (
+    checkout_session_completed,
+    customer_deleted,
+    invoice_paid,
+    subscription_deleted,
+    subscription_updated,
+)
 
 _STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")

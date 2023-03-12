@@ -6,7 +6,6 @@ from pytz import all_timezones_set
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 
-
 ViewType = Literal["list", "calendar"]
 VIEW_TYPES = get_args(ViewType)
 

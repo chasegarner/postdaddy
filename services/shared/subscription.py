@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
-from dateutil.relativedelta import relativedelta
 from typing import Any, Literal, Optional, TypedDict, cast
+
+from dateutil.relativedelta import relativedelta
 
 from shared.config import (
     PaymentPeriod as SubscriptionPeriod,
@@ -16,7 +17,6 @@ from shared.util import (
     get_iso_time_string,
     get_iso_time_string_from_epoch,
 )
-
 
 SubscriptionPlan = SubscriptionTypeLiteral | Literal["none-personal", "none-team"]
 

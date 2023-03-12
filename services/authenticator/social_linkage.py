@@ -11,7 +11,6 @@ from shared.id_builder import VerifiedUniqueUuidBuilder
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import require
 
-
 _STAGE = os.environ.get("STAGE", "prod")
 _CLIENT_ID = require("CLIENT_ID")
 _CLIENT_SECRET = require("CLIENT_SECRET")

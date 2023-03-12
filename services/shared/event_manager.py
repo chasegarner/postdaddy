@@ -4,7 +4,7 @@ from typing import Any, Mapping, Optional
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.error import PreconditionError
-from shared.events.model import (
+from shared.events.model import (  # SystemEventCore,; SystemEventType,
     EventCore,
     EventResult,
     EventType,
@@ -12,12 +12,9 @@ from shared.events.model import (
     RawScheduledEvent,
     RetryInfo,
     ScheduledEventStatus,
-    # SystemEventCore,
-    # SystemEventType,
 )
 from shared.sqs import SqsAdapter
 from shared.util import get_epoch_with_offset, get_iso_time_string, make_short_uuid, now
-
 
 _AnyDict = Mapping[str, Any]
 

@@ -6,11 +6,11 @@ from aws_lambda_powertools import Tracer
 
 from indexing.handlers.autocomplete import SubredditAutocompleteHandler
 from indexing.handlers.redditor import RedditorHandler
-from indexing.handlers.subreddits.handler import (
-    SubredditPostsHandler,
-    SubredditMetadataHandler,
-)
 from indexing.handlers.subreddits.aggregate.model import Period
+from indexing.handlers.subreddits.handler import (
+    SubredditMetadataHandler,
+    SubredditPostsHandler,
+)
 from shared.common_routing import make_user_principal_builder, resolve_timezone
 from shared.dynamo import DynamoAdapter
 from shared.principal import Principal
@@ -19,8 +19,8 @@ from shared.routing import (
     ErrorResponse,
     HttpMethod,
     PrincipalRouter,
-    respond,
     RequestContext,
+    respond,
     success,
 )
 from shared.secret import get_optional_typed_secret
@@ -30,7 +30,6 @@ from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import UserPool
 from shared.util import require
-
 
 _STAGE = require("STAGE")
 _IS_DEV = _STAGE != "prod"

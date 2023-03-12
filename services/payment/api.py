@@ -10,7 +10,6 @@ from aws_lambda_powertools import Tracer
 import boto3
 from mypy_boto3_sqs import SQSClient
 
-from .price import PricingManager
 from shared.common_routing import make_user_principal_builder
 from shared.config import (
     PersonalSubscriptionTypeLiteral,
@@ -35,6 +34,7 @@ from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.user import UserPool
 from shared.util import require
 
+from .price import PricingManager
 
 STAGE = require("STAGE")
 

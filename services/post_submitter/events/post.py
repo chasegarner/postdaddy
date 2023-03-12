@@ -3,8 +3,7 @@ import pathlib
 from typing import Literal, TypedDict, cast
 
 import praw
-from praw import exceptions
-from praw import models as praw_models
+from praw import exceptions, models as praw_models
 from prawcore import exceptions as pc_exceptions
 import requests
 
@@ -13,7 +12,6 @@ from post_submitter.model import NewPostPayload, NonRetryableError
 from shared.analytics import PostDetails
 from shared.principal import ProxyPrincipal
 from shared.util import get_iso_time_string, now
-
 
 PostCaveats = Literal["missing_flair", "comment_failed"]
 

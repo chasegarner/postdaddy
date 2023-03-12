@@ -4,7 +4,6 @@ from typing import Any, Literal, Mapping, TypedDict, TypeVar
 
 from boto3.dynamodb.types import TypeDeserializer
 
-
 logger = logging.getLogger(__name__)
 
 

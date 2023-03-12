@@ -23,7 +23,6 @@ from shared.usage import UsageManager
 from shared.user import UserPool
 from shared.util import require
 
-
 if require("STAGE") == "localstack":
     import boto3
 

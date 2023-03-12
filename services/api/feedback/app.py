@@ -9,13 +9,7 @@ import requests
 
 from shared.common_routing import make_user_principal_builder, require_verified_email
 from shared.principal import AuthenticatedPrincipal
-from shared.routing import (
-    HttpMethod,
-    PrincipalRouter,
-    RequestContext,
-    respond,
-    success,
-)
+from shared.routing import HttpMethod, PrincipalRouter, RequestContext, respond, success
 from shared.secret import get_typed_secret
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent

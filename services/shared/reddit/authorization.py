@@ -16,7 +16,6 @@ from shared.util import (
     make_short_uuid,
 )
 
-
 _PARTITION_KEY_NAME = "entity_id"
 _SORT_KEY_NAME = "sk"
 _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "account_"

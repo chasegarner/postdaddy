@@ -7,7 +7,6 @@ from post_submitter.context import SubmissionContext
 from post_submitter.model import UpdateStatsPayload
 from shared.analytics import DeletionCause, PostStats
 
-
 logger = logging.getLogger(__name__)
 
 

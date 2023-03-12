@@ -1,12 +1,8 @@
 import abc
 from dataclasses import dataclass
-from typing import (
-    Generic,
-    TypeVar,
-)
+from typing import Generic, TypeVar
 
 from shared.error import PreconditionError
-
 
 DynamoDbBaseTypes = int | str | bool | None
 T = TypeVar("T", str, int)

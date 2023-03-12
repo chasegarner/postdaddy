@@ -21,14 +21,13 @@ from shared.events.model import (
     RawScheduledEvent,
     generate_batch_item_failures,
 )
-from shared.metrics import use_metrics, timeit
+from shared.metrics import timeit, use_metrics
 from shared.notifications import NotificationSender
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.secret import get_typed_secret
 from shared.sqs import SqsAdapter
 from shared.types import LambdaContext, LambdaSqsEvent
-from shared.util import require, get_iso_time_string
-
+from shared.util import get_iso_time_string, require
 
 EventHandler = Callable[[RunnerContext, str, Any], bool]
 NextEventTimeHandler = Callable[

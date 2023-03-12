@@ -1,14 +1,8 @@
 from dataclasses import dataclass
-from typing import (
-    Any,
-    Iterator,
-    Optional,
-)
+from typing import Any, Iterator, Optional
 
-from indexing.handlers.common import raw_reddit_date_getter, SubredditInfoGetter
-from indexing.handlers.operations.creator_stats import (
-    CreatorInfoGetter,
-)
+from indexing.handlers.common import SubredditInfoGetter, raw_reddit_date_getter
+from indexing.handlers.operations.creator_stats import CreatorInfoGetter
 from indexing.handlers.sources import raw_subreddit
 from indexing.handlers.subreddits.aggregate.model import (
     AGGREGATE_STATUS_SORT_KEY,
@@ -21,16 +15,10 @@ from indexing.handlers.subreddits.aggregate.model import (
     SubredditAggregateStatusRow,
     make_subreddit_partition_key,
 )
-from indexing.handlers.tasks.creator_stats import (
-    BaseCreatorStatsTask,
-)
-from indexing.handlers.tasks.heatmap_builder import (
-    BaseHeatmapBuilderTask,
-)
+from indexing.handlers.tasks.creator_stats import BaseCreatorStatsTask
+from indexing.handlers.tasks.heatmap_builder import BaseHeatmapBuilderTask
 from indexing.handlers.tasks.ngram_builder import BaseNGramTask
-from indexing.handlers.tasks.top_listings import (
-    BaseTopListingInfoTask,
-)
+from indexing.handlers.tasks.top_listings import BaseTopListingInfoTask
 from indexing.handlers.tasks.word_analysis import BaseWordAnalysisTask
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol

@@ -24,7 +24,6 @@ from shared.sqs import SqsAdapter
 from shared.types import LambdaContext
 from shared.util import require
 
-
 if require("STAGE") == "localstack":
     import boto3
 

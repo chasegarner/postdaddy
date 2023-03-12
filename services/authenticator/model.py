@@ -2,16 +2,10 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Mapping, TypedDict, cast
 
-from marshmallow import (
-    fields,
-    Schema,
-    ValidationError as MValidationError,
-    validate,
-)
+from marshmallow import Schema, ValidationError as MValidationError, fields, validate
 
 from shared.error import ValidationError
 from shared.routing import Cookie
-
 
 SECONDS_IN_A_MONTH = 2_628_288
 

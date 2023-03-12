@@ -1,10 +1,6 @@
 from typing import Any, Mapping, TypedDict, cast
-from marshmallow import (
-    fields,
-    Schema,
-    ValidationError as MValidationError,
-    validate,
-)
+
+from marshmallow import Schema, ValidationError as MValidationError, fields, validate
 
 from shared.error import ValidationError
 

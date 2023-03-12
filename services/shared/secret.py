@@ -6,7 +6,6 @@ from mypy_boto3_secretsmanager import SecretsManagerClient
 
 from shared.tc import trycast
 
-
 T = TypeVar("T")
 
 

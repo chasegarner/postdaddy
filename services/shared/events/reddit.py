@@ -1,4 +1,5 @@
 from typing import Literal, Optional
+
 from typing_extensions import TypedDict
 
 from shared.events.model import EventCore, EventType

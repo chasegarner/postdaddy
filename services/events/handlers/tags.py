@@ -8,7 +8,6 @@ from shared.events.content import (
 from shared.events.context import RunnerContext
 from shared.events.model import EventType
 
-
 logger = logging.getLogger(__name__)
 
 

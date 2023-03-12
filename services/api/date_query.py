@@ -6,7 +6,6 @@ import pytz
 
 from shared.util import now
 
-
 QueryLiteral = Literal[
     "today",
     "tomorrow",

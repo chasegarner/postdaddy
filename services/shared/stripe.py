@@ -4,6 +4,9 @@ import logging
 import time
 from typing import Any, Iterable, Literal, Optional, TypedDict, cast
 
+import stripe
+from stripe import error as stripe_error
+
 from shared.dynamo import DynamoAdapter
 from shared.error import PreconditionError
 from shared.stripe_types import (
@@ -15,9 +18,6 @@ from shared.stripe_types import (
     SetupIntent,
     Subscription,
 )
-
-import stripe
-from stripe import error as stripe_error
 
 
 class StripeKeys(TypedDict):

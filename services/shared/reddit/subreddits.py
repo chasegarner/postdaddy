@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import Enum
-from typing import cast, Literal, Optional, TypedDict
+from typing import Literal, Optional, TypedDict, cast
 
 from indexing.handlers.subreddits.handler import SubredditMetadataHandler
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder

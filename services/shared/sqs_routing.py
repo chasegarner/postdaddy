@@ -7,7 +7,6 @@ from typing import Any, Callable, Generic, Optional, Type, TypeVar
 from shared.tc import trycast
 from shared.types import LambdaSqsEvent, SqsMessageAttributes
 
-
 T = TypeVar("T")
 
 logger = logging.getLogger(__name__)

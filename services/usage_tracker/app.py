@@ -17,7 +17,6 @@ from shared.types import LambdaContext
 from shared.usage import UsageManager
 from shared.util import require
 
-
 # TODO: Subscription watcher should be both an audit log of subscription changes and a team user tracker.
 
 if require("STAGE") == "localstack":

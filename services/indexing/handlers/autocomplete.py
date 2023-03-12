@@ -1,18 +1,11 @@
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import (
-    Iterator,
-    Literal,
-    Optional,
-    TypeVar,
-    TypedDict,
-    cast,
-)
+from typing import Iterator, Literal, Optional, TypedDict, TypeVar, cast
 
 from indexing.handlers.sources.indexing_bot import (
-    get_subreddit_autocomplete_data,
     SubredditAutocompleteV1Entry,
+    get_subreddit_autocomplete_data,
 )
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
@@ -20,7 +13,6 @@ from shared.dynamo import DynamoAdapter
 from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
-
 
 logger = logging.getLogger(__name__)
 

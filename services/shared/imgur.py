@@ -1,4 +1,4 @@
-from typing import Any, Optional, Literal, TypedDict, cast
+from typing import Any, Literal, Optional, TypedDict, cast
 
 import requests
 

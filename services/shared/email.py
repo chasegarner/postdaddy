@@ -1,10 +1,10 @@
 import logging
 from time import time
 from typing import Literal, Optional, cast
-from typing_extensions import TypedDict
 
 import boto3
 from mypy_boto3_ses import SESClient
+from typing_extensions import TypedDict
 
 from shared.dynamo import DynamoAdapter
 from shared.error import ConflictError, InvalidInputError, PreconditionError
@@ -16,7 +16,6 @@ from shared.util import (
     make_short_uuid,
     was_at_least_x_minutes_ago_iso,
 )
-
 
 logger = logging.getLogger(__name__)
 

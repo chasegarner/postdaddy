@@ -1,7 +1,6 @@
 from datetime import datetime
 from typing import Callable, Generic, Optional, TypeVar
 
-
 SourceDataType = TypeVar("SourceDataType")
 
 

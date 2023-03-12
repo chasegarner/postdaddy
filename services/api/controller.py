@@ -16,10 +16,7 @@ from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
 from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.email import EmailUpdater
-from shared.error import (
-    LimitError,
-    ResourceNotFoundError,
-)
+from shared.error import LimitError, ResourceNotFoundError
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
 from shared.post_model import (
@@ -41,24 +38,15 @@ from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
 
 # TODO: controller has no business importing from the routing library
-from shared.routing import (
-    ErrorResponse,
-)
+from shared.routing import ErrorResponse
 from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
-from shared.subscription import (
-    SubscriptionManager,
-)
+from shared.subscription import SubscriptionManager
 from shared.teams import Permission, TeamManager, TeamMetadata, require
 from shared.types import DateRange
 from shared.usage import UsageManager
 from shared.user import User, UserPool
-from shared.util import (
-    get_datetime_from_iso_string,
-    get_gravitar,
-    get_iso_time_string,
-)
-
+from shared.util import get_datetime_from_iso_string, get_gravitar, get_iso_time_string
 
 logger = logging.getLogger(__name__)
 

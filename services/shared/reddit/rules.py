@@ -3,16 +3,14 @@ from typing import Literal, Optional, cast
 
 import requests
 
-from shared.reddit import MAIN_APP_USER_AGENT
-from shared.reddit import error
+from shared.reddit import MAIN_APP_USER_AGENT, error
 from shared.reddit.about import get_info_for_subreddit
-from shared.util import get_iso_time_string_from_epoch
 from shared.reddit.validator_model import (
     PostRequirements,
     SubredditErrorCode,
     SubredditMetadata,
 )
-
+from shared.util import get_iso_time_string_from_epoch
 
 logger = logging.getLogger(__name__)
 

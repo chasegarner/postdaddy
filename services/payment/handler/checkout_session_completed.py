@@ -6,7 +6,6 @@ from shared.stripe import StripeManager
 from shared.stripe_types import Session
 from shared.subscription import SubscriptionManager
 
-
 logger = logging.getLogger(__name__)
 
 

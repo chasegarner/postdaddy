@@ -15,7 +15,6 @@ from mypy_boto3_cognito_idp.type_defs import (
 
 from shared.error import InvalidInputError, PreconditionError, RateLimitError
 
-
 USER_ID_ATTRIBUTE_NAME = "custom:uid"
 SPOOFER_ATTRIBUTE_NAME = "custom:spoofer"
 

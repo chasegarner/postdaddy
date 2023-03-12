@@ -6,7 +6,6 @@ import requests
 from shared.reddit import INDEXER_APP_USER_AGENT, error
 from shared.reddit.validator_model import AboutSubreddit
 
-
 logger = logging.getLogger(__name__)
 
 

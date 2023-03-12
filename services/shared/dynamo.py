@@ -10,18 +10,17 @@ from typing import (
     NamedTuple,
     Optional,
     Type,
-    TypeVar,
     TypedDict,
+    TypeVar,
     cast,
 )
 
-from botocore.exceptions import ClientError
 import boto3
+from botocore.exceptions import ClientError
 
-from shared.dynamo_expression import build_expression, DynamoDbBaseTypes, Expression
+from shared.dynamo_expression import DynamoDbBaseTypes, Expression, build_expression
 from shared.metrics import use_metrics
 from shared.tc import trycast
-
 
 logger = logging.getLogger(__name__)
 

@@ -1,7 +1,6 @@
 import abc
 from decimal import Decimal
-from typing import Generic, Optional, TypeVar, TypedDict
-
+from typing import Generic, Optional, TypedDict, TypeVar
 
 T = TypeVar("T")
 

@@ -8,9 +8,7 @@ from indexing.handlers.subreddits.handler import (
     SubredditMetadataHandler,
 )
 from shared.post_model import CreatePostRequest
-from shared.reddit.authorization import (
-    AuthorizedRedditSession,
-)
+from shared.reddit.authorization import AuthorizedRedditSession
 from shared.reddit.flair import UserVisibleLinkFlair, get_flair_for_subreddit
 from shared.reddit.rules import provide_rules_using_subreddit
 from shared.reddit.validator_model import (
@@ -18,7 +16,6 @@ from shared.reddit.validator_model import (
     SubredditMetadata,
     SubredditSpecificRules,
 )
-
 
 logger = logging.getLogger(__name__)
 

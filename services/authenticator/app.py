@@ -2,27 +2,13 @@ from http import HTTPStatus
 import logging
 import os
 import re
-import traceback
-from urllib.parse import quote_plus
 import time
+import traceback
 from typing import Any, Optional, TypedDict, cast
+from urllib.parse import quote_plus
 
 from aws_lambda_powertools import Tracer
 
-from .client import (
-    AuthorizationError,
-    BadInputError,
-    HighLevelCognitoClient,
-    SimplePasswordError,
-    UsernameAlreadyExistsError,
-    ValidationLambdaError,
-)
-from .model import SECONDS_IN_A_MONTH, Credentials, ErrorCodes, Tokens
-from .password_reset import PasswordUpdater
-from .validations import (
-    validate_check_reset_validity_request,
-    validate_reset_password_request,
-)
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailSender, EmailUpdater
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
@@ -44,6 +30,20 @@ from shared.types import LambdaApiGatewayEvent
 from shared.user import UserPool
 from shared.util import require
 
+from .client import (
+    AuthorizationError,
+    BadInputError,
+    HighLevelCognitoClient,
+    SimplePasswordError,
+    UsernameAlreadyExistsError,
+    ValidationLambdaError,
+)
+from .model import SECONDS_IN_A_MONTH, Credentials, ErrorCodes, Tokens
+from .password_reset import PasswordUpdater
+from .validations import (
+    validate_check_reset_validity_request,
+    validate_reset_password_request,
+)
 
 STAGE = os.environ.get("STAGE", "prod")
 

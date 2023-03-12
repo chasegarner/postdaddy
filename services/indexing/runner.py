@@ -4,7 +4,6 @@ from typing import Generic, Iterator, Optional
 
 from indexing.task import DataEntry, IndexingTask, RunInfo, Writer
 
-
 logger = logging.getLogger(__name__)
 
 

@@ -3,10 +3,7 @@ from typing import Any, Optional, cast
 
 from shared.error import ValidationError
 from shared.routing import RequestContext
-from shared.subscription import (
-    SubscriptionPeriod,
-    SubscriptionPlan,
-)
+from shared.subscription import SubscriptionPeriod, SubscriptionPlan
 
 
 @dataclass

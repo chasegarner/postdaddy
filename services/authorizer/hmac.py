@@ -8,7 +8,6 @@ from shared.simple_hmac import validate_hmac
 from shared.types import LambdaApiGatewayEvent
 from shared.util import require
 
-
 STAGE = require("STAGE")
 APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")
 

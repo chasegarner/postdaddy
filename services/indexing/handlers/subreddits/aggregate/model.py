@@ -1,7 +1,6 @@
 from enum import Enum
 from typing import Literal, Optional, TypedDict
 
-
 BEST_TIMES_SORT_KEY = "best-times"
 CREATOR_STATS_SORT_KEY = "creator-stats"
 AGGREGATE_STATUS_SORT_KEY = "aggregate"

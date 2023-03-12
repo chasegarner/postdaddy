@@ -1,9 +1,6 @@
 from dataclasses import dataclass
 import logging
-from typing import (
-    Iterator,
-    Optional,
-)
+from typing import Iterator, Optional
 
 from indexing.handlers.sources.indexing_bot import (
     get_subreddit_about,
@@ -15,11 +12,8 @@ from indexing.task import IndexingTask
 from shared.dynamo import DynamoAdapter
 from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.reddit.flair import UserVisibleLinkFlair
-from shared.reddit.validator_model import (
-    SubredditMetadata,
-)
+from shared.reddit.validator_model import SubredditMetadata
 from shared.util import get_iso_time_string
-
 
 logger = logging.getLogger(__name__)
 

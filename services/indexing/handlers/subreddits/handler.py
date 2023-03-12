@@ -1,15 +1,7 @@
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import (
-    Any,
-    Literal,
-    Optional,
-    Type,
-    TypeVar,
-    TypedDict,
-    cast,
-)
+from typing import Any, Literal, Optional, Type, TypedDict, TypeVar, cast
 
 from indexing.best import (
     BestTimeCondensed,
@@ -22,10 +14,10 @@ from indexing.handlers.subreddits.aggregate.model import (
     AGGREGATE_STATUS_SORT_KEY,
     BEST_TIMES_SORT_KEY,
     CREATOR_STATS_SORT_KEY,
+    SUBREDDIT_QUEUE_EVENT_TYPE,
     TITLE_ANALYSIS_SORT_KEY,
     TITLE_NGRAMS_SORT_KEY,
     TOP_LISTINGS_SORT_KEY,
-    SUBREDDIT_QUEUE_EVENT_TYPE,
     Period,
     SubredditAggregateStatusRow,
     make_subreddit_partition_key,
@@ -49,7 +41,6 @@ from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator_model import SubredditErrorCode, SubredditMetadata
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
-
 
 logger = logging.getLogger(__name__)
 

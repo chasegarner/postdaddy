@@ -4,7 +4,7 @@ from typing import cast
 from api.context_types import ApplicationContextResponse
 from api.controller import TeamController
 from api.request import debug_request
-from api.router import get_controller, IN_DEV_STAGE, router
+from api.router import IN_DEV_STAGE, get_controller, router
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.util import get_gravitar

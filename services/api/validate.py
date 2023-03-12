@@ -19,10 +19,7 @@ from shared.reddit.accessor import RedditConnectionsAccessor
 from shared.reddit.authorization import AuthorizedRedditSession, RedditSecret
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator import ContentValidator
-from shared.util import (
-    is_in_future_with_minute_offset_iso_as_local,
-)
-
+from shared.util import is_in_future_with_minute_offset_iso_as_local
 
 logger = logging.getLogger(__name__)
 

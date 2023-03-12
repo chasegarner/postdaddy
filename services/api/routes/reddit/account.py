@@ -3,8 +3,8 @@ from typing import TypedDict, cast
 
 from api.router import (
     DOMAIN_NAME,
-    get_controller,
     PENDING_AUTHORIZATIONS_TABLE_NAME,
+    get_controller,
     router,
 )
 from shared.common_routing import require_verified_email

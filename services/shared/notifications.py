@@ -3,7 +3,6 @@ import logging
 import boto3
 from mypy_boto3_sns import SNSClient
 
-
 logger = logging.getLogger(__name__)
 
 

@@ -7,7 +7,6 @@ from post_submitter.context import SubmissionContext
 from post_submitter.model import ConditionalDeletePostPayload
 from shared.analytics import DeletionCause
 
-
 logger = logging.getLogger(__name__)
 
 

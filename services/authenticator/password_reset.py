@@ -13,7 +13,6 @@ from shared.util import (
     was_at_least_x_minutes_ago_iso,
 )
 
-
 logger = logging.getLogger(__name__)
 
 

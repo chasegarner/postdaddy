@@ -1,6 +1,5 @@
 from shared import simple_enc
 
-
 SAMPLE_KEY = b"qLrHAON6pvUVn7wUo_S1GlFJ5lacIHQnFtN8LUhlJS4="
 
 

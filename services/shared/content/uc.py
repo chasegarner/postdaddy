@@ -10,7 +10,6 @@ from shared.simple_enc import decrypt_and_ub64_str, encrypt_and_b64_str
 from shared.simple_hmac import generate_hmac
 from shared.util import get_iso_time_string
 
-
 _THIRTY_MINUTES_IN_SECONDS = 60 * 30
 _USER_TOKEN_SEPARATOR = "_pls-sep_"
 

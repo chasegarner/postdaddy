@@ -4,7 +4,6 @@ from typing import TypedDict, cast
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
-
 _PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "usage_type"
 _REDDIT_ACCOUNTS_COLUMN_NAME = "accounts"

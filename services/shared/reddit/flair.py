@@ -5,7 +5,6 @@ import requests
 
 from shared.reddit import make_reddit_api_url
 
-
 logger = logging.getLogger(__name__)
 
 

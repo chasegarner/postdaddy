@@ -8,14 +8,7 @@ from api.router import get_controller, router
 from shared.common_routing import require_verified_email
 from shared.dynamo import LogicError
 from shared.principal import Principal
-from shared.routing import (
-    ErrorResponse,
-    HttpMethod,
-    RequestContext,
-    respond,
-    success,
-)
-
+from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 
 logger = logging.getLogger(__name__)
 

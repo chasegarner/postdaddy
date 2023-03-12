@@ -1,10 +1,7 @@
 import logging
 
 from shared.content.uc import UcDeleter
-from shared.deletion import (
-    DeleteAccountEvent,
-    DeleteAllScheduledPostsEventPayload,
-)
+from shared.deletion import DeleteAccountEvent, DeleteAllScheduledPostsEventPayload
 from shared.events.content import DeleteFileEventPayload
 from shared.events.context import RunnerContext
 from shared.events.model import EventType

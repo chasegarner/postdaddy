@@ -1,6 +1,5 @@
 import setuptools
 
-
 setuptools.setup(
     name="services",
     packages=setuptools.find_packages(),

@@ -13,7 +13,6 @@ from shared.types import (
 )
 from shared.util import default_type_error_handler, require
 
-
 DEBUG = require("STAGE") != "prod"
 EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 FIRE_DATE_INDEX_NAME = require("FIRE_DATE_INDEX_NAME")

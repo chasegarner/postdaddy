@@ -4,7 +4,6 @@ from typing import Any, Optional
 
 from indexing.handlers.operations.top_listings import InfoGetter
 
-
 # Known excluded: link, self
 _POST_HINT_MEDIA_TYPES = frozenset(
     [

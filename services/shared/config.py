@@ -3,7 +3,6 @@ from typing import Literal, Optional, TypedDict
 
 import requests
 
-
 logger = logging.getLogger(__name__)
 
 

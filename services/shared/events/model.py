@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Generic, Mapping, Optional, TypeVar
+
 from typing_extensions import TypedDict
 
 

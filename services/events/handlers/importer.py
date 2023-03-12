@@ -1,5 +1,5 @@
-from shared.events.context import RunnerContext
 from shared.dynamo import DynamoAdapter
+from shared.events.context import RunnerContext
 from shared.events.model import EventType
 from shared.importer import RedditPostImporter
 from shared.principal import ProxyPrincipal

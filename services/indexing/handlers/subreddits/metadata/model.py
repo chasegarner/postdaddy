@@ -1,15 +1,9 @@
 from dataclasses import dataclass
-from typing import (
-    Literal,
-    Optional,
-    TypeVar,
-    TypedDict,
-)
+from typing import Literal, Optional, TypedDict, TypeVar
 
 from indexing.task import RunInfoProtocol
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator_model import SubredditMetadata
-
 
 T = TypeVar("T")
 

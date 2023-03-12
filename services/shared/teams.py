@@ -12,21 +12,21 @@ from typing import (
     TypeVar,
     cast,
 )
+
 from typing_extensions import TypedDict
 
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.events.model import EventCore, EventType
-from shared.event_manager import EventManager
 from shared.error import (
     InvalidInputError,
     PermissionsError,
     PreconditionError,
     ResourceNotFoundError,
 )
+from shared.event_manager import EventManager
+from shared.events.model import EventCore, EventType
 from shared.principal import Principal
 from shared.user import UserPool
 from shared.util import get_iso_time_string, make_short_uuid
-
 
 # TODO: Limit how many teams a user can join to 10.
 

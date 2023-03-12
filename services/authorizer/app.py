@@ -5,13 +5,13 @@ from typing import Any
 import jwt
 from jwt import exceptions as jwt_exceptions
 
-from .key_fetch import get_known_key, UnknownKeyError
 from shared.routing import CaseInsensitiveStringMapping, load_cookies
 from shared.secret import get_secret
 from shared.simple_hmac import validate_hmac
 from shared.types import LambdaApiGatewayEvent
 from shared.util import require
 
+from .key_fetch import UnknownKeyError, get_known_key
 
 STAGE = require("STAGE")
 

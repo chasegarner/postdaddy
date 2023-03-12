@@ -11,7 +11,6 @@ from shared.settings import UserSettings
 from shared.teams import TeamManager
 from shared.user import User, UserPool
 
-
 tracer = Tracer()
 
 

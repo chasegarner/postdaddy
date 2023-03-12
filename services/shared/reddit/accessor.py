@@ -1,7 +1,7 @@
 import praw
 
 from shared.error import ResourceNotFoundError
-from shared.reddit import MAIN_APP_USER_AGENT, INDEXER_APP_USER_AGENT
+from shared.reddit import INDEXER_APP_USER_AGENT, MAIN_APP_USER_AGENT
 from shared.reddit.authorization import (
     RedditConnectionsAccessor,
     RedditSecret,

@@ -7,7 +7,6 @@ from shared.stripe import StripeManager
 from shared.stripe_types import PendingUpdate, SimplePlan, Subscription
 from shared.subscription import SubscriptionManager
 
-
 logger = logging.getLogger(__name__)
 
 

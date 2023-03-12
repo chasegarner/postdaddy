@@ -3,10 +3,9 @@ from datetime import datetime
 import re
 from typing import Any, Mapping, Optional, Type
 
-from marshmallow import fields, Schema, validate, ValidationError as MValidationError
+from marshmallow import Schema, ValidationError as MValidationError, fields, validate
 
 from shared.util import is_in_future_with_minute_offset
-
 
 _TRUTHY = {True, "true", 1, "1", "yes"}
 _FALSY = {False, "false", 0, "0", "no", ""}

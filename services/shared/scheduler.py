@@ -35,7 +35,6 @@ from shared.util import (
     now,
 )
 
-
 _PARTITION_KEY_NAME = "entity_id"
 _SORT_KEY_NAME = "sort_key"
 _IMGUR_POST_PREFIX = "imgur_upload_"

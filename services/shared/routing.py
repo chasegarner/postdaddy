@@ -29,7 +29,6 @@ from shared.error import (
 )
 from shared.types import LambdaApiGatewayEvent
 
-
 SECONDS_IN_A_MONTH = 2_628_288
 
 

@@ -1,3 +1,5 @@
+# ruff: noqa: N815
+
 from functools import wraps
 from typing import Any, Callable, Literal, Optional, TypedDict
 

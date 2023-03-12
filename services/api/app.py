@@ -3,11 +3,11 @@ import logging
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
-from . import routes  # type: ignore
-from .router import router
 from shared.types import LambdaApiGatewayEvent, LambdaContext
 from shared.util import require
 
+from . import routes  # type: ignore
+from .router import router
 
 if require("STAGE") == "localstack":
     import boto3

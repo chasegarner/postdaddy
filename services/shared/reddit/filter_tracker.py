@@ -8,7 +8,6 @@ from shared.dynamo_expression import Expression, GtExpression, OrExpression
 from shared.post_model import LifecycleStatus
 from shared.principal import SimplePrincipal
 
-
 _SORT_KEY_NAME = "sk"
 _SORT_KEY_PREFIX = "usr_"
 

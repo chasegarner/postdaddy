@@ -8,7 +8,6 @@ from api.date_query import (
     resolve_date_from_query,
 )
 
-
 _UTC = pytz.timezone("UTC")
 
 

@@ -4,11 +4,6 @@ import logging
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
-from .context import SubmissionContext
-from .events.delete import delete_if_necessary
-from .events.post import post_to_reddit
-from .events.stats import update_post_stats
-from .model import NonRetryableError, SubmissionServiceMessageTypes
 from shared.analytics import AnalyticsManager
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
@@ -23,6 +18,11 @@ from shared.secret import get_typed_secret
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import require
 
+from .context import SubmissionContext
+from .events.delete import delete_if_necessary
+from .events.post import post_to_reddit
+from .events.stats import update_post_stats
+from .model import NonRetryableError, SubmissionServiceMessageTypes
 
 STAGE = require("STAGE")
 

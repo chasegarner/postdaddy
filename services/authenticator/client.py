@@ -18,8 +18,9 @@ from mypy_boto3_cognito_idp.type_defs import (
 )
 import requests
 
-from .model import Credentials, Tokens
 from shared.id_builder import IdBuilder
+
+from .model import Credentials, Tokens
 
 
 class SuccessTokenReponse(TypedDict):

@@ -5,7 +5,6 @@ from payment.handler.types import RequestData
 from shared.stripe import StripeManager, StripeSynchronizationError
 from shared.stripe_types import Customer
 
-
 logger = logging.getLogger(__name__)
 
 

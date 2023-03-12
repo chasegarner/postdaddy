@@ -1,4 +1,5 @@
 from typing import Literal
+
 from typing_extensions import TypedDict
 
 from shared.event_manager import EventManager

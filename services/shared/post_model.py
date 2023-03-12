@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import Enum
-from typing import TypedDict, Literal, Optional
+from typing import Literal, Optional, TypedDict
 
 from shared.analytics import DeletionCause
 from shared.reddit.flair import UserVisibleLinkFlair
