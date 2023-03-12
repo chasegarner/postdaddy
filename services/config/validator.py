@@ -146,7 +146,7 @@ def _validate_sale_tier_prices_exist(pricing_config: PricingModel):
 
 
 def _validate_sale_tier_prices_exist_for_category(pricing_category: PricingCategory):
-    tier_names = set(sale["name"] for sale in pricing_category["prices"]["tiers"])
+    tier_names = {sale["name"] for sale in pricing_category["prices"]["tiers"]}
     for sale in pricing_category["sales"]:
         if sale["tier"] not in tier_names:
             raise RuntimeError(f"Sale tier {sale['tier']} doesn't exist")

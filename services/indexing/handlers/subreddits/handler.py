@@ -121,9 +121,7 @@ class SubredditMetadataHandler:
         return data_row
 
     def batch_get_metadata(self, subreddit_names: list[str]):
-        sanitized_names = set(
-            [_sanitize_subreddit_query(name) for name in subreddit_names]
-        )
+        sanitized_names = {_sanitize_subreddit_query(name) for name in subreddit_names}
         results = self._table_adapter.batch_read_parallel(
             [
                 {

@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Any, Literal, TypedDict, cast
 
 import requests
@@ -69,14 +70,14 @@ class ImgurClient:
         self._client_id = client_id
         self._session = session or requests
 
-    def upload_image(self, path: str):
-        with open(path, mode="rb") as file_handle:
+    def upload_image(self, path: Path):
+        with path.open(mode="rb") as file_handle:
             image_data = file_handle.read()
         return self._upload({"type": "file", "image": image_data})
 
     # TODO: This doesn't work, even with the /upload API
-    def upload_video(self, path: str, disable_audio: bool):
-        with open(path, mode="rb") as file_handle:
+    def upload_video(self, path: Path, disable_audio: bool):
+        with path.open(mode="rb") as file_handle:
             video_data = file_handle.read()
         return self._upload(
             {"type": "file", "video": video_data, "disable_audio": int(disable_audio)}

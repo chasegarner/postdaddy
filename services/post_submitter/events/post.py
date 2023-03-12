@@ -1,3 +1,4 @@
+import contextlib
 import logging
 import pathlib
 from typing import Literal, TypedDict, cast
@@ -128,7 +129,8 @@ def post_to_reddit(
             submission = subreddit.submit(**submission_arguments)  # type: ignore
     except pc_exceptions.ServerError:
         logger.error(
-            f"Got a 500 back from Reddit, rescheduling to run in 5 minutes; id: {body['id']}"
+            "Got a 500 back from Reddit, rescheduling to run in 5 minutes; id: %s",
+            body["id"],
         )
         context.scheduler.reschedule_post(
             principal, body["sort_key"], retry_interval_in_seconds=300
@@ -168,11 +170,9 @@ def post_to_reddit(
         ValueError,
     ) as e:
         # These are most likely application-level failures (ie: my problem)
-        logger.exception(f"An application level error occurred; {body['id']}")
-        try:
+        logger.exception("An application level error occurred; %s", body["id"])
+        with contextlib.suppress(Exception):
             logger.error("Response is %s", e.response.text)  # type: ignore
-        except:
-            pass
         logger.error("SQS formatted post: %s", body)
         logger.error("PRAW formatted post: %s", submission_arguments)
         context.scheduler.mark_post_as_failed(
@@ -182,7 +182,7 @@ def post_to_reddit(
         )
         raise NonRetryableError(str(e), send_to_dlq=True)
     except Exception as e:
-        logger.error(f"Caught a completely unexpected exception; body {body['id']}")
+        logger.error("Caught a completely unexpected exception; body %s", body["id"])
         context.scheduler.mark_post_as_failed(
             principal,
             body["sort_key"],
@@ -327,15 +327,15 @@ def _prepare_post_for_praw(
             if file_record["mime"] == "image/gif":
                 post_content = {
                     **base_post_content,
-                    "video_path": file_path,
+                    "video_path": str(file_path),
                     "videogif": True,
                 }
             elif file_record["type"] == "image":
-                post_content = {**base_post_content, "image_path": file_path}
+                post_content = {**base_post_content, "image_path": str(file_path)}
             else:
                 post_content = {
                     **base_post_content,
-                    "video_path": file_path,
+                    "video_path": str(file_path),
                     "videogif": False,
                 }
     elif inner_content["type"] == "text":
@@ -376,14 +376,14 @@ def _get_file_path(file_id: str, file_url: str):
     local_file_match = pathlib.Path(f"/tmp/{file_id}")
     if not local_file_match.exists():
         _download_file(file_url, local_file_match)
-    return str(local_file_match)
+    return local_file_match
 
 
 def _download_file(url: str, save_to_path: pathlib.Path):
     # NOTE the stream=True parameter below
     with requests.get(url, stream=True) as r:
         r.raise_for_status()
-        with open(save_to_path, "wb") as f:
+        with save_to_path.open("wb") as f:
             for chunk in r.iter_content(chunk_size=8192):
                 # If you have chunk encoded response uncomment if
                 # and set chunk_size parameter to None.

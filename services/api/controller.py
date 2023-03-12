@@ -563,9 +563,11 @@ class Controller(metaclass=abc.ABCMeta):
     @require(Permission.UPLOAD_CONTENT)
     def get_signed_upload_url_params(self, principal: Principal):
         storage_limit = self.subscription(principal).storage_limit
-        if storage_limit:
-            if self.get_file_usage_stats(principal)["size"] >= storage_limit:
-                return None
+        if (
+            storage_limit
+            and self.get_file_usage_stats(principal)["size"] >= storage_limit
+        ):
+            return None
         return self._uc_authorizer.get_signed_upload_parameters(principal)
 
     def get_all_files(self, principal: Principal, sort_by: FileSortBy, ascending: bool):

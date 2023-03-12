@@ -1,3 +1,4 @@
+import contextlib
 from typing import cast
 
 from shared.content.filesystem import ContentFilesystem
@@ -17,10 +18,8 @@ class RedditMetadataManager:
             return
 
         payload = dict(post_info)
-        try:
+        with contextlib.suppress(KeyError):
             del payload["file_id"]
-        except KeyError:
-            pass
 
         self._filesystem.update_file_metadata(
             principal_id, file_id, _build_sort_key(post_info), payload

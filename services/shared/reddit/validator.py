@@ -125,12 +125,14 @@ class ContentValidator:
         subreddit_display_name = metadata["attributes"]["display_name"]
         account_name = post["account"]
 
-        if subreddit_display_name.startswith("u_"):
-            if account_name:
-                if subreddit_display_name.lower() != f"u_{account_name}".lower():
-                    return PostErrors(
-                        subreddit_display_name, {"subreddit": [SubredditErrorCode.USER]}
-                    )
+        if (
+            subreddit_display_name.startswith("u_")
+            and account_name
+            and subreddit_display_name.lower() != f"u_{account_name}".lower()
+        ):
+            return PostErrors(
+                subreddit_display_name, {"subreddit": [SubredditErrorCode.USER]}
+            )
 
         return PostErrors(
             subreddit_display_name,
@@ -391,17 +393,17 @@ def _validate_metadata(
 def _matches_any_regex(test_string: str, regex_patterns: list[str]):
     if len(regex_patterns) == 0:
         return True
-    return any([re.search(pattern, test_string) for pattern in regex_patterns])
+    return any(re.search(pattern, test_string) for pattern in regex_patterns)
 
 
 def _contains_any(test_string: str, words: list[str]):
     if len(words) == 0:
         return True
-    return any([_test_re_word_in(test_string, word) for word in words])
+    return any(_test_re_word_in(test_string, word) for word in words)
 
 
 def _contains_none(test_string: str, words: list[str]):
-    return all([_test_re_word_in(test_string, word) is None for word in words])
+    return all(_test_re_word_in(test_string, word) is None for word in words)
 
 
 def _test_re_word_in(test_string: str, word_to_find: str):

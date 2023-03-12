@@ -90,9 +90,8 @@ class AccessChecker:
 
     def is_allowed(self, email_address: str):
         cleaned_email_address = _clean_access_list_item(email_address)
-        if self._blacklist is not None:
-            if cleaned_email_address in self._blacklist:
-                return False
+        if self._blacklist is not None and cleaned_email_address in self._blacklist:
+            return False
         if self._whitelist is not None:
             return cleaned_email_address in self._whitelist
         return True

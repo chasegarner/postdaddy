@@ -263,15 +263,14 @@ def update_subscription(context: RequestContext, principal: Principal):
     if not existing_subscription:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
 
-    if next_subscription := existing_subscription.next:
-        if (
-            next_subscription["period"] == request["period"]
-            and next_subscription["plan"] == request["plan"]
-        ):
-            raise ErrorResponse(
-                HTTPStatus.BAD_REQUEST,
-                "Selected subscription already has the same plan and period",
-            )
+    if (next_subscription := existing_subscription.next) and (
+        next_subscription["period"] == request["period"]
+        and next_subscription["plan"] == request["plan"]
+    ):
+        raise ErrorResponse(
+            HTTPStatus.BAD_REQUEST,
+            "Selected subscription already has the same plan and period",
+        )
 
     is_downgrade = False
 

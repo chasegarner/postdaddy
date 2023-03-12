@@ -131,7 +131,7 @@ def _render_flair(flairs: list[LinkFlairV2Item]) -> list[UserVisibleLinkFlair]:
 
 
 def _is_flair_text_only(flair: LinkFlairV2Item):
-    return flair["type"] == "text" or all([("t" in x) for x in flair["richtext"]])
+    return flair["type"] == "text" or all(("t" in x) for x in flair["richtext"])
 
 
 def _get_component(part: RichTextFlairItem):

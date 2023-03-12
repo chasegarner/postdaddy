@@ -107,11 +107,10 @@ class _GetPostsRequestSchema(Schema):
     @validates_schema
     def validate_local_semantics(self, data: dict[str, Any], **kwargs: Any):
         # Validate content or link but not both
-        if data.get("cursor"):
-            if len(data) != 1:
-                raise MValidationError(
-                    "A request with a cursor cannot contain other information."
-                )
+        if data.get("cursor") and len(data) != 1:
+            raise MValidationError(
+                "A request with a cursor cannot contain other information."
+            )
         if data.get("end") and not data.get("start"):
             raise MValidationError("Must specify the start of a range.")
         if data.get("start") and data.get("year"):

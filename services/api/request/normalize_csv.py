@@ -129,8 +129,8 @@ class InvalidCsvHeaderError(CsvImportError):
             *args,
             **kwargs,
         )
-        self.missing_keys = sorted(list(missing_keys))
-        self.unknown_keys = sorted(list(unknown_keys))
+        self.missing_keys = sorted(missing_keys)
+        self.unknown_keys = sorted(unknown_keys)
 
 
 class BadCsvSchemaError(CsvImportError):

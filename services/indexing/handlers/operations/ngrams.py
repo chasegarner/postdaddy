@@ -81,7 +81,6 @@ class NGramGenerator:
         self._counter += 1
 
     def compute_ngrams(self, limit: int = 10):
-        print(self._tokens)
         return {n: _get_ngrams(self._tokens, n, limit) for n in self._variants}
 
 

@@ -24,7 +24,7 @@ def test_is_media_self_post():
 
 @pytest.mark.parametrize(
     ("post_hint", "expected_result"),
-    [["rich:video", True], ["image", True], ["link", False]],
+    [("rich:video", True), ("image", True), ("link", False)],
 )
 def test_post_hints(post_hint: str, expected_result: bool):
     assert (
@@ -43,10 +43,10 @@ def test_post_hints(post_hint: str, expected_result: bool):
 @pytest.mark.parametrize(
     ("domain", "expected_result"),
     [
-        ["i.redd.it", True],
-        ["i.imgur.com", True],
-        ["redgifs.com", True],
-        ["something.com", False],
+        ("i.redd.it", True),
+        ("i.imgur.com", True),
+        ("redgifs.com", True),
+        ("something.com", False),
     ],
 )
 def test_is_media_known_domains(domain: str, expected_result: bool):
@@ -66,12 +66,12 @@ def test_is_media_known_domains(domain: str, expected_result: bool):
 @pytest.mark.parametrize(
     ("url", "expected_result"),
     [
-        ["https://something.com/test.jpg", True],
-        ["https://something.com/test.txt", False],
-        ["https://something.com/test.mp4?this=one&that=two", True],
-        ["https://something.com/parts.test.mp4?this=one&that=two", True],
-        ["https://something.com", False],
-        ["https://something.com/", False],
+        ("https://something.com/test.jpg", True),
+        ("https://something.com/test.txt", False),
+        ("https://something.com/test.mp4?this=one&that=two", True),
+        ("https://something.com/parts.test.mp4?this=one&that=two", True),
+        ("https://something.com", False),
+        ("https://something.com/", False),
     ],
 )
 def test_is_media_urls(url: str, expected_result: bool):

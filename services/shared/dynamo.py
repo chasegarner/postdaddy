@@ -257,7 +257,7 @@ class DynamoAdapter:
         with futures.ThreadPoolExecutor() as executor:
             results = executor.map(
                 self._batch_read_chunk,
-                [chunk for chunk in _chunk(keys, 100)],
+                list(_chunk(keys, 100)),
                 itertools.repeat(consistent),
                 timeout=10,
             )
@@ -316,7 +316,7 @@ class DynamoAdapter:
                 timeout=15,
             )
 
-            return list(itertools.chain.from_iterable([result for result in results]))
+            return list(itertools.chain.from_iterable(list(results)))
 
     def query_all(self, args: QueryOpArgs, *, consistent: bool = False):
         return self._query_all(args, consistent, False, "")
@@ -535,10 +535,12 @@ class DynamoAdapter:
                 ReturnValues="NONE",
             )
         except ClientError as e:
-            if error := e.response.get("Error"):
-                if code := error.get("Code"):
-                    if code == "ConditionalCheckFailedException":
-                        return False
+            if (
+                (error := e.response.get("Error"))
+                and (code := error.get("Code"))
+                and code == "ConditionalCheckFailedException"
+            ):
+                return False
             raise
 
         return True

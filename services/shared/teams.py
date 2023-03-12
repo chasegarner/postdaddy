@@ -1,4 +1,5 @@
 from collections.abc import Callable
+import contextlib
 from dataclasses import dataclass
 from enum import Enum
 import functools
@@ -514,12 +515,10 @@ class TeamManager:
                 _constant, team_id, _context_id = membership[_PARTITION_KEY_NAME].split(
                     "_"
                 )
-                try:
+                with contextlib.suppress(KeyError):
                     teams[team_id].contexts.append(
                         self._populate_context_membership(membership)
                     )
-                except KeyError:
-                    pass
             elif invite is True:
                 membership = cast(TeamMembershipRow, membership)
                 invites.append(self._populate_invite(membership))
@@ -528,7 +527,7 @@ class TeamManager:
                 _constant, team_id = membership[_PARTITION_KEY_NAME].split("_")
                 teams[team_id] = self._populate_team_membership(membership)
 
-        return {"invites": invites, "teams": [team for team in teams.values()]}
+        return {"invites": invites, "teams": list(teams.values())}
 
     def get_invite(self, user_id_or_email_address: str, team_id: str) -> Invite:
         intermediate = self._get_user_team_record(
