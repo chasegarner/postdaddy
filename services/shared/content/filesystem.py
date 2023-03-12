@@ -1,6 +1,6 @@
 import logging
 import time
-from typing import Any, Literal, Optional, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from shared.content.tags import Tag, TagManager
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
@@ -53,8 +53,8 @@ class _BaseRawFileRecord(_ContentRowKeys):
     filename: str
     mime: str
     nsfw: bool
-    last_posted: Optional[str]
-    tags: Optional[set[str]]
+    last_posted: str | None
+    tags: set[str] | None
     times_posted: int
     size: int
     uploaded_by: str
@@ -98,7 +98,7 @@ class _FileRecordBase(TypedDict):
     original_url: str
     preview_url: str
     size: int
-    last_posted: Optional[str]
+    last_posted: str | None
     tags: list[Tag]
     comment: str
     mime: str
@@ -127,7 +127,7 @@ FileRecord = _ImageFileRecord | _VideoFileRecord | _AudioFileRecord | _OtherFile
 
 class Files(TypedDict):
     files: list[FileRecord]
-    next_args: Optional[QueryOpArgs]
+    next_args: QueryOpArgs | None
 
 
 class NewFileAttributesBase(TypedDict):
@@ -230,7 +230,7 @@ class ContentFilesystem:
         self,
         table_adapter: DynamoAdapter,
         tag_manager: TagManager,
-        event_manager: Optional[EventManager],
+        event_manager: EventManager | None,
     ):
         self._table_adapter = table_adapter
         self._tag_manager = tag_manager
@@ -431,14 +431,14 @@ class ContentFilesystem:
         raw_file = self._table_adapter.read(
             _make_pkey(principal_id), _make_skey(file_id)
         )
-        return cast(Optional[RawFileRecord], raw_file)
+        return cast(RawFileRecord | None, raw_file)
 
     def get_file_metadata(self, principal_id: str, file_id: str, metadata_key: str):
         raw_metadata = self._table_adapter.read(
             _make_pkey(principal_id), _make_metadata_skey(file_id, metadata_key)
         )
 
-        metadata = cast(Optional[dict[str, Any]], raw_metadata)
+        metadata = cast(dict[str, Any] | None, raw_metadata)
 
         if not metadata:
             return None

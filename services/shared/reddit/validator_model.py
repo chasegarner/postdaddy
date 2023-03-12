@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Literal, Optional, TypedDict
+from typing import Literal, TypedDict
 
 
 class SubredditErrorCode(str, Enum):
@@ -26,15 +26,15 @@ class SubredditErrorCode(str, Enum):
 class SubredditSpecificRules(TypedDict):
     title_blacklist: list[str]
     title_required_words: list[str]
-    title_min_length: Optional[int]
-    title_max_length: Optional[int]
+    title_min_length: int | None
+    title_max_length: int | None
     title_regex_requirements: list[str]
     text_enabled: bool
     text_body_mode: Literal["required", "optional", "title_only"]
     text_body_blacklist: list[str]
     text_body_required_words: list[str]
-    text_body_min_length: Optional[int]
-    text_body_max_length: Optional[int]
+    text_body_min_length: int | None
+    text_body_max_length: int | None
     text_regex_requirements: list[str]
     links_enabled: bool
     link_blacklist: list[str]
@@ -194,21 +194,21 @@ class PostRequirements(TypedDict):
     body_regexes: list[str]
     body_required_strings: list[str]
     body_restriction_policy: Literal["none", "notAllowed", "required"]
-    body_text_max_length: Optional[int]
-    body_text_min_length: Optional[int]
+    body_text_max_length: int | None
+    body_text_min_length: int | None
     domain_blacklist: list[str]
     domain_whitelist: list[str]
     gallery_captions_requirement: Literal["none"]
-    gallery_max_items: Optional[int]
-    gallery_min_items: Optional[int]
+    gallery_max_items: int | None
+    gallery_min_items: int | None
     gallery_urls_requirement: Literal["none"]
     guidelines_display_policy: None
-    guidelines_text: Optional[str]
+    guidelines_text: str | None
     is_flair_required: bool
-    link_repost_age: Optional[int]
+    link_repost_age: int | None
     link_restriction_policy: Literal["none", "blacklist", "whitelist"]
     title_blacklisted_strings: list[str]
     title_regexes: list[str]
     title_required_strings: list[str]
-    title_text_max_length: Optional[int]
-    title_text_min_length: Optional[int]
+    title_text_max_length: int | None
+    title_text_min_length: int | None

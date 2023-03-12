@@ -1,6 +1,6 @@
 import json
 import logging
-from typing import Any, Optional
+from typing import Any
 
 import boto3
 from mypy_boto3_sqs import SQSClient
@@ -51,9 +51,7 @@ class EventEnqueuer:
         while last_key is not None:  # type: ignore
             last_key = self._enqueue_page(iso_timestamp, last_key)
 
-    def _enqueue_page(
-        self, iso_timestamp: str, last_key: Optional[dict[str, Any]] = None
-    ):
+    def _enqueue_page(self, iso_timestamp: str, last_key: dict[str, Any] | None = None):
         query_args_builder = QueryArgsBuilder(
             partition_key={"name": "next_fire_date", "value": iso_timestamp},
             index_name=self._date_index_name,

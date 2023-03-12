@@ -1,6 +1,7 @@
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 import logging
-from typing import Any, Mapping, Optional
+from typing import Any
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.error import PreconditionError
@@ -85,7 +86,7 @@ class EventManager:
         principal_id: str,
         event: EventCore[_AnyDict, Any],
         first_fire_date: datetime,
-        sort_key: Optional[str] = None,
+        sort_key: str | None = None,
     ):
         # TODO: Assert cleaned_fire_date is in the future
         cleaned_fire_date = first_fire_date.replace(second=0, microsecond=0)
@@ -146,7 +147,7 @@ class EventManager:
         event: RawScheduledEvent,
         result: EventResult,
         *,
-        exception: Optional[Exception] = None,
+        exception: Exception | None = None,
     ):
         keys = _make_keys(event["principal_id"], event["sort_key"])
         logger.error("Event failed; reference keys [%s]", keys)
@@ -189,7 +190,7 @@ class EventManager:
         else:
             sort_key = f"{event['event_type']}_{iso_date}_{short_uuid}"
         if (retry_data := event["retry_data"]) is not None:
-            new_retry_data: Optional[RetryInfo] = {
+            new_retry_data: RetryInfo | None = {
                 "current_retries": 0,
                 "max_retries": retry_data["max_retries"],
             }

@@ -1,12 +1,12 @@
-from typing import Any, Literal, Optional, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 import requests
 
 
 class _UploadResponseData(TypedDict):
     id: str
-    title: Optional[str]
-    description: Optional[str]
+    title: str | None
+    description: str | None
     datetime: int
     type: str
     animated: bool
@@ -15,11 +15,11 @@ class _UploadResponseData(TypedDict):
     size: int
     views: int
     bandwidth: int
-    vote: Optional[Any]
+    vote: Any | None
     favorite: bool
-    nsfw: Optional[Any]
-    section: Optional[Any]
-    account_url: Optional[str]
+    nsfw: Any | None
+    section: Any | None
+    account_url: str | None
     account_id: int
     is_ad: bool
     in_most_viral: bool
@@ -65,7 +65,7 @@ ImgurDeleteResponse = ImgurSuccessDeleteResponse | ImgurFailureResponse
 
 
 class ImgurClient:
-    def __init__(self, client_id: str, session: Optional[requests.Session] = None):
+    def __init__(self, client_id: str, session: requests.Session | None = None):
         self._client_id = client_id
         self._session = session or requests
 

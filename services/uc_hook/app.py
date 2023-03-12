@@ -103,7 +103,7 @@ def _validate_hook(message: Message):
         logger.info("Hook is in incorrect format")
         return False
 
-    if not _DOMAIN_NAME in hook_target:
+    if _DOMAIN_NAME not in hook_target:
         logger.info("Wrong domain name in target")
         return False
 

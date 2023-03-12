@@ -1,6 +1,7 @@
+from collections.abc import Iterable
 from decimal import Decimal
 import logging
-from typing import Any, Iterable, Optional, TypedDict, TypeVar, cast
+from typing import Any, TypedDict, TypeVar, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import EqExpression
@@ -27,7 +28,7 @@ class _SessionRecord(_ImportTableKeys):
     upload_date: str
     filename: str
     uploaded_by: str
-    last_edited_by: Optional[str]
+    last_edited_by: str | None
     last_modified: str  # This isn't optional because open import sessions are sorted by this field
     post_count: int | Decimal
 

@@ -1,5 +1,6 @@
+from collections.abc import Collection, Generator
 import re
-from typing import Collection, Generator, Optional, TypedDict, cast
+from typing import TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.error import InvalidInputError, LimitError
@@ -59,8 +60,8 @@ class TagManager:
         self,
         principal_id: str,
         tag_id: str,
-        text_value: Optional[str],
-        hex_color: Optional[str],
+        text_value: str | None,
+        hex_color: str | None,
     ):
         existing_tag = self._get_tag(principal_id, tag_id)
         if not existing_tag:
@@ -87,7 +88,7 @@ class TagManager:
             _make_pkey(principal_id),
             _make_sk(tag_id),
         )
-        return cast(Optional[_RawTag], tag)
+        return cast(_RawTag | None, tag)
 
     def get_tags(self, principal_id: str):
         tags = self._get_tags(principal_id)

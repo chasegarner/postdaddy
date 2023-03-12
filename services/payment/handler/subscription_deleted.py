@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Literal, Optional, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from payment.handler.types import RequestData
 from shared.error import InvalidInputError
@@ -22,7 +22,7 @@ class SubscriptionDeletedEvent(TypedDict):
     data: _SubscriptionDeletedData
     livemode: bool
     pending_webhooks: int
-    request: Optional[RequestData]
+    request: RequestData | None
     type: Literal["customer.subscription.deleted"]
 
 

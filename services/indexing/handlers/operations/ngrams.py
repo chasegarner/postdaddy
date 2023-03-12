@@ -1,7 +1,8 @@
 import collections
+from collections.abc import Generator
 from itertools import islice
 import re
-from typing import Generator, Optional, TypedDict
+from typing import TypedDict
 import unicodedata
 
 _STOP_WORDS = frozenset(
@@ -66,7 +67,7 @@ class NGram(TypedDict):
 
 
 class NGramGenerator:
-    def __init__(self, variants: Optional[list[int]] = None):
+    def __init__(self, variants: list[int] | None = None):
         if not variants:
             variants = [2, 3, 4, 5, 6]
         self._variants = variants

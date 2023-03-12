@@ -1,19 +1,9 @@
+from collections.abc import Generator, Iterable, Mapping
 from concurrent import futures
 from dataclasses import dataclass
 import itertools
 import logging
-from typing import (
-    Any,
-    Generator,
-    Iterable,
-    Mapping,
-    NamedTuple,
-    Optional,
-    Type,
-    TypedDict,
-    TypeVar,
-    cast,
-)
+from typing import Any, NamedTuple, TypedDict, TypeVar, cast
 
 import boto3
 from botocore.exceptions import ClientError
@@ -53,21 +43,21 @@ class DynamoCondition(TypedDict):
 
 class QueryOpArgs(TypedDict):
     partition_key: DynamoKey
-    index_name: Optional[str]
-    last_key: Optional[Any]
-    limit: Optional[int]
+    index_name: str | None
+    last_key: Any | None
+    limit: int | None
     ascending: bool
-    filter: Optional[Expression]
+    filter: Expression | None
     additional_attribute_values: dict[str, DynamoDbBaseTypes]
     predicate_extension: str
 
 
 class ParallelQueryOpArgs(TypedDict):
     partition_key: DynamoKey
-    index_name: Optional[str]
-    limit: Optional[int]
+    index_name: str | None
+    limit: int | None
     ascending: bool
-    filter: Optional[Expression]
+    filter: Expression | None
     additional_attribute_value_ranges: list[dict[str, DynamoDbBaseTypes]]
     predicate_extension: str
 
@@ -75,10 +65,10 @@ class ParallelQueryOpArgs(TypedDict):
 @dataclass
 class QueryArgsBuilder:
     partition_key: DynamoKey
-    limit: Optional[int] = None
-    last_key: Optional[Any] = None
-    index_name: Optional[str] = None
-    filter: Optional[Expression] = None
+    limit: int | None = None
+    last_key: Any | None = None
+    index_name: str | None = None
+    filter: Expression | None = None
     ascending: bool = True
 
     def all(self) -> QueryOpArgs:
@@ -163,7 +153,7 @@ class QueryArgsBuilder:
         self,
         sort_key_name: str,
         ranges: list[tuple[str, str]],
-        range_prefix: Optional[str] = None,
+        range_prefix: str | None = None,
     ) -> ParallelQueryOpArgs:
         if range_prefix is None:
             range_prefix = ""
@@ -199,7 +189,7 @@ class DynamoAdapter:
     def read(
         self,
         partition_key: DynamoKey,
-        sort_key: Optional[DynamoKey] = None,
+        sort_key: DynamoKey | None = None,
         *,
         consistent: bool = False,
     ):
@@ -209,10 +199,10 @@ class DynamoAdapter:
     def read_typed(
         self,
         keys: Mapping[str, Any],
-        type_: Type[T],
+        type_: type[T],
         *,
         consistent: bool = False,
-    ) -> Optional[T]:
+    ) -> T | None:
         keys_u = cast(dict[str, Any], keys)
         data = self.table.get_item(Key=keys_u, ConsistentRead=consistent).get("Item")
         if data is None:  # type: ignore
@@ -231,9 +221,9 @@ class DynamoAdapter:
         index_name: str,
         partition_key: DynamoKey,
         sort_key: DynamoKey,
-        type_: Type[T],
+        type_: type[T],
         consistent: bool = False,
-    ) -> Optional[T]:
+    ) -> T | None:
         args = QueryArgsBuilder(
             partition_key=partition_key, limit=1, index_name=index_name
         ).exact(sort_key_name=sort_key["name"], sort_key_value=sort_key["value"])
@@ -354,7 +344,7 @@ class DynamoAdapter:
             }
             kwargs["FilterExpression"] = expression.expression_string
         kwargs["ConsistentRead"] = consistent
-        last_key: Optional[dict[str, str]] = None
+        last_key: dict[str, str] | None = None
         while True:
             query_count += 1
             if last_key:
@@ -385,7 +375,7 @@ class DynamoAdapter:
     def write_strict(
         self,
         partition_key: DynamoKey,
-        sort_key: Optional[DynamoKey],
+        sort_key: DynamoKey | None,
         formatted_item: Mapping[str, Any],
     ):
         sort_key_eq = (
@@ -429,7 +419,7 @@ class DynamoAdapter:
             raise
 
     def delete_with_partition_key_only(
-        self, partition_key: DynamoKey, index: Optional[str] = None
+        self, partition_key: DynamoKey, index: str | None = None
     ):
         primary_key = {
             partition_key["name"]: partition_key["value"],
@@ -457,9 +447,7 @@ class DynamoAdapter:
             for item in items:
                 writer.delete_item(item)
 
-    def query_batch_delete(
-        self, args: QueryOpArgs, sort_key_name: Optional[str] = None
-    ):
+    def query_batch_delete(self, args: QueryOpArgs, sort_key_name: str | None = None):
         # TODO: This method can't handle deleting from an index.
         items_to_delete = self.query_all(args)
         partition_key_name = args["partition_key"]["name"]
@@ -478,7 +466,7 @@ class DynamoAdapter:
     def update(
         self,
         partition_key: DynamoKey,
-        sort_key: Optional[DynamoKey],
+        sort_key: DynamoKey | None,
         values_to_update: dict[str, Any],
         strict_update: bool = False,
     ):
@@ -520,7 +508,7 @@ class DynamoAdapter:
     def update_if(
         self,
         partition_key: DynamoKey,
-        sort_key: Optional[DynamoKey],
+        sort_key: DynamoKey | None,
         values_to_update: dict[str, Any],
         condition: Expression,
     ):
@@ -558,10 +546,10 @@ class DynamoAdapter:
     def update_int_by_delta(
         self,
         partition_key: DynamoKey,
-        sort_key: Optional[DynamoKey],
+        sort_key: DynamoKey | None,
         value_to_update: str,
         delta_by: int,
-        min_value: Optional[int] = None,
+        min_value: int | None = None,
         initial_value: int = 0,
     ):
         attribute_values = {
@@ -585,7 +573,7 @@ class DynamoAdapter:
     def increment(
         self,
         partition_key: DynamoKey,
-        sort_key: Optional[DynamoKey],
+        sort_key: DynamoKey | None,
         value_to_increment: str,
     ):
         return self.update_int_by_delta(partition_key, sort_key, value_to_increment, 1)
@@ -593,9 +581,9 @@ class DynamoAdapter:
     def decrement(
         self,
         partition_key: DynamoKey,
-        sort_key: Optional[DynamoKey],
+        sort_key: DynamoKey | None,
         value_to_decrement: str,
-        min_value: Optional[int] = None,
+        min_value: int | None = None,
     ):
         # TODO: min_value prevents bugs but it also hides them
         # TODO: min_value doesn't work
@@ -606,10 +594,10 @@ class DynamoAdapter:
     def update_string_set(
         self,
         partition_key: DynamoKey,
-        sort_key: Optional[DynamoKey],
+        sort_key: DynamoKey | None,
         set_name: str,
-        items_to_add: Optional[set[str]],
-        items_to_delete: Optional[set[str]],
+        items_to_add: set[str] | None,
+        items_to_delete: set[str] | None,
     ):
         return self.table.update_item(
             Key=_build_keys(partition_key, sort_key),
@@ -624,7 +612,7 @@ class DynamoAdapter:
 
 
 # TODO: A hyphen or dot in the key name will break this and other key/value building
-def _build_keys(partition_key: DynamoKey, sort_key: Optional[DynamoKey] = None):
+def _build_keys(partition_key: DynamoKey, sort_key: DynamoKey | None = None):
     key = {
         partition_key["name"]: partition_key["value"],
     }
@@ -636,13 +624,13 @@ def _build_keys(partition_key: DynamoKey, sort_key: Optional[DynamoKey] = None):
 def _build_update_components(values_to_update: dict[str, Any], key_names: set[str]):
     names, values = _build_expression_attributes(values_to_update)
     expression = ", ".join(
-        f"#{key} = :{key}" for key in values_to_update.keys() if key not in key_names
+        f"#{key} = :{key}" for key in values_to_update if key not in key_names
     )
     return UpdateComponents(f"SET {expression}", names, values)
 
 
 def _build_expression_attributes(attributes: dict[str, Any]):
-    names = {f"#{key}": key for key in attributes.keys()}
+    names = {f"#{key}": key for key in attributes}
     values = {f":{key}": value for key, value in attributes.items()}
     return names, values
 

@@ -2,7 +2,7 @@ import base64
 from dataclasses import dataclass
 import logging
 from time import time
-from typing import Literal, Optional, TypedDict, cast
+from typing import Literal, TypedDict, cast
 from urllib.parse import quote_plus
 
 import requests
@@ -103,9 +103,9 @@ class TemporaryRedditAuthorizationAdapter:
 
     def get_user_for_record(
         self, response: RedditAuthorizationResponse
-    ) -> Optional[_AuthRecordUser]:
+    ) -> _AuthRecordUser | None:
         record = cast(
-            Optional[_TempAuthRecord],
+            _TempAuthRecord | None,
             self._adapter.read({"name": "auth_id", "value": response["state"]}),
         )
 
@@ -120,7 +120,7 @@ class TemporaryRedditAuthorizationAdapter:
 
 class _AccessTokenPayload(TypedDict):
     access_token: str
-    refresh_token: Optional[str]
+    refresh_token: str | None
     token_type: str
     expires_in: int
     scope: str
@@ -255,7 +255,7 @@ def _revoke_token(token: str, reddit_secret: RedditSecret):
 
 
 def _get_new_access_token(
-    refresh_token: str, reddit_secret: RedditSecret, user_agent: Optional[str] = None
+    refresh_token: str, reddit_secret: RedditSecret, user_agent: str | None = None
 ) -> _AccessTokenPayload:
     if not user_agent:
         user_agent = MAIN_APP_USER_AGENT
@@ -277,7 +277,7 @@ def _get_new_access_token(
 
 
 def get_new_access_token_with_password(
-    reddit_secret: ScriptAppRedditSecret, user_agent: Optional[str] = None
+    reddit_secret: ScriptAppRedditSecret, user_agent: str | None = None
 ) -> _AccessTokenPayload:
     encoded_username = quote_plus(reddit_secret["username"])
     encoded_password = quote_plus(reddit_secret["password"])
@@ -318,7 +318,7 @@ class RedditConnectionsAccessor:
         accounts_table_name: str,
         base_api_endpoint: str,
         reddit_secret: RedditSecret,
-        authorization_table_name: Optional[str] = None,
+        authorization_table_name: str | None = None,
     ):
         self._adapter = DynamoAdapter(accounts_table_name)
         self._base_api_endpoint = base_api_endpoint
@@ -455,13 +455,13 @@ class RedditConnectionsAccessor:
 
     def _get_account_info_record(self, entity_id: str, account_name: str):
         return cast(
-            Optional[RawRedditAccountInfoRow],
+            RawRedditAccountInfoRow | None,
             self._adapter.read(**_make_info_keys(entity_id, account_name.lower())),
         )
 
     def _get_account_token_record(self, entity_id: str, account_name: str):
         return cast(
-            Optional[_RawRedditAccountTokenRow],
+            _RawRedditAccountTokenRow | None,
             self._adapter.read(**_make_token_keys(entity_id, account_name.lower())),
         )
 

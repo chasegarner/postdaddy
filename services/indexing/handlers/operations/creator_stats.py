@@ -1,5 +1,5 @@
 import abc
-from typing import Generic, Optional, TypedDict, TypeVar
+from typing import Generic, TypedDict, TypeVar
 
 T = TypeVar("T")
 
@@ -36,7 +36,7 @@ class CreatorInfoGetter(Generic[T], metaclass=abc.ABCMeta):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def get_flair_text(self, item: T) -> Optional[str]:
+    def get_flair_text(self, item: T) -> str | None:
         raise NotImplementedError
 
     @abc.abstractmethod

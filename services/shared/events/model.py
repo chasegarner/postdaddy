@@ -1,6 +1,7 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Generic, Mapping, Optional, TypeVar
+from typing import Any, Generic, TypeVar
 
 from typing_extensions import TypedDict
 
@@ -84,17 +85,17 @@ class RawScheduledEvent(TypedDict):
     principal_id: str
     sort_key: str
     fire_date: str
-    started_date: Optional[str]
-    completed_date: Optional[str]
-    ttl: Optional[int]
+    started_date: str | None
+    completed_date: str | None
+    ttl: int | None
     event_type: EventType
     uuid: str
     payload: Mapping[str, Any]
-    retry_data: Optional[RetryInfo]
+    retry_data: RetryInfo | None
     disabled: bool
     status: ScheduledEventStatus
-    runtime: Optional[float]
-    exception_type: Optional[str]
+    runtime: float | None
+    exception_type: str | None
 
 
 RawEvents = RawEvent | RawScheduledEvent

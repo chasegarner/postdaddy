@@ -1,5 +1,6 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Any, Iterator, Optional
+from typing import Any
 
 from indexing.handlers.common import SubredditInfoGetter, raw_reddit_date_getter
 from indexing.handlers.operations.creator_stats import CreatorInfoGetter
@@ -177,7 +178,7 @@ class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]
 
     def get_data_source(
         self, run_info: SubredditInfo
-    ) -> Optional[Iterator[dict[str, Any]]]:
+    ) -> Iterator[dict[str, Any]] | None:
         return _get_listings_wrapped(
             run_info, self._subreddit, "top", str(self._period)
         )

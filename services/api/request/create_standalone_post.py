@@ -1,5 +1,6 @@
+from collections.abc import Mapping
 from datetime import datetime
-from typing import Any, Mapping, cast
+from typing import Any, cast
 
 from marshmallow import (
     Schema,

@@ -4,7 +4,7 @@ import os
 import re
 import time
 import traceback
-from typing import Any, Optional, TypedDict, cast
+from typing import Any, TypedDict, cast
 from urllib.parse import quote_plus
 
 from aws_lambda_powertools import Tracer
@@ -131,7 +131,7 @@ def respond_with_error(
     status_code: HTTPStatus,
     error_message: ErrorCodes,
     *,
-    exception: Optional[Exception] = None,
+    exception: Exception | None = None,
 ):
     response_body: dict[str, str | list[str]] = {
         "type": "code",
@@ -146,7 +146,7 @@ def respond_with_error_message(
     status_code: HTTPStatus,
     error_message: str,
     *,
-    exception: Optional[Exception] = None,
+    exception: Exception | None = None,
 ):
     response_body: dict[str, str | list[str]] = {
         "type": "message",
@@ -229,7 +229,7 @@ def _attempt_login(
     return _respond_with_login_cookies(tokens)
 
 
-def _respond_with_login_cookies(tokens: Tokens, redirect_url: Optional[str] = None):
+def _respond_with_login_cookies(tokens: Tokens, redirect_url: str | None = None):
     all_cookies = {
         **tokens.as_cookies(DOMAIN_NAME, False),
         LOGGED_IN_COOKIE_NAME: Cookie(
@@ -295,7 +295,7 @@ def first_social_login(context: RequestContext):
     for _ in range(5):
         time.sleep(2)
         token_row = d.read({"name": "auth_id", "value": f"fl-{token}"})
-        token_row = cast(Optional[dict[str, Any]], token_row)
+        token_row = cast(dict[str, Any] | None, token_row)
         if token_row:
             break
 

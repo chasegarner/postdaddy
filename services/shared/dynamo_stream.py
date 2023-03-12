@@ -1,6 +1,7 @@
 import abc
+from collections.abc import Mapping
 import logging
-from typing import Any, Literal, Mapping, TypedDict, TypeVar
+from typing import Any, Literal, TypedDict, TypeVar
 
 from boto3.dynamodb.types import TypeDeserializer
 

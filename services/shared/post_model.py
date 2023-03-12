@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import Enum
-from typing import Literal, Optional, TypedDict
+from typing import Literal, TypedDict
 
 from shared.analytics import DeletionCause
 from shared.reddit.flair import UserVisibleLinkFlair
@@ -21,16 +21,16 @@ class _CreatePostRequestPayload(TypedDict):
     nsfw: bool
     spoilers: bool
     original_content: bool
-    text: Optional[str]
-    link: Optional[str]
-    file_id: Optional[str]
-    comments: Optional[list[_Comment]]
-    flair: Optional[str]
+    text: str | None
+    link: str | None
+    file_id: str | None
+    comments: list[_Comment] | None
+    flair: str | None
 
 
 class DeletionOptions(TypedDict):
     interval_in_hours: int
-    karma_threshold: Optional[int]
+    karma_threshold: int | None
 
 
 class _CreatePostRequestOptional(TypedDict, total=False):
@@ -41,7 +41,7 @@ class CreatePostRequest(_CreatePostRequestOptional):
     account: str
     scheduled_date: str
     content: _CreatePostRequestPayload
-    deletion_options: Optional[DeletionOptions]
+    deletion_options: DeletionOptions | None
 
 
 class MediaFileInfo(TypedDict):
@@ -79,7 +79,7 @@ class UserVisibleComputedPostRequestInfo(_UserVisibleComputedPostRequestInfoBase
 
 class CsvCreatePostRequest(CreatePostRequest):
     csv_index: int | Decimal
-    errors: Optional[dict[str, list[str]]]
+    errors: dict[str, list[str]] | None
     edited_after_upload: bool
     marked_as_scheduled: bool
     marked_as_deleted: bool
@@ -88,12 +88,12 @@ class CsvCreatePostRequest(CreatePostRequest):
 
 class CsvValidatedPostStub(TypedDict):
     data: CsvCreatePostRequest
-    display: Optional[ComputedPostRequestInfo]
+    display: ComputedPostRequestInfo | None
 
 
 class DisplayCsvValidatedPostStub(TypedDict):
     data: CsvCreatePostRequest
-    display: Optional[UserVisibleComputedPostRequestInfo]
+    display: UserVisibleComputedPostRequestInfo | None
 
 
 class UpdatePendingImportRequest(TypedDict):
@@ -131,7 +131,7 @@ class _PerSubredditPostOptions(TypedDict):
     title: str
     subreddit: str
     normalized_subreddit: str
-    flair: Optional[str]
+    flair: str | None
 
 
 class _LinkContent(TypedDict):
@@ -160,7 +160,7 @@ DisplayPostContent = _TextContent | _LinkContent | _DisplayMediaContent
 
 class RawDeletionOptions(TypedDict):
     interval_in_hours: int
-    karma_threshold: Optional[int]
+    karma_threshold: int | None
 
 
 class DynamoPostContent(_PerSubredditPostOptions, _DefaultablePerSubredditPostOptions):
@@ -176,7 +176,7 @@ class UserVisiblePostContent(
 
 
 class _DynamoPostParameters(TypedDict):
-    deletion_options: Optional[RawDeletionOptions]
+    deletion_options: RawDeletionOptions | None
     scheduled_date: str
     account: str
 
@@ -194,12 +194,12 @@ class _DynamoPostBase(TypedDict):
     lifecycle: LifecycleStatus
     last_updated_by: str
     date_created: str
-    posted_date: Optional[str]
+    posted_date: str | None
     id: str
     type: PostType
     service: Literal["reddit"]
-    url: Optional[str]
-    failure_reason: Optional[str]
+    url: str | None
+    failure_reason: str | None
     caveats: list[str]
     normalized_account: str
 
@@ -217,7 +217,7 @@ class DynamoPostDeletion(TypedDict):
     sort_key: str
     analytics_sort_key: str
     reddit_id: str
-    karma_threshold: Optional[int]
+    karma_threshold: int | None
     account: str
     fire_date: str
     composite_key: str
@@ -230,7 +230,7 @@ class UserVisiblePostBase(TypedDict):
     date_created: str
     date_updated: str
     date_scheduled: str
-    deletion_options: Optional[RawDeletionOptions]
+    deletion_options: RawDeletionOptions | None
     account: str
     # created_by: str
     # last_updated_by: str
@@ -251,7 +251,7 @@ class CompletedUserVisiblePost(UserVisiblePostBase):
     comments: int | Decimal
     last_refreshed: str
     deleted: bool
-    deletion_cause: Optional[DeletionCause]
+    deletion_cause: DeletionCause | None
 
 
 class FailedUserVisiblePost(UserVisiblePostBase):

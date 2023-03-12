@@ -1,5 +1,6 @@
+from collections.abc import Callable
 from datetime import datetime
-from typing import Callable, Generic, Optional, TypeVar
+from typing import Generic, TypeVar
 
 SourceDataType = TypeVar("SourceDataType")
 
@@ -13,7 +14,7 @@ class WeekIntervalHeatmap(Generic[SourceDataType]):
         *,
         interval_in_minutes: int,
         date_getter: Callable[[SourceDataType], datetime],
-        initial_data: Optional[list[int]] = None,
+        initial_data: list[int] | None = None,
     ):
         self._heatmap_data: list[int] = [] if initial_data is None else initial_data
         self._interval_in_minutes = interval_in_minutes

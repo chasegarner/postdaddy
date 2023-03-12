@@ -1,3 +1,5 @@
+# ruff: noqa: F401
+
 import logging
 
 from aws_lambda_powertools import Tracer

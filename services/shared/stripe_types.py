@@ -1,5 +1,5 @@
 import enum
-from typing import Any, Literal, Optional, TypedDict
+from typing import Any, Literal, TypedDict
 
 
 class SimplePlan(TypedDict):
@@ -21,10 +21,10 @@ class _FullPlan(SimplePlan):
     interval_count: int
     livemode: bool
     metadata: dict[str, Any]
-    nickname: Optional[str]
+    nickname: str | None
     tiers_mode: Any
     transform_usage: Any
-    trial_period_days: Optional[int]
+    trial_period_days: int | None
     usage_type: str
 
 
@@ -42,7 +42,7 @@ class _Recurring(TypedDict):
     aggregate_usage: Any
     interval: str
     interval_count: int
-    trial_period_days: Optional[int]
+    trial_period_days: int | None
     usage_type: str
 
 
@@ -53,16 +53,16 @@ class Price(TypedDict):
     billing_scheme: str
     created: int
     currency: str
-    custom_unit_amount: Optional[str]
+    custom_unit_amount: str | None
     livemode: bool
     lookup_key: str
     metadata: dict[str, str]
-    nickname: Optional[str]
+    nickname: str | None
     product: str
-    recurring: Optional[_Recurring]
+    recurring: _Recurring | None
     tax_behavior: str
-    tiers_mode: Optional[str]
-    transform_quantity: Optional[int]
+    tiers_mode: str | None
+    transform_quantity: int | None
     type: str
     unit_amount: int
     unit_amount_decimal: str
@@ -93,12 +93,12 @@ class Subscription(TypedDict):
     current_period_end: int
     current_period_start: int
     customer: str
-    default_payment_method: Optional[str]
+    default_payment_method: str | None
     items: _SubscriptionItems
-    latest_invoice: Optional[str]
+    latest_invoice: str | None
     metadata: dict[str, Any]
     plan: _FullPlan
-    pending_update: Optional[PendingUpdate]
+    pending_update: PendingUpdate | None
     status: str
 
 
@@ -121,7 +121,7 @@ class KnownBillingReason(str, enum.Enum):
 
 class _AutomaticTax(TypedDict):
     enabled: bool
-    status: Optional[str]
+    status: str | None
 
 
 class _Period(TypedDict):
@@ -168,50 +168,50 @@ class Invoice(TypedDict):
     object: Literal["invoice"]
     account_country: str
     account_name: str
-    account_tax_ids: Optional[list[str]]
+    account_tax_ids: list[str] | None
     amount_due: int
     amount_paid: int
     amount_remaining: int
-    application: Optional[str]
-    application_fee_amount: Optional[int]
+    application: str | None
+    application_fee_amount: int | None
     attempt_count: int
     attempted: bool
     auto_advance: bool
     automatic_tax: _AutomaticTax
     billing_reason: KnownBillingReason
-    charge: Optional[str]
+    charge: str | None
     collection_method: str
     created: int
     currency: str
     custom_fields: Any
     customer: str
     customer_address: Any
-    customer_email: Optional[str]
-    customer_name: Optional[str]
-    customer_phone: Optional[str]
-    customer_shipping: Optional[str]
+    customer_email: str | None
+    customer_name: str | None
+    customer_phone: str | None
+    customer_shipping: str | None
     customer_tax_exempt: str
     customer_tax_ids: list[str]
-    default_payment_method: Optional[str]
-    default_source: Optional[str]
+    default_payment_method: str | None
+    default_source: str | None
     default_tax_rates: Any
-    description: Optional[str]
+    description: str | None
     discount: Any
     discounts: list[str]
-    due_date: Optional[int]
+    due_date: int | None
     ending_balance: int
-    footer: Optional[str]
+    footer: str | None
     from_invoice: Any
     hosted_invoice_url: str
     invoice_pdf: str
     last_finalization_error: Any
-    latest_revision: Optional[str]
+    latest_revision: str | None
     lines: _Lines
     livemode: bool
     metadata: dict[str, Any]
-    next_payment_attempt: Optional[int]
-    number: Optional[str]
-    on_behalf_of: Optional[str]
+    next_payment_attempt: int | None
+    number: str | None
+    on_behalf_of: str | None
     paid: bool
     paid_out_of_band: bool
     payment_intent: str
@@ -220,30 +220,30 @@ class Invoice(TypedDict):
     period_start: int
     post_payment_credit_notes_amount: int
     pre_payment_credit_notes_amount: int
-    quote: Optional[str]
-    receipt_number: Optional[str]
+    quote: str | None
+    receipt_number: str | None
     rendering_options: Any
     starting_balance: int
-    statement_descriptor: Optional[str]
+    statement_descriptor: str | None
     status: InvoiceStatus
     status_transitions: Any
     subscription: str
     subtotal: int
     subtotal_excluding_tax: int
-    tax: Optional[int]
-    test_clock: Optional[str]
+    tax: int | None
+    test_clock: str | None
     total: int
     total_discount_amounts: list[Any]
     total_excluding_tax: int
     total_tax_amounts: list[Any]
     transfer_data: Any
-    webhooks_delivered_at: Optional[int]
+    webhooks_delivered_at: int | None
 
 
 class Session(TypedDict):
     id: str
     object: Literal["checkout.session"]
-    setup_intent: Optional[str]
+    setup_intent: str | None
     ...
 
 
@@ -258,14 +258,14 @@ class Customer(TypedDict):
     delinquent: bool
     description: str
     discount: Any
-    email: Optional[str]
+    email: str | None
     invoice_prefix: str
     invoice_settings: Any
     livemode: bool
     metadata: dict[str, Any]
-    name: Optional[str]
+    name: str | None
     next_invoice_sequence: int
-    phone: Optional[str]
+    phone: str | None
     preferred_locales: list[str]
     shipping: Any
     text_exempt: str
@@ -298,7 +298,7 @@ class _Card(TypedDict):
     last4: str
     networks: Any
     three_d_secure_usage: Any
-    wallet: Optional[_Wallet]
+    wallet: _Wallet | None
 
 
 class PaymentMethod(TypedDict):
@@ -308,7 +308,7 @@ class PaymentMethod(TypedDict):
     customer: str
     metadata: dict[str, Any]
     type: str
-    card: Optional[_Card]
+    card: _Card | None
 
 
 class PaymentIntent(TypedDict):
@@ -327,24 +327,24 @@ class PaymentIntent(TypedDict):
     confirmation_method: str
     created: int
     currency: str
-    customer: Optional[str]
-    description: Optional[str]
-    invoice: Optional[str]
+    customer: str | None
+    description: str | None
+    invoice: str | None
     last_payment_error: Any
     livemode: bool
     metadata: dict[str, Any]
     next_action: Any
     on_behalf_of: Any
-    payment_method: Optional[str]
+    payment_method: str | None
     payment_method_options: Any
     payment_method_types: list[str]
     processing: Any
-    receipt_email: Optional[str]
+    receipt_email: str | None
     review: Any
     setup_future_usage: Any
     shipping: Any
-    statement_descriptor: Optional[str]
-    statement_descriptor_suffix: Optional[str]
+    statement_descriptor: str | None
+    statement_descriptor_suffix: str | None
     status: str
     transfer_data: Any
     transfer_group: Any

@@ -1,6 +1,6 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 import logging
-from typing import Iterator, Optional
 
 from indexing.handlers.sources.indexing_bot import (
     get_subreddit_about,
@@ -30,7 +30,7 @@ class _SubredditMetadataBuilderTask(
     def __init__(self, subreddit_name: str):
         self._subreddit_name = subreddit_name
         self._failed = False
-        self._data: Optional[_SubredditMetadataContents] = None
+        self._data: _SubredditMetadataContents | None = None
 
     @property
     def _partition_key(self):
@@ -63,7 +63,7 @@ class _SubredditMetadataBuilderTask(
                 values_to_update={"loading": True},
             )
 
-    def index(self, item: Optional[_SubredditMetadataContents], position: int):
+    def index(self, item: _SubredditMetadataContents | None, position: int):
         self._data = item
 
     def write_index(
@@ -109,7 +109,7 @@ class SubredditMetadataIndexer(
 
     def get_data_source(
         self, run_info: model.SubredditMetadataInfo
-    ) -> Optional[Iterator[_SubredditMetadataContents]]:
+    ) -> Iterator[_SubredditMetadataContents] | None:
         result = get_subreddit_about(self._subreddit_name, self._secret)
         flair = get_subreddit_flair(self._subreddit_name, self._secret)
         contents = _SubredditMetadataContents(result, flair)

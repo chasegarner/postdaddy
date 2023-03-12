@@ -1,7 +1,8 @@
+from collections.abc import Mapping
 import contextlib
 from datetime import datetime
 import re
-from typing import Any, Mapping, Optional, Type
+from typing import Any
 
 from marshmallow import Schema, ValidationError as MValidationError, fields, validate
 
@@ -22,8 +23,8 @@ class CaseInsensitiveBooleanField(fields.Boolean):
     def _deserialize(
         self,
         value: Any,
-        attr: Optional[str],
-        data: Optional[Mapping[str, Any]],
+        attr: str | None,
+        data: Mapping[str, Any] | None,
         **kwargs: Any,
     ):
         if isinstance(value, str):
@@ -59,8 +60,8 @@ class SubredditField(fields.String):
     def _deserialize(
         self,
         value: Any,
-        attr: Optional[str],
-        data: Optional[Mapping[str, Any]],
+        attr: str | None,
+        data: Mapping[str, Any] | None,
         **kwargs: Any,
     ):
         if isinstance(value, str):
@@ -90,7 +91,7 @@ def reddit_account_field(required: bool = True):
 
 
 def deletion_inverval_in_hours_field(
-    field_class: Type[fields.Integer], required: bool = True
+    field_class: type[fields.Integer], required: bool = True
 ):
     return field_class(
         required=required,
@@ -142,7 +143,7 @@ def clean_data(data: dict[str, Any]):
 
 
 def strip_strings_in_place(data: dict[str, Any]):
-    for key in data.keys():
+    for key in data:
         if isinstance(value := data[key], str):
             data[key] = value.strip()
 

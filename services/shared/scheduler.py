@@ -1,5 +1,6 @@
+from collections.abc import Iterable
 import logging
-from typing import Any, Iterable, Literal, Optional, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from shared import dynamo_expression
 from shared.analytics import PostAnalyticsRow
@@ -46,7 +47,7 @@ _media_url_resolver = UploadcareUrlGetter()
 
 class AllPosts(TypedDict):
     posts: list[UserVisiblePost]
-    cursor: Optional[str]
+    cursor: str | None
 
 
 class RawImgurRecord(TypedDict):
@@ -65,7 +66,7 @@ class ImgurRecord(TypedDict):
 
 class ImgurRecords(TypedDict):
     records: list[ImgurRecord]
-    cursor: Optional[str]
+    cursor: str | None
 
 
 class PostScheduler:
@@ -74,7 +75,7 @@ class PostScheduler:
         table_name: str,
         *,
         imgur_client: ImgurClient,
-        enc_key: Optional[bytes] = None,
+        enc_key: bytes | None = None,
         engine: type[DynamoAdapter] = DynamoAdapter,
     ):
         self._engine = engine(table_name)
@@ -157,7 +158,7 @@ class PostScheduler:
             _make_standalone_post_partition_key(principal),
             {"name": _SORT_KEY_NAME, "value": sort_key},
         )
-        return cast(Optional[DynamoStandalonePost], post)
+        return cast(DynamoStandalonePost | None, post)
 
     def _update_post_status(
         self,
@@ -189,18 +190,18 @@ class PostScheduler:
     def get_posts(
         self,
         principal: Principal,
-        status: Optional[str],
+        status: str | None,
         accounts: list[str],
         subreddits: list[str],
         limit: int,
         order: Literal["ascending", "descending"],
-        range: Optional[DateRange],
+        range: DateRange | None,
         all: bool,
     ):
         status = f"{status.lower()}_" if status else ""
         base_key = f"post_{status}{principal.context_id}_"
 
-        filter: Optional[dynamo_expression.Expression]
+        filter: dynamo_expression.Expression | None
         if accounts and subreddits:
             filter = dynamo_expression.AndExpression(
                 [
@@ -350,7 +351,7 @@ class PostScheduler:
         key_name: str,
     ):
         posts: list[UserVisiblePost] = []
-        last_post: Optional[DynamoStandalonePost] = None
+        last_post: DynamoStandalonePost | None = None
 
         for i in range(len(raw_rows)):
             current_row = raw_rows[i]
@@ -425,7 +426,7 @@ class PostScheduler:
         key_name: str,
     ):
         posts: list[UserVisiblePost] = []
-        last_analytics: Optional[PostAnalyticsRow] = None
+        last_analytics: PostAnalyticsRow | None = None
 
         for i in range(len(raw_rows)):
             current_row = raw_rows[i]
@@ -558,7 +559,7 @@ class PostScheduler:
         reddit_id: str,
         posted_date: str,
         interval_in_hours: int,
-        karma_threshold: Optional[int],
+        karma_threshold: int | None,
     ):
         fire_date = compute_rounded_date_with_offset_iso(
             posted_date, offset_in_seconds=(interval_in_hours * 60 * 60)
@@ -657,14 +658,14 @@ class PostScheduler:
         }
 
         imgur_record = cast(
-            Optional[RawImgurRecord], self._engine.read(partition_key, sort_key)
+            RawImgurRecord | None, self._engine.read(partition_key, sort_key)
         )
         if not imgur_record:
             return
 
         result = self._imgur_client.delete_image(imgur_record["imgur_delete_hash"])
 
-        if result["success"] == True:  # tc
+        if result["success"] is True:  # tc
             self._engine.delete(partition_key, sort_key)
         else:
             return result["data"]["error"]
@@ -675,7 +676,7 @@ def _create_post_from_request(
     request: CreatePostRequest,
     computed_data: ComputedPostRequestInfo,
     from_csv: bool,
-    existing_post_id: Optional[str] = None,
+    existing_post_id: str | None = None,
 ) -> DynamoStandalonePost:
     post_type = "standalone"
     secondary_post_type = "post"
@@ -784,7 +785,7 @@ def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
 
 
 def _make_user_visible_completed_post(
-    post: DynamoStandalonePost, analytics: Optional[PostAnalyticsRow]
+    post: DynamoStandalonePost, analytics: PostAnalyticsRow | None
 ) -> CompletedUserVisiblePost:
     return {
         "id": _encode_post_id(post),

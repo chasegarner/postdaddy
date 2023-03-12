@@ -1,5 +1,6 @@
 import abc
-from typing import Callable, TypedDict
+from collections.abc import Callable
+from typing import TypedDict
 
 from indexing.handlers.operations.ngrams import NGram, NGramGenerator
 from indexing.task import DataEntry, IndexingTask, RunInfo

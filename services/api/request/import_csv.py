@@ -1,6 +1,7 @@
+from collections.abc import Callable, Mapping
 import csv
 import logging
-from typing import Any, Callable, Mapping, Optional, TypedDict, cast
+from typing import Any, TypedDict, cast
 
 from dateutil import parser as du_parser
 from marshmallow import (
@@ -101,8 +102,8 @@ class DeleteAfterField(fields.Integer):
     def _deserialize(
         self,
         value: Any,
-        attr: Optional[str],
-        data: Optional[Mapping[str, Any]],
+        attr: str | None,
+        data: Mapping[str, Any] | None,
         **kwargs: Any,
     ):
         if not isinstance(value, str):
@@ -122,8 +123,8 @@ class PostAtField(fields.String):
     def _deserialize(
         self,
         value: Any,
-        attr: Optional[str],
-        data: Optional[Mapping[str, Any]],
+        attr: str | None,
+        data: Mapping[str, Any] | None,
         **kwargs: Any,
     ):
         if isinstance(value, str):
@@ -321,7 +322,7 @@ def _validate_csv_row(
 
 
 def _build_stub(
-    row: CsvEntry, index: int, errors: Optional[dict[str, list[str]]] = None
+    row: CsvEntry, index: int, errors: dict[str, list[str]] | None = None
 ) -> CsvCreatePostRequest:
     comment_body = row.get("comment")
     if row["scheduled_date"].endswith("_best"):

@@ -1,5 +1,5 @@
 import logging
-from typing import Literal, Optional, TypedDict
+from typing import Literal, TypedDict
 
 import requests
 
@@ -50,9 +50,9 @@ class PricingModel(TypedDict):
 
 
 class StageList(TypedDict):
-    dev: Optional[list[str]]
-    beta: Optional[list[str]]
-    prod: Optional[list[str]]
+    dev: list[str] | None
+    beta: list[str] | None
+    prod: list[str] | None
 
 
 class AccessModel(TypedDict):
@@ -80,9 +80,7 @@ def get_main_configuration() -> RootConfig:
 
 
 class AccessChecker:
-    def __init__(
-        self, *, blacklist: Optional[list[str]], whitelist: Optional[list[str]]
-    ):
+    def __init__(self, *, blacklist: list[str] | None, whitelist: list[str] | None):
         self._blacklist = (
             {_clean_access_list_item(item) for item in blacklist} if blacklist else None
         )
@@ -117,7 +115,7 @@ def _clean_access_list_item(item: str):
     return item.strip().lower()
 
 
-def _get_access_whitelist(config: AccessModel, stage: str) -> Optional[list[str]]:
+def _get_access_whitelist(config: AccessModel, stage: str) -> list[str] | None:
     try:
         whitelist = config["whitelist"]
     except KeyError:
@@ -127,7 +125,7 @@ def _get_access_whitelist(config: AccessModel, stage: str) -> Optional[list[str]
         return []
     else:
         try:
-            stage_whitelist: Optional[list[str]] = whitelist[stage]
+            stage_whitelist: list[str] | None = whitelist[stage]
         except KeyError:
             logger.error(
                 "Missing whitelist for stage %s in access configuration, no users will be allowed to sign in"
@@ -137,7 +135,7 @@ def _get_access_whitelist(config: AccessModel, stage: str) -> Optional[list[str]
             return stage_whitelist
 
 
-def _get_access_blacklist(config: AccessModel, stage: str) -> Optional[list[str]]:
+def _get_access_blacklist(config: AccessModel, stage: str) -> list[str] | None:
     try:
         whitelist = config["blacklist"]
     except KeyError:
@@ -145,7 +143,7 @@ def _get_access_blacklist(config: AccessModel, stage: str) -> Optional[list[str]
         return None
     else:
         try:
-            stage_whitelist: Optional[list[str]] = whitelist[stage]
+            stage_whitelist: list[str] | None = whitelist[stage]
         except KeyError:
             logger.error("Missing blacklist for stage %s in access configuration")
             return None

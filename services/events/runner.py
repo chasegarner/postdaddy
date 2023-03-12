@@ -1,7 +1,8 @@
+from collections.abc import Callable
 from datetime import timedelta
 import json
 import logging
-from typing import Any, Callable, Optional, cast
+from typing import Any, cast
 
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
@@ -31,7 +32,7 @@ from shared.util import get_iso_time_string, require
 
 EventHandler = Callable[[RunnerContext, str, Any], bool]
 NextEventTimeHandler = Callable[
-    [RunnerContext, RawScheduledEvent, bool, Optional[bool]], timedelta
+    [RunnerContext, RawScheduledEvent, bool, bool | None], timedelta
 ]
 
 
@@ -145,7 +146,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     return generate_batch_item_failures(failures)
 
 
-def _is_scheduled_event(event: RawEvents) -> Optional[RawScheduledEvent]:
+def _is_scheduled_event(event: RawEvents) -> RawScheduledEvent | None:
     if "sort_key" in event:
         return cast(RawScheduledEvent, event)
     return None
@@ -190,7 +191,7 @@ def _run_scheduled_event(
     context: RunnerContext, event: RawScheduledEvent, handler: EventHandler
 ):
     failure_exception = None
-    result: Optional[EventResult] = None
+    result: EventResult | None = None
 
     if not event["disabled"]:
         event_ran = True

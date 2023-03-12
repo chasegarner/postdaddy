@@ -1,4 +1,4 @@
-from typing import Literal, Optional, TypedDict
+from typing import Literal, TypedDict
 
 
 class UcKeys(TypedDict):
@@ -35,10 +35,10 @@ class _UcWebhookPayloadImageV07(TypedDict):
     format: str
     height: int
     width: int
-    orientation: Optional[int]
-    dpi: Optional[list[int]]
-    geo_location: Optional[_UcWebhookPayloadGeoLocationV07]
-    datetime_original: Optional[str]
+    orientation: int | None
+    dpi: list[int] | None
+    geo_location: _UcWebhookPayloadGeoLocationV07 | None
+    datetime_original: str | None
     sequence: bool
 
 
@@ -99,9 +99,9 @@ class _UcWebhookPayloadDataV07(TypedDict):
     mime_type: str
     original_filename: str
     original_file_url: str
-    datetime_removed: Optional[str]
+    datetime_removed: str | None
     size: int
-    datetime_stored: Optional[str]
+    datetime_stored: str | None
     url: str
     datetime_uploaded: str
     variations: None

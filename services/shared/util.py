@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone, tzinfo
 import decimal
 from hashlib import md5
 import os
-from typing import Any, Optional
+from typing import Any
 import uuid
 from zoneinfo import ZoneInfo
 
@@ -21,7 +21,7 @@ def tz_now(zone: str):
     return datetime.utcnow().replace(tzinfo=pytz.timezone(zone))
 
 
-def get_iso_time_string(date: Optional[datetime] = None):
+def get_iso_time_string(date: datetime | None = None):
     if date is None:
         date = now()
     else:
@@ -42,7 +42,7 @@ def get_datetime_from_iso_string(iso_string: str):
 
 
 def compute_local_date_bounds(
-    utc_offset: int, year: int, month: Optional[int] = None, day: Optional[int] = None
+    utc_offset: int, year: int, month: int | None = None, day: int | None = None
 ):
     if utc_offset < -12 or utc_offset > 14:
         raise ValueError("Invalid UTC offset specified")
@@ -149,7 +149,7 @@ def get_epoch_with_offset(delta: timedelta):
     return int((now() + delta).timestamp())
 
 
-def convert_simple_date_to_datetime(date_string: str, zone: Optional[tzinfo] = None):
+def convert_simple_date_to_datetime(date_string: str, zone: tzinfo | None = None):
     year, month, day = date_string.split("-")
     return datetime(int(year), int(month), int(day), tzinfo=zone)
 

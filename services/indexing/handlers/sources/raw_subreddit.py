@@ -1,13 +1,11 @@
-from typing import Optional
-
 import requests
 
 from shared.reddit import INDEXER_APP_USER_AGENT, error
 
 
 def get_listings(subreddit: str, category: str, timeframe: str):
-    after: Optional[str] = None
-    current_id: Optional[str] = None
+    after: str | None = None
+    current_id: str | None = None
     for _ in range(10):
         part = _get_request_part(subreddit, category, timeframe, 100, after)
         try:
@@ -29,13 +27,13 @@ def get_listings(subreddit: str, category: str, timeframe: str):
 
 
 def _get_request_part(
-    subreddit: str, category: str, timeframe: str, limit: int, after: Optional[str]
+    subreddit: str, category: str, timeframe: str, limit: int, after: str | None
 ):
     return _get_request(subreddit, category, timeframe, limit, after).json()
 
 
 def _get_request(
-    subreddit: str, category: str, timeframe: str, limit: int, after: Optional[str]
+    subreddit: str, category: str, timeframe: str, limit: int, after: str | None
 ):
     if after:
         after_param = f"&after=t3_{after}"

@@ -1,7 +1,8 @@
+from collections.abc import Mapping
 import contextlib
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Literal, Mapping, Optional, cast, get_args
+from typing import Any, Literal, cast, get_args
 
 from marshmallow import (
     Schema,
@@ -34,10 +35,10 @@ ORDERS = get_args(Order)
 class NewGetPostsRequest:
     all: bool = False
     order: Order = "ascending"
-    status: Optional[Status] = None
+    status: Status | None = None
     accounts: list[str] = field(default_factory=list)
     subreddits: list[str] = field(default_factory=list)
-    range: Optional[DateRange] = None
+    range: DateRange | None = None
 
     def __post_init__(self):
         self.subreddits = [subreddit.lower() for subreddit in self.subreddits]
@@ -123,7 +124,7 @@ class _GetPostsRequestSchema(Schema):
 
 
 def _strip_strings(data: dict[str, Any]):
-    for key in data.keys():
+    for key in data:
         if isinstance(value := data[key], str):
             data[key] = value.strip()
 

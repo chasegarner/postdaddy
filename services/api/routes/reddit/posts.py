@@ -1,6 +1,7 @@
+from collections.abc import Mapping
 from http import HTTPStatus
 import logging
-from typing import Any, Mapping
+from typing import Any
 
 from api.controller import Controller
 from api.request import create_standalone_post, get_posts_request

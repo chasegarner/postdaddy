@@ -1,8 +1,9 @@
 # pyright: reportUnknownMemberType=false
 
+from collections.abc import Iterable
 import logging
 import time
-from typing import Any, Iterable, Literal, Optional, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 import stripe
 from stripe import error as stripe_error
@@ -77,7 +78,7 @@ class StripeManager:
             {"name": _PARTITION_KEY_NAME, "value": user_id},
             {"name": _SORT_KEY_NAME, "value": _CUSTOMER_KEY},
         )
-        return cast(Optional[CustomerRow], data)
+        return cast(CustomerRow | None, data)
 
     def delete_stripe_customer(self, customer_id: str):
         customer_row = self._get_customer_row_from_stripe_id(customer_id)
@@ -128,8 +129,8 @@ class StripeManager:
     def _create_customer(
         self,
         *,
-        email_address: Optional[str] = None,
-        metadata: Optional[dict[str, str]] = None,
+        email_address: str | None = None,
+        metadata: dict[str, str] | None = None,
     ):
         result = cast(
             Customer,
@@ -140,7 +141,7 @@ class StripeManager:
         return result[_PARTITION_KEY_NAME]
 
     def create_subscription(
-        self, customer_id: str, price_id: str, metadata: Optional[dict[str, Any]] = None
+        self, customer_id: str, price_id: str, metadata: dict[str, Any] | None = None
     ):
         subscription = stripe.Subscription.create(
             customer=customer_id,
@@ -213,8 +214,8 @@ class StripeManager:
         self,
         subscription_id: str,
         new_price_id: str,
-        proration_date: Optional[int] = None,
-        metadata_to_merge: Optional[dict[str, Any]] = None,
+        proration_date: int | None = None,
+        metadata_to_merge: dict[str, Any] | None = None,
     ):
         if proration_date is None:
             proration_date = int(time.time())

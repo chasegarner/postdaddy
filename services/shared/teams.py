@@ -1,17 +1,9 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 import functools
 import logging
-from typing import (
-    Any,
-    Callable,
-    Concatenate,
-    Literal,
-    Optional,
-    ParamSpec,
-    TypeVar,
-    cast,
-)
+from typing import Any, Concatenate, Literal, ParamSpec, TypeVar, cast
 
 from typing_extensions import TypedDict
 
@@ -117,7 +109,7 @@ class ContextPermissions(TypedDict):
     can_add_reddit_accounts: bool
     can_delete_reddit_accounts: bool
     can_access_csv_import: bool
-    monthly_post_quota: Optional[int]
+    monthly_post_quota: int | None
 
 
 class TeamRow(TypedDict):
@@ -140,7 +132,7 @@ class TeamMembershipRow(TypedDict):
     pending: bool
     invited_by: str
     date_invited: str
-    date_joined: Optional[str]
+    date_joined: str | None
 
 
 @dataclass
@@ -149,8 +141,8 @@ class Invite:
     requesting_team_name: str
     invitee_email_address: str
     date_invited: str
-    requestor_name: Optional[str] = None
-    requestor_email: Optional[str] = None
+    requestor_name: str | None = None
+    requestor_email: str | None = None
 
 
 @dataclass
@@ -325,7 +317,7 @@ class TeamManager:
             {"name": _PARTITION_KEY_NAME, "value": team_id},
             {"name": _SORT_KEY_NAME, "value": METADATA_ROW_KEY},
         )
-        data = cast(Optional[TeamRow], data)
+        data = cast(TeamRow | None, data)
         if not data:
             return None
         return TeamMetadata(data["name"], data["description"])
@@ -334,8 +326,8 @@ class TeamManager:
         self,
         user_id: str,
         team_id: str,
-        name: Optional[str],
-        description: Optional[str],
+        name: str | None,
+        description: str | None,
     ):
         if not self.is_user_team_admin(user_id, team_id):
             raise PermissionsError("User doesn't have permission to edit this team")
@@ -670,7 +662,7 @@ class TeamManager:
             },
             {"name": _SORT_KEY_NAME, "value": user_id},
         )
-        result = cast(Optional[TeamMembershipRow], result)
+        result = cast(TeamMembershipRow | None, result)
         return result
 
     def delete_users_from_team(
@@ -720,7 +712,7 @@ class TeamManager:
 
     def is_user_in_team(self, user_id: str, team_id: str):
         result = self._get_user_team_record(user_id=user_id, team_id=team_id)
-        return result is not None and result["pending"] == False
+        return result is not None and result["pending"] is False
 
     def create_context(
         self, owner: str, team_id: str, context_metadata: ContextMetadata
@@ -739,7 +731,7 @@ class TeamManager:
             {"name": _PARTITION_KEY_NAME, "value": team_context_id},
             {"name": _SORT_KEY_NAME, "value": METADATA_ROW_KEY},
         )
-        data = cast(Optional[ContextRow], data)
+        data = cast(ContextRow | None, data)
         if not data:
             return None
         return ContextMetadata(data["name"], data["description"])
@@ -800,7 +792,7 @@ class TeamManager:
             {"name": _SORT_KEY_NAME, "value": user_id},
             {"name": _PARTITION_KEY_NAME, "value": team_context_id},
         )
-        result = cast(Optional[ContextMembershipRow], result)
+        result = cast(ContextMembershipRow | None, result)
         if not result:
             raise RuntimeError("Why did we get here???")
         return result["permissions"]
@@ -824,7 +816,7 @@ class TeamManager:
             {"name": _SORT_KEY_NAME, "value": _build_reddit_account_key(account_name)},
             {"name": _PARTITION_KEY_NAME, "value": team_context_id},
         )
-        result = cast(Optional[ContextRedditAccountAssociationRow], result)
+        result = cast(ContextRedditAccountAssociationRow | None, result)
         return result is not None
 
 

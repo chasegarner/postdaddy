@@ -1,4 +1,4 @@
-from typing import Optional, TypedDict
+from typing import TypedDict
 
 from shared.reddit.authorization import RedditAccountInfo
 from shared.settings import UserSettings
@@ -12,7 +12,7 @@ class _UserBase(TypedDict, total=False):
 
 class _MonthlyPostStats(TypedDict):
     scheduled: int
-    failed: Optional[str]
+    failed: str | None
 
 
 class _RedditAppContext(TypedDict):
@@ -33,13 +33,13 @@ class _User(_UserBase):
 
 
 class _RedditSubscriptionLimits(TypedDict):
-    accounts: Optional[int]
-    posts: Optional[int]
+    accounts: int | None
+    posts: int | None
 
 
 class _SubscriptionLimits(TypedDict):
     reddit: _RedditSubscriptionLimits
-    storage_bytes: Optional[int]
+    storage_bytes: int | None
 
 
 class _CurrentSubscriptionTerms(SubscriptionTerms):
@@ -54,7 +54,7 @@ class _RenewalSubscriptionTerms(SubscriptionTerms):
 
 class _Subscription(TypedDict):
     current: _CurrentSubscriptionTerms
-    renewal: Optional[_RenewalSubscriptionTerms]
+    renewal: _RenewalSubscriptionTerms | None
     limits: _SubscriptionLimits
 
 

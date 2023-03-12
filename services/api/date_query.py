@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 import re
-from typing import Literal, Optional, cast, get_args
+from typing import Literal, cast, get_args
 
 import pytz
 
@@ -42,7 +42,7 @@ _WEEKDAY_NAME_TO_INT = {
 }
 
 
-def resolve_date_from_query(query: str, today: Optional[datetime] = None):
+def resolve_date_from_query(query: str, today: datetime | None = None):
     if not today:
         today = now()
 

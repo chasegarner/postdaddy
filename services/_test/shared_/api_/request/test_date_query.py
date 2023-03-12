@@ -12,7 +12,7 @@ _UTC = pytz.timezone("UTC")
 
 
 @pytest.mark.parametrize(
-    "query, expected_datetime",
+    ("query", "expected_datetime"),
     [
         ["today", datetime(2023, 1, 20, tzinfo=_UTC)],
         ["tomorrow", datetime(2023, 1, 21, tzinfo=_UTC)],

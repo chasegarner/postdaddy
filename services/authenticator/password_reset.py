@@ -1,6 +1,6 @@
 from datetime import timedelta
 import logging
-from typing import Optional, TypedDict, cast
+from typing import TypedDict, cast
 
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailSender
@@ -56,7 +56,7 @@ class PasswordUpdater:
         metadata = self._metadata_table_adapter.read(
             {"name": "auth_id", "value": f"mailreset_{email_address}"}
         )
-        metadata = cast(Optional[_RateLimitingRecord], metadata)
+        metadata = cast(_RateLimitingRecord | None, metadata)
         if not metadata:
             return True
         return was_at_least_x_minutes_ago_iso(metadata["time_last_sent"], 5)
@@ -108,7 +108,7 @@ class PasswordUpdater:
         record = self._reset_table_adapter.read(
             {"name": "id", "value": "reset_" + confirmation_id}
         )
-        record = cast(Optional[_PasswordResetRecord], record)
+        record = cast(_PasswordResetRecord | None, record)
         return record
 
     def get_password_reset_record(self, confirmation_id: str):

@@ -1,5 +1,5 @@
 from decimal import Decimal
-from typing import Any, Literal, Optional, TypedDict
+from typing import Any, Literal, TypedDict
 
 from shared import post_model as shared_model
 
@@ -13,7 +13,7 @@ class NewPostPayload(TypedDict):
     id: str
     account: str
     content: shared_model.DynamoPostContent
-    deletion_options: Optional[shared_model.RawDeletionOptions]
+    deletion_options: shared_model.RawDeletionOptions | None
 
 
 class UpdateStatsPayload(TypedDict):
@@ -33,7 +33,7 @@ class ConditionalDeletePostPayload(TypedDict):
     analytics_sort_key: str
     account: str
     reddit_id: str
-    karma_threshold: Optional[int]
+    karma_threshold: int | None
 
 
 SubmissionServiceMessageTypes = (

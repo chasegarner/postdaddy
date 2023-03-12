@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Literal, Optional, TypedDict, TypeVar
+from typing import Literal, TypedDict, TypeVar
 
 from indexing.task import RunInfoProtocol
 from shared.reddit.flair import UserVisibleLinkFlair
@@ -24,11 +24,11 @@ class IndexedSubredditMetadataRow(TypedDict):
 class PendingSubredditMetadataRow(TypedDict):
     id: str  # "sr_<subreddit_name>"
     sort_key: Literal["metadata"]
-    last_updated: Optional[str]
+    last_updated: str | None
     loading: Literal[True]
     index_version: int
-    metadata: Optional[SubredditMetadata]
-    flair: Optional[list[UserVisibleLinkFlair]]
+    metadata: SubredditMetadata | None
+    flair: list[UserVisibleLinkFlair] | None
 
 
 SubredditMetadataRow = IndexedSubredditMetadataRow | PendingSubredditMetadataRow

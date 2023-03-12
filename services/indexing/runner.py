@@ -1,6 +1,7 @@
 import abc
+from collections.abc import Iterator
 import logging
-from typing import Generic, Iterator, Optional
+from typing import Generic
 
 from indexing.task import DataEntry, IndexingTask, RunInfo, Writer
 
@@ -16,7 +17,7 @@ class IndexRunner(Generic[Writer, DataEntry, RunInfo], metaclass=abc.ABCMeta):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def get_data_source(self, run_info: RunInfo) -> Optional[Iterator[DataEntry]]:
+    def get_data_source(self, run_info: RunInfo) -> Iterator[DataEntry] | None:
         raise NotImplementedError
 
     def run(self, *, is_first_index: bool):

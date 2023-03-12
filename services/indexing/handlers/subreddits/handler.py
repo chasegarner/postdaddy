@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import Any, Literal, Optional, Type, TypedDict, TypeVar, cast
+from typing import Any, Literal, TypedDict, TypeVar, cast
 
 from indexing.best import (
     BestTimeCondensed,
@@ -71,7 +71,7 @@ class SubredditMetadataHandler:
             return {"status": "failed", "reason": error_code}
         return {"status": "ready", "attributes": raw_metadata["metadata"]["attributes"]}
 
-    def get_normalized_subreddit_name(self, subreddit_name: str) -> Optional[str]:
+    def get_normalized_subreddit_name(self, subreddit_name: str) -> str | None:
         # Get the cached name, if available
         metadata = self.get_metadata_and_flair(subreddit_name)
         if metadata:
@@ -134,7 +134,7 @@ class SubredditMetadataHandler:
             ]
         )
 
-        results = cast(list[Optional[SubredditMetadataRow]], results)
+        results = cast(list[SubredditMetadataRow | None], results)
 
         ret = {
             item["id"].split("_", 1)[-1]: item for item in results if item is not None
@@ -157,7 +157,7 @@ class SubredditMetadataHandler:
     def _should_index(
         self,
         query: str,
-        data_row: Optional[SubredditMetadataRow],
+        data_row: SubredditMetadataRow | None,
     ):
         if query.startswith("u_"):
             return False
@@ -182,7 +182,7 @@ class SubredditMetadataHandler:
             {"name": "id", "value": make_subreddit_metadata_partition_key(query)},
             {"name": "sort_key", "value": SUBREDDIT_METADATA_SORT_KEY},
         )
-        return cast(Optional[SubredditMetadataRow], result)
+        return cast(SubredditMetadataRow | None, result)
 
     def _request_indexing(self, query: str, *, first_index: bool = False):
         self._queue_adapter.enqueue(
@@ -436,8 +436,8 @@ class SubredditPostsHandler:
         self,
         subreddit_name: str,
         period: Period,
-        aggregate_status_row: Optional[SubredditAggregateStatusRow],
-    ) -> Optional[_FailureResponse | _PendingResponse]:
+        aggregate_status_row: SubredditAggregateStatusRow | None,
+    ) -> _FailureResponse | _PendingResponse | None:
         if not aggregate_status_row:
             if not raw_subreddit.does_subreddit_exist(subreddit_name):
                 return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}
@@ -571,7 +571,7 @@ class SubredditPostsHandler:
             },
             {"name": "sort_key", "value": AGGREGATE_STATUS_SORT_KEY},
         )
-        return cast(Optional[SubredditAggregateStatusRow], row)
+        return cast(SubredditAggregateStatusRow | None, row)
 
     def _request_indexing(
         self, subreddit_name: str, period: Period, *, first_index: bool = False
@@ -586,7 +586,7 @@ class SubredditPostsHandler:
         )
 
 
-def _find(rows: Any, sort_key: str, type: Type[T]) -> Optional[T]:
+def _find(rows: Any, sort_key: str, type: type[T]) -> T | None:
     for row in rows:
         if row["sort_key"] == sort_key:
             return cast(type, row)

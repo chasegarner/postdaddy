@@ -1,8 +1,9 @@
 import abc
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import Any, Iterator, Literal, Optional, Type, TypedDict, TypeVar, cast
+from typing import Any, Literal, TypedDict, TypeVar, cast
 
 from indexing.handlers.common import (
     CommentInfoGetter,
@@ -44,7 +45,7 @@ logger = logging.getLogger(__name__)
 class RedditorMetadataRow(TypedDict):
     id: str  # "redditor_<username>"
     sort_key: Literal["metadata"]
-    last_updated: Optional[str]
+    last_updated: str | None
     comments_loaded: bool
     posts_loaded: bool
     display_name: str
@@ -111,7 +112,7 @@ class RedditorHandler:
     def _index_if_necessary(
         self,
         username: str,
-        metadata_row: Optional[RedditorMetadataRow],
+        metadata_row: RedditorMetadataRow | None,
     ):
         if not metadata_row:
             status = raw_redditor.get_redditor_status(username)
@@ -207,7 +208,7 @@ class RedditorHandler:
         )
 
 
-def _find(rows: Any, sort_key: str, type: Type[T]) -> Optional[T]:
+def _find(rows: Any, sort_key: str, type: type[T]) -> T | None:
     for row in rows:
         if row["sort_key"] == sort_key:
             return cast(type, row)
@@ -247,7 +248,7 @@ class RedditorCommentIndexer(IndexRunner[DynamoAdapter, dict[str, Any], Redditor
 
     def get_data_source(
         self, run_info: RedditorInfo
-    ) -> Optional[Iterator[dict[str, Any]]]:
+    ) -> Iterator[dict[str, Any]] | None:
         return raw_redditor.get_comments(self._username, "top", "year")
 
 
@@ -276,7 +277,7 @@ class RedditorPostIndexer(IndexRunner[DynamoAdapter, dict[str, Any], RedditorInf
 
     def get_data_source(
         self, run_info: RedditorInfo
-    ) -> Optional[Iterator[dict[str, Any]]]:
+    ) -> Iterator[dict[str, Any]] | None:
         return raw_redditor.get_posts(self._username, "top", "year")
 
 

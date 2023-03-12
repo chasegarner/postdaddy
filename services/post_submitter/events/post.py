@@ -97,7 +97,7 @@ def post_to_reddit(
         context.scheduler.mark_post_as_failed(
             principal,
             body["sort_key"],
-            f"Media content was removed from PostDaddy before the post was submitted",
+            "Media content was removed from PostDaddy before the post was submitted",
         )
         return
     except:
@@ -105,7 +105,7 @@ def post_to_reddit(
         context.scheduler.mark_post_as_failed(
             principal,
             body["sort_key"],
-            f"Failed to prepare the post; application error",
+            "Failed to prepare the post; application error",
         )
         return
 
@@ -114,7 +114,7 @@ def post_to_reddit(
         context.scheduler.mark_post_as_failed(
             principal,
             body["sort_key"],
-            f"Failed to prepare the post; application error",
+            "Failed to prepare the post; application error",
         )
         return
 

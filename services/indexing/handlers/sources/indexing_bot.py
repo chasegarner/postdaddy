@@ -1,6 +1,7 @@
+from collections.abc import Iterator
 import logging
 from time import time
-from typing import Iterator, Optional, TypedDict
+from typing import TypedDict
 
 import requests
 
@@ -14,8 +15,8 @@ from shared.reddit.rules import provide_rules_using_subreddit
 
 
 class _TempToken(TypedDict):
-    token: Optional[str]
-    expiry: Optional[int]
+    token: str | None
+    expiry: int | None
 
 
 logger = logging.getLogger(__name__)

@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Any, Optional, cast
+from typing import Any, cast
 
 from shared.error import ValidationError
 from shared.routing import RequestContext
@@ -8,7 +8,7 @@ from shared.subscription import SubscriptionPeriod, SubscriptionPlan
 
 @dataclass
 class DebugRequest:
-    subscription: Optional[SubscriptionPlan]
+    subscription: SubscriptionPlan | None
     subscription_period: SubscriptionPeriod
 
 

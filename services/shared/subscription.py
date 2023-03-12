@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from typing import Any, Literal, Optional, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from dateutil.relativedelta import relativedelta
 
@@ -31,7 +31,7 @@ class BasicCardPaymentInfo(TypedDict):
     brand: str
     country: str
     last4: str
-    wallet_type: Optional[str]
+    wallet_type: str | None
     expiry_month: int
     expiry_year: int
 
@@ -74,9 +74,9 @@ class _SubscriptionRow(TypedDict):
     expiry_date: str
     plan: SubscriptionPlan
     period: SubscriptionPeriod
-    card_info: Optional[BasicCardPaymentInfo]
-    pricing_tier: Optional[str]
-    pending_updates: Optional[PendingUpdate]
+    card_info: BasicCardPaymentInfo | None
+    pricing_tier: str | None
+    pending_updates: PendingUpdate | None
 
 
 class Subscription:
@@ -89,8 +89,8 @@ class Subscription:
         expiry_date: str,
         personal: bool,
         period: SubscriptionPeriod,
-        pricing_tier: Optional[str],
-        next_update: Optional[SubscriptionTerms],
+        pricing_tier: str | None,
+        next_update: SubscriptionTerms | None,
     ):
         self._owner = principal_id
         self._plan: SubscriptionPlan = plan
@@ -183,7 +183,7 @@ class SubscriptionManager:
         plan: SubscriptionPlan,
         period: SubscriptionPeriod,
         period_end_date: int,
-        pricing_tier: Optional[str],
+        pricing_tier: str | None,
     ):
         if plan.startswith("none-"):
             return self._delete_subscription(principal_id)
@@ -203,7 +203,7 @@ class SubscriptionManager:
         plan: SubscriptionPlan,
         period: SubscriptionPeriod,
         period_end_date: int,
-        pricing_tier: Optional[str],
+        pricing_tier: str | None,
     ):
         next_billing_date, expiry_date = _compute_expiry_date_string(
             period_end_date, period
@@ -261,7 +261,7 @@ class SubscriptionManager:
         expiry_month: int,
         expiry_year: int,
         country: str,
-        wallet_type: Optional[str],
+        wallet_type: str | None,
     ):
         subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
         card_info: BasicCardPaymentInfo = {
@@ -333,7 +333,7 @@ class SubscriptionManager:
             {"name": _PARTITION_KEY_NAME, "value": principal_id},
             {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
         )
-        return cast(Optional[_SubscriptionRow], subscription_row)
+        return cast(_SubscriptionRow | None, subscription_row)
 
     def get_stripe_subscription_id(self, principal_id: str):
         row = self._get_subscription_row(principal_id)
@@ -343,7 +343,7 @@ class SubscriptionManager:
 
     def get_subscription_card_info(
         self, principal_id: str
-    ) -> Optional[UserVisibleCardInfo]:
+    ) -> UserVisibleCardInfo | None:
         row = self._get_subscription_row(principal_id)
         if not row or not row["card_info"]:
             return None
@@ -442,7 +442,7 @@ class SubscriptionManager:
 
     def get_pending_subscription_updates(
         self, subscription_id: str
-    ) -> Optional[PendingUpdate]:
+    ) -> PendingUpdate | None:
         subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
         return subscription_row["pending_updates"]
 
@@ -510,7 +510,7 @@ def _compute_expiry_date_string(end_epoch: int, period: SubscriptionPeriod):
 
 def _compute_next_from_pending_update(
     subscription: _SubscriptionRow,
-) -> Optional[SubscriptionTerms]:
+) -> SubscriptionTerms | None:
     update = subscription["pending_updates"]
     if update is None:
         terms: SubscriptionTerms = {
@@ -532,11 +532,11 @@ def _compute_next_from_pending_update(
 
 
 class SubscriptionProperties(TypedDict):
-    monthly_post_limit: Optional[int]
-    reddit_account_connection_limit: Optional[int]
+    monthly_post_limit: int | None
+    reddit_account_connection_limit: int | None
     content_manager_access: bool
-    team_member_count: Optional[int]
-    storage_bytes: Optional[int]
+    team_member_count: int | None
+    storage_bytes: int | None
 
 
 _SUBSCRIPTION_PROPERTIES: dict[SubscriptionPlan, SubscriptionProperties] = {

@@ -1,7 +1,8 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import Iterator, Literal, Optional, TypedDict, TypeVar, cast
+from typing import Literal, TypedDict, TypeVar, cast
 
 from indexing.handlers.sources.indexing_bot import (
     SubredditAutocompleteV1Entry,
@@ -27,13 +28,13 @@ SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE = "sr-ac"
 class _AutoCompleteResult(TypedDict):
     name: str
     subs: int
-    icon: Optional[str]
+    icon: str | None
 
 
 class AutocompleteDataRow(TypedDict):
     id: str  # "ac_<subreddit_name>"
     sort_key: Literal["sfw", "nsfw"]
-    last_updated: Optional[str]
+    last_updated: str | None
     loading: bool
     index_version: int
     results: list[_AutoCompleteResult]
@@ -141,7 +142,7 @@ class SubredditAutocompleteIndexer(
 
     def get_data_source(
         self, run_info: AutocompleteInfo
-    ) -> Optional[Iterator[SubredditAutocompleteV1Entry]]:
+    ) -> Iterator[SubredditAutocompleteV1Entry] | None:
         return get_subreddit_autocomplete_data(self._query, self._nsfw, self._secret)
 
 
@@ -150,7 +151,7 @@ class SubredditAutocompleteHandler:
         self,
         table_adapter: DynamoAdapter,
         queue_adapter: SqsAdapter,
-        secret: Optional[ScriptAppRedditSecret],
+        secret: ScriptAppRedditSecret | None,
     ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
@@ -175,7 +176,7 @@ class SubredditAutocompleteHandler:
         self,
         query: str,
         nsfw: bool,
-        data_row: Optional[AutocompleteDataRow],
+        data_row: AutocompleteDataRow | None,
     ):
         if not data_row:
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
@@ -207,7 +208,7 @@ class SubredditAutocompleteHandler:
                 else _AUTOCOMPLETE_SFW_SORT_KEY,
             },
         )
-        return cast(Optional[AutocompleteDataRow], result)
+        return cast(AutocompleteDataRow | None, result)
 
     def _request_indexing(self, query: str, nsfw: bool, *, first_index: bool = False):
         self._queue_adapter.enqueue(

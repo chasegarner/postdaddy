@@ -1,4 +1,4 @@
-from typing import Literal, Optional
+from typing import Literal
 
 from typing_extensions import TypedDict
 
@@ -7,8 +7,8 @@ from shared.post_model import LifecycleStatus
 
 
 class PostInstance(TypedDict):
-    scheduled_date: Optional[str]
-    content_id: Optional[str]
+    scheduled_date: str | None
+    content_id: str | None
     subreddit: str
     account: str
     post_id: str
@@ -16,7 +16,7 @@ class PostInstance(TypedDict):
 
 
 class PostInfo(PostInstance):
-    file_id: Optional[str]
+    file_id: str | None
 
 
 class RedditPostCreatedPayload(TypedDict):

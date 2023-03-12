@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, tzinfo
 from decimal import Decimal
 from enum import Enum
 import logging
-from typing import Literal, Optional, TypedDict, cast
+from typing import Literal, TypedDict, cast
 
 from shared import dynamo_expression
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
@@ -66,8 +66,8 @@ class PostAnalyticsRow(TypedDict):
     last_refreshed: str
     times_refreshed: int | Decimal
     deleted: bool
-    deletion_cause: Optional[DeletionCause]
-    fire_date: Optional[str]
+    deletion_cause: DeletionCause | None
+    fire_date: str | None
     reddit_id: str
     type: Literal["analytics"]
 
@@ -215,8 +215,8 @@ class AnalyticsManager:
         principal: Principal,
         timezone: tzinfo,
         date_range: DateRange,
-        accounts: Optional[list[str]],
-        subreddits: Optional[list[str]],
+        accounts: list[str] | None,
+        subreddits: list[str] | None,
     ) -> AllAnalytics:
         if accounts is None:
             accounts = []
@@ -329,7 +329,7 @@ class AnalyticsManager:
 def _make_query_args_builder(
     principal: Principal, accounts: list[str], subreddits: list[str]
 ):
-    filter: Optional[dynamo_expression.Expression]
+    filter: dynamo_expression.Expression | None
     if accounts and subreddits:
         filter = dynamo_expression.AndExpression(
             [
@@ -385,7 +385,7 @@ def _get_simple_date_from_post_and_timezone(iso_date: str, timezone: tzinfo):
     return f"{offset_dt.year}-{offset_dt.month:02d}-{offset_dt.day:02d}"
 
 
-def _get_nearest_five_minutes(dt: Optional[datetime] = None):
+def _get_nearest_five_minutes(dt: datetime | None = None):
     if not dt:
         dt = now()
     return compute_rounded_date_with_offset(dt, 60 * 5)

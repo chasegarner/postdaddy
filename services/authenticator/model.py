@@ -1,6 +1,7 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Mapping, TypedDict, cast
+from typing import Any, TypedDict, cast
 
 from marshmallow import Schema, ValidationError as MValidationError, fields, validate
 

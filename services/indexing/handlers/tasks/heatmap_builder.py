@@ -1,6 +1,7 @@
 import abc
+from collections.abc import Callable
 from datetime import datetime
-from typing import Callable, TypedDict
+from typing import TypedDict
 
 from indexing.handlers.operations.heatmap import WeekIntervalHeatmap
 from indexing.task import DataEntry, IndexingTask, RunInfo

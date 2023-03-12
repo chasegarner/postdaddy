@@ -1,7 +1,7 @@
 from datetime import datetime
 import itertools
 import json
-from typing import Any, Optional, TypedDict
+from typing import Any, TypedDict
 
 from cachetools import TTLCache, cached
 from cachetools.keys import hashkey
@@ -54,7 +54,7 @@ class PricingManager:
 
     # TODO: If a user wants in on a sale, they can cancel their subscription, then sign up again. Fix this later.
     def get_public_personal_plan_user_facing_price_data(
-        self, pricing_config: PricingModel, *, date: Optional[datetime] = None
+        self, pricing_config: PricingModel, *, date: datetime | None = None
     ) -> UserFacingPrices:
         ids, lookup_key_to_price = self._get_user_facing_price_data(
             pricing_config, "personal", date=date
@@ -106,7 +106,7 @@ class PricingManager:
         return ret
 
     def get_personal_user_upgrade_pricing(
-        self, pricing_config: PricingModel, pricing_tier: Optional[str]
+        self, pricing_config: PricingModel, pricing_tier: str | None
     ):
         if pricing_tier:
             tier, lookup_key_to_price = self._get_prices_for_tier(
@@ -132,7 +132,7 @@ class PricingManager:
         return ret
 
     def get_business_plan_user_facing_price_data(
-        self, pricing_config: PricingModel, *, date: Optional[datetime] = None
+        self, pricing_config: PricingModel, *, date: datetime | None = None
     ) -> UserFacingPrices:
         ids, lookup_key_to_price = self._get_user_facing_price_data(
             pricing_config, "personal", date=date
@@ -188,7 +188,7 @@ class PricingManager:
         self,
         pricing_config: PricingModel,
         category: PricingCategories,
-        date: Optional[datetime],
+        date: datetime | None,
     ):
         ids = get_all_product_price_ids(pricing_config, category, date=date)
         sales_info = ids.get("sale_info")
@@ -272,7 +272,7 @@ class PricingManager:
         pricing_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
-        date: Optional[datetime] = None,
+        date: datetime | None = None,
     ):
         pricing = get_all_product_price_ids(pricing_config, pricing_category, date)
         sale = pricing.get("sale_info")
@@ -290,7 +290,7 @@ class PricingManager:
         pricing_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
-        tier: Optional[str],
+        tier: str | None,
     ) -> Price:
         price = self._get_price_for_product_type_and_tier(
             pricing_config=pricing_config,
@@ -312,7 +312,7 @@ class PricingManager:
         pricing_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
-        tier: Optional[str],
+        tier: str | None,
     ):
         if tier:
             pricing_tier_list = pricing_config[pricing_category]["prices"]["tiers"]
@@ -336,7 +336,7 @@ class PricingManager:
         pricing_category: PricingCategories,
         subscription_plan: SubscriptionTypeLiteral,
         period: PaymentPeriod,
-        tier: Optional[str],
+        tier: str | None,
     ):
         price = self._get_price_for_product_type_and_tier(
             pricing_config=pricing_config,
@@ -351,7 +351,7 @@ class PricingManager:
 def get_all_product_price_ids(
     pricing_config: PricingModel,
     category: PricingCategories,
-    date: Optional[datetime] = None,
+    date: datetime | None = None,
 ) -> IntermediatePriceInfo:
     if not date:
         date = _get_current_date_in_timezone(pricing_config["sale_timezone"])

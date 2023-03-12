@@ -1,9 +1,9 @@
-from typing import Any, Optional, Type, TypeVar, cast
+from typing import Any, TypeVar, cast
 
 from trycast import trycast as tc_original  # type: ignore
 
 T = TypeVar("T")
 
 
-def trycast(type: Type[T], obj: Any) -> Optional[T]:
-    return cast(Optional[type], tc_original(type, obj))
+def trycast(type: type[T], obj: Any) -> T | None:
+    return cast(type | None, tc_original(type, obj))

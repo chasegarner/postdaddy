@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Literal, Optional, TypedDict
+from typing import Literal, TypedDict
 
 BEST_TIMES_SORT_KEY = "best-times"
 CREATOR_STATS_SORT_KEY = "creator-stats"
@@ -19,7 +19,7 @@ class Period(str, Enum):
 class SubredditAggregateStatusRow(TypedDict):
     id: str  # "sr_<subreddit_name>"
     sort_key: Literal["aggregate"]
-    last_updated: Optional[str]
+    last_updated: str | None
     index_version: int
     loading: bool
     quarantined: bool

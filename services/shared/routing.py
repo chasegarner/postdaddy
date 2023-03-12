@@ -1,4 +1,5 @@
 import base64
+from collections.abc import Callable, Mapping
 import contextlib
 from dataclasses import dataclass
 from decimal import Decimal
@@ -7,17 +8,7 @@ from http import HTTPStatus
 import json
 import logging
 import traceback
-from typing import (
-    Any,
-    Callable,
-    Generic,
-    Mapping,
-    NamedTuple,
-    Optional,
-    Tuple,
-    TypeVar,
-    cast,
-)
+from typing import Any, Generic, NamedTuple, TypeVar, cast
 
 from shared.error import (
     InvalidInputError,
@@ -56,7 +47,7 @@ class ErrorResponse(Exception):
         self,
         status_code: HTTPStatus,
         message: str | list[str] | dict[str, Any],
-        exception: Optional[Exception] = None,
+        exception: Exception | None = None,
         *args: object,
         **kwargs: object,
     ) -> None:
@@ -72,8 +63,8 @@ class Cookie:
     value: str
     domain: str
     http_only: bool = True
-    max_age: Optional[int] = SECONDS_IN_A_MONTH
-    path: Optional[str] = None
+    max_age: int | None = SECONDS_IN_A_MONTH
+    path: str | None = None
     secure: bool = True
 
     def as_string(self, cookie_name: str):
@@ -108,7 +99,7 @@ class CaseInsensitiveStringMapping(Mapping[str, _T], Generic[_T]):
     def __str__(self):
         return str(self._raw_headers.items())
 
-    def get(self, key: str, default_value: Optional[_T] = None) -> str | _T | None:
+    def get(self, key: str, default_value: _T | None = None) -> str | _T | None:
         try:
             return self[key]
         except KeyError:
@@ -156,7 +147,7 @@ RouteOptions = NamedTuple(
 )
 PublicRoutes = dict[str, dict[HttpMethod, PublicRouteHandler]]
 Routes = dict[str, dict[HttpMethod, RouteHandler[PrincipalType] | RouteOptions]]
-RequestValidator = Callable[[RequestContext], Tuple[bool, str]]
+RequestValidator = Callable[[RequestContext], tuple[bool, str]]
 
 
 logger = logging.getLogger(__name__)
@@ -166,7 +157,7 @@ class Router:
     def __init__(
         self,
         *,
-        request_validator: Optional[RequestValidator] = None,
+        request_validator: RequestValidator | None = None,
         development: bool = False,
         handle_exceptions: bool = True,
     ):
@@ -211,7 +202,7 @@ class Router:
         return self._run_route(context, event=event if self._is_dev else None)
 
     def _run_route(
-        self, context: RequestContext, *, event: Optional[LambdaApiGatewayEvent] = None
+        self, context: RequestContext, *, event: LambdaApiGatewayEvent | None = None
     ):
         try:
             public_handler = self._public_routes[context.path][context.method]
@@ -243,7 +234,7 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
         self,
         default_principal_builder: PrincipalBuilder[PrincipalType],
         *,
-        request_validator: Optional[RequestValidator] = None,
+        request_validator: RequestValidator | None = None,
         development: bool = False,
     ):
         super().__init__(request_validator=request_validator, development=development)
@@ -251,7 +242,7 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
         self._principal_builder = default_principal_builder
 
     def _run_route(
-        self, context: RequestContext, *, event: Optional[LambdaApiGatewayEvent] = None
+        self, context: RequestContext, *, event: LambdaApiGatewayEvent | None = None
     ):
         try:
             handler_function = self._authenticated_routes[context.path][context.method]
@@ -405,9 +396,9 @@ def build_request_context(event: LambdaApiGatewayEvent, is_dev_stage: bool):
 
 def respond(
     status_code: HTTPStatus,
-    body: Optional[Any] = None,
-    headers: Optional[dict[str, str]] = None,
-    cookies: Optional[list[str]] = None,
+    body: Any | None = None,
+    headers: dict[str, str] | None = None,
+    cookies: list[str] | None = None,
 ):
     if not headers:
         headers = {}
@@ -482,7 +473,7 @@ def respond_with_cookies(
     cookies: dict[str, Cookie],
     expire_cookies: bool = False,
     in_dev_stage: bool = False,
-    headers: Optional[dict[str, str]] = None,
+    headers: dict[str, str] | None = None,
 ):
     if in_dev_stage:
         return respond(
@@ -507,7 +498,7 @@ def make_cookie_strings(cookies: dict[str, Cookie], expire: bool):
     return [cookie.as_string(cookie_name) for cookie_name, cookie in cookies.items()]
 
 
-def success(body: Optional[Mapping[str, Any]] = None):
+def success(body: Mapping[str, Any] | None = None):
     if not body:
         body = {}
     return respond(HTTPStatus.OK, {"status": "success", **body})
@@ -517,7 +508,7 @@ def _respond_with_error(
     status_code: HTTPStatus,
     error_message: str | list[str] | dict[str, Any],
     *,
-    exception: Optional[Exception] = None,
+    exception: Exception | None = None,
     show_exception: bool,
 ):
     response_body: dict[str, str | list[str] | dict[str, Any]] = {

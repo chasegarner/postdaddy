@@ -1,8 +1,9 @@
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 import json
 import logging
-from typing import Callable, Optional, TypedDict, cast
+from typing import TypedDict, cast
 
 import boto3
 from botocore import exceptions
@@ -144,14 +145,14 @@ class UserPool:
                 "Failed to resolve attributes for the current user",
             )
 
-    def _get_user_attributes(self, auth_token: str) -> Optional[KnownUserAttributes]:
+    def _get_user_attributes(self, auth_token: str) -> KnownUserAttributes | None:
         return self._handle_get_attributes(
             lambda: self._client.get_user(AccessToken=auth_token)
         )
 
     def _get_user_attributes_via_username(
         self, sub_or_username: str
-    ) -> Optional[KnownUserAttributes]:
+    ) -> KnownUserAttributes | None:
         return self._handle_get_attributes(
             lambda: self._client.admin_get_user(
                 UserPoolId=self._user_pool_id, Username=sub_or_username
@@ -195,7 +196,7 @@ class User:
     email: str
     email_verified: bool
     provider: str
-    name: Optional[str] = None
+    name: str | None = None
     spoofer: bool = False
 
     def can_spoof(self):

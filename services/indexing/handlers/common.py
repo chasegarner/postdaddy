@@ -1,6 +1,6 @@
 import contextlib
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from indexing.handlers.operations.top_listings import InfoGetter
 
@@ -136,7 +136,7 @@ def is_media(submission: dict[str, Any]):
 
 
 def transform_source_if_necessary(submission: dict[str, Any]):
-    source: Optional[str] = submission.get(
+    source: str | None = submission.get(
         "url_overridden_by_dest", submission.get("url", None)
     )
 

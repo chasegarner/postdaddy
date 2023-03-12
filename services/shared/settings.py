@@ -1,6 +1,7 @@
+from collections.abc import Iterable
 import contextlib
 import functools
-from typing import Any, Iterable, Literal, Optional, TypedDict, cast, get_args
+from typing import Any, Literal, TypedDict, cast, get_args
 
 from pytz import all_timezones_set
 
@@ -20,7 +21,7 @@ class UserSettings(TypedDict):
     use_24_hour_time: bool
     default_view: ViewType
     has_seen_alpha_banner: bool
-    timezone: Optional[str]
+    timezone: str | None
     link_to_old_reddit: bool
     color_mode: ColorMode
     show_nsfw_in_autocomplete: bool
@@ -85,7 +86,7 @@ class SettingsAccessor:
             with contextlib.suppress(KeyError):
                 del settings_data[_SORT_KEY_NAME]
 
-        settings_data = cast(Optional[UserSettings], settings_data)
+        settings_data = cast(UserSettings | None, settings_data)
 
         return {
             **DEFAULT_SETTINGS,

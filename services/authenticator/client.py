@@ -5,7 +5,7 @@ import json
 import logging
 import secrets
 import string
-from typing import Any, Optional, TypedDict
+from typing import Any, TypedDict
 
 import boto3
 from botocore import exceptions
@@ -261,7 +261,7 @@ class HighLevelCognitoClient:
 
 def _get_tokens_from_response(
     response: AdminInitiateAuthResponseTypeDef,
-    existing_refresh_token: Optional[str] = None,
+    existing_refresh_token: str | None = None,
 ):
     try:
         result = response["AuthenticationResult"]

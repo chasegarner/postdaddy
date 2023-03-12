@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Optional
+from typing import Any
 
 import requests
 
@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 def get_info_for_subreddit(
     subreddit: str,
-    session: Optional[requests.Session] = None,
+    session: requests.Session | None = None,
     user_agent: str = INDEXER_APP_USER_AGENT,
 ) -> AboutSubreddit:
     # TODO: If the subreddit name is invalid, don't even bother reaching out to Reddit
@@ -38,7 +38,7 @@ def get_info_for_subreddit(
     return data["data"]
 
 
-def _get_request(subreddit: str, session: Optional[requests.Session], user_agent: str):
+def _get_request(subreddit: str, session: requests.Session | None, user_agent: str):
     if not session:
         the_session = requests
         url = f"https://www.reddit.com/r/{subreddit}/about/.json?"

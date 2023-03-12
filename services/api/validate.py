@@ -1,5 +1,6 @@
+from collections.abc import Generator
 import logging
-from typing import Generator, Literal, Optional, TypedDict, cast
+from typing import Literal, TypedDict, cast
 
 from indexing.handlers.subreddits.handler import SubredditPostsHandler
 from shared.content.filesystem import ContentFilesystem, FileRecord, UploadcareUrlGetter
@@ -33,7 +34,7 @@ class _ValidationSuccess(TypedDict):
 
 class _ValidationFailure(TypedDict):
     status: Literal["failure"]
-    computed_post_info: Optional[ComputedPostRequestInfo]
+    computed_post_info: ComputedPostRequestInfo | None
     errors: dict[str, list[str]]
 
 
@@ -46,7 +47,7 @@ class FileValidator:
 
     def prefetch_files(
         self, principal_id: str, ids: list[str]
-    ) -> dict[str, Optional[MediaFileInfo]]:
+    ) -> dict[str, MediaFileInfo | None]:
         files = self._content_manager.bulk_get_files(principal_id, ids)
         files_that_exist = {
             content["id"]: _make_media_info(content) for content in files
@@ -60,8 +61,8 @@ class FileValidator:
         self,
         principal_id: str,
         file_id: str,
-        cache: Optional[dict[str, Optional[MediaFileInfo]]],
-    ) -> Optional[MediaFileInfo]:
+        cache: dict[str, MediaFileInfo | None] | None,
+    ) -> MediaFileInfo | None:
         if cache:
             return cache[file_id]
         else:
@@ -116,9 +117,9 @@ class RedditValidationPipeline:
         *,
         use_caches: bool = False,
         use_best_time: bool = False,
-        target_timezone: Optional[str] = None,
-        sessions: Optional[dict[str, Optional[AuthorizedRedditSession]]] = None,
-        file_cache: Optional[dict[str, Optional[MediaFileInfo]]] = None,
+        target_timezone: str | None = None,
+        sessions: dict[str, AuthorizedRedditSession | None] | None = None,
+        file_cache: dict[str, MediaFileInfo | None] | None = None,
     ) -> ValidationResult:
 
         # Q: Why have the use_caches switch?
@@ -131,7 +132,7 @@ class RedditValidationPipeline:
         if sessions is None:
             sessions = {}
 
-        non_dynamic_errors: Optional[dict[str, list[str]]] = post_request.get("errors")
+        non_dynamic_errors: dict[str, list[str]] | None = post_request.get("errors")
         if non_dynamic_errors is None:
             had_non_dynamic_errors = False
         else:
@@ -226,7 +227,7 @@ class RedditValidationPipeline:
             for field_name, field_errors in validation_errors.items():
                 errors = _extend_errors(errors, field_name, field_errors)
 
-        flair: Optional[UserVisibleLinkFlair] = None
+        flair: UserVisibleLinkFlair | None = None
         if post_request["content"]["flair"]:
             flair_id, flair_data = self._content_validator.validate_post_flair(
                 session, post_request, use_caches
@@ -237,7 +238,7 @@ class RedditValidationPipeline:
                 errors = _append_error(errors, "flair", "Flair does not not exist")
 
         file_id = post_request["content"]["file_id"]
-        media_info: Optional[MediaFileInfo] = None
+        media_info: MediaFileInfo | None = None
         if file_id:
             media_info = self._file_validator.validate_file(
                 principal.id, file_id, file_cache
@@ -336,7 +337,7 @@ class RedditValidationPipeline:
             ],
         )
 
-        sessions: dict[str, Optional[AuthorizedRedditSession]] = {}
+        sessions: dict[str, AuthorizedRedditSession | None] = {}
 
         for row in entries:
 
@@ -391,7 +392,7 @@ class RedditValidationPipeline:
 
 
 def _append_error(
-    errors: Optional[dict[str, list[str]]], row_name: str, value_to_append: str
+    errors: dict[str, list[str]] | None, row_name: str, value_to_append: str
 ) -> dict[str, list[str]]:
     if not errors:
         return {row_name: [value_to_append]}
@@ -404,7 +405,7 @@ def _append_error(
 
 
 def _extend_errors(
-    errors: Optional[dict[str, list[str]]], row_name: str, values_to_append: list[str]
+    errors: dict[str, list[str]] | None, row_name: str, values_to_append: list[str]
 ) -> dict[str, list[str]]:
     if not errors:
         return {row_name: values_to_append}

@@ -1,5 +1,5 @@
 import json
-from typing import Optional, Type, TypeVar, cast
+from typing import TypeVar, cast
 
 import boto3
 from mypy_boto3_secretsmanager import SecretsManagerClient
@@ -9,7 +9,7 @@ from shared.tc import trycast
 T = TypeVar("T")
 
 
-def get_optional_secret(secret_name: str) -> Optional[dict[str, str]]:
+def get_optional_secret(secret_name: str) -> dict[str, str] | None:
     if secret_value := _get_secret_impl(secret_name):
         return json.loads(secret_value)
     return None
@@ -22,7 +22,7 @@ def get_secret(secret_name: str) -> dict[str, str]:
     return secret
 
 
-def get_typed_secret(secret_name: str, type_: Type[T]) -> T:
+def get_typed_secret(secret_name: str, type_: type[T]) -> T:
     typed_secret = trycast(type_, get_secret(secret_name))
     if typed_secret is None:
         raise RuntimeError(
@@ -31,7 +31,7 @@ def get_typed_secret(secret_name: str, type_: Type[T]) -> T:
     return typed_secret
 
 
-def get_optional_typed_secret(secret_name: str, type_: Type[T]) -> Optional[T]:
+def get_optional_typed_secret(secret_name: str, type_: type[T]) -> T | None:
     secret = get_optional_secret(secret_name)
     if not secret:
         return None
@@ -49,4 +49,4 @@ def _get_secret_impl(secret_name: str):
         secret_response = secret_manager_client.get_secret_value(SecretId=secret_name)
     except secret_manager_client.exceptions.ResourceNotFoundException:
         return None
-    return cast(Optional[str], secret_response.get("SecretString"))
+    return cast(str | None, secret_response.get("SecretString"))

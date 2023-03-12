@@ -1,6 +1,6 @@
 import abc
 from decimal import Decimal
-from typing import Generic, Optional, TypedDict, TypeVar
+from typing import Generic, TypedDict, TypeVar
 
 T = TypeVar("T")
 
@@ -13,7 +13,7 @@ class TitleInfo(TypedDict):
     permalink: str
     nsfw: bool
     media: bool
-    src: Optional[str]
+    src: str | None
     comment_count: int
 
 
@@ -35,7 +35,7 @@ class InfoGetter(Generic[T], metaclass=abc.ABCMeta):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def get_source(self, item: T) -> Optional[str]:
+    def get_source(self, item: T) -> str | None:
         raise NotImplementedError
 
     @abc.abstractmethod
@@ -60,7 +60,7 @@ class TopTitleBuilder(Generic[T]):
         self._all_titles: list[TitleInfo] = []
         self._info_getter = info_getter
 
-    def get_listings(self, limit: Optional[int] = None):
+    def get_listings(self, limit: int | None = None):
         if limit is None or limit > len(self._all_titles):
             return self._all_titles
         return self._all_titles[:limit]

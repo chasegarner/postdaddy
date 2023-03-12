@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import Enum
-from typing import Literal, Optional, TypedDict, cast
+from typing import Literal, TypedDict, cast
 
 from indexing.handlers.subreddits.handler import SubredditMetadataHandler
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
@@ -40,7 +40,7 @@ class SubredditManagementRow(_SubredditManagementFilterLookupsIndexRow):
     last_touched: str
     verified_status: VerifiedStatus
     favorited: bool
-    tags: Optional[set[str]]
+    tags: set[str] | None
     note: str
     hidden_from_manager: bool
 
@@ -73,7 +73,7 @@ class SubredditManager:
         result = self._adapter.read(
             _make_pid_key(principal), _make_subreddit_sort_key(subreddit_name)
         )
-        result = cast(Optional[SubredditManagementRow], result)
+        result = cast(SubredditManagementRow | None, result)
         return result
 
     def _write_empty_row_if_needed(self, principal: Principal, subreddit_name: str):
@@ -119,7 +119,7 @@ class SubredditManager:
         )
 
     def _get_user_visible_subreddits(
-        self, principal: Principal, filter: Optional[DynamoExpression]
+        self, principal: Principal, filter: DynamoExpression | None
     ):
         args = QueryArgsBuilder(_make_pid_key(principal), filter=filter).begins_with(
             "sk", "sr_"
@@ -136,29 +136,27 @@ class SubredditManager:
             for result in results
         ]
 
-    def get_subreddits_for_drafts(
-        self, principal: Principal, query: Optional[str] = None
-    ):
+    def get_subreddits_for_drafts(self, principal: Principal, query: str | None = None):
         return self._get_subreddit_names_for_post_category(
             principal, "draft_count", query
         )
 
     def get_subreddits_for_scheduled_posts(
-        self, principal: Principal, query: Optional[str] = None
+        self, principal: Principal, query: str | None = None
     ):
         return self._get_subreddit_names_for_post_category(
             principal, "scheduled_count", query
         )
 
     def get_subreddits_for_attention_posts(
-        self, principal: Principal, query: Optional[str] = None
+        self, principal: Principal, query: str | None = None
     ):
         return self._get_subreddit_names_for_post_category(
             principal, "attention_count", query
         )
 
     def get_subreddits_for_completed_posts(
-        self, principal: Principal, query: Optional[str] = None
+        self, principal: Principal, query: str | None = None
     ):
         return self._get_subreddit_names_for_post_category(
             principal, "completed_count", query
@@ -168,7 +166,7 @@ class SubredditManager:
         self,
         principal: Principal,
         key_name: PostCategoryLookupKeys,
-        query: Optional[str],
+        query: str | None,
     ):
         query_string = f"sr_{query if query is not None else ''}"
 

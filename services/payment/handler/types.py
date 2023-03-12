@@ -1,6 +1,6 @@
-from typing import Optional, TypedDict
+from typing import TypedDict
 
 
 class RequestData(TypedDict):
     id: str
-    idempotency_key: Optional[str]
+    idempotency_key: str | None

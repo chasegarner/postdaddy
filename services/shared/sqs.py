@@ -1,5 +1,6 @@
+from collections.abc import Generator, Mapping
 import json
-from typing import Any, Generator, Mapping, Optional, TypeVar
+from typing import Any, TypeVar
 
 import boto3
 from mypy_boto3_sqs import SQSClient
@@ -19,7 +20,7 @@ class SqsAdapter:
         self,
         payload: Mapping[str, Any],
         delay_in_minutes: int = 0,
-        deduplication_id: Optional[str] = None,
+        deduplication_id: str | None = None,
     ):
         if deduplication_id:
             args = {

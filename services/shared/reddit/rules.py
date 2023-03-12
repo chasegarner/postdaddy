@@ -1,5 +1,5 @@
 import logging
-from typing import Literal, Optional, cast
+from typing import Literal, cast
 
 import requests
 
@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 def provide_rules_using_subreddit(
-    session: requests.Session, subreddit_name: str, username: Optional[str] = None
+    session: requests.Session, subreddit_name: str, username: str | None = None
 ) -> SubredditMetadata:
 
     data = _get_about_subreddit_or_error(session, subreddit_name, username)
@@ -82,7 +82,7 @@ def provide_rules_using_subreddit(
 
 
 def _get_about_subreddit_or_error(
-    session: requests.Session, subreddit_name: str, username: Optional[str]
+    session: requests.Session, subreddit_name: str, username: str | None
 ):
     try:
         about_subreddit = get_info_for_subreddit(

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 import logging
 import re
-from typing import Optional, cast
+from typing import cast
 
 from indexing.handlers.subreddits.handler import (
     GroupedSubredditData,
@@ -253,7 +253,7 @@ class ContentValidator:
 
 def _attempt_match_flair(
     known_flair: list[UserVisibleLinkFlair], search: str
-) -> tuple[Optional[str], Optional[UserVisibleLinkFlair]]:
+) -> tuple[str | None, UserVisibleLinkFlair | None]:
     search = search.strip()
 
     if search == "":
@@ -269,7 +269,7 @@ def _attempt_match_flair(
 
 def _exact_match_flair(
     known_flair: list[UserVisibleLinkFlair], search: str
-) -> Optional[tuple[str, UserVisibleLinkFlair]]:
+) -> tuple[str, UserVisibleLinkFlair] | None:
     for flair in known_flair:
         if flair["t"] == "t":
             if flair["v"] == search or flair["id"] == search:
@@ -281,7 +281,7 @@ def _exact_match_flair(
 
 def _best_match_flair(
     known_flair: list[UserVisibleLinkFlair], search: str
-) -> Optional[tuple[str, UserVisibleLinkFlair]]:
+) -> tuple[str, UserVisibleLinkFlair] | None:
     search = search.lower()
     for flair in known_flair:
         if flair["t"] == "t":

@@ -1,5 +1,4 @@
 from enum import Enum, auto
-from typing import Optional
 
 import requests
 
@@ -15,8 +14,8 @@ def get_comments(username: str, category: str, timeframe: str):
 
 
 def _get(username: str, content_type: str, category: str, timeframe: str):
-    after: Optional[str] = None
-    current_id: Optional[str] = None
+    after: str | None = None
+    current_id: str | None = None
     for _ in range(10):
         part = _get_request_part(
             username, content_type, category, timeframe, 100, after
@@ -45,7 +44,7 @@ def _get_request_part(
     category: str,
     timeframe: str,
     limit: int,
-    after: Optional[str],
+    after: str | None,
 ):
     return _get_request(
         username, content_type, category, timeframe, limit, after
@@ -58,7 +57,7 @@ def _get_request(
     category: str,
     timeframe: str,
     limit: int,
-    after: Optional[str],
+    after: str | None,
 ):
     if after:
         after_param = f"&after=t3_{after}"

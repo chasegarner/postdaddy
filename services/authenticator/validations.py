@@ -1,4 +1,5 @@
-from typing import Any, Mapping, TypedDict, cast
+from collections.abc import Mapping
+from typing import Any, TypedDict, cast
 
 from marshmallow import Schema, ValidationError as MValidationError, fields, validate
 

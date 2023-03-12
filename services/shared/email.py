@@ -1,6 +1,6 @@
 import logging
 from time import time
-from typing import Literal, Optional, cast
+from typing import Literal, cast
 
 import boto3
 from mypy_boto3_ses import SESClient
@@ -86,7 +86,7 @@ class EmailUpdater:
         user_pool: UserPool,
         domain_name: str,
         sender: EmailSender,
-        event_manager: Optional[EventManager],
+        event_manager: EventManager | None,
     ):
         self._user_pool = user_pool
         self._domain_name = domain_name
@@ -179,10 +179,10 @@ class EmailUpdater:
         return True
 
     def _get_temporary_change_record(self, user_id: str):
-        return cast(Optional[EmailChangeRecord], self._get_email_record(user_id))
+        return cast(EmailChangeRecord | None, self._get_email_record(user_id))
 
     def _get_email_verification_record(self, user_id: str):
-        return cast(Optional[EmailConfirmRecord], self._get_email_record(user_id))
+        return cast(EmailConfirmRecord | None, self._get_email_record(user_id))
 
     def _get_email_record(self, user_id: str):
         return self._table_adapter.read({"name": "auth_id", "value": user_id})

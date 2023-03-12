@@ -1,7 +1,8 @@
 # ruff: noqa: N815
 
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable, Literal, Optional, TypedDict
+from typing import Any, Literal, TypedDict
 
 
 class _DateRangeBase(TypedDict, total=False):
@@ -44,7 +45,7 @@ class LambdaApiGatewayEvent(TypedDict):
     headers: dict[str, str]
     queryStringParameters: dict[str, str]
     requestContext: _RequestContext
-    body: Optional[str]
+    body: str | None
     pathParameters: dict[str, str]
     isBase64Encoded: bool
     stageVariables: dict[str, str]

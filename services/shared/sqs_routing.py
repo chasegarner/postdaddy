@@ -1,8 +1,9 @@
 import abc
+from collections.abc import Callable
 from dataclasses import dataclass
 import json
 import logging
-from typing import Any, Callable, Generic, Optional, Type, TypeVar
+from typing import Any, Generic, TypeVar
 
 from shared.tc import trycast
 from shared.types import LambdaSqsEvent, SqsMessageAttributes
@@ -24,7 +25,7 @@ class Message:
             raise AttributeError(name=attribute_name)
         return attribute_value["stringValue"]
 
-    def get_body_as(self, type_: Type[T]) -> Optional[T]:
+    def get_body_as(self, type_: type[T]) -> T | None:
         return trycast(type_, self.json_body)
 
     def get_attributes_string(self):
@@ -39,12 +40,12 @@ class RouteResolver(Generic[T], metaclass=abc.ABCMeta):
     def store_route(self, handler: RequestHandler, match_type: T) -> None:
         raise NotImplementedError
 
-    def retrieve_route(self, message: Message) -> Optional[RequestHandler]:
+    def retrieve_route(self, message: Message) -> RequestHandler | None:
         raise NotImplementedError
 
 
 class StringDictionaryRouteResolver(RouteResolver[str]):
-    def __init__(self, match_type_builder: Callable[[Message], Optional[str]]):
+    def __init__(self, match_type_builder: Callable[[Message], str | None]):
         self._routes: dict[str, RequestHandler] = {}
         self._match_builder = match_type_builder
 
@@ -61,7 +62,7 @@ class SqsRouter(Generic[T]):
         self,
         route_resolver: RouteResolver[T],
         *,
-        validator: Optional[RequestValidator] = None
+        validator: RequestValidator | None = None
     ):
         self._resolver = route_resolver
         self._validator = validator

@@ -1,6 +1,7 @@
+from collections.abc import Callable
 import functools
 from http import HTTPStatus
-from typing import Any, Callable, Literal, Optional, TypedDict
+from typing import Any, Literal, TypedDict
 
 from aws_lambda_powertools import Tracer
 import pytz
@@ -91,7 +92,7 @@ def _build_traced_principal(
     authorized_user: AuthorizedUser,
     auth_token: str,
 ):
-    if authorized_user["spoofed"] == True:  # Required for type inference
+    if authorized_user["spoofed"] is True:  # Required for type inference
         principal = AuthenticatedPrincipal(
             entity_id=assumed_entity,
             context_id=context_id,
@@ -148,7 +149,7 @@ def require_verified_email(
     return wrapper
 
 
-def resolve_timezone(localzone: Optional[str], settings: UserSettings):
+def resolve_timezone(localzone: str | None, settings: UserSettings):
     timezone = settings["timezone"]
 
     if timezone is None:

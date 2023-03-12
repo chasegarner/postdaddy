@@ -2,7 +2,7 @@ import abc
 from datetime import datetime
 from http import HTTPStatus
 import logging
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 from api.validate import RedditValidationPipeline
@@ -166,12 +166,12 @@ class Controller(metaclass=abc.ABCMeta):
     def get_all_posts(
         self,
         principal: Principal,
-        status: Optional[str],
+        status: str | None,
         accounts: list[str],
         subreddits: list[str],
         limit: int,
         order: Literal["ascending", "descending"],
-        date_range: Optional[DateRange],
+        date_range: DateRange | None,
         no_page: bool,
     ):
         return self._post_scheduler.get_posts(
@@ -211,8 +211,8 @@ class Controller(metaclass=abc.ABCMeta):
         target_timezone: str,
         start_date: datetime,
         end_date: datetime,
-        accounts: Optional[list[str]],
-        subreddits: Optional[list[str]],
+        accounts: list[str] | None,
+        subreddits: list[str] | None,
     ):
         date_range = AnalyticsDateRange(start_date, end_date)
         return self._analytics_manager.get_all_analytics_aggregated_by_day(
@@ -314,7 +314,7 @@ class Controller(metaclass=abc.ABCMeta):
         self,
         principal: Principal,
         subreddit_name: str,
-        reddit_account_name: Optional[str],
+        reddit_account_name: str | None,
     ):
         if reddit_account_name:
             session = self._get_reddit_session(principal, reddit_account_name)
@@ -335,7 +335,7 @@ class Controller(metaclass=abc.ABCMeta):
         self,
         principal: Principal,
         subreddit_name: str,
-        reddit_account_name: Optional[str],
+        reddit_account_name: str | None,
     ):
         if reddit_account_name:
             session = self._reddit_accessor.get_authorized_session(
@@ -518,7 +518,7 @@ class Controller(metaclass=abc.ABCMeta):
         )
 
     def get_account_filters(
-        self, principal: Principal, category: Optional[LifecycleStatus]
+        self, principal: Principal, category: LifecycleStatus | None
     ):
         if category:
             return self._account_tracker_filter.get_accounts_for_category(
@@ -670,7 +670,7 @@ class Controller(metaclass=abc.ABCMeta):
         )
 
     def get_memberships_and_invites(
-        self, principal: Principal, override_id: Optional[str]
+        self, principal: Principal, override_id: str | None
     ):
         all_associations = self._team_manager.get_memberships_and_invites_for_user(
             override_id if override_id else principal.user_id
@@ -703,7 +703,7 @@ class Controller(metaclass=abc.ABCMeta):
             ],
         }
 
-    def get_imgur_posts(self, principal: Principal, cursor: Optional[str]):
+    def get_imgur_posts(self, principal: Principal, cursor: str | None):
         if cursor:
             return self._post_scheduler.get_imgur_posts_subsequent(principal.id, cursor)
         return self._post_scheduler.get_imgur_posts(
@@ -737,8 +737,8 @@ class UserController(Controller):
         self,
         principal: Principal,
         team_id: str,
-        name: Optional[str],
-        description: Optional[str],
+        name: str | None,
+        description: str | None,
     ):
         self._team_manager.update_team_metadata(
             principal.user_id, team_id, name, description

@@ -1,6 +1,5 @@
 import abc
 from dataclasses import dataclass
-from typing import Optional
 
 from shared.error import PreconditionError
 from shared.user import User
@@ -48,7 +47,7 @@ class Principal(SimplePrincipal, metaclass=abc.ABCMeta):
 @dataclass(frozen=True)
 class AuthenticatedPrincipal(Principal):
     _user: User
-    _auth_token: Optional[str] = None
+    _auth_token: str | None = None
 
     @property
     def spoofed(self):
