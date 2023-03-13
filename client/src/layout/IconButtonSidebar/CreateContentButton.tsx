@@ -82,17 +82,15 @@ export function CreateContentButton(props: Props) {
   return (
     <Popover trigger="hover" placement="right" gutter={16}>
       <PopoverTrigger>{button}</PopoverTrigger>
-      <Portal>
-        <Box position={"absolute"} zIndex={5000}>
-          <PopoverContent>
-            <PopoverBody
-              backgroundColor={useColorModeValue("bg-accent", "blue.900")}
-            >
-              <Stack>{links}</Stack>
-            </PopoverBody>
-          </PopoverContent>
-        </Box>
-      </Portal>
+      <Box position={"absolute"} zIndex={5000}>
+        <PopoverContent>
+          <PopoverBody
+            backgroundColor={useColorModeValue("bg-accent", "blue.900")}
+          >
+            <Stack>{links}</Stack>
+          </PopoverBody>
+        </PopoverContent>
+      </Box>
     </Popover>
   );
 }
