@@ -104,7 +104,7 @@ export const App = () => {
   }
 
   return (
-    <Routes location={location} key={location.pathname}>
+    <Routes location={location}>
       <Route
         path="/"
         element={

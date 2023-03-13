@@ -2,12 +2,10 @@ import React from "react";
 import {
   Box,
   IconButton,
-  IconButtonProps,
   Popover,
   PopoverBody,
   PopoverContent,
   PopoverTrigger,
-  Portal,
   Stack,
   useColorModeValue,
 } from "@chakra-ui/react";
