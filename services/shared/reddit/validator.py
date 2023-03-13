@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 import logging
-import re
 from typing import cast
+
+import regex as re
 
 from indexing.handlers.subreddits.handler import (
     GroupedSubredditData,
@@ -408,7 +409,11 @@ def _contains_none(test_string: str, words: list[str]):
 
 def _test_re_word_in(test_string: str, word_to_find: str):
     escaped_string = re.escape(word_to_find)
-    return re.search(f"(?:^|\\s){escaped_string}(?:$|\\s)", test_string, re.IGNORECASE)
+    return re.search(
+        f"(?:^|\\s|\\p{{P}}|\\p{{S}}){escaped_string}(?:$|\\s|\\p{{P}}|\\p{{S}})",
+        test_string,
+        re.IGNORECASE,
+    )
 
 
 def _transform_url(test_url: str):

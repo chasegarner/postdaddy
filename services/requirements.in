@@ -16,6 +16,7 @@ pyjwt
 python-dateutil
 pytz
 pyuploadcare
+regex
 requests
 rsa
 shortuuid

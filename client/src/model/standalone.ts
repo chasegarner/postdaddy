@@ -27,10 +27,14 @@ Yup.addMethod(
       (value, context) =>
         requiredWords.length === 0 ||
         requiredWords.some((word: string) =>
-          // Critical TODO: Bug if word is followed by punctuation
-          new RegExp("(?:^|\\s)" + sanitize(word) + "(?:$|\\s)").test(
-            (value as string).toLowerCase()
-          )
+          // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions/Unicode_Property_Escapes
+          // https://unicode.org/reports/tr18/#General_Category_Property
+          new RegExp(
+            "(?:^|\\s|\\p{P}|\\p{S})" +
+              sanitize(word) +
+              "(?:$|\\s|\\p{P}|\\p{S})",
+            "u"
+          ).test((value as string).toLowerCase())
         )
     );
   }
@@ -105,9 +109,12 @@ Yup.addMethod(
       (value, context) =>
         requiredWords.every(
           (word: string) =>
-            !new RegExp("(?:^|\\s)" + sanitize(word) + "(?:$|\\s)").test(
-              (value as string).toLowerCase()
-            )
+            !new RegExp(
+              "(?:^|\\s|\\p{P}|\\p{S})" +
+                sanitize(word) +
+                "(?:$|\\s|\\p{P}|\\p{S})",
+              "u"
+            ).test((value as string).toLowerCase())
         )
     );
   }
