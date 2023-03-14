@@ -25,8 +25,8 @@ import { SubredditAccessError } from "../../../model/validation";
 interface Props {
   date: Date | undefined;
   subreddit: string | undefined;
-  currentHour: number;
-  currentMinute: number;
+  currentHour?: number;
+  currentMinute?: number;
   bestTimeUsed: boolean;
   onTimeChange: (hour: number, minute: number) => void;
 }

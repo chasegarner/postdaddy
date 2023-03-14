@@ -258,6 +258,18 @@ const urlRegex = new RegExp(
   "i"
 );
 
+Yup.addMethod(
+  Yup.NumberSchema,
+  "undefinedAllowedButInvalid",
+  function undefinedAllowedButInvalid() {
+    return this.test(
+      "undefinedAllowedButInvalid",
+      "Time is required",
+      (value, context) => value !== undefined
+    );
+  }
+);
+
 export const createStandalonePostSchema = (
   accounts: string[],
   timezone: string | undefined,
@@ -336,7 +348,7 @@ export const createStandalonePostSchema = (
       .min(getToday(timezone).toJSDate(), "Day must be today or in the future.")
       .required("A valid date is required."),
     hour: Yup.number()
-      .required()
+      .undefinedAllowedButInvalid()
       .max(23)
       .when("day", {
         is: (value: Date | undefined) =>
@@ -346,7 +358,7 @@ export const createStandalonePostSchema = (
         otherwise: (schema) => schema.min(0),
       }),
     minute: Yup.number()
-      .required()
+      .undefinedAllowedButInvalid()
       .when(["day", "hour"], {
         is: (day: Date | undefined, hour?: number) =>
           day !== undefined &&

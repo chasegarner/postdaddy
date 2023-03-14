@@ -60,7 +60,7 @@ export function CreatePostView() {
         repliesToInbox: false,
         account: "",
         day: initialDate,
-        hour: initialHour as unknown as number,
+        hour: initialHour,
         minute: initialMinutes,
         text: "",
         postDeletionEnabled: false,

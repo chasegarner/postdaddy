@@ -16,6 +16,10 @@ declare module "yup" {
   interface BooleanSchema<TType, TContext, TDefault, TFlags> {
     isInvalidIf(test: (value: boolean) => boolean, errorMessage: string): this;
   }
+
+  interface NumberSchema<TType, TContext, TDefault, TFlags> {
+    undefinedAllowedButInvalid(): this;
+  }
 }
 
 export default Yup;

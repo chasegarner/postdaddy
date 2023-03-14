@@ -6,7 +6,7 @@ import {
   HStack,
 } from "@chakra-ui/react";
 import React from "react";
-import { TimeSelect } from "../../../components/TimeSelect";
+import { Minute, TimeSelect } from "../../../components/TimeSelect";
 import { FormikType } from "../shared";
 import { OptimalTimesPicker } from "./OptimalTimesPicker";
 
@@ -48,7 +48,7 @@ export function FormTimeInput(props: Props) {
           flex={1}
           twentyFourHour={props.use24HourTime}
           hour={props.formik.values.hour}
-          minute={props.formik.values.minute}
+          minute={props.formik.values.minute as Minute}
           onTimeChange={(hour, minute) => {
             onTimeChange(hour, minute);
             setBestTimeSelected(false);

@@ -27,7 +27,7 @@ type Hour =
   | 21
   | 22
   | 23;
-type Minute = 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 40 | 45 | 50 | 55;
+export type Minute = 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 | 40 | 45 | 50 | 55;
 
 interface TimeSelectProps extends Omit<StackProps, "direction" | "dir"> {
   hour?: number;
@@ -125,7 +125,12 @@ export function TimeSelect(props: TimeSelectProps) {
         placeholder="Minute"
         backgroundColor={"bg-surface"}
         onChange={(newMinute) =>
-          onTimeChange(hour, parseInt(newMinute.target.value))
+          onTimeChange(
+            hour,
+            newMinute.target.value === ""
+              ? undefined
+              : parseInt(newMinute.target.value)
+          )
         }
       >
         <option>00</option>
@@ -173,7 +178,7 @@ function recomputeAmPm(newType: "am" | "pm", previousHour?: number) {
 
 function getMinuteValue(minute?: number) {
   if (minute === undefined) {
-    return undefined;
+    return "";
   }
   if (minute === 5) {
     return "05";

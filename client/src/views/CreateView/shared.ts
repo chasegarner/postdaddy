@@ -114,14 +114,14 @@ export function buildCreatePostRequestFromFormState(
   let fileId: string | null = null;
   switch (state.type) {
     case "link":
-      link = state.link;
+      link = state.link!;
       break;
     case "media":
-      fileId = state.fileId;
+      fileId = state.fileId!;
       break;
     case "text":
       if (validationRules.text_body_mode !== "title_only") {
-        text = state.text;
+        text = state.text!;
       }
       break;
   }
@@ -140,9 +140,9 @@ export function buildCreatePostRequestFromFormState(
   let deletionOptions: DeletionOptions | undefined = undefined;
   if (state.postDeletionEnabled) {
     deletionOptions = {
-      interval_in_hours: state.autodeletionIntervalInHours,
+      interval_in_hours: state.autodeletionIntervalInHours!,
       karma_threshold: state.postDeletionKarmaThresholdEnabled
-        ? state.autodeletionKarmaThreshold
+        ? state.autodeletionKarmaThreshold!
         : null,
     };
   }
@@ -151,8 +151,8 @@ export function buildCreatePostRequestFromFormState(
     account: state.account,
     scheduled_date: makeDateFromData(
       state.day,
-      state.hour,
-      state.minute,
+      state.hour!,
+      state.minute!,
       timezone
     ),
     content: {
@@ -165,7 +165,7 @@ export function buildCreatePostRequestFromFormState(
       spoilers: spoilers,
       original_content: originalContent,
       send_replies_to_inbox: state.repliesToInbox,
-      comments: state.addComment ? [{ body: state.comment }] : null,
+      comments: state.addComment ? [{ body: state.comment! }] : null,
       flair: state.flairId ?? null,
     },
     deletion_options: deletionOptions,
