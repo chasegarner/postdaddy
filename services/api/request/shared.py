@@ -1,6 +1,7 @@
 from collections.abc import Mapping
 import contextlib
 from datetime import datetime
+import logging
 import re
 from typing import Any
 
@@ -17,6 +18,27 @@ _CONTENT_SIZE_LIMIT = 40_000
 # https://github.com/reddit-archive/reddit/blob/753b17407e9a9dca09558526805922de24133d53/r2/r2/lib/validator/validator.py#L1570
 _USERNAME_REGEX = re.compile(r"\A[\w-]{3,20}\Z")
 _SUBREDDIT_NAME_REGEX = re.compile(r"\A(?!_)[A-Za-z0-9_]{3,21}\Z")
+
+
+logger = logging.getLogger(__name__)
+
+
+class DelimitedListField(fields.List):
+    def __init__(self, cls_or_instance: fields.Field | type, **kwargs: Any):
+        super().__init__(cls_or_instance, **kwargs)  # type: ignore
+
+    def _deserialize(
+        self,
+        value: Any,
+        attr: str | None,
+        data: Mapping[str, Any] | None,
+        **kwargs: Any,
+    ) -> list[Any]:
+        try:
+            return super()._deserialize(value.split(","), attr, data, **kwargs)  # type: ignore
+        except AttributeError:
+            logger.error("Field %s is not a delimited list (value: %s)", attr, value)
+            raise MValidationError("Failed to parse string list")
 
 
 class CaseInsensitiveBooleanField(fields.Boolean):

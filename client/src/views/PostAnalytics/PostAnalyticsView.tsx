@@ -4,9 +4,11 @@ import { FaReddit, FaUser } from "react-icons/fa";
 import { AllPostAnalytics, getAllPostAnalytics } from "../../api/analytics";
 import { Card } from "../../components/Card";
 import DateRangePickerButton from "../../components/DateRangePickerButton";
-import { MultiSelectPopover } from "../../components/MultiSelectPopover";
 import { RadioPopover } from "../../components/RadioPopover";
-import { useDatePreferences } from "../../context/UserInfoContext";
+import {
+  useApplicationContext,
+  useDatePreferences,
+} from "../../context/UserInfoContext";
 import {
   DateRange,
   getOffsetDateRangeFromToday,
@@ -27,9 +29,16 @@ type DatePresets =
 
 export function PostAnalyticsView() {
   const { timezone } = useDatePreferences();
+  const { context } = useApplicationContext();
+
+  const onlyOneConnectedAccount = context.reddit.accounts.length < 2;
 
   const [allAnalytics, setAllAnalytics] = React.useState<
     AllPostAnalytics | undefined
+  >();
+
+  const [accountFilters, setAccountFilters] = React.useState<
+    string[] | undefined
   >();
 
   const [selectedRangePreset, setSelectedRangePreset] = React.useState<
@@ -51,15 +60,21 @@ export function PostAnalyticsView() {
         startDate: dateRange.start,
         endDate: dateRange.end,
       },
+      accounts: selectedAccount !== undefined ? [selectedAccount] : undefined,
     });
     if (success) {
       setAllAnalytics(response.analytics);
+      setAccountFilters(response.filters.account);
     }
   }
 
+  const [selectedAccount, setSelectedAccount] = React.useState<
+    string | undefined
+  >();
+
   React.useEffect(() => {
     loadAnalytics();
-  }, [dateRange]);
+  }, [dateRange, selectedAccount]);
 
   React.useEffect(() => {
     setPageTitle("Post Analytics");
@@ -67,7 +82,7 @@ export function PostAnalyticsView() {
 
   const buttonSize = { base: "xs", lg: "sm" };
 
-  if (!allAnalytics) {
+  if (!allAnalytics || !accountFilters) {
     return <LoadingView />;
   }
 
@@ -143,23 +158,37 @@ export function PostAnalyticsView() {
             )}
           />
           <HStack>
-            <RadioPopover
-              title="Reddit Account"
-              options={[{ displayName: "Test", value: "test" }]}
-              selectedOption={null}
-              onOptionChange={(option) => {}}
-            >
-              <Button
-                backgroundColor={"transparent"}
-                onClick={() => {}}
-                leftIcon={<FaUser />}
-                borderColor={"chakra-border-color"}
-                borderWidth="1px"
-                size={"lg"}
+            {!onlyOneConnectedAccount && (
+              <RadioPopover
+                title="Reddit Account"
+                options={
+                  accountFilters == undefined
+                    ? []
+                    : accountFilters.map((filter) => {
+                        return { displayName: filter, value: filter };
+                      })
+                }
+                defaultOptionTitle="All Accounts"
+                selectedOption={selectedAccount}
+                onOptionChange={(option) => {
+                  setSelectedAccount(option);
+                }}
+                closeOnSelect={true}
               >
-                All Accounts
-              </Button>
-            </RadioPopover>
+                <Button
+                  backgroundColor={"transparent"}
+                  onClick={() => {}}
+                  leftIcon={<FaUser />}
+                  borderColor={"chakra-border-color"}
+                  borderWidth="1px"
+                  size={"lg"}
+                >
+                  {selectedAccount === undefined
+                    ? "All Accounts"
+                    : selectedAccount}
+                </Button>
+              </RadioPopover>
+            )}
             <Button
               backgroundColor={"transparent"}
               onClick={() => {}}

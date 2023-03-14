@@ -10,21 +10,24 @@ import {
   RadioGroup,
   Stack,
   Text,
+  useDisclosure,
 } from "@chakra-ui/react";
 import React from "react";
 
 export interface MultiSelectOption {
   displayName: string;
-  value: string | null;
+  value: string | undefined;
 }
 
 interface Props {
   title: string;
   options: MultiSelectOption[];
-  selectedOption: string | null;
+  defaultOptionTitle: string;
+  selectedOption: string | undefined;
   children: React.ReactNode;
-  onOptionChange: (selectedOption: string | null) => void;
+  onOptionChange: (selectedOption: string | undefined) => void;
   matchWidth?: boolean;
+  closeOnSelect?: boolean;
 }
 
 export function RadioPopover(props: Props) {
@@ -32,13 +35,23 @@ export function RadioPopover(props: Props) {
     title,
     children,
     options,
+    defaultOptionTitle,
     selectedOption,
     onOptionChange,
     matchWidth,
+    closeOnSelect,
   } = props;
 
+  const { onOpen, onClose, isOpen } = useDisclosure();
+
   return (
-    <Popover placement="bottom" matchWidth={matchWidth ?? true}>
+    <Popover
+      placement="bottom"
+      onOpen={onOpen}
+      onClose={onClose}
+      isOpen={isOpen}
+      matchWidth={matchWidth ?? true}
+    >
       <PopoverTrigger>{children}</PopoverTrigger>
       <Portal>
         <PopoverContent width={"inherit"}>
@@ -56,12 +69,15 @@ export function RadioPopover(props: Props) {
                   <RadioButton
                     key={"_all"}
                     option={{
-                      displayName: "All",
-                      value: null,
+                      displayName: defaultOptionTitle,
+                      value: undefined,
                     }}
-                    checked={selectedOption === null}
+                    checked={selectedOption === undefined}
                     onSelect={(value) => {
                       onOptionChange(value);
+                      if (closeOnSelect) {
+                        onClose();
+                      }
                     }}
                   />
                   {options.map((option) => (
@@ -71,6 +87,9 @@ export function RadioPopover(props: Props) {
                       checked={selectedOption === option.value}
                       onSelect={(value) => {
                         onOptionChange(value);
+                        if (closeOnSelect) {
+                          onClose();
+                        }
                       }}
                     />
                   ))}
@@ -87,7 +106,7 @@ export function RadioPopover(props: Props) {
 interface RadioButtonProps {
   option: MultiSelectOption;
   checked: boolean;
-  onSelect: (value: string | null) => void;
+  onSelect: (value: string | undefined) => void;
 }
 
 function RadioButton(props: RadioButtonProps) {
