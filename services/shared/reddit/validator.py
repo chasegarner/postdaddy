@@ -109,7 +109,8 @@ class ContentValidator:
         fetched_rules = self.provide_metadata(subreddit_name, session)
 
         # Save the rules for the user and the subreddit
-        self._known_rules_per_user[per_user_rules_cache_key] = fetched_rules
+        if fetched_rules["code"] != SubredditErrorCode.REDDIT_ERROR:
+            self._known_rules_per_user[per_user_rules_cache_key] = fetched_rules
 
         return fetched_rules
 

@@ -58,3 +58,9 @@ class RateLimitError(Exception):
     def __init__(self, reason: str, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
         self.reason = reason
+
+
+class ServiceUnavaliableError(Exception):
+    def __init__(self, reason: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason

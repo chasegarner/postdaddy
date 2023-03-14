@@ -8,7 +8,11 @@ from urllib.parse import quote_plus
 import requests
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.error import PreconditionError, ResourceNotFoundError
+from shared.error import (
+    PreconditionError,
+    ResourceNotFoundError,
+    ServiceUnavaliableError,
+)
 from shared.reddit import MAIN_APP_USER_AGENT
 from shared.util import (
     get_iso_time_string,
@@ -268,7 +272,18 @@ def _get_new_access_token(
             "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
         },
     ) as token_response:
-        response_data = token_response.json()
+        response = token_response
+
+    if response.status_code >= 500 and response.status_code <= 599:
+        raise ServiceUnavaliableError(
+            "Reddit account authentication failed. Reddit is probably down."
+        )
+
+    try:
+        response_data = response.json()
+    except requests.JSONDecodeError:
+        raise PreconditionError("Failed to read a reponse from Reddit.")
+
     if "error" in response_data:
         raise PermissionError(
             f"Failed to get an access token from a refresh token: {response_data}"

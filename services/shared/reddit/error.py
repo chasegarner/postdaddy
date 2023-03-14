@@ -26,6 +26,10 @@ class SubredditNoExist(SubredditException):
     pass
 
 
+class RedditError(SubredditException):
+    pass
+
+
 def is_banned_subreddit(data: dict[str, Any]):
     try:
         return data["reason"] == "banned" and data["error"] == HTTPStatus.NOT_FOUND

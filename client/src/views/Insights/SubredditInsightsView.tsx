@@ -12,6 +12,7 @@ import {
   TabPanel,
   TabPanels,
   Tabs,
+  Text,
   useColorModeValue,
 } from "@chakra-ui/react";
 import React from "react";
@@ -174,6 +175,9 @@ function _SubredditInsightsView(props: InnerProps) {
             )}
             {insightsData.reason === "quarantined" && (
               <QuarantinedView subredditName={subredditName} />
+            )}
+            {insightsData.reason === "reddit_error" && (
+              <Text>Reddit is down.</Text>
             )}
           </>
         )}

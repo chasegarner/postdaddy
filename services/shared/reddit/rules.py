@@ -96,6 +96,8 @@ def _get_about_subreddit_or_error(
         return SubredditErrorCode.QUARANTINED
     except error.SubredditNoExist:
         return SubredditErrorCode.NO_EXIST
+    except error.RedditError:
+        return SubredditErrorCode.REDDIT_ERROR
     except error.SubredditError:
         return SubredditErrorCode.OTHER
 

@@ -5,13 +5,14 @@ from typing import TypedDict
 
 import requests
 
+from indexing.handlers.sources.error import RedditError
 from shared.reddit import MAIN_APP_USER_AGENT, make_reddit_api_url
 from shared.reddit.authorization import (
     ScriptAppRedditSecret,
     get_new_access_token_with_password,
 )
 from shared.reddit.flair import get_flair_for_subreddit
-from shared.reddit.rules import provide_rules_using_subreddit
+from shared.reddit.rules import SubredditErrorCode, provide_rules_using_subreddit
 
 
 class _TempToken(TypedDict):
@@ -61,7 +62,10 @@ def get_subreddit_about(subreddit: str, secret: ScriptAppRedditSecret):
         "Authorization": f"bearer {access_token}",
         "User-Agent": MAIN_APP_USER_AGENT,
     }
-    return provide_rules_using_subreddit(session, subreddit)
+    about = provide_rules_using_subreddit(session, subreddit)
+    if about["code"] == SubredditErrorCode.REDDIT_ERROR:
+        raise RedditError
+    return about
 
 
 def get_subreddit_flair(subreddit: str, secret: ScriptAppRedditSecret):
@@ -113,4 +117,6 @@ def _get_autocomplete_subreddit_v1(
         params=params,
         headers=headers,
     ) as response:
+        if response.status_code >= 500 and response.status_code <= 599:
+            raise RedditError
         return response.json()

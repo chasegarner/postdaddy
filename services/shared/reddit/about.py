@@ -16,7 +16,15 @@ def get_info_for_subreddit(
 ) -> AboutSubreddit:
     # TODO: If the subreddit name is invalid, don't even bother reaching out to Reddit
     try:
-        data = _get_request(subreddit, session, user_agent).json()
+        request = _get_request(subreddit, session, user_agent)
+    except requests.RequestException:
+        raise
+
+    if request.status_code >= 500 and request.status_code <= 599:
+        raise error.RedditError
+
+    try:
+        data = request.json()
     except requests.JSONDecodeError:
         raise error.SubredditNoExist
 

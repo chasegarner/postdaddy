@@ -19,6 +19,8 @@ import {
   getSubredditRules,
   LinkFlair,
 } from "../../api/subreddits";
+import { showApiError } from "../../context/NotificationContext";
+import { useToast } from "@chakra-ui/react";
 
 interface ManagedState<T extends CreateStandalonePostSchema> {
   formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
@@ -50,6 +52,7 @@ interface Props<T extends CreateStandalonePostSchema> {
 export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
   props: Props<T>
 ) {
+  const toast = useToast();
   const [validationRules, setValidationRules] = React.useState<
     RedditPostValidationRules | undefined
   >(undefined);
@@ -108,6 +111,11 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
       subreddit,
       account
     );
+
+    if (!rulesSuccess) {
+      // TODO: Have an option to switch off guard rails.
+      showApiError(toast, "Failed to load Subreddit rules", rulesResponse);
+    }
 
     // TODO: Await this and the last call at the same time
     const [success, flairResponse] = await getSubredditLinkFlair(

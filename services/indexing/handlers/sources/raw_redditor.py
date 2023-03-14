@@ -2,6 +2,7 @@ from enum import Enum, auto
 
 import requests
 
+from indexing.handlers.sources.error import RedditError
 from shared.reddit import INDEXER_APP_USER_AGENT
 
 
@@ -68,8 +69,10 @@ def _get_request(
         f"https://www.reddit.com/user/{username}/{content_type}/.json?t={timeframe}&limit={limit}&sort={category}{after_param}",
         headers={"User-Agent": INDEXER_APP_USER_AGENT},
         allow_redirects=False,
-    ) as page:
-        return page
+    ) as response:
+        if response.status_code >= 500 and response.status_code <= 599:
+            raise RedditError
+        return response
 
 
 class AccountStatus(Enum):

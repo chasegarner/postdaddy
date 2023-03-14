@@ -16,6 +16,7 @@ from shared.error import (
     PermissionsError,
     PreconditionError,
     ResourceNotFoundError,
+    ServiceUnavaliableError,
     ValidationError,
 )
 from shared.types import LambdaApiGatewayEvent
@@ -345,6 +346,10 @@ def handle_known_exceptions(func: Callable[[], Mapping[str, Any]], is_dev: bool)
     except ValidationError as e:
         return _respond_with_error(
             HTTPStatus.BAD_REQUEST, e.messages, exception=e, show_exception=is_dev
+        )
+    except ServiceUnavaliableError as e:
+        return _respond_with_error(
+            HTTPStatus.SERVICE_UNAVAILABLE, e.reason, exception=e, show_exception=is_dev
         )
     except Exception as e:
         logger.exception("Unhandled exception")

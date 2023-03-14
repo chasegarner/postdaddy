@@ -1,0 +1,2 @@
+class RedditError(Exception):
+    pass

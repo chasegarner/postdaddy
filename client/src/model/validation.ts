@@ -28,4 +28,5 @@ export type SubredditAccessError =
   | "quarantined"
   | "no_exist"
   | "user"
+  | "reddit_error"
   | "other";

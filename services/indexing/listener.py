@@ -14,6 +14,7 @@ from indexing.handlers.redditor import (
     RedditorCommentIndexer,
     RedditorPostIndexer,
 )
+from indexing.handlers.sources.error import RedditError
 from indexing.handlers.subreddits.aggregate.indexer import SubredditIndexer
 from indexing.handlers.subreddits.aggregate.model import SUBREDDIT_QUEUE_EVENT_TYPE
 from indexing.handlers.subreddits.metadata.indexer import SubredditMetadataIndexer
@@ -53,6 +54,8 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         body = json.loads(record["body"])
         try:
             _handle_index_event(body)
+        except RedditError:
+            logger.error("Error encountered when retrieving data from Reddit")
         except Exception:
             logger.exception("Failed to process indexing event")
             failures.append(record["messageId"])

@@ -436,8 +436,11 @@ class SubredditPostsHandler:
         aggregate_status_row: SubredditAggregateStatusRow | None,
     ) -> _FailureResponse | _PendingResponse | None:
         if not aggregate_status_row:
-            if not raw_subreddit.does_subreddit_exist(subreddit_name):
-                return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}
+            try:
+                if not raw_subreddit.does_subreddit_exist(subreddit_name):
+                    return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}
+            except raw_subreddit.RedditError:
+                return {"status": "failed", "reason": SubredditErrorCode.REDDIT_ERROR}
             if subreddit_name.startswith("u_"):
                 return {"status": "failed", "reason": SubredditErrorCode.USER}
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window

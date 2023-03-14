@@ -90,6 +90,7 @@ def get_flair_for_subreddit(
     with session.get(
         make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2")
     ) as response:
+        # TODO: This is only acceptable as frontend behavior, not indexing behavior
         if response.status_code != HTTPStatus.OK:
             return []
         data = response.json()

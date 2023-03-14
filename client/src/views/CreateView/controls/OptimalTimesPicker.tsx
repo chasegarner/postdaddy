@@ -187,6 +187,7 @@ const failedToLoadMessages: Record<SubredditAccessError, string> = {
   banned: "is banned",
   other: "failed to load",
   user: "cannot be analyzed",
+  reddit_error: "failed to load. Reddit is probably down.",
 } as const;
 
 function formatTime(time: CondensedBestTime, use24HourTime: boolean) {

@@ -68,5 +68,6 @@ const subredditErrorToSupport: Record<SubredditAccessError, string> = {
   quarantined: "This subreddit is quarantined.",
   no_exist: "This subreddit does not exist.",
   user: "Cannot post to another user's personal subreddit.",
+  reddit_error: "Error loading Subreddit rules. Reddit is probably down.",
   other: "An error occurred while getting subreddit rules.",
 };

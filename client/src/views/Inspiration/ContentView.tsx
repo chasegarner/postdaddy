@@ -1,4 +1,4 @@
-import { Box, Button, useToast } from "@chakra-ui/react";
+import { Box, Button, Text, useToast } from "@chakra-ui/react";
 import React from "react";
 import { ApiErrorType } from "../../api/base";
 import {
@@ -219,6 +219,9 @@ export function ContentView(props: Props) {
       )}
       {subredditUnavailableReason === "quarantined" && (
         <QuarantinedView subredditName={props.subreddit} />
+      )}
+      {subredditUnavailableReason === "reddit_error" && (
+        <Text>Reddit is down</Text>
       )}
     </>
   );

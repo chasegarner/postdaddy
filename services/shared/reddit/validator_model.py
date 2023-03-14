@@ -8,6 +8,7 @@ class SubredditErrorCode(str, Enum):
     QUARANTINED = "quarantined"
     NO_EXIST = "no_exist"
     USER = "user"
+    REDDIT_ERROR = "reddit_error"
     OTHER = "other"
 
 
