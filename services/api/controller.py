@@ -103,13 +103,24 @@ class Controller(metaclass=abc.ABCMeta):
 
     @require(Permission.SCHEDULE_POSTS)
     def schedule_standalone_post(
-        self, principal: Principal, post_request: CreatePostRequest
+        self,
+        principal: Principal,
+        post_request: CreatePostRequest,
+        *,
+        use_guardrails: bool = True,
     ):
         # TODO: Generate a list of warnings if "ignore_warnings" is False. Cancel and
         # return the warnings if any exist.
-        computed_info = self._validation_pipeline.validate_single_post(
-            principal, post_request
-        )
+        if use_guardrails:
+            computed_info = self._validation_pipeline.validate_single_post(
+                principal, post_request
+            )
+        else:
+            computed_info = (
+                self._validation_pipeline.validate_single_post_without_guardrails(
+                    principal, post_request
+                )
+            )
         if self.can_schedule_post(principal, post_request["scheduled_date"]):
             full_post = self._post_scheduler.schedule_posts(
                 principal, [(post_request, computed_info)]
@@ -148,10 +159,19 @@ class Controller(metaclass=abc.ABCMeta):
         principal: Principal,
         post_request: CreatePostRequest,
         existing_post_id: str,
+        *,
+        use_guardrails: bool = True,
     ):
-        computed_info = self._validation_pipeline.validate_single_post(
-            principal, post_request
-        )
+        if use_guardrails:
+            computed_info = self._validation_pipeline.validate_single_post(
+                principal, post_request
+            )
+        else:
+            computed_info = (
+                self._validation_pipeline.validate_single_post_without_guardrails(
+                    principal, post_request
+                )
+            )
         return self._post_scheduler.update_post_as_user(
             principal, (post_request, computed_info), existing_post_id
         )

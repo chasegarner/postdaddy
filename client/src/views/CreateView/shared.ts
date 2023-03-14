@@ -27,7 +27,7 @@ import { sleep } from "../../utils";
 
 export async function submitForm(
   state: CreateStandalonePostState,
-  validationRules: RedditPostValidationRules,
+  validationRules: RedditPostValidationRules | undefined,
   id: string | undefined,
   timezone: string | undefined,
   toast: ReturnType<typeof useToast>
@@ -41,7 +41,7 @@ export async function submitForm(
 
 async function createPost(
   state: CreateStandalonePostState,
-  validationRules: RedditPostValidationRules,
+  validationRules: RedditPostValidationRules | undefined,
   timezone: string | undefined,
   toast: ReturnType<typeof useToast>
 ) {
@@ -74,7 +74,7 @@ async function createPost(
 
 async function editPost(
   state: CreateStandalonePostState,
-  validationRules: RedditPostValidationRules,
+  validationRules: RedditPostValidationRules | undefined,
   id: string,
   timezone: string | undefined,
   toast: ReturnType<typeof useToast>
@@ -106,7 +106,7 @@ async function editPost(
 
 export function buildCreatePostRequestFromFormState(
   state: CreateStandalonePostState,
-  validationRules: RedditPostValidationRules,
+  validationRules: RedditPostValidationRules | undefined,
   timezone: string | undefined
 ): CreateStandalonePostPayload {
   let link: string | null = null;
@@ -120,21 +120,33 @@ export function buildCreatePostRequestFromFormState(
       fileId = state.fileId!;
       break;
     case "text":
-      if (validationRules.text_body_mode !== "title_only") {
+      if (
+        validationRules === undefined ||
+        validationRules.text_body_mode !== "title_only"
+      ) {
         text = state.text!;
       }
       break;
   }
 
-  const spoilers = validationRules.spoilers_enabled ? state.spoilers : false;
+  const spoilers =
+    validationRules === undefined
+      ? state.spoilers
+      : validationRules.spoilers_enabled
+      ? state.spoilers
+      : false;
 
   let originalContent: boolean;
-  if (validationRules.original_content_required) {
-    originalContent = true;
-  } else if (validationRules.original_content_enabled) {
-    originalContent = state.originalContent;
+  if (validationRules) {
+    if (validationRules.original_content_required) {
+      originalContent = true;
+    } else if (validationRules.original_content_enabled) {
+      originalContent = state.originalContent;
+    } else {
+      originalContent = false;
+    }
   } else {
-    originalContent = false;
+    originalContent = state.originalContent;
   }
 
   let deletionOptions: DeletionOptions | undefined = undefined;
@@ -169,6 +181,7 @@ export function buildCreatePostRequestFromFormState(
       flair: state.flairId ?? null,
     },
     deletion_options: deletionOptions,
+    guardrails: validationRules !== undefined,
   };
 }
 

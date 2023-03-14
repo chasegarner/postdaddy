@@ -154,6 +154,7 @@ def post_to_reddit(
                 # Unknown error type
                 raise NonRetryableError(str(e), send_to_dlq=True)
     except pc_exceptions.ResponseException:
+        # TODO: Handle the 503 here...
         logger.exception(
             "PRAW got an exception, this is probably because of a token problem"
         )

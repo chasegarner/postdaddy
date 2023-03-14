@@ -75,6 +75,7 @@ class _CreateStandalonePostRequestSchema(Schema):
     content = fields.Nested(InnerStandalonePostRequestSchema, required=True)
     deletion_options = fields.Nested(_DeletionOptionsSchema, required=False)
     ignore_warnings = shared_fields.generic_boolean_field(required=False)
+    guardrails = shared_fields.generic_boolean_field(required=False)
 
     @validates("scheduled_date")
     def validate_scheduled_date(self, scheduled_date: datetime):

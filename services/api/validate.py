@@ -110,6 +110,22 @@ class RedditValidationPipeline:
 
         return validation_result["computed_post_info"]
 
+    def validate_single_post_without_guardrails(
+        self, principal: Principal, post_request: CreatePostRequest
+    ):
+        errors: dict[str, list[str]] = {}
+
+        media_info = self._validate_file(principal, post_request, errors)
+
+        post_info: ComputedPostRequestInfo = {
+            "subreddit_display_name": post_request["content"]["subreddit"]
+        }
+
+        if media_info is not None:
+            post_info["media_file_info"] = media_info
+
+        return post_info
+
     def _validate_common(
         self,
         principal: Principal,
@@ -237,16 +253,7 @@ class RedditValidationPipeline:
             else:
                 errors = _append_error(errors, "flair", "Flair does not not exist")
 
-        file_id = post_request["content"]["file_id"]
-        media_info: MediaFileInfo | None = None
-        if file_id:
-            media_info = self._file_validator.validate_file(
-                principal.id, file_id, file_cache
-            )
-            if not media_info:
-                errors = _append_error(
-                    errors, "file_id", "Selected file does not exist."
-                )
+        media_info = self._validate_file(principal, post_request, errors, file_cache)
 
         post_info: ComputedPostRequestInfo = {
             "subreddit_display_name": post_errors.subreddit_name
@@ -275,6 +282,25 @@ class RedditValidationPipeline:
             "status": "success",
             "computed_post_info": post_info,
         }
+
+    def _validate_file(
+        self,
+        principal: Principal,
+        post_request: CreatePostRequest,
+        errors: dict[str, list[str]],
+        file_cache: dict[str, MediaFileInfo | None] | None = None,
+    ):
+        file_id = post_request["content"]["file_id"]
+        media_info: MediaFileInfo | None = None
+        if file_id:
+            media_info = self._file_validator.validate_file(
+                principal.id, file_id, file_cache
+            )
+            if not media_info:
+                errors = _append_error(
+                    errors, "file_id", "Selected file does not exist."
+                )
+        return media_info
 
     def validate_csv_posts(
         self,

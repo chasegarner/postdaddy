@@ -67,7 +67,9 @@ def schedule_new_post(context: RequestContext, principal: Principal):
     post_request = create_standalone_post.validate_standalone_post_request(context)
     controller = get_controller(principal)
 
-    post = controller.schedule_standalone_post(principal, post_request)
+    post = controller.schedule_standalone_post(
+        principal, post_request, use_guardrails=post_request.get("guardrails", True)
+    )
 
     return success({"created": post})
 
@@ -83,6 +85,7 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
         principal,
         post_request,
         context.query_params["id"],
+        use_guardrails=post_request.get("guardrails", True),
     )
 
     # ignore_warnings = request.get("ignore_warnings", False)

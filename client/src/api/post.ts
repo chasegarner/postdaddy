@@ -23,6 +23,7 @@ export interface CreateStandalonePostPayload {
   // TODO: PostContent groups the body content with the type of content, and the API does not. Standardize this.
   content: PostRequestContent;
   deletion_options: DeletionOptions | undefined;
+  guardrails?: boolean;
 }
 
 interface CreateStandalonePostResponse extends GenericSuccessResponse {

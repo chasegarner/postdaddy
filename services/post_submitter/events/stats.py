@@ -2,10 +2,15 @@ import logging
 
 import praw
 from praw import models as praw_models
+from prawcore import exceptions as pc_exceptions
+import requests
 
 from post_submitter.context import SubmissionContext
 from post_submitter.model import UpdateStatsPayload
 from shared.analytics import DeletionCause, PostStats
+
+
+_KNOWN_ERROR_CODES = frozenset([503])
 
 logger = logging.getLogger(__name__)
 
@@ -21,16 +26,18 @@ def update_post_stats(
         post_details = PostStats(
             score=submission.score, comment_count=submission.num_comments
         )
+    except pc_exceptions.ResponseException as e:
+        response: requests.Response = e.response
+        status_code = response.status_code
+        if status_code not in _KNOWN_ERROR_CODES:
+            logger.exception("Unknown error from Reddit when updating analytics")
+        _perform_no_op_update(body, context)
+        return False
     except Exception:
         logger.exception(
             "Failed to update post details for Reddit submission; event info: %s", body
         )
-        context.analytics.perform_no_op_increment(
-            body["entity_id"],
-            body["sort_key"],
-            body["posted_date"],
-            body["current_times_refreshed"],
-        )
+        _perform_no_op_update(body, context)
         return False
     else:
         if not body["deleted"] and submission.removed_by_category:
@@ -55,3 +62,15 @@ def update_post_stats(
             deleted,
         )
         return True
+
+
+def _perform_no_op_update(
+    body: UpdateStatsPayload,
+    context: SubmissionContext,
+):
+    context.analytics.perform_no_op_increment(
+        body["entity_id"],
+        body["sort_key"],
+        body["posted_date"],
+        body["current_times_refreshed"],
+    )

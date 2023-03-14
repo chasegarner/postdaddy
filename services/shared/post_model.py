@@ -35,6 +35,7 @@ class DeletionOptions(TypedDict):
 
 class _CreatePostRequestOptional(TypedDict, total=False):
     ignore_warnings: bool
+    guardrails: bool
 
 
 class CreatePostRequest(_CreatePostRequestOptional):
