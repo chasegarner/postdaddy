@@ -34,7 +34,10 @@ export function EnagagementChart(props: Props) {
     },
     {
       name: "Post Volume",
-      data: seriesData.posts,
+      // Workaround for ApexCharts bug where all 0 values will encounter errors
+      data: seriesData.posts.every((value) => value === 0)
+        ? []
+        : seriesData.posts,
       type: "column",
     },
   ];
