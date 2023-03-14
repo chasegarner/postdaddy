@@ -24,14 +24,22 @@ interface Props {
   selectedOptions: string[];
   children: React.ReactNode;
   onOptionsChange: (selectedOptions: string[]) => void;
+  matchWidth?: boolean;
 }
 
 export function MultiSelectPopover(props: Props) {
-  const { title, children, options, selectedOptions, onOptionsChange } = props;
+  const {
+    title,
+    children,
+    options,
+    selectedOptions,
+    onOptionsChange,
+    matchWidth,
+  } = props;
   const filterOn = selectedOptions.length !== 0;
 
   return (
-    <Popover placement="bottom" matchWidth>
+    <Popover placement="bottom" matchWidth={matchWidth ?? true}>
       <PopoverTrigger>{children}</PopoverTrigger>
       <Portal>
         <PopoverContent width={"inherit"}>

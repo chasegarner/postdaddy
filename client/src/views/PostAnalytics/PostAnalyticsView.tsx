@@ -4,6 +4,8 @@ import { FaReddit, FaUser } from "react-icons/fa";
 import { AllPostAnalytics, getAllPostAnalytics } from "../../api/analytics";
 import { Card } from "../../components/Card";
 import DateRangePickerButton from "../../components/DateRangePickerButton";
+import { MultiSelectPopover } from "../../components/MultiSelectPopover";
+import { RadioPopover } from "../../components/RadioPopover";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import {
   DateRange,
@@ -141,16 +143,23 @@ export function PostAnalyticsView() {
             )}
           />
           <HStack>
-            <Button
-              backgroundColor={"transparent"}
-              onClick={() => {}}
-              leftIcon={<FaUser />}
-              borderColor={"chakra-border-color"}
-              borderWidth="1px"
-              size={"lg"}
+            <RadioPopover
+              title="Reddit Account"
+              options={[{ displayName: "Test", value: "test" }]}
+              selectedOption={null}
+              onOptionChange={(option) => {}}
             >
-              All Accounts
-            </Button>
+              <Button
+                backgroundColor={"transparent"}
+                onClick={() => {}}
+                leftIcon={<FaUser />}
+                borderColor={"chakra-border-color"}
+                borderWidth="1px"
+                size={"lg"}
+              >
+                All Accounts
+              </Button>
+            </RadioPopover>
             <Button
               backgroundColor={"transparent"}
               onClick={() => {}}
