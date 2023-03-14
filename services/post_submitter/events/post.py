@@ -153,8 +153,18 @@ def post_to_reddit(
             else:
                 # Unknown error type
                 raise NonRetryableError(str(e), send_to_dlq=True)
-    except pc_exceptions.ResponseException:
-        # TODO: Handle the 503 here...
+    except pc_exceptions.ResponseException as e:
+        response: requests.Response = e.response
+        if response.status_code >= 500 and response.status_code <= 599:
+            logger.error(
+                "Got a %s back from Reddit, rescheduling to run in 5 minutes; id: %s",
+                response.status_code,
+                body["id"],
+            )
+            context.scheduler.reschedule_post(
+                principal, body["sort_key"], retry_interval_in_seconds=300
+            )
+            return
         logger.exception(
             "PRAW got an exception, this is probably because of a token problem"
         )
