@@ -668,6 +668,9 @@ class PostScheduler:
 
         result = self._imgur_client.delete_image(imgur_record["imgur_delete_hash"])
 
+        if result is None:
+            return "timeout"
+
         if result["success"] is True:  # tc
             self._engine.delete(partition_key, sort_key)
         else:

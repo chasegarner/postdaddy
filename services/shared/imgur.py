@@ -83,6 +83,7 @@ class ImgurClient:
             {"type": "file", "video": video_data, "disable_audio": int(disable_audio)}
         )
 
+    # TODO: The timeout on this needs to be able to handle SQS event timeout
     def _upload(self, form_data: dict[str, Any]) -> ImgurUploadResponse:
         headers = {"Authorization": f"Client-ID {self._client_id}"}
         with self._session.post(
@@ -92,7 +93,12 @@ class ImgurClient:
 
     def delete_image(self, delete_hash: str):
         headers = {"Authorization": f"Client-ID {self._client_id}"}
-        with self._session.delete(
-            f"https://api.imgur.com/3/image/{delete_hash}", headers=headers
-        ) as response:
-            return cast(ImgurDeleteResponse, response.json())
+        try:
+            with self._session.delete(
+                f"https://api.imgur.com/3/image/{delete_hash}",
+                headers=headers,
+                timeout=5,
+            ) as response:
+                return cast(ImgurDeleteResponse, response.json())
+        except requests.Timeout:
+            return None

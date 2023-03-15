@@ -91,7 +91,10 @@ def _get_token(secret: ScriptAppRedditSecret):
         and int(time()) < last_access_token["expiry"]
     )
     if last_access_token["token"] is None or not token_valid:
-        token_payload = get_new_access_token_with_password(secret)
+        try:
+            token_payload = get_new_access_token_with_password(secret)
+        except:
+            raise StopIndexing
         last_access_token["token"] = token_payload["access_token"]
         last_access_token["expiry"] = int(time()) + token_payload["expires_in"] - 60
 
@@ -112,11 +115,16 @@ def _get_autocomplete_subreddit_v1(
         "include_profiles": False,
         "query": query[:24] if len(query) > 25 else query,
     }
-    with requests.get(
-        make_reddit_api_url("api/subreddit_autocomplete"),
-        params=params,
-        headers=headers,
-    ) as response:
-        if response.status_code >= 500:
-            raise StopIndexing
-        return response.json()
+    try:
+        with requests.get(
+            make_reddit_api_url("api/subreddit_autocomplete"),
+            params=params,
+            headers=headers,
+            timeout=5,
+        ) as response:
+            if response.status_code >= 500:
+                raise StopIndexing
+            return response.json()
+    except requests.Timeout:
+        logger.error("Request timed out while retrieving autocomplete data")
+        raise StopIndexing

@@ -1,4 +1,5 @@
 import base64
+import contextlib
 from dataclasses import dataclass
 import logging
 from time import time
@@ -9,6 +10,7 @@ import requests
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.error import (
+    PermissionsError,
     PreconditionError,
     ResourceNotFoundError,
     ServiceUnavaliableError,
@@ -253,32 +255,59 @@ def _make_account_token_record(
     }
 
 
-def _get_access_token(
+def _get_initial_tokens(
     access_code: str, domain_name: str, reddit_secret: RedditSecret
-) -> _AccessTokenPayload:
+) -> _AccessTokenPayload | None:
     body = f"grant_type=authorization_code&code={access_code}&redirect_uri={_make_redirect_url(domain_name)}"
-    with requests.post(
-        _REDDIT_ACCESS_TOKEN_ENDPOINT,
-        body,
-        headers={
-            "User-Agent": MAIN_APP_USER_AGENT,
-            "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
-        },
-    ) as token_response:
-        return token_response.json()
+    try:
+        with requests.post(
+            _REDDIT_ACCESS_TOKEN_ENDPOINT,
+            body,
+            headers={
+                "User-Agent": MAIN_APP_USER_AGENT,
+                "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
+            },
+            timeout=5,
+        ) as response:
+            if response.status_code >= 400:
+                logger.error(
+                    "Received a %s code from the %s endpoint, response %s",
+                    response.status_code,
+                    _REDDIT_ACCESS_TOKEN_ENDPOINT,
+                    response.text,
+                )
+                return None
+            try:
+                return response.json()
+            except requests.JSONDecodeError:
+                logger.error(
+                    "Response from the %s endpoint is not valid JSON, code %s, response %s",
+                    _REDDIT_ACCESS_TOKEN_ENDPOINT,
+                    response.status_code,
+                    response.text,
+                )
+                return None
+    except requests.Timeout:
+        logger.error(
+            "Request to the %s endpoint timed out", _REDDIT_ACCESS_TOKEN_ENDPOINT
+        )
+        return None
 
 
 def _revoke_token(token: str, reddit_secret: RedditSecret):
     body = f"token={token}"
-    with requests.post(
-        _REDDIT_REVOKE_TOKEN_ENDPOINT,
-        body,
-        headers={
-            "User-Agent": MAIN_APP_USER_AGENT,
-            "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
-        },
-    ):
-        return
+    with contextlib.suppress(requests.Timeout):
+        with requests.post(
+            _REDDIT_REVOKE_TOKEN_ENDPOINT,
+            body,
+            headers={
+                "User-Agent": MAIN_APP_USER_AGENT,
+                "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
+            },
+            timeout=5,
+        ) as response:
+            if response.status_code >= 400:
+                logger.error("Revoking a token failed, skipping")
 
 
 def _get_new_access_token(
@@ -287,30 +316,57 @@ def _get_new_access_token(
     if not user_agent:
         user_agent = MAIN_APP_USER_AGENT
     body = f"grant_type=refresh_token&refresh_token={refresh_token}"
-    with requests.post(
-        _REDDIT_ACCESS_TOKEN_ENDPOINT,
-        body,
-        headers={
-            "User-Agent": user_agent,
-            "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
-        },
-    ) as token_response:
-        response = token_response
+    try:
+        with requests.post(
+            _REDDIT_ACCESS_TOKEN_ENDPOINT,
+            body,
+            headers={
+                "User-Agent": user_agent,
+                "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
+            },
+            timeout=5,
+        ) as token_response:
+            response = token_response
+    except requests.Timeout:
+        logger.error(
+            "Could not retrieve a new access token for user (endpoint %s)",
+            _REDDIT_ACCESS_TOKEN_ENDPOINT,
+        )
+        raise ServiceUnavaliableError("Failed to connect to Reddit")
 
     if response.status_code >= 500:
+        logger.error(
+            "Could not retrieve a new access token for user, Reddit is probably down; code: %s, response: %s",
+            response.status_code,
+            response.text,
+        )
         raise ServiceUnavaliableError(
             "Reddit account authentication failed. Reddit is probably down."
         )
 
+    if response.status_code >= 400:
+        logger.error(
+            "Could not retrieve a new access token for user, client error; code %s, response %s",
+            response.status_code,
+            response.text,
+        )
+        raise PermissionsError("Error authenticating with Reddit")
+
     try:
         response_data = response.json()
     except requests.JSONDecodeError:
-        raise PreconditionError("Failed to read a reponse from Reddit.")
+        logger.error(
+            "Could not deserialize a Reddit access token response, response: %s",
+            response.text,
+        )
+        raise PreconditionError("Error authenticating with Reddit")
 
     if "error" in response_data:
-        raise PermissionError(
-            f"Failed to get an access token from a refresh token: {response_data}"
+        logger.error(
+            "Error in Reddit access token response data, response JSON: %s",
+            response_data,
         )
+        raise PermissionsError("Error authenticating with Reddit")
     return response_data
 
 
@@ -324,19 +380,63 @@ def get_new_access_token_with_password(
     body = (
         f"grant_type=password&username={encoded_username}&password={encoded_password}"
     )
-    with requests.post(
-        _REDDIT_ACCESS_TOKEN_ENDPOINT,
-        body,
-        headers={
-            "User-Agent": user_agent,
-            "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
-        },
-    ) as token_response:
-        response_data = token_response.json()
-    if "error" in response_data:
-        raise PermissionError(
-            f"Failed to get an access token from a refresh token: {response_data}"
+    try:
+        with requests.post(
+            _REDDIT_ACCESS_TOKEN_ENDPOINT,
+            body,
+            headers={
+                "User-Agent": user_agent,
+                "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
+            },
+            timeout=5,
+        ) as token_response:
+            response = token_response
+    except requests.Timeout:
+        logger.error(
+            "Could not retrieve a new access token for user %s (endpoint %s)",
+            reddit_secret["username"],
+            _REDDIT_ACCESS_TOKEN_ENDPOINT,
         )
+        raise ServiceUnavaliableError("Failed to connect to Reddit")
+
+    if response.status_code >= 500:
+        logger.error(
+            "Could not retrieve a new access token for user %s, Reddit is probably down; code: %s, response: %s",
+            reddit_secret["username"],
+            response.status_code,
+            response.text,
+        )
+        raise ServiceUnavaliableError(
+            "Reddit account authentication failed. Reddit is probably down."
+        )
+
+    if response.status_code >= 400:
+        logger.error(
+            "Could not retrieve a new access token for user %s, client error; code %s, response %s",
+            reddit_secret["username"],
+            response.status_code,
+            response.text,
+        )
+        raise PermissionsError("Error authenticating with Reddit")
+
+    try:
+        response_data = response.json()
+    except requests.JSONDecodeError:
+        logger.error(
+            "Could not deserialize a Reddit access token response for user %s, response: %s",
+            reddit_secret["username"],
+            response.text,
+        )
+        raise PreconditionError("Error authenticating with Reddit")
+
+    if "error" in response_data:
+        logger.error(
+            "Error in Reddit access token response data for user %s, response JSON: %s",
+            reddit_secret["username"],
+            response_data,
+        )
+        raise PermissionError("Error authenticating with Reddit")
+
     return response_data
 
 
@@ -380,11 +480,8 @@ class RedditConnectionsAccessor:
         authorization_response: RedditAuthorizationResponse,
     ):
         if code := authorization_response.get("code"):
-            access_token_payload = _get_access_token(
+            access_token_payload = _get_initial_tokens(
                 code, self._base_api_endpoint, self._reddit_secret
-            )
-            account_info = _get_reddit_account_info(
-                access_token_payload["access_token"]
             )
         else:
             authorization_response = cast(
@@ -400,6 +497,11 @@ class RedditConnectionsAccessor:
                     authorization_response,
                 )
                 raise CreateRedditConnectionError("unknown")
+
+        if access_token_payload is None:
+            raise CreateRedditConnectionError("unknown")
+
+        account_info = _get_reddit_account_info(access_token_payload["access_token"])
 
         if account_info is None:
             raise CreateRedditConnectionError("unknown")

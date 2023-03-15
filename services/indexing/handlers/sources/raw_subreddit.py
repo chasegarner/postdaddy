@@ -1,7 +1,11 @@
+import logging
+
 import requests
 
 from indexing.handlers.sources.error import StopIndexing
 from shared.reddit import INDEXER_APP_USER_AGENT, error
+
+logger = logging.getLogger(__name__)
 
 
 def get_listings(subreddit: str, category: str, timeframe: str):
@@ -41,14 +45,19 @@ def _get_request(
     else:
         after_param = ""
 
-    with requests.get(
-        f"https://www.reddit.com/r/{subreddit}/{category}/.json?t={timeframe}&limit={limit}{after_param}",
-        headers={"User-Agent": INDEXER_APP_USER_AGENT},
-        allow_redirects=False,
-    ) as response:
-        if response.status_code >= 500:
-            raise StopIndexing
-        return response
+    try:
+        with requests.get(
+            f"https://www.reddit.com/r/{subreddit}/{category}/.json?t={timeframe}&limit={limit}{after_param}",
+            headers={"User-Agent": INDEXER_APP_USER_AGENT},
+            allow_redirects=False,
+            timeout=5,
+        ) as response:
+            if response.status_code >= 500:
+                raise StopIndexing
+            return response
+    except requests.Timeout:
+        logger.error("Request timed out while retrieving subreddit data")
+        raise StopIndexing
 
 
 def does_subreddit_exist(subreddit_name: str):
