@@ -155,7 +155,7 @@ def post_to_reddit(
                 raise NonRetryableError(str(e), send_to_dlq=True)
     except pc_exceptions.ResponseException as e:
         response: requests.Response = e.response
-        if response.status_code >= 500 and response.status_code <= 599:
+        if response.status_code >= 500:
             logger.error(
                 "Got a %s back from Reddit, rescheduling to run in 5 minutes; id: %s",
                 response.status_code,

@@ -541,6 +541,7 @@ class PostScheduler:
         self, principal: Principal, sort_key: str, retry_interval_in_seconds: int
     ):
         # TODO: Save retry information, increment retry count
+        # TODO: Find a way to show the retry info to the user
         return self._update_post_status(
             principal,
             sort_key,

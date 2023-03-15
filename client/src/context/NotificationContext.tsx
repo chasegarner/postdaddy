@@ -18,7 +18,7 @@ export enum NotificationType {
 
 export interface Notification {
   title: string;
-  description: string;
+  description: string | React.ReactNode;
   type: NotificationType;
   hasClose: boolean;
   id?: string;

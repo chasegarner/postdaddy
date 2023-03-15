@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { CreatePostView } from "./views/CreateView/CreatePostView";
 import { ScheduledPostView } from "./views/ScheduledPosts/ScheduledPostView";
 import { reloadUserInfo, useUserInfo } from "./context/UserInfoContext";

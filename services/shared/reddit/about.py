@@ -20,7 +20,7 @@ def get_info_for_subreddit(
     except requests.RequestException:
         raise
 
-    if request.status_code >= 500 and request.status_code <= 599:
+    if request.status_code >= 500:
         raise error.RedditError
 
     try:

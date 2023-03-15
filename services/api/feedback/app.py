@@ -105,15 +105,24 @@ def _is_paid_user():
 
 def _send_message(content: str, chat_id: str):
     url = SEND_MESSAGE_URL.format(bot_token=BOT_TOKEN)
-    with requests.post(
-        url, timeout=5, data={**BASE_PAYLOAD, "chat_id": chat_id, "text": content}
-    ) as response:
-        data = response.json()
-    if data.get("ok") is not True:
-        logger.fatal("Failed to send message bot for user (%s), post (%s")
-        raise RuntimeError(
-            "Failed to send a Telegram message. Check logs for more details."
-        )
+    try:
+        with requests.post(
+            url, timeout=5, data={**BASE_PAYLOAD, "chat_id": chat_id, "text": content}
+        ) as response:
+            if response.status_code >= 400:
+                logger.error(
+                    "Received an error (code %s) from Telegram: %s",
+                    response.status_code,
+                    response.text,
+                )
+                raise RuntimeError("Failed to send a message")
+            data = response.json()
+        if data.get("ok") is not True:
+            logger.fatal("Failed to send message bot for user (%s), post (%s")
+            raise RuntimeError("Failed to send a message")
+    except requests.Timeout:
+        logger.exception("Request to Telegram bot timed out")
+        raise RuntimeError("Request timed out")
 
 
 def _get_user_identity_string(user: User):

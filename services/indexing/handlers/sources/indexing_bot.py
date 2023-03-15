@@ -117,6 +117,6 @@ def _get_autocomplete_subreddit_v1(
         params=params,
         headers=headers,
     ) as response:
-        if response.status_code >= 500 and response.status_code <= 599:
+        if response.status_code >= 500:
             raise RedditError
         return response.json()

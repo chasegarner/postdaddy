@@ -18,7 +18,7 @@ import { IconType } from "react-icons/lib";
 
 interface Props {
   title: string;
-  content: string;
+  content: string | React.ReactNode;
   icon: {
     icon: IconType;
     backgroundColor: BackgroundProps["bg"];

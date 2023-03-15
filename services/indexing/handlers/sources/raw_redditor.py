@@ -70,7 +70,7 @@ def _get_request(
         headers={"User-Agent": INDEXER_APP_USER_AGENT},
         allow_redirects=False,
     ) as response:
-        if response.status_code >= 500 and response.status_code <= 599:
+        if response.status_code >= 500:
             raise RedditError
         return response
 

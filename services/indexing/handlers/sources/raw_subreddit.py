@@ -46,7 +46,7 @@ def _get_request(
         headers={"User-Agent": INDEXER_APP_USER_AGENT},
         allow_redirects=False,
     ) as response:
-        if response.status_code >= 500 and response.status_code <= 599:
+        if response.status_code >= 500:
             raise RedditError
         return response
 
@@ -54,7 +54,7 @@ def _get_request(
 def does_subreddit_exist(subreddit_name: str):
     response = _get_request(subreddit_name, "top", "year", limit=1, after=None)
 
-    if response.status_code >= 500 and response.status_code <= 599:
+    if response.status_code >= 500:
         raise RedditError
 
     try:

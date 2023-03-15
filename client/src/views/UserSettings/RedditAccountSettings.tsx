@@ -36,6 +36,7 @@ import { isTeamSelected } from "../../team";
 import { connectRedditAccount, removeRedditAccount } from "../../api/reddit";
 import { RedditAccount } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
+import { useSearchParams } from "react-router-dom";
 
 export const RedditAccountSettings = (props: StackProps) => {
   const appContext = useApplicationContext();
@@ -265,6 +266,7 @@ export const AccountsTable = (props: Props) => {
           </Stack>
         </Skeleton>
       </Box>
+      <MessageLoader />
     </>
   );
 };
@@ -278,3 +280,60 @@ async function addRedditAccount(toast: ReturnType<typeof useToast>) {
     showApiError(toast, "Could not connect Reddit account.", response);
   }
 }
+
+type ConnectionError = "denied" | "unknown";
+
+function MessageLoader() {
+  const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  React.useEffect(() => {
+    const account = searchParams.get("account");
+    const errorCode = searchParams.get("error");
+    const errorMessage = errorMessages[errorCode as ConnectionError] ?? null;
+
+    if (account !== null && account.trim() !== "") {
+      generateNotification(
+        {
+          title: "Account Connected",
+          description: (
+            <Text>
+              Successfully connected account{" "}
+              <Text as="span" fontWeight={"semibold"}>
+                {account}
+              </Text>{" "}
+              to PostDaddy.
+            </Text>
+          ),
+          type: NotificationType.Success,
+          hasClose: true,
+        },
+        toast
+      );
+    } else if (errorMessage !== null) {
+      generateNotification(
+        {
+          title: "Account Not Connected",
+          description: errorMessage,
+          type: NotificationType.Error,
+          hasClose: true,
+        },
+        toast
+      );
+    }
+
+    if (errorCode !== null || account !== null) {
+      searchParams.delete("account");
+      searchParams.delete("error");
+      setSearchParams(searchParams);
+    }
+  }, []);
+
+  return null;
+}
+
+const errorMessages: Record<ConnectionError, string> = {
+  denied: "PostDaddy was denied access to the Reddit account.",
+  unknown:
+    "An unknown error occurred while attempting to connect a Reddit account.",
+} as const;

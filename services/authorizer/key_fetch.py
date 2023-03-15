@@ -70,10 +70,27 @@ def _fetch_known_keys(region: str, pool_id: str):
 
     try:
         with requests.get(key_url, timeout=5) as response:
-            data = response.json()
+            if response.status_code >= 400:
+                logger.error(
+                    "Failed to fetch keys from %s, status code %s, response %s",
+                    key_url,
+                    response.status_code,
+                    response.text,
+                )
+                raise KeyFetchError
+            try:
+                data = response.json()
+            except requests.JSONDecodeError:
+                logger.error(
+                    "Could not decode JSON from key fetch response from %s, status code %s, response %s",
+                    key_url,
+                    response.status_code,
+                    response.text,
+                )
+                raise KeyFetchError
     except requests.Timeout:
         logger.error("Request to Cognito well-known keys timed out")
-        raise
+        raise KeyFetchError
 
     return {key_data["kid"]: key_data for key_data in data["keys"]}
 
@@ -82,3 +99,7 @@ class UnknownKeyError(RuntimeError):
     def __init__(self, requested_key_id: str, *args: Any, **kwargs: Any):
         super().__init__("", *args, **kwargs)
         self.requested_key_id = requested_key_id
+
+
+class KeyFetchError(RuntimeError):
+    pass

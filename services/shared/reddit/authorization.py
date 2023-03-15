@@ -2,7 +2,7 @@ import base64
 from dataclasses import dataclass
 import logging
 from time import time
-from typing import Literal, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 from urllib.parse import quote_plus
 
 import requests
@@ -177,15 +177,38 @@ class ScriptAppRedditSecret(RedditSecret):
     password: str
 
 
-def _get_reddit_account_info(auth_token: str) -> _RedditIdentityResponse:
-    with requests.get(
-        "https://oauth.reddit.com/api/v1/me",
-        headers={
-            "User-Agent": MAIN_APP_USER_AGENT,
-            "Authorization": f"bearer {auth_token}",
-        },
-    ) as response:
-        return response.json()
+_AccountConnectionError = Literal["denied", "unknown"]
+
+
+def _get_reddit_account_info(auth_token: str) -> _RedditIdentityResponse | None:
+    try:
+        with requests.get(
+            "https://oauth.reddit.com/api/v1/me",
+            headers={
+                "User-Agent": MAIN_APP_USER_AGENT,
+                "Authorization": f"bearer {auth_token}",
+            },
+            timeout=5,
+        ) as response:
+            if response.status_code >= 400:
+                logger.error(
+                    "Received a %s code from the /v1/me endpoint, response %s",
+                    response.status_code,
+                    response.text,
+                )
+                return None
+            try:
+                return response.json()
+            except requests.JSONDecodeError:
+                logger.error(
+                    "Response from the /v1/me endpoint is not valid JSON, code %s, response %s",
+                    response.status_code,
+                    response.text,
+                )
+                return None
+    except requests.Timeout:
+        logger.error("Request to the /v1/me endpoint timed out")
+        return None
 
 
 def _make_account_information_record(
@@ -274,7 +297,7 @@ def _get_new_access_token(
     ) as token_response:
         response = token_response
 
-    if response.status_code >= 500 and response.status_code <= 599:
+    if response.status_code >= 500:
         raise ServiceUnavaliableError(
             "Reddit account authentication failed. Reddit is probably down."
         )
@@ -368,12 +391,18 @@ class RedditConnectionsAccessor:
                 _AuthorizationErrorResponse, authorization_response
             )
             if authorization_response["error"] == "access_denied":
-                # TODO: Treat this like an application error if not the user's problem
-                raise PermissionError
+                raise CreateRedditConnectionError("denied")
             else:
-                raise RuntimeError(
-                    f"An unexpected error was returned from Reddit during the OAuth flow: {authorization_response['error']} (reference state {authorization_response['state']} in Dynamo table)"
+                logger.error(
+                    "An unexpected error was returned from Reddit during the OAuth flow: %s (reference state %s in Dynamo table); response: %s",
+                    authorization_response["error"],
+                    authorization_response["state"],
+                    authorization_response,
                 )
+                raise CreateRedditConnectionError("unknown")
+
+        if account_info is None:
+            raise CreateRedditConnectionError("unknown")
 
         display_username = account_info["name"]
         standardized_username = display_username.lower()
@@ -395,6 +424,8 @@ class RedditConnectionsAccessor:
             account_info,
         )
         self._adapter.write(info)
+
+        return display_username
 
     def _get_access_token(self, entity_id: str, account_name: str):
         current_record = self._get_account_token_record(entity_id, account_name)
@@ -547,3 +578,9 @@ def _make_user_facing_reddit_account_info(
         "date_created": row["date_account_created"],
         "last_updated": row["last_updated"],
     }
+
+
+class CreateRedditConnectionError(Exception):
+    def __init__(self, reason: _AccountConnectionError, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason

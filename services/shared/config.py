@@ -70,9 +70,28 @@ def get_configuration(config: str) -> RootConfig:
     app = "PostDaddy"
     env = "Main"
     url = f"http://localhost:2772/applications/{app}/environments/{env}/configurations/{config}"
-    with requests.get(url, timeout=10) as response:
-        logger.info("Configuration loaded")
-        return response.json()
+    try:
+        with requests.get(url, timeout=10) as response:
+            if response.status_code < 200 or response.status_code > 299:
+                logger.error(
+                    "Failed to load configuration from AppConfig, code %s, response %s",
+                    response.status_code,
+                    response.text,
+                )
+                raise ConfigurationLoadError
+            logger.info("Configuration loaded")
+            try:
+                return response.json()
+            except requests.JSONDecodeError:
+                logger.error(
+                    "Failed to read JSON data from AppConfig, code %s, data %s",
+                    response.status_code,
+                    response.text,
+                )
+                raise ConfigurationLoadError
+    except requests.Timeout:
+        logger.error("Failed to load dynamic configuration, timed out")
+        raise ConfigurationLoadError
 
 
 def get_main_configuration() -> RootConfig:
@@ -152,3 +171,7 @@ def _get_access_blacklist(config: AccessModel, stage: str) -> list[str] | None:
 
 def get_access_checker(stage: str):
     return AccessChecker.from_config(get_main_configuration(), stage)
+
+
+class ConfigurationLoadError(Exception):
+    pass

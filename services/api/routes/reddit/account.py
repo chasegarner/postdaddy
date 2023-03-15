@@ -1,5 +1,6 @@
 from http import HTTPStatus
 from typing import TypedDict, cast
+from urllib.parse import quote_plus
 
 from api.router import (
     DOMAIN_NAME,
@@ -10,6 +11,7 @@ from api.router import (
 from shared.common_routing import require_verified_email
 from shared.principal import Principal, ProxyPrincipal
 from shared.reddit.authorization import (
+    CreateRedditConnectionError,
     RedditAuthorizationResponse,
     TemporaryRedditAuthorizationAdapter,
 )
@@ -58,8 +60,16 @@ def stage_reddit_connection(_context: RequestContext, principal: Principal):
 def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
     response = _validate_reddit_response(context)
     controller = get_controller(principal)
-    controller.connect_reddit_account(principal, response)
-    return redirect_found(f"https://app.{DOMAIN_NAME}/settings/accounts/reddit")
+    try:
+        user = controller.connect_reddit_account(principal, response)
+    except CreateRedditConnectionError as e:
+        return redirect_found(
+            f"https://app.{DOMAIN_NAME}/settings/accounts/reddit?error={quote_plus(e.reason)}"
+        )
+    else:
+        return redirect_found(
+            f"https://app.{DOMAIN_NAME}/settings/accounts/reddit?account={quote_plus(user)}"
+        )
 
 
 def _validate_reddit_response(context: RequestContext):

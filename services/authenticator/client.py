@@ -131,7 +131,21 @@ class HighLevelCognitoClient:
             with requests.post(
                 self.token_endpoint, headers=headers, data=data, timeout=5
             ) as response:
-                token_data: TokenResponse = response.json()
+                if response.status_code >= 400:
+                    logger.error(
+                        "Got a %s status from the token endpoint, response %s",
+                        response.status_code,
+                        response.text,
+                    )
+                    raise RuntimeError("Failed to retrieve token for login")
+                try:
+                    token_data: TokenResponse = response.json()
+                except requests.JSONDecodeError:
+                    logger.error(
+                        "Failed to decode a response from the token endpoint as JSON, data %s",
+                        response.text,
+                    )
+                    raise RuntimeError("Failed to retrieve token for login")
         except requests.Timeout:
             logger.error(
                 "Request to the token endpoint (%s) timed out", self.token_endpoint
