@@ -46,6 +46,7 @@ class RedditorMetadataRow(TypedDict):
     id: str  # "redditor_<username>"
     sort_key: Literal["metadata"]
     last_updated: str | None
+    last_attempt: str | None
     comments_loaded: bool
     posts_loaded: bool
     display_name: str
@@ -317,6 +318,7 @@ class MetadataBuilderTask(
                 "last_updated": None,
                 "display_name": self._display_name,
                 "index_version": 1,
+                "last_attempt": get_iso_time_string(),
             }
             adapter.write(metadata_row)
 
@@ -333,6 +335,7 @@ class MetadataBuilderTask(
                 self._row_name: True,
                 "last_updated": get_iso_time_string(),
                 "display_name": self._display_name,
+                "last_attempt": None,
             }
         )
 

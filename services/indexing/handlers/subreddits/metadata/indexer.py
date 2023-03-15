@@ -49,18 +49,18 @@ class _SubredditMetadataBuilderTask(
             metadata_row: model.SubredditMetadataRow = {
                 "id": self._partition_key,
                 "sort_key": model.SUBREDDIT_METADATA_SORT_KEY,
-                "loading": True,
                 "last_updated": None,
                 "index_version": 1,
                 "metadata": None,
                 "flair": None,
+                "last_attempt": get_iso_time_string(),
             }
             adapter.write(metadata_row)
         else:
             adapter.update(
                 {"name": "id", "value": self._partition_key},
                 {"name": "sort_key", "value": model.SUBREDDIT_METADATA_SORT_KEY},
-                values_to_update={"loading": True},
+                values_to_update={"last_attempt": get_iso_time_string()},
             )
 
     def index(self, item: _SubredditMetadataContents | None, position: int):
@@ -75,11 +75,11 @@ class _SubredditMetadataBuilderTask(
         metadata_row: model.IndexedSubredditMetadataRow = {
             "id": self._partition_key,
             "sort_key": model.SUBREDDIT_METADATA_SORT_KEY,
-            "loading": False,
             "last_updated": get_iso_time_string(),
             "index_version": 1,
             "metadata": self._data.metadata,
             "flair": self._data.flair,
+            "last_attempt": None,
         }
 
         adapter.write(metadata_row)

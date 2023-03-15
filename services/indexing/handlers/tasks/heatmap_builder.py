@@ -15,7 +15,6 @@ class HeatmapDataRow(TypedDict):
     heatmap_data: list[int]
     best_time_per_hour_data: list[int]
     last_updated: str
-    loading: bool
     index_version: int
     failed: bool
 
@@ -62,7 +61,6 @@ class BaseHeatmapBuilderTask(
             "heatmap_data": hourly_data,
             "best_time_per_hour_data": best_time_per_hour_data,
             "last_updated": last_updated,
-            "loading": False,
             "index_version": 1,
             "failed": self.failed,
         }

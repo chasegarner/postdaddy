@@ -15,20 +15,20 @@ class IndexedSubredditMetadataRow(TypedDict):
     id: str  # "sr_<subreddit_name>"
     sort_key: Literal["metadata"]
     last_updated: str
-    loading: Literal[False]
     index_version: int
     metadata: SubredditMetadata
     flair: list[UserVisibleLinkFlair]
+    last_attempt: str | None
 
 
 class PendingSubredditMetadataRow(TypedDict):
     id: str  # "sr_<subreddit_name>"
     sort_key: Literal["metadata"]
     last_updated: str | None
-    loading: Literal[True]
     index_version: int
     metadata: SubredditMetadata | None
     flair: list[UserVisibleLinkFlair] | None
+    last_attempt: str | None
 
 
 SubredditMetadataRow = IndexedSubredditMetadataRow | PendingSubredditMetadataRow

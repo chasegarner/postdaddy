@@ -10,6 +10,7 @@ from indexing.best import (
     get_ten_best_time_offsets,
 )
 from indexing.handlers.sources import raw_subreddit
+from indexing.handlers.sources.error import StopIndexing
 from indexing.handlers.subreddits.aggregate.model import (
     AGGREGATE_STATUS_SORT_KEY,
     BEST_TIMES_SORT_KEY,
@@ -165,15 +166,23 @@ class SubredditMetadataHandler:
             # A queue with a de-dup ID would fix that easily
             return True
 
-        if data_row["loading"] is True:
+        if last_attempt := data_row["last_attempt"]:
+            last_attempt_dt = get_datetime_from_iso_string(last_attempt)
+            if now() < (last_attempt_dt + timedelta(minutes=5)):
+                return False
+
+        metadata = data_row["metadata"]
+        if metadata is not None and metadata["code"] == SubredditErrorCode.BANNED:
             return False
 
-        if data_row["metadata"]["code"] == SubredditErrorCode.BANNED:
-            return False
+        last_updated = data_row["last_updated"]
+        if last_updated is not None and (
+            last_updated_dt := get_datetime_from_iso_string(last_updated)
+        ):
+            if now() < (last_updated_dt + timedelta(hours=4)):
+                return False
 
-        last_updated = get_datetime_from_iso_string(data_row["last_updated"])
-        if now() > (last_updated + timedelta(hours=4)):
-            return True
+        return True
 
     def _get_metadata_row(self, query: str):
         result = self._table_adapter.read(
@@ -439,7 +448,7 @@ class SubredditPostsHandler:
             try:
                 if not raw_subreddit.does_subreddit_exist(subreddit_name):
                     return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}
-            except raw_subreddit.RedditError:
+            except StopIndexing:
                 return {"status": "failed", "reason": SubredditErrorCode.REDDIT_ERROR}
             if subreddit_name.startswith("u_"):
                 return {"status": "failed", "reason": SubredditErrorCode.USER}
@@ -448,18 +457,26 @@ class SubredditPostsHandler:
             self._request_indexing(subreddit_name, period, first_index=True)
             return {"status": "pending"}
 
-        # If last_updated is non-null in aggregate_status_row, it means a full index has been completed
-        if not aggregate_status_row["last_updated"]:
-            return {"status": "pending"}
+        indexing_allowed = True
+        if last_attempt := aggregate_status_row["last_attempt"]:
+            last_attempt_dt = get_datetime_from_iso_string(last_attempt)
+            if now() < (last_attempt_dt + timedelta(minutes=5)):
+                indexing_allowed = False
+                if aggregate_status_row["last_updated"] is None:
+                    return {"status": "pending"}
 
         if aggregate_status_row["banned"]:
             return {"status": "failed", "reason": SubredditErrorCode.BANNED}
 
-        last_updated = get_datetime_from_iso_string(
-            aggregate_status_row["last_updated"]
-        )
-        if now() > (last_updated + timedelta(days=30)):
-            self._request_indexing(subreddit_name, period)
+        if indexing_allowed:
+            if aggregate_status_row["last_updated"] is None:
+                self._request_indexing(subreddit_name, period)
+            else:
+                last_updated = get_datetime_from_iso_string(
+                    aggregate_status_row["last_updated"]
+                )
+                if now() > (last_updated + timedelta(days=30)):
+                    self._request_indexing(subreddit_name, period)
 
         if aggregate_status_row["private"]:
             return {"status": "failed", "reason": SubredditErrorCode.PRIVATE}

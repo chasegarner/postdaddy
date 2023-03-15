@@ -5,7 +5,7 @@ from typing import TypedDict
 
 import requests
 
-from indexing.handlers.sources.error import RedditError
+from indexing.handlers.sources.error import StopIndexing
 from shared.reddit import MAIN_APP_USER_AGENT, make_reddit_api_url
 from shared.reddit.authorization import (
     ScriptAppRedditSecret,
@@ -64,7 +64,7 @@ def get_subreddit_about(subreddit: str, secret: ScriptAppRedditSecret):
     }
     about = provide_rules_using_subreddit(session, subreddit)
     if about["code"] == SubredditErrorCode.REDDIT_ERROR:
-        raise RedditError
+        raise StopIndexing
     return about
 
 
@@ -118,5 +118,5 @@ def _get_autocomplete_subreddit_v1(
         headers=headers,
     ) as response:
         if response.status_code >= 500:
-            raise RedditError
+            raise StopIndexing
         return response.json()

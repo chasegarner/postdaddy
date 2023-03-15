@@ -33,7 +33,7 @@ export function IndexLoader(props: LoaderProps) {
               </Text>{" "}
               for the first time.
             </Text>
-            <Text>This may take up to 30 seconds.</Text>
+            <Text>This may take up to a minute.</Text>
           </Stack>
         )}
       </Stack>

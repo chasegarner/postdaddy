@@ -1,6 +1,6 @@
 import requests
 
-from indexing.handlers.sources.error import RedditError
+from indexing.handlers.sources.error import StopIndexing
 from shared.reddit import INDEXER_APP_USER_AGENT, error
 
 
@@ -47,7 +47,7 @@ def _get_request(
         allow_redirects=False,
     ) as response:
         if response.status_code >= 500:
-            raise RedditError
+            raise StopIndexing
         return response
 
 
@@ -55,7 +55,7 @@ def does_subreddit_exist(subreddit_name: str):
     response = _get_request(subreddit_name, "top", "year", limit=1, after=None)
 
     if response.status_code >= 500:
-        raise RedditError
+        raise StopIndexing
 
     try:
         data = response.json()

@@ -20,8 +20,8 @@ class SubredditAggregateStatusRow(TypedDict):
     id: str  # "sr_<subreddit_name>"
     sort_key: Literal["aggregate"]
     last_updated: str | None
+    last_attempt: str | None
     index_version: int
-    loading: bool
     quarantined: bool
     banned: bool
     private: bool

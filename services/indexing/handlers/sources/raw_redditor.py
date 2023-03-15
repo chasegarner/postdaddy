@@ -2,7 +2,7 @@ from enum import Enum, auto
 
 import requests
 
-from indexing.handlers.sources.error import RedditError
+from indexing.handlers.sources.error import StopIndexing
 from shared.reddit import INDEXER_APP_USER_AGENT
 
 
@@ -71,7 +71,7 @@ def _get_request(
         allow_redirects=False,
     ) as response:
         if response.status_code >= 500:
-            raise RedditError
+            raise StopIndexing
         return response
 
 

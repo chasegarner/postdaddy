@@ -64,20 +64,20 @@ class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], SubredditI
             metadata_row: SubredditAggregateStatusRow = {
                 "id": self._partition_key,
                 "sort_key": AGGREGATE_STATUS_SORT_KEY,
-                "loading": True,
                 "last_updated": None,
                 "index_version": 1,
                 "quarantined": False,
                 "banned": False,
                 "private": False,
                 "other_error": False,
+                "last_attempt": get_iso_time_string(),
             }
             adapter.write(metadata_row)
         else:
             adapter.update(
                 {"name": "id", "value": self._partition_key},
                 {"name": "sort_key", "value": AGGREGATE_STATUS_SORT_KEY},
-                values_to_update={"loading": True},
+                values_to_update={"last_attempt": get_iso_time_string()},
             )
 
     def index(self, item: dict[str, Any], position: int):
@@ -89,13 +89,13 @@ class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], SubredditI
         metadata_row: SubredditAggregateStatusRow = {
             "id": self._partition_key,
             "sort_key": AGGREGATE_STATUS_SORT_KEY,
-            "loading": False,
             "last_updated": get_iso_time_string(),
             "index_version": 1,
             "quarantined": run_info.quarantined,
             "banned": run_info.banned,
             "private": run_info.private,
             "other_error": run_info.other_error,
+            "last_attempt": None,
         }
         adapter.write(metadata_row)
 

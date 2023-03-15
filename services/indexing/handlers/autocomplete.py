@@ -35,7 +35,7 @@ class AutocompleteDataRow(TypedDict):
     id: str  # "ac_<subreddit_name>"
     sort_key: Literal["sfw", "nsfw"]
     last_updated: str | None
-    loading: bool
+    last_attempt: str | None
     index_version: int
     results: list[_AutoCompleteResult]
 
@@ -81,17 +81,17 @@ class AutocompleteDataBuilderTask(
             metadata_row: AutocompleteDataRow = {
                 "id": self._partition_key,
                 "sort_key": sort_key,
-                "loading": True,
                 "last_updated": None,
                 "results": [],
                 "index_version": 1,
+                "last_attempt": get_iso_time_string(),
             }
             adapter.write(metadata_row)
         else:
             adapter.update(
                 {"name": "id", "value": self._partition_key},
                 {"name": "sort_key", "value": sort_key},
-                values_to_update={"loading": True},
+                values_to_update={"last_attempt": get_iso_time_string()},
             )
 
     def index(self, item: SubredditAutocompleteV1Entry, position: int):
@@ -108,10 +108,10 @@ class AutocompleteDataBuilderTask(
             "sort_key": _AUTOCOMPLETE_NSFW_SORT_KEY
             if self._nsfw
             else _AUTOCOMPLETE_SFW_SORT_KEY,
-            "loading": False,
             "last_updated": get_iso_time_string(),
             "results": self._items,
             "index_version": 1,
+            "last_attempt": None,
         }
         adapter.write(metadata_row)
 
@@ -187,14 +187,22 @@ class SubredditAutocompleteHandler:
             else:
                 return {"status": "unavailable"}
 
-        # If last_updated is non-null in metadata_row, it means a full index has been completed
-        if not data_row["last_updated"]:
-            return {"status": "pending"}
+        indexing_allowed = True
+        if last_attempt := data_row["last_attempt"]:
+            last_attempt_dt = get_datetime_from_iso_string(last_attempt)
+            if now() < (last_attempt_dt + timedelta(minutes=5)):
+                indexing_allowed = False
+                if data_row["last_updated"] is None:
+                    return {"status": "pending"}
 
-        if self._has_secret:
-            last_updated = get_datetime_from_iso_string(data_row["last_updated"])
-            if now() > (last_updated + timedelta(days=3)):
+        if indexing_allowed and self._has_secret:
+            if data_row["last_updated"] is None:
                 self._request_indexing(query, nsfw)
+            else:
+                last_updated = get_datetime_from_iso_string(data_row["last_updated"])
+                # TODO: Three days is excessive because new subreddits can be created any time
+                if now() > (last_updated + timedelta(days=3)):
+                    self._request_indexing(query, nsfw)
 
         return None
 
