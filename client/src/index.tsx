@@ -83,22 +83,20 @@ fetch("/config.json")
     root.render(
       // <React.StrictMode>
       <ChakraProvider theme={theTheme}>
-        <BrowserRouter>
-          <ErrorBoundary fallback={<ApplicationErrorView />}>
-            <UserInfoProvider>
-              <StripeProvider>
-                <ActionStackProvider>
-                  <ColorModeScript
-                    initialColorMode={storedColorMode ?? "system"}
-                  />
-                  <AnimatePresence mode="wait">
-                    <App />
-                  </AnimatePresence>
-                </ActionStackProvider>
-              </StripeProvider>
-            </UserInfoProvider>
-          </ErrorBoundary>
-        </BrowserRouter>
+        <ErrorBoundary fallback={<ApplicationErrorView />}>
+          <UserInfoProvider>
+            <StripeProvider>
+              <ActionStackProvider>
+                <ColorModeScript
+                  initialColorMode={storedColorMode ?? "system"}
+                />
+                <AnimatePresence mode="wait">
+                  <App />
+                </AnimatePresence>
+              </ActionStackProvider>
+            </StripeProvider>
+          </UserInfoProvider>
+        </ErrorBoundary>
       </ChakraProvider>
       // </React.StrictMode>
     );

@@ -38,7 +38,6 @@ def provide_rules_using_subreddit(
     requirements = cast(
         PostRequirements, _get_post_requirements(session, subreddit_name)
     )
-    logger.error(requirements)
 
     return {
         "code": None,

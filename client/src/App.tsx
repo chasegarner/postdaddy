@@ -1,5 +1,9 @@
 import * as React from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import {
+  createBrowserRouter,
+  Navigate,
+  RouterProvider,
+} from "react-router-dom";
 import { CreatePostView } from "./views/CreateView/CreatePostView";
 import { ScheduledPostView } from "./views/ScheduledPosts/ScheduledPostView";
 import { reloadUserInfo, useUserInfo } from "./context/UserInfoContext";
@@ -26,6 +30,137 @@ import { MyContentView } from "./views/MyContent/MyContentView";
 import { AuthorizationErrorView } from "./views/Errors/AuthorizationErrorView";
 import { ApiErrorType } from "./api/base";
 import { ChangeSubscriptionView } from "./views/Subscription/ChangeSubscriptionView";
+
+function createRouter(setLoggedIn: (loggedIn: boolean) => void) {
+  return createBrowserRouter([
+    {
+      path: "/",
+      element: (
+        <motion.div
+          key={"mainLayout"}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
+          <CondensedSidebarLayout setLoggedIn={setLoggedIn} />
+        </motion.div>
+      ),
+      children: [
+        {
+          element: <Navigate to={Paths.ScheduledPosts} replace />,
+          index: true,
+        },
+        {
+          path: Paths.CreatePost,
+          element: <CreatePostView />,
+        },
+        {
+          path: Paths.EditPost,
+          element: <EditPostView />,
+        },
+        {
+          path: Paths.ScheduledPosts,
+          element: <ScheduledPostView />,
+        },
+        {
+          path: Paths.CompletedPosts,
+          element: <CompletedPostView />,
+        },
+        {
+          path: Paths.FailedPosts,
+          element: <FailedPostsView />,
+        },
+        {
+          path: Paths.ImportPosts,
+          element: <BulkImportHomeView />,
+        },
+        {
+          path: Paths.PostAnalytics,
+          element: <PostAnalyticsView />,
+        },
+        {
+          path: Paths.MyContent,
+          element: <MyContentView />,
+        },
+        {
+          path: Paths.SubredditInsights,
+          element: <SubredditInsightsView />,
+        },
+        {
+          path: Paths.Inspiration,
+          element: <ContentInspirationView />,
+        },
+        {
+          path: Paths.Settings,
+          element: <Navigate to={Paths.UserPreferences} replace />,
+        },
+        {
+          path: Paths.UserPreferences,
+          element: <UserView />,
+        },
+        {
+          path: Paths.RedditAccounts,
+          element: <UserView />,
+        },
+        {
+          path: Paths.Subscription,
+          element: <UserView />,
+        },
+        {
+          path: Paths.Privacy,
+          element: <UserView />,
+        },
+        {
+          path: "*",
+          element: <NotFoundView />,
+        },
+      ],
+    },
+    {
+      path: Paths.ImportPostsConfirm,
+      element: (
+        <motion.div
+          key={"importLayout"}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
+          <BulkImportConfirmView />
+        </motion.div>
+      ),
+    },
+    {
+      path: Paths.CreateNewSubscription,
+      element: (
+        <motion.div
+          key={"importLayout"}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
+          <HighLevelSubscriptionPaymentView />
+        </motion.div>
+      ),
+    },
+    {
+      path: Paths.ChangeSubscription,
+      element: (
+        <motion.div
+          key={"importLayout"}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
+          <ChangeSubscriptionView />{" "}
+        </motion.div>
+      ),
+    },
+    {
+      path: Paths.ConfirmEmail,
+      element: <ConfirmEmailView />,
+    },
+  ]);
+}
 
 export const App = () => {
   const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
@@ -72,6 +207,8 @@ export const App = () => {
     updateColorMode();
   }, [userInfo.state.context?.user.settings.color_mode]);
 
+  const router = React.useMemo(() => createRouter(setLoggedIn), [setLoggedIn]);
+
   async function getContextOnInitialPageLoad() {
     const [success, response, code] = await reloadUserInfo(userInfo.dispatch);
     if (!success) {
@@ -103,94 +240,7 @@ export const App = () => {
     return <LoadingView />;
   }
 
-  return (
-    <Routes location={location}>
-      <Route
-        path="/"
-        element={
-          <motion.div
-            key={"mainLayout"}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <CondensedSidebarLayout setLoggedIn={setLoggedIn} />
-          </motion.div>
-        }
-      >
-        <Route index element={<Navigate to={Paths.ScheduledPosts} replace />} />
-        <Route path={Paths.CreatePost} element={<CreatePostView />} />
-        <Route path={Paths.EditPost} element={<EditPostView />} />
-        <Route path={Paths.ScheduledPosts} element={<ScheduledPostView />} />
-        <Route path={Paths.CompletedPosts} element={<CompletedPostView />} />
-        <Route path={Paths.FailedPosts} element={<FailedPostsView />} />
-        {/* <Route path={Paths.Calendar} element={<CalendarView />} /> */}
-        <Route path={Paths.ImportPosts} element={<BulkImportHomeView />} />
-        <Route path={Paths.PostAnalytics} element={<PostAnalyticsView />} />
-        <Route path={Paths.MyContent} element={<MyContentView />} />
-        <Route
-          path={Paths.SubredditInsights}
-          element={<SubredditInsightsView />}
-        />
-        {/* <Route
-            path={Paths.CreatorInsights}
-            element={<CreatorInsightsView />}
-          /> */}
-        <Route path={Paths.Inspiration} element={<ContentInspirationView />} />
-        <Route
-          path={Paths.Settings}
-          element={<Navigate to={Paths.UserPreferences} replace />}
-        />
-        <Route path={Paths.UserPreferences} element={<UserView />} />
-        <Route path={Paths.RedditAccounts} element={<UserView />} />
-        <Route path={Paths.Subscription} element={<UserView />} />
-        <Route path={Paths.Privacy} element={<UserView />} />
-        {/* <Route path={Paths.Teams} element={<UserView />} />
-          <Route path={Paths.ManageTeam} element={<ManageTeam />} /> */}
-        <Route path="*" element={<NotFoundView />} />
-      </Route>
-      <Route
-        path={Paths.ImportPostsConfirm}
-        element={
-          <motion.div
-            key={"importLayout"}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <BulkImportConfirmView />
-          </motion.div>
-        }
-      />
-      <Route
-        path={Paths.CreateNewSubscription}
-        element={
-          <motion.div
-            key={"importLayout"}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <HighLevelSubscriptionPaymentView />
-          </motion.div>
-        }
-      />
-      <Route
-        path={Paths.ChangeSubscription}
-        element={
-          <motion.div
-            key={"importLayout"}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <ChangeSubscriptionView />{" "}
-          </motion.div>
-        }
-      />
-      <Route path={Paths.ConfirmEmail} element={<ConfirmEmailView />} />
-    </Routes>
-  );
+  return <RouterProvider router={router} />;
 };
 
 export default App;
