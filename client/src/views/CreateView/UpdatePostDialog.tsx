@@ -93,7 +93,9 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
       }}
       okButtonProps={{
         isDisabled:
-          !managed.formik.isValid || managed.validationRules === undefined,
+          !managed.formik.isValid ||
+          !managed.formik.dirty ||
+          managed.validationRules === undefined,
       }}
       awaiting={loading}
       modalProps={{ size: "3xl" }}

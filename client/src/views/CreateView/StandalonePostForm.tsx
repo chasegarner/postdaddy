@@ -1,6 +1,9 @@
 import { Button, Container, Divider, Flex, Stack } from "@chakra-ui/react";
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import {
+  unstable_useBlocker as useBlocker,
+  useNavigate,
+} from "react-router-dom";
 import "react-day-picker/dist/style.css";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { CreateStandalonePostSchema } from "../../model/standalone";
@@ -24,6 +27,7 @@ import { FormMoreOptions } from "./controls/FormMoreOptions";
 import { FormPostTypeRadio } from "./controls/FormPostTypeRadio";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { useBasePostEditor } from "./hooks";
+import DialogBox from "../../components/DialogBox";
 
 type PostType = "text" | "link" | "media";
 
@@ -42,9 +46,6 @@ interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   onSubmitLocation: Paths;
 }
 
-// TODO: Shallow comparison on difference between initialValues and current values
-// to disable submit button.
-
 export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   props: StandalonePostFormProps<T>
 ) {
@@ -54,12 +55,22 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
   const managed = useBasePostEditor(props.initialValues, true);
 
-  // TODO: Once CreatePostViewBase is a hook, put the blocker in here.
-  // const [blockerOverride, setBlockerOverride] = React.useState(false);
-  // const blocker = unstable_useBlocker(formik.dirty && blockerOverride === false);
+  const blocker = useBlocker(managed.formik.dirty && submitting === false);
 
   return (
     <Container py="8" maxW={"7xl"}>
+      <DialogBox
+        title="Cancel Post?"
+        okButtonTitle="Discard Post"
+        okButtonAction={() => blocker.proceed?.()}
+        okButtonProps={{ colorScheme: "red" }}
+        cancelButtonTitle="Keep Editing"
+        isOpen={blocker.state === "blocked"}
+        onClose={() => blocker.reset?.()}
+        shouldRemoveClose
+      >
+        Are you sure you want to quit editing? This post will not be saved.
+      </DialogBox>
       {appContext.context.reddit.accounts.length === 0 &&
         appContext.user.email_verified && (
           <Banner
@@ -172,7 +183,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
           )}
           <Stack pt={4} direction={{ base: "column", md: "row-reverse" }}>
             <Button
-              isDisabled={!managed.formik.isValid}
+              isDisabled={!managed.formik.isValid || !managed.formik.dirty}
               colorScheme={"blue"}
               isLoading={submitting}
               onClick={async (_event) => {
@@ -191,7 +202,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             </Button>
             {props.showSecondaryButton && (
               <Button
-                isDisabled={!managed.formik.isValid}
+                isDisabled={!managed.formik.isValid || !managed.formik.dirty}
                 colorScheme={"gray"}
                 isLoading={submitting}
                 onClick={async (_event) => {
