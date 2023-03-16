@@ -1,7 +1,7 @@
 import { Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import * as Yup from "yup";
-import { ApiErrorType, AsyncApiResponse } from "../../api/base";
+import { AsyncApiResponse } from "../../api/base";
 import { UpdatePendingPostResponse } from "../../api/bulk";
 import { CreateStandalonePostPayload } from "../../api/post";
 import { LinkFlair } from "../../api/subreddits";
@@ -26,7 +26,7 @@ import { FormSubredditSelect } from "./controls/FormSubredditSelect";
 import { FormTextBodyInput } from "./controls/FormTextBodyInput";
 import { FormTimeInput } from "./controls/FormTimeInput";
 import { FormTitleInput } from "./controls/FormTitleInput";
-import { CreatePostViewBase } from "./CreatePostViewBase";
+import { useBasePostEditor } from "./hooks";
 import { buildCreatePostRequestFromFormState } from "./shared";
 
 export interface UpdatePostDialogContentsProps<
@@ -77,100 +77,84 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
     setLoading(false);
   }
 
+  const managed = useBasePostEditor(props.initialValues, true, false);
+
   return (
-    <CreatePostViewBase
-      initialValues={props.initialValues}
-      startTouched={true}
-      formAutoRespondsToValidationRules={false}
-    >
-      {(managed) => {
-        return (
-          <DialogBox
-            title="Update Post"
-            isOpen={props.isOpen}
-            onClose={props.onClose}
-            okButtonTitle="Update Post"
-            okButtonAction={async () => {
-              if (managed.validationRules === undefined) {
-                return;
-              }
-              await updatePost(
-                managed.formik.values,
-                managed.validationRules,
-                flair
-              );
-            }}
-            okButtonProps={{
-              isDisabled:
-                !managed.formik.isValid ||
-                managed.validationRules === undefined,
-            }}
-            awaiting={loading}
-            modalProps={{ size: "3xl" }}
-          >
-            <Stack>
-              <FormRedditAccountSelect
-                formik={managed.formik}
-                changeContext={managed.onContextChange}
-                subredditLoading={managed.subredditLoading}
-              />
-              <FormSubredditSelect
-                formik={managed.formik}
-                subredditLoading={managed.subredditLoading}
-                changeContext={managed.onContextChange}
-                subredditError={managed.subredditError}
-                clearSubredditError={managed.clearSubredditError}
-                lastSubreddit={managed.lastSubreddit}
-              />
-              <FormPostTypeRadio
-                formik={managed.formik}
-                validationRules={managed.validationRules}
-                reactive={false}
-                hideMedia={true}
-              />
-              <FormTitleInput formik={managed.formik} />
-              {managed.formik.values.type === "text" && (
-                <FormTextBodyInput
-                  formik={managed.formik}
-                  validationRules={managed.validationRules}
-                  reactive={false}
-                />
-              )}
-              {managed.formik.values.type === "link" && (
-                <FormLinkInput formik={managed.formik} />
-              )}
-              <FormPostFlair
-                formik={managed.formik}
-                linkFlair={managed.linkFlair}
-                onSelect={(flair) => setFlair(flair ?? null)}
-              />
-              <FormDateInput
-                formik={managed.formik}
-                timezone={managed.timezone}
-              />
-              <FormTimeInput
-                formik={managed.formik}
-                timezone={managed.timezone}
-                use24HourTime={managed.use24HourTime}
-                lastSubreddit={managed.lastSubreddit}
-              />
-              <FormPostTags
-                formik={managed.formik}
-                validationRules={managed.validationRules}
-                reactive={false}
-              />
-              <FormMoreOptions formik={managed.formik} />
-              {managed.formik.values.addComment && (
-                <FormAutoCommentInput formik={managed.formik} />
-              )}
-              {managed.formik.values.postDeletionEnabled && (
-                <FormPostDeletionOptions formik={managed.formik} />
-              )}
-            </Stack>
-            {/* {JSON.stringify(managed.formik.errors)} */}
-          </DialogBox>
-        );
+    <DialogBox
+      title="Update Post"
+      isOpen={props.isOpen}
+      onClose={props.onClose}
+      okButtonTitle="Update Post"
+      okButtonAction={async () => {
+        if (managed.validationRules === undefined) {
+          return;
+        }
+        await updatePost(managed.formik.values, managed.validationRules, flair);
       }}
-    </CreatePostViewBase>
+      okButtonProps={{
+        isDisabled:
+          !managed.formik.isValid || managed.validationRules === undefined,
+      }}
+      awaiting={loading}
+      modalProps={{ size: "3xl" }}
+    >
+      <Stack>
+        <FormRedditAccountSelect
+          formik={managed.formik}
+          changeContext={managed.onContextChange}
+          subredditLoading={managed.subredditLoading}
+        />
+        <FormSubredditSelect
+          formik={managed.formik}
+          subredditLoading={managed.subredditLoading}
+          changeContext={managed.onContextChange}
+          subredditError={managed.subredditError}
+          clearSubredditError={managed.clearSubredditError}
+          lastSubreddit={managed.lastSubreddit}
+        />
+        <FormPostTypeRadio
+          formik={managed.formik}
+          validationRules={managed.validationRules}
+          reactive={false}
+          hideMedia={true}
+        />
+        <FormTitleInput formik={managed.formik} />
+        {managed.formik.values.type === "text" && (
+          <FormTextBodyInput
+            formik={managed.formik}
+            validationRules={managed.validationRules}
+            reactive={false}
+          />
+        )}
+        {managed.formik.values.type === "link" && (
+          <FormLinkInput formik={managed.formik} />
+        )}
+        <FormPostFlair
+          formik={managed.formik}
+          linkFlair={managed.linkFlair}
+          onSelect={(flair) => setFlair(flair ?? null)}
+        />
+        <FormDateInput formik={managed.formik} timezone={managed.timezone} />
+        <FormTimeInput
+          formik={managed.formik}
+          timezone={managed.timezone}
+          use24HourTime={managed.use24HourTime}
+          lastSubreddit={managed.lastSubreddit}
+        />
+        <FormPostTags
+          formik={managed.formik}
+          validationRules={managed.validationRules}
+          reactive={false}
+        />
+        <FormMoreOptions formik={managed.formik} />
+        {managed.formik.values.addComment && (
+          <FormAutoCommentInput formik={managed.formik} />
+        )}
+        {managed.formik.values.postDeletionEnabled && (
+          <FormPostDeletionOptions formik={managed.formik} />
+        )}
+      </Stack>
+      {/* {JSON.stringify(managed.formik.errors)} */}
+    </DialogBox>
   );
 }

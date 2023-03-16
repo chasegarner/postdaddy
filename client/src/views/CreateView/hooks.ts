@@ -22,7 +22,7 @@ import {
 import { showApiError } from "../../context/NotificationContext";
 import { useToast } from "@chakra-ui/react";
 
-interface ManagedState<T extends CreateStandalonePostSchema> {
+interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
   onContextChange: (
     account: string,
@@ -39,18 +39,10 @@ interface ManagedState<T extends CreateStandalonePostSchema> {
   linkFlair: LinkFlair[] | undefined;
 }
 
-interface Props<T extends CreateStandalonePostSchema> {
-  initialValues: Yup.InferType<T>;
-  children: (state: ManagedState<T>) => JSX.Element;
-  formAutoRespondsToValidationRules: boolean;
-  startTouched?: boolean;
-}
-
-// TODO: Shallow comparison on difference between initialValues and current values
-// to disable submit button.
-
-export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
-  props: Props<T>
+export function useBasePostEditor<T extends CreateStandalonePostSchema>(
+  initialValues: Yup.InferType<T>,
+  formAutoRespondsToValidationRules: boolean,
+  startTouched?: boolean
 ) {
   const toast = useToast();
   const [validationRules, setValidationRules] = React.useState<
@@ -85,12 +77,12 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
   }, [validationRules]);
 
   const formik = useFormik({
-    initialValues: props.initialValues,
+    initialValues,
     validationSchema: schema,
     onSubmit: async (values) => {},
     validateOnMount: true,
     initialTouched:
-      props.startTouched === true ? markAllAsTouched(schema.fields) : {},
+      startTouched === true ? markAllAsTouched(schema.fields) : {},
   });
 
   async function onContextChange(
@@ -137,7 +129,7 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
       } else {
         setValidationRules(rulesResponse.rules);
         setSubredditError(undefined);
-        if (props.formAutoRespondsToValidationRules) {
+        if (formAutoRespondsToValidationRules) {
           updateFormWithNewRules(rulesResponse.rules, formikInstance);
         }
       }
@@ -150,15 +142,11 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
 
   // TODO: Bug, edit form doesn't work since validationrules isn't defined on statup
   React.useEffect(() => {
-    props.initialValues;
-    onContextChange(
-      props.initialValues.account,
-      props.initialValues.subreddit,
-      formik
-    );
+    initialValues;
+    onContextChange(initialValues.account, initialValues.subreddit, formik);
   }, []);
 
-  return props.children({
+  const state: ManagedEditorState<T> = {
     formik,
     onContextChange,
     subredditLoading,
@@ -169,7 +157,9 @@ export function CreatePostViewBase<T extends CreateStandalonePostSchema>(
     lastSubreddit,
     use24HourTime,
     linkFlair,
-  });
+  };
+
+  return state;
 }
 
 function updateFormWithNewRules(
