@@ -28,6 +28,7 @@ import { FormPostTypeRadio } from "./controls/FormPostTypeRadio";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { useBasePostEditor } from "./hooks";
 import DialogBox from "../../components/DialogBox";
+import { useBeforeUnload } from "../../hooks/unload";
 
 type PostType = "text" | "link" | "media";
 
@@ -55,7 +56,12 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
   const managed = useBasePostEditor(props.initialValues, true);
 
-  const blocker = useBlocker(managed.formik.dirty && submitting === false);
+  const isBlocked = managed.formik.dirty && submitting === false;
+  const blocker = useBlocker(isBlocked);
+  useBeforeUnload(
+    "Are you sure you want to quit editing? This post will not be saved.",
+    isBlocked
+  );
 
   return (
     <Container py="8" maxW={"7xl"}>
