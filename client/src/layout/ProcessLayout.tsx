@@ -3,11 +3,7 @@ import * as React from "react";
 import { FaArrowLeft } from "react-icons/fa";
 import { SpooferBanner } from "../components/SpooferBanner";
 import { VerifyEmailBanner } from "../components/VerifyEmailBanner";
-import {
-  isApplicationReady,
-  useApplicationContext,
-} from "../context/UserInfoContext";
-import { LoadingView } from "../views/LoadingView";
+import { useApplicationContext } from "../context/UserInfoContext";
 
 interface Props {
   title?: string;
@@ -31,29 +27,26 @@ export const ProcessLayout = (props: Props) => {
         <Box flex="0 1 auto">
           <Flex direction="column" align="center" px={4}>
             {user.email_verified === false && <VerifyEmailBanner mb="6" />}
-            {!isApplicationReady() && <LoadingView />}
-            {isApplicationReady() !== false && (
-              <Stack spacing={6} mt="6" width={"100%"} mb={6}>
-                <HStack justify={"space-between"}>
-                  <HStack flex={1} justifySelf={"flex-start"}>
-                    <Button
-                      leftIcon={<FaArrowLeft />}
-                      variant="ghost"
-                      onClick={() => props.backButtonAction()}
-                    >
-                      {props.backButtonText}
-                    </Button>
-                  </HStack>
-                  {props.title !== undefined && (
-                    <Stack>
-                      <Heading size={"sm"}>{props.title}</Heading>
-                    </Stack>
-                  )}
-                  <HStack flex={1} justifySelf={"flex-end"}></HStack>
-                  {props.rightButton !== undefined && props.rightButton}
+            <Stack spacing={6} mt="6" width={"100%"} mb={6}>
+              <HStack justify={"space-between"}>
+                <HStack flex={1} justifySelf={"flex-start"}>
+                  <Button
+                    leftIcon={<FaArrowLeft />}
+                    variant="ghost"
+                    onClick={() => props.backButtonAction()}
+                  >
+                    {props.backButtonText}
+                  </Button>
                 </HStack>
-              </Stack>
-            )}
+                {props.title !== undefined && (
+                  <Stack>
+                    <Heading size={"sm"}>{props.title}</Heading>
+                  </Stack>
+                )}
+                <HStack flex={1} justifySelf={"flex-end"}></HStack>
+                {props.rightButton !== undefined && props.rightButton}
+              </HStack>
+            </Stack>
           </Flex>
         </Box>
         {props.children}

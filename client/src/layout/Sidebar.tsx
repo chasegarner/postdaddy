@@ -18,6 +18,7 @@ import { Paths } from "../routes";
 import {
   getInviteCount,
   useApplicationContext,
+  useLoggedIn,
 } from "../context/UserInfoContext";
 import { logout } from "../api/logout";
 import { FaChartBar, FaImages, FaRegCalendarAlt } from "react-icons/fa";
@@ -30,7 +31,6 @@ import { useActionModal } from "../components/ActionDialog";
 import { SwitchColorModeModal } from "../components/SwitchColorModeModal";
 
 interface Props {
-  setLoggedIn: (newValue: boolean) => void;
   clickAction?: () => void;
   openSpooferWindow: () => void;
   isDesktop: boolean;
@@ -40,6 +40,7 @@ export function Sidebar(props: Props) {
   const appContext = useApplicationContext();
   const feedbackState = useDisclosure();
   const inviteCount = getInviteCount(appContext);
+  const { logoutUi } = useLoggedIn();
 
   const { pushModal } = useActionModal();
 
@@ -136,7 +137,7 @@ export function Sidebar(props: Props) {
       )} */}
       <SidebarItem
         onClick={() => {
-          props.setLoggedIn(false);
+          logoutUi();
           logout();
         }}
         icon={<FiLogOut />}

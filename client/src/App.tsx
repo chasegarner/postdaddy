@@ -1,6 +1,10 @@
 import * as React from "react";
 import { Outlet } from "react-router-dom";
-import { reloadUserInfo, useUserInfo } from "./context/UserInfoContext";
+import {
+  reloadUserInfo,
+  useLoggedIn,
+  useUserInfo,
+} from "./context/UserInfoContext";
 import { LoadingView } from "./views/LoadingView";
 import { useColorMode } from "@chakra-ui/react";
 import { loadStripeContext, useStripeContext } from "./context/StripeContext";
@@ -9,10 +13,8 @@ import { AuthorizationErrorView } from "./views/Errors/AuthorizationErrorView";
 import { ApiErrorType } from "./api/base";
 
 export const App = () => {
-  const [loggedIn, setLoggedIn] = React.useState<boolean | undefined>(
-    undefined
-  );
   const [problem, setProblem] = React.useState<ApiErrorType | undefined>();
+  const { loggedIn } = useLoggedIn();
 
   const userInfo = useUserInfo();
   const stripeInfo = useStripeContext();
@@ -61,14 +63,9 @@ export const App = () => {
       }
       clearAllSpoofing();
       const [success, response] = await reloadUserInfo(userInfo.dispatch);
-      if (success) {
-        setLoggedIn(true);
-      } else {
-        // logout();
+      if (!success) {
         setProblem(response);
       }
-    } else {
-      setLoggedIn(true);
     }
   }
 

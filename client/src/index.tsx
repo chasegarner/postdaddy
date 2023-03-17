@@ -1,32 +1,9 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
 // import reportWebVitals from "./reportWebVitals";
-import { BrowserRouter, RouterProvider } from "react-router-dom";
-import { ChakraProvider, ColorModeScript, extendTheme } from "@chakra-ui/react";
-import { theme } from "@chakra-ui/pro-theme";
-import { UserInfoProvider } from "./context/UserInfoContext";
-import { StripeProvider } from "./context/StripeContext";
-import { ActionStackProvider } from "./utilities/ActionStack/action-stack.provider";
-import { buttonTheme } from "./styles/button";
-import { ErrorBoundary } from "./ErrorBoundary";
-import { ApplicationErrorView } from "./views/Errors/ApplicationErrorView";
-import { AnimatePresence } from "framer-motion";
+import { RouterProvider } from "react-router-dom";
 import { AwsRum, AwsRumConfig } from "aws-rum-web";
-import { createRouter } from "./router";
-
-const storedColorMode = localStorage.getItem("chakra-ui-color-mode") as any;
-
-const theTheme = extendTheme(
-  {
-    colors: { ...theme["colors"], brand: theme["colors"].blue },
-    config: {
-      initialColorMode: storedColorMode ?? "system",
-    },
-    components: { Button: buttonTheme },
-  },
-  theme
-);
+import { router } from "./router";
 
 window.APP_NAME = "PostDaddy";
 window.MAIN_ENDPOINT_BASE = "web.null";
@@ -83,7 +60,7 @@ fetch("/config.json")
     const root = createRoot(container);
     root.render(
       // <React.StrictMode>
-      <RouterProvider router={createRouter(() => {})} />
+      <RouterProvider router={router} />
       // </React.StrictMode>
     );
   });

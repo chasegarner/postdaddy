@@ -12,7 +12,6 @@ import { ToggleButton } from "../components/NavBarToggleButton";
 import { Sidebar } from "./Sidebar";
 
 interface Props {
-  setLoggedIn: (newValue: boolean) => void;
   openSpooferWindow: () => void;
   isDesktop: boolean;
 }
@@ -50,7 +49,6 @@ export const Navbar = (props: Props) => {
           <DrawerOverlay />
           <DrawerContent>
             <Sidebar
-              setLoggedIn={props.setLoggedIn}
               openSpooferWindow={props.openSpooferWindow}
               clickAction={() => onClose()}
               isDesktop={props.isDesktop}

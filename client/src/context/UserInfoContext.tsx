@@ -17,13 +17,22 @@ interface UndoReloadPageAction {
   type: "undo-reload";
 }
 
-type Action = LoadUserInfoAction | ReloadPageAction | UndoReloadPageAction;
+interface LogoutAction {
+  type: "logout";
+}
+
+type Action =
+  | LoadUserInfoAction
+  | ReloadPageAction
+  | UndoReloadPageAction
+  | LogoutAction;
 type Dispatch = (action: Action) => void;
 
 export interface ApplicationState {
   context: ApplicationContext | undefined;
   activeTeam: string | undefined;
-  ready: boolean;
+  loading: boolean;
+  loggedIn: boolean;
 }
 
 interface UserInfoProvider {
@@ -43,19 +52,26 @@ function userInfoReducer(
       return {
         ...state,
         context: action.context,
-        ready: true,
+        loading: true,
+        loggedIn: true,
       };
     }
     case "reload": {
       return {
         ...state,
-        ready: false,
+        loading: false,
       };
     }
     case "undo-reload": {
       return {
         ...state,
-        ready: true,
+        loading: true,
+      };
+    }
+    case "logout": {
+      return {
+        ...state,
+        loggedIn: false,
       };
     }
   }
@@ -65,7 +81,8 @@ function UserInfoProvider({ children }: UserInfoProvider) {
   const [state, dispatch] = React.useReducer(userInfoReducer, {
     activeTeam: undefined,
     context: undefined,
-    ready: false,
+    loading: false,
+    loggedIn: false,
   });
   // NOTE: you *might* need to memoize this value
   // Learn more in http://kcd.im/optimize-context
@@ -102,10 +119,17 @@ export function useContextDispatch() {
   return userInfo.dispatch;
 }
 
-export function isApplicationReady() {
+export function useLoggedIn() {
   const userInfo = useUserInfo();
 
-  return userInfo.state.ready;
+  const logout = () => {
+    userInfo.dispatch({ type: "logout" });
+  };
+
+  return {
+    loggedIn: userInfo.state.loggedIn,
+    logoutUi: logout,
+  };
 }
 
 function useDatePreferences() {

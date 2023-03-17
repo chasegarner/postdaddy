@@ -29,141 +29,139 @@ import { ActionStackProvider } from "./utilities/ActionStack/action-stack.provid
 import { buttonTheme } from "./styles/button";
 import App from "./App";
 
-export function createRouter(setLoggedIn: (loggedIn: boolean) => void) {
-  return createBrowserRouter([
-    {
-      element: <TopLevelLayout />,
-      children: [
-        {
-          path: "/",
-          element: (
-            <motion.div
-              key={"mainLayout"}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <CondensedSidebarLayout setLoggedIn={setLoggedIn} />
-            </motion.div>
-          ),
-          children: [
-            {
-              element: <Navigate to={Paths.ScheduledPosts} replace />,
-              index: true,
-            },
-            {
-              path: Paths.CreatePost,
-              element: <CreatePostView />,
-            },
-            {
-              path: Paths.EditPost,
-              element: <EditPostView />,
-            },
-            {
-              path: Paths.ScheduledPosts,
-              element: <ScheduledPostView />,
-            },
-            {
-              path: Paths.CompletedPosts,
-              element: <CompletedPostView />,
-            },
-            {
-              path: Paths.FailedPosts,
-              element: <FailedPostsView />,
-            },
-            {
-              path: Paths.ImportPosts,
-              element: <BulkImportHomeView />,
-            },
-            {
-              path: Paths.PostAnalytics,
-              element: <PostAnalyticsView />,
-            },
-            {
-              path: Paths.MyContent,
-              element: <MyContentView />,
-            },
-            {
-              path: Paths.SubredditInsights,
-              element: <SubredditInsightsView />,
-            },
-            {
-              path: Paths.Inspiration,
-              element: <ContentInspirationView />,
-            },
-            {
-              path: Paths.Settings,
-              element: <Navigate to={Paths.UserPreferences} replace />,
-            },
-            {
-              path: Paths.UserPreferences,
-              element: <UserView />,
-            },
-            {
-              path: Paths.RedditAccounts,
-              element: <UserView />,
-            },
-            {
-              path: Paths.Subscription,
-              element: <UserView />,
-            },
-            {
-              path: Paths.Privacy,
-              element: <UserView />,
-            },
-            {
-              path: "*",
-              element: <NotFoundView />,
-            },
-          ],
-        },
-        {
-          path: Paths.ImportPostsConfirm,
-          element: (
-            <motion.div
-              key={"importLayout"}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <BulkImportConfirmView />
-            </motion.div>
-          ),
-        },
-        {
-          path: Paths.CreateNewSubscription,
-          element: (
-            <motion.div
-              key={"importLayout"}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <HighLevelSubscriptionPaymentView />
-            </motion.div>
-          ),
-        },
-        {
-          path: Paths.ChangeSubscription,
-          element: (
-            <motion.div
-              key={"importLayout"}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <ChangeSubscriptionView />{" "}
-            </motion.div>
-          ),
-        },
-        {
-          path: Paths.ConfirmEmail,
-          element: <ConfirmEmailView />,
-        },
-      ],
-    },
-  ]);
-}
+export const router = createBrowserRouter([
+  {
+    element: <TopLevelLayout />,
+    children: [
+      {
+        path: "/",
+        element: (
+          <motion.div
+            key={"mainLayout"}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <CondensedSidebarLayout />
+          </motion.div>
+        ),
+        children: [
+          {
+            element: <Navigate to={Paths.ScheduledPosts} replace />,
+            index: true,
+          },
+          {
+            path: Paths.CreatePost,
+            element: <CreatePostView />,
+          },
+          {
+            path: Paths.EditPost,
+            element: <EditPostView />,
+          },
+          {
+            path: Paths.ScheduledPosts,
+            element: <ScheduledPostView />,
+          },
+          {
+            path: Paths.CompletedPosts,
+            element: <CompletedPostView />,
+          },
+          {
+            path: Paths.FailedPosts,
+            element: <FailedPostsView />,
+          },
+          {
+            path: Paths.ImportPosts,
+            element: <BulkImportHomeView />,
+          },
+          {
+            path: Paths.PostAnalytics,
+            element: <PostAnalyticsView />,
+          },
+          {
+            path: Paths.MyContent,
+            element: <MyContentView />,
+          },
+          {
+            path: Paths.SubredditInsights,
+            element: <SubredditInsightsView />,
+          },
+          {
+            path: Paths.Inspiration,
+            element: <ContentInspirationView />,
+          },
+          {
+            path: Paths.Settings,
+            element: <Navigate to={Paths.UserPreferences} replace />,
+          },
+          {
+            path: Paths.UserPreferences,
+            element: <UserView />,
+          },
+          {
+            path: Paths.RedditAccounts,
+            element: <UserView />,
+          },
+          {
+            path: Paths.Subscription,
+            element: <UserView />,
+          },
+          {
+            path: Paths.Privacy,
+            element: <UserView />,
+          },
+          {
+            path: "*",
+            element: <NotFoundView />,
+          },
+        ],
+      },
+      {
+        path: Paths.ImportPostsConfirm,
+        element: (
+          <motion.div
+            key={"importLayout"}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <BulkImportConfirmView />
+          </motion.div>
+        ),
+      },
+      {
+        path: Paths.CreateNewSubscription,
+        element: (
+          <motion.div
+            key={"importLayout"}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <HighLevelSubscriptionPaymentView />
+          </motion.div>
+        ),
+      },
+      {
+        path: Paths.ChangeSubscription,
+        element: (
+          <motion.div
+            key={"importLayout"}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <ChangeSubscriptionView />{" "}
+          </motion.div>
+        ),
+      },
+      {
+        path: Paths.ConfirmEmail,
+        element: <ConfirmEmailView />,
+      },
+    ],
+  },
+]);
 
 const storedColorMode = localStorage.getItem("chakra-ui-color-mode") as any;
 
