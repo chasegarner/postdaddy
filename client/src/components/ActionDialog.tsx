@@ -27,7 +27,7 @@ export const useActionModal = () => {
       <ManagedDialog
         {...options}
         closeMe={() => actionStackStore.closeItem(thisKey)}
-        key={key}
+        key={thisKey}
       >
         {options.children}
       </ManagedDialog>
@@ -48,7 +48,7 @@ export const useActionModal = () => {
     const thisKey = key;
     actionStackStore.push({
       element: (
-        <ManagedDialogShim key={thisKey}>
+        <ManagedDialogShim key={thisKey} id={thisKey}>
           {(managed) => {
             const managedProps: ManagableDialogProps = {
               isOpen: managed.isOpen,
@@ -80,7 +80,7 @@ export interface ManagableDialogProps {
 }
 
 interface ManagedDialogShimProps {
-  key: number;
+  id: number;
   children: (state: ManagableDialogProps) => JSX.Element;
 }
 
@@ -93,7 +93,7 @@ export function ManagedDialogShim(props: ManagedDialogShimProps) {
 
   function closeIt() {
     disclosure.onClose();
-    actionStackStore.closeItem(props.key);
+    actionStackStore.closeItem(props.id);
   }
 
   return props.children({

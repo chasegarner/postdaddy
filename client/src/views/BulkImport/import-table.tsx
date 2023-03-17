@@ -163,7 +163,7 @@ export function buildImportTableColumns(
   if (show.flair) {
     columns.push({
       header: "Flair",
-      errors: (stub) => stub.data.errors?.account,
+      errors: (stub) => stub.data.errors?.flair,
       transformer: (stub) => {
         return stub.display?.flair
           ? buildFlair(stub.display.flair)
