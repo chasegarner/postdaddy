@@ -1,6 +1,5 @@
 import abc
 from datetime import datetime
-from http import HTTPStatus
 import logging
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
@@ -16,7 +15,7 @@ from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
 from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.email import EmailUpdater
-from shared.error import LimitError, ResourceNotFoundError
+from shared.error import LimitError, PermissionsError, ResourceNotFoundError
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
 from shared.post_model import (
@@ -36,9 +35,6 @@ from shared.reddit.filter_tracker import AccountFilterTracker
 from shared.reddit.flair import get_flair_for_subreddit
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
-
-# TODO: controller has no business importing from the routing library
-from shared.routing import ErrorResponse
 from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
 from shared.subscription import SubscriptionManager
@@ -316,19 +312,14 @@ class Controller(metaclass=abc.ABCMeta):
         return self._settings_accessor.set_settings(principal.user_id, settings)
 
     def _get_reddit_session(self, principal: Principal, reddit_account_name: str):
-        token_data = self._reddit_accessor.get_authorized_session(
+        session = self._reddit_accessor.get_authorized_session(
             principal.entity_id, reddit_account_name
         )
-        if not token_data:
-            raise ResourceNotFoundError(
-                f'Reddit account "{reddit_account_name}" not linked'
+        if not session:
+            raise PermissionsError(
+                f'Reddit account "{reddit_account_name}" is not linked to PostDaddy'
             )
-        return token_data
-
-    def _get_nonspecific_reddit_refresh_token(self, principal: Principal):
-        return self._reddit_accessor.get_non_specific_authorized_session(
-            principal.entity_id
-        )
+        return session
 
     def get_subreddit_metadata(
         self,
@@ -339,11 +330,12 @@ class Controller(metaclass=abc.ABCMeta):
         if reddit_account_name:
             session = self._get_reddit_session(principal, reddit_account_name)
         else:
-            session = self._get_nonspecific_reddit_refresh_token(principal)
+            session = self._reddit_accessor.get_non_specific_authorized_session(
+                principal.entity_id
+            )
             if not session:
-                raise ErrorResponse(
-                    HTTPStatus.FORBIDDEN,
-                    "You must connect at least one Reddit account to do this",
+                raise PermissionsError(
+                    "You must connect at least one Reddit account to do this"
                 )
         user_facing_metadata = self._content_validator.provide_metadata(
             subreddit_name, session
@@ -366,10 +358,13 @@ class Controller(metaclass=abc.ABCMeta):
                 principal.entity_id
             )
             if not session:
-                raise ErrorResponse(
-                    HTTPStatus.FORBIDDEN,
-                    "You must connect at least one Reddit account to do this",
+                raise PermissionsError(
+                    "You must connect at least one Reddit account to do this"
                 )
+        if not session:
+            raise PermissionsError(
+                f'Reddit account "{reddit_account_name}" has been disconnected from PostDaddy'
+            )
         result = get_flair_for_subreddit(session.session, subreddit_name)
         return result
 

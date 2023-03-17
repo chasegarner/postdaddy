@@ -145,6 +145,7 @@ class RawRedditAccountInfoRow(TypedDict):
     last_updated: str
     is_suspended: bool
     is_verified: bool
+    linked: bool
 
 
 class RedditAccountInfo(TypedDict):
@@ -157,6 +158,7 @@ class RedditAccountInfo(TypedDict):
     date_created: str
     # score: str
     last_updated: str
+    linked: bool
 
 
 class _RawRedditAccountTokenRow(TypedDict):
@@ -167,6 +169,7 @@ class _RawRedditAccountTokenRow(TypedDict):
     access_token_expiry: int
     refresh_token: str
     scope: set[str]
+    linked: bool
 
 
 class RedditSecret(TypedDict):
@@ -234,6 +237,7 @@ def _make_account_information_record(
         "last_updated": get_iso_time_string(),
         "is_suspended": account_info["is_suspended"],
         "is_verified": account_info["verified"],
+        "linked": True,
     }
 
 
@@ -252,6 +256,7 @@ def _make_account_token_record(
         "access_token_expiry": int(time()) + (3600 - 60),
         "refresh_token": response_data["refresh_token"],
         "scope": set(response_data["scope"].split()),
+        "linked": True,
     }
 
 
@@ -537,22 +542,32 @@ class RedditConnectionsAccessor:
                 "Connection not found for user/team and account combination"
             )
 
+        if not current_record["linked"]:
+            return None, current_record["account_name"]
+
         if int(time()) < current_record["access_token_expiry"]:
             return current_record["access_token"], current_record["account_name"]
 
-        payload = _get_new_access_token(
-            current_record["refresh_token"], self._reddit_secret
-        )
+        try:
+            payload = _get_new_access_token(
+                current_record["refresh_token"], self._reddit_secret
+            )
+        except PermissionsError:
+            self._mark_as_unlinked(entity_id, account_name)
+            return None, current_record["account_name"]
 
         self._update_connection(entity_id, account_name, payload)
-
         return payload["access_token"], current_record["account_name"]
 
     def get_authorized_session(self, entity_id: str, account_name: str):
-        session = requests.Session()
         access_token, display_account_name = self._get_access_token(
             entity_id, account_name
         )
+
+        if access_token is None:
+            return None
+
+        session = requests.Session()
         session.headers.update(
             {
                 "Authorization": f"bearer {access_token}",
@@ -563,9 +578,11 @@ class RedditConnectionsAccessor:
 
     def get_non_specific_authorized_session(self, entity_id: str):
         accounts = self._get_account_token_records(entity_id)
-        if not accounts:
-            return
-        return self.get_authorized_session(entity_id, accounts[0]["account_name"])
+        for account in accounts:
+            session = self.get_authorized_session(entity_id, account["account_name"])
+            if session:
+                return session
+        return None
 
     def get_refresh_token(self, entity_id: str, account_name: str):
         current_record = self._get_account_token_record(entity_id, account_name)
@@ -641,6 +658,20 @@ class RedditConnectionsAccessor:
             **_make_token_keys(entity_id, account_name.lower()),
         )
 
+    def _mark_as_unlinked(
+        self,
+        entity_id: str,
+        account_name: str,
+    ):
+        self._adapter.update(
+            values_to_update={"linked": False},
+            **_make_token_keys(entity_id, account_name.lower()),
+        )
+        self._adapter.update(
+            values_to_update={"linked": False},
+            **_make_info_keys(entity_id, account_name.lower()),
+        )
+
 
 def _make_info_keys(entity_id: str, account_name: str) -> dict[str, DynamoKey]:
     return {
@@ -679,6 +710,7 @@ def _make_user_facing_reddit_account_info(
         "is_suspended": row["is_suspended"],
         "date_created": row["date_account_created"],
         "last_updated": row["last_updated"],
+        "linked": row["linked"],
     }
 
 

@@ -484,9 +484,7 @@ class PostScheduler:
             None,
             False,
         )["posts"]
-        if len(results) == 11:
-            return "10+"
-        return str(len(results))
+        return len(results)
 
     def delete_post(self, principal: Principal, user_visible_post_id: str):
         sort_key = _decode_post_id(user_visible_post_id)

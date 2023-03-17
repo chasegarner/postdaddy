@@ -12,7 +12,7 @@ class _UserBase(TypedDict, total=False):
 
 class _MonthlyPostStats(TypedDict):
     scheduled: int
-    failed: str | None
+    failed: int
 
 
 class _RedditAppContext(TypedDict):
