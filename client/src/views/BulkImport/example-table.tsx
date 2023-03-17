@@ -98,8 +98,8 @@ const requiredRows: InstructionRow[] = [
           <Code>best_in_3_saturdays</Code>, and <Code>best_in_90_days</Code>.
         </DocText>
         <DocText>
-          The timezone for all uploaded posts is determined by your timezone
-          setting.
+          The timezone for all uploaded posts is determined by your current
+          timezone setting.
         </DocText>
       </>
     ),

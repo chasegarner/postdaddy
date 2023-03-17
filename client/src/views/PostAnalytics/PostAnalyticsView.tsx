@@ -94,7 +94,7 @@ export function PostAnalyticsView() {
             fromDate={getSimpleDateFromString(dateRange.start)}
             toDate={getSimpleDateFromString(dateRange.end)}
             mode="past"
-            size={"lg"}
+            size={"md"}
             maxDays={90}
             onRangeChanged={(range) => {
               setDateRange(
@@ -174,6 +174,7 @@ export function PostAnalyticsView() {
                   setSelectedAccount(option);
                 }}
                 closeOnSelect={true}
+                matchWidth={false}
               >
                 <Button
                   backgroundColor={"transparent"}
@@ -181,7 +182,7 @@ export function PostAnalyticsView() {
                   leftIcon={<FaUser />}
                   borderColor={"chakra-border-color"}
                   borderWidth="1px"
-                  size={"lg"}
+                  size={"md"}
                 >
                   {selectedAccount === undefined
                     ? "All Accounts"
@@ -195,7 +196,7 @@ export function PostAnalyticsView() {
               leftIcon={<FaReddit />}
               borderColor={"chakra-border-color"}
               borderWidth="1px"
-              size={"lg"}
+              size={"md"}
             >
               All Subreddits
             </Button>
@@ -203,7 +204,7 @@ export function PostAnalyticsView() {
         </HStack>
         <StatsSummaryStack summary={allAnalytics.summary} />
         <Stack spacing={6}>
-          <Heading size={"sm"}>Posts &amp; Engagement</Heading>
+          <Heading size={"xs"}>Posts &amp; Engagement</Heading>
           <Card>
             <EnagagementChart
               dailyData={allAnalytics.time.data}

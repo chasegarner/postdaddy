@@ -103,7 +103,7 @@ export function ImportHistoryCard() {
                       }
                     >
                       <Stack spacing={0}>
-                        <Text>
+                        <Text title={session.from_filename}>
                           {truncateStringWithEllipsis(
                             session.from_filename,
                             30

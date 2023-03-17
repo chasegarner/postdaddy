@@ -2,7 +2,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 // import reportWebVitals from "./reportWebVitals";
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter, RouterProvider } from "react-router-dom";
 import { ChakraProvider, ColorModeScript, extendTheme } from "@chakra-ui/react";
 import { theme } from "@chakra-ui/pro-theme";
 import { UserInfoProvider } from "./context/UserInfoContext";
@@ -13,6 +13,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { ApplicationErrorView } from "./views/Errors/ApplicationErrorView";
 import { AnimatePresence } from "framer-motion";
 import { AwsRum, AwsRumConfig } from "aws-rum-web";
+import { createRouter } from "./router";
 
 const storedColorMode = localStorage.getItem("chakra-ui-color-mode") as any;
 
@@ -82,22 +83,7 @@ fetch("/config.json")
     const root = createRoot(container);
     root.render(
       // <React.StrictMode>
-      <ChakraProvider theme={theTheme}>
-        <ErrorBoundary fallback={<ApplicationErrorView />}>
-          <UserInfoProvider>
-            <StripeProvider>
-              <ActionStackProvider>
-                <ColorModeScript
-                  initialColorMode={storedColorMode ?? "system"}
-                />
-                <AnimatePresence mode="wait">
-                  <App />
-                </AnimatePresence>
-              </ActionStackProvider>
-            </StripeProvider>
-          </UserInfoProvider>
-        </ErrorBoundary>
-      </ChakraProvider>
+      <RouterProvider router={createRouter(() => {})} />
       // </React.StrictMode>
     );
   });
