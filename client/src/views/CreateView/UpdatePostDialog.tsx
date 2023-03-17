@@ -84,6 +84,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
       title="Update Post"
       isOpen={props.isOpen}
       onClose={props.onClose}
+      onCloseComplete={props.onCloseComplete}
       okButtonTitle="Update Post"
       okButtonAction={async () => {
         if (managed.validationRules === undefined) {

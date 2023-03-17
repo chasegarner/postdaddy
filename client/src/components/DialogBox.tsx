@@ -31,6 +31,7 @@ interface Props {
   closeButtonProps?: Partial<CloseButtonProps>;
   awaiting?: boolean;
   trapFocus?: boolean;
+  onCloseComplete?: () => void;
 }
 
 export function DialogBox(props: Props) {
@@ -45,6 +46,7 @@ export function DialogBox(props: Props) {
         props.shouldRemoveClose === false && props.awaiting !== true
       }
       trapFocus={props.trapFocus ?? true}
+      onCloseComplete={props.onCloseComplete}
       {...props.modalProps}
     >
       <ModalOverlay />

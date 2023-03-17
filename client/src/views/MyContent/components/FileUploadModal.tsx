@@ -8,19 +8,20 @@ import {
   ModalOverlay,
 } from "@chakra-ui/react";
 import React from "react";
+import { ManagableDialogProps } from "../../../components/ActionDialog";
 import {
   Uploader,
   UploaderStatus,
 } from "../../../components/uploader/Uploader";
 import { FileUploadReportView } from "./FileUploadReportView";
 
-interface Props {
-  isOpen: boolean;
-  onClose: () => void;
+interface OwnProps {
   onUploadStart?: () => void;
   onUploadProgress?: (progress: number) => void;
   onUploadComplete?: (uuids: string[]) => void;
 }
+
+type Props = ManagableDialogProps & OwnProps;
 
 export function FileUploadModal(props: Props) {
   const [uploaderStatus, setUploaderStatus] =
@@ -33,6 +34,7 @@ export function FileUploadModal(props: Props) {
       size="4xl"
       isOpen={props.isOpen}
       onClose={props.onClose}
+      onCloseComplete={props.onCloseComplete}
       closeOnEsc={allowClose}
       closeOnOverlayClick={allowClose}
     >

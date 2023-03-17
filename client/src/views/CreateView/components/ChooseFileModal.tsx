@@ -48,6 +48,7 @@ export function ChooseFileModal(props: Props) {
       size="4xl"
       isOpen={props.isOpen}
       onClose={props.onClose}
+      onCloseComplete={props.onCloseComplete}
       closeOnEsc={allowClose}
       closeOnOverlayClick={allowClose}
     >

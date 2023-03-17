@@ -75,7 +75,12 @@ export function SwitchColorModeModal(props: Props) {
   }
 
   return (
-    <Modal size="xl" isOpen={props.isOpen} onClose={props.onClose}>
+    <Modal
+      size="xl"
+      isOpen={props.isOpen}
+      onClose={props.onClose}
+      onCloseComplete={props.onCloseComplete}
+    >
       <ModalOverlay />
       <ModalContent>
         <ModalHeader>Color Mode</ModalHeader>

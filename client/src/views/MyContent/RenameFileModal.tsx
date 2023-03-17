@@ -48,6 +48,7 @@ export function RenameFileModal(props: RenameFileModalProps) {
       title="Rename File"
       isOpen={props.isOpen}
       onClose={props.onClose}
+      onCloseComplete={props.onCloseComplete}
       okButtonTitle="Rename"
       okButtonAction={updateFilename}
       okButtonProps={{

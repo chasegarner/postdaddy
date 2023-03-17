@@ -32,6 +32,7 @@ export function ManageTagsModal(props: ManageTagsModalProps) {
         isDisabled: false,
       }}
       awaiting={false}
+      onCloseComplete={props.onCloseComplete}
       modalProps={{ size: "3xl", initialFocusRef }}
     >
       <Stack>

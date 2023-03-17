@@ -1,7 +1,6 @@
 interface Dialog {
   element: JSX.Element;
   id: number;
-  closeRequested: boolean;
 }
 
 interface ActionStackState {
@@ -16,7 +15,6 @@ type ActionStackStore = {
   getState: () => ActionStackState;
   subscribe: (onStoreChange: () => void) => () => void;
   push: (newItem: Dialog) => void;
-  closeItem: (id: number) => void;
   removeItem: (id: number) => void;
 };
 
@@ -49,20 +47,6 @@ function createStore(initialState: ActionStackState): ActionStackStore {
       setState((previous) => {
         return { items: [...previous["items"], dialog] };
       });
-    },
-
-    closeItem: (id) => {
-      setState((prevState) => ({
-        items: prevState["items"].map((item) => {
-          if (item.id === id) {
-            return {
-              ...item,
-              closeRequested: true,
-            };
-          }
-          return { ...item };
-        }),
-      }));
     },
 
     removeItem: (id) => {

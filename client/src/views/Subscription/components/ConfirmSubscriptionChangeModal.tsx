@@ -80,6 +80,7 @@ export function ConfirmSubscriptionChangeModal(
         title="Update Subscription"
         isOpen={props.isOpen}
         onClose={props.onClose}
+        onCloseComplete={props.onCloseComplete}
         okButtonTitle={okButtonTitle}
         okButtonProps={{
           isDisabled: !subscriptionPreview || loading,

@@ -14,16 +14,7 @@ export const ActionStackProvider = (props: ActionStackProviderProps) => {
   );
 
   const length = state.items.length;
-
   const currentDialog = length > 0 ? state.items[length - 1] : null;
-
-  React.useEffect(() => {
-    state.items.forEach((item) => {
-      if (item.closeRequested) {
-        actionStackStore.removeItem(item.id);
-      }
-    });
-  }, [length]);
 
   return (
     <>

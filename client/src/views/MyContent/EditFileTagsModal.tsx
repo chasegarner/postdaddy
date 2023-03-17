@@ -30,6 +30,7 @@ export function EditFileTagsModal(props: EditFileTagsModalProps) {
     <Modal
       isOpen={props.isOpen}
       onClose={props.onClose}
+      onCloseComplete={props.onCloseComplete}
       size={"xl"}
       initialFocusRef={initialFocusRef}
     >
