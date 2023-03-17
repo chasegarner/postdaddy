@@ -8,6 +8,7 @@ import { LinkFlair } from "../../api/subreddits";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import { DialogBox } from "../../components/DialogBox";
 import { showApiError } from "../../context/NotificationContext";
+import { useBeforeUnload } from "../../hooks/unload";
 import {
   CreateStandalonePostSchema,
   CreateStandalonePostState,
@@ -79,6 +80,12 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
 
   const managed = useBasePostEditor(props.initialValues, true, false);
 
+  const isBlocked = managed.formik.dirty;
+  useBeforeUnload(
+    "Are you sure you want to quit editing? This post will not be saved.",
+    isBlocked
+  );
+
   return (
     <DialogBox
       title="Update Post"
@@ -100,12 +107,15 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
       }}
       awaiting={loading}
       modalProps={{ size: "3xl" }}
+      shouldRemoveClose={true}
     >
       <Stack>
         <FormRedditAccountSelect
           formik={managed.formik}
           changeContext={managed.onContextChange}
           subredditLoading={managed.subredditLoading}
+          showAddNewAccount={false}
+          highlightEmpty={true}
         />
         <FormSubredditSelect
           formik={managed.formik}
@@ -157,7 +167,6 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           <FormPostDeletionOptions formik={managed.formik} />
         )}
       </Stack>
-      {/* {JSON.stringify(managed.formik.errors)} */}
     </DialogBox>
   );
 }

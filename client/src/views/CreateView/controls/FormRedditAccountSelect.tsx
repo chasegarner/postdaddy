@@ -1,4 +1,4 @@
-import { FormControl, FormLabel } from "@chakra-ui/react";
+import { FormControl, FormErrorMessage, FormLabel } from "@chakra-ui/react";
 import React from "react";
 import { RedditAccountSelect } from "../../../components/RedditSelect";
 import { FormikType } from "../shared";
@@ -11,6 +11,8 @@ interface Props {
     formik: FormikType
   ) => void;
   subredditLoading: boolean;
+  showAddNewAccount: boolean;
+  highlightEmpty?: boolean;
 }
 
 export function FormRedditAccountSelect(props: Props) {
@@ -27,13 +29,13 @@ export function FormRedditAccountSelect(props: Props) {
           );
         }}
         value={props.formik.values.account}
-        showAddNewAccount={true}
+        showAddNewAccount={props.showAddNewAccount}
         selectProps={{
           placeholder: "Select Reddit account",
           backgroundColor: "bg-surface",
           isDisabled: props.subredditLoading,
           isInvalid:
-            props.formik.touched.account &&
+            (props.formik.touched.account || props.highlightEmpty) &&
             props.formik.errors.account !== undefined,
         }}
       />

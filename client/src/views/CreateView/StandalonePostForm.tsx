@@ -123,6 +123,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             formik={managed.formik}
             changeContext={managed.onContextChange}
             subredditLoading={managed.subredditLoading}
+            showAddNewAccount={true}
           />
           <FormSubredditSelect
             formik={managed.formik}

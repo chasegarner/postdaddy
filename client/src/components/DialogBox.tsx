@@ -43,7 +43,7 @@ export function DialogBox(props: Props) {
       size={"xl"}
       closeOnEsc={props.awaiting !== true}
       closeOnOverlayClick={
-        props.shouldRemoveClose === false && props.awaiting !== true
+        props.shouldRemoveClose !== true && props.awaiting !== true
       }
       trapFocus={props.trapFocus ?? true}
       onCloseComplete={props.onCloseComplete}
