@@ -14,7 +14,7 @@ from marshmallow import (
     validates_schema,
 )
 
-from shared.error import ValidationError
+from shared.error import InvalidInputError, ValidationError
 from shared.post_model import LifecycleStatus
 from shared.routing import RequestContext
 from shared.types import DateRange
@@ -147,7 +147,7 @@ def validate_get_posts_request(context: RequestContext):
         try:
             validated_body["range"] = _compute_range_from_date_bounds(validated_body)
         except ValueError:
-            raise ValidationError("Invalid date")
+            raise InvalidInputError("Invalid date")
 
     if "start" in validated_body:
         validated_body["range"] = _make_range(validated_body)

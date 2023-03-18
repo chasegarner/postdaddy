@@ -2,9 +2,7 @@ from typing import Any
 
 
 class ValidationError(Exception):
-    def __init__(
-        self, messages: str | list[str] | dict[str, Any], *args: Any, **kwargs: Any
-    ):
+    def __init__(self, messages: dict[str, Any], *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
         self.messages = messages
 

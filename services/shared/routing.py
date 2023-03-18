@@ -47,7 +47,7 @@ class ErrorResponse(Exception):
     def __init__(
         self,
         status_code: HTTPStatus,
-        message: str | list[str] | dict[str, Any],
+        message: str | list[str],
         exception: Exception | None = None,
         *args: object,
         **kwargs: object,
@@ -56,6 +56,21 @@ class ErrorResponse(Exception):
         self.status_code = status_code
         self.message = message
         self.exception = exception
+
+
+class TypedErrorResponse(Exception):
+    def __init__(
+        self,
+        status_code: HTTPStatus,
+        error_type: str,
+        body: dict[str, Any] | None = None,
+        *args: object,
+        **kwargs: object,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.status_code = status_code
+        self.error_type = error_type
+        self.body = body
 
 
 @dataclass
@@ -174,7 +189,7 @@ class Router:
         try:
             context = build_request_context(event, self._is_dev)
         except ErrorResponse as e:
-            return _respond_with_error(
+            return _respond_with_basic_error(
                 e.status_code,
                 e.message,
                 exception=e.exception,
@@ -183,7 +198,7 @@ class Router:
         except Exception as e:
             logger.exception("Unhandled exception while building request context")
             if self._is_dev:
-                return _respond_with_error(
+                return _respond_with_basic_error(
                     HTTPStatus.INTERNAL_SERVER_ERROR,
                     "Unhandled exception",
                     exception=e,
@@ -196,7 +211,7 @@ class Router:
             success, reason = self._request_validator(context)
 
             if not success:
-                return _respond_with_error(
+                return _respond_with_basic_error(
                     HTTPStatus.BAD_REQUEST, reason, show_exception=self._is_dev
                 )
 
@@ -319,42 +334,50 @@ def handle_known_exceptions(func: Callable[[], Mapping[str, Any]], is_dev: bool)
     try:
         return func()
     except LimitError as e:
-        return _respond_with_error(
+        return _respond_with_basic_error(
             HTTPStatus.FORBIDDEN, e.explanation, show_exception=False
         )
     except PermissionsError as e:
-        return _respond_with_error(
+        return _respond_with_basic_error(
             HTTPStatus.FORBIDDEN, e.reason, exception=e, show_exception=is_dev
         )
     except PreconditionError as e:
         # TODO: Alert/metric on this error
-        return _respond_with_error(
+        return _respond_with_basic_error(
             HTTPStatus.INTERNAL_SERVER_ERROR, e.reason, show_exception=is_dev
         )
     except InvalidInputError as e:
-        return _respond_with_error(
+        return _respond_with_basic_error(
             HTTPStatus.BAD_REQUEST, e.reason, show_exception=is_dev
         )
     except ResourceNotFoundError as e:
-        return _respond_with_error(
+        return _respond_with_basic_error(
             HTTPStatus.NOT_FOUND, e.reason, show_exception=is_dev
         )
     except ErrorResponse as e:
-        return _respond_with_error(
+        return _respond_with_basic_error(
             e.status_code, e.message, exception=e, show_exception=is_dev
         )
+    except TypedErrorResponse as e:
+        return _respond_with_typed_error(
+            e.status_code, e.error_type, e.body, exception=e, show_exception=is_dev
+        )
     except ValidationError as e:
-        return _respond_with_error(
-            HTTPStatus.BAD_REQUEST, e.messages, exception=e, show_exception=is_dev
+        return _respond_with_typed_error(
+            HTTPStatus.BAD_REQUEST,
+            "validation",
+            e.messages,
+            exception=e,
+            show_exception=is_dev,
         )
     except ServiceUnavaliableError as e:
-        return _respond_with_error(
+        return _respond_with_basic_error(
             HTTPStatus.SERVICE_UNAVAILABLE, e.reason, exception=e, show_exception=is_dev
         )
     except Exception as e:
         logger.exception("Unhandled exception")
         if is_dev:
-            return _respond_with_error(
+            return _respond_with_basic_error(
                 HTTPStatus.INTERNAL_SERVER_ERROR,
                 "Unhandled exception",
                 exception=e,
@@ -509,19 +532,41 @@ def success(body: Mapping[str, Any] | None = None):
     return respond(HTTPStatus.OK, {"status": "success", **body})
 
 
-def _respond_with_error(
+def _respond_with_basic_error(
     status_code: HTTPStatus,
-    error_message: str | list[str] | dict[str, Any],
+    error_message: str | list[str],
     *,
     exception: Exception | None = None,
     show_exception: bool,
 ):
-    response_body: dict[str, str | list[str] | dict[str, Any]] = {
-        "error": error_message
+    response_body: dict[str, str | list[str]] = {
+        "status": "error",
+        "error": error_message,
     }
     if show_exception and exception:
         response_body["exception"] = _format_exception(exception)
     return respond(status_code, body=response_body)
+
+
+def _respond_with_typed_error(
+    status_code: HTTPStatus,
+    error_type: str,
+    body: dict[str, Any] | None = None,
+    *,
+    exception: Exception | None = None,
+    show_exception: bool,
+):
+    response_body: dict[str, Any] = {
+        "status": "error",
+        "type": error_type,
+    }
+
+    if body:
+        response_body["body"] = body
+
+    if show_exception and exception:
+        response_body["exception"] = _format_exception(exception)
+    return respond(status_code, response_body)
 
 
 def _format_exception(exception: Exception):

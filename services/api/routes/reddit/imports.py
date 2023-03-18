@@ -7,7 +7,14 @@ from api.request import create_standalone_post, import_csv, normalize_csv
 from api.router import get_controller, get_enc_key, router
 from shared.common_routing import resolve_timezone
 from shared.principal import Principal
-from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
+from shared.routing import (
+    ErrorResponse,
+    HttpMethod,
+    RequestContext,
+    TypedErrorResponse,
+    respond,
+    success,
+)
 from shared.simple_enc import decrypt_and_ub64_str, encrypt_and_b64_str
 from shared.tc import trycast
 from shared.util import make_short_uuid
@@ -92,12 +99,13 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
     parts = result.split("///")
 
     if len(parts) != 3:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, {"type": "bad-token"})
+        raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "bad-token")
 
     if parts[0] != principal.entity_id:
-        raise ErrorResponse(
+        raise TypedErrorResponse(
             HTTPStatus.BAD_REQUEST,
-            {"type": "bad-token", "reason": f"{parts[0]} != {principal.entity_id}"},
+            "bad-token",
+            {"reason": f"{parts[0]} != {principal.entity_id}"},
         )
 
     controller = get_controller(principal)
@@ -105,30 +113,30 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
     checksum = hashlib.md5(context.body.encode("utf-8")).hexdigest()
 
     if parts[2] != checksum:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, {"type": "bad-token"})
+        raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "bad-token")
 
     try:
         import_results, truncated = import_csv.validate_import_csv_data(context.body)
     except normalize_csv.InvalidCsvHeaderError as e:
-        raise ErrorResponse(
+        raise TypedErrorResponse(
             HTTPStatus.BAD_REQUEST,
-            {"type": "csv", "missing": e.missing_keys, "unknown": e.unknown_keys},
+            "csv",
+            {"missing": e.missing_keys, "unknown": e.unknown_keys},
         )
     except normalize_csv.BadCsvSchemaError as e:
-        raise ErrorResponse(
-            HTTPStatus.BAD_REQUEST, {"type": "conflict", "fields": e.conflicts}
+        raise TypedErrorResponse(
+            HTTPStatus.BAD_REQUEST, "conflict", {"fields": e.conflicts}
         )
     except normalize_csv.DuplicateColumnsError as e:
-        raise ErrorResponse(
+        raise TypedErrorResponse(
             HTTPStatus.BAD_REQUEST,
-            {"type": "duplicate-columns", "duplicates": e.duplicates},
+            "duplicate-columns",
+            {"duplicates": e.duplicates},
         )
     except normalize_csv.NotACsvFile:
-        raise ErrorResponse(
+        raise TypedErrorResponse(
             HTTPStatus.BAD_REQUEST,
-            {
-                "type": "badcsv",
-            },
+            "badcsv",
         )
 
     import_id = make_short_uuid()

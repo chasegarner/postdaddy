@@ -9,8 +9,8 @@ from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArg
 from shared.error import (
     CursorError,
     DisallowedOperationError,
+    InvalidInputError,
     PreconditionError,
-    ValidationError,
 )
 from shared.imgur import ImgurClient
 from shared.post_model import (
@@ -113,7 +113,7 @@ class PostScheduler:
         )
         existing_post = self.get_raw_post(principal, complete_post[_SORT_KEY_NAME])
         if not existing_post:
-            raise ValidationError("Post with update request does not exist")
+            raise InvalidInputError("Post with update request does not exist")
 
         # Ensure existing post isn't already completed.
         # TODO: this should be moved to "update" as a condition expression, but that's

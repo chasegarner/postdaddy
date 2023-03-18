@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Any, cast
 
-from shared.error import ValidationError
+from shared.error import InvalidInputError
 from shared.routing import RequestContext
 from shared.subscription import SubscriptionPeriod, SubscriptionPlan
 
@@ -14,7 +14,7 @@ class DebugRequest:
 
 def validate_debug_request(request: RequestContext, is_team: bool):
     if not isinstance(request.body, dict):
-        raise ValidationError("Invalid format")
+        raise InvalidInputError("Invalid format")
     body = cast(dict[str, Any], request.body)
 
     try:
