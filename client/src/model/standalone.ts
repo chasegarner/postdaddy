@@ -364,14 +364,14 @@ export const createStandalonePostSchema = (
           day !== undefined &&
           isToday(day, timezone) &&
           hour === getCurrentHour(timezone),
-        then: (schema) => schema.min(getCurrentMinute(timezone) + 2),
+        then: (schema) => schema.min(getCurrentMinute(timezone) + 3),
       })
       .when(["day", "hour"], {
         is: (day: Date | undefined, hour?: number) =>
           day !== undefined &&
           isToday(day, timezone) &&
           hour === getCurrentHour(timezone) + 1,
-        then: (schema) => schema.min(getCurrentMinute(timezone) + 2 - 60),
+        then: (schema) => schema.min(getCurrentMinute(timezone) + 3 - 60),
       }),
     text: Yup.string()
       .trim()

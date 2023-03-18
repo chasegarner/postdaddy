@@ -61,6 +61,12 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
   ) {
     setLoading(true);
 
+    const errors = await managed.formik.validateForm();
+    if (Object.keys(errors).length > 0) {
+      setLoading(false);
+      return;
+    }
+
     const payload = buildCreatePostRequestFromFormState(
       state,
       validationRules,

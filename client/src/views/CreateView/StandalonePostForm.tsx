@@ -195,6 +195,11 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
               isLoading={submitting}
               onClick={async (_event) => {
                 setSubmitting(true);
+                const errors = await managed.formik.validateForm();
+                if (Object.keys(errors).length > 0) {
+                  setSubmitting(false);
+                  return;
+                }
                 const success = await props.onSubmit(
                   managed.formik.values,
                   managed.validationRules!
@@ -214,6 +219,11 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
                 isLoading={submitting}
                 onClick={async (_event) => {
                   setSubmitting(true);
+                  const errors = await managed.formik.validateForm();
+                  if (Object.keys(errors).length > 0) {
+                    setSubmitting(false);
+                    return;
+                  }
                   const success = await props.onSubmit(
                     managed.formik.values,
                     managed.validationRules!
