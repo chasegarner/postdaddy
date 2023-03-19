@@ -47,7 +47,7 @@ class ErrorResponse(Exception):
     def __init__(
         self,
         status_code: HTTPStatus,
-        message: str | list[str],
+        message: str,
         exception: Exception | None = None,
         *args: object,
         **kwargs: object,
@@ -534,7 +534,7 @@ def success(body: Mapping[str, Any] | None = None):
 
 def _respond_with_basic_error(
     status_code: HTTPStatus,
-    error_message: str | list[str],
+    error_message: str,
     *,
     exception: Exception | None = None,
     show_exception: bool,
@@ -562,7 +562,7 @@ def _respond_with_typed_error(
     }
 
     if body:
-        response_body["body"] = body
+        response_body["error"] = body
 
     if show_exception and exception:
         response_body["exception"] = _format_exception(exception)

@@ -57,8 +57,10 @@ export function showApiError(
     description = error;
   } else if (Array.isArray(error)) {
     description = error.join("\n");
+  } else if (!("type" in error)) {
+    description = error.error;
   } else {
-    description = "Dict type error not handled yet.";
+    description = "An unexpected error occurred.";
   }
   return generateNotification(
     {

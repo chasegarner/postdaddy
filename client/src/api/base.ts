@@ -9,10 +9,16 @@ const DEFAULT_SUCCESS_CODES = new Set([200, 202]);
 export interface GenericSuccessResponse {
   status: "success";
 }
-export type ApiErrorType =
-  | string
-  | string[]
-  | Record<string, string | string[]>;
+export interface GenericErrorResponse {
+  status: "error";
+  error: string;
+}
+export interface ValidationErrorResponse {
+  status: "error";
+  type: "validation";
+  error: Record<string, string | string[]>;
+}
+export type ApiErrorType = string | string[] | GenericErrorResponse;
 type SuccessReponse<T> = [true, T, number];
 type FailureResponse<E> = [false, E, number];
 type ApiResponse<T, E> = SuccessReponse<T> | FailureResponse<E | string>;
@@ -46,11 +52,6 @@ export function makeApiResponse<T, E = ApiErrorType>(
     }
   }
   const wasSuccessful = successCodes.has(response.status);
-  return [
-    wasSuccessful,
-    wasSuccessful
-      ? response.body
-      : response.body["error"] ?? response.body["message"] ?? response.body,
-    response.status,
-  ];
+
+  return [wasSuccessful, response.body, response.status];
 }
