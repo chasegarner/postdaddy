@@ -16,8 +16,8 @@ from shared.post_model import (
     UserVisibleComputedPostRequestInfo,
 )
 from shared.principal import Principal
+from shared.reddit import authorization as reddit_authorization
 from shared.reddit.accessor import RedditConnectionsAccessor
-from shared.reddit.authorization import AuthorizedRedditSession, RedditSecret
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator import ContentValidator
 from shared.util import is_in_future_with_minute_offset_iso_as_local
@@ -88,7 +88,7 @@ class RedditValidationPipeline:
         self,
         content_validator: ContentValidator,
         file_validator: FileValidator,
-        reddit_secret: RedditSecret,
+        reddit_secret: reddit_authorization.RedditSecret,
         reddit_accessor: RedditConnectionsAccessor,
         subreddit_posts_handler: SubredditPostsHandler,
     ):
@@ -134,7 +134,8 @@ class RedditValidationPipeline:
         use_caches: bool = False,
         use_best_time: bool = False,
         target_timezone: str | None = None,
-        sessions: dict[str, AuthorizedRedditSession | None] | None = None,
+        sessions: dict[str, reddit_authorization.AuthorizedRedditSession | None]
+        | None = None,
         file_cache: dict[str, MediaFileInfo | None] | None = None,
     ) -> ValidationResult:
 
@@ -218,17 +219,29 @@ class RedditValidationPipeline:
                 session = self._reddit_accessor.get_authorized_session(
                     principal.entity_id, post_request["account"]
                 )
-            except ResourceNotFoundError:
+            except reddit_authorization.NonExistentConnectionError:
+                errors = _append_error(
+                    errors,
+                    "account",
+                    "Reddit account not linked with PostDaddy",
+                )
                 session = None
+            except reddit_authorization.RedditServiceUnavaliableError:
+                errors = _append_error(
+                    errors,
+                    "account",
+                    "Reddit is probably down, please try again later",
+                )
+                session = None
+            else:
+                if not session:
+                    errors = _append_error(
+                        errors,
+                        "account",
+                        "Account must be re-linked to PostDaddy",
+                    )
 
-        if not session:
-            errors = _append_error(
-                errors,
-                "account",
-                "Reddit account not linked with PostDaddy",
-            )
-            session = None
-        else:
+        if session:
             post_request["account"] = session.account_name
 
         if had_non_dynamic_errors or session is None:
@@ -363,7 +376,7 @@ class RedditValidationPipeline:
             ],
         )
 
-        sessions: dict[str, AuthorizedRedditSession | None] = {}
+        sessions: dict[str, reddit_authorization.AuthorizedRedditSession | None] = {}
 
         for row in entries:
 

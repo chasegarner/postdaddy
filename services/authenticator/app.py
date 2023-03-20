@@ -22,6 +22,7 @@ from shared.routing import (
     redirect_found_with_cookies,
     respond,
     respond_with_cookies,
+    success,
 )
 from shared.secret import get_secret
 from shared.simple_hmac import generate_hmac
@@ -277,7 +278,7 @@ def _logout(context: RequestContext):
             expire_cookies=True,
             in_dev_stage=IN_DEV_STAGE,
         )
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 @router.route("/first-login", method=HttpMethod.GET)
@@ -358,7 +359,7 @@ def initiate_password_reset(context: RequestContext):
             HTTPStatus.BAD_REQUEST, ErrorCodes.BAD_OR_MISSING_CREDENTIALS
         )
     _password_updater.initiate_password_reset(credentials.username)
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 @router.route("/reset-password/verify", method=HttpMethod.GET)
@@ -371,7 +372,7 @@ def check_if_reset_valid(context: RequestContext):
         _password_updater.get_password_reset_record(request["code"])
     except ResourceNotFoundError:
         return respond(HTTPStatus.NOT_FOUND)
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 @router.route("/reset-password/confirm", method=HttpMethod.POST)
@@ -386,7 +387,7 @@ def complete_password_reset(context: RequestContext):
         )
     except ResourceNotFoundError:
         return respond(HTTPStatus.NOT_FOUND)
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 VALID_SOCIAL_LOGIN_TYPES = frozenset(["google", "facebook"])

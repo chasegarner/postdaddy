@@ -1,9 +1,9 @@
 from collections.abc import Collection, Generator
 import re
-from typing import TypedDict, cast
+from typing import Any, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.error import InvalidInputError, LimitError
+from shared.error import InvalidInputError
 from shared.util import make_short_uuid
 
 
@@ -38,7 +38,7 @@ class TagManager:
 
     def create_tag(self, principal_id: str, text_value: str, hex_color: str):
         if self._get_tag_count(principal_id) >= 100:
-            raise LimitError("Cannot have over 100 tags", False)
+            raise TagLimitExceededError("Cannot have over 100 tags")
         _validate_tag_value(text_value)
         _validate_tag_color(hex_color)
         tag_id = make_short_uuid()
@@ -179,3 +179,9 @@ def _make_sk_string(tag_id: str):
 
 def _make_sk2_string(tag_name: str, tag_id: str):
     return f"tag_{tag_name.lower()}_{tag_id}"
+
+
+class TagLimitExceededError(Exception):
+    def __init__(self, reason: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason

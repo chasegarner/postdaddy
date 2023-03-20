@@ -9,12 +9,6 @@ from urllib.parse import quote_plus
 import requests
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.error import (
-    PermissionsError,
-    PreconditionError,
-    ResourceNotFoundError,
-    ServiceUnavaliableError,
-)
 from shared.reddit import MAIN_APP_USER_AGENT
 from shared.util import (
     get_iso_time_string,
@@ -337,7 +331,7 @@ def _get_new_access_token(
             "Could not retrieve a new access token for user (endpoint %s)",
             _REDDIT_ACCESS_TOKEN_ENDPOINT,
         )
-        raise ServiceUnavaliableError("Failed to connect to Reddit")
+        raise RedditServiceUnavaliableError("Failed to connect to Reddit")
 
     if response.status_code >= 500:
         logger.error(
@@ -345,7 +339,7 @@ def _get_new_access_token(
             response.status_code,
             response.text,
         )
-        raise ServiceUnavaliableError(
+        raise RedditServiceUnavaliableError(
             "Reddit account authentication failed. Reddit is probably down."
         )
 
@@ -355,7 +349,7 @@ def _get_new_access_token(
             response.status_code,
             response.text,
         )
-        raise PermissionsError("Error authenticating with Reddit")
+        raise RedditPermissionsError("Error authenticating with Reddit")
 
     try:
         response_data = response.json()
@@ -364,20 +358,24 @@ def _get_new_access_token(
             "Could not deserialize a Reddit access token response, response: %s",
             response.text,
         )
-        raise PreconditionError("Error authenticating with Reddit")
+        raise RedditPermissionsError("Error authenticating with Reddit")
 
     if "error" in response_data:
         logger.error(
             "Error in Reddit access token response data, response JSON: %s",
             response_data,
         )
-        raise PermissionsError("Error authenticating with Reddit")
+        raise RedditPermissionsError("Error authenticating with Reddit")
     return response_data
 
 
 def get_new_access_token_with_password(
     reddit_secret: ScriptAppRedditSecret, user_agent: str | None = None
 ) -> _AccessTokenPayload:
+    """
+    :raises RedditPermissionsError: if there is a client error or unexpected response getting the access token
+    :raises RedditServiceUnavaliableError: if Reddit is down
+    """
     encoded_username = quote_plus(reddit_secret["username"])
     encoded_password = quote_plus(reddit_secret["password"])
     if not user_agent:
@@ -402,7 +400,7 @@ def get_new_access_token_with_password(
             reddit_secret["username"],
             _REDDIT_ACCESS_TOKEN_ENDPOINT,
         )
-        raise ServiceUnavaliableError("Failed to connect to Reddit")
+        raise RedditServiceUnavaliableError("Failed to connect to Reddit")
 
     if response.status_code >= 500:
         logger.error(
@@ -411,7 +409,7 @@ def get_new_access_token_with_password(
             response.status_code,
             response.text,
         )
-        raise ServiceUnavaliableError(
+        raise RedditServiceUnavaliableError(
             "Reddit account authentication failed. Reddit is probably down."
         )
 
@@ -422,7 +420,7 @@ def get_new_access_token_with_password(
             response.status_code,
             response.text,
         )
-        raise PermissionsError("Error authenticating with Reddit")
+        raise RedditPermissionsError("Error authenticating with Reddit")
 
     try:
         response_data = response.json()
@@ -432,7 +430,7 @@ def get_new_access_token_with_password(
             reddit_secret["username"],
             response.text,
         )
-        raise PreconditionError("Error authenticating with Reddit")
+        raise RedditPermissionsError("Error authenticating with Reddit")
 
     if "error" in response_data:
         logger.error(
@@ -440,7 +438,7 @@ def get_new_access_token_with_password(
             reddit_secret["username"],
             response_data,
         )
-        raise PermissionError("Error authenticating with Reddit")
+        raise RedditPermissionsError("Error authenticating with Reddit")
 
     return response_data
 
@@ -469,10 +467,11 @@ class RedditConnectionsAccessor:
         self._reddit_secret = reddit_secret
 
     def initiate_account_connection(self, entity_id: str, user_id: str):
+        """
+        :raises InitiateConnectionError: if the instance is not authorized to initiate a new account connection
+        """
         if not self._authorization_table_name:
-            raise PreconditionError(
-                "Reddit accessor is missing table information to connect an account"
-            )
+            raise InitiateConnectionError
         authorization_id = TemporaryRedditAuthorizationAdapter(
             self._authorization_table_name
         ).write_record(entity_id, user_id)
@@ -538,9 +537,7 @@ class RedditConnectionsAccessor:
         current_record = self._get_account_token_record(entity_id, account_name)
 
         if not current_record:
-            raise ResourceNotFoundError(
-                "Connection not found for user/team and account combination"
-            )
+            raise NonExistentConnectionError(entity_id, account_name)
 
         if not current_record["linked"]:
             return None, current_record["account_name"]
@@ -552,7 +549,7 @@ class RedditConnectionsAccessor:
             payload = _get_new_access_token(
                 current_record["refresh_token"], self._reddit_secret
             )
-        except PermissionsError:
+        except RedditPermissionsError:
             self._mark_as_unlinked(entity_id, account_name)
             return None, current_record["account_name"]
 
@@ -560,6 +557,10 @@ class RedditConnectionsAccessor:
         return payload["access_token"], current_record["account_name"]
 
     def get_authorized_session(self, entity_id: str, account_name: str):
+        """
+        :raises NonExistentConnectionError: if entity/account combination doesn't exist
+        :raises RedditServiceUnavaliableError: if Reddit is down when retrieving an access token
+        """
         access_token, display_account_name = self._get_access_token(
             entity_id, account_name
         )
@@ -577,9 +578,17 @@ class RedditConnectionsAccessor:
         return AuthorizedRedditSession(session, display_account_name)
 
     def get_non_specific_authorized_session(self, entity_id: str):
+        """
+        :raises RedditServiceUnavaliableError: if Reddit is down when retrieving an access token
+        """
         accounts = self._get_account_token_records(entity_id)
         for account in accounts:
-            session = self.get_authorized_session(entity_id, account["account_name"])
+            try:
+                session = self.get_authorized_session(
+                    entity_id, account["account_name"]
+                )
+            except NonExistentConnectionError:
+                session = None
             if session:
                 return session
         return None
@@ -718,3 +727,31 @@ class CreateRedditConnectionError(Exception):
     def __init__(self, reason: _AccountConnectionError, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
         self.reason = reason
+
+
+class InitiateConnectionError(Exception):
+    def __init__(self, *args: Any, **kwargs: Any):
+        super().__init__("Not authorized to initiate new connections", *args, **kwargs)
+
+
+class RedditPermissionsError(Exception):
+    def __init__(self, reason: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason
+
+
+class RedditServiceUnavaliableError(Exception):
+    def __init__(self, reason: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason
+
+
+class NonExistentConnectionError(Exception):
+    def __init__(self, entity_id: str, account_name: str, *args: Any, **kwargs: Any):
+        super().__init__(
+            f"Reddit account connection doesn't exist for entity {entity_id}, account {account_name}",
+            *args,
+            **kwargs,
+        )
+        self.entity_id = entity_id
+        self.account_name = account_name

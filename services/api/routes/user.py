@@ -2,7 +2,7 @@ from http import HTTPStatus
 
 from api.router import get_controller, router
 from shared.principal import AuthenticatedPrincipal, Principal
-from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
+from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
 
 
 @router.authorized_route("/user", method=HttpMethod.PUT)
@@ -22,7 +22,7 @@ def update_email_address(context: RequestContext, principal: AuthenticatedPrinci
         principal.user,
         context.body["new_email"],
     )
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 @router.authorized_route("/user/email/confirm", method=HttpMethod.POST)
@@ -47,7 +47,7 @@ def resend_confirmation_email(
     _context: RequestContext, principal: AuthenticatedPrincipal
 ):
     get_controller(principal).resend_confirm_email_update_email(principal.user)
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 @router.authorized_route("/user/password/update", method=HttpMethod.POST)

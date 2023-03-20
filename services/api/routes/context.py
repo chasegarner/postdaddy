@@ -101,7 +101,7 @@ def update_account_debug(context: RequestContext, principal: Principal):
         #     principal, request.subscription, request.subscription_period
         # )
         pass
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 @router.authorized_route("/usage/files", method=HttpMethod.GET)

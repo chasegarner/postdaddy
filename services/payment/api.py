@@ -409,7 +409,7 @@ def get_payment_method(_context: RequestContext, principal: Principal):
 def process_event(context: RequestContext):
     event = _validate_webhook_data(context)
     _enqueue_item(event)
-    return respond(HTTPStatus.OK)
+    return success()
 
 
 def _validate_webhook_data(context: RequestContext) -> dict[str, Any]:

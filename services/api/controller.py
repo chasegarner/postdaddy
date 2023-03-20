@@ -15,7 +15,13 @@ from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
 from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.email import EmailUpdater
-from shared.error import LimitError, PermissionsError, ResourceNotFoundError
+from shared.error import (
+    LimitError,
+    PermissionsError,
+    PreconditionError,
+    ResourceNotFoundError,
+    ServiceUnavaliableError,
+)
 from shared.event_manager import EventManager
 from shared.importer import RedditPostImporter
 from shared.post_model import (
@@ -26,9 +32,12 @@ from shared.post_model import (
 )
 from shared.principal import Principal
 from shared.reddit.authorization import (
+    InitiateConnectionError,
+    NonExistentConnectionError,
     RedditAuthorizationResponse,
     RedditConnectionsAccessor,
     RedditSecret,
+    RedditServiceUnavaliableError,
 )
 from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.filter_tracker import AccountFilterTracker
@@ -264,9 +273,12 @@ class Controller(metaclass=abc.ABCMeta):
                 "Cannot link additional Reddit accounts. Upgrade your subscription to link more accounts.",
                 False,
             )
-        url = self._reddit_accessor.initiate_account_connection(
-            principal.entity_id, principal.user_id
-        )
+        try:
+            url = self._reddit_accessor.initiate_account_connection(
+                principal.entity_id, principal.user_id
+            )
+        except InitiateConnectionError:
+            raise PreconditionError("Error initiating Reddit account connection")
         return url
 
     @require(Permission.ADD_REDDIT_ACCOUNTS)
@@ -312,12 +324,32 @@ class Controller(metaclass=abc.ABCMeta):
         return self._settings_accessor.set_settings(principal.user_id, settings)
 
     def _get_reddit_session(self, principal: Principal, reddit_account_name: str):
-        session = self._reddit_accessor.get_authorized_session(
-            principal.entity_id, reddit_account_name
-        )
-        if not session:
+        try:
+            session = self._reddit_accessor.get_authorized_session(
+                principal.entity_id, reddit_account_name
+            )
+        except NonExistentConnectionError:
             raise PermissionsError(
                 f'Reddit account "{reddit_account_name}" is not linked to PostDaddy'
+            )
+        except RedditServiceUnavaliableError:
+            raise ServiceUnavaliableError("Reddit is unavailable")
+        if not session:
+            raise PermissionsError(
+                f'Reddit account "{reddit_account_name}" must be re-linked to PostDaddy'
+            )
+        return session
+
+    def _get_non_specific_reddit_session(self, principal: Principal):
+        try:
+            session = self._reddit_accessor.get_non_specific_authorized_session(
+                principal.entity_id
+            )
+        except RedditServiceUnavaliableError:
+            raise ServiceUnavaliableError("Reddit is unavailable")
+        if not session:
+            raise PermissionsError(
+                f"No accounts are linked and authorized to PostDaddy"
             )
         return session
 
@@ -330,9 +362,7 @@ class Controller(metaclass=abc.ABCMeta):
         if reddit_account_name:
             session = self._get_reddit_session(principal, reddit_account_name)
         else:
-            session = self._reddit_accessor.get_non_specific_authorized_session(
-                principal.entity_id
-            )
+            session = self._get_non_specific_reddit_session(principal)
             if not session:
                 raise PermissionsError(
                     "You must connect at least one Reddit account to do this"
@@ -350,13 +380,9 @@ class Controller(metaclass=abc.ABCMeta):
         reddit_account_name: str | None,
     ):
         if reddit_account_name:
-            session = self._reddit_accessor.get_authorized_session(
-                principal.entity_id, reddit_account_name
-            )
+            session = self._get_reddit_session(principal, reddit_account_name)
         else:
-            session = self._reddit_accessor.get_non_specific_authorized_session(
-                principal.entity_id
-            )
+            session = self._get_non_specific_reddit_session(principal)
             if not session:
                 raise PermissionsError(
                     "You must connect at least one Reddit account to do this"

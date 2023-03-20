@@ -8,6 +8,8 @@ import requests
 from indexing.handlers.sources.error import StopIndexing
 from shared.reddit import MAIN_APP_USER_AGENT, make_reddit_api_url
 from shared.reddit.authorization import (
+    RedditPermissionsError,
+    RedditServiceUnavaliableError,
     ScriptAppRedditSecret,
     get_new_access_token_with_password,
 )
@@ -93,7 +95,7 @@ def _get_token(secret: ScriptAppRedditSecret):
     if last_access_token["token"] is None or not token_valid:
         try:
             token_payload = get_new_access_token_with_password(secret)
-        except:
+        except (RedditPermissionsError, RedditServiceUnavaliableError):
             raise StopIndexing
         last_access_token["token"] = token_payload["access_token"]
         last_access_token["expiry"] = int(time()) + token_payload["expires_in"] - 60
