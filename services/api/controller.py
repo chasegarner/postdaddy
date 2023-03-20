@@ -248,7 +248,7 @@ class Controller(metaclass=abc.ABCMeta):
             subreddits,
         )
 
-    def can_link_reddit_account(
+    def can_link_new_reddit_account(
         self,
         principal: Principal,
     ):
@@ -268,11 +268,6 @@ class Controller(metaclass=abc.ABCMeta):
 
     @require(Permission.ADD_REDDIT_ACCOUNTS)
     def initiate_connect_reddit_account(self, principal: Principal):
-        if not self.can_link_reddit_account(principal):
-            raise LimitError(
-                "Cannot link additional Reddit accounts. Upgrade your subscription to link more accounts.",
-                False,
-            )
         try:
             url = self._reddit_accessor.initiate_account_connection(
                 principal.entity_id, principal.user_id
@@ -287,15 +282,12 @@ class Controller(metaclass=abc.ABCMeta):
         principal: Principal,
         authorization_response: RedditAuthorizationResponse,
     ):
-        if not self.can_link_reddit_account(principal):
-            raise LimitError(
-                "Cannot link additional Reddit accounts. Upgrade your subscription to link more accounts.",
-                False,
-            )
+        relink_only = not self.can_link_new_reddit_account(principal)
         return self._reddit_accessor.create_connection(
             principal.entity_id,
             principal.user_id,
             authorization_response,
+            relink_only=relink_only,
         )
 
     def get_connected_reddit_accounts(self, principal: Principal):
@@ -336,7 +328,7 @@ class Controller(metaclass=abc.ABCMeta):
             raise ServiceUnavaliableError("Reddit is unavailable")
         if not session:
             raise PermissionsError(
-                f'Reddit account "{reddit_account_name}" must be re-linked to PostDaddy'
+                f'Reddit account "{reddit_account_name}" must be relinked to PostDaddy'
             )
         return session
 

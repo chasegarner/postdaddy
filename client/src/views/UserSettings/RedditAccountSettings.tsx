@@ -4,6 +4,7 @@ import {
   Button,
   ButtonGroup,
   HStack,
+  Icon,
   IconButton,
   Skeleton,
   Stack,
@@ -37,6 +38,7 @@ import { connectRedditAccount, removeRedditAccount } from "../../api/reddit";
 import { RedditAccount } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
 import { useSearchParams } from "react-router-dom";
+import { FaExclamationTriangle, FaHammer, FaLink } from "react-icons/fa";
 
 export const RedditAccountSettings = (props: StackProps) => {
   const appContext = useApplicationContext();
@@ -105,6 +107,7 @@ export const AccountsTable = (props: Props) => {
               <Box>
                 <Text fontWeight="medium">{account.username}</Text>
                 <Text color="muted">{"u/" + account.username}</Text>
+                {account.linked === false && <AuthorizationError />}
               </Box>
             </HStack>
           );
@@ -147,6 +150,14 @@ export const AccountsTable = (props: Props) => {
         transformer: (account) => {
           return (
             <HStack spacing="1">
+              {account.linked === false && (
+                <IconButton
+                  aria-label="Relink"
+                  icon={<FaHammer />}
+                  variant={"ghost"}
+                  onClick={() => addRedditAccount(toast)}
+                />
+              )}
               <IconButton
                 icon={<FiTrash2 fontSize="1.25rem" />}
                 variant="ghost"
@@ -238,11 +249,7 @@ export const AccountsTable = (props: Props) => {
                   >
                     <Tooltip
                       hasArrow={true}
-                      label={
-                        hasPersonalSubscription(appContext)
-                          ? "Upgrade to a business account to link more accounts."
-                          : "Upgrade your plan to link more accounts."
-                      }
+                      label={"Upgrade your plan to link more accounts."}
                       fontSize="sm"
                       isDisabled={!accountsMaxed}
                       shouldWrapChildren
@@ -281,7 +288,7 @@ async function addRedditAccount(toast: ReturnType<typeof useToast>) {
   }
 }
 
-type ConnectionError = "denied" | "unknown";
+type ConnectionError = "denied" | "unknown" | "quota";
 
 function MessageLoader() {
   const toast = useToast();
@@ -334,6 +341,19 @@ function MessageLoader() {
 
 const errorMessages: Record<ConnectionError, string> = {
   denied: "PostDaddy was denied access to the Reddit account.",
+  quota:
+    "Cannot link additional Reddit accounts. Upgrade your subscription to link more accounts.",
   unknown:
     "An unknown error occurred while attempting to connect a Reddit account.",
 } as const;
+
+function AuthorizationError() {
+  return (
+    <HStack>
+      <Icon color={"red.500"} as={FaExclamationTriangle} />
+      <Text fontWeight={"medium"} color={"red.500"}>
+        Account must be relinked to PostDaddy.
+      </Text>
+    </HStack>
+  );
+}

@@ -39,6 +39,7 @@ export interface RedditAccount {
   date_created: string;
   // score: string;
   last_updated: string;
+  linked: boolean;
 }
 
 export type ViewMode = "list" | "calendar";

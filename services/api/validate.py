@@ -238,7 +238,7 @@ class RedditValidationPipeline:
                     errors = _append_error(
                         errors,
                         "account",
-                        "Account must be re-linked to PostDaddy",
+                        "Account must be relinked to PostDaddy",
                     )
 
         if session:

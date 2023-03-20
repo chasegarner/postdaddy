@@ -176,7 +176,7 @@ class ScriptAppRedditSecret(RedditSecret):
     password: str
 
 
-_AccountConnectionError = Literal["denied", "unknown"]
+_AccountConnectionError = Literal["denied", "quota", "unknown"]
 
 
 def _get_reddit_account_info(auth_token: str) -> _RedditIdentityResponse | None:
@@ -482,6 +482,8 @@ class RedditConnectionsAccessor:
         entity_id: str,
         user_id: str,
         authorization_response: RedditAuthorizationResponse,
+        *,
+        relink_only: bool = False,
     ):
         if code := authorization_response.get("code"):
             access_token_payload = _get_initial_tokens(
@@ -511,10 +513,18 @@ class RedditConnectionsAccessor:
             raise CreateRedditConnectionError("unknown")
 
         display_username = account_info["name"]
-        standardized_username = display_username.lower()
+
+        if relink_only:
+            existing_record = self._get_account_info_record(entity_id, display_username)
+            if not existing_record:
+                if access_token_payload["refresh_token"]:
+                    _revoke_token(
+                        access_token_payload["refresh_token"], self._reddit_secret
+                    )
+                raise CreateRedditConnectionError("quota")
 
         # This will revoke the existing access token, if one exists
-        self.delete_connection(entity_id, standardized_username)
+        self.delete_connection(entity_id, display_username)
 
         tokens = _make_account_token_record(
             entity_id,
