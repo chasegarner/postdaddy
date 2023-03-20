@@ -28,6 +28,8 @@ import { StripeProvider } from "./context/StripeContext";
 import { ActionStackProvider } from "./utilities/ActionStack/action-stack.provider";
 import { buttonTheme } from "./styles/button";
 import App from "./App";
+import "@fontsource/georama/variable.css";
+import "@fontsource/inter/variable.css";
 
 export const router = createBrowserRouter([
   {
@@ -172,6 +174,10 @@ const theTheme = extendTheme(
       initialColorMode: storedColorMode ?? "system",
     },
     components: { Button: buttonTheme },
+    fonts: {
+      heading: `GeoramaVariable, -apple-system, system-ui, sans-serif`,
+      body: "InterVariable, -apple-system, system-ui, sans-serif",
+    },
   },
   theme
 );
