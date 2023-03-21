@@ -93,9 +93,6 @@ function _SubredditInsightsView(props: InnerProps) {
 
   const insightsData = useSubredditInsightsData(subredditName);
 
-  const [intermediateSubredditValue, setIntermediateSubredditValue] =
-    React.useState(props.subredditName);
-
   React.useEffect(() => {
     if (insightsData.status === "ready") {
       const displayName = insightsData.attributes.attributes.display_name;
@@ -105,10 +102,6 @@ function _SubredditInsightsView(props: InnerProps) {
       setPageTitle("Subreddit Insights");
     }
   }, [insightsData.status]);
-
-  React.useEffect(() => {
-    setIntermediateSubredditValue(props.subredditName);
-  }, [props.subredditName]);
 
   const shadow = useColorModeValue("md", "md-dark");
 
@@ -125,17 +118,10 @@ function _SubredditInsightsView(props: InnerProps) {
           <Container maxW={"8xl"}>
             <HStack justify={"space-between"}>
               <HStack flex={1} spacing={"4"}>
-                <SubredditSelectionInput
-                  size={{ base: "md", "2xl": "lg" }}
-                  value={intermediateSubredditValue}
-                  buttonLabel={"Analyze Subreddit"}
-                  onChange={(value) => setIntermediateSubredditValue(value)}
-                  onSubmit={(newValue) => {
-                    setSubredditName(newValue);
-                  }}
-                  isLoading={insightsData.status === "pending"}
-                  inputDisplayPrefix={"r/"}
-                  showNsfw={settings.show_nsfw_in_autocomplete}
+                <LocalStateSubredditSelectionInput
+                  loading={insightsData.status === "pending"}
+                  subredditName={props.subredditName}
+                  setSubredditName={props.setSubredditName}
                 />
               </HStack>
               <HStack></HStack>
@@ -408,3 +394,38 @@ const dayOfWeekMappingToSeriesMonday: Record<number, number> = {
   5: 1,
   6: 0,
 };
+
+interface LocalStateSubredditSelectionInputProps {
+  subredditName: string;
+  setSubredditName: (subreddit: string) => void;
+  loading: boolean;
+}
+
+function LocalStateSubredditSelectionInput(
+  props: LocalStateSubredditSelectionInputProps
+) {
+  // This is split out as an optimization. The entire component won't have to re-render on the intermediate state change.
+  const settings = useApplicationContext().user.settings;
+
+  const [intermediateSubredditValue, setIntermediateSubredditValue] =
+    React.useState(props.subredditName);
+
+  React.useEffect(() => {
+    setIntermediateSubredditValue(props.subredditName);
+  }, [props.subredditName]);
+
+  return (
+    <SubredditSelectionInput
+      size={{ base: "md", "2xl": "lg" }}
+      value={intermediateSubredditValue}
+      buttonLabel={"Analyze Subreddit"}
+      onChange={(value) => setIntermediateSubredditValue(value)}
+      onSubmit={(newValue) => {
+        props.setSubredditName(newValue);
+      }}
+      isLoading={props.loading}
+      inputDisplayPrefix={"r/"}
+      showNsfw={settings.show_nsfw_in_autocomplete}
+    />
+  );
+}

@@ -88,8 +88,6 @@ function _ContentInspirationView(props: Props) {
   const [subredditAttributes, setSubredditAttributes] = React.useState<
     GetSubredditAttributesResponse | undefined
   >();
-  const [intermediateSubredditValue, setIntermediateSubredditValue] =
-    React.useState(props.subreddit);
 
   const [viewLoading, setViewLoading] = React.useState(false);
 
@@ -130,7 +128,6 @@ function _ContentInspirationView(props: Props) {
   React.useEffect(() => {
     // TODO: Restore when working on SR manager
     // getUserSubredditInfoCall();
-    setIntermediateSubredditValue(props.subreddit);
     getSubredditAttributesCall();
     setViewLoading(true);
   }, [props.subreddit]);
@@ -169,14 +166,10 @@ function _ContentInspirationView(props: Props) {
           <HStack justify={"space-between"}>
             <HStack spacing={"4"}>
               {/* <CategorySwitcherButton /> */}
-              <SubredditSelectionInput
-                value={intermediateSubredditValue}
-                buttonLabel="View Subreddit"
-                isLoading={viewLoading}
-                onChange={(value) => setIntermediateSubredditValue(value)}
-                onSubmit={props.setSubreddit}
-                size={{ base: "md", "2xl": "lg" }}
-                showNsfw={settings.show_nsfw_in_autocomplete}
+              <LocalStateSubredditSelectionInput
+                viewLoading={viewLoading}
+                setSubreddit={props.setSubreddit}
+                subreddit={props.subreddit}
               />
             </HStack>
             <TimePeriodSelectMenu
@@ -266,6 +259,38 @@ export function AttributeLoader(props: AttributeLoaderProps) {
     props.onReload();
   }, 3000);
   return <FlexLoadingView />;
+}
+
+interface LocalStateSubredditSelectionInputProps {
+  subreddit: string;
+  viewLoading: boolean;
+  setSubreddit: (subreddit: string) => void;
+}
+
+function LocalStateSubredditSelectionInput(
+  props: LocalStateSubredditSelectionInputProps
+) {
+  // This is split out as an optimization. The entire component won't have to re-render on the intermediate state change.
+  const settings = useApplicationContext().user.settings;
+
+  const [intermediateSubredditValue, setIntermediateSubredditValue] =
+    React.useState(props.subreddit);
+
+  React.useEffect(() => {
+    setIntermediateSubredditValue(props.subreddit);
+  }, [props.subreddit]);
+
+  return (
+    <SubredditSelectionInput
+      value={intermediateSubredditValue}
+      buttonLabel="View Subreddit"
+      isLoading={props.viewLoading}
+      onChange={(value) => setIntermediateSubredditValue(value)}
+      onSubmit={props.setSubreddit}
+      size={{ base: "md", "2xl": "lg" }}
+      showNsfw={settings.show_nsfw_in_autocomplete}
+    />
+  );
 }
 
 function getLastSubreddit(): string {
