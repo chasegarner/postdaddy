@@ -98,13 +98,12 @@ function _SubredditInsightsView(props: InnerProps) {
 
   React.useEffect(() => {
     if (insightsData.status === "ready") {
-      setLastSubreddit(subredditName);
+      const displayName = insightsData.attributes.attributes.display_name;
+      setLastSubreddit(displayName);
+      setPageTitle(`Insights: r/${displayName}`);
+    } else {
+      setPageTitle("Subreddit Insights");
     }
-    setPageTitle(
-      insightsData.status === "ready"
-        ? `Insights: r/${subredditName}`
-        : "Subreddit Insights"
-    );
   }, [insightsData.status]);
 
   React.useEffect(() => {

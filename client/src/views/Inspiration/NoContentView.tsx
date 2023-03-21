@@ -10,9 +10,9 @@ export function NoContentView(props: Props) {
     <Stack align={"center"} justify="center" height={"25vh"}>
       <Heading size="sm">No Content</Heading>
       <Text maxW="lg" align={"center"}>
-        <Box display={"inline"} fontWeight={"medium"}>
+        <Text as={"span"} fontWeight={"medium"}>
           r/{props.subreddit}
-        </Box>{" "}
+        </Text>{" "}
         has no content in the selected timeframe, or it may be a text-only
         subreddit.
       </Text>

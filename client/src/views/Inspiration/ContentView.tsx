@@ -1,4 +1,4 @@
-import { Box, Button, Text, useToast } from "@chakra-ui/react";
+import { Button, Text, useToast } from "@chakra-ui/react";
 import React from "react";
 import { ApiErrorType } from "../../api/base";
 import {
@@ -18,15 +18,13 @@ import { NoExistView } from "../Access/NoExistView";
 import { OtherErrorView } from "../Access/OtherErrorView";
 import { PrivateView } from "../Access/PrivateView";
 import { QuarantinedView } from "../Access/QuarantinedView";
-import { LoadingView } from "../LoadingView";
+import { FlexLoadingView } from "../LoadingView";
 import { ContentGallery } from "./ContentGallery";
 import { NoContentView } from "./NoContentView";
-import { setLastSubreddit, setLastTimePeriod } from "./shared";
 
 interface Props {
   subreddit: string;
   period: string;
-  onLoading: () => void;
   onComplete: () => void;
 }
 
@@ -112,7 +110,6 @@ export function ContentView(props: Props) {
     if (typeof error === "object" && "status" in error) {
       if (error.status === "pending") {
         setIndexing(true);
-        props.onLoading();
       } else if (error.status === "failed") {
         setIndexing(false);
         setSubredditUnavailableReason(error.reason as SubredditAccessError);
@@ -134,8 +131,6 @@ export function ContentView(props: Props) {
     setSubredditUnavailableReason(undefined);
     setContent(data);
     setHasNext(hasNext);
-    setLastSubreddit(lastCursor.subreddit);
-    setLastTimePeriod(lastCursor.period);
   }
 
   const [contentPaginator] = React.useState(
@@ -164,7 +159,7 @@ export function ContentView(props: Props) {
   return (
     <>
       {content === undefined && !indexing && !subredditUnavailableReason && (
-        <LoadingView />
+        <FlexLoadingView />
       )}
       {indexing && (
         <IndexLoader

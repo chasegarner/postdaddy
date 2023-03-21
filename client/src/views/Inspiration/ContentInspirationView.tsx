@@ -5,6 +5,7 @@ import {
   HStack,
   Stack,
   useColorModeValue,
+  useInterval,
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
@@ -22,15 +23,14 @@ import { showApiError } from "../../context/NotificationContext";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { setPageTitle } from "../../utils";
 import { SubredditSelectionInput } from "../../components/subreddit/SubredditSelectionInput";
-import { LoadingView } from "../LoadingView";
 import { NsfwDisabledView } from "./components/NsfwDisabledView";
 import { ContentView } from "./ContentView";
-import { getLastSubreddit, getLastTimePeriod } from "./shared";
 import { StarButton } from "./StarButton";
 import {
   Period,
   TimePeriodSelectMenu,
 } from "./components/TimePeriodSelectMenu";
+import { FlexLoadingView } from "../LoadingView";
 
 interface Props {
   subreddit: string;
@@ -109,33 +109,47 @@ function _ContentInspirationView(props: Props) {
   }
 
   async function getSubredditAttributesCall() {
+    setSubredditAttributes(undefined);
     const [success, response] = await getSubredditAttributes(props.subreddit);
     if (success) {
       setSubredditAttributes(response);
+      if (
+        settings.show_nsfw_in_inspiration === false &&
+        response.status === "ready" &&
+        response.attributes.nsfw === true
+      ) {
+        setViewLoading(false);
+      }
     }
   }
 
   React.useEffect(() => {
+    setLastTimePeriod(props.period);
+  }, [props.period]);
+
+  React.useEffect(() => {
     // TODO: Restore when working on SR manager
     // getUserSubredditInfoCall();
-    getSubredditAttributesCall();
-  }, [props.period, props.subreddit]);
-
-  React.useEffect(() => {
     setIntermediateSubredditValue(props.subreddit);
+    getSubredditAttributesCall();
+    setViewLoading(true);
   }, [props.subreddit]);
 
   React.useEffect(() => {
-    setPageTitle(
-      subredditAttributes ? `Inspiration: r/${props.subreddit}` : "Inspiration"
-    );
-  }, [props.subreddit]);
+    if (subredditAttributes && subredditAttributes.status === "ready") {
+      const displayName = subredditAttributes.attributes.display_name;
+      setLastSubreddit(displayName);
+      setPageTitle(`Inspiration: r/${displayName}`);
+    } else {
+      setPageTitle("Inspiration");
+    }
+  }, [subredditAttributes?.status]);
 
   const showContentView =
     settings.show_nsfw_in_inspiration === true ||
-    (subredditAttributes !== undefined &&
-      subredditAttributes.status === "ready" &&
-      subredditAttributes.attributes.nsfw === false);
+    (subredditAttributes?.status === "ready" &&
+      subredditAttributes.attributes.nsfw === false) ||
+    subredditAttributes?.status === "failed";
   const isViewBlocked =
     settings.show_nsfw_in_inspiration === false &&
     subredditAttributes !== undefined &&
@@ -143,7 +157,7 @@ function _ContentInspirationView(props: Props) {
     subredditAttributes.attributes.nsfw === true;
 
   return (
-    <Stack>
+    <Stack flex={1}>
       <Box
         backgroundColor={"bg-canvas"}
         zIndex={500}
@@ -214,18 +228,17 @@ function _ContentInspirationView(props: Props) {
         </Box>
         <Divider />
       </Box>
-      <Box px={6} py={6}>
+      <Box px={6} py={6} flex={1}>
         {showContentView && (
           <ContentView
             subreddit={props.subreddit}
             period={props.period}
-            onLoading={() => setViewLoading(true)}
             onComplete={() => setViewLoading(false)}
           />
         )}
-        {!showContentView &&
-          subredditAttributes?.status !== "ready" &&
-          subredditAttributes?.status != "pending" && <LoadingView />}
+        {!showContentView && subredditAttributes?.status !== "ready" && (
+          <AttributeLoader onReload={getSubredditAttributesCall} />
+        )}
         {isViewBlocked && <NsfwDisabledView />}
       </Box>
     </Stack>
@@ -242,4 +255,31 @@ function CategorySwitcherButton() {
       Subreddit
     </Button>
   );
+}
+
+interface AttributeLoaderProps {
+  onReload: () => void;
+}
+
+export function AttributeLoader(props: AttributeLoaderProps) {
+  useInterval(() => {
+    props.onReload();
+  }, 3000);
+  return <FlexLoadingView />;
+}
+
+function getLastSubreddit(): string {
+  return localStorage.getItem("inspiration-subreddit") ?? "mildlyinteresting";
+}
+
+function setLastSubreddit(subreddit: string) {
+  localStorage.setItem("inspiration-subreddit", subreddit);
+}
+
+function getLastTimePeriod(): string {
+  return localStorage.getItem("inspiration-period") ?? "year";
+}
+
+function setLastTimePeriod(period: string) {
+  localStorage.setItem("inspiration-period", period);
 }
