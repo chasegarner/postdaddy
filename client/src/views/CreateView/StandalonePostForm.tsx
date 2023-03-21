@@ -86,6 +86,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             allowClose={false}
             buttonTitle={"Connect an account"}
             buttonOnClick={() => navigate(Paths.RedditAccounts)}
+            rounded={true}
             hstackProps={{ mb: "4" }}
           />
         )}

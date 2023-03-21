@@ -21,7 +21,7 @@ export function VerifyEmailBanner(props: Props) {
       description={
         <>
           You must confirm{" "}
-          <Text display={"inline"} fontWeight={"semibold"}>
+          <Text as="span" fontWeight={"semibold"}>
             {user.email}
           </Text>{" "}
           to schedule a post. Check your email for the confirmation link.

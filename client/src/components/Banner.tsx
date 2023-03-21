@@ -1,17 +1,13 @@
 import {
   Alert,
   AlertDescription,
-  AlertIcon,
   AlertProps,
   AlertTitle,
-  Box,
   Button,
-  CloseButton,
   HStack,
   Icon,
   Stack,
   StackProps,
-  useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { FiInfo } from "react-icons/fi";
@@ -22,6 +18,7 @@ interface Props {
   allowClose: boolean;
   buttonTitle?: string;
   status: AlertProps["status"];
+  rounded?: boolean;
   buttonOnClick?: () => void;
   hstackProps?: StackProps;
 }
@@ -31,7 +28,7 @@ export function Banner(props: Props) {
     <Alert
       as={HStack}
       status={props.status}
-      borderRadius="xl"
+      borderRadius={props.rounded ? "xl" : "none"}
       justifyContent={"space-between"}
       alignContent="center"
       py={4}
@@ -51,7 +48,7 @@ export function Banner(props: Props) {
             <AlertDescription>{props.description}</AlertDescription>
           </Stack>
         </HStack>
-        <Button onClick={props.buttonOnClick} variant="outline">
+        <Button flexShrink={0} onClick={props.buttonOnClick} variant="outline">
           {props.buttonTitle}
         </Button>
       </Stack>
