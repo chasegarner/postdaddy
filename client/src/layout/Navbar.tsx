@@ -4,6 +4,7 @@ import {
   DrawerContent,
   DrawerOverlay,
   Flex,
+  Heading,
   Text,
   useDisclosure,
 } from "@chakra-ui/react";
@@ -29,9 +30,9 @@ export const Navbar = (props: Props) => {
       bg="bg-accent"
     >
       <Flex justify="space-between" align={"center"}>
-        <Text fontWeight={"medium"} fontSize={"2xl"} color={"white"}>
+        <Heading size="xs" color={"white"}>
           PostDaddy
-        </Text>
+        </Heading>
         <ToggleButton
           isOpen={isOpen}
           aria-label="Open Menu"

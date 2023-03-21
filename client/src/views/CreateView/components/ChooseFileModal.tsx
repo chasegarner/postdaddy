@@ -57,7 +57,7 @@ export function ChooseFileModal(props: Props) {
         <ModalHeader>Choose File</ModalHeader>
         {allowClose && <ModalCloseButton />}
         <ModalBody>
-          <Tabs onChange={(index) => setTabIndex(index)}>
+          <Tabs index={tabIndex} onChange={(index) => setTabIndex(index)}>
             {uploaderStatus === "initial" && (
               <TabList>
                 <Tab>Upload</Tab>
@@ -92,7 +92,11 @@ export function ChooseFileModal(props: Props) {
                 />
               </TabPanel>
               <TabPanel>
-                <FileView onClose={props.onClose} onSelect={props.onSelect} />
+                <FileView
+                  onUploadClick={() => setTabIndex(0)}
+                  onClose={props.onClose}
+                  onSelect={props.onSelect}
+                />
               </TabPanel>
             </TabPanels>
           </Tabs>
@@ -105,6 +109,7 @@ export function ChooseFileModal(props: Props) {
 
 interface FileViewProps {
   onSelect: (file: ContentFile, uuid: string) => void;
+  onUploadClick: () => void;
   onClose: () => void;
 }
 
@@ -151,6 +156,7 @@ function FileView(props: FileViewProps) {
     <Flex maxH={"50vh"} overflowY={"scroll"}>
       <FilesTableView
         files={files}
+        onUploadClick={props.onUploadClick}
         hideColumns={{ size: true }}
         lastColumnControls={(file, index) => (
           <Button

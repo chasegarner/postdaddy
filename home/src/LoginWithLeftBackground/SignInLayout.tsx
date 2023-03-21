@@ -41,7 +41,7 @@ function HeaderLogo() {
   return (
     <Flex px={{ base: "4", sm: "12" }} pt="12" as="header">
       <Link to="/">
-        <Text fontWeight={"semibold"} fontSize={"2xl"}>
+        <Text fontFamily={"heading"} fontWeight={"semibold"} fontSize={"2xl"}>
           PostDaddy
         </Text>
       </Link>

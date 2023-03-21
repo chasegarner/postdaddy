@@ -11,6 +11,7 @@ import { useDatePreferences } from "../../context/UserInfoContext";
 import { formatBytes } from "../../utils";
 import { ContentPreview, ContentType } from "../ContentPreview";
 import { TanChakraTable } from "../TanChakraTable";
+import { NoFilesView } from "./NoFilesView";
 
 interface HideColumns {
   size?: boolean;
@@ -21,6 +22,7 @@ interface Props {
   lastColumnControls?: (file: ContentFile, index: number) => React.ReactNode;
   hideColumns?: HideColumns;
   filenameTruncateLength?: number;
+  onUploadClick: () => void;
 }
 
 export function FilesTableView(props: Props) {
@@ -100,6 +102,12 @@ export function FilesTableView(props: Props) {
     );
   }
 
+  const table = useReactTable({
+    data: files ?? [],
+    columns: tableColumns,
+    getCoreRowModel: getCoreRowModel(),
+  });
+
   if (files === undefined) {
     return (
       <Center flex={1}>
@@ -108,11 +116,9 @@ export function FilesTableView(props: Props) {
     );
   }
 
-  const table = useReactTable({
-    data: files,
-    columns: tableColumns,
-    getCoreRowModel: getCoreRowModel(),
-  });
+  if (files.length === 0) {
+    return <NoFilesView onUploadClick={props.onUploadClick} />;
+  }
 
   return (
     <Flex overflowY={"scroll"} direction={"column"} flex={1}>

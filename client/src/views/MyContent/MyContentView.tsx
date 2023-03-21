@@ -69,21 +69,23 @@ export function MyContentView() {
     loadFileStats();
   }, [sortBy, sortOrder]);
 
+  function onUploadClick() {
+    pushModal(FileUploadModal, {
+      onUploadComplete: () => {
+        paginator.reload({
+          sortBy,
+          sortOrder,
+        });
+        loadFileStats();
+      },
+    });
+  }
+
   return (
     <>
       <Stack height={"100vh"} flex="1" spacing={0}>
         <ContentToolbar
-          onUploadClick={() => {
-            pushModal(FileUploadModal, {
-              onUploadComplete: () => {
-                paginator.reload({
-                  sortBy,
-                  sortOrder,
-                });
-                loadFileStats();
-              },
-            });
-          }}
+          onUploadClick={onUploadClick}
           onManageTagsClick={() =>
             pushModal(ManageTagsModal, {
               tags: fileTags,
@@ -97,6 +99,7 @@ export function MyContentView() {
         <Stack overflowY={"scroll"} flex="1" bg={"bg-surface"}>
           <FilesTableView
             files={files}
+            onUploadClick={onUploadClick}
             lastColumnControls={(file, index) => (
               <FileActionsMenu
                 file={file}

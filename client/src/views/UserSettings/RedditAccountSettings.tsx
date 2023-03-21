@@ -171,10 +171,13 @@ export const AccountsTable = (props: Props) => {
                     children: (
                       <Stack>
                         <Text>
-                          The connection to Reddit account "{account.username}"
+                          The connection to Reddit account{" "}
+                          <Text as="span" fontWeight={"semibold"}>
+                            {account.username}
+                          </Text>{" "}
                           will be deleted. All content currently scheduled for
-                          this account will fail to post unless they are
-                          assigned a new account before the scheduled post date.
+                          this account will fail to post unless it is assigned a
+                          new account before the scheduled post date.
                         </Text>
                         <Text>This account may be reconnected later.</Text>
                       </Stack>
