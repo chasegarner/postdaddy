@@ -86,8 +86,8 @@ class _TimeAnalytics(TypedDict):
 class AllAnalytics(TypedDict):
     summary: BaseAnalytics
     time: _TimeAnalytics
-    per_account: dict[str, BaseAnalytics]
-    per_subreddit: dict[str, BaseAnalytics]
+    # per_account: dict[str, BaseAnalytics]
+    # per_subreddit: dict[str, BaseAnalytics]
 
 
 @dataclass
@@ -235,8 +235,8 @@ class AnalyticsManager:
         summary_analytics: BaseAnalytics = {"posts": 0, "score": 0, "comments": 0}
 
         all_daily_analytics: dict[str, BaseAnalytics] = {}
-        all_subreddit_analytics: dict[str, BaseAnalytics] = {}
-        all_account_analytics: dict[str, BaseAnalytics] = {}
+        # all_subreddit_analytics: dict[str, BaseAnalytics] = {}
+        # all_account_analytics: dict[str, BaseAnalytics] = {}
 
         for post in posts:
             # Global Analytics
@@ -258,44 +258,44 @@ class AnalyticsManager:
             daily_analytics["comments"] += post["comment_count"]
 
             # Subreddit Analytics
-            subreddit = post["subreddit"]
+            # subreddit = post["subreddit"]
 
-            try:
-                subreddit_analytics = all_subreddit_analytics[subreddit]
-            except KeyError:
-                subreddit_analytics: BaseAnalytics = {
-                    "posts": 0,
-                    "score": 0,
-                    "comments": 0,
-                }
-                all_subreddit_analytics[subreddit] = subreddit_analytics
+            # try:
+            #     subreddit_analytics = all_subreddit_analytics[subreddit]
+            # except KeyError:
+            #     subreddit_analytics: BaseAnalytics = {
+            #         "posts": 0,
+            #         "score": 0,
+            #         "comments": 0,
+            #     }
+            #     all_subreddit_analytics[subreddit] = subreddit_analytics
 
-            subreddit_analytics["posts"] += 1
-            subreddit_analytics["score"] += post["score"]
-            subreddit_analytics["comments"] += post["comment_count"]
+            # subreddit_analytics["posts"] += 1
+            # subreddit_analytics["score"] += post["score"]
+            # subreddit_analytics["comments"] += post["comment_count"]
 
             # Account Analytics
-            account = post["account"]
+            # account = post["account"]
 
-            try:
-                account_analytics = all_account_analytics[account]
-            except KeyError:
-                account_analytics: BaseAnalytics = {
-                    "posts": 0,
-                    "score": 0,
-                    "comments": 0,
-                }
-                all_account_analytics[account] = account_analytics
+            # try:
+            #     account_analytics = all_account_analytics[account]
+            # except KeyError:
+            #     account_analytics: BaseAnalytics = {
+            #         "posts": 0,
+            #         "score": 0,
+            #         "comments": 0,
+            #     }
+            #     all_account_analytics[account] = account_analytics
 
-            account_analytics["posts"] += 1
-            account_analytics["score"] += post["score"]
-            account_analytics["comments"] += post["comment_count"]
+            # account_analytics["posts"] += 1
+            # account_analytics["score"] += post["score"]
+            # account_analytics["comments"] += post["comment_count"]
 
         return {
             "summary": summary_analytics,
             "time": {"aggregate": "daily", "data": all_daily_analytics},
-            "per_account": all_account_analytics,
-            "per_subreddit": all_subreddit_analytics,
+            # "per_account": all_account_analytics,
+            # "per_subreddit": all_subreddit_analytics,
         }
 
     def _get_post_stats_for_all_time(

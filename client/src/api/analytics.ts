@@ -23,8 +23,8 @@ export interface AllPostAnalytics {
     aggregate: "daily";
     data: Record<string, BaseAnalytics>;
   };
-  per_account: Record<string, BaseAnalytics>;
-  per_subreddit: Record<string, BaseAnalytics>;
+  // per_account: Record<string, BaseAnalytics>;
+  // per_subreddit: Record<string, BaseAnalytics>;
 }
 
 interface GetAllPostAnalyticsResponse extends GenericSuccessResponse {
