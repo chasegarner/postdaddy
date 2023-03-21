@@ -1,5 +1,6 @@
 import {
   Button,
+  ButtonProps,
   FormControl,
   FormErrorMessage,
   Grid,
@@ -14,7 +15,7 @@ interface Props {
   isInvalid: boolean;
   isLoading: boolean;
   errorMessage?: string;
-  size?: string;
+  size?: ButtonProps["size"];
   children: React.ReactElement;
 }
 

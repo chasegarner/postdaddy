@@ -84,7 +84,7 @@ export function Sidebar(props: Props) {
           location={Paths.SubredditInsights}
           icon={<FiTrendingUp />}
           asIcon={FiTrendingUp}
-          label="Reddit Trends"
+          label="Subreddit Insights"
           isDesktop={props.isDesktop}
         />
         <SidebarItem
@@ -92,7 +92,7 @@ export function Sidebar(props: Props) {
           location={Paths.Inspiration}
           icon={<RiLayoutMasonryFill />}
           asIcon={RiLayoutMasonryFill}
-          label="Content Inspiration"
+          label="Inspiration"
           isDesktop={props.isDesktop}
         />
       </Section>

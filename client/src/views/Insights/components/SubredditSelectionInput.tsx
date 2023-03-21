@@ -1,3 +1,4 @@
+import { ResponsiveValue } from "@chakra-ui/react";
 import React from "react";
 import { SubredditAutoCompleteInput } from "../../../components/SubredditAutoCompleteDropdown";
 import { TargetSelectionButton } from "./TargetSelectionButton";
@@ -10,7 +11,7 @@ interface Props {
   inputDisplayPrefix?: string;
   onSubmit: (currentValue: string) => void;
   showNsfw: boolean;
-  size?: string;
+  size?: ResponsiveValue<"md" | "lg">;
 }
 
 export function SubredditSelectionInput(props: Props) {
@@ -28,9 +29,12 @@ export function SubredditSelectionInput(props: Props) {
       <SubredditAutoCompleteInput
         initialValue={props.initialValue}
         isLoading={props.isLoading}
-        onSubmit={(value) => {
-          setValue(value);
-          props.onSubmit(value);
+        onSubmit={(selectedValue) => {
+          setValue(selectedValue);
+          props.onSubmit(selectedValue);
+        }}
+        onChange={(currentValue) => {
+          setValue(currentValue);
         }}
         submitOnBlur={false}
         showNsfw={props.showNsfw}

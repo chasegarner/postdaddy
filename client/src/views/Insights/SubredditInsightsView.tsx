@@ -120,7 +120,7 @@ function _SubredditInsightsView(props: InnerProps) {
             <HStack justify={"space-between"}>
               <HStack flex={1} spacing={"4"}>
                 <SubredditSelectionInput
-                  size="lg"
+                  size={{ base: "md", "2xl": "lg" }}
                   initialValue={subredditName}
                   onSubmit={(newValue) => {
                     setSubredditName(newValue);

@@ -10,7 +10,7 @@ export function NotFoundView() {
       padding={10}
       alignItems={"center"}
       justify={"center"}
-      height={"75vh"}
+      height={"85vh"}
     >
       <Heading size={"lg"}>404'd.</Heading>
       <Text fontSize={"xl"} pb={4}>
@@ -25,7 +25,7 @@ export function NotFoundView() {
         variant={"outline"}
         leftIcon={<FiArrowLeft />}
       >
-        {"Return home"}
+        {"Return to Posts"}
       </Button>
     </Stack>
   );
