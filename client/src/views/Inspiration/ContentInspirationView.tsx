@@ -4,6 +4,7 @@ import {
   Divider,
   HStack,
   Select,
+  SelectProps,
   Stack,
   useColorModeValue,
   useToast,
@@ -23,6 +24,7 @@ import { SubredditAutoCompleteInput } from "../../components/SubredditAutoComple
 import { showApiError } from "../../context/NotificationContext";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { setPageTitle } from "../../utils";
+import { SubredditSelectionInput } from "../../components/subreddit/SubredditSelectionInput";
 import { LoadingView } from "../LoadingView";
 import { NsfwDisabledView } from "./components/NsfwDisabledView";
 import { ContentView } from "./ContentView";
@@ -120,7 +122,7 @@ function _ContentInspirationView(props: Props) {
     setPageTitle(
       subredditAttributes ? `Inspiration: r/${props.subreddit}` : "Inspiration"
     );
-  }, [subredditAttributes?.status]);
+  }, [props.subreddit]);
 
   const showContentView =
     settings.show_nsfw_in_inspiration === true ||
@@ -144,24 +146,24 @@ function _ContentInspirationView(props: Props) {
       >
         <Box px={6} py={6}>
           <HStack justify={"space-between"}>
-            <HStack flex={1} spacing={"4"}>
+            <HStack spacing={"4"}>
               {/* <CategorySwitcherButton /> */}
-              <SubredditAutoCompleteInput
+              <SubredditSelectionInput
                 initialValue={props.subreddit}
+                buttonLabel="View Subreddit"
                 isLoading={viewLoading}
                 onSubmit={props.setSubreddit}
-                onChange={() => {}}
-                submitOnBlur={false}
-                size="lg"
+                size={{ base: "md", "2xl": "lg" }}
                 showNsfw={settings.show_nsfw_in_autocomplete}
               />
-              <TimePeriodSelect
-                initialValue={props.period}
-                onSelect={props.setPeriod}
-              />
             </HStack>
-            <HStack>
-              {userSubredditInfo !== undefined && (
+            <TimePeriodSelect
+              initialValue={props.period}
+              onSelect={props.setPeriod}
+              size={{ base: "md", "2xl": "lg" }}
+            />
+            {userSubredditInfo !== undefined && (
+              <HStack>
                 <StarButton
                   variant={"highContrastOutline"}
                   initialState={userSubredditInfo.data.favorited}
@@ -198,8 +200,8 @@ function _ContentInspirationView(props: Props) {
                     }
                   }}
                 />
-              )}
-            </HStack>
+              </HStack>
+            )}
           </HStack>
         </Box>
         <Divider />
@@ -237,6 +239,7 @@ function CategorySwitcherButton() {
 interface TimePeriodSelectProps {
   initialValue: string;
   onSelect: (value: string) => void;
+  size?: SelectProps["size"];
 }
 
 function TimePeriodSelect(props: TimePeriodSelectProps) {
@@ -244,7 +247,7 @@ function TimePeriodSelect(props: TimePeriodSelectProps) {
     <Select
       maxWidth={"48"}
       onChange={(e) => props.onSelect(e.target.value)}
-      size={"lg"}
+      size={props.size}
       value={props.initialValue}
       bgColor="bg-surface"
     >

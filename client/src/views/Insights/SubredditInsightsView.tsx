@@ -29,7 +29,7 @@ import { generateSeries } from "./series";
 import { TopTitlesTable } from "./components/TopTitlesTable";
 import { BestHoursBarChart } from "./components/BestHoursChart";
 import { BestDaysPieChart } from "./components/BestDaysChart";
-import { SubredditSelectionInput } from "./components/SubredditSelectionInput";
+import { SubredditSelectionInput } from "../../components/subreddit/SubredditSelectionInput";
 import { Card } from "../../components/Card";
 import { NGramTable } from "./components/NGramTable";
 import { IndexLoader } from "../../components/IndexLoader";
@@ -122,6 +122,7 @@ function _SubredditInsightsView(props: InnerProps) {
                 <SubredditSelectionInput
                   size={{ base: "md", "2xl": "lg" }}
                   initialValue={subredditName}
+                  buttonLabel={"Analyze Subreddit"}
                   onSubmit={(newValue) => {
                     setSubredditName(newValue);
                   }}

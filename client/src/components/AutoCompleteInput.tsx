@@ -58,7 +58,7 @@ export function AutoCompleteInput<T>(props: Props<T>) {
         clearSelection,
       }) => {
         return (
-          <Box {...getRootProps()}>
+          <Box {...getRootProps()} flex={1}>
             <InputGroup zIndex={1000} size={props.size ?? "md"}>
               {props.leftAddonText !== undefined && (
                 <InputLeftAddon>{props.leftAddonText}</InputLeftAddon>

@@ -3,11 +3,9 @@ import React from "react";
 
 export function NsfwDisabledView() {
   return (
-    <Stack flex="1">
-      <Heading pt="10" textAlign={"center"} size={"md"}>
-        NSFW content is disabled.
-      </Heading>
-      <Text fontSize={"xl"} textAlign={"center"}>
+    <Stack align={"center"} justify="center" height={"25vh"}>
+      <Heading size="sm">NSFW content is disabled.</Heading>
+      <Text textAlign={"center"}>
         To enable it, go to settings and toggle the "Display NSFW content in
         Inspiration view" setting.
       </Text>
