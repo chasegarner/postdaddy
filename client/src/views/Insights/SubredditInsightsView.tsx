@@ -93,6 +93,9 @@ function _SubredditInsightsView(props: InnerProps) {
 
   const insightsData = useSubredditInsightsData(subredditName);
 
+  const [intermediateSubredditValue, setIntermediateSubredditValue] =
+    React.useState(props.subredditName);
+
   React.useEffect(() => {
     if (insightsData.status === "ready") {
       setLastSubreddit(subredditName);
@@ -103,6 +106,10 @@ function _SubredditInsightsView(props: InnerProps) {
         : "Subreddit Insights"
     );
   }, [insightsData.status]);
+
+  React.useEffect(() => {
+    setIntermediateSubredditValue(props.subredditName);
+  }, [props.subredditName]);
 
   const shadow = useColorModeValue("md", "md-dark");
 
@@ -121,8 +128,9 @@ function _SubredditInsightsView(props: InnerProps) {
               <HStack flex={1} spacing={"4"}>
                 <SubredditSelectionInput
                   size={{ base: "md", "2xl": "lg" }}
-                  initialValue={subredditName}
+                  value={intermediateSubredditValue}
                   buttonLabel={"Analyze Subreddit"}
+                  onChange={(value) => setIntermediateSubredditValue(value)}
                   onSubmit={(newValue) => {
                     setSubredditName(newValue);
                   }}

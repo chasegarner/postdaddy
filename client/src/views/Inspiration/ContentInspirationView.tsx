@@ -88,6 +88,8 @@ function _ContentInspirationView(props: Props) {
   const [subredditAttributes, setSubredditAttributes] = React.useState<
     GetSubredditAttributesResponse | undefined
   >();
+  const [intermediateSubredditValue, setIntermediateSubredditValue] =
+    React.useState(props.subreddit);
 
   const [viewLoading, setViewLoading] = React.useState(false);
 
@@ -120,6 +122,10 @@ function _ContentInspirationView(props: Props) {
   }, [props.period, props.subreddit]);
 
   React.useEffect(() => {
+    setIntermediateSubredditValue(props.subreddit);
+  }, [props.subreddit]);
+
+  React.useEffect(() => {
     setPageTitle(
       subredditAttributes ? `Inspiration: r/${props.subreddit}` : "Inspiration"
     );
@@ -150,9 +156,10 @@ function _ContentInspirationView(props: Props) {
             <HStack spacing={"4"}>
               {/* <CategorySwitcherButton /> */}
               <SubredditSelectionInput
-                initialValue={props.subreddit}
+                value={intermediateSubredditValue}
                 buttonLabel="View Subreddit"
                 isLoading={viewLoading}
+                onChange={(value) => setIntermediateSubredditValue(value)}
                 onSubmit={props.setSubreddit}
                 size={{ base: "md", "2xl": "lg" }}
                 showNsfw={settings.show_nsfw_in_autocomplete}

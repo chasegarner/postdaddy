@@ -4,17 +4,16 @@ import { getSubredditAutoCompletions, SubredditItem } from "../api/subreddits";
 import { AutoCompleteInput } from "./AutoCompleteInput";
 
 interface Props {
-  initialValue: string;
+  value: string;
   isLoading: boolean;
   onSubmit: (currentValue: string) => void;
-  onChange?: (currentValue: string) => void;
+  onChange: (currentValue: string) => void;
   submitOnBlur: boolean;
   size?: InputProps["size"];
   showNsfw: boolean;
 }
 
 export function SubredditAutoCompleteInput(props: Props) {
-  const [value, setValue] = React.useState(props.initialValue);
   const [suggestions, setSuggestions] = React.useState<
     SubredditItem[] | undefined
   >([]);
@@ -39,8 +38,8 @@ export function SubredditAutoCompleteInput(props: Props) {
 
   React.useEffect(() => {
     if (waiting == false) {
-      if (value === undefined || value.trim() !== "") {
-        loadNewSuggestions(value);
+      if (props.value === undefined || props.value.trim() !== "") {
+        loadNewSuggestions(props.value);
       }
       setDelay(null);
     }
@@ -55,17 +54,19 @@ export function SubredditAutoCompleteInput(props: Props) {
     <AutoCompleteInput
       leftAddonText={"r/"}
       loadingView={
-        <ReloadWaitingComponent callback={loadNewSuggestions} query={value} />
+        <ReloadWaitingComponent
+          callback={loadNewSuggestions}
+          query={props.value}
+        />
       }
       stringBuilder={(item) => item?.name ?? ""}
       keyGetter={(item) => item.name.toLowerCase()}
       itemBuilder={(item) => <Text>{item.name}</Text>}
       items={suggestions}
-      value={value}
+      value={props.value}
       isReadOnly={props.isLoading}
       size={props.size}
       onChange={(e) => {
-        setValue(e);
         setDelay(500);
         props.onChange?.(e);
       }}
@@ -79,7 +80,7 @@ export function SubredditAutoCompleteInput(props: Props) {
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter") {
-          props.onSubmit(value);
+          props.onSubmit(props.value);
         }
       }}
     />

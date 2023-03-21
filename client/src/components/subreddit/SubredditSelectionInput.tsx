@@ -10,38 +10,36 @@ import {
 import { SubredditAutoCompleteInput } from "../SubredditAutoCompleteDropdown";
 
 interface Props {
-  initialValue: string;
+  value: string;
   buttonLabel: string;
   isInvalid?: boolean;
   isLoading: boolean;
   errorMessage?: string;
   inputDisplayPrefix?: string;
+  onChange: (currentValue: string) => void;
   onSubmit: (currentValue: string) => void;
   showNsfw: boolean;
   size?: ResponsiveValue<"md" | "lg">;
 }
 
 export function SubredditSelectionInput(props: Props) {
-  const [value, setValue] = React.useState(props.initialValue);
-
   return (
     <FieldWrapper
       label={props.buttonLabel}
-      onSubmit={() => props.onSubmit(value)}
+      onSubmit={() => props.onSubmit(props.value)}
       isInvalid={props.isInvalid ?? false}
       isLoading={props.isLoading}
       errorMessage={props.errorMessage}
       size={props.size}
     >
       <SubredditAutoCompleteInput
-        initialValue={props.initialValue}
+        value={props.value}
         isLoading={props.isLoading}
         onSubmit={(selectedValue) => {
-          setValue(selectedValue);
           props.onSubmit(selectedValue);
         }}
         onChange={(currentValue) => {
-          setValue(currentValue);
+          props.onChange(currentValue);
         }}
         submitOnBlur={false}
         showNsfw={props.showNsfw}

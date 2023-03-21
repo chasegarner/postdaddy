@@ -34,7 +34,7 @@ export function FormSubredditSelect(props: Props) {
       <SubredditAutoCompleteInput
         isLoading={props.subredditLoading}
         submitOnBlur={true}
-        initialValue={props.formik.values.subreddit}
+        value={props.formik.values.subreddit}
         showNsfw={settings.show_nsfw_in_autocomplete}
         onChange={async (value) => {
           props.clearSubredditError();
