@@ -3,8 +3,6 @@ import {
   Button,
   Divider,
   HStack,
-  Select,
-  SelectProps,
   Stack,
   useColorModeValue,
   useToast,
@@ -20,7 +18,6 @@ import {
   GetUserSubredditInfoResponse,
   unfavoriteSubreddit,
 } from "../../api/subreddits";
-import { SubredditAutoCompleteInput } from "../../components/SubredditAutoCompleteDropdown";
 import { showApiError } from "../../context/NotificationContext";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { setPageTitle } from "../../utils";
@@ -30,12 +27,16 @@ import { NsfwDisabledView } from "./components/NsfwDisabledView";
 import { ContentView } from "./ContentView";
 import { getLastSubreddit, getLastTimePeriod } from "./shared";
 import { StarButton } from "./StarButton";
+import {
+  Period,
+  TimePeriodSelectMenu,
+} from "./components/TimePeriodSelectMenu";
 
 interface Props {
   subreddit: string;
-  period: string;
+  period: Period;
   setSubreddit: (subreddit: string) => void;
-  setPeriod: (subreddit: string) => void;
+  setPeriod: (subreddit: Period) => void;
 }
 
 export function ContentInspirationView() {
@@ -65,7 +66,7 @@ export function ContentInspirationView() {
   return (
     <_ContentInspirationView
       subreddit={sr}
-      period={pd}
+      period={pd as Period}
       setSubreddit={(subreddit) => {
         searchParams.set("subreddit", subreddit);
         setSearchParams(searchParams);
@@ -157,9 +158,9 @@ function _ContentInspirationView(props: Props) {
                 showNsfw={settings.show_nsfw_in_autocomplete}
               />
             </HStack>
-            <TimePeriodSelect
-              initialValue={props.period}
-              onSelect={props.setPeriod}
+            <TimePeriodSelectMenu
+              selectedPeriod={props.period}
+              onPeriodSelect={props.setPeriod}
               size={{ base: "md", "2xl": "lg" }}
             />
             {userSubredditInfo !== undefined && (
@@ -233,27 +234,5 @@ function CategorySwitcherButton() {
     >
       Subreddit
     </Button>
-  );
-}
-
-interface TimePeriodSelectProps {
-  initialValue: string;
-  onSelect: (value: string) => void;
-  size?: SelectProps["size"];
-}
-
-function TimePeriodSelect(props: TimePeriodSelectProps) {
-  return (
-    <Select
-      maxWidth={"48"}
-      onChange={(e) => props.onSelect(e.target.value)}
-      size={props.size}
-      value={props.initialValue}
-      bgColor="bg-surface"
-    >
-      <option value="month">Month</option>
-      <option value="year">Year</option>
-      <option value="all">All Time</option>
-    </Select>
   );
 }
