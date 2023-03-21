@@ -28,6 +28,9 @@ from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 T = TypeVar("T")
 
+# TODO: This is really great data for dynamic configuration
+_REDDITOR_REINDEXING_TIME_PERIOD = timedelta(days=3)
+
 _COMMENT_TIMES_SORT_KEY = "comment-times"
 _COMMENT_WORD_ANALYSIS_SORT_KEY = "comment-word-analysis"
 _METADATA_SORT_KEY = "metadata"
@@ -128,7 +131,7 @@ class RedditorHandler:
 
         if last_updated := metadata_row["last_updated"]:
             last_updated = get_datetime_from_iso_string(last_updated)
-            if now() > (last_updated + timedelta(days=30)):
+            if now() > (last_updated + _REDDITOR_REINDEXING_TIME_PERIOD):
                 status = raw_redditor.get_redditor_status(username)
                 if status == raw_redditor.AccountStatus.NOEXIST_OR_SHADOWBANNED:
                     return {"status": "failed", "reason": "no_exist"}

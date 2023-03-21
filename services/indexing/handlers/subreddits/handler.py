@@ -43,6 +43,15 @@ from shared.reddit.validator_model import SubredditErrorCode, SubredditMetadata
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
+# TODO: This is really great data for dynamic configuration
+_SUBREDDIT_METADATA_REINDEXING_TIME_PERIOD = timedelta(hours=4)
+_POST_PERIOD_TO_REINDEXING_TIME_PERIOD: dict[Period, timedelta] = {
+    Period.ALL_TIME: timedelta(days=30),
+    Period.YEAR: timedelta(days=14),
+    Period.MONTH: timedelta(days=3),
+}
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -179,7 +188,7 @@ class SubredditMetadataHandler:
         if last_updated is not None and (
             last_updated_dt := get_datetime_from_iso_string(last_updated)
         ):
-            if now() < (last_updated_dt + timedelta(hours=4)):
+            if now() < (last_updated_dt + _SUBREDDIT_METADATA_REINDEXING_TIME_PERIOD):
                 return False
 
         return True
@@ -475,7 +484,9 @@ class SubredditPostsHandler:
                 last_updated = get_datetime_from_iso_string(
                     aggregate_status_row["last_updated"]
                 )
-                if now() > (last_updated + timedelta(days=30)):
+                if now() > (
+                    last_updated + _POST_PERIOD_TO_REINDEXING_TIME_PERIOD[period]
+                ):
                     self._request_indexing(subreddit_name, period)
 
         if aggregate_status_row["private"]:

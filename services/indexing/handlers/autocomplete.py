@@ -15,6 +15,9 @@ from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
+# TODO: This is really great data for dynamic configuration
+_SUBREDDIT_AUTOCOMPLETE_REINDEXING_TIME_PERIOD = timedelta(days=2)
+
 logger = logging.getLogger(__name__)
 
 
@@ -201,7 +204,9 @@ class SubredditAutocompleteHandler:
             else:
                 last_updated = get_datetime_from_iso_string(data_row["last_updated"])
                 # TODO: Three days is excessive because new subreddits can be created any time
-                if now() > (last_updated + timedelta(days=3)):
+                if now() > (
+                    last_updated + _SUBREDDIT_AUTOCOMPLETE_REINDEXING_TIME_PERIOD
+                ):
                     self._request_indexing(query, nsfw)
 
         return None
