@@ -3,6 +3,7 @@ import { DateTime } from "luxon";
 import React from "react";
 import { SubredditAttributes } from "../../../api/subreddits";
 import { Card } from "../../../components/Card";
+import { NsfwAwareImage } from "../../../components/NsfwAwareImage";
 
 interface Props {
   attributes: SubredditAttributes;
@@ -13,10 +14,16 @@ export function BasicSubredditInfoCard(props: Props) {
   return (
     <Card>
       <HStack spacing={6}>
-        <Image
-          borderRadius={"full"}
+        <NsfwAwareImage
           src={attributes.icon_url}
-          boxSize={"100px"}
+          nsfw={attributes.nsfw}
+          imageProps={{
+            boxSize: "100px",
+            borderRadius: "full",
+          }}
+          boxProps={{
+            flexShrink: 0,
+          }}
         />
         <Stack>
           <HStack>

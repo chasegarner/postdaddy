@@ -66,7 +66,7 @@ export function ContentPreview(props: Props) {
               onClick={props.onClick}
             />
           }
-          content={<NsfwAwareImage url={props.content} nsfw={props.nsfw} />}
+          content={<NsfwAwareImage src={props.content} nsfw={props.nsfw} />}
         />
       );
     case ContentType.Video:
@@ -84,7 +84,7 @@ export function ContentPreview(props: Props) {
               onClick={props.onClick}
             />
           }
-          content={<NsfwAwareImage url={props.content} nsfw={props.nsfw} />}
+          content={<NsfwAwareImage src={props.content} nsfw={props.nsfw} />}
         />
       );
     case ContentType.Text:

@@ -1,10 +1,12 @@
-import { Box, Button, Image } from "@chakra-ui/react";
+import { Box, BoxProps, Button, Image, ImageProps } from "@chakra-ui/react";
 import React from "react";
 import { useApplicationContext } from "../context/UserInfoContext";
 
 interface Props {
-  url: string;
+  src: string;
   nsfw: boolean;
+  imageProps?: Omit<ImageProps, "src" | "filter" | "blur" | "objectFit">;
+  boxProps?: BoxProps;
 }
 
 export function NsfwAwareImage(props: Props) {
@@ -14,15 +16,16 @@ export function NsfwAwareImage(props: Props) {
 
   const image = (
     <Image
+      {...props.imageProps}
       filter={"auto"}
       blur={show ? "none" : "15px"}
       objectFit="cover"
-      src={props.url}
+      src={props.src}
     />
   );
 
   return (
-    <Box position={"relative"}>
+    <Box {...props.boxProps} position={"relative"}>
       {image}
       {!show && (
         <Box
