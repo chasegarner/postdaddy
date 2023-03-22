@@ -42,7 +42,8 @@ export class RegionSpecificCertificatesStack extends Stack {
       this,
       "CognitoCustomDomainCertificate",
       {
-        domainName: `federate.${props.webDomainName}`,
+        domainName: props.webDomainName,
+        subjectAlternativeNames: [`federate.${props.webDomainName}`],
         validation: CertificateValidation.fromDns(props.hostedZone),
       }
     );
