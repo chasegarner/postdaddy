@@ -15,7 +15,7 @@ interface Props extends StackProps {
   defaultRegion: string;
 }
 
-export class RegionSpecificCertificatesStack extends Stack {
+export class CloudfrontCertificateStack extends Stack {
   cloudfrontCertificate: Certificate;
   cognitoCustomDomainCertificate: Certificate;
 
@@ -37,15 +37,5 @@ export class RegionSpecificCertificatesStack extends Stack {
         }
       );
     }
-
-    this.cognitoCustomDomainCertificate = new Certificate(
-      this,
-      "CognitoCustomDomainCertificate",
-      {
-        domainName: props.webDomainName,
-        subjectAlternativeNames: [`federate.${props.webDomainName}`],
-        validation: CertificateValidation.fromDns(props.hostedZone),
-      }
-    );
   }
 }

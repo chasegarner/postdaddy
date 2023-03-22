@@ -29,7 +29,7 @@ import path = require("path");
 interface UserPoolStackProps extends StackProps {
   stage: string;
   webDomainName: string;
-  cognitoCustomDomainCertificate: ICertificate;
+  cognitoCustomDomainCertificate: ICertificate | undefined;
   hostedZone: IHostedZone;
   temporaryAuthorizationTable: Table;
   miscAuthTable: Table;
@@ -41,9 +41,6 @@ export class UserPoolStack extends Stack {
   clientSecret: string;
   constructor(scope: Construct, id: string, props: UserPoolStackProps) {
     super(scope, id, props);
-
-    const isPublicFacingStage =
-      props.stage === "beta" || props.stage === "prod";
 
     const userPoolEmail = undefined;
 
@@ -71,7 +68,7 @@ export class UserPoolStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
-    if (isPublicFacingStage) {
+    if (props.cognitoCustomDomainCertificate !== undefined) {
       const userPoolDomain = this.userPool.addDomain("UserPoolFederateDomain", {
         customDomain: {
           domainName: `federate.${props.webDomainName}`,
@@ -91,35 +88,47 @@ export class UserPoolStack extends Stack {
     const facebookClientId = process.env["POSTDADDY_FACEBOOK_APP_ID"];
     const facebookClientSecret = process.env["POSTDADDY_FACEBOOK_APP_SECRET"];
 
+    let facebookIdentityProvider: UserPoolIdentityProviderFacebook | undefined =
+      undefined;
     if (facebookClientId && facebookClientSecret) {
-      new UserPoolIdentityProviderFacebook(this, "FacebookIdentityProvider", {
-        userPool: this.userPool,
-        clientId: facebookClientId,
-        clientSecret: facebookClientSecret,
-        scopes: ["email", "public_profile"],
-        attributeMapping: {
-          email: ProviderAttribute.FACEBOOK_EMAIL,
-        },
-      });
+      facebookIdentityProvider = new UserPoolIdentityProviderFacebook(
+        this,
+        "FacebookIdentityProvider",
+        {
+          userPool: this.userPool,
+          clientId: facebookClientId,
+          clientSecret: facebookClientSecret,
+          scopes: ["email", "public_profile"],
+          attributeMapping: {
+            email: ProviderAttribute.FACEBOOK_EMAIL,
+          },
+        }
+      );
       supportedIdentityProviders.push(UserPoolClientIdentityProvider.FACEBOOK);
     }
 
     const googleClientId = process.env["POSTDADDY_GOOGLE_APP_ID"];
     const googleClientSecret = process.env["POSTDADDY_GOOGLE_APP_SECRET"];
 
+    let googleIdentityProvider: UserPoolIdentityProviderGoogle | undefined =
+      undefined;
     if (googleClientId && googleClientSecret) {
-      new UserPoolIdentityProviderGoogle(this, "GoogleIdentityProvider", {
-        userPool: this.userPool,
-        clientId: googleClientId,
-        clientSecret: googleClientSecret,
-        scopes: ["email", "profile"],
-        attributeMapping: {
-          email: ProviderAttribute.GOOGLE_EMAIL,
-          custom: {
-            email_verified: ProviderAttribute.other("email_verified"),
+      googleIdentityProvider = new UserPoolIdentityProviderGoogle(
+        this,
+        "GoogleIdentityProvider",
+        {
+          userPool: this.userPool,
+          clientId: googleClientId,
+          clientSecret: googleClientSecret,
+          scopes: ["email", "profile"],
+          attributeMapping: {
+            email: ProviderAttribute.GOOGLE_EMAIL,
+            custom: {
+              email_verified: ProviderAttribute.other("email_verified"),
+            },
           },
-        },
-      });
+        }
+      );
       supportedIdentityProviders.push(UserPoolClientIdentityProvider.GOOGLE);
     }
 
@@ -149,6 +158,14 @@ export class UserPoolStack extends Stack {
       generateSecret: true,
       supportedIdentityProviders,
     });
+
+    if (facebookIdentityProvider !== undefined) {
+      poolClient.node.addDependency(facebookIdentityProvider);
+    }
+
+    if (googleIdentityProvider !== undefined) {
+      poolClient.node.addDependency(googleIdentityProvider);
+    }
 
     this.clientId = poolClient.userPoolClientId;
     this.clientSecret = poolClient.userPoolClientSecret.unsafeUnwrap();

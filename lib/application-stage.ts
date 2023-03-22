@@ -24,7 +24,8 @@ import { UcHookServiceStack } from "./uc-hook-service";
 import { UsageTrackerServiceStack } from "./usage-tracker-service-stack";
 import { UserPoolStack } from "./user-stack";
 import { WebClientAppStack } from "./web-client-app-stack";
-import { RegionSpecificCertificatesStack } from "./region-specific-certificate-stack";
+import { CloudfrontCertificateStack } from "./cloudfront-certificate-stack";
+import { CognitoCertificateStack } from "./cognito-certificate-stack";
 
 interface ApplicationStageProps extends StageProps {
   stage: string;
@@ -79,22 +80,74 @@ export class ApplicationStage extends Stage {
       subdomains,
     });
 
-    const regionSpecificCertificateStack = new RegionSpecificCertificatesStack(
-      this,
-      "RegionSpecificCertificates",
-      {
-        webDomainName,
-        hostedZone: certificateStack.hostedZone,
-        regionalCertificate: certificateStack.regionalCertificate,
+    let cognitoCertificateStack: CognitoCertificateStack | undefined =
+      undefined;
+    if (props.publishWebsites) {
+      const cloudfrontCertificateStack = new CloudfrontCertificateStack(
+        this,
+        "CloudfrontCertificates",
+        {
+          webDomainName,
+          hostedZone: certificateStack.hostedZone,
+          regionalCertificate: certificateStack.regionalCertificate,
+          stage: props.stage,
+          subdomains,
+          env: {
+            region: "us-east-1",
+          },
+          crossRegionReferences: true,
+          defaultRegion: props.stageConfig.region,
+        }
+      );
+
+      const homepageAppStack = new HomepageAppStack(this, "HomepageApp", {
         stage: props.stage,
-        subdomains,
-        env: {
-          region: "us-east-1",
-        },
+        hostedZone: certificateStack.hostedZone,
+        cloudfrontCertificate: cloudfrontCertificateStack.cloudfrontCertificate,
+        webDomainName,
+        baseApiEndpoint,
+        countryWhitelist,
+        authApiEndpoint,
         crossRegionReferences: true,
-        defaultRegion: props.stageConfig.region,
-      }
-    );
+      });
+
+      cognitoCertificateStack = new CognitoCertificateStack(
+        this,
+        "CognitoCertificates",
+        {
+          webDomainName,
+          hostedZone: certificateStack.hostedZone,
+          regionalCertificate: certificateStack.regionalCertificate,
+          stage: props.stage,
+          subdomains,
+          env: {
+            region: "us-east-1",
+          },
+          crossRegionReferences: true,
+          defaultRegion: props.stageConfig.region,
+        }
+      );
+
+      homepageAppStack.addDependency(
+        cognitoCertificateStack,
+        "Cognito custom domain usage requires an A record for the base domain, so the homepage must be set up before the user pool can be successfully created."
+      );
+
+      new WebClientAppStack(this, "WebClientApp", {
+        webDomainName,
+        baseApiEndpoint,
+        cloudfrontCertificateArn:
+          cloudfrontCertificateStack.cloudfrontCertificate.certificateArn,
+        applicationSubdomain: props.stageConfig.applicationSubdomain,
+        hostedZone: certificateStack.hostedZone,
+        countryWhitelist,
+        authApiEndpoint,
+        stripePublishableKey,
+        rum: props.stageConfig.rum,
+        crossRegionReferences: true,
+        stage: props.stage,
+      });
+    }
 
     const sharedResourceStack = new SharedResourceStack(this, "Resources", {
       stage: props.stage,
@@ -107,7 +160,7 @@ export class ApplicationStage extends Stage {
       env: props.env,
       stage: props.stage,
       cognitoCustomDomainCertificate:
-        regionSpecificCertificateStack.cognitoCustomDomainCertificate,
+        cognitoCertificateStack?.cognitoCustomDomainCertificate,
       hostedZone: certificateStack.hostedZone,
       temporaryAuthorizationTable:
         sharedResourceStack.pendingAuthorizationsTable,
@@ -127,35 +180,6 @@ export class ApplicationStage extends Stage {
       miscAuthTable: sharedResourceStack.miscAuthTable,
       appSecretKey: sharedResourceStack.encKeySecret,
     });
-
-    if (props.publishWebsites) {
-      new HomepageAppStack(this, "HomepageApp", {
-        stage: props.stage,
-        hostedZone: certificateStack.hostedZone,
-        cloudfrontCertificate:
-          regionSpecificCertificateStack.cloudfrontCertificate,
-        webDomainName,
-        baseApiEndpoint,
-        countryWhitelist,
-        authApiEndpoint,
-        crossRegionReferences: true,
-      });
-
-      new WebClientAppStack(this, "WebClientApp", {
-        webDomainName,
-        baseApiEndpoint,
-        cloudfrontCertificateArn:
-          regionSpecificCertificateStack.cloudfrontCertificate.certificateArn,
-        applicationSubdomain: props.stageConfig.applicationSubdomain,
-        hostedZone: certificateStack.hostedZone,
-        countryWhitelist,
-        authApiEndpoint,
-        stripePublishableKey,
-        rum: props.stageConfig.rum,
-        crossRegionReferences: true,
-        stage: props.stage,
-      });
-    }
 
     new RumMonitorStack(this, "RumMonitorStack", {
       webDomainName,
