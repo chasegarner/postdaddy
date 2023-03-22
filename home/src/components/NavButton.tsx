@@ -9,8 +9,9 @@ interface Props {
 }
 
 export function NavButton(props: Props) {
-  const currentLocation = window.location;
-  const active = currentLocation.pathname === props.location;
+  // const currentLocation = window.location;
+  const active = false;
+  // const active = currentLocation.pathname === props.location;
   return (
     <Button
       disabled={active}
