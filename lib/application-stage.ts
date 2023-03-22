@@ -166,6 +166,7 @@ export class ApplicationStage extends Stage {
         sharedResourceStack.pendingAuthorizationsTable,
       miscAuthTable: sharedResourceStack.miscAuthTable,
       crossRegionReferences: true,
+      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
     });
 
     new AuthenticationServiceStack(this, "AuthenticationService", {

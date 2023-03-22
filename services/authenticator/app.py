@@ -301,7 +301,8 @@ def first_social_login(context: RequestContext):
             break
 
     if not token_row:
-        return _redirect_to_login_page("Token row not found in db")
+        # Token row not found in db
+        return _redirect_to_login_page("Social login temporarily unavailable")
 
     d.delete_with_partition_key_only({"name": "auth_id", "value": f"fl-{token}"})
 

@@ -1,5 +1,7 @@
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
+import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import {
   AccountRecovery,
   BooleanAttribute,
@@ -22,6 +24,7 @@ import {
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { CnameRecord, IHostedZone } from "aws-cdk-lib/aws-route53";
+import { ITopic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import path = require("path");
@@ -33,6 +36,7 @@ interface UserPoolStackProps extends StackProps {
   hostedZone: IHostedZone;
   temporaryAuthorizationTable: Table;
   miscAuthTable: Table;
+  highPriorityAlertTopic: ITopic;
 }
 
 export class UserPoolStack extends Stack {
@@ -258,6 +262,7 @@ export class UserPoolStack extends Stack {
             props.temporaryAuthorizationTable.tableName,
           CLIENT_ID: this.clientId,
           CLIENT_SECRET: this.clientSecret,
+          MISC_AUTH_TABLE_NAME: props.miscAuthTable.tableName,
         },
         timeout: Duration.seconds(10),
         memorySize: 1024,
@@ -309,6 +314,31 @@ export class UserPoolStack extends Stack {
     socialLinkageLambda.addEventSource(sqsEventSource);
     sqsLinkUserQueue.grantConsumeMessages(socialLinkageLambda);
 
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+
+    new Alarm(this, "SocialLinkageLambdaErrorAlarm", {
+      metric: socialLinkageLambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The social account linkage lambda is erroring out.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "SocialLinkageLambdaThrottleAlarm", {
+      metric: socialLinkageLambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription:
+        "The social account linkage lambda is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
     const postConfirmationTriggerLambda = new DockerImageFunction(
       this,
       "UserPoolPostConfirmationTriggerLambda",
@@ -345,6 +375,30 @@ export class UserPoolStack extends Stack {
         ],
       })
     );
+
+    new Alarm(this, "PostConfirmationTriggerLambdaErrorAlarm", {
+      metric: postConfirmationTriggerLambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription:
+        "The Cognito post-confirmation trigger lambda is erroring out.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "PostConfirmationTriggerLambdaThrottleAlarm", {
+      metric: postConfirmationTriggerLambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription:
+        "The Cognito post-confirmation trigger lambda is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
 
     this.userPool.addTrigger(
       UserPoolOperation.POST_CONFIRMATION,
