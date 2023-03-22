@@ -128,8 +128,8 @@ export class ApplicationStage extends Stage {
         }
       );
 
-      homepageAppStack.addDependency(
-        cognitoCertificateStack,
+      cognitoCertificateStack.addDependency(
+        homepageAppStack,
         "Cognito custom domain usage requires an A record for the base domain, so the homepage must be set up before the user pool can be successfully created."
       );
 
