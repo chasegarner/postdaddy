@@ -7,7 +7,7 @@
   "hostedZoneId": "Z0634471NVRHJI2HWL84",
   "applicationSubdomain": "app",
   "alarmTopicArn": "arn:aws:sns:us-west-2:257527685719:Default_CloudWatch_Alarms_Topic",
-  "stripePublishableKey": "pk_test_51KNMYgCmjpxNSDINVJ1uwyfggajBCcSgROFgYG7kIEbP5OrAx1P8AH0IVQ2K3AEB16EgGM9RUDtIHg5A9juruFkb00vLcVUx8S",
+  "stripePublishableKey": "pk_test_51M798IJoq1GE9I9E9xtg7Qo8f2buT5l82mBHqEPRWwIFI6s55EvTn1XPZhvUADgDY0sTyqSiYgiDiEdOxmaxOefj00aD6eJ2RB",
   "codestarRoleArn": "arn:aws:codestar-connections:us-west-2:257527685719:connection/f9efebab-79db-45b3-9104-bea431bb9301",
   "rum": {
     "enabled": true,
