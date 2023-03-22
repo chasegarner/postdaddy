@@ -12,13 +12,13 @@
   "rum": {
     "enabled": true,
     "config": {
-      "applicationId": "2cabdf30-cc97-4b27-ad38-60cc3c6a5cdd",
+      "applicationId": "d0a7b15b-2fc5-4c37-9866-7b22fceaefde",
       "applicationVersion": "1.0.0",
       "applicationRegion": "us-west-2",
       "innerConfig": {
         "sessionSampleRate": 1,
-        "guestRoleArn": "arn:aws:iam::257527685719:role/Beta-RumMonitorStack-RumIdentityPoolUnauthenticate-1KZIKRO9B9E92",
-        "identityPoolId": "us-west-2:db19ccaf-5772-4308-a515-52a297974c02",
+        "guestRoleArn": "arn:aws:iam::257527685719:role/Beta-RumMonitorStack-RumIdentityPoolUnauthenticate-MJ5WVTMBERPA",
+        "identityPoolId": "us-west-2:63a1b65d-acc9-45a6-81a2-d4e6cdda20f0",
         "endpoint": "https://dataplane.rum.us-west-2.amazonaws.com",
         "telemetries": ["errors", "performance", "http"],
         "allowCookies": true,
