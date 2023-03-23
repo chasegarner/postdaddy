@@ -469,6 +469,8 @@ def _complete_social_login(context: RequestContext, provider: str):
                     "Recieved an invalid_request from Cognito, probably a user already signed up via email; Request: %s",
                     context.query_params,
                 )
+                if error_message.strip() == "":
+                    error_message = UNKNOWN_ERROR_STRING
         else:
             error_message = UNKNOWN_ERROR_STRING
             logger.error(
