@@ -186,6 +186,8 @@ export class UserPoolStack extends Stack {
       },
     });
 
+    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+
     const preSignUpTriggerLambda = new DockerImageFunction(
       this,
       "UserPoolPreSignUpTriggerLambda",
@@ -239,6 +241,28 @@ export class UserPoolStack extends Stack {
         ],
       })
     );
+
+    new Alarm(this, "PreSignUpTriggerLambdaErrorAlarm", {
+      metric: preSignUpTriggerLambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The pre sign-up trigger lambda is erroring out.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "PreSignUpTriggerLambdaThrottleAlarm", {
+      metric: preSignUpTriggerLambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The pre sign-up lambda is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
 
     this.userPool.addTrigger(
       UserPoolOperation.PRE_SIGN_UP,
@@ -313,8 +337,6 @@ export class UserPoolStack extends Stack {
     });
     socialLinkageLambda.addEventSource(sqsEventSource);
     sqsLinkUserQueue.grantConsumeMessages(socialLinkageLambda);
-
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 
     new Alarm(this, "SocialLinkageLambdaErrorAlarm", {
       metric: socialLinkageLambda.metricErrors({
