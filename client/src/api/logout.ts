@@ -1,12 +1,17 @@
 import Cookies from "js-cookie";
 import { clearAllSpoofing } from "../team";
 import { runPostRequest } from "../utils";
-import { getApiEndpoint } from "./base";
+import { getAuthEndpoint } from "./base";
 
 export async function logout() {
   clearAllSpoofing();
   try {
-    await runPostRequest(getApiEndpoint("logout"), undefined, undefined, false);
+    await runPostRequest(
+      getAuthEndpoint("logout"),
+      undefined,
+      undefined,
+      false
+    );
   } catch (e) {
     console.error(e);
   }

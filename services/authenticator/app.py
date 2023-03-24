@@ -176,7 +176,7 @@ def sign_up(context: RequestContext):
         )
 
     try:
-        user_id = _client.sign_up(credentials, _id_builder)
+        unique_user_id = _client.sign_up(credentials, _id_builder)
     except UsernameAlreadyExistsError:
         raise ErrorResponse(HTTPStatus.CONFLICT, ErrorCodes.USERNAME_TAKEN)
     except SimplePasswordError:
@@ -195,9 +195,9 @@ def sign_up(context: RequestContext):
     )
 
     try:
-        email_client.send_confirm_email_message(user_id, credentials.username)
+        email_client.send_confirm_email_message(unique_user_id, credentials.username)
     except PreconditionError:
-        _client.delete_user(user_id)
+        _client.delete_user(credentials.username)
         raise
 
     _send_signup_alert(credentials.username)
