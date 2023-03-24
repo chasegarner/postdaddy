@@ -200,13 +200,13 @@ export function hasUserMaxxedRedditConnections(context: ApplicationContext) {
 }
 
 export function hasBestSubscription(context: ApplicationContext) {
-  return context.subscription.current.plan === "premium";
+  return context.subscription.current?.plan === "premium";
 }
 
 export function hasPersonalSubscription(context: ApplicationContext) {
   return (
-    context.subscription.current.plan === "personal" ||
-    context.subscription.current.plan === "premium"
+    context.subscription.current?.plan === "personal" ||
+    context.subscription.current?.plan === "premium"
   );
 }
 

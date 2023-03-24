@@ -65,6 +65,16 @@ export function EditSubscriptionCard(props: Props) {
     }
   }
 
+  if (subscription.current === null) {
+    return (
+      <Card>
+        <Text fontSize="lg" fontWeight={"semibold"}>
+          No Active Subscription
+        </Text>
+      </Card>
+    );
+  }
+
   const subscriptionIsEnding = subscription.renewal === null;
 
   const periodDowngrade =

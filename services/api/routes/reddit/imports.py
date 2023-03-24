@@ -4,7 +4,7 @@ import logging
 from typing import TypedDict
 
 from api.request import create_standalone_post, import_csv, normalize_csv
-from api.router import get_controller, get_enc_key, router
+from api.router import get_app_config, get_controller, get_enc_key, router
 from shared.common_routing import resolve_timezone
 from shared.principal import Principal
 from shared.routing import (
@@ -172,7 +172,7 @@ def accept_imported_posts(context: RequestContext, principal: Principal):
     )
 
     accepted, errors = controller.accept_imported_posts(
-        principal, request["import_id"], timezone
+        principal, request["import_id"], timezone, get_app_config()["limits"]
     )
 
     if errors:

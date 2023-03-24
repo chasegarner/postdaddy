@@ -55,7 +55,8 @@
     "format": "prettier --write '**/*.ts' '**/*.tsx' '**/*.js' '*.json'",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "lint-fix": "eslint . --ext .js,.jsx,.ts,.tsx --fix",
-    "check_styles": "stylelint --formatter verbose 'dist/**/*.css'"
+    "check_styles": "stylelint --formatter verbose 'dist/**/*.css'",
+    "type-check": "tsc --skipLibCheck"
   },
   "eslintConfig": {
     "extends": [

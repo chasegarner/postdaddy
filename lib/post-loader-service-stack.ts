@@ -4,6 +4,7 @@ import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { Table } from "aws-cdk-lib/aws-dynamodb";
 import { Rule, Schedule } from "aws-cdk-lib/aws-events";
 import { LambdaFunction } from "aws-cdk-lib/aws-events-targets";
+import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
   Architecture,
   DockerImageCode,
@@ -58,6 +59,22 @@ export class PostLoaderServiceStack extends Stack {
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
+
+    lambda.role?.attachInlinePolicy(
+      new Policy(this, "ReadUserPoolPolicy", {
+        statements: [
+          new PolicyStatement({
+            actions: [
+              "appconfig:GetConfiguration",
+              "appconfig:StartConfigurationSession",
+              "appconfig:GetLatestConfiguration",
+            ],
+            resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
+        ],
+      })
+    );
 
     props.postTable.grant(lambda, "dynamodb:Query", "dynamodb:UpdateItem");
     props.subscriptionTable.grant(lambda, "dynamodb:GetItem", "dynamodb:Query");

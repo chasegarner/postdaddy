@@ -5,7 +5,7 @@ from typing import Any
 
 from api.controller import Controller
 from api.request import create_standalone_post, get_posts_request
-from api.router import get_controller, router
+from api.router import get_app_config, get_controller, router
 from shared.common_routing import require_verified_email
 from shared.dynamo import LogicError
 from shared.principal import Principal
@@ -68,7 +68,10 @@ def schedule_new_post(context: RequestContext, principal: Principal):
     controller = get_controller(principal)
 
     post = controller.schedule_standalone_post(
-        principal, post_request, use_guardrails=post_request.get("guardrails", True)
+        principal,
+        post_request,
+        get_app_config()["limits"],
+        use_guardrails=post_request.get("guardrails", True),
     )
 
     return success({"created": post})

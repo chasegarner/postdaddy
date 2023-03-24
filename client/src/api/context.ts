@@ -41,7 +41,7 @@ interface InnerContext {
 }
 
 interface SubscriptionTerms {
-  plan: SubscriptionPlan | "none-personal" | "none-team";
+  plan: SubscriptionPlan;
   period: PaymentPeriod;
   pricing_tier?: string;
 }
@@ -52,7 +52,7 @@ interface CurrentSubscriptionTerms extends SubscriptionTerms {
 }
 
 interface SubscriptionInfo {
-  current: CurrentSubscriptionTerms;
+  current: CurrentSubscriptionTerms | null;
   renewal: SubscriptionTerms | null;
   limits: {
     reddit: {

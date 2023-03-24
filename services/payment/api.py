@@ -222,20 +222,9 @@ def initiate_change_payment_method(
 def get_next_payment(_context: RequestContext, principal: Principal):
     subscription = _subscription_manager.get_subscription(principal.user_id)
     if not subscription:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't a subscription")
-    next_update = subscription.next
-    if next_update is None:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
+    if (next_update := subscription.next) is None:
         return success({"next": None})
-    if next_update["plan"] == "none-personal" or next_update["plan"] == "none-team":
-        # The fact that this scope exists is due to strange design around the "none" subscriptions
-        # We should try to get rid of this
-        logger.error(
-            "User %s has a next subscription with a none-personal or none-team. This shouldn't be possible",
-            principal.user_id,
-        )
-        raise ErrorResponse(
-            HTTPStatus.INTERNAL_SERVER_ERROR, "Error getting next payment"
-        )
     price = _pricing_manager.get_price_for_product_type_and_tier(
         pricing_config=_app_config["pricing"],
         pricing_category="personal",

@@ -53,9 +53,7 @@ export function SupportDialog(props: Props) {
     validateOnMount: true,
   });
   const appContext = useApplicationContext();
-  const isPaidUser =
-    appContext.subscription.current.plan !== "none-personal" &&
-    appContext.subscription.current.plan !== "none-team";
+  const isPaidUser = appContext.subscription.current !== null;
 
   return (
     <>

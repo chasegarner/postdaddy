@@ -44,7 +44,7 @@ const settings: Setting<DebugSettings>[] = [
     ],
     internalName: "subscription",
     stateAccessor: (state, internalName) => {
-      return state.subscription.current.plan;
+      return state.subscription.current?.plan;
     },
   },
 ];
@@ -63,7 +63,7 @@ const teamSettings: Setting<DebugSettings>[] = [
     ],
     internalName: "subscription",
     stateAccessor: (state, internalName) => {
-      return state.subscription.current.plan;
+      return state.subscription.current?.plan;
     },
   },
 ];
@@ -72,10 +72,7 @@ export const SubscriptionSettings = (props: StackProps) => {
   const appContext = useApplicationContext();
   const navigate = useNavigate();
 
-  if (
-    appContext.subscription.current.plan === "none-personal" ||
-    appContext.subscription.current.plan === "none-team"
-  ) {
+  if (appContext.subscription.current === null) {
     return <PickSubscriptionView />;
   }
   return (

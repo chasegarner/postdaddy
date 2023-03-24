@@ -1,7 +1,7 @@
 from http import HTTPStatus
 from typing import Literal, TypedDict
 
-from api.router import get_controller, router
+from api.router import get_app_config, get_controller, router
 from shared.common_routing import require_verified_email
 from shared.principal import Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
@@ -16,7 +16,9 @@ class _BaseUpdateRequest(TypedDict):
 @require_verified_email
 def get_signed_upload_url(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
-    params = controller.get_signed_upload_url_params(principal)
+    params = controller.get_signed_upload_url_params(
+        principal, get_app_config()["limits"]
+    )
     if params:
         return success({"params": params})
     return respond(HTTPStatus.PAYMENT_REQUIRED, {"status": "limit_exceeded"})

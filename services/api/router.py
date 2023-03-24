@@ -8,6 +8,7 @@ from indexing.handlers.subreddits.handler import (
 )
 from shared.analytics import AnalyticsManager
 from shared.common_routing import make_principal_builder
+from shared.config import RootConfig, get_main_configuration
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
@@ -122,12 +123,19 @@ _validation_pipeline = RedditValidationPipeline(
     _reddit_connections_accessor,
     _subreddit_posts_handler,
 )
+_app_config: RootConfig = get_main_configuration()
 
 
 def get_controller(principal: Principal):
     if principal.entity_id.startswith("t"):
         return team_controller
     return user_controller
+
+
+def get_app_config():
+    global _app_config
+    _app_config = get_main_configuration()
+    return _app_config
 
 
 def get_enc_key():

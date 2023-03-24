@@ -1,5 +1,5 @@
 import logging
-from typing import Literal, TypedDict
+from typing import Literal, Mapping, TypedDict
 
 import requests
 
@@ -60,9 +60,27 @@ class AccessModel(TypedDict):
     blacklist: StageList
 
 
+class PersonalLimits(TypedDict):
+    monthly_posts: int | None
+    reddit_accounts: int | None
+    storage_limit: int | None
+
+
+class BusinessLimits(PersonalLimits):
+    team_members: int
+
+
+class LimitsModel(TypedDict):
+    business: Mapping[TeamSubscriptionTypeLiteral | Literal["trial"], BusinessLimits]
+    personal: Mapping[
+        PersonalSubscriptionTypeLiteral | Literal["trial"], PersonalLimits
+    ]
+
+
 class RootConfig(TypedDict):
     pricing: PricingModel
     access: AccessModel
+    limits: LimitsModel
 
 
 def get_configuration(config: str) -> RootConfig:

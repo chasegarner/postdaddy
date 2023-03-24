@@ -5,6 +5,7 @@ from urllib.parse import quote_plus
 from api.router import (
     DOMAIN_NAME,
     PENDING_AUTHORIZATIONS_TABLE_NAME,
+    get_app_config,
     get_controller,
     router,
 )
@@ -61,7 +62,9 @@ def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
     response = _validate_reddit_response(context)
     controller = get_controller(principal)
     try:
-        user = controller.connect_reddit_account(principal, response)
+        user = controller.connect_reddit_account(
+            principal, response, get_app_config()["limits"]
+        )
     except CreateRedditConnectionError as e:
         return redirect_found(
             f"https://app.{DOMAIN_NAME}/settings/accounts/reddit?error={quote_plus(e.reason)}"

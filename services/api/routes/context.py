@@ -4,7 +4,7 @@ from typing import cast
 from api.context_types import ApplicationContextResponse
 from api.controller import TeamController
 from api.request import debug_request
-from api.router import IN_DEV_STAGE, get_controller, router
+from api.router import IN_DEV_STAGE, get_app_config, get_controller, router
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.util import get_gravitar
@@ -13,6 +13,7 @@ from shared.util import get_gravitar
 @router.authorized_route("/context", method=HttpMethod.GET)
 def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
     controller = get_controller(principal)
+    limits_config = get_app_config()["limits"]
     user = principal.user
     accounts = controller.get_connected_reddit_accounts(principal)
     # associations = controller.get_memberships_and_invites(
@@ -20,6 +21,9 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
     #     user.id if user.email_verified else user.email,
     # )
     subscription = controller.subscription(principal)
+    subscription_limits = controller.get_subscription_limits(
+        subscription, limits_config
+    )
     body: ApplicationContextResponse = {
         "user": {
             "name": user.name or "",
@@ -42,25 +46,27 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
             },
         },
         "subscription": {
-            "current": {
-                "plan": subscription.plan,
-                "period": subscription.period,
-                "billing_date": subscription.billing_date,
-                "end_date": subscription.expiry_date,
-            },
-            "renewal": subscription.next,
+            "current": None,
+            "renewal": subscription.next if subscription else None,
             "limits": {
                 "reddit": {
-                    "accounts": subscription.reddit_account_connection_limit,
-                    "posts": subscription.get_post_limit(),
+                    "accounts": subscription_limits["reddit_accounts"],
+                    "posts": subscription_limits["monthly_posts"],
                 },
-                "storage_bytes": subscription.storage_limit,
+                "storage_bytes": subscription_limits["storage_limit"],
             },
         },
     }
 
-    if subscription.pricing_tier:
-        body["subscription"]["current"]["pricing_tier"] = subscription.pricing_tier
+    if subscription:
+        body["subscription"]["current"] = {
+            "plan": subscription.plan,
+            "period": subscription.period,
+            "billing_date": subscription.billing_date,
+            "end_date": subscription.expiry_date,
+        }
+        if subscription.pricing_tier:
+            body["subscription"]["current"]["pricing_tier"] = subscription.pricing_tier
 
     if user.can_spoof():
         body["user"]["spoofer"] = True

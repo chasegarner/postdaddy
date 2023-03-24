@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 from api.validate import RedditValidationPipeline
 from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
+from shared.config import LimitsModel
 from shared.content.filesystem import (
     ContentFilesystem,
     FileDoesNotExistError,
@@ -46,7 +47,7 @@ from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
 from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
-from shared.subscription import SubscriptionManager
+from shared.subscription import Subscription, SubscriptionManager
 from shared.teams import Permission, TeamManager, TeamMetadata, require
 from shared.types import DateRange
 from shared.usage import UsageManager
@@ -102,15 +103,19 @@ class Controller(metaclass=abc.ABCMeta):
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
-        return self._subscription_manager.get_subscription_or_default(
-            principal.entity_id
-        )
+        return self._subscription_manager.get_subscription(principal.entity_id)
+
+    def get_subscription_limits(
+        self, subscription: Subscription | None, limits_config: LimitsModel
+    ):
+        return self._subscription_manager.get_limits(subscription, limits_config)
 
     @require(Permission.SCHEDULE_POSTS)
     def schedule_standalone_post(
         self,
         principal: Principal,
         post_request: CreatePostRequest,
+        limits_config: LimitsModel,
         *,
         use_guardrails: bool = True,
     ):
@@ -126,14 +131,15 @@ class Controller(metaclass=abc.ABCMeta):
                     principal, post_request
                 )
             )
-        if self.can_schedule_post(principal, post_request["scheduled_date"]):
+        if self.can_schedule_post(
+            principal, post_request["scheduled_date"], limits_config
+        ):
             full_post = self._post_scheduler.schedule_posts(
                 principal, [(post_request, computed_info)]
             )
         else:
-            subscription_expired = not self.subscription(
-                principal
-            ).is_free_subscription()
+            subscription = self.subscription(principal)
+            subscription_expired = subscription.is_active() if subscription else False
             raise LimitError(
                 "Cannot schedule a post. Subscription is not active."
                 if subscription_expired
@@ -216,8 +222,17 @@ class Controller(metaclass=abc.ABCMeta):
     def get_failed_post_count(self, principal: Principal):
         return self._post_scheduler.get_failure_count(principal)
 
-    def can_schedule_post(self, principal: Principal, scheduled_date: str | datetime):
-        if (post_limit := self.subscription(principal).get_post_limit()) is None:
+    def can_schedule_post(
+        self,
+        principal: Principal,
+        scheduled_date: str | datetime,
+        limits_config: LimitsModel,
+    ):
+        subscription = self.subscription(principal)
+        subscription_limits = self._subscription_manager.get_limits(
+            subscription, limits_config
+        )
+        if (post_limit := subscription_limits["monthly_posts"]) is None:
             return True
         if isinstance(scheduled_date, str):
             dt = get_datetime_from_iso_string(scheduled_date)
@@ -251,8 +266,12 @@ class Controller(metaclass=abc.ABCMeta):
     def can_link_new_reddit_account(
         self,
         principal: Principal,
+        limits_config: LimitsModel,
     ):
-        account_limit = self.subscription(principal).reddit_account_connection_limit
+        subscription = self.subscription(principal)
+        account_limit = self._subscription_manager.get_limits(
+            subscription, limits_config
+        )["reddit_accounts"]
         if not account_limit:
             return True
         return (
@@ -281,8 +300,9 @@ class Controller(metaclass=abc.ABCMeta):
         self,
         principal: Principal,
         authorization_response: RedditAuthorizationResponse,
+        limits_config: LimitsModel,
     ):
-        relink_only = not self.can_link_new_reddit_account(principal)
+        relink_only = not self.can_link_new_reddit_account(principal, limits_config)
         return self._reddit_accessor.create_connection(
             principal.entity_id,
             principal.user_id,
@@ -485,6 +505,7 @@ class Controller(metaclass=abc.ABCMeta):
         principal: Principal,
         import_id: str,
         target_timezone: str,
+        limits_config: LimitsModel,
     ):
         accepted: list[int] = []
         to_schedule: list[tuple[CsvCreatePostRequest, ComputedPostRequestInfo]] = []
@@ -511,7 +532,9 @@ class Controller(metaclass=abc.ABCMeta):
             post["scheduled_date"] = self._compute_scheduled_date_for_import(
                 post["scheduled_date"], target_timezone
             )
-            if not self.can_schedule_post(principal, post["scheduled_date"]):
+            if not self.can_schedule_post(
+                principal, post["scheduled_date"], limits_config
+            ):
                 errors[csv_index] = [
                     "Could not schedule post. Exceeds the post limit of your subscription."
                 ]
@@ -594,8 +617,13 @@ class Controller(metaclass=abc.ABCMeta):
         return self._subreddit_manager.unfavorite_subreddit(principal, subreddit_name)
 
     @require(Permission.UPLOAD_CONTENT)
-    def get_signed_upload_url_params(self, principal: Principal):
-        storage_limit = self.subscription(principal).storage_limit
+    def get_signed_upload_url_params(
+        self, principal: Principal, limits_config: LimitsModel
+    ):
+        subscription = self.subscription(principal)
+        storage_limit = self._subscription_manager.get_limits(
+            subscription, limits_config
+        )["storage_limit"]
         if (
             storage_limit
             and self.get_file_usage_stats(principal)["size"] >= storage_limit

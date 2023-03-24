@@ -1,5 +1,6 @@
 import logging
 
+from shared.config import RootConfig, get_main_configuration
 from shared.dynamo import DynamoAdapter
 from shared.subscription import SubscriptionManager
 from shared.types import (
@@ -29,10 +30,14 @@ SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
+_app_config: RootConfig = get_main_configuration()
+
 
 # TODO: Metric the total time of this operation
 @verify_running_in_eventbridge
 def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
+    global _app_config
+    _app_config = get_main_configuration()
     event_iso_date = event["time"]
 
     usage_manager = UsageManager(USAGE_TABLE_NAME)
@@ -45,4 +50,4 @@ def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
         REDDIT_POST_QUEUE_URL,
         usage_manager,
         subscription_manager,
-    ).enqueue_for_timestamp(event_iso_date)
+    ).enqueue_for_timestamp(event_iso_date, _app_config["limits"])

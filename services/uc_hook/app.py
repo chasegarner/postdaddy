@@ -3,6 +3,7 @@ from typing import TypedDict, cast
 
 from aws_lambda_powertools import Tracer
 
+from shared.config import RootConfig, get_main_configuration
 from shared.content.filesystem import (
     ContentFilesystem,
     ContentType,
@@ -44,6 +45,7 @@ _UC_SECRET_NAME = require("UC_SECRET_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 
+_app_config: RootConfig = get_main_configuration()
 _enc_key = get_secret(_ENC_KEY_SECRET_NAME)["key"].encode("ascii")
 _user_pool = UserPool(_USER_POOL_ID)
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
@@ -138,6 +140,8 @@ router = SqsRouter(route_resolver, validator=_validate_hook)
 
 @tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
+    global _app_config
+    _app_config = get_main_configuration()
     return router.run(event)
 
 
@@ -176,8 +180,9 @@ def handle_file_uploaded(message: Message):
 
     file_attributes = _get_file_attributes_from_uc_file(user_id, hook_data, metadata)
 
-    subscription = _subscription_manager.get_subscription_or_default(principal_id)
-    allowed_limit = subscription.storage_limit
+    subscription = _subscription_manager.get_subscription(principal_id)
+    limits = _subscription_manager.get_limits(subscription, _app_config["limits"])
+    allowed_limit = limits["storage_limit"]
 
     if allowed_limit is not None:
         current_usage = _usage_manager.get_file_quota_info(principal_id)["size"]

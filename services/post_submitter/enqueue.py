@@ -6,6 +6,7 @@ import boto3
 from mypy_boto3_sqs import SQSClient
 
 from shared.analytics import PostAnalyticsRow
+from shared.config import LimitsModel
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.post_model import DynamoPostDeletion, DynamoStandalonePost, PostStatus
 from shared.subscription import SubscriptionManager
@@ -36,13 +37,18 @@ class PostEnqueuer:
         self._usage_manager = usage_manager
         self._subscription_manager = subscription_manager
 
-    def enqueue_for_timestamp(self, iso_timestamp: str):
+    def enqueue_for_timestamp(self, iso_timestamp: str, limits_config: LimitsModel):
         # TODO: Metric the number of pages per run event
-        last_key = self._enqueue_page(iso_timestamp)
+        last_key = self._enqueue_page(iso_timestamp, limits_config)
         while last_key is not None:  # type: ignore
-            last_key = self._enqueue_page(iso_timestamp, last_key)
+            last_key = self._enqueue_page(iso_timestamp, limits_config, last_key)
 
-    def _enqueue_page(self, iso_timestamp: str, last_key: dict[str, Any] | None = None):
+    def _enqueue_page(
+        self,
+        iso_timestamp: str,
+        limits_config: LimitsModel,
+        last_key: dict[str, Any] | None = None,
+    ):
 
         query_args_builder = QueryArgsBuilder(
             partition_key={"name": "fire_date", "value": iso_timestamp},
@@ -59,7 +65,9 @@ class PostEnqueuer:
         for item in items:
             item = cast(dict[str, Any], item)
             if item["sort_key"].startswith("standalone_"):
-                self._enqueue_scheduled_post(cast(DynamoStandalonePost, item))
+                self._enqueue_scheduled_post(
+                    cast(DynamoStandalonePost, item), limits_config
+                )
             elif item["sort_key"].startswith("deletion_"):
                 logger.warning("Encountered a post deletion item")
                 self._enqueue_post_deletion(cast(DynamoPostDeletion, item))
@@ -70,10 +78,16 @@ class PostEnqueuer:
 
         return results.get("LastEvaluatedKey")
 
-    def _enqueue_scheduled_post(self, item: DynamoStandalonePost):
-        entity_post_limit = self._subscription_manager.get_subscription_or_default(
+    def _enqueue_scheduled_post(
+        self, item: DynamoStandalonePost, limits_config: LimitsModel
+    ):
+        # TODO: Cancel post without verified email here?
+        subscription = self._subscription_manager.get_subscription(
             item[_ENTITY_ID_LITERAL]
-        ).get_post_limit()
+        )
+        entity_post_limit = self._subscription_manager.get_limits(
+            subscription, limits_config
+        )["monthly_posts"]
 
         if entity_post_limit is not None:
             date = get_datetime_from_iso_string(item["scheduled_date"])

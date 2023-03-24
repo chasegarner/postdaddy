@@ -4,10 +4,9 @@ from typing import Any, Literal, TypedDict, cast
 from dateutil.relativedelta import relativedelta
 
 from shared.config import (
+    LimitsModel,
     PaymentPeriod as SubscriptionPeriod,
-    PersonalSubscriptionTypeLiteral as PersonalSubscriptionTypes,
     SubscriptionTypeLiteral,
-    TeamSubscriptionTypeLiteral as TeamSubscriptionTypes,
 )
 from shared.dynamo import DynamoAdapter
 from shared.error import InvalidInputError, PreconditionError
@@ -18,7 +17,7 @@ from shared.util import (
     get_iso_time_string_from_epoch,
 )
 
-SubscriptionPlan = SubscriptionTypeLiteral | Literal["none-personal", "none-team"]
+SubscriptionPlan = SubscriptionTypeLiteral
 
 
 _PARTITION_KEY_NAME = "id"
@@ -114,14 +113,6 @@ class Subscription:
         return self._pricing_tier
 
     @property
-    def reddit_account_connection_limit(self):
-        return _SUBSCRIPTION_PROPERTIES[self._plan]["reddit_account_connection_limit"]
-
-    @property
-    def storage_limit(self):
-        return _SUBSCRIPTION_PROPERTIES[self._plan]["storage_bytes"]
-
-    @property
     def billing_date(self):
         return self._next_billing_date
 
@@ -141,31 +132,13 @@ class Subscription:
         return self._personal
 
     def is_canceled(self):
-        return (
-            self._plan not in {"none-personal", "none-team"}
-            and self._next_update is None
-        )
+        return self._next_update is None
 
     def is_active(self):
         return True  # This is temporary for limit testing.
-        if self._plan not in [
-            PersonalSubscriptionTypes.NONE,
-            TeamSubscriptionTypes.NONE,
-        ]:
-            expiry_time = get_datetime_from_iso_string(self._expiry_date)
-            return expiry_time < datetime.utcnow().replace(tzinfo=timezone.utc)
+        expiry_time = get_datetime_from_iso_string(self._expiry_date)
+        return expiry_time < datetime.utcnow().replace(tzinfo=timezone.utc)
         return False
-
-    def is_free_subscription(self):
-        return self.plan.startswith("none-")
-
-    def get_post_limit(self):
-        if not self.is_active():
-            return _FREE_PERSONAL_POST_COUNT if self.is_personal() else 0
-        return _SUBSCRIPTION_PROPERTIES[self._plan]["monthly_post_limit"]
-
-    def has_content_manager_access(self):
-        return True
 
 
 class SubscriptionManager:
@@ -185,8 +158,6 @@ class SubscriptionManager:
         period_end_date: int,
         pricing_tier: str | None,
     ):
-        if plan.startswith("none-"):
-            return self._delete_subscription(principal_id)
         return self._write_subscription(
             principal_id,
             stripe_subscription_id,
@@ -300,40 +271,20 @@ class SubscriptionManager:
             next_update=next_sub,
         )
 
-    def get_subscription_or_default(self, principal_id: str):
-        is_team = principal_id.startswith("t")
-        subscription_row = self._get_subscription_row(principal_id)
-        if not subscription_row:
-            return Subscription(
-                principal_id=principal_id,
-                plan="none-team" if is_team else "none-personal",
-                next_billing_date="",
-                expiry_date="",
-                personal=not is_team,
-                period="monthly",
-                pricing_tier=None,
-                next_update=None,
-            )
-
-        next_sub = _compute_next_from_pending_update(subscription_row)
-
-        return Subscription(
-            principal_id=principal_id,
-            plan=subscription_row["plan"],
-            next_billing_date=subscription_row["next_billing_date"],
-            expiry_date=subscription_row["expiry_date"],
-            personal=not is_team,
-            period=subscription_row["period"],
-            pricing_tier=subscription_row["pricing_tier"],
-            next_update=next_sub,
-        )
-
     def _get_subscription_row(self, principal_id: str):
         subscription_row = self._data_handle.read(
             {"name": _PARTITION_KEY_NAME, "value": principal_id},
             {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
         )
         return cast(_SubscriptionRow | None, subscription_row)
+
+    def get_limits(self, subscription: Subscription | None, config: LimitsModel):
+        # TODO: There should be logic in here to check if the user is paid up
+        if not subscription:
+            return config["personal"]["trial"]
+        if subscription.plan in {"small_business", "enterprise"}:
+            return config["business"][subscription.plan]  # type: ignore
+        return config["personal"][subscription.plan]  # type: ignore
 
     def get_stripe_subscription_id(self, principal_id: str):
         row = self._get_subscription_row(principal_id)
@@ -537,49 +488,3 @@ class SubscriptionProperties(TypedDict):
     content_manager_access: bool
     team_member_count: int | None
     storage_bytes: int | None
-
-
-_SUBSCRIPTION_PROPERTIES: dict[SubscriptionPlan, SubscriptionProperties] = {
-    "none-personal": {
-        "monthly_post_limit": _FREE_PERSONAL_POST_COUNT,
-        "reddit_account_connection_limit": 1,
-        "content_manager_access": False,
-        "team_member_count": None,
-        "storage_bytes": 500_000_000,
-    },
-    "personal": {
-        "monthly_post_limit": 120,
-        "reddit_account_connection_limit": 3,
-        "content_manager_access": False,
-        "team_member_count": None,
-        "storage_bytes": 10_000_000_000,
-    },
-    "premium": {
-        "monthly_post_limit": 150,
-        "reddit_account_connection_limit": 3,
-        "content_manager_access": True,
-        "team_member_count": None,
-        "storage_bytes": 25_000_000_000,
-    },
-    "none-team": {
-        "monthly_post_limit": 0,
-        "reddit_account_connection_limit": 15,
-        "content_manager_access": True,
-        "team_member_count": 5,
-        "storage_bytes": 0,
-    },
-    "small_business": {
-        "monthly_post_limit": None,
-        "reddit_account_connection_limit": 15,
-        "content_manager_access": True,
-        "team_member_count": 5,
-        "storage_bytes": 100_000_000_000,
-    },
-    "enterprise": {
-        "monthly_post_limit": None,
-        "reddit_account_connection_limit": None,
-        "content_manager_access": True,
-        "team_member_count": 100,
-        "storage_bytes": 500_000_000_000,
-    },
-}

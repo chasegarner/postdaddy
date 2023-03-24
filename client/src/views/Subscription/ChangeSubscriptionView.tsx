@@ -36,18 +36,15 @@ export function ChangeSubscriptionView() {
 
   const { timezone, use24HourTime } = useDatePreferences();
 
+  if (subscription.current === null) {
+    return <Navigate to={Paths.Subscription} />;
+  }
+
   const nextSubDate = formatBillingDate(
     subscription.current.billing_date,
     timezone,
     use24HourTime
   );
-
-  if (
-    subscription.current.plan === "none-personal" ||
-    subscription.current.plan === "none-team"
-  ) {
-    return <Navigate to={Paths.Subscription} />;
-  }
 
   async function loadSubscriptionPrices() {
     const [success, data] = await getSubscriptionUpdatePrices();
@@ -141,9 +138,9 @@ export function ChangeSubscriptionView() {
             const selectedPlan = plan === subscription.renewal?.plan;
             const selectedPeriod =
               monthly === (subscription.renewal?.period === "monthly");
-            const currentPlan = plan === subscription.current.plan;
+            const currentPlan = plan === subscription.current?.plan;
             const currentPeriod =
-              monthly === (subscription.current.period === "monthly");
+              monthly === (subscription.current?.period === "monthly");
             if (
               currentPlan &&
               currentPeriod &&
