@@ -63,7 +63,7 @@ class AccessModel(TypedDict):
 class PersonalLimits(TypedDict):
     monthly_posts: int | None
     reddit_accounts: int | None
-    storage_limit: int | None
+    storage_bytes: int | None
 
 
 class BusinessLimits(PersonalLimits):

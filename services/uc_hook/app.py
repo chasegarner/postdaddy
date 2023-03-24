@@ -182,7 +182,7 @@ def handle_file_uploaded(message: Message):
 
     subscription = _subscription_manager.get_subscription(principal_id)
     limits = _subscription_manager.get_limits(subscription, _app_config["limits"])
-    allowed_limit = limits["storage_limit"]
+    allowed_limit = limits["storage_bytes"]
 
     if allowed_limit is not None:
         current_usage = _usage_manager.get_file_quota_info(principal_id)["size"]

@@ -621,12 +621,12 @@ class Controller(metaclass=abc.ABCMeta):
         self, principal: Principal, limits_config: LimitsModel
     ):
         subscription = self.subscription(principal)
-        storage_limit = self._subscription_manager.get_limits(
+        storage_bytes = self._subscription_manager.get_limits(
             subscription, limits_config
-        )["storage_limit"]
+        )["storage_bytes"]
         if (
-            storage_limit
-            and self.get_file_usage_stats(principal)["size"] >= storage_limit
+            storage_bytes
+            and self.get_file_usage_stats(principal)["size"] >= storage_bytes
         ):
             return None
         return self._uc_authorizer.get_signed_upload_parameters(principal)
