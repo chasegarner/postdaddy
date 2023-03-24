@@ -1,7 +1,7 @@
 {
   "main_endpoint": "https://api.postdaddy.dev/v1",
   "auth_endpoint": "https://auth.postdaddy.dev/v1",
-  "stripe_publishable_key": "pk_test_51M798IJoq1GE9I9E9xtg7Qo8f2buT5l82mBHqEPRWwIFI6s55EvTn1XPZhvUADgDY0sTyqSiYgiDiEdOxmaxOefj00aD6eJ2RB",
+  "stripe_publishable_key": "pk_test_51MoWCmET7w7AmIA4fxaVx3tHXlykEXXAKwVF4cvOpnzu5R4itvC00EpS9QMUmyqSaiMueXhxzkv6efXwbwaSnkMg00edrPyDCl",
   "domain": "postdaddy.internal:8081",
   "rum": {
     "enabled": false
