@@ -1,13 +1,14 @@
 import { RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
-import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
+import { Certificate, ICertificate } from "aws-cdk-lib/aws-certificatemanager";
 import {
   Distribution,
   GeoRestriction,
   HttpVersion,
+  OriginProtocolPolicy,
   SecurityPolicyProtocol,
   ViewerProtocolPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
-import { S3Origin } from "aws-cdk-lib/aws-cloudfront-origins";
+import { HttpOrigin, S3Origin } from "aws-cdk-lib/aws-cloudfront-origins";
 import {
   ARecord,
   CnameRecord,
@@ -15,7 +16,7 @@ import {
   RecordTarget,
 } from "aws-cdk-lib/aws-route53";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
-import { Bucket } from "aws-cdk-lib/aws-s3";
+import { Bucket, RedirectProtocol } from "aws-cdk-lib/aws-s3";
 import {
   BucketDeployment,
   ISource,
@@ -44,7 +45,7 @@ export class HomepageAppStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
-    const distribution = new Distribution(this, "RpHomepageCloudfront", {
+    const distribution = new Distribution(this, "PdHomepageCloudfront", {
       defaultBehavior: {
         origin: new S3Origin(deploymentBucket),
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
@@ -68,12 +69,6 @@ export class HomepageAppStack extends Stack {
       target: RecordTarget.fromAlias(new CloudFrontTarget(distribution)),
     });
 
-    new CnameRecord(this, "HomepageWwwCnameRecord", {
-      zone: props.hostedZone,
-      domainName: props.webDomainName,
-      recordName: "www",
-    });
-
     let sources: ISource[];
 
     if (props.stage === "prod") {
@@ -88,5 +83,54 @@ export class HomepageAppStack extends Stack {
       distribution,
       distributionPaths: ["/*"],
     });
+
+    createWwwRedirect(
+      this,
+      props.webDomainName,
+      props.cloudfrontCertificate,
+      props.hostedZone,
+      props.countryWhitelist
+    );
   }
+}
+
+function createWwwRedirect(
+  construct: Construct,
+  baseDomainName: string,
+  certificate: ICertificate,
+  hostedZone: IHostedZone,
+  countryWhitelist: string[]
+) {
+  const wwwRedirectBucket = new Bucket(construct, "HomepageWwwRedirectBucket", {
+    bucketName: `www.${baseDomainName}`,
+    publicReadAccess: true,
+    removalPolicy: RemovalPolicy.DESTROY,
+    websiteRedirect: {
+      hostName: baseDomainName,
+      protocol: RedirectProtocol.HTTPS,
+    },
+  });
+
+  const distribution = new Distribution(
+    construct,
+    "HomepageWwwRedirectDistribution",
+    {
+      defaultBehavior: {
+        origin: new HttpOrigin(wwwRedirectBucket.bucketWebsiteDomainName, {
+          protocolPolicy: OriginProtocolPolicy.HTTP_ONLY,
+        }),
+      },
+      httpVersion: HttpVersion.HTTP2_AND_3,
+      minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2018,
+      certificate: certificate,
+      domainNames: [`www.${baseDomainName}`],
+      geoRestriction: GeoRestriction.allowlist(...countryWhitelist),
+    }
+  );
+
+  new CnameRecord(construct, "HomepageWwwRedirectCnameRecord", {
+    zone: hostedZone,
+    recordName: "www",
+    domainName: distribution.distributionDomainName,
+  });
 }
