@@ -136,8 +136,7 @@ export class ApplicationStage extends Stage {
       new WebClientAppStack(this, "WebClientApp", {
         webDomainName,
         baseApiEndpoint,
-        cloudfrontCertificateArn:
-          cloudfrontCertificateStack.cloudfrontCertificate.certificateArn,
+        cloudfrontCertificate: cloudfrontCertificateStack.cloudfrontCertificate,
         applicationSubdomain: props.stageConfig.applicationSubdomain,
         hostedZone: certificateStack.hostedZone,
         countryWhitelist,

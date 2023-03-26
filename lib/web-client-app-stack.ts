@@ -1,8 +1,13 @@
 import { RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
+import { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
 import {
-  CloudFrontWebDistribution,
+  Distribution,
   GeoRestriction,
+  HttpVersion,
+  SecurityPolicyProtocol,
+  ViewerProtocolPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
+import { S3Origin } from "aws-cdk-lib/aws-cloudfront-origins";
 import { ARecord, IHostedZone, RecordTarget } from "aws-cdk-lib/aws-route53";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 import { Bucket } from "aws-cdk-lib/aws-s3";
@@ -17,7 +22,7 @@ interface WebClientAppStackProps extends StackProps {
   authApiEndpoint: string;
   applicationSubdomain: string;
   stripePublishableKey: string;
-  cloudfrontCertificateArn: string;
+  cloudfrontCertificate: ICertificate;
   hostedZone: IHostedZone;
   countryWhitelist: string[];
   rum: RumConfig;
@@ -35,33 +40,24 @@ export class WebClientAppStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
-    const distribution = new CloudFrontWebDistribution(
-      this,
-      "RpFrontendCloudfront",
-      {
-        originConfigs: [
-          {
-            s3OriginSource: { s3BucketSource: deploymentBucket },
-            behaviors: [{ isDefaultBehavior: true }],
-          },
-        ],
-        geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
-        viewerCertificate: {
-          aliases: [siteDomain],
-          props: {
-            acmCertificateArn: props.cloudfrontCertificateArn,
-            sslSupportMethod: "sni-only",
-          },
+    const distribution = new Distribution(this, "RpFrontendCloudfront", {
+      defaultBehavior: {
+        origin: new S3Origin(deploymentBucket),
+        viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+      },
+      httpVersion: HttpVersion.HTTP2_AND_3,
+      minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2018,
+      certificate: props.cloudfrontCertificate,
+      domainNames: [props.webDomainName],
+      geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
+      errorResponses: [
+        {
+          httpStatus: 404,
+          responsePagePath: "/index.html",
+          responseHttpStatus: 200,
         },
-        errorConfigurations: [
-          {
-            errorCode: 403,
-            responsePagePath: "/index.html",
-            responseCode: 200,
-          },
-        ],
-      }
-    );
+      ],
+    });
 
     const record = new ARecord(this, "WebAppARecord", {
       recordName: siteDomain,

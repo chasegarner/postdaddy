@@ -1,12 +1,13 @@
 import { RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import {
-  CloudFrontWebDistribution,
-  Function,
-  FunctionCode,
-  FunctionEventType,
+  Distribution,
   GeoRestriction,
+  HttpVersion,
+  SecurityPolicyProtocol,
+  ViewerProtocolPolicy,
 } from "aws-cdk-lib/aws-cloudfront";
+import { S3Origin } from "aws-cdk-lib/aws-cloudfront-origins";
 import {
   ARecord,
   CnameRecord,
@@ -38,71 +39,29 @@ export class HomepageAppStack extends Stack {
 
     const deploymentBucket = new Bucket(this, "RpHomepageDeploymentBucket", {
       websiteIndexDocument: "index.html",
-      websiteErrorDocument: "index.html",
       publicReadAccess: true,
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
-    const subdirectoryIndexHtmlFunction = new Function(
-      this,
-      "SubdirectoryIndexFunction",
-      {
-        code: FunctionCode.fromInline(`function handler(event) {
-        var request = event.request;
-        var uri = request.uri;
-
-        // Check whether the URI is missing a file name.
-        if (uri.endsWith('/')) {
-            request.uri += 'index.html';
-        }
-        // Check whether the URI is missing a file extension.
-        else if (!uri.includes('.')) {
-            request.uri += '/index.html';
-        }
-
-        return request;
-    }`),
-      }
-    );
-
-    const distribution = new CloudFrontWebDistribution(
-      this,
-      "RpHomepageCloudfront",
-      {
-        originConfigs: [
-          {
-            s3OriginSource: { s3BucketSource: deploymentBucket },
-            behaviors: [
-              {
-                isDefaultBehavior: true,
-                functionAssociations: [
-                  {
-                    function: subdirectoryIndexHtmlFunction,
-                    eventType: FunctionEventType.VIEWER_REQUEST,
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-        geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
-        viewerCertificate: {
-          aliases: [props.webDomainName],
-          props: {
-            acmCertificateArn: props.cloudfrontCertificate.certificateArn,
-            sslSupportMethod: "sni-only",
-          },
+    const distribution = new Distribution(this, "RpHomepageCloudfront", {
+      defaultBehavior: {
+        origin: new S3Origin(deploymentBucket),
+        viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+      },
+      httpVersion: HttpVersion.HTTP2_AND_3,
+      minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2018,
+      certificate: props.cloudfrontCertificate,
+      domainNames: [props.webDomainName],
+      geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
+      errorResponses: [
+        {
+          httpStatus: 404,
+          responsePagePath: "/not-found/index.html",
+          responseHttpStatus: 404,
         },
-        errorConfigurations: [
-          {
-            errorCode: 403,
-            responsePagePath: "/index.html",
-            responseCode: 200,
-          },
-        ],
-      }
-    );
+      ],
+    });
 
     new ARecord(this, "HomepageARecord", {
       zone: props.hostedZone,
