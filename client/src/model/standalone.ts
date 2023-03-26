@@ -26,16 +26,7 @@ Yup.addMethod(
       )}`,
       (value, context) =>
         requiredWords.length === 0 ||
-        requiredWords.some((word: string) =>
-          // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions/Unicode_Property_Escapes
-          // https://unicode.org/reports/tr18/#General_Category_Property
-          new RegExp(
-            "(?:^|\\s|\\p{P}|\\p{S})" +
-              sanitize(word) +
-              "(?:$|\\s|\\p{P}|\\p{S})",
-            "u"
-          ).test((value as string).toLowerCase())
-        )
+        requiredWords.some((word: string) => contains(word, value as string))
     );
   }
 );
@@ -107,15 +98,7 @@ Yup.addMethod(
         ", "
       )}`,
       (value, context) =>
-        requiredWords.every(
-          (word: string) =>
-            !new RegExp(
-              "(?:^|\\s|\\p{P}|\\p{S})" +
-                sanitize(word) +
-                "(?:$|\\s|\\p{P}|\\p{S})",
-              "u"
-            ).test((value as string).toLowerCase())
-        )
+        requiredWords.every((word: string) => !contains(word, value as string))
     );
   }
 );
@@ -453,3 +436,29 @@ export type CreateStandalonePostSchema = ReturnType<
 
 export interface CreateStandalonePostState
   extends Yup.InferType<ReturnType<typeof createStandalonePostSchema>> {}
+
+function contains(word: string, testValue: string) {
+  // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions/Unicode_Property_Escapes
+  // https://unicode.org/reports/tr18/#General_Category_Property
+  // TODO: Use a lookbehind once Safari 16.4 launches
+  const startRegex = new RegExp(
+    "(?:(?=\\p{P}|\\p{S})|^|\\s|\\p{P}|\\p{S})(" + sanitize(word) + ").?",
+    "ug"
+  );
+  const endRegex = new RegExp(sanitize(word) + "(?:$|\\s|\\p{P}|\\p{S})", "u");
+  const matches = [...testValue.toLowerCase().matchAll(startRegex)];
+
+  for (const match of matches) {
+    const capturedWord = match[1]!;
+    const lastChar = capturedWord.slice(-1);
+
+    if (/[\p{P}\p{S}]/u.test(lastChar)) {
+      return true;
+    } else {
+      if (endRegex.test(match[0])) {
+        return true;
+      }
+    }
+  }
+  return false;
+}

@@ -410,8 +410,9 @@ def _contains_none(test_string: str, words: list[str]):
 
 def _test_re_word_in(test_string: str, word_to_find: str):
     escaped_string = re.escape(word_to_find)
+    # TODO: I should unit test this
     return re.search(
-        f"(?:^|\\s|\\p{{P}}|\\p{{S}}){escaped_string}(?:$|\\s|\\p{{P}}|\\p{{S}})",
+        f"(?:(?=\\p{{P}}|\\p{{S}})|^|\\s|\\p{{P}}|\\p{{S}}){escaped_string}(?:(?<=\\p{{P}}|\\p{{S}})|$|\\s|\\p{{P}}|\\p{{S}})",
         test_string,
         re.IGNORECASE,
     )
