@@ -105,7 +105,6 @@ def get_prices_for_user(_context: RequestContext, principal: Principal):
 
 
 @router.authorized_route("/subscription/initiate", method=HttpMethod.POST)
-# @require_verified_email
 def initiate_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
     existing_subscription = _subscription_manager.get_subscription(principal.user_id)
 

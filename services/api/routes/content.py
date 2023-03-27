@@ -2,7 +2,6 @@ from http import HTTPStatus
 from typing import Literal, TypedDict
 
 from api.router import get_app_config, get_controller, router
-from shared.common_routing import require_verified_email
 from shared.principal import Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.tc import trycast
@@ -13,7 +12,6 @@ class _BaseUpdateRequest(TypedDict):
 
 
 @router.authorized_route("/content/upload/get-link", method=HttpMethod.GET)
-@require_verified_email
 def get_signed_upload_url(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     params = controller.get_signed_upload_url_params(

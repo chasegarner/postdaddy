@@ -9,7 +9,6 @@ from api.router import (
     get_controller,
     router,
 )
-from shared.common_routing import require_verified_email
 from shared.principal import Principal, ProxyPrincipal
 from shared.reddit.authorization import (
     CreateRedditConnectionError,
@@ -46,7 +45,6 @@ def _build_user_from_reddit_response(context: RequestContext):
 
 
 @router.authorized_route("/reddit/connect-account", method=HttpMethod.POST)
-@require_verified_email
 def stage_reddit_connection(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     redirect_url = controller.initiate_connect_reddit_account(principal)

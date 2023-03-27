@@ -6,7 +6,6 @@ from typing import Any
 from api.controller import Controller
 from api.request import create_standalone_post, get_posts_request
 from api.router import get_app_config, get_controller, router
-from shared.common_routing import require_verified_email
 from shared.dynamo import LogicError
 from shared.principal import Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
@@ -62,7 +61,6 @@ def _get_all_posts(principal: Principal, entity: Controller, context: RequestCon
 
 
 @router.authorized_route("/reddit/posts", method=HttpMethod.POST)
-@require_verified_email
 def schedule_new_post(context: RequestContext, principal: Principal):
     post_request = create_standalone_post.validate_standalone_post_request(context)
     controller = get_controller(principal)
@@ -78,7 +76,6 @@ def schedule_new_post(context: RequestContext, principal: Principal):
 
 
 @router.authorized_route("/reddit/posts", method=HttpMethod.PUT)
-@require_verified_email
 def edit_scheduled_post(context: RequestContext, principal: Principal):
     post_request = create_standalone_post.validate_standalone_post_request(context)
 
@@ -101,7 +98,6 @@ def edit_scheduled_post(context: RequestContext, principal: Principal):
 
 
 @router.authorized_route("/reddit/posts", method=HttpMethod.DELETE)
-@require_verified_email
 def delete_scheduled_post(context: RequestContext, principal: Principal):
     try:
         post_id = context.body["id"]
@@ -123,7 +119,6 @@ def delete_scheduled_post(context: RequestContext, principal: Principal):
 
 
 @router.authorized_route("/reddit/posts/all", method=HttpMethod.DELETE)
-@require_verified_email
 def delete_all_scheduled_posts(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     controller.request_delete_all_scheduled_posts(principal)

@@ -278,10 +278,17 @@ class SubscriptionManager:
         )
         return cast(_SubscriptionRow | None, subscription_row)
 
-    def get_limits(self, subscription: Subscription | None, config: LimitsModel):
+    def get_limits(
+        self,
+        subscription: Subscription | None,
+        config: LimitsModel,
+        email_verified: bool,
+    ):
         # TODO: There should be logic in here to check if the user is paid up
         if not subscription:
-            return config["personal"]["trial"]
+            if email_verified:
+                return config["personal"]["trial"]
+            return config["personal"]["unverified_trial"]
         if subscription.plan in {"small_business", "enterprise"}:
             return config["business"][subscription.plan]  # type: ignore
         return config["personal"][subscription.plan]  # type: ignore

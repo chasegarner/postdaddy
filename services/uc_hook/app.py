@@ -181,7 +181,7 @@ def handle_file_uploaded(message: Message):
     file_attributes = _get_file_attributes_from_uc_file(user_id, hook_data, metadata)
 
     subscription = _subscription_manager.get_subscription(principal_id)
-    limits = _subscription_manager.get_limits(subscription, _app_config["limits"])
+    limits = _subscription_manager.get_limits(subscription, _app_config["limits"], True)
     allowed_limit = limits["storage_bytes"]
 
     if allowed_limit is not None:

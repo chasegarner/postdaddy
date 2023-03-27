@@ -108,7 +108,7 @@ class Controller(metaclass=abc.ABCMeta):
     def get_subscription_limits(
         self, subscription: Subscription | None, limits_config: LimitsModel
     ):
-        return self._subscription_manager.get_limits(subscription, limits_config)
+        return self._subscription_manager.get_limits(subscription, limits_config, True)
 
     @require(Permission.SCHEDULE_POSTS)
     def schedule_standalone_post(
@@ -229,9 +229,7 @@ class Controller(metaclass=abc.ABCMeta):
         limits_config: LimitsModel,
     ):
         subscription = self.subscription(principal)
-        subscription_limits = self._subscription_manager.get_limits(
-            subscription, limits_config
-        )
+        subscription_limits = self.get_subscription_limits(subscription, limits_config)
         if (post_limit := subscription_limits["monthly_posts"]) is None:
             return True
         if isinstance(scheduled_date, str):
@@ -269,9 +267,9 @@ class Controller(metaclass=abc.ABCMeta):
         limits_config: LimitsModel,
     ):
         subscription = self.subscription(principal)
-        account_limit = self._subscription_manager.get_limits(
-            subscription, limits_config
-        )["reddit_accounts"]
+        account_limit = self.get_subscription_limits(subscription, limits_config)[
+            "reddit_accounts"
+        ]
         if not account_limit:
             return True
         return (
@@ -621,9 +619,9 @@ class Controller(metaclass=abc.ABCMeta):
         self, principal: Principal, limits_config: LimitsModel
     ):
         subscription = self.subscription(principal)
-        storage_bytes = self._subscription_manager.get_limits(
-            subscription, limits_config
-        )["storage_bytes"]
+        storage_bytes = self.get_subscription_limits(subscription, limits_config)[
+            "storage_bytes"
+        ]
         if (
             storage_bytes
             and self.get_file_usage_stats(principal)["size"] >= storage_bytes

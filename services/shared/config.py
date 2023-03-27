@@ -73,7 +73,8 @@ class BusinessLimits(PersonalLimits):
 class LimitsModel(TypedDict):
     business: Mapping[TeamSubscriptionTypeLiteral | Literal["trial"], BusinessLimits]
     personal: Mapping[
-        PersonalSubscriptionTypeLiteral | Literal["trial"], PersonalLimits
+        PersonalSubscriptionTypeLiteral | Literal["trial", "unverified_trial"],
+        PersonalLimits,
     ]
 
 
