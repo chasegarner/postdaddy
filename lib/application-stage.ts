@@ -315,6 +315,7 @@ export class ApplicationStage extends Stage {
       highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
       subscriptionTable: sharedResourceStack.subscriptionsTable,
       usageTrackingTable: sharedResourceStack.usageTrackingTable,
+      usersTable: sharedResourceStack.usersTable,
     });
 
     const pipelineName = "PostDaddyConfiguration";
@@ -362,7 +363,6 @@ export class ApplicationStage extends Stage {
 
     new UcHookServiceStack(this, "UploadcareHookService", {
       stage: props.stage,
-      userPoolArn: userPoolStack.userPool.userPoolArn,
       userPoolId: userPoolStack.userPool.userPoolId,
       highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
@@ -372,6 +372,7 @@ export class ApplicationStage extends Stage {
       encKeySecret: sharedResourceStack.encKeySecret,
       usageTrackingTable: sharedResourceStack.usageTrackingTable,
       subscriptionTable: sharedResourceStack.subscriptionsTable,
+      usersTable: sharedResourceStack.usersTable,
     });
 
     new TableWatcherServiceStack(this, "TableWatcherService", {

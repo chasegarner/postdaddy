@@ -167,6 +167,7 @@ def _build_user_controller():
         content_validator=_content_validator,
         validation_pipeline=_validation_pipeline,
         account_tracker_filter=_reddit_account_filter_tracker,
+        user_manager=user_manager,
     )
 
 
@@ -191,6 +192,7 @@ def _build_team_controller():
         content_validator=_content_validator,
         validation_pipeline=_validation_pipeline,
         account_tracker_filter=_reddit_account_filter_tracker,
+        user_manager=user_manager,
     )
 
 

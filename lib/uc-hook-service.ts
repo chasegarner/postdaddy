@@ -21,7 +21,6 @@ import { SqsSendMessageIntegration } from "./sqs-http-integration";
 
 interface UcHookServiceStackProps extends StackProps {
   api: HttpApi;
-  userPoolArn: string;
   stage: string;
   highPriorityAlertTopic: ITopic;
   userPoolId: string;
@@ -31,6 +30,7 @@ interface UcHookServiceStackProps extends StackProps {
   encKeySecret: ISecret;
   usageTrackingTable: Table;
   subscriptionTable: Table;
+  usersTable: Table;
 }
 
 export class UcHookServiceStack extends Stack {
@@ -48,13 +48,13 @@ export class UcHookServiceStack extends Stack {
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
-        USER_POOL_ID: props.userPoolId,
         UC_SECRET_NAME: props.ucSecret.secretName,
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         DOMAIN_NAME: props.webDomainName,
         ENC_KEY_SECRET_NAME: props.encKeySecret.secretName,
         USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
+        USERS_TABLE_NAME: props.usersTable.tableName,
       },
       // TODO: Optimize this based on P95 runtime
       timeout: Duration.seconds(20),
@@ -70,11 +70,6 @@ export class UcHookServiceStack extends Stack {
     lambda.role?.attachInlinePolicy(
       new Policy(this, "ReadUserPoolPolicy", {
         statements: [
-          new PolicyStatement({
-            actions: ["cognito-idp:GetUser", "cognito-idp:ListUsers"],
-            resources: [props.userPoolArn],
-            effect: Effect.ALLOW,
-          }),
           new PolicyStatement({
             actions: [
               "appconfig:GetConfiguration",
@@ -130,6 +125,7 @@ export class UcHookServiceStack extends Stack {
 
     props.usageTrackingTable.grant(lambda, "dynamodb:GetItem");
     props.subscriptionTable.grant(lambda, "dynamodb:GetItem");
+    props.usersTable.grant(lambda, "dynamodb:GetItem");
 
     props.ucSecret.grantRead(lambda);
     props.encKeySecret.grantRead(lambda);

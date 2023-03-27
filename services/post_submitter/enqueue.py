@@ -11,6 +11,7 @@ from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.post_model import DynamoPostDeletion, DynamoStandalonePost, PostStatus
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
+from shared.user import UserManager
 from shared.util import default_type_error_handler, get_datetime_from_iso_string
 
 from .model import ConditionalDeletePostPayload, NewPostPayload, UpdateStatsPayload
@@ -29,6 +30,7 @@ class PostEnqueuer:
         queue_url: str,
         usage_manager: UsageManager,
         subscription_manager: SubscriptionManager,
+        user_manager: UserManager,
     ):
         self._dynamo_adapter = DynamoAdapter(table_name)
         self._date_index_name = date_index_name
@@ -36,6 +38,7 @@ class PostEnqueuer:
         self._queue_url = queue_url
         self._usage_manager = usage_manager
         self._subscription_manager = subscription_manager
+        self._user_manager = user_manager
 
     def enqueue_for_timestamp(self, iso_timestamp: str, limits_config: LimitsModel):
         # TODO: Metric the number of pages per run event
@@ -81,12 +84,13 @@ class PostEnqueuer:
     def _enqueue_scheduled_post(
         self, item: DynamoStandalonePost, limits_config: LimitsModel
     ):
-        # TODO: Cancel post without verified email here?
         subscription = self._subscription_manager.get_subscription(
             item[_ENTITY_ID_LITERAL]
         )
         entity_post_limit = self._subscription_manager.get_limits(
-            subscription, limits_config, True
+            subscription,
+            limits_config,
+            self._user_manager.is_email_verified(item[_ENTITY_ID_LITERAL]),
         )["monthly_posts"]
 
         if entity_post_limit is not None:

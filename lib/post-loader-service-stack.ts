@@ -24,6 +24,7 @@ interface PostLoaderServiceStackProps extends StackProps {
   highPriorityAlertTopic: ITopic;
   subscriptionTable: Table;
   usageTrackingTable: Table;
+  usersTable: Table;
 }
 
 export class PostLoaderServiceStack extends Stack {
@@ -50,6 +51,7 @@ export class PostLoaderServiceStack extends Stack {
         REDDIT_POST_QUEUE_URL: props.redditPostQueue.queueUrl,
         USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
+        USERS_TABLE_NAME: props.usersTable.tableName,
       },
       timeout: Duration.seconds(20),
     });
@@ -83,6 +85,7 @@ export class PostLoaderServiceStack extends Stack {
       "dynamodb:GetItem",
       "dynamodb:Query"
     );
+    props.usersTable.grant(lambda, "dynamodb:GetItem");
 
     props.redditPostQueue.grantSendMessages(lambda);
 

@@ -51,7 +51,7 @@ from shared.subscription import Subscription, SubscriptionManager
 from shared.teams import Permission, TeamManager, TeamMetadata, require
 from shared.types import DateRange
 from shared.usage import UsageManager
-from shared.user import User, UserPool
+from shared.user import User, UserManager, UserPool
 from shared.util import get_datetime_from_iso_string, get_gravitar, get_iso_time_string
 
 logger = logging.getLogger(__name__)
@@ -80,6 +80,7 @@ class Controller(metaclass=abc.ABCMeta):
         content_validator: ContentValidator,
         validation_pipeline: RedditValidationPipeline,
         account_tracker_filter: AccountFilterTracker,
+        user_manager: UserManager,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -100,15 +101,22 @@ class Controller(metaclass=abc.ABCMeta):
         self._content_validator = content_validator
         self._validation_pipeline = validation_pipeline
         self._account_tracker_filter = account_tracker_filter
+        self._user_manager = user_manager
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
         return self._subscription_manager.get_subscription(principal.entity_id)
 
     def get_subscription_limits(
-        self, subscription: Subscription | None, limits_config: LimitsModel
+        self,
+        principal: Principal,
+        subscription: Subscription | None,
+        limits_config: LimitsModel,
     ):
-        return self._subscription_manager.get_limits(subscription, limits_config, True)
+        is_email_verified = self._user_manager.is_email_verified(principal.user_id)
+        return self._subscription_manager.get_limits(
+            subscription, limits_config, is_email_verified
+        )
 
     @require(Permission.SCHEDULE_POSTS)
     def schedule_standalone_post(
@@ -229,7 +237,9 @@ class Controller(metaclass=abc.ABCMeta):
         limits_config: LimitsModel,
     ):
         subscription = self.subscription(principal)
-        subscription_limits = self.get_subscription_limits(subscription, limits_config)
+        subscription_limits = self.get_subscription_limits(
+            principal, subscription, limits_config
+        )
         if (post_limit := subscription_limits["monthly_posts"]) is None:
             return True
         if isinstance(scheduled_date, str):
@@ -267,9 +277,9 @@ class Controller(metaclass=abc.ABCMeta):
         limits_config: LimitsModel,
     ):
         subscription = self.subscription(principal)
-        account_limit = self.get_subscription_limits(subscription, limits_config)[
-            "reddit_accounts"
-        ]
+        account_limit = self.get_subscription_limits(
+            principal, subscription, limits_config
+        )["reddit_accounts"]
         if not account_limit:
             return True
         return (
@@ -619,9 +629,9 @@ class Controller(metaclass=abc.ABCMeta):
         self, principal: Principal, limits_config: LimitsModel
     ):
         subscription = self.subscription(principal)
-        storage_bytes = self.get_subscription_limits(subscription, limits_config)[
-            "storage_bytes"
-        ]
+        storage_bytes = self.get_subscription_limits(
+            principal, subscription, limits_config
+        )["storage_bytes"]
         if (
             storage_bytes
             and self.get_file_usage_stats(principal)["size"] >= storage_bytes

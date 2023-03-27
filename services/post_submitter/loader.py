@@ -9,6 +9,7 @@ from shared.types import (
     verify_running_in_eventbridge,
 )
 from shared.usage import UsageManager
+from shared.user import UserManager
 from shared.util import require
 
 from .enqueue import PostEnqueuer
@@ -26,11 +27,13 @@ DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 REDDIT_POST_QUEUE_URL = require("REDDIT_POST_QUEUE_URL")
 USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
+_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
 _app_config: RootConfig = get_main_configuration()
+_user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
 
 
 # TODO: Metric the total time of this operation
@@ -50,4 +53,5 @@ def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
         REDDIT_POST_QUEUE_URL,
         usage_manager,
         subscription_manager,
+        _user_manager,
     ).enqueue_for_timestamp(event_iso_date, _app_config["limits"])

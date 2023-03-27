@@ -22,7 +22,7 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
     # )
     subscription = controller.subscription(principal)
     subscription_limits = controller.get_subscription_limits(
-        subscription, limits_config
+        principal, subscription, limits_config
     )
     body: ApplicationContextResponse = {
         "user": {

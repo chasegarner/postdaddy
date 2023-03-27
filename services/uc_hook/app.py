@@ -21,7 +21,7 @@ from shared.subscription import SubscriptionManager
 from shared.tc import trycast
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.usage import UsageManager
-from shared.user import UserPool
+from shared.user import UserManager
 from shared.util import require
 
 if require("STAGE") == "localstack":
@@ -39,15 +39,14 @@ _STAGE = require("STAGE")
 _IN_DEV_STAGE = _STAGE == "dev"
 _DOMAIN_NAME = require("DOMAIN_NAME")
 _ENC_KEY_SECRET_NAME = require("ENC_KEY_SECRET_NAME")
-_USER_POOL_ID = require("USER_POOL_ID")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _UC_SECRET_NAME = require("UC_SECRET_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
+_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 
 _app_config: RootConfig = get_main_configuration()
 _enc_key = get_secret(_ENC_KEY_SECRET_NAME)["key"].encode("ascii")
-_user_pool = UserPool(_USER_POOL_ID)
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
 _uc_authorizer = UcAuthorizer(_uc_keys, _enc_key)
 _content_dynamo_adapter = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
@@ -57,6 +56,7 @@ _uc_deleter = UcDeleter(_uc_keys)
 _allowed_content_types: frozenset[ContentType] = frozenset(["image", "video"])
 _usage_manager = UsageManager(_USAGE_TABLE_NAME)
 _subscription_manager = SubscriptionManager(DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
+_user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
 
 
 class ExpectedMetadata(TypedDict):
@@ -181,7 +181,10 @@ def handle_file_uploaded(message: Message):
     file_attributes = _get_file_attributes_from_uc_file(user_id, hook_data, metadata)
 
     subscription = _subscription_manager.get_subscription(principal_id)
-    limits = _subscription_manager.get_limits(subscription, _app_config["limits"], True)
+    is_user_email_verified = _user_manager.is_email_verified(user_id)
+    limits = _subscription_manager.get_limits(
+        subscription, _app_config["limits"], is_user_email_verified
+    )
     allowed_limit = limits["storage_bytes"]
 
     if allowed_limit is not None:
