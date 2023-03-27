@@ -70,16 +70,10 @@ class PasswordUpdater:
 
     def _send_reset_email(self, email_address: str, confirmation_id: str):
         self._email_sender.send_email(
+            "PasswordReset",
             email_address,
             "Password Reset",
             f"Click this link to reset your password: https://{self._domain_name}/confirm-password-reset?code={confirmation_id}",
-        )
-
-    def _send_federation_email(self, email_address: str, provider: str):
-        self._email_sender.send_email(
-            email_address,
-            "Password Reset Information",
-            f"Hello PostDaddy user!\n\nYou've previously signed into PostDaddy with {provider}. To use PostDaddy, please sign in with {provider}.\n\nIf you've lost access to this social account, please email support@postdaddy.com, and we'll help you sign in ASAP.",
         )
 
     def update_user_password_from_reset(self, confirmation_id: str, new_password: str):

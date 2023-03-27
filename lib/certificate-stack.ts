@@ -37,9 +37,5 @@ export class CertificateStack extends Stack {
       ),
       validation: CertificateValidation.fromDns(this.hostedZone),
     });
-
-    new EmailIdentity(this, "EmailSenderIdentity", {
-      identity: Identity.publicHostedZone(this.hostedZone),
-    });
   }
 }

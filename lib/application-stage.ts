@@ -26,6 +26,7 @@ import { UserPoolStack } from "./user-stack";
 import { WebClientAppStack } from "./web-client-app-stack";
 import { CloudfrontCertificateStack } from "./cloudfront-certificate-stack";
 import { CognitoCertificateStack } from "./cognito-certificate-stack";
+import { EmailConfigStack } from "./email-config-stack";
 
 interface ApplicationStageProps extends StageProps {
   stage: string;
@@ -152,6 +153,12 @@ export class ApplicationStage extends Stage {
       stage: props.stage,
       env: props.env,
       alarmTopicArn,
+    });
+
+    new EmailConfigStack(this, "EmailConfiguration", {
+      stage: props.stage,
+      hostedZone: certificateStack.hostedZone,
+      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
     });
 
     const userPoolStack = new UserPoolStack(this, "UserPool", {

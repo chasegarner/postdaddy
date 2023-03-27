@@ -52,9 +52,10 @@ class EmailSender:
         self._client: SESClient = boto3.client("ses")  # type: ignore
         self._domain_name = domain_name
 
-    def send_email(self, to: str, subject: str, body: str):
+    def send_email(self, config_set_name: str, to: str, subject: str, body: str):
         try:
             self._client.send_email(
+                ConfigurationSetName=config_set_name,
                 Source=f"no-reply@{self._domain_name}",
                 Destination={"ToAddresses": [to]},
                 Message={
@@ -103,6 +104,7 @@ class EmailUpdater:
         }
         self._table_adapter.write(record)
         self._sender.send_email(
+            "ConfirmEmailAddress",
             email_address,
             "Verify Email Address",
             f"Click this link to verify your email address: https://app.{self._domain_name}/email/confirm?code={record['confirmation_id']}",
@@ -146,6 +148,7 @@ class EmailUpdater:
         }
         self._table_adapter.write(record)
         self._sender.send_email(
+            "ConfirmEmailAddressChange",
             new_email,
             "Confirm Email Change",
             f"Click this link to confirm your recent email address change: https://app.{self._domain_name}/email/confirm?code={record['confirmation_id']}",
