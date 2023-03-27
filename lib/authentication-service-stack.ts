@@ -38,6 +38,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   pendingAuthorizationsTable: Table;
   highPriorityAlertTopic: ITopic;
   miscAuthTable: Table;
+  usersTable: Table;
   appSecretKey: ISecret;
 }
 
@@ -72,6 +73,7 @@ export class AuthenticationServiceStack extends Stack {
         SIGNUP_TOPIC_ARN: signupAlertSnsTopic.topicArn,
         MISC_AUTH_TABLE_NAME: props.miscAuthTable.tableName,
         APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
+        USERS_TABLE_NAME: props.usersTable.tableName,
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
@@ -123,6 +125,13 @@ export class AuthenticationServiceStack extends Stack {
       lambda,
       "dynamodb:GetItem",
       "dynamodb:PutItem",
+      "dynamodb:DeleteItem"
+    );
+    props.usersTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem",
       "dynamodb:DeleteItem"
     );
 

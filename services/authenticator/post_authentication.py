@@ -3,6 +3,9 @@ import os
 from typing import Any, TypedDict
 
 from authenticator.client import HighLevelCognitoClient
+from shared.dynamo import DynamoAdapter
+from shared.user import UserManager
+from shared.util import require
 
 
 class _CognitoPreSignUpRequestBase(TypedDict, total=False):
@@ -35,6 +38,7 @@ class CognitoPostAuthenticationEvent(TypedDict):
 
 
 _STAGE = os.environ.get("STAGE", "prod")
+_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 
 if _STAGE == "localstack":
     import boto3
@@ -44,6 +48,8 @@ if _STAGE == "localstack":
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
+
+_user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
 
 
 def handler(event: CognitoPostAuthenticationEvent, _context: Any):
@@ -59,7 +65,7 @@ def handler(event: CognitoPostAuthenticationEvent, _context: Any):
         is_federated_user = False
 
     if is_federated_user:
-        client = HighLevelCognitoClient(user_pool_id, "", "", "")
+        client = HighLevelCognitoClient(user_pool_id, "", "", "", _user_manager)
         client.force_verify_email(username)
 
     return event

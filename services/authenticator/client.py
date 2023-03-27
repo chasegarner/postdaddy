@@ -19,6 +19,7 @@ from mypy_boto3_cognito_idp.type_defs import (
 import requests
 
 from shared.id_builder import IdBuilder
+from shared.user import UserManager
 
 from .model import Credentials, Tokens
 
@@ -47,12 +48,14 @@ class HighLevelCognitoClient:
         client_id: str,
         client_secret: str,
         cognito_domain: str,
+        user_manager: UserManager,
     ):
         self._client: CognitoIdentityProviderClient = boto3.client("cognito-idp")  # type: ignore
         self._pool_id = pool_id
         self._client_id = client_id
         self._client_secret = client_secret
         self._cognito_domain = cognito_domain
+        self._user_manager = user_manager
 
     @property
     def token_endpoint(self):
@@ -92,6 +95,9 @@ class HighLevelCognitoClient:
                     "custom:uid": user_id,
                 }
             ),
+        )
+        self._user_manager.add_user(
+            user_id, name="", email_address=credentials.username, email_verified=False
         )
         return user_id
 
@@ -182,8 +188,9 @@ class HighLevelCognitoClient:
             ClientSecret=self._client_secret,
         )
 
-    def delete_user(self, user_id: str):
-        self._client.admin_delete_user(UserPoolId=self._pool_id, Username=user_id)
+    def delete_user(self, username: str, unique_user_id: str):
+        self._client.admin_delete_user(UserPoolId=self._pool_id, Username=username)
+        self._user_manager.delete_user(unique_user_id)
 
     def get_user_with_email_address(self, email_address: str):
         email_address = email_address.strip().lower()
@@ -247,15 +254,19 @@ class HighLevelCognitoClient:
             Password=password,
             Permanent=True,
         )
+        unique_user_id = id_builder.get_unique_id("u")
         self._client.admin_update_user_attributes(
             UserPoolId=self._pool_id,
             Username=email_address,
             UserAttributes=_make_long_form_attributes(
                 {
                     "email_verified": "true",
-                    "custom:uid": id_builder.get_unique_id("u"),
+                    "custom:uid": unique_user_id,
                 }
             ),
+        )
+        self._user_manager.add_user(
+            unique_user_id, name="", email_address=email_address, email_verified=True
         )
         # self._client.admin_confirm_sign_up(
         #     UserPoolId=self._pool_id, Username=email_address

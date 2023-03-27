@@ -173,6 +173,7 @@ export class ApplicationStage extends Stage {
       miscAuthTable: sharedResourceStack.miscAuthTable,
       crossRegionReferences: true,
       highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+      usersTable: sharedResourceStack.usersTable,
     });
 
     new AuthenticationServiceStack(this, "AuthenticationService", {
@@ -186,6 +187,7 @@ export class ApplicationStage extends Stage {
       highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
       miscAuthTable: sharedResourceStack.miscAuthTable,
       appSecretKey: sharedResourceStack.encKeySecret,
+      usersTable: sharedResourceStack.usersTable,
     });
 
     new RumMonitorStack(this, "RumMonitorStack", {
@@ -268,6 +270,7 @@ export class ApplicationStage extends Stage {
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
       ucSecret: sharedResourceStack.ucSecret,
       imgurClientId,
+      usersTable: sharedResourceStack.usersTable,
     });
 
     new FeedbackServiceStack(this, "FeedbackService", {

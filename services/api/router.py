@@ -31,7 +31,7 @@ from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
 from shared.teams import TeamManager
 from shared.usage import UsageManager
-from shared.user import UserPool
+from shared.user import UserManager, UserPool
 from shared.util import require
 
 _STAGE = require("STAGE")
@@ -59,6 +59,7 @@ _SUBREDDIT_MANAGEMENT_TABLE_NAME = require("SUBREDDIT_MANAGEMENT_TABLE_NAME")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _UC_SECRET_NAME = require("UC_SECRET_NAME")
 _IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
+_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -87,11 +88,14 @@ _team_manager = TeamManager(
     _event_manager,
 )
 _usage_manager = UsageManager(_USAGE_TABLE_NAME)
+_users_table_adapter = DynamoAdapter(_USERS_TABLE_NAME)
+user_manager = UserManager(_users_table_adapter)
 _email_updater = EmailUpdater(
     PENDING_AUTHORIZATIONS_TABLE_NAME,
     user_pool,
     DOMAIN_NAME,
     EmailSender(DOMAIN_NAME),
+    user_manager,
     _event_manager,
 )
 _indexing_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)

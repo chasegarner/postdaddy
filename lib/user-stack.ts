@@ -37,6 +37,7 @@ interface UserPoolStackProps extends StackProps {
   temporaryAuthorizationTable: Table;
   miscAuthTable: Table;
   highPriorityAlertTopic: ITopic;
+  usersTable: Table;
 }
 
 export class UserPoolStack extends Stack {
@@ -203,6 +204,7 @@ export class UserPoolStack extends Stack {
           STAGE: props.stage,
           DOMAIN_NAME: props.webDomainName,
           LINKAGE_QUEUE_URL: sqsLinkUserQueue.queueUrl,
+          USERS_TABLE_NAME: props.usersTable.tableName,
         },
         timeout: Duration.seconds(20),
         memorySize: 1024,
@@ -287,6 +289,7 @@ export class UserPoolStack extends Stack {
           CLIENT_ID: this.clientId,
           CLIENT_SECRET: this.clientSecret,
           MISC_AUTH_TABLE_NAME: props.miscAuthTable.tableName,
+          USERS_TABLE_NAME: props.usersTable.tableName,
         },
         timeout: Duration.seconds(10),
         memorySize: 1024,
@@ -331,6 +334,8 @@ export class UserPoolStack extends Stack {
       "dynamodb:GetItem"
     );
 
+    props.usersTable.grant(socialLinkageLambda, "dynamodb:PutItem");
+
     const sqsEventSource = new SqsEventSource(sqsLinkUserQueue, {
       reportBatchItemFailures: true,
       batchSize: 1,
@@ -374,6 +379,7 @@ export class UserPoolStack extends Stack {
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,
+          USERS_TABLE_NAME: props.usersTable.tableName,
         },
         timeout: Duration.seconds(10),
         memorySize: 1024,

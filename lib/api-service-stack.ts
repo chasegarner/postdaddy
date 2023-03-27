@@ -21,7 +21,7 @@ import {
 } from "aws-cdk-lib/aws-lambda";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
-import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
+import { ITopic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
@@ -49,6 +49,7 @@ interface Props extends StackProps {
   redditIndexTable: Table;
   subredditManagementTable: Table;
   contentFilesystemTable: Table;
+  usersTable: Table;
   ucSecret: ISecret;
   cursorEncSecret: ISecret;
   imgurClientId: string;
@@ -97,6 +98,7 @@ export class ApiServiceStack extends Stack {
         UC_SECRET_NAME: props.ucSecret.secretName,
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         IMGUR_CLIENT_ID: props.imgurClientId,
+        USERS_TABLE_NAME: props.usersTable.tableName,
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
@@ -240,6 +242,8 @@ export class ApiServiceStack extends Stack {
     );
 
     props.ucSecret.grantRead(lambda);
+
+    props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:UpdateItem");
 
     const alarmAction = new SnsAction(props.highPriorityAlertTopic);
 

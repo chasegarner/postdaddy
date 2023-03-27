@@ -1,6 +1,6 @@
 from http import HTTPStatus
 
-from api.router import get_controller, router
+from api.router import get_controller, router, user_manager
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
 
@@ -12,6 +12,8 @@ def update_account_information(context: RequestContext, principal: Principal):
         attributes["name"] = name
     controller = get_controller(principal)
     controller.update_user_attributes(principal, attributes)
+    if name:
+        user_manager.update_name(principal.entity_id, name)
     return success()
 
 

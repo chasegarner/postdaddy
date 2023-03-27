@@ -10,7 +10,7 @@ from shared.dynamo import DynamoAdapter
 from shared.error import ConflictError, InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
 from shared.events.model import EventCore, EventType
-from shared.user import UserPool
+from shared.user import UserManager, UserPool
 from shared.util import (
     get_iso_time_string,
     make_short_uuid,
@@ -87,12 +87,14 @@ class EmailUpdater:
         user_pool: UserPool,
         domain_name: str,
         sender: EmailSender,
+        user_manager: UserManager,
         event_manager: EventManager | None,
     ):
         self._user_pool = user_pool
         self._domain_name = domain_name
         self._table_adapter = DynamoAdapter(table_name)
         self._sender = sender
+        self._user_manager = user_manager
         self._event_manager = event_manager
 
     def send_confirm_email_message(self, user_id: str, email_address: str):
@@ -138,6 +140,7 @@ class EmailUpdater:
         self._update_registered_email_address(
             user_id, user_sub, updated_email, verified=False
         )
+        self._user_manager.update_email_address(user_id, updated_email, verified=False)
 
     def _write_temporary_change_record(self, user_id: str, new_email: str):
         record: EmailChangeRecord = {
@@ -207,6 +210,7 @@ class EmailUpdater:
         self._user_pool.update_user_attributes_via_username(
             user_sub, {"email": updated_email, "email_verified": str(verified).lower()}
         )
+        self._user_manager.update_email_address(user_id, updated_email, verified=True)
 
     def _verify_email_address(self, user_id: str, user_sub: str, email_address: str):
         logger.warning('Updated email verified status for user "%s"', user_id)
@@ -214,6 +218,7 @@ class EmailUpdater:
             user_sub,
             {"email_verified": "true"},
         )
+        self._user_manager.update_email_address(user_id, email_address, verified=True)
         if self._event_manager:
             event: EmailVerifiedEvent = {
                 "event_type": EventType.CONFIRM_EMAIL,

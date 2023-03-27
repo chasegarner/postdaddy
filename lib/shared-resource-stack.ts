@@ -35,6 +35,7 @@ export class SharedResourceStack extends Stack {
   miscAuthTable: Table;
   scheduledEventsTable: Table;
   teamTable: Table;
+  usersTable: Table;
 
   eventsQueue: Queue;
   eventsDlq: Queue;
@@ -283,6 +284,14 @@ export class SharedResourceStack extends Stack {
       sortKey: { name: "last_posted", type: AttributeType.STRING },
       // projectionType: ProjectionType.INCLUDE,
       // nonKeyAttributes: filesystemTableProjectedAttributes,
+    });
+
+    this.usersTable = new Table(this, "UsersTable", {
+      partitionKey: { name: "id", type: AttributeType.STRING },
+      sortKey: { name: "sk", type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
     this.normalPriorityAlertTopic = new Topic(

@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 import json
 import logging
-from typing import TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 import boto3
 from botocore import exceptions
@@ -14,6 +14,7 @@ from mypy_boto3_cognito_idp.type_defs import (
     GetUserResponseTypeDef,
 )
 
+from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.error import InvalidInputError, PreconditionError, RateLimitError
 
 USER_ID_ATTRIBUTE_NAME = "custom:uid"
@@ -251,3 +252,75 @@ def _sanitize_attributes(attributes: dict[str, str], accessor: str):
             'For token/username "%s" an attempt was made to set uid', accessor
         )
     return new_attributes
+
+
+class UserRecord(TypedDict):
+    id: str
+    sk: Literal["user"]
+    email: str
+    verified: bool
+    name: str
+
+
+class UserManager:
+    def __init__(self, table_adapter: DynamoAdapter):
+        self._adapter = table_adapter
+
+    def add_user(
+        self, user_id: str, *, name: str, email_address: str, email_verified: bool
+    ):
+        new_user: UserRecord = {
+            "id": user_id,
+            "sk": "user",
+            "email": email_address,
+            "verified": email_verified,
+            "name": name,
+        }
+        self._adapter.write(new_user)
+
+    def delete_user(self, user_id: str):
+        self._adapter.delete(
+            _make_user_record_partition_key(user_id), _make_user_record_sort_key()
+        )
+
+    def is_email_verified(self, user_id: str):
+        user = self._get_user(user_id)
+        if not user:
+            raise UserDoesNotExistError(user_id)
+        return user["verified"]
+
+    def _get_user(self, user_id: str):
+        user = self._adapter.read(
+            _make_user_record_partition_key(user_id), _make_user_record_sort_key()
+        )
+        return cast(UserRecord | None, user)
+
+    def update_name(self, user_id: str, name: str):
+        self._adapter.update(
+            _make_user_record_partition_key(user_id),
+            _make_user_record_sort_key(),
+            {"name": name},
+            strict_update=True,
+        )
+
+    def update_email_address(self, user_id: str, email_address: str, verified: bool):
+        self._adapter.update(
+            _make_user_record_partition_key(user_id),
+            _make_user_record_sort_key(),
+            {"email": email_address, "verified": verified},
+            strict_update=True,
+        )
+
+
+def _make_user_record_partition_key(user_id: str) -> DynamoKey:
+    return {"name": "id", "value": user_id}
+
+
+def _make_user_record_sort_key() -> DynamoKey:
+    return {"name": "sk", "value": "user"}
+
+
+class UserDoesNotExistError(Exception):
+    def __init__(self, user_id: str, *args: Any, **kwargs: Any):
+        super().__init__(f"User with id {user_id} does not exist", *args, **kwargs)
+        self.user_id = user_id

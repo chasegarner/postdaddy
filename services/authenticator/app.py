@@ -28,7 +28,7 @@ from shared.secret import get_secret
 from shared.simple_hmac import generate_hmac
 from shared.tc import trycast
 from shared.types import LambdaApiGatewayEvent
-from shared.user import UserPool
+from shared.user import UserManager, UserPool
 from shared.util import require
 
 from .client import (
@@ -55,6 +55,7 @@ if STAGE == "localstack":
 
 IN_DEV_STAGE = STAGE == "dev"
 DOMAIN_NAME = require("DOMAIN_NAME")
+_USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 COGNITO_DOMAIN_NAME = f"federate.{DOMAIN_NAME}"
 SOCIAL_AUTH_REDIRECT_URL = f"https://auth.{DOMAIN_NAME}/v1/complete-social-login"
 FIRST_TIME_SOCIAL_LOGIN_URL = f"https://auth.{DOMAIN_NAME}/v1/first-login"
@@ -83,11 +84,14 @@ tracer = Tracer(service="AuthenticationService")
 _secret_key = get_secret(APP_SECRET_KEY_NAME)["key"]
 
 
+_users_table_adapter = DynamoAdapter(_USERS_TABLE_NAME)
+_user_manager = UserManager(_users_table_adapter)
 _client = HighLevelCognitoClient(
     pool_id=USER_POOL_ID,
     client_id=CLIENT_ID,
     client_secret=CLIENT_SECRET,
     cognito_domain=COGNITO_DOMAIN_NAME,
+    user_manager=_user_manager,
 )
 _password_updater = PasswordUpdater(
     MISC_AUTH_TABLE_NAME,
@@ -191,13 +195,14 @@ def sign_up(context: RequestContext):
         UserPool(USER_POOL_ID),
         DOMAIN_NAME,
         EmailSender(DOMAIN_NAME),
+        _user_manager,
         None,
     )
 
     try:
         email_client.send_confirm_email_message(unique_user_id, credentials.username)
     except PreconditionError:
-        _client.delete_user(credentials.username)
+        _client.delete_user(credentials.username, unique_user_id)
         raise
 
     _send_signup_alert(credentials.username)
