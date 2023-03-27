@@ -1,4 +1,11 @@
-import { Button, Container, Divider, Flex, Stack } from "@chakra-ui/react";
+import {
+  Button,
+  Container,
+  Divider,
+  Flex,
+  Stack,
+  Tooltip,
+} from "@chakra-ui/react";
 import React from "react";
 import {
   unstable_useBlocker as useBlocker,
@@ -45,6 +52,7 @@ interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
     rules: RedditPostValidationRules
   ) => Promise<boolean>;
   onSubmitLocation: Paths;
+  newPost: boolean;
 }
 
 export function StandalonePostForm<T extends CreateStandalonePostSchema>(
@@ -61,6 +69,76 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   useBeforeUnload(
     "Are you sure you want to quit editing? This post will not be saved.",
     isBlocked
+  );
+
+  const postLimitExceeded =
+    props.newPost &&
+    appContext.context.reddit.post_stats.scheduled >=
+      (appContext.subscription.limits.reddit.posts ?? Number.MAX_SAFE_INTEGER);
+
+  const actionButtonDisabled =
+    !managed.formik.isValid || !managed.formik.dirty || postLimitExceeded;
+  let actionButtonDisabledReason: string | undefined;
+
+  if (!managed.formik.isValid && managed.formik.dirty) {
+    actionButtonDisabledReason = "Post is incomplete or has errors";
+  } else if (!managed.formik.dirty && !props.newPost) {
+    actionButtonDisabledReason = "Post not updated";
+  } else if (postLimitExceeded) {
+    actionButtonDisabledReason =
+      "Out of monthly posts; upgrade your PostDaddy account to schedule more posts";
+  }
+
+  const actionButton = (
+    <Button
+      isDisabled={actionButtonDisabled}
+      colorScheme={"blue"}
+      isLoading={submitting}
+      onClick={async (_event) => {
+        setSubmitting(true);
+        const errors = await managed.formik.validateForm();
+        if (Object.keys(errors).length > 0) {
+          setSubmitting(false);
+          return;
+        }
+        const success = await props.onSubmit(
+          managed.formik.values,
+          managed.validationRules!
+        );
+        if (success) {
+          navigate(props.onSubmitLocation, { replace: true });
+        }
+        setSubmitting(false);
+      }}
+    >
+      {`${props.actionName} Post`}
+    </Button>
+  );
+
+  const secondaryButton = (
+    <Button
+      isDisabled={actionButtonDisabled}
+      colorScheme={"gray"}
+      isLoading={submitting}
+      onClick={async (_event) => {
+        setSubmitting(true);
+        const errors = await managed.formik.validateForm();
+        if (Object.keys(errors).length > 0) {
+          setSubmitting(false);
+          return;
+        }
+        const success = await props.onSubmit(
+          managed.formik.values,
+          managed.validationRules!
+        );
+        if (success) {
+          managed.formik.resetForm();
+        }
+        setSubmitting(false);
+      }}
+    >
+      {`${props.actionName} + Create New`}
+    </Button>
   );
 
   return (
@@ -90,9 +168,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             hstackProps={{ mb: "4" }}
           />
         )}
-      {appContext.context.reddit.post_stats.scheduled >=
-        (appContext.subscription.limits.reddit.posts ??
-          Number.MAX_SAFE_INTEGER) && (
+      {postLimitExceeded && (
         <Banner
           title="Scheduled post limit reached"
           status="warning"
@@ -100,7 +176,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
           allowClose={false}
           buttonTitle={"Upgrade subscription"}
           buttonOnClick={() => navigate(Paths.Subscription)}
-          hstackProps={{ mb: "4" }}
+          hstackProps={{ mb: "6" }}
+          rounded={true}
         />
       )}
       <Stack
@@ -190,53 +267,19 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             <FormPostDeletionOptions formik={managed.formik} />
           )}
           <Stack pt={4} direction={{ base: "column", md: "row-reverse" }}>
-            <Button
-              isDisabled={!managed.formik.isValid || !managed.formik.dirty}
-              colorScheme={"blue"}
-              isLoading={submitting}
-              onClick={async (_event) => {
-                setSubmitting(true);
-                const errors = await managed.formik.validateForm();
-                if (Object.keys(errors).length > 0) {
-                  setSubmitting(false);
-                  return;
-                }
-                const success = await props.onSubmit(
-                  managed.formik.values,
-                  managed.validationRules!
-                );
-                if (success) {
-                  navigate(props.onSubmitLocation, { replace: true });
-                }
-                setSubmitting(false);
-              }}
+            <Tooltip
+              label={actionButtonDisabledReason}
+              isDisabled={!actionButtonDisabled}
             >
-              {`${props.actionName} Post`}
-            </Button>
+              <span>{actionButton}</span>
+            </Tooltip>
             {props.showSecondaryButton && (
-              <Button
-                isDisabled={!managed.formik.isValid || !managed.formik.dirty}
-                colorScheme={"gray"}
-                isLoading={submitting}
-                onClick={async (_event) => {
-                  setSubmitting(true);
-                  const errors = await managed.formik.validateForm();
-                  if (Object.keys(errors).length > 0) {
-                    setSubmitting(false);
-                    return;
-                  }
-                  const success = await props.onSubmit(
-                    managed.formik.values,
-                    managed.validationRules!
-                  );
-                  if (success) {
-                    managed.formik.resetForm();
-                  }
-                  setSubmitting(false);
-                }}
+              <Tooltip
+                label={actionButtonDisabledReason}
+                isDisabled={!actionButtonDisabled}
               >
-                {`${props.actionName} + Create New`}
-              </Button>
+                <span>{secondaryButton}</span>
+              </Tooltip>
             )}
             {props.showCancelButton && (
               <Button

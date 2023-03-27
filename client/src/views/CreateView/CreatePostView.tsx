@@ -74,6 +74,7 @@ export function CreatePostView() {
         await submitForm(state, validationRules, undefined, timezone, toast)
       }
       onSubmitLocation={returnTo}
+      newPost={true}
     />
   );
 }

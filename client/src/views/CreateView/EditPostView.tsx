@@ -201,6 +201,7 @@ export function EditPostView() {
         return success;
       }}
       onSubmitLocation={returnTo}
+      newPost={false}
     />
   );
 }
