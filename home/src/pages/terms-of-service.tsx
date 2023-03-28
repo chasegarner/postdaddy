@@ -26,7 +26,7 @@ const TermsOfService = () => {
     <Layout>
       <Container maxW="6xl" my="14">
         <SpacedHeading fontSize="3xl">Terms and Conditions</SpacedHeading>
-        <Paragraph>Last updated: November 30, 2022</Paragraph>
+        <Paragraph>Last updated: March 28, 2023</Paragraph>
         <Paragraph>
           Please read these terms and conditions carefully before using Our
           Service.
@@ -289,11 +289,67 @@ const TermsOfService = () => {
           We strongly advise You to read the terms and conditions and privacy
           policies of any third-party web sites or services that You visit.
         </Paragraph>
-        <SpacedHeading fontSize="3xl">Termination</SpacedHeading>
+        <SpacedHeading fontSize={"3xl"}>
+          Prohibited Use of the Service
+        </SpacedHeading>
+        <SpacedHeading fontSize="xl">
+          Spamming and Posting Limits Violation
+        </SpacedHeading>
+        <Paragraph>
+          You agree not to use the Service to spam Reddit or engage in
+          activities that violate Reddit's rules and guidelines. Additionally,
+          You agree not to link the same Reddit account to multiple Accounts on
+          our Service to circumvent the paid posting limits imposed by the
+          Company. If the Company determines, in its sole discretion, that You
+          are using the Service for such purposes, the Company reserves the
+          right to immediately cancel Your Account and Subscription without
+          refund and ban Your IP address from accessing the Service.
+        </Paragraph>
+        <SpacedHeading fontSize="xl">Illegal Content Hosting</SpacedHeading>
+        <Paragraph>
+          You agree not to use the Service to host, share, or distribute any
+          illegal images or video content. If the Company determines, in its
+          sole discretion, that You are using the Service to host or distribute
+          such content, the Company reserves the right to immediately cancel
+          Your Account and Subscription without refund and ban Your IP address
+          from accessing the Service.
+        </Paragraph>
+        <SpacedHeading fontSize="xl">
+          Reverse Engineering and API Tampering
+        </SpacedHeading>
+        <Paragraph>
+          You agree not to attempt to reverse engineer, tamper with, or break
+          the API used by the Service. If the Company determines, in its sole
+          discretion, that You are engaging in such activities, the Company
+          reserves the right to immediately cancel Your Account and Subscription
+          without refund and ban Your IP address from accessing the Service.
+        </Paragraph>
+        <SpacedHeading fontSize="xl">
+          Data Scraping and Service Degradation
+        </SpacedHeading>
+        <Paragraph>
+          You agree not to programmatically scrape data from the Service or
+          engage in activities such as Distributed Denial of Service (DDoS)
+          attacks or other means to degrade the Service. If the Company
+          determines, in its sole discretion, that You are engaging in such
+          activities, the Company reserves the right to immediately cancel Your
+          Account and Subscription without refund and ban Your IP address from
+          accessing the Service.
+        </Paragraph>
+        <SpacedHeading fontSize="3xl">
+          Enforcement, Termination, and Suspension
+        </SpacedHeading>
         <Paragraph>
           We may terminate or suspend Your Account immediately, without prior
           notice or liability, for any reason whatsoever, including without
-          limitation if You breach these Terms and Conditions.
+          limitation if You breach these Terms and Conditions. In particular,
+          the Company reserves the right to take any action it deems necessary,
+          including but not limited to the cancellation of Your Account, the
+          termination of Your Subscription without refund, and the banning of
+          Your IP address, if You breach any of the terms outlined in the
+          Prohibited Use of the Service section. The Company also reserves the
+          right to pursue legal action against any individual or entity that
+          violates these Terms and Conditions.
         </Paragraph>
         <Paragraph>
           Upon termination, Your right to use the Service will cease
