@@ -1,4 +1,5 @@
 import abc
+from contextlib import contextmanager
 from datetime import datetime
 import logging
 from typing import Any, Literal
@@ -359,6 +360,14 @@ class Controller(metaclass=abc.ABCMeta):
         return self._flag_accessor.set_flags(
             principal.user_id, set_flags=set_flags, unset_flags=unset_flags
         )
+
+    @contextmanager
+    def update_user_flags(
+        self,
+        principal: Principal,
+    ):
+        with self._flag_accessor.update_user_flags(principal.user_id) as current_flags:
+            yield current_flags
 
     def _get_reddit_session(self, principal: Principal, reddit_account_name: str):
         try:

@@ -12,6 +12,7 @@ import { clearAllSpoofing } from "./team";
 import { AuthorizationErrorView } from "./views/Errors/AuthorizationErrorView";
 import { ApiErrorType } from "./api/base";
 import { OnboardingModal } from "./views/Onboarding/OnboardingModal";
+import { RedditMessageLoader } from "./components/RedditMessageLoader";
 
 export const App = () => {
   const [problem, setProblem] = React.useState<ApiErrorType | undefined>();
@@ -88,6 +89,7 @@ export const App = () => {
         <OnboardingModal />
       )}
       <Outlet />
+      <RedditMessageLoader />
     </>
   );
 };

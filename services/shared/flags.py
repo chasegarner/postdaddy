@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+from dataclasses import dataclass
 from decimal import Decimal
 from enum import IntFlag, auto
 from typing import Literal, TypedDict, cast
@@ -13,6 +15,11 @@ class _FlagRecord(TypedDict):
 
 class UserFlag(IntFlag):
     ONBOARDING = auto()
+
+
+@dataclass
+class _Flags:
+    flags: UserFlag
 
 
 _DEFAULT_FLAGS = int(UserFlag.ONBOARDING)
@@ -47,6 +54,14 @@ class FlagAccessor:
             new_flags = new_flags & ~unset_flags
         self._write_flag_record(entity_id, new_flags)
         return new_flags
+
+    @contextmanager
+    def update_user_flags(self, entity_id: str):
+        current_flags = self.get_flags(entity_id)
+        wrapper = _Flags(current_flags)
+        yield wrapper
+        self._write_flag_record(entity_id, wrapper.flags)
+        return wrapper.flags
 
     def _get_flag_record(self, entity_id: str):
         record = self._adapter.read(**_make_keys(entity_id))

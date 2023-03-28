@@ -73,13 +73,17 @@ def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
         )
     except CreateRedditConnectionError as e:
         return redirect_found(
-            f"https://app.{DOMAIN_NAME}/settings/accounts/reddit?error={quote_plus(e.reason)}"
+            f"https://app.{DOMAIN_NAME}/settings/accounts/reddit?reddit_error={quote_plus(e.reason)}"
         )
 
-    controller.set_user_flags(principal, unset_flags=UserFlag.ONBOARDING)
+    with controller.update_user_flags(principal) as flag_data:
+        is_first = flag_data.flags & UserFlag.ONBOARDING
+        flag_data.flags = flag_data.flags & ~UserFlag.ONBOARDING
 
     return redirect_found(
-        f"https://app.{DOMAIN_NAME}/settings/accounts/reddit?account={quote_plus(user)}"
+        f"https://app.{DOMAIN_NAME}/?reddit_account={quote_plus(user)}"
+        if is_first
+        else f"https://app.{DOMAIN_NAME}/settings/accounts/reddit?reddit_account={quote_plus(user)}"
     )
 
 

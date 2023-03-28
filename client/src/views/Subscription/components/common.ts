@@ -8,7 +8,7 @@ export function getPlanTypeString(planType: string) {
 }
 
 const pricingTierStrings: Record<string, string> = {
-  introductory: "Introductory Forever",
+  introductory: "Introductory (Wave 1)",
 };
 
 export function getPricingTierString(tier: string | undefined) {

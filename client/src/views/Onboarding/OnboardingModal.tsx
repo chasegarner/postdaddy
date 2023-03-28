@@ -94,6 +94,7 @@ export function OnboardingModal() {
               backgroundColor={"#ff4500"}
               leftIcon={<FaRedditAlien />}
               isLoading={loading}
+              loadingText={"Connecting to Reddit..."}
               onClick={addRedditAccount}
             >
               Connect Reddit Account
