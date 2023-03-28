@@ -32,7 +32,7 @@ export const PersonalDetails = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
     <HeadingGroup
       title="Personal Details"
-      description="Change your profile, request your data, and more"
+      description="Update your account details and login credentials."
       size={"xs"}
     />
     <EditUserForm />

@@ -33,7 +33,7 @@ export function buildOptions(): ActionOption[] {
       onClick: () => alert("Clicked"),
       implemented: false,
       notImplementedTooltip:
-        "Please email support@postdaddy.com to delete your account.",
+        "Automated deletion not yet available. Please use chat or email support@postdaddy.com to request account deletion.",
     },
   ];
 }
@@ -42,7 +42,7 @@ export const DangerZoneSettings = (props: StackProps) => (
   <Stack as="section" spacing="6" {...props}>
     <HeadingGroup
       title="Danger Zone"
-      description="Irreversible and destructive actions"
+      description="Permanently delete account or account data."
       size={"xs"}
     />
     <Card>

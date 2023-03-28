@@ -76,19 +76,23 @@ export const SubscriptionSettings = (props: StackProps) => {
     return <PickSubscriptionView />;
   }
   return (
-    <Stack as="section" spacing="6" {...props}>
-      <HeadingGroup
-        title="Subscription"
-        size="xs"
-        description="Manage your subscription to PostDaddy."
-      />
-      <ManageSubscriptionsView />
-      <HeadingGroup
-        title="Limits"
-        size="xs"
-        description="Check your usage for the current month."
-      />
-      <LimitsCard />
+    <Stack spacing={10}>
+      <Stack as="section" spacing="6" {...props}>
+        <HeadingGroup
+          title="Subscription"
+          size="xs"
+          description="Manage your subscription to PostDaddy."
+        />
+        <ManageSubscriptionsView />
+      </Stack>
+      <Stack as="section" spacing="6" {...props}>
+        <HeadingGroup
+          title="Limits"
+          size="xs"
+          description="Check your usage for the current month."
+        />
+        <LimitsCard />
+      </Stack>
     </Stack>
   );
 };

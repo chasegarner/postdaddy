@@ -43,7 +43,8 @@ function generateTimezones() {
 const timeSettings: Setting<TimeSettings>[] = [
   {
     displayName: "Timezone",
-    description: "The timezone that PostDaddy uses.",
+    description:
+      "Default timezone used for all post scheduling and data display.",
     type: "select",
     defaultValue: undefined,
     internalName: "timezone",
@@ -77,7 +78,7 @@ const timeSettings: Setting<TimeSettings>[] = [
   {
     displayName: "Use 24 hour time",
     description:
-      "If selected, all time formats and inputs will be displayed in 24 hour time.",
+      "If selected, uses and displays 24 hour time instead of am/pm.",
     type: "switch",
     defaultValue: false,
     internalName: "use_24_hour_time",
@@ -88,7 +89,7 @@ const contentSettings: Setting<ContentSettings>[] = [
   {
     displayName: "Use safe browsing",
     description:
-      "Prevents all content marked as NSFW from loading automatically. An additional click is required to display the content. Applies to uploaded content and content in Inspiration view.",
+      "Prevents all content marked as NSFW from displaying automatically. An additional click is required to display the content. Applies to uploaded content and content in Inspiration view.",
     type: "switch",
     defaultValue: true,
     internalName: "censor_nsfw",
@@ -96,7 +97,7 @@ const contentSettings: Setting<ContentSettings>[] = [
   {
     displayName: "Display NSFW content in Inspiration view",
     description:
-      "When disabled, NSFW content will never appear in Inspiration view. NSFW subreddits will be entirely inaccessible.",
+      "Allows NSFW content to appear in Inspiration view. If disabled, NSFW content is ignored, and NSFW subreddits are inaccessible.",
     type: "switch",
     defaultValue: true,
     internalName: "show_nsfw_in_inspiration",
@@ -104,7 +105,7 @@ const contentSettings: Setting<ContentSettings>[] = [
   {
     displayName: "Show NSFW subreddits in autocomplete",
     description:
-      "NSFW subreddits will appear in autocompletions throughout PostDaddy.",
+      "Allows NSFW subreddits to appear in autocompletions throughout PostDaddy.",
     type: "switch",
     defaultValue: true,
     internalName: "show_nsfw_in_autocomplete",
@@ -112,7 +113,7 @@ const contentSettings: Setting<ContentSettings>[] = [
   {
     displayName: "Link to old Reddit",
     description:
-      "If selected, all links to Reddit within PostDaddy will point to old.reddit.com instead of the newer interface. This option has no effect on posts.",
+      "If selected, all links to Reddit within PostDaddy will point to old.reddit.com instead of the newer interface.",
     type: "switch",
     defaultValue: false,
     internalName: "link_to_old_reddit",
@@ -128,12 +129,12 @@ interface SettingCard<T> {
 const settingCards: SettingCard<AllSettings>[] = [
   {
     title: "Date Preferences",
-    description: "Date display options and timezone override for PostDaddy.",
+    description: "Manage how dates and times are displayed in PostDaddy.",
     settings: timeSettings,
   },
   {
     title: "Content Preferences",
-    description: "Content controls and display options for PostDaddy.",
+    description: "Control how content is displayed in PostDaddy.",
     settings: contentSettings,
   },
 ];

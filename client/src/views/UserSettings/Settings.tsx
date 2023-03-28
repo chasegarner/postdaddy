@@ -90,7 +90,6 @@ const UserSettings = () => {
             <Stack spacing="10">
               <PersonalDetails />
               <AccountPreferences />
-              <DangerZoneSettings />
             </Stack>
           </TabPanel>
           <TabPanel>
@@ -103,7 +102,10 @@ const UserSettings = () => {
             <SubscriptionSettings />
           </TabPanel>
           <TabPanel>
-            <PrivacySettings />
+            <Stack spacing="10">
+              <PrivacySettings />
+              <DangerZoneSettings />
+            </Stack>
           </TabPanel>
         </TabPanels>
       </Tabs>
