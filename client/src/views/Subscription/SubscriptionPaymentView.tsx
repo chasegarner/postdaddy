@@ -217,11 +217,6 @@ export function PaymentInfoColumn(props: Props2) {
     );
   }
 
-  const formatter = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: paymentIntent?.currency ?? "USD",
-  });
-
   return (
     <Container maxW={"container.sm"}>
       <Box as="section" bg={mode("gray.50", "gray.800")} pt="10">

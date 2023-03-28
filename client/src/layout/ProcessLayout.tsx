@@ -2,7 +2,6 @@ import { Box, Button, Flex, Heading, HStack, Stack } from "@chakra-ui/react";
 import * as React from "react";
 import { FaArrowLeft } from "react-icons/fa";
 import { SpooferBanner } from "../components/SpooferBanner";
-import { VerifyEmailBanner } from "../components/VerifyEmailBanner";
 import { useApplicationContext } from "../context/UserInfoContext";
 
 interface Props {
@@ -26,7 +25,6 @@ export const ProcessLayout = (props: Props) => {
         {user.spoofed && <SpooferBanner />}
         <Box flex="0 1 auto">
           <Flex direction="column" align="center" px={4}>
-            {user.email_verified === false && <VerifyEmailBanner mb="6" />}
             <Stack spacing={6} mt="6" width={"100%"} mb={6}>
               <HStack justify={"space-between"}>
                 <HStack flex={1} justifySelf={"flex-start"}>
