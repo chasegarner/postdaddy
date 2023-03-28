@@ -1,0 +1,65 @@
+from decimal import Decimal
+from enum import IntFlag, auto
+from typing import Literal, TypedDict, cast
+
+from shared.dynamo import DynamoAdapter, DynamoKey
+
+
+class _FlagRecord(TypedDict):
+    entity_id: str
+    sk: Literal["flags"]
+    data: int | Decimal
+
+
+class UserFlag(IntFlag):
+    ONBOARDING = auto()
+
+
+_DEFAULT_FLAGS = int(UserFlag.ONBOARDING)
+
+_PARTITION_KEY_NAME = "entity_id"
+_SORT_KEY_NAME = "sk"
+_SORT_KEY_VALUE = "flags"
+
+
+class FlagAccessor:
+    def __init__(self, flags_table_adapter: DynamoAdapter):
+        self._adapter = flags_table_adapter
+
+    def get_flags(self, entity_id: str):
+        flag_record = self._get_flag_record(entity_id)
+        if not flag_record:
+            return UserFlag(_DEFAULT_FLAGS)
+        return UserFlag(int(flag_record["data"]))
+
+    def set_flags(
+        self,
+        entity_id: str,
+        *,
+        set_flags: UserFlag | None = None,
+        unset_flags: UserFlag | None = None
+    ):
+        current_flags = self.get_flags(entity_id)
+        new_flags = current_flags
+        if set_flags:
+            new_flags = new_flags | set_flags
+        if unset_flags:
+            new_flags = new_flags & ~unset_flags
+        self._write_flag_record(entity_id, new_flags)
+        return new_flags
+
+    def _get_flag_record(self, entity_id: str):
+        record = self._adapter.read(**_make_keys(entity_id))
+        return cast(_FlagRecord | None, record)
+
+    def _write_flag_record(self, entity_id: str, flags: UserFlag):
+        self._adapter.update(
+            **_make_keys(entity_id), values_to_update={"data": int(flags)}
+        )
+
+
+def _make_keys(entity_id: str) -> dict[str, DynamoKey]:
+    return {
+        "partition_key": {"name": _PARTITION_KEY_NAME, "value": entity_id},
+        "sort_key": {"name": _SORT_KEY_NAME, "value": _SORT_KEY_VALUE},
+    }

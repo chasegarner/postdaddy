@@ -16,6 +16,7 @@ from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailSender, EmailUpdater
 from shared.event_manager import EventManager
+from shared.flags import FlagAccessor
 from shared.imgur import ImgurClient
 from shared.importer import RedditPostImporter
 from shared.principal import Principal
@@ -80,7 +81,9 @@ _reddit_connections_accessor = RedditConnectionsAccessor(
 _reddit_post_importer = RedditPostImporter(
     DynamoAdapter(_IMPORT_REDDIT_POST_TABLE_NAME)
 )
-_settings_accessor = SettingsAccessor(_SETTINGS_TABLE_NAME)
+_settings_table_adapter = DynamoAdapter(_SETTINGS_TABLE_NAME)
+_settings_accessor = SettingsAccessor(_settings_table_adapter)
+_flag_accessor = FlagAccessor(_settings_table_adapter)
 _subscription_manager = SubscriptionManager(DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
 _team_manager = TeamManager(
     DynamoAdapter(_TEAM_TABLE_NAME),
@@ -168,6 +171,7 @@ def _build_user_controller():
         validation_pipeline=_validation_pipeline,
         account_tracker_filter=_reddit_account_filter_tracker,
         user_manager=user_manager,
+        flag_accessor=_flag_accessor,
     )
 
 
@@ -193,6 +197,7 @@ def _build_team_controller():
         validation_pipeline=_validation_pipeline,
         account_tracker_filter=_reddit_account_filter_tracker,
         user_manager=user_manager,
+        flag_accessor=_flag_accessor,
     )
 
 

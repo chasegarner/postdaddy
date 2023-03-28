@@ -11,6 +11,7 @@ import { loadStripeContext, useStripeContext } from "./context/StripeContext";
 import { clearAllSpoofing } from "./team";
 import { AuthorizationErrorView } from "./views/Errors/AuthorizationErrorView";
 import { ApiErrorType } from "./api/base";
+import { OnboardingModal } from "./views/Onboarding/OnboardingModal";
 
 export const App = () => {
   const [problem, setProblem] = React.useState<ApiErrorType | undefined>();
@@ -81,7 +82,14 @@ export const App = () => {
     return <LoadingView />;
   }
 
-  return <Outlet />;
+  return (
+    <>
+      {userInfo.state.context?.flags?.includes("onboarding") && (
+        <OnboardingModal />
+      )}
+      <Outlet />
+    </>
+  );
 };
 
 export default App;

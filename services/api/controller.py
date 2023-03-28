@@ -24,6 +24,7 @@ from shared.error import (
     ServiceUnavaliableError,
 )
 from shared.event_manager import EventManager
+from shared.flags import FlagAccessor, UserFlag
 from shared.importer import RedditPostImporter
 from shared.post_model import (
     ComputedPostRequestInfo,
@@ -81,6 +82,7 @@ class Controller(metaclass=abc.ABCMeta):
         validation_pipeline: RedditValidationPipeline,
         account_tracker_filter: AccountFilterTracker,
         user_manager: UserManager,
+        flag_accessor: FlagAccessor,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -102,6 +104,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._validation_pipeline = validation_pipeline
         self._account_tracker_filter = account_tracker_filter
         self._user_manager = user_manager
+        self._flag_accessor = flag_accessor
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -342,6 +345,20 @@ class Controller(metaclass=abc.ABCMeta):
 
     def update_base_settings(self, principal: Principal, settings: dict[str, Any]):
         return self._settings_accessor.set_settings(principal.user_id, settings)
+
+    def get_user_flags(self, principal: Principal):
+        return self._flag_accessor.get_flags(principal.user_id)
+
+    def set_user_flags(
+        self,
+        principal: Principal,
+        *,
+        set_flags: UserFlag | None = None,
+        unset_flags: UserFlag | None = None,
+    ):
+        return self._flag_accessor.set_flags(
+            principal.user_id, set_flags=set_flags, unset_flags=unset_flags
+        )
 
     def _get_reddit_session(self, principal: Principal, reddit_account_name: str):
         try:

@@ -9,6 +9,7 @@ from api.router import (
     get_controller,
     router,
 )
+from shared.flags import UserFlag
 from shared.principal import Principal, ProxyPrincipal
 from shared.reddit.authorization import (
     CreateRedditConnectionError,
@@ -44,6 +45,13 @@ def _build_user_from_reddit_response(context: RequestContext):
     )
 
 
+@router.authorized_route("/reddit/skip-onboard", method=HttpMethod.POST)
+def skip_reddit_onboarding(_context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    controller.set_user_flags(principal, unset_flags=UserFlag.ONBOARDING)
+    return success()
+
+
 @router.authorized_route("/reddit/connect-account", method=HttpMethod.POST)
 def stage_reddit_connection(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
@@ -67,10 +75,12 @@ def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
         return redirect_found(
             f"https://app.{DOMAIN_NAME}/settings/accounts/reddit?error={quote_plus(e.reason)}"
         )
-    else:
-        return redirect_found(
-            f"https://app.{DOMAIN_NAME}/settings/accounts/reddit?account={quote_plus(user)}"
-        )
+
+    controller.set_user_flags(principal, unset_flags=UserFlag.ONBOARDING)
+
+    return redirect_found(
+        f"https://app.{DOMAIN_NAME}/settings/accounts/reddit?account={quote_plus(user)}"
+    )
 
 
 def _validate_reddit_response(context: RequestContext):

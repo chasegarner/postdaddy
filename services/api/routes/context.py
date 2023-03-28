@@ -5,6 +5,7 @@ from api.context_types import ApplicationContextResponse
 from api.controller import TeamController
 from api.request import debug_request
 from api.router import IN_DEV_STAGE, get_app_config, get_controller, router
+from shared.flags import UserFlag
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.util import get_gravitar
@@ -24,6 +25,7 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
     subscription_limits = controller.get_subscription_limits(
         principal, subscription, limits_config
     )
+    user_flags = controller.get_user_flags(principal)
     body: ApplicationContextResponse = {
         "user": {
             "name": user.name or "",
@@ -67,6 +69,9 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
         }
         if subscription.pricing_tier:
             body["subscription"]["current"]["pricing_tier"] = subscription.pricing_tier
+
+    if user_flags & UserFlag.ONBOARDING:
+        body["flags"] = ["onboarding"]
 
     if user.can_spoof():
         body["user"]["spoofer"] = True

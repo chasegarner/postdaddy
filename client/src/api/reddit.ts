@@ -1,5 +1,10 @@
 import { runDeleteRequest, runPostRequest } from "../utils";
-import { AsyncApiResponse, getApiEndpoint, makeApiResponse } from "./base";
+import {
+  AsyncApiResponse,
+  GenericSuccessResponse,
+  getApiEndpoint,
+  makeApiResponse,
+} from "./base";
 
 interface ConnectRedditAccountResponse {
   redirect_uri: string;
@@ -22,5 +27,10 @@ export async function removeRedditAccount(
   const response = await runDeleteRequest(getApiEndpoint("reddit/account"), {
     username,
   });
+  return makeApiResponse(response);
+}
+
+export async function skipRedditOnboarding(): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runPostRequest(getApiEndpoint("reddit/skip-onboard"));
   return makeApiResponse(response);
 }

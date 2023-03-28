@@ -58,7 +58,11 @@ class _Subscription(TypedDict):
     limits: _SubscriptionLimits
 
 
-class ApplicationContextResponse(TypedDict):
+class _ApplicationContextResponseBase(TypedDict, total=False):
+    flags: list[str]
+
+
+class ApplicationContextResponse(_ApplicationContextResponseBase):
     user: _User
     context: _AppContext
     subscription: _Subscription

@@ -12,18 +12,35 @@ import {
   Stack,
   Text,
   useDisclosure,
+  useToast,
 } from "@chakra-ui/react";
 import React from "react";
 import { FaRedditAlien } from "react-icons/fa";
+import { connectRedditAccount, skipRedditOnboarding } from "../../api/reddit";
+import { showApiError } from "../../context/NotificationContext";
 
 export function OnboardingModal() {
   const { isOpen, onClose, onOpen } = useDisclosure();
+  const toast = useToast();
 
   const connectButtonRef = React.useRef(null);
+  const [loading, setLoading] = React.useState(false);
 
   React.useEffect(() => {
     onOpen();
   }, []);
+
+  async function addRedditAccount() {
+    setLoading(true);
+    const [success, response] = await connectRedditAccount();
+
+    if (success) {
+      window.location = response.redirect_uri as unknown as Location;
+    } else {
+      showApiError(toast, "Could not connect Reddit account.", response);
+      setLoading(false);
+    }
+  }
 
   return (
     <Modal
@@ -40,7 +57,14 @@ export function OnboardingModal() {
         <ModalHeader>
           <HStack justify={"space-between"} align="center">
             <Text>Connect to Reddit</Text>
-            <Button size="sm" variant="ghost">
+            <Button
+              onClick={async () => {
+                onClose();
+                await skipRedditOnboarding();
+              }}
+              size="sm"
+              variant="ghost"
+            >
               Skip
             </Button>
           </HStack>
@@ -69,6 +93,8 @@ export function OnboardingModal() {
               color="white"
               backgroundColor={"#ff4500"}
               leftIcon={<FaRedditAlien />}
+              isLoading={loading}
+              onClick={addRedditAccount}
             >
               Connect Reddit Account
             </Button>

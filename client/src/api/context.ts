@@ -67,6 +67,7 @@ export interface ApplicationContext {
   user: UserInformation;
   context: InnerContext;
   subscription: SubscriptionInfo;
+  flags?: string[];
 }
 
 export async function getApplicationContext(): AsyncApiResponse<ApplicationContext> {

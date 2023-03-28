@@ -73,8 +73,8 @@ _SORT_KEY_NAME = "sk"
 
 
 class SettingsAccessor:
-    def __init__(self, settings_table_name: str):
-        self._adapter = DynamoAdapter(settings_table_name)
+    def __init__(self, settings_table_adapter: DynamoAdapter):
+        self._adapter = settings_table_adapter
 
     def get_settings(self, entity_id: str) -> UserSettings:
         settings_data = self._adapter.read(**_make_keys(entity_id))

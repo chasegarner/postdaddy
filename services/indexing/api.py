@@ -62,7 +62,7 @@ _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
 _subreddit_rules_handler = SubredditMetadataHandler(
     _index_table_adapter, _event_queue_adapter
 )
-_settings_accessor = SettingsAccessor(_SETTINGS_TABLE_NAME)
+_settings_accessor = SettingsAccessor(DynamoAdapter(_SETTINGS_TABLE_NAME))
 
 
 @tracer.capture_lambda_handler  # type: ignore
