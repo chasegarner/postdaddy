@@ -35,7 +35,7 @@ export function PostingWarnings(props: Props) {
         <Banner
           title="No Reddit accounts connected"
           status="warning"
-          description="You must connect a Reddit account to schedule a post."
+          description="You must connect a Reddit account to schedule posts."
           allowClose={false}
           buttonTitle={"Connect account"}
           buttonOnClick={() => navigate(Paths.RedditAccounts)}
