@@ -22,7 +22,7 @@ class _Flags:
     flags: UserFlag
 
 
-_DEFAULT_FLAGS = int(UserFlag.ONBOARDING)
+_DEFAULT_FLAGS = 0
 
 _PARTITION_KEY_NAME = "entity_id"
 _SORT_KEY_NAME = "sk"

@@ -70,7 +70,7 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
         if subscription.pricing_tier:
             body["subscription"]["current"]["pricing_tier"] = subscription.pricing_tier
 
-    if user_flags & UserFlag.ONBOARDING:
+    if not (user_flags & UserFlag.ONBOARDING):
         body["flags"] = ["onboarding"]
 
     if user.can_spoof():

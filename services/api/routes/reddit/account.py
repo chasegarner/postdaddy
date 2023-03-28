@@ -48,7 +48,7 @@ def _build_user_from_reddit_response(context: RequestContext):
 @router.authorized_route("/reddit/skip-onboard", method=HttpMethod.POST)
 def skip_reddit_onboarding(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
-    controller.set_user_flags(principal, unset_flags=UserFlag.ONBOARDING)
+    controller.set_user_flags(principal, set_flags=UserFlag.ONBOARDING)
     return success()
 
 
@@ -77,8 +77,8 @@ def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
         )
 
     with controller.update_user_flags(principal) as flag_data:
-        is_first = flag_data.flags & UserFlag.ONBOARDING
-        flag_data.flags = flag_data.flags & ~UserFlag.ONBOARDING
+        is_first = not (flag_data.flags & UserFlag.ONBOARDING)
+        flag_data.flags = flag_data.flags | UserFlag.ONBOARDING
 
     return redirect_found(
         f"https://app.{DOMAIN_NAME}/?reddit_account={quote_plus(user)}"
