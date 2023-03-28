@@ -48,9 +48,15 @@ export function Banner(props: Props) {
             <AlertDescription>{props.description}</AlertDescription>
           </Stack>
         </HStack>
-        <Button flexShrink={0} onClick={props.buttonOnClick} variant="outline">
-          {props.buttonTitle}
-        </Button>
+        {props.buttonTitle !== undefined && (
+          <Button
+            flexShrink={0}
+            onClick={props.buttonOnClick}
+            variant="outline"
+          >
+            {props.buttonTitle}
+          </Button>
+        )}
       </Stack>
     </Alert>
   );

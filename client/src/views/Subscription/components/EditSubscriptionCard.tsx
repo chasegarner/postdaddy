@@ -30,12 +30,9 @@ import {
   useDatePreferences,
 } from "../../../context/UserInfoContext";
 import { Paths } from "../../../routes";
+import { formatBillingDate } from "../../../utilities/date";
 import { formatCurrency } from "../../../utils";
-import {
-  formatBillingDate,
-  getPlanTypeString,
-  getPricingTierString,
-} from "./common";
+import { getPlanTypeString, getPricingTierString } from "./common";
 
 interface Props extends BoxProps {}
 

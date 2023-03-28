@@ -187,3 +187,23 @@ export function getSimpleDatesInRange(
 
   return dates;
 }
+
+export function formatBillingDate(
+  date: string,
+  timezone: string | undefined,
+  use24HourTime: boolean
+) {
+  return DateTime.fromISO(date)
+    .setLocale(navigator.language)
+    .setZone(timezone)
+    .toLocaleString({
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      hour12: !use24HourTime,
+      timeZoneName: "shortGeneric",
+    });
+}

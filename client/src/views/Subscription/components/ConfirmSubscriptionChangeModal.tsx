@@ -21,8 +21,9 @@ import {
 } from "../../../context/UserInfoContext";
 import { PaymentPeriod, SubscriptionPlan } from "../../../model/subscriptions";
 import { Paths } from "../../../routes";
+import { formatBillingDate } from "../../../utilities/date";
 import { formatCurrency, sleep } from "../../../utils";
-import { formatBillingDate, getPlanTypeString } from "./common";
+import { getPlanTypeString } from "./common";
 import { StripeElementsWrapper } from "./StripeElementsWrapper";
 
 interface OwnConfirmSubscriptionChangeModalProps {

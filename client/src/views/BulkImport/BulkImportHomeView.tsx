@@ -1,18 +1,7 @@
-import {
-  Box,
-  Divider,
-  Grid,
-  GridItem,
-  Heading,
-  Stack,
-  Tab,
-  TabList,
-  TabPanel,
-  TabPanels,
-  Tabs,
-} from "@chakra-ui/react";
+import { Box, Divider, Grid, GridItem, Heading, Stack } from "@chakra-ui/react";
 import React from "react";
 import { Card } from "../../components/Card";
+import { PostingWarnings } from "../../components/PostingWarnings";
 import { setPageTitle } from "../../utils";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { ImportHistoryCard } from "./components/ImportHistoryCard";
@@ -26,6 +15,7 @@ export function BulkImportHomeView() {
 
   return (
     <Box as="section" px={6} py="8" maxW={{ base: "xl", md: "7xl" }} mx="auto">
+      <PostingWarnings newPost={true} />
       <HeadingGroup
         title={"Import Posts"}
         description={"Upload posts with a spreadsheet."}

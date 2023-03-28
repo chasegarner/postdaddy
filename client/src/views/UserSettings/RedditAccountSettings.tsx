@@ -266,7 +266,7 @@ export const AccountsTable = (props: Props) => {
                         onClick={() => addRedditAccount(toast)}
                         size={"sm"}
                       >
-                        Link a Reddit Account{limits}
+                        Connect Account{limits}
                       </Button>
                     </Tooltip>
                   </ButtonGroup>

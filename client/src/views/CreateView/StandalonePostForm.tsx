@@ -36,6 +36,7 @@ import { useApplicationContext } from "../../context/UserInfoContext";
 import { useBasePostEditor } from "./hooks";
 import DialogBox from "../../components/DialogBox";
 import { useBeforeUnload } from "../../hooks/unload";
+import { PostingWarnings } from "../../components/PostingWarnings";
 
 type PostType = "text" | "link" | "media";
 
@@ -85,8 +86,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   } else if (!managed.formik.dirty && !props.newPost) {
     actionButtonDisabledReason = "Post not updated";
   } else if (postLimitExceeded) {
-    actionButtonDisabledReason =
-      "Out of monthly posts; upgrade your PostDaddy account to schedule more posts";
+    actionButtonDisabledReason = "Scheduled post limit reached";
   }
 
   const actionButton = (
@@ -155,31 +155,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       >
         Are you sure you want to quit editing? This post will not be saved.
       </DialogBox>
-      {appContext.context.reddit.accounts.length === 0 &&
-        appContext.user.email_verified && (
-          <Banner
-            title="No Reddit accounts connected"
-            status="warning"
-            description="At least 1 Reddit account connection is required to schedule a post."
-            allowClose={false}
-            buttonTitle={"Connect an account"}
-            buttonOnClick={() => navigate(Paths.RedditAccounts)}
-            rounded={true}
-            hstackProps={{ mb: "4" }}
-          />
-        )}
-      {postLimitExceeded && (
-        <Banner
-          title="Scheduled post limit reached"
-          status="warning"
-          description="Upgrade your subscription to post more per month!"
-          allowClose={false}
-          buttonTitle={"Upgrade subscription"}
-          buttonOnClick={() => navigate(Paths.Subscription)}
-          hstackProps={{ mb: "6" }}
-          rounded={true}
-        />
-      )}
+      <PostingWarnings newPost={props.newPost} />
       <Stack
         alignItems={{ base: "stretch", md: "flex-end" }}
         direction={{ base: "column", md: "row" }}

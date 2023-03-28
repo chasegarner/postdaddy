@@ -24,7 +24,7 @@ import { Paths } from "../../routes";
 import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
 import { DateTime } from "luxon";
 import { ConfirmSubscriptionChangeModal } from "./components/ConfirmSubscriptionChangeModal";
-import { formatBillingDate } from "./components/common";
+import { formatBillingDate } from "../../utilities/date";
 
 export function ChangeSubscriptionView() {
   const { subscription } = useApplicationContext();
