@@ -64,8 +64,7 @@ export class AlertListenerStack extends Stack {
     props.alarmTopic.grantPublish(logListenerLambda);
 
     // This pattern is hardcoded in the alerts.py module
-    const triggerPattern =
-      "NOTIFICATION_TRIGGER_29A7xJ_Uc_Np || ALERT_TRIGGER_29A7xJ_Uc_Np || ALARM_TRIGGER_29A7xJ_Uc_Np";
+    const triggerPattern = "TRIGGER_29A7xJ_Uc_Np";
 
     props.logGroups.forEach((logGroup, index) => {
       logGroup.addSubscriptionFilter(
