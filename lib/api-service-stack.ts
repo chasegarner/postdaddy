@@ -19,7 +19,7 @@ import {
   DockerImageFunction,
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
-import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
+import { ILogGroup, LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
@@ -32,7 +32,7 @@ interface Props extends StackProps {
   baseApiEndpoint: string;
   userPoolArn: string;
   stage: string;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
   subscriptionsTable: Table;
   usageTrackingTable: Table;
   redditApplicationSecret: ISecret;
@@ -56,6 +56,7 @@ interface Props extends StackProps {
 }
 
 export class ApiServiceStack extends Stack {
+  logGroup: ILogGroup;
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
@@ -103,7 +104,7 @@ export class ApiServiceStack extends Stack {
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
     });
-    new LogGroup(this, "ApiServiceLambdaLogGroup", {
+    this.logGroup = new LogGroup(this, "ApiServiceLambdaLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,
       retention: RetentionDays.THREE_MONTHS,
       removalPolicy:
@@ -245,7 +246,7 @@ export class ApiServiceStack extends Stack {
 
     props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:UpdateItem");
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     // TODO: Add a high latency alarm
 

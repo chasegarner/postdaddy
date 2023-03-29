@@ -43,7 +43,7 @@ interface Props extends StackProps {
   indexBotSecret: ISecret;
   sfwIndexBotSecret: ISecret;
   settingsTable: Table;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
 }
 
 export class RedditIndexingServiceStack extends Stack {
@@ -133,7 +133,7 @@ export class RedditIndexingServiceStack extends Stack {
       }
     );
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     new Alarm(this, "IndexingApiErrorsAlarm", {
       metric: apiLambda.metricErrors({

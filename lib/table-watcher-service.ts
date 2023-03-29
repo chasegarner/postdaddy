@@ -26,7 +26,7 @@ interface TableWatcherServiceStackProps extends StackProps {
   contentFilesystemTable: Table;
   eventsQueue: Queue;
   eventTable: Table;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
 }
 
 export class TableWatcherServiceStack extends Stack {
@@ -162,7 +162,7 @@ export class TableWatcherServiceStack extends Stack {
       })
     );
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     // TODO: Add a high latency alarm
 

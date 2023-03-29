@@ -21,7 +21,7 @@ interface PostLoaderServiceStackProps extends StackProps {
   postTable: Table;
   fireDateIndexName: string;
   redditPostQueue: Queue;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
   subscriptionTable: Table;
   usageTrackingTable: Table;
   usersTable: Table;
@@ -96,7 +96,7 @@ export class PostLoaderServiceStack extends Stack {
       targets: [new LambdaFunction(lambda)],
     });
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     // TODO: Add a high latency alarm
 

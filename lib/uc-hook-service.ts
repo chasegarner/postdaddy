@@ -22,7 +22,7 @@ import { SqsSendMessageIntegration } from "./sqs-http-integration";
 interface UcHookServiceStackProps extends StackProps {
   api: HttpApi;
   stage: string;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
   userPoolId: string;
   contentFilesystemTable: Table;
   ucSecret: ISecret;
@@ -130,7 +130,7 @@ export class UcHookServiceStack extends Stack {
     props.ucSecret.grantRead(lambda);
     props.encKeySecret.grantRead(lambda);
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     // TODO: Add a high latency alarm
 

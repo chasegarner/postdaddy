@@ -9,6 +9,7 @@ from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
 from events.handlers import deletion, importer, tags, teams
 from events.handlers.reddit import post
+from shared.alerts import send_alarm
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.email import EmailSender
@@ -23,7 +24,6 @@ from shared.events.model import (
     generate_batch_item_failures,
 )
 from shared.metrics import timeit, use_metrics
-from shared.notifications import NotificationSender
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.secret import get_typed_secret
 from shared.sqs import SqsAdapter
@@ -46,7 +46,6 @@ USER_POOL_ID = require("USER_POOL_ID")
 TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
 EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
-_STANDARD_TOPIC_ARN = require("STANDARD_TOPIC_ARN")
 _ALARM_TOPIC_ARN = require("ALARM_TOPIC_ARN")
 _IMPORT_REDDIT_POST_TABLE_NAME = require("IMPORT_REDDIT_POST_TABLE_NAME")
 _UC_SECRET_NAME = require("UC_SECRET_NAME")
@@ -75,9 +74,6 @@ _runner_context = RunnerContext(
     get_typed_secret(_UC_SECRET_NAME, UcKeys),
     _CONTENT_FILESYSTEM_TABLE_NAME,
     _SUBREDDIT_MANAGER_TABLE_NAME,
-)
-_notification_sender = NotificationSender(
-    standard_topic=_STANDARD_TOPIC_ARN, urgent_topic=_ALARM_TOPIC_ARN
 )
 
 
@@ -138,9 +134,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
                     _run_event(_runner_context, body, handler)
             except Exception as e:
                 logger.exception("Completely unhandled exception")
-                _notification_sender.send_urgent(
-                    f"Unhandled exception in event runner: {e}"
-                )
+                send_alarm(f"Unhandled exception in event runner: {e}")
                 failures.append(record["messageId"])
 
     return generate_batch_item_failures(failures)

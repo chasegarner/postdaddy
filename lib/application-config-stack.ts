@@ -25,7 +25,7 @@ interface ApplicationConfigStackProps extends StackProps {
   pipelineName: string;
   stripeSecret: ISecret;
   subscriptionTable: Table;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
   stage: string;
 }
 
@@ -73,7 +73,7 @@ export class ApplicationConfigStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     new Alarm(this, "AppConfigValidationErrorAlarm", {
       metric: lambda.metricErrors({

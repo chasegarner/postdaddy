@@ -16,7 +16,7 @@ import {
   DockerImageFunction,
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
-import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
+import { ILogGroup, LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import {
   ARecord,
   IAliasRecordTarget,
@@ -36,23 +36,20 @@ interface AuthenticationServiceStackProps extends StackProps {
   stage: string;
   webDomainName: string;
   pendingAuthorizationsTable: Table;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
   miscAuthTable: Table;
   usersTable: Table;
   appSecretKey: ISecret;
 }
 
 export class AuthenticationServiceStack extends Stack {
+  logGroup: ILogGroup;
   constructor(
     scope: Construct,
     id: string,
     props: AuthenticationServiceStackProps
   ) {
     super(scope, id, props);
-
-    const signupAlertSnsTopic = new Topic(this, "SignupAlertTopic", {
-      displayName: "UserSignupAlertTopic",
-    });
 
     const lambda = new DockerImageFunction(this, "AuthenticationLambda", {
       code: DockerImageCode.fromImageAsset(
@@ -70,7 +67,6 @@ export class AuthenticationServiceStack extends Stack {
         DOMAIN_NAME: props.webDomainName,
         EMAIL_VERIFICATION_TABLE_NAME:
           props.pendingAuthorizationsTable.tableName,
-        SIGNUP_TOPIC_ARN: signupAlertSnsTopic.topicArn,
         MISC_AUTH_TABLE_NAME: props.miscAuthTable.tableName,
         APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
         USERS_TABLE_NAME: props.usersTable.tableName,
@@ -79,7 +75,7 @@ export class AuthenticationServiceStack extends Stack {
       tracing: Tracing.ACTIVE,
       memorySize: 1024,
     });
-    new LogGroup(this, "AuthenticationLambdaLogGroup", {
+    this.logGroup = new LogGroup(this, "AuthenticationLambdaLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,
       retention: RetentionDays.THREE_MONTHS,
       removalPolicy:
@@ -202,9 +198,7 @@ export class AuthenticationServiceStack extends Stack {
       zone: props.hostedZone,
     });
 
-    signupAlertSnsTopic.grantPublish(lambda);
-
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     // TODO: Add a high latency alarm
 

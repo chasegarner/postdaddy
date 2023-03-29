@@ -67,7 +67,6 @@ ANTI_CSRF_COOKIE_NAME = "csrf"
 LOGGED_IN_COOKIE_NAME = "logged-in"
 USER_POOL_ID = require("USER_POOL_ID")
 EMAIL_VERIFICATION_TABLE_NAME = require("EMAIL_VERIFICATION_TABLE_NAME")
-SIGNUP_TOPIC_ARN = require("SIGNUP_TOPIC_ARN")
 MISC_AUTH_TABLE_NAME = require("MISC_AUTH_TABLE_NAME")
 APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")
 EMPTY_COOKIES = {
@@ -204,8 +203,6 @@ def sign_up(context: RequestContext):
     except PreconditionError:
         _client.delete_user(credentials.username, unique_user_id)
         raise
-
-    _send_signup_alert(credentials.username)
 
     return _attempt_login(_client, credentials)
 
@@ -518,20 +515,6 @@ def _redirect_to_token_provider(error_message: str):
     except IndexError:
         return _redirect_to_login_page("Login error (match group 1 not found)")
     return redirect_found(FIRST_TIME_SOCIAL_LOGIN_URL + f"?token={token}")
-
-
-def _send_signup_alert(email: str):
-    import boto3
-    from mypy_boto3_sns import SNSClient
-
-    try:
-        sns: SNSClient = boto3.client("sns")  # type: ignore
-        sns.publish(
-            TopicArn=SIGNUP_TOPIC_ARN,
-            Message=f"New PostDaddy sign-up in {STAGE} stage. User: {email}",
-        )
-    except:
-        logger.exception("Failed to send a signup alert")
 
 
 class ErrorResponse(Exception):

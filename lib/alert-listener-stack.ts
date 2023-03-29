@@ -1,0 +1,93 @@
+import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
+import {
+  Architecture,
+  DockerImageCode,
+  DockerImageFunction,
+  Tracing,
+} from "aws-cdk-lib/aws-lambda";
+import { FilterPattern, ILogGroup } from "aws-cdk-lib/aws-logs";
+import { LambdaDestination } from "aws-cdk-lib/aws-logs-destinations";
+import { ITopic } from "aws-cdk-lib/aws-sns";
+import { Construct } from "constructs";
+import path = require("path");
+
+interface Props extends StackProps {
+  stage: string;
+  notificationTopic: ITopic;
+  alertTopic: ITopic;
+  alarmTopic: ITopic;
+  logGroups: ILogGroup[];
+}
+
+export class AlertListenerStack extends Stack {
+  constructor(scope: Construct, id: string, props: Props) {
+    super(scope, id, props);
+
+    const logListenerLambda = new DockerImageFunction(
+      this,
+      "AlertListenerServiceLambda",
+      {
+        memorySize: 1024,
+        code: DockerImageCode.fromImageAsset(
+          path.join(__dirname, "..", "services"),
+          {
+            cmd: ["alert_listener.app.handler"],
+          }
+        ),
+        architecture: Architecture.ARM_64,
+        environment: {
+          STAGE: props.stage,
+          NOTIFICATION_TOPIC_ARN: props.notificationTopic.topicArn,
+          ALERT_TOPIC_ARN: props.alertTopic.topicArn,
+          ALARM_TOPIC_ARN: props.alarmTopic.topicArn,
+        },
+        timeout: Duration.seconds(5),
+        tracing: Tracing.ACTIVE,
+      }
+    );
+
+    props.notificationTopic.grantPublish(logListenerLambda);
+    props.alertTopic.grantPublish(logListenerLambda);
+    props.alarmTopic.grantPublish(logListenerLambda);
+
+    // This pattern is hardcoded in the alerts.py module
+    const triggerPattern =
+      "NOTIFICATION_TRIGGER_29A7xJ$&Uc!#Np || ALERT_TRIGGER_29A7xJ$&Uc!#Np || ALARM_TRIGGER_29A7xJ$&Uc!#Np";
+
+    props.logGroups.forEach((logGroup, index) => {
+      logGroup.addSubscriptionFilter(
+        `AlertListenerSubscription${logGroup.logGroupPhysicalName}`,
+        {
+          destination: new LambdaDestination(logListenerLambda),
+          filterPattern: FilterPattern.literal(triggerPattern),
+        }
+      );
+    });
+
+    const alarmAction = new SnsAction(props.alarmTopic);
+
+    new Alarm(this, "AlertListenerServiceErrorAlarm", {
+      metric: logListenerLambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The alert listener service is returning errors.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "AlertListenerThrottleAlarm", {
+      metric: logListenerLambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The alert listener service is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+  }
+}

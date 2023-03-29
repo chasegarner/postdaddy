@@ -27,6 +27,7 @@ import { WebClientAppStack } from "./web-client-app-stack";
 import { CloudfrontCertificateStack } from "./cloudfront-certificate-stack";
 import { CognitoCertificateStack } from "./cognito-certificate-stack";
 import { EmailConfigStack } from "./email-config-stack";
+import { AlertListenerStack } from "./alert-listener-stack";
 
 interface ApplicationStageProps extends StageProps {
   stage: string;
@@ -158,7 +159,7 @@ export class ApplicationStage extends Stage {
     new EmailConfigStack(this, "EmailConfiguration", {
       stage: props.stage,
       hostedZone: certificateStack.hostedZone,
-      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+      alarmTopic: sharedResourceStack.alarmTopic,
     });
 
     const userPoolStack = new UserPoolStack(this, "UserPool", {
@@ -172,23 +173,27 @@ export class ApplicationStage extends Stage {
         sharedResourceStack.pendingAuthorizationsTable,
       miscAuthTable: sharedResourceStack.miscAuthTable,
       crossRegionReferences: true,
-      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+      alarmTopic: sharedResourceStack.alarmTopic,
       usersTable: sharedResourceStack.usersTable,
     });
 
-    new AuthenticationServiceStack(this, "AuthenticationService", {
-      stage: props.stage,
-      webDomainName,
-      regionalCertificate: certificateStack.regionalCertificate,
-      hostedZone: certificateStack.hostedZone,
-      userPoolStack,
-      pendingAuthorizationsTable:
-        sharedResourceStack.pendingAuthorizationsTable,
-      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
-      miscAuthTable: sharedResourceStack.miscAuthTable,
-      appSecretKey: sharedResourceStack.encKeySecret,
-      usersTable: sharedResourceStack.usersTable,
-    });
+    const authenticationServiceStack = new AuthenticationServiceStack(
+      this,
+      "AuthenticationService",
+      {
+        stage: props.stage,
+        webDomainName,
+        regionalCertificate: certificateStack.regionalCertificate,
+        hostedZone: certificateStack.hostedZone,
+        userPoolStack,
+        pendingAuthorizationsTable:
+          sharedResourceStack.pendingAuthorizationsTable,
+        alarmTopic: sharedResourceStack.alarmTopic,
+        miscAuthTable: sharedResourceStack.miscAuthTable,
+        appSecretKey: sharedResourceStack.encKeySecret,
+        usersTable: sharedResourceStack.usersTable,
+      }
+    );
 
     new RumMonitorStack(this, "RumMonitorStack", {
       webDomainName,
@@ -199,7 +204,7 @@ export class ApplicationStage extends Stage {
       "AuthorizerService",
       {
         stage: props.stage,
-        highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+        alarmTopic: sharedResourceStack.alarmTopic,
         userPoolId: userPoolStack.userPool.userPoolId,
         env: props.env,
         appSecretKey: sharedResourceStack.encKeySecret,
@@ -214,8 +219,7 @@ export class ApplicationStage extends Stage {
       redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
       webDomainName,
       baseApiEndpoint,
-      normalPriorityAlertTopic: sharedResourceStack.normalPriorityAlertTopic,
-      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+      alarmTopic: sharedResourceStack.alarmTopic,
       postTable: sharedResourceStack.postTable,
       teamTable: sharedResourceStack.teamTable,
       userPoolArn: userPoolStack.userPool.userPoolArn,
@@ -232,7 +236,7 @@ export class ApplicationStage extends Stage {
       eventTable: sharedResourceStack.scheduledEventsTable,
       eventTableFireIndexName: sharedResourceStack.fireDateIndexName,
       eventsQueue: sharedResourceStack.eventsQueue,
-      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+      alarmTopic: sharedResourceStack.alarmTopic,
     });
 
     const baseApiStack = new BaseApiStack(this, "BaseApiStack", {
@@ -243,13 +247,13 @@ export class ApplicationStage extends Stage {
       hostedZone: certificateStack.hostedZone,
     });
 
-    new ApiServiceStack(this, "ApiService", {
+    const apiServiceStack = new ApiServiceStack(this, "ApiService", {
       api: baseApiStack.api,
       webDomainName,
       baseApiEndpoint,
       userPoolArn: userPoolStack.userPool.userPoolArn,
       stage: props.stage,
-      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+      alarmTopic: sharedResourceStack.alarmTopic,
       subscriptionsTable: sharedResourceStack.subscriptionsTable,
       usageTrackingTable: sharedResourceStack.usageTrackingTable,
       redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
@@ -277,7 +281,7 @@ export class ApplicationStage extends Stage {
       api: baseApiStack.api,
       userPoolArn: userPoolStack.userPool.userPoolArn,
       stage: props.stage,
-      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+      alarmTopic: sharedResourceStack.alarmTopic,
       userPoolId: userPoolStack.userPool.userPoolId,
     });
 
@@ -287,7 +291,7 @@ export class ApplicationStage extends Stage {
       redditAccountsTable: sharedResourceStack.redditAccountsTable,
       usageTrackingTable: sharedResourceStack.usageTrackingTable,
       postTable: sharedResourceStack.postTable,
-      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+      alarmTopic: sharedResourceStack.alarmTopic,
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
     });
 
@@ -301,7 +305,7 @@ export class ApplicationStage extends Stage {
           redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
           baseApiEndpoint,
           postTable: sharedResourceStack.postTable,
-          highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+          alarmTopic: sharedResourceStack.alarmTopic,
           contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
           imgurClientId,
         }
@@ -312,7 +316,7 @@ export class ApplicationStage extends Stage {
       postTable: sharedResourceStack.postTable,
       fireDateIndexName: sharedResourceStack.fireDateIndexName,
       redditPostQueue: redditPostSubmissionServiceStack.queue,
-      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+      alarmTopic: sharedResourceStack.alarmTopic,
       subscriptionTable: sharedResourceStack.subscriptionsTable,
       usageTrackingTable: sharedResourceStack.usageTrackingTable,
       usersTable: sharedResourceStack.usersTable,
@@ -326,7 +330,7 @@ export class ApplicationStage extends Stage {
         stripeSecret: sharedResourceStack.stripeSecret,
         pipelineName,
         subscriptionTable: sharedResourceStack.subscriptionsTable,
-        highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+        alarmTopic: sharedResourceStack.alarmTopic,
         stage: props.stage,
       }
     );
@@ -351,7 +355,7 @@ export class ApplicationStage extends Stage {
       redditIndexingDlq: sharedResourceStack.redditIndexingDlq,
       redditIndexTable: sharedResourceStack.redditIndexTable,
       settingsTable: sharedResourceStack.settingsTable,
-      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+      alarmTopic: sharedResourceStack.alarmTopic,
     });
 
     const hooksApiStack = new HooksApiStack(this, "HooksApiStack", {
@@ -364,7 +368,7 @@ export class ApplicationStage extends Stage {
     new UcHookServiceStack(this, "UploadcareHookService", {
       stage: props.stage,
       userPoolId: userPoolStack.userPool.userPoolId,
-      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+      alarmTopic: sharedResourceStack.alarmTopic,
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
       ucSecret: sharedResourceStack.ucSecret,
       api: hooksApiStack.api,
@@ -380,7 +384,7 @@ export class ApplicationStage extends Stage {
       postTable: sharedResourceStack.postTable,
       eventsQueue: sharedResourceStack.eventsQueue,
       eventTable: sharedResourceStack.scheduledEventsTable,
-      highPriorityAlertTopic: sharedResourceStack.highPriorityAlertTopic,
+      alarmTopic: sharedResourceStack.alarmTopic,
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
     });
 
@@ -392,6 +396,17 @@ export class ApplicationStage extends Stage {
       stripeSecret: sharedResourceStack.stripeSecret,
       mainApi: baseApiStack.api,
       hooksApi: hooksApiStack.api,
+    });
+
+    new AlertListenerStack(this, "AlertListenerService", {
+      stage: props.stage,
+      notificationTopic: sharedResourceStack.notificationTopic,
+      alertTopic: sharedResourceStack.alertTopic,
+      alarmTopic: sharedResourceStack.alarmTopic,
+      logGroups: [
+        apiServiceStack.logGroup,
+        authenticationServiceStack.logGroup,
+      ],
     });
   }
 }

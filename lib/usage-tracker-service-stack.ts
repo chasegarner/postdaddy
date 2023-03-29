@@ -27,7 +27,7 @@ interface UsageTrackerServiceStackProps extends StackProps {
   redditAccountsTable: Table;
   postTable: Table;
   contentFilesystemTable: Table;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
 }
 
 export class UsageTrackerServiceStack extends Stack {
@@ -208,7 +208,7 @@ export class UsageTrackerServiceStack extends Stack {
       "dynamodb:Query"
     );
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     // TODO: Add a high latency alarm
 

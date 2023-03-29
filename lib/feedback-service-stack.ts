@@ -20,7 +20,7 @@ interface FeedbackServiceStackProps extends StackProps {
   api: HttpApi;
   userPoolArn: string;
   stage: string;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
   userPoolId: string;
 }
 
@@ -34,7 +34,7 @@ export class FeedbackServiceStack extends Stack {
       "TelegramFeedbackKey"
     );
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     const feedbackLambda = new DockerImageFunction(this, "FeedbackLambda", {
       memorySize: 1024,

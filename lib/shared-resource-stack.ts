@@ -19,8 +19,9 @@ interface Props extends StackProps {
 export class SharedResourceStack extends Stack {
   fireDateIndexName: string;
 
-  normalPriorityAlertTopic: Topic;
-  highPriorityAlertTopic: ITopic;
+  notificationTopic: ITopic;
+  alertTopic: Topic;
+  alarmTopic: ITopic;
 
   postTable: Table;
   redditIndexTable: Table;
@@ -294,17 +295,13 @@ export class SharedResourceStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
-    this.normalPriorityAlertTopic = new Topic(
-      this,
-      "NormalPriorityAlertTopic",
-      {
-        displayName: "NormalPriorityAlertTopic",
-      }
-    );
+    this.notificationTopic = new Topic(this, "NotificationTopic");
 
-    this.highPriorityAlertTopic = Topic.fromTopicArn(
+    this.alertTopic = new Topic(this, "AlertTopic");
+
+    this.alarmTopic = Topic.fromTopicArn(
       this,
-      "HighPriorityAlertTopic",
+      "AlarmTopic",
       props.alarmTopicArn
     );
 

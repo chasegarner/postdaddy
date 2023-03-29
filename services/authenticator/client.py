@@ -18,6 +18,7 @@ from mypy_boto3_cognito_idp.type_defs import (
 )
 import requests
 
+from shared.alerts import send_notification
 from shared.id_builder import IdBuilder
 from shared.user import UserManager
 
@@ -99,6 +100,7 @@ class HighLevelCognitoClient:
         self._user_manager.add_user(
             user_id, name="", email_address=credentials.username, email_verified=False
         )
+        _send_signup_alert(credentials.username)
         return user_id
 
     def login(self, credentials: Credentials):
@@ -268,6 +270,8 @@ class HighLevelCognitoClient:
         self._user_manager.add_user(
             unique_user_id, name="", email_address=email_address, email_verified=True
         )
+
+        _send_signup_alert(email_address)
         # self._client.admin_confirm_sign_up(
         #     UserPoolId=self._pool_id, Username=email_address
         # )
@@ -357,3 +361,7 @@ def _make_long_form_attributes(
     normal_dict: dict[str, str]
 ) -> list[AttributeTypeTypeDef]:
     return [{"Name": key, "Value": value} for key, value in normal_dict.items()]
+
+
+def _send_signup_alert(email: str):
+    send_notification(f"New PostDaddy signup: {email}")

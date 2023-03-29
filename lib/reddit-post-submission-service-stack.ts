@@ -26,7 +26,7 @@ interface Props extends StackProps {
   redditApplicationSecret: ISecret;
   baseApiEndpoint: string;
   postTable: Table;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
   contentFilesystemTable: Table;
   imgurClientId: string;
 }
@@ -110,7 +110,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
 
     props.redditApplicationSecret.grantRead(lambda);
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     // TODO: Add a high latency alarm
 

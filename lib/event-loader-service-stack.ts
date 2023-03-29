@@ -20,7 +20,7 @@ interface EventLoaderServiceStackProps extends StackProps {
   eventTable: Table;
   eventTableFireIndexName: string;
   eventsQueue: Queue;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
 }
 
 export class EventLoaderServiceStack extends Stack {
@@ -66,7 +66,7 @@ export class EventLoaderServiceStack extends Stack {
       targets: [new LambdaFunction(lambda)],
     });
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     // TODO: Add a long runtime alarm
 

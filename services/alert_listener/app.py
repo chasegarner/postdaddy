@@ -1,0 +1,62 @@
+import base64
+import gzip
+import json
+from typing import TypedDict, cast
+
+from alert_listener.sender import NotificationSender
+from shared.types import LambdaContext
+from shared.util import require
+
+if require("STAGE") == "localstack":
+    import boto3
+
+    boto3.setup_default_session(region_name="us-west-2")
+
+
+_NOTIFICATION_TOPIC_ARN = require("NOTFICATION_TOPIC_ARN")
+_ALERT_TOPIC_ARN = require("ALERT_TOPIC_ARN")
+_ALARM_TOPIC_ARN = require("ALARM_TOPIC_ARN")
+
+_notification_sender = NotificationSender(
+    notification_topic_arn=_NOTIFICATION_TOPIC_ARN,
+    alert_topic_arn=_ALERT_TOPIC_ARN,
+    alarm_topic_arn=_ALARM_TOPIC_ARN,
+)
+
+
+class _DecompressedLogEvent(TypedDict):
+    id: str
+    timestamp: int
+    message: str
+
+
+class _AwsLogs(TypedDict):
+    data: str
+
+
+class _SubscriptionEvent(TypedDict):
+    awslogs: _AwsLogs
+
+
+def handler(event: _SubscriptionEvent, context: LambdaContext):
+    # Decode and decompress the log data
+    log_data = base64.b64decode(event["awslogs"]["data"])
+    decompressed_logs = gzip.decompress(log_data)
+
+    # Load the log events as JSON
+    log_events = json.loads(decompressed_logs)
+
+    # Iterate through the log events
+    for log_event in log_events["logEvents"]:
+        log_event = cast(_DecompressedLogEvent, log_event)
+
+        message_prefix, message_content = log_event["message"].split(":", maxsplit=1)
+
+        if "NOTIFICATION" in message_prefix:
+            _notification_sender.send_notification(message_content)
+        elif "ALERT" in message_prefix:
+            _notification_sender.send_alert(message_content)
+        else:
+            _notification_sender.send_alert(message_content)
+
+    return {"statusCode": 200}

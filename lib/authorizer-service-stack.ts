@@ -19,7 +19,7 @@ import * as path from "path";
 
 interface AuthorizerServiceStackProps extends StackProps {
   stage: string;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
   userPoolId: string;
   appSecretKey: ISecret;
 }
@@ -62,7 +62,7 @@ export class AuthorizerServiceStack extends Stack {
 
     props.appSecretKey.grantRead(this.lambda);
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     // TODO: Add a high latency alarm.
 

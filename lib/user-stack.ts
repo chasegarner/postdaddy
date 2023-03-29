@@ -36,7 +36,7 @@ interface UserPoolStackProps extends StackProps {
   hostedZone: IHostedZone;
   temporaryAuthorizationTable: Table;
   miscAuthTable: Table;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
   usersTable: Table;
 }
 
@@ -187,7 +187,7 @@ export class UserPoolStack extends Stack {
       },
     });
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     const preSignUpTriggerLambda = new DockerImageFunction(
       this,

@@ -27,8 +27,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   stage: string;
   redditAccountsTable: Table;
   postTable: Table;
-  normalPriorityAlertTopic: Topic;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
   webDomainName: string;
   baseApiEndpoint: string;
   userPoolArn: string;
@@ -78,8 +77,7 @@ export class EventRunnerServiceStack extends Stack {
         USER_POOL_ID: props.userPoolId,
         TEAM_TABLE_NAME: props.teamTable.tableName,
         EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
-        STANDARD_TOPIC_ARN: props.normalPriorityAlertTopic.topicArn,
-        ALARM_TOPIC_ARN: props.highPriorityAlertTopic.topicArn,
+        ALARM_TOPIC_ARN: props.alarmTopic.topicArn,
         EVENT_TABLE_NAME: props.eventTable.tableName,
         IMPORT_REDDIT_POST_TABLE_NAME: props.redditPostImportTable.tableName,
         UC_SECRET_NAME: props.ucSecret.secretName,
@@ -98,8 +96,7 @@ export class EventRunnerServiceStack extends Stack {
 
     profilingGroup.grantPublish(lambda);
 
-    props.normalPriorityAlertTopic.grantPublish(lambda);
-    props.highPriorityAlertTopic.grantPublish(lambda);
+    props.alarmTopic.grantPublish(lambda);
 
     // Granting individually so that "scan" isn't granted.
     props.redditAccountsTable.grant(
@@ -181,7 +178,7 @@ export class EventRunnerServiceStack extends Stack {
     props.redditApplicationSecret.grantRead(lambda);
     props.ucSecret.grantRead(lambda);
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     // TODO: Add a high latency alarm
 

@@ -9,7 +9,7 @@ import { Construct } from "constructs";
 interface Props extends StackProps {
   stage: string;
   hostedZone: IHostedZone;
-  highPriorityAlertTopic: ITopic;
+  alarmTopic: ITopic;
 }
 
 export class EmailConfigStack extends Stack {
@@ -20,7 +20,7 @@ export class EmailConfigStack extends Stack {
       identity: Identity.publicHostedZone(props.hostedZone),
     });
 
-    const alarmAction = new SnsAction(props.highPriorityAlertTopic);
+    const alarmAction = new SnsAction(props.alarmTopic);
 
     new Alarm(this, "BounceRateAlarm", {
       metric: new Metric({
