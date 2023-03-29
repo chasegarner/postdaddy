@@ -14,7 +14,7 @@ if require("STAGE") == "localstack":
     boto3.setup_default_session(region_name="us-west-2")
 
 
-_NOTIFICATION_TOPIC_ARN = require("NOTFICATION_TOPIC_ARN")
+_NOTIFICATION_TOPIC_ARN = require("NOTIFICATION_TOPIC_ARN")
 _ALERT_TOPIC_ARN = require("ALERT_TOPIC_ARN")
 _ALARM_TOPIC_ARN = require("ALARM_TOPIC_ARN")
 
