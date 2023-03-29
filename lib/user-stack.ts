@@ -22,7 +22,7 @@ import {
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
-import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
+import { ILogGroup, LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { CnameRecord, IHostedZone } from "aws-cdk-lib/aws-route53";
 import { ITopic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
@@ -44,6 +44,7 @@ export class UserPoolStack extends Stack {
   userPool: UserPool;
   clientId: string;
   clientSecret: string;
+  socialLinkageLambdaLogGroup: ILogGroup;
   constructor(scope: Construct, id: string, props: UserPoolStackProps) {
     super(scope, id, props);
 
@@ -244,16 +245,7 @@ export class UserPoolStack extends Stack {
       })
     );
 
-    new Alarm(this, "PreSignUpTriggerLambdaErrorAlarm", {
-      metric: preSignUpTriggerLambda.metricErrors({
-        period: Duration.minutes(5),
-        statistic: "sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription: "The pre sign-up trigger lambda is erroring out.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
+    // There's no error alarm for this lambda because it uses errors as return values.
 
     new Alarm(this, "PreSignUpTriggerLambdaThrottleAlarm", {
       metric: preSignUpTriggerLambda.metricThrottles({
@@ -295,12 +287,16 @@ export class UserPoolStack extends Stack {
         memorySize: 1024,
       }
     );
-    new LogGroup(this, "UserPoolSocialLinkageLambdaLogGroup", {
-      logGroupName: `/aws/lambda/${socialLinkageLambda.functionName}`,
-      retention: RetentionDays.THREE_MONTHS,
-      removalPolicy:
-        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
-    });
+    this.socialLinkageLambdaLogGroup = new LogGroup(
+      this,
+      "UserPoolSocialLinkageLambdaLogGroup",
+      {
+        logGroupName: `/aws/lambda/${socialLinkageLambda.functionName}`,
+        retention: RetentionDays.THREE_MONTHS,
+        removalPolicy:
+          props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      }
+    );
 
     socialLinkageLambda.role?.attachInlinePolicy(
       new Policy(this, "UserPoolSocialLinkageLambdaPolicy", {

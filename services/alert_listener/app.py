@@ -54,13 +54,18 @@ def handler(event: _SubscriptionEvent, context: LambdaContext):
     for log_event in log_events["logEvents"]:
         log_event = cast(_DecompressedLogEvent, log_event)
 
-        message_prefix, message_content = log_event["message"].split(":", maxsplit=1)
+        message_prefix, message_content = log_event["message"].split(
+            "_TRIGGER_29A7xJ_Uc_Np: ", maxsplit=1
+        )
 
         if "NOTIFICATION" in message_prefix:
+            logger.info("Sending notification: %s", message_content)
             _notification_sender.send_notification(message_content)
         elif "ALERT" in message_prefix:
+            logger.warning("Sending alert: %s", message_content)
             _notification_sender.send_alert(message_content)
         else:
-            _notification_sender.send_alert(message_content)
+            logger.error("Sending alarm: %s", message_content)
+            _notification_sender.send_alarm(message_content)
 
     return {"statusCode": 200}

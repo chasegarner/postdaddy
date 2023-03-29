@@ -406,6 +406,7 @@ export class ApplicationStage extends Stage {
       logGroups: [
         apiServiceStack.logGroup,
         authenticationServiceStack.logGroup,
+        userPoolStack.socialLinkageLambdaLogGroup,
       ],
     });
   }
