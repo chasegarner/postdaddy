@@ -48,7 +48,7 @@ export class WebClientAppStack extends Stack {
       httpVersion: HttpVersion.HTTP2_AND_3,
       minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2018,
       certificate: props.cloudfrontCertificate,
-      domainNames: [props.webDomainName],
+      domainNames: [siteDomain],
       geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
       errorResponses: [
         {
