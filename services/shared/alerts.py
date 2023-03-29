@@ -1,6 +1,6 @@
 import logging
 
-_TRIGGER_PATTERN = "29A7xJ$&Uc!#Np"
+_TRIGGER_PATTERN = "29A7xJ_Uc_Np"
 
 logger = logging.getLogger(__name__)
 

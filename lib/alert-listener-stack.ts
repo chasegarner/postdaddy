@@ -1,4 +1,4 @@
-import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import {
@@ -7,7 +7,12 @@ import {
   DockerImageFunction,
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
-import { FilterPattern, ILogGroup } from "aws-cdk-lib/aws-logs";
+import {
+  FilterPattern,
+  ILogGroup,
+  LogGroup,
+  RetentionDays,
+} from "aws-cdk-lib/aws-logs";
 import { LambdaDestination } from "aws-cdk-lib/aws-logs-destinations";
 import { ITopic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
@@ -47,6 +52,12 @@ export class AlertListenerStack extends Stack {
         tracing: Tracing.ACTIVE,
       }
     );
+    new LogGroup(this, "AlertListenerServiceLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${logListenerLambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
 
     props.notificationTopic.grantPublish(logListenerLambda);
     props.alertTopic.grantPublish(logListenerLambda);
@@ -54,7 +65,7 @@ export class AlertListenerStack extends Stack {
 
     // This pattern is hardcoded in the alerts.py module
     const triggerPattern =
-      "NOTIFICATION_TRIGGER_29A7xJ$&Uc!#Np || ALERT_TRIGGER_29A7xJ$&Uc!#Np || ALARM_TRIGGER_29A7xJ$&Uc!#Np";
+      "NOTIFICATION_TRIGGER_29A7xJ_Uc_Np || ALERT_TRIGGER_29A7xJ_Uc_Np || ALARM_TRIGGER_29A7xJ_Uc_Np";
 
     props.logGroups.forEach((logGroup, index) => {
       logGroup.addSubscriptionFilter(

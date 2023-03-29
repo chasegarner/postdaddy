@@ -1,6 +1,7 @@
 import base64
 import gzip
 import json
+import logging
 from typing import TypedDict, cast
 
 from alert_listener.sender import NotificationSender
@@ -16,6 +17,9 @@ if require("STAGE") == "localstack":
 _NOTIFICATION_TOPIC_ARN = require("NOTFICATION_TOPIC_ARN")
 _ALERT_TOPIC_ARN = require("ALERT_TOPIC_ARN")
 _ALARM_TOPIC_ARN = require("ALARM_TOPIC_ARN")
+
+logger = logging.getLogger(__name__)
+logging.getLogger().setLevel(logging.INFO)
 
 _notification_sender = NotificationSender(
     notification_topic_arn=_NOTIFICATION_TOPIC_ARN,
