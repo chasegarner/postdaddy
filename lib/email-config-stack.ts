@@ -92,6 +92,7 @@ export class EmailConfigStack extends Stack {
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      deletionProtection: true,
     });
 
     const bounceComplaintTopic = new Topic(this, "BounceComplaintTopic");

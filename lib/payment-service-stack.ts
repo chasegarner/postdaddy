@@ -136,6 +136,7 @@ export class PaymentServiceStack extends Stack {
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      deletionProtection: true,
     });
 
     stripeTempPaymentTable.grant(

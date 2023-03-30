@@ -60,6 +60,7 @@ export class SharedResourceStack extends Stack {
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
+      deletionProtection: true,
     });
 
     this.fireDateIndexName = "FireDateLookupIndex";
@@ -95,6 +96,7 @@ export class SharedResourceStack extends Stack {
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
+      deletionProtection: true,
     });
 
     this.settingsTable = new Table(this, "SettingsTable", {
@@ -109,6 +111,7 @@ export class SharedResourceStack extends Stack {
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      deletionProtection: true,
     });
 
     this.pendingAuthorizationsTable = new Table(
@@ -123,6 +126,7 @@ export class SharedResourceStack extends Stack {
         billingMode: BillingMode.PAY_PER_REQUEST,
         removalPolicy:
           props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+        deletionProtection: true,
       }
     );
 
@@ -138,6 +142,7 @@ export class SharedResourceStack extends Stack {
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      deletionProtection: true,
     });
 
     this.subscriptionsTable = new Table(this, "SubscriptionTable", {
@@ -153,6 +158,7 @@ export class SharedResourceStack extends Stack {
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
+      deletionProtection: true,
     });
 
     this.subscriptionsTable.addGlobalSecondaryIndex({
@@ -174,6 +180,7 @@ export class SharedResourceStack extends Stack {
       timeToLiveAttribute: "ttl",
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      deletionProtection: true,
     });
 
     // Used for:
@@ -185,6 +192,7 @@ export class SharedResourceStack extends Stack {
       timeToLiveAttribute: "ttl",
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      deletionProtection: true,
     });
 
     this.scheduledEventsTable = new Table(this, "ScheduledEventsTable", {
@@ -194,6 +202,7 @@ export class SharedResourceStack extends Stack {
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
+      deletionProtection: true,
     });
 
     this.scheduledEventsTable.addGlobalSecondaryIndex({
@@ -214,7 +223,7 @@ export class SharedResourceStack extends Stack {
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
-      // stream: StreamViewType.NEW_AND_OLD_IMAGES,
+      deletionProtection: true,
     });
 
     this.teamTable.addGlobalSecondaryIndex({
@@ -231,6 +240,7 @@ export class SharedResourceStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
       timeToLiveAttribute: "ttl",
+      deletionProtection: true,
     });
 
     // TODO: Restore this before prod, if comment size is unlimited
@@ -293,6 +303,7 @@ export class SharedResourceStack extends Stack {
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      deletionProtection: true,
     });
 
     this.notificationTopic = new Topic(this, "NotificationTopic");
@@ -368,6 +379,7 @@ export class SharedResourceStack extends Stack {
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      deletionProtection: true,
     });
 
     this.redditIndexTable.addLocalSecondaryIndex({
@@ -387,6 +399,7 @@ export class SharedResourceStack extends Stack {
         billingMode: BillingMode.PAY_PER_REQUEST,
         removalPolicy:
           props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+        deletionProtection: true,
       }
     );
 
