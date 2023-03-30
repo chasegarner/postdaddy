@@ -285,15 +285,19 @@ export class ApplicationStage extends Stage {
       userPoolId: userPoolStack.userPool.userPoolId,
     });
 
-    new UsageTrackerServiceStack(this, "UsageTrackerService", {
-      stage: props.stage,
-      subscriptionsTable: sharedResourceStack.subscriptionsTable,
-      redditAccountsTable: sharedResourceStack.redditAccountsTable,
-      usageTrackingTable: sharedResourceStack.usageTrackingTable,
-      postTable: sharedResourceStack.postTable,
-      alarmTopic: sharedResourceStack.alarmTopic,
-      contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
-    });
+    const usageTrackerServiceStack = new UsageTrackerServiceStack(
+      this,
+      "UsageTrackerService",
+      {
+        stage: props.stage,
+        subscriptionsTable: sharedResourceStack.subscriptionsTable,
+        redditAccountsTable: sharedResourceStack.redditAccountsTable,
+        usageTrackingTable: sharedResourceStack.usageTrackingTable,
+        postTable: sharedResourceStack.postTable,
+        alarmTopic: sharedResourceStack.alarmTopic,
+        contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
+      }
+    );
 
     const redditPostSubmissionServiceStack =
       new RedditPostSubmissionServiceStack(
@@ -406,6 +410,7 @@ export class ApplicationStage extends Stage {
       logGroups: [
         apiServiceStack.logGroup,
         authenticationServiceStack.logGroup,
+        usageTrackerServiceStack.logGroup,
         userPoolStack.socialLinkageLambdaLogGroup,
       ],
     });

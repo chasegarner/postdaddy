@@ -1,6 +1,8 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import TypedDict, cast
 
+from shared.alerts import send_alert
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
@@ -93,9 +95,14 @@ class UsageManager:
         )
 
     def add_reddit_account(self, entity_id: str, username: str):
+        username_key: DynamoKey = {
+            "name": _PARTITION_KEY_NAME,
+            "value": username.lower(),
+        }
+        global_sort_key: DynamoKey = {"name": _SORT_KEY_NAME, "value": "global"}
         self._data_handle.increment(
-            {"name": _PARTITION_KEY_NAME, "value": username.lower()},
-            {"name": _SORT_KEY_NAME, "value": "global"},
+            username_key,
+            global_sort_key,
             "active-connections",
         )
         self._data_handle.increment(
@@ -103,6 +110,15 @@ class UsageManager:
             {"name": _SORT_KEY_NAME, "value": _REDDIT_ACCOUNTS_SORT_KEY_VALUE},
             _REDDIT_ACCOUNTS_COLUMN_NAME,
         )
+        global_usage_row = self._data_handle.read(username_key, global_sort_key)
+        if global_usage_row:
+            connection_count = cast(
+                Decimal, global_usage_row.get("active-connections", 0)
+            )
+            if connection_count > 2:
+                send_alert(
+                    f"Reddit account {username} is linked to {connection_count} PostDaddy accounts (latest is {entity_id})."
+                )
 
     def delete_reddit_account(self, entity_id: str, username: str):
         self._data_handle.decrement(

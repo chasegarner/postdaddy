@@ -14,7 +14,7 @@ import {
   DynamoEventSource,
   SqsDlq,
 } from "aws-cdk-lib/aws-lambda-event-sources";
-import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
+import { ILogGroup, LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
@@ -31,6 +31,7 @@ interface UsageTrackerServiceStackProps extends StackProps {
 }
 
 export class UsageTrackerServiceStack extends Stack {
+  logGroup: ILogGroup;
   constructor(
     scope: Construct,
     id: string,
@@ -61,7 +62,7 @@ export class UsageTrackerServiceStack extends Stack {
         timeout: Duration.seconds(20),
       }
     );
-    new LogGroup(this, "UsageTrackerLambdaLogGroup", {
+    this.logGroup = new LogGroup(this, "UsageTrackerLambdaLogGroup", {
       logGroupName: `/aws/lambda/${usageTrackerLambda.functionName}`,
       retention: RetentionDays.THREE_MONTHS,
       removalPolicy:
