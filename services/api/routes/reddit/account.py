@@ -9,6 +9,7 @@ from api.router import (
     get_controller,
     router,
 )
+from shared.config import get_reddit_blacklist
 from shared.flags import UserFlag
 from shared.principal import Principal, ProxyPrincipal
 from shared.reddit.authorization import (
@@ -67,9 +68,10 @@ def stage_reddit_connection(_context: RequestContext, principal: Principal):
 def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
     response = _validate_reddit_response(context)
     controller = get_controller(principal)
+    config = get_app_config()
     try:
         user = controller.connect_reddit_account(
-            principal, response, get_app_config()["limits"]
+            principal, response, config["limits"], get_reddit_blacklist(config)
         )
     except CreateRedditConnectionError as e:
         return redirect_found(

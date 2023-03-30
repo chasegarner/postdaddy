@@ -313,12 +313,14 @@ class Controller(metaclass=abc.ABCMeta):
         principal: Principal,
         authorization_response: RedditAuthorizationResponse,
         limits_config: LimitsModel,
+        blacklist: set[str],
     ):
         relink_only = not self.can_link_new_reddit_account(principal, limits_config)
         return self._reddit_accessor.create_connection(
             principal.entity_id,
             principal.user_id,
             authorization_response,
+            blacklist=blacklist,
             relink_only=relink_only,
         )
 

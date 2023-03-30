@@ -176,7 +176,7 @@ class ScriptAppRedditSecret(RedditSecret):
     password: str
 
 
-_AccountConnectionError = Literal["denied", "quota", "unknown"]
+_AccountConnectionError = Literal["banned", "denied", "quota", "unknown"]
 
 
 def _get_reddit_account_info(auth_token: str) -> _RedditIdentityResponse | None:
@@ -483,6 +483,7 @@ class RedditConnectionsAccessor:
         user_id: str,
         authorization_response: RedditAuthorizationResponse,
         *,
+        blacklist: set[str],
         relink_only: bool = False,
     ):
         if code := authorization_response.get("code"):
@@ -525,6 +526,9 @@ class RedditConnectionsAccessor:
 
         # This will revoke the existing access token, if one exists
         self.delete_connection(entity_id, display_username)
+
+        if display_username.lower() in blacklist:
+            raise CreateRedditConnectionError("banned")
 
         tokens = _make_account_token_record(
             entity_id,

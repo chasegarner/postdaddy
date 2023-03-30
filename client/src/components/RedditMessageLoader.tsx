@@ -55,9 +55,10 @@ export function RedditMessageLoader() {
   return null;
 }
 
-type ConnectionError = "denied" | "unknown" | "quota";
+type ConnectionError = "banned" | "denied" | "unknown" | "quota";
 
 const errorMessages: Record<ConnectionError, string> = {
+  banned: "This Reddit account is banned from PostDaddy.",
   denied: "PostDaddy was denied access to the Reddit account.",
   quota:
     "Cannot link additional Reddit accounts. Upgrade your subscription to link more accounts.",

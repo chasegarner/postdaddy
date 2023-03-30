@@ -58,6 +58,7 @@ class StageList(TypedDict):
 class AccessModel(TypedDict):
     whitelist: StageList
     blacklist: StageList
+    reddit_blacklist: list[str]
 
 
 class PersonalLimits(TypedDict):
@@ -190,6 +191,10 @@ def _get_access_blacklist(config: AccessModel, stage: str) -> list[str] | None:
 
 def get_access_checker(stage: str):
     return AccessChecker.from_config(get_main_configuration(), stage)
+
+
+def get_reddit_blacklist(config: RootConfig):
+    return {account.lower() for account in config["access"]["reddit_blacklist"]}
 
 
 class ConfigurationLoadError(Exception):
