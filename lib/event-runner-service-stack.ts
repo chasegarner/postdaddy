@@ -39,6 +39,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   ucSecret: ISecret;
   contentFilesystemTable: Table;
   subredditManagerTable: Table;
+  filterTrackerTable: Table;
 }
 
 export class EventRunnerServiceStack extends Stack {
@@ -83,6 +84,7 @@ export class EventRunnerServiceStack extends Stack {
         UC_SECRET_NAME: props.ucSecret.secretName,
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         SUBREDDIT_MANAGER_TABLE_NAME: props.subredditManagerTable.tableName,
+        FILTER_TRACKER_TABLE_NAME: props.filterTrackerTable.tableName,
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
@@ -144,6 +146,7 @@ export class EventRunnerServiceStack extends Stack {
     );
 
     props.subredditManagerTable.grant(lambda, "dynamodb:UpdateItem");
+    props.filterTrackerTable.grant(lambda, "dynamodb:UpdateItem");
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "RunnerServicePolicy", {

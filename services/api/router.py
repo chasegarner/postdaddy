@@ -61,6 +61,7 @@ _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _UC_SECRET_NAME = require("UC_SECRET_NAME")
 _IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
+_FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -111,7 +112,9 @@ _subreddit_table_adapter = DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME)
 _subreddit_manager = SubredditManager(
     _subreddit_table_adapter, _subreddit_rules_handler
 )
-_reddit_account_filter_tracker = CategoryFilterTracker(_subreddit_table_adapter, "user")
+_filter_table_adapter = DynamoAdapter(_FILTER_TRACKER_TABLE_NAME)
+_reddit_account_filter_tracker = CategoryFilterTracker(_filter_table_adapter, "user")
+_subreddit_filter_tracker = CategoryFilterTracker(_filter_table_adapter, "subreddit")
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
 _uc_authorizer = UcAuthorizer(_uc_keys, _enc_key)
 _content_dynamo_adapter = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
@@ -169,7 +172,8 @@ def _build_user_controller():
         tag_manager=_tag_manager,
         content_validator=_content_validator,
         validation_pipeline=_validation_pipeline,
-        account_tracker_filter=_reddit_account_filter_tracker,
+        account_filter_tracker=_reddit_account_filter_tracker,
+        subreddit_filter_tracker=_subreddit_filter_tracker,
         user_manager=user_manager,
         flag_accessor=_flag_accessor,
     )
@@ -195,7 +199,8 @@ def _build_team_controller():
         tag_manager=_tag_manager,
         content_validator=_content_validator,
         validation_pipeline=_validation_pipeline,
-        account_tracker_filter=_reddit_account_filter_tracker,
+        account_filter_tracker=_reddit_account_filter_tracker,
+        subreddit_filter_tracker=_subreddit_filter_tracker,
         user_manager=user_manager,
         flag_accessor=_flag_accessor,
     )

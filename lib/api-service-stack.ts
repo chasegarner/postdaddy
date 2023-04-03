@@ -53,6 +53,7 @@ interface Props extends StackProps {
   ucSecret: ISecret;
   cursorEncSecret: ISecret;
   imgurClientId: string;
+  filterTrackerTable: Table;
 }
 
 export class ApiServiceStack extends Stack {
@@ -100,6 +101,7 @@ export class ApiServiceStack extends Stack {
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         IMGUR_CLIENT_ID: props.imgurClientId,
         USERS_TABLE_NAME: props.usersTable.tableName,
+        FILTER_TRACKER_TABLE_NAME: props.filterTrackerTable.tableName,
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
@@ -240,6 +242,14 @@ export class ApiServiceStack extends Stack {
       "dynamodb:PutItem",
       "dynamodb:UpdateItem",
       "dynamodb:DeleteItem"
+    );
+
+    props.filterTrackerTable.grant(
+      lambda,
+      "dynamodb:Query",
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem"
     );
 
     props.ucSecret.grantRead(lambda);

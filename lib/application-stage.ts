@@ -229,6 +229,7 @@ export class ApplicationStage extends Stage {
       ucSecret: sharedResourceStack.ucSecret,
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
       subredditManagerTable: sharedResourceStack.subredditManagementTable,
+      filterTrackerTable: sharedResourceStack.filterTrackerTable,
     });
 
     new EventLoaderServiceStack(this, "EventLoaderService", {
@@ -275,6 +276,7 @@ export class ApplicationStage extends Stage {
       ucSecret: sharedResourceStack.ucSecret,
       imgurClientId,
       usersTable: sharedResourceStack.usersTable,
+      filterTrackerTable: sharedResourceStack.filterTrackerTable,
     });
 
     new FeedbackServiceStack(this, "FeedbackService", {

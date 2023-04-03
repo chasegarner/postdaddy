@@ -27,6 +27,7 @@ class _FilterCountRow(_FilterCountRowBase):
     id: str
     sk: str
     last_touched: str
+    cs_name: str
 
 
 class CategoryFilterTracker:
@@ -47,24 +48,54 @@ class CategoryFilterTracker:
             skey,
             status,
         )
-        self._adapter.update(pkey, skey, {"last_touched": get_iso_time_string()})
+        self._adapter.update(
+            pkey,
+            skey,
+            {
+                "last_touched": get_iso_time_string(),
+                "cs_name": case_sensitive_category_name,
+            },
+        )
 
     def decrement_category_count(
         self,
         principal: SimplePrincipal,
         status: LifecycleStatus,
-        case_sensitive_category_name: str,
+        category_name: str,
     ):
         pkey = _make_partition_key(principal)
-        skey = _make_filter_sort_key(case_sensitive_category_name, self._category_type)
+        skey = _make_filter_sort_key(category_name, self._category_type)
         self._adapter.decrement(
             pkey,
             skey,
             status,
         )
 
-    def get_categories(self, principal: SimplePrincipal):
+    def get_categories(self, principal: SimplePrincipal, *, query: str | None = None):
         return self._get_categories(
+            principal,
+            OrExpression(
+                [
+                    GtExpression(LifecycleStatus.ATTENTION, 0),
+                    GtExpression(LifecycleStatus.COMPLETED, 0),
+                    GtExpression(LifecycleStatus.SCHEDULED, 0),
+                    GtExpression(LifecycleStatus.DRAFT, 0),
+                ]
+            ),
+            query,
+        )
+
+    def get_categories_for_lifecycle_status(
+        self,
+        principal: SimplePrincipal,
+        status: LifecycleStatus,
+        *,
+        query: str | None = None,
+    ):
+        return self._get_categories(principal, GtExpression(status, 0), query)
+
+    def get_recents(self, principal: SimplePrincipal):
+        return self._get_recents(
             principal,
             OrExpression(
                 [
@@ -76,26 +107,47 @@ class CategoryFilterTracker:
             ),
         )
 
-    def get_categories_for_lifecycle_status(
-        self, principal: SimplePrincipal, status: LifecycleStatus
+    def get_recents_for_lifecycle_status(
+        self,
+        principal: SimplePrincipal,
+        status: LifecycleStatus,
     ):
-        return self._get_categories(principal, GtExpression(status, 0))
+        return self._get_recents(principal, GtExpression(status, 0))
 
     def _get_categories(
-        self, principal: SimplePrincipal, filter_expression: Expression
+        self,
+        principal: SimplePrincipal,
+        filter_expression: Expression,
+        query: str | None,
     ):
+        if query:
+            begins_with_query = (
+                _get_sort_key_prefix(self._category_type) + query.strip().lower()
+            )
+        else:
+            begins_with_query = _get_sort_key_prefix(self._category_type)
         args = QueryArgsBuilder(
             _make_partition_key(principal),
             filter=filter_expression,
-        ).begins_with(_SORT_KEY_NAME, _get_sort_key_prefix(self._category_type))
+        ).begins_with(_SORT_KEY_NAME, begins_with_query)
 
         results = list(self._adapter.query_all(args))
         results = cast(list[_FilterCountRow], results)
 
-        return [
-            _get_category_from_sort_key(category_row["sk"], self._category_type)
-            for category_row in results
-        ]
+        return [category_row["cs_name"] for category_row in results]
+
+    def _get_recents(self, principal: SimplePrincipal, filter_expression: Expression):
+        args = QueryArgsBuilder(
+            _make_partition_key(principal),
+            filter=filter_expression,
+            index_name="Recents",
+            ascending=False,
+        ).all()
+
+        results = list(self._adapter.query_all(args))
+        results = cast(list[_FilterCountRow], results)
+
+        return [category_row["cs_name"] for category_row in results]
 
 
 def _make_partition_key(principal: SimplePrincipal) -> DynamoKey:
@@ -116,21 +168,13 @@ def _get_sort_key_prefix(category_type: KnownCategoryTypes):
 
 
 def _make_filter_sort_key(
-    case_sensitive_category_name: str, category_type: KnownCategoryTypes
+    category_name: str, category_type: KnownCategoryTypes
 ) -> DynamoKey:
     return {
         "name": _SORT_KEY_NAME,
-        "value": _make_filter_sort_key_string(
-            case_sensitive_category_name, category_type
-        ),
+        "value": _make_filter_sort_key_string(category_name, category_type),
     }
 
 
-def _make_filter_sort_key_string(
-    case_sensitive_category_name: str, category_type: KnownCategoryTypes
-):
-    return f"{_get_sort_key_prefix(category_type)}{case_sensitive_category_name}"
-
-
-def _get_category_from_sort_key(sk: str, category_type: KnownCategoryTypes):
-    return sk.removeprefix(_get_sort_key_prefix(category_type))
+def _make_filter_sort_key_string(category_name: str, category_type: KnownCategoryTypes):
+    return f"{_get_sort_key_prefix(category_type)}{category_name.lower()}"

@@ -37,6 +37,7 @@ export class SharedResourceStack extends Stack {
   scheduledEventsTable: Table;
   teamTable: Table;
   usersTable: Table;
+  filterTrackerTable: Table;
 
   eventsQueue: Queue;
   eventsDlq: Queue;
@@ -423,6 +424,19 @@ export class SharedResourceStack extends Stack {
       ],
     });
 
-    // TODO: Make a dedicated filter tracker table
+    this.filterTrackerTable = new Table(this, "FilterTrackerTable", {
+      partitionKey: { name: "id", type: AttributeType.STRING },
+      sortKey: { name: "sk", type: AttributeType.STRING },
+      billingMode: BillingMode.PAY_PER_REQUEST,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      deletionProtection: true,
+    });
+
+    this.filterTrackerTable.addGlobalSecondaryIndex({
+      indexName: "Recents",
+      partitionKey: { name: "id", type: AttributeType.STRING },
+      sortKey: { name: "last_touched", type: AttributeType.STRING },
+    });
   }
 }

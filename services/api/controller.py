@@ -81,7 +81,8 @@ class Controller(metaclass=abc.ABCMeta):
         tag_manager: TagManager,
         content_validator: ContentValidator,
         validation_pipeline: RedditValidationPipeline,
-        account_tracker_filter: CategoryFilterTracker,
+        account_filter_tracker: CategoryFilterTracker,
+        subreddit_filter_tracker: CategoryFilterTracker,
         user_manager: UserManager,
         flag_accessor: FlagAccessor,
     ):
@@ -103,7 +104,8 @@ class Controller(metaclass=abc.ABCMeta):
         self._tag_manager = tag_manager
         self._content_validator = content_validator
         self._validation_pipeline = validation_pipeline
-        self._account_tracker_filter = account_tracker_filter
+        self._account_filter_tracker = account_filter_tracker
+        self._subreddit_filter_tracker = subreddit_filter_tracker
         self._user_manager = user_manager
         self._flag_accessor = flag_accessor
 
@@ -613,33 +615,28 @@ class Controller(metaclass=abc.ABCMeta):
         self, principal: Principal, category: LifecycleStatus | None
     ):
         if category:
-            return self._account_tracker_filter.get_categories_for_lifecycle_status(
+            return self._account_filter_tracker.get_categories_for_lifecycle_status(
                 principal, category
             )
-        return self._account_tracker_filter.get_categories(principal)
+        return self._account_filter_tracker.get_categories(principal)
 
-    def get_subreddit_filter_autocompletions(self, principal: Principal):
-        pass
-
-    def get_subreddit_filter_autocompletions_for_drafts_list_view(
-        self, principal: Principal
+    def get_recent_subreddit_filter_autocompletions(
+        self, principal: Principal, *, status: LifecycleStatus | None
     ):
-        return self._subreddit_manager.get_subreddits_for_drafts(principal)
+        if status:
+            return self._subreddit_filter_tracker.get_recents_for_lifecycle_status(
+                principal, status
+            )
+        return self._subreddit_filter_tracker.get_recents(principal)
 
-    def get_subreddit_filter_autocompletions_for_scheduled_list_view(
-        self, principal: Principal
+    def get_subreddit_filter_autocompletions(
+        self, principal: Principal, query: str, *, status: LifecycleStatus | None
     ):
-        return self._subreddit_manager.get_subreddits_for_scheduled_posts(principal)
-
-    def get_subreddit_filter_autocompletions_for_attention_list_view(
-        self, principal: Principal
-    ):
-        return self._subreddit_manager.get_subreddits_for_attention_posts(principal)
-
-    def get_subreddit_filter_autocompletions_for_completed_list_view(
-        self, principal: Principal
-    ):
-        return self._subreddit_manager.get_subreddits_for_completed_posts(principal)
+        if status:
+            return self._subreddit_filter_tracker.get_categories_for_lifecycle_status(
+                principal, status, query=query
+            )
+        return self._subreddit_filter_tracker.get_categories(principal, query=query)
 
     def get_subreddit_data_for_user(self, principal: Principal, subreddit_name: str):
         return self._subreddit_manager.get_user_info_for_subreddit(

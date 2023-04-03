@@ -3,6 +3,7 @@ from typing import TypedDict
 
 from api.router import get_controller, router
 from shared.error import ResourceNotFoundError
+from shared.post_model import LifecycleStatus
 from shared.principal import Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
 from shared.tc import trycast
@@ -11,8 +12,8 @@ from shared.tc import trycast
 @router.authorized_route("/reddit/subreddits/list/drafts", method=HttpMethod.GET)
 def get_draft_subreddit_filters(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
-    results = controller.get_subreddit_filter_autocompletions_for_drafts_list_view(
-        principal
+    results = controller.get_recent_subreddit_filter_autocompletions(
+        principal, status=LifecycleStatus.DRAFT
     )
 
     return success({"filters": results})
@@ -21,8 +22,8 @@ def get_draft_subreddit_filters(_context: RequestContext, principal: Principal):
 @router.authorized_route("/reddit/subreddits/list/scheduled", method=HttpMethod.GET)
 def get_scheduled_subreddit_filters(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
-    results = controller.get_subreddit_filter_autocompletions_for_scheduled_list_view(
-        principal
+    results = controller.get_recent_subreddit_filter_autocompletions(
+        principal, status=LifecycleStatus.SCHEDULED
     )
 
     return success({"filters": results})
@@ -31,8 +32,8 @@ def get_scheduled_subreddit_filters(_context: RequestContext, principal: Princip
 @router.authorized_route("/reddit/subreddits/list/attention", method=HttpMethod.GET)
 def get_attention_subreddit_filters(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
-    results = controller.get_subreddit_filter_autocompletions_for_attention_list_view(
-        principal
+    results = controller.get_recent_subreddit_filter_autocompletions(
+        principal, status=LifecycleStatus.ATTENTION
     )
 
     return success({"filters": results})
@@ -41,8 +42,8 @@ def get_attention_subreddit_filters(_context: RequestContext, principal: Princip
 @router.authorized_route("/reddit/subreddits/list/completed", method=HttpMethod.GET)
 def get_completed_subreddit_filters(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
-    results = controller.get_subreddit_filter_autocompletions_for_completed_list_view(
-        principal
+    results = controller.get_recent_subreddit_filter_autocompletions(
+        principal, status=LifecycleStatus.COMPLETED
     )
 
     return success({"filters": results})

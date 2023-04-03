@@ -26,6 +26,7 @@ class RunnerContext:
     uc_secret: UcKeys
     content_filesystem_table_name: str
     subreddit_manager_table_name: str
+    filter_tracker_table_name: str
 
     @cached_property
     def content_filesystem(self):
@@ -50,5 +51,11 @@ class RunnerContext:
     @cached_property
     def account_filter_tracker(self):
         return CategoryFilterTracker(
-            DynamoAdapter(self.subreddit_manager_table_name), "user"
+            DynamoAdapter(self.filter_tracker_table_name), "user"
+        )
+
+    @cached_property
+    def subreddit_filter_tracker(self):
+        return CategoryFilterTracker(
+            DynamoAdapter(self.filter_tracker_table_name), "subreddit"
         )
