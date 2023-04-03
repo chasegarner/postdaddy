@@ -19,13 +19,7 @@ import { setPageTitle } from "../../utils";
 import { LoadingView } from "../LoadingView";
 import { EnagagementChart } from "./components/EngagementChart";
 import { StatsSummaryStack } from "./components/StatsSummaryStack";
-
-type DatePresets =
-  | "last-7-days"
-  | "last-30-days"
-  | "last-90-days"
-  | "last-6-months"
-  | "last-12-months";
+import { DateRangePresetSelectionButtons } from "../../components/DateRangePresetSelectionButtons";
 
 export function PostAnalyticsView() {
   const { timezone } = useDatePreferences();
@@ -41,18 +35,9 @@ export function PostAnalyticsView() {
     string[] | undefined
   >();
 
-  const [selectedRangePreset, setSelectedRangePreset] = React.useState<
-    DatePresets | undefined
-  >("last-7-days");
-
-  const [dateRange, _setDateRange] = React.useState<DateRange>(
+  const [dateRange, setDateRange] = React.useState<DateRange>(
     getOffsetDateRangeFromToday(-6, timezone)
   );
-
-  function setDateRange(dateRange: DateRange, preset?: DatePresets) {
-    _setDateRange(dateRange);
-    setSelectedRangePreset(preset);
-  }
 
   async function loadAnalytics() {
     const [success, response] = await getAllPostAnalytics({
@@ -80,8 +65,6 @@ export function PostAnalyticsView() {
     setPageTitle("Post Analytics");
   }, []);
 
-  const buttonSize = { base: "xs", lg: "sm" };
-
   if (!allAnalytics || !accountFilters) {
     return <LoadingView />;
   }
@@ -102,59 +85,14 @@ export function PostAnalyticsView() {
               );
             }}
             footer={(closeDateOverlay) => (
-              <HStack>
-                <Button
-                  colorScheme={
-                    selectedRangePreset === "last-7-days" ? "blue" : "gray"
-                  }
-                  size={buttonSize}
-                  onClick={() => {
-                    setDateRange(
-                      getOffsetDateRangeFromToday(-6, timezone),
-                      "last-7-days"
-                    );
-                    closeDateOverlay();
-                  }}
-                >
-                  Last 7 days
-                </Button>
-                <Button
-                  colorScheme={
-                    selectedRangePreset === "last-30-days" ? "blue" : "gray"
-                  }
-                  size={buttonSize}
-                  onClick={() => {
-                    setDateRange(
-                      getOffsetDateRangeFromToday(-29, timezone),
-                      "last-30-days"
-                    );
-                    closeDateOverlay();
-                  }}
-                >
-                  Last 30 days
-                </Button>
-                <Button
-                  colorScheme={
-                    selectedRangePreset === "last-90-days" ? "blue" : "gray"
-                  }
-                  size={buttonSize}
-                  onClick={() => {
-                    setDateRange(
-                      getOffsetDateRangeFromToday(-89, timezone),
-                      "last-90-days"
-                    );
-                    closeDateOverlay();
-                  }}
-                >
-                  Last 90 days
-                </Button>
-                {/* <Button colorScheme={selectedRangePreset === "last-6-months" ? "blue" : "gray"} size={buttonSize} onClick={() => {
-                setDateRange(getOffsetDateRangeFromToday(-179, timezone), "last-6-months")
-              }}>Last 6 months</Button>
-              <Button colorScheme={selectedRangePreset === "last-12-months" ? "blue" : "gray"} size={buttonSize} onClick={() => {
-                setDateRange(getOffsetDateRangeFromToday(-364, timezone), "last-12-months")
-              }}>Last 12 months</Button> */}
-              </HStack>
+              <DateRangePresetSelectionButtons
+                dateRange={dateRange}
+                buttonSize={{ base: "xs", lg: "sm" }}
+                onSelect={(newRange) => {
+                  setDateRange(newRange);
+                  closeDateOverlay();
+                }}
+              />
             )}
           />
           <HStack>
