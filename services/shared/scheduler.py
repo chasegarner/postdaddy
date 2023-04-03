@@ -791,13 +791,16 @@ def _make_user_visible_post(post: DynamoStandalonePost) -> UserVisiblePost:
 def _make_user_visible_completed_post(
     post: DynamoStandalonePost, analytics: PostAnalyticsRow | None
 ) -> CompletedUserVisiblePost:
+    post_id = _encode_post_id(post)
+    if post["status"] != LifecycleStatus.COMPLETED:
+        logger.error("Post %s should be completed, but it's not", post_id)
     return {
-        "id": _encode_post_id(post),
+        "id": post_id,
         "content": _make_user_visible_post_content(post),
         "date_created": post["date_created"],
         "date_updated": post["date_updated"],
         "date_scheduled": post["scheduled_date"],
-        "date_posted": post["fire_date"],
+        "date_posted": post.get("posted_date") or post["fire_date"],
         "status": cast(Any, post["status"]),
         "lifecycle": LifecycleStatus.COMPLETED,
         "deletion_options": post["deletion_options"],
