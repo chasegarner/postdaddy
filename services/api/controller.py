@@ -621,7 +621,7 @@ class Controller(metaclass=abc.ABCMeta):
         return self._account_filter_tracker.get_categories(principal)
 
     def get_recent_subreddit_filter_autocompletions(
-        self, principal: Principal, *, status: LifecycleStatus | None
+        self, principal: Principal, *, status: LifecycleStatus | None, limit: int | None
     ):
         if status:
             return self._subreddit_filter_tracker.get_recents_for_lifecycle_status(
@@ -630,13 +630,20 @@ class Controller(metaclass=abc.ABCMeta):
         return self._subreddit_filter_tracker.get_recents(principal)
 
     def get_subreddit_filter_autocompletions(
-        self, principal: Principal, query: str, *, status: LifecycleStatus | None
+        self,
+        principal: Principal,
+        query: str,
+        *,
+        status: LifecycleStatus | None,
+        limit: int | None = None,
     ):
         if status:
             return self._subreddit_filter_tracker.get_categories_for_lifecycle_status(
-                principal, status, query=query
+                principal, status, query=query, limit=limit
             )
-        return self._subreddit_filter_tracker.get_categories(principal, query=query)
+        return self._subreddit_filter_tracker.get_categories(
+            principal, query=query, limit=limit
+        )
 
     def get_subreddit_data_for_user(self, principal: Principal, subreddit_name: str):
         return self._subreddit_manager.get_user_info_for_subreddit(

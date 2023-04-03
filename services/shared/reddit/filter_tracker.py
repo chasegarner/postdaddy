@@ -71,7 +71,13 @@ class CategoryFilterTracker:
             status,
         )
 
-    def get_categories(self, principal: SimplePrincipal, *, query: str | None = None):
+    def get_categories(
+        self,
+        principal: SimplePrincipal,
+        *,
+        query: str | None = None,
+        limit: int | None = None,
+    ):
         return self._get_categories(
             principal,
             OrExpression(
@@ -83,6 +89,7 @@ class CategoryFilterTracker:
                 ]
             ),
             query,
+            limit,
         )
 
     def get_categories_for_lifecycle_status(
@@ -91,10 +98,16 @@ class CategoryFilterTracker:
         status: LifecycleStatus,
         *,
         query: str | None = None,
+        limit: int | None = None,
     ):
-        return self._get_categories(principal, GtExpression(status, 0), query)
+        return self._get_categories(principal, GtExpression(status, 0), query, limit)
 
-    def get_recents(self, principal: SimplePrincipal):
+    def get_recents(
+        self,
+        principal: SimplePrincipal,
+        *,
+        limit: int | None = None,
+    ):
         return self._get_recents(
             principal,
             OrExpression(
@@ -105,20 +118,24 @@ class CategoryFilterTracker:
                     GtExpression(LifecycleStatus.DRAFT, 0),
                 ]
             ),
+            limit,
         )
 
     def get_recents_for_lifecycle_status(
         self,
         principal: SimplePrincipal,
         status: LifecycleStatus,
+        *,
+        limit: int | None = None,
     ):
-        return self._get_recents(principal, GtExpression(status, 0))
+        return self._get_recents(principal, GtExpression(status, 0), limit)
 
     def _get_categories(
         self,
         principal: SimplePrincipal,
         filter_expression: Expression,
         query: str | None,
+        limit: int | None,
     ):
         if query:
             begins_with_query = (
@@ -129,6 +146,7 @@ class CategoryFilterTracker:
         args = QueryArgsBuilder(
             _make_partition_key(principal),
             filter=filter_expression,
+            limit=limit,
         ).begins_with(_SORT_KEY_NAME, begins_with_query)
 
         results = list(self._adapter.query_all(args))
@@ -136,12 +154,18 @@ class CategoryFilterTracker:
 
         return [category_row["cs_name"] for category_row in results]
 
-    def _get_recents(self, principal: SimplePrincipal, filter_expression: Expression):
+    def _get_recents(
+        self,
+        principal: SimplePrincipal,
+        filter_expression: Expression,
+        limit: int | None,
+    ):
         args = QueryArgsBuilder(
             _make_partition_key(principal),
             filter=filter_expression,
             index_name="Recents",
             ascending=False,
+            limit=limit,
         ).all()
 
         results = list(self._adapter.query_all(args))

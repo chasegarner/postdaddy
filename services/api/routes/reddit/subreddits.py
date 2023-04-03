@@ -13,7 +13,7 @@ from shared.tc import trycast
 def get_draft_subreddit_filters(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     results = controller.get_recent_subreddit_filter_autocompletions(
-        principal, status=LifecycleStatus.DRAFT
+        principal, status=LifecycleStatus.DRAFT, limit=15
     )
 
     return success({"filters": results})
@@ -23,7 +23,7 @@ def get_draft_subreddit_filters(_context: RequestContext, principal: Principal):
 def get_scheduled_subreddit_filters(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     results = controller.get_recent_subreddit_filter_autocompletions(
-        principal, status=LifecycleStatus.SCHEDULED
+        principal, status=LifecycleStatus.SCHEDULED, limit=15
     )
 
     return success({"filters": results})
@@ -33,7 +33,7 @@ def get_scheduled_subreddit_filters(_context: RequestContext, principal: Princip
 def get_attention_subreddit_filters(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     results = controller.get_recent_subreddit_filter_autocompletions(
-        principal, status=LifecycleStatus.ATTENTION
+        principal, status=LifecycleStatus.ATTENTION, limit=15
     )
 
     return success({"filters": results})
@@ -43,7 +43,7 @@ def get_attention_subreddit_filters(_context: RequestContext, principal: Princip
 def get_completed_subreddit_filters(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     results = controller.get_recent_subreddit_filter_autocompletions(
-        principal, status=LifecycleStatus.COMPLETED
+        principal, status=LifecycleStatus.COMPLETED, limit=15
     )
 
     return success({"filters": results})
