@@ -23,7 +23,10 @@ from shared.util import compute_local_date_bounds, get_iso_time_string
 from . import shared as shared_fields
 
 Status = Literal[
-    LifecycleStatus.SCHEDULED, LifecycleStatus.COMPLETED, LifecycleStatus.ATTENTION
+    LifecycleStatus.SCHEDULED,
+    LifecycleStatus.COMPLETED,
+    LifecycleStatus.ATTENTION,
+    LifecycleStatus.DRAFT,
 ]
 STATUSES = get_args(Status)
 

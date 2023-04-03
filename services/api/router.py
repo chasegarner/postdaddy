@@ -21,7 +21,7 @@ from shared.imgur import ImgurClient
 from shared.importer import RedditPostImporter
 from shared.principal import Principal
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
-from shared.reddit.filter_tracker import AccountFilterTracker
+from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
 from shared.routing import PrincipalRouter
@@ -111,7 +111,7 @@ _subreddit_table_adapter = DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME)
 _subreddit_manager = SubredditManager(
     _subreddit_table_adapter, _subreddit_rules_handler
 )
-_reddit_account_filter_tracker = AccountFilterTracker(_subreddit_table_adapter)
+_reddit_account_filter_tracker = CategoryFilterTracker(_subreddit_table_adapter, "user")
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
 _uc_authorizer = UcAuthorizer(_uc_keys, _enc_key)
 _content_dynamo_adapter = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)

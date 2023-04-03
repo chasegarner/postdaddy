@@ -422,5 +422,7 @@ export class SharedResourceStack extends Stack {
         "attention_count",
       ],
     });
+
+    // TODO: Make a dedicated filter tracker table
   }
 }

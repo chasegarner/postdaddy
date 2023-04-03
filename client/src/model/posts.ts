@@ -74,7 +74,7 @@ export interface PostContent {
   nsfw: boolean;
 }
 
-export type LifecycleStatus = "scheduled" | "completed" | "attention";
+export type LifecycleStatus = "scheduled" | "completed" | "attention" | "draft";
 export type PostStatus =
   | "scheduled"
   | "rescheduled"

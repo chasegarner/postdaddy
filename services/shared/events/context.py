@@ -8,7 +8,7 @@ from shared.dynamo import DynamoAdapter
 from shared.email import EmailSender
 from shared.event_manager import EventManager
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
-from shared.reddit.filter_tracker import AccountFilterTracker
+from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.teams import TeamManager
 from shared.user import UserPool
 
@@ -49,4 +49,6 @@ class RunnerContext:
 
     @cached_property
     def account_filter_tracker(self):
-        return AccountFilterTracker(DynamoAdapter(self.subreddit_manager_table_name))
+        return CategoryFilterTracker(
+            DynamoAdapter(self.subreddit_manager_table_name), "user"
+        )

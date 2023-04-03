@@ -43,7 +43,7 @@ from shared.reddit.authorization import (
     RedditServiceUnavaliableError,
 )
 from shared.reddit.file_metadata import RedditMetadataManager
-from shared.reddit.filter_tracker import AccountFilterTracker
+from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.flair import get_flair_for_subreddit
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
@@ -81,7 +81,7 @@ class Controller(metaclass=abc.ABCMeta):
         tag_manager: TagManager,
         content_validator: ContentValidator,
         validation_pipeline: RedditValidationPipeline,
-        account_tracker_filter: AccountFilterTracker,
+        account_tracker_filter: CategoryFilterTracker,
         user_manager: UserManager,
         flag_accessor: FlagAccessor,
     ):
@@ -613,10 +613,10 @@ class Controller(metaclass=abc.ABCMeta):
         self, principal: Principal, category: LifecycleStatus | None
     ):
         if category:
-            return self._account_tracker_filter.get_accounts_for_category(
+            return self._account_tracker_filter.get_categories_for_lifecycle_status(
                 principal, category
             )
-        return self._account_tracker_filter.get_accounts(principal)
+        return self._account_tracker_filter.get_categories(principal)
 
     def get_subreddit_filter_autocompletions(self, principal: Principal):
         pass

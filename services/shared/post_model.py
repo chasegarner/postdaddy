@@ -110,6 +110,8 @@ class LifecycleStatus(str, Enum):
     SCHEDULED = "scheduled"
     COMPLETED = "completed"
     ATTENTION = "attention"
+    # TODO: Drafts not yet implemented
+    DRAFT = "draft"
 
 
 class PostStatus(str, Enum):
