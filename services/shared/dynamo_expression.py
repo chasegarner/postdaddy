@@ -1,5 +1,5 @@
 import abc
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Generic, TypeVar
 
 from shared.error import PreconditionError
@@ -17,12 +17,11 @@ class ExpressionData:
 
 @dataclass
 class _AttributeHelper:
-    def __init__(self):
-        self.attribute_names: dict[str, str] = {}
-        self._reverse_name: dict[str, str] = {}
-        self.attribute_values: dict[str, DynamoDbBaseTypes] = {}
-        self._current_name = 0
-        self._current_value = 0
+    attribute_names: dict[str, str] = field(default_factory=dict)
+    _reverse_name: dict[str, str] = field(default_factory=dict)
+    attribute_values: dict[str, DynamoDbBaseTypes] = field(default_factory=dict)
+    _current_name: int = 0
+    _current_value: int = 0
 
     def get_pair(self, name: str, value: DynamoDbBaseTypes):
         attribute_name = self._get_attribute_name(name)
