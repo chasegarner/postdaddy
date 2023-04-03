@@ -10,9 +10,9 @@ attrs==22.2.0
     #   pytest
 aws-lambda-powertools[aws-sdk]==2.11.0
     # via -r requirements-dev.in
-boto3==1.26.102
+boto3==1.26.105
     # via aws-lambda-powertools
-botocore==1.29.102
+botocore==1.29.105
     # via
     #   boto3
     #   s3transfer
@@ -36,7 +36,7 @@ filelock==3.10.7
     # via
     #   tox
     #   virtualenv
-hypothesis==6.70.1
+hypothesis==6.70.2
     # via -r requirements-dev.in
 iniconfig==2.0.0
     # via pytest

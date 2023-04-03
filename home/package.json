@@ -19,9 +19,9 @@
   "private": true,
   "dependencies": {
     "@chakra-ui/gatsby-plugin": "^3.1.1",
-    "@chakra-ui/icons": "^2.0.17",
+    "@chakra-ui/icons": "^2.0.18",
     "@chakra-ui/pro-theme": "^0.0.57",
-    "@chakra-ui/react": "^2.5.4",
+    "@chakra-ui/react": "^2.5.5",
     "@emotion/react": "^11.10.6",
     "@emotion/styled": "^11.10.6",
     "@fontsource/georama": "^4.5.12",
@@ -47,10 +47,10 @@
   },
   "devDependencies": {
     "@types/js-cookie": "^3.0.3",
-    "@types/react": "^18.0.31",
+    "@types/react": "^18.0.33",
     "@types/react-dom": "^18.0.11",
-    "@typescript-eslint/eslint-plugin": "^5.57.0",
-    "@typescript-eslint/parser": "^5.57.0",
+    "@typescript-eslint/eslint-plugin": "^5.57.1",
+    "@typescript-eslint/parser": "^5.57.1",
     "copy-webpack-plugin": "^11.0.0",
     "css-loader": "^6.7.3",
     "eslint": "^8.37.0",
@@ -59,9 +59,9 @@
     "prettier": "^2.8.7",
     "style-loader": "^3.3.2",
     "ts-loader": "^9.4.2",
-    "typescript": "^5.0.2",
+    "typescript": "^5.0.3",
     "webpack": "5.77.0",
     "webpack-cli": "^5.0.1",
-    "webpack-dev-server": "^4.13.1"
+    "webpack-dev-server": "^4.13.2"
   }
 }
