@@ -51,6 +51,7 @@ export class PipelineStack extends Stack {
       pipelineName,
       crossAccountKeys: true,
       dockerEnabledForSynth: true,
+      dockerEnabledForSelfMutation: true,
       // How it will be built and synthesized
       synth: new ShellStep("Synth", {
         // Where the source can be found
