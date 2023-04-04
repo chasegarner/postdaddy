@@ -197,6 +197,7 @@ export class ApplicationStage extends Stage {
 
     new RumMonitorStack(this, "RumMonitorStack", {
       webDomainName,
+      alarmTopic: sharedResourceStack.alarmTopic,
     });
 
     const authorizerServiceStack = new AuthorizerServiceStack(
