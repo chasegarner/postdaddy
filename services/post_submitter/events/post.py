@@ -294,11 +294,12 @@ def _prepare_post_for_praw(
         "spoiler": dynamo_formatted_post["content"]["spoilers"],
         "send_replies": dynamo_formatted_post["content"]["send_replies_to_inbox"],
     }
-    if flair_id := _get_flair(dynamo_formatted_post, subreddit):
-        if flair_id == "missing":
-            caveats.append("missing_flair")
-        else:
+
+    if flair_id := dynamo_formatted_post["content"].get("flair"):
+        if _does_flair_exist(flair_id, subreddit):
             base_post_content["flair_id"] = flair_id
+        else:
+            caveats.append("missing_flair")
 
     inner_content = dynamo_formatted_post["content"]["body"]
     entity_id = dynamo_formatted_post["entity_id"]
@@ -365,24 +366,15 @@ def _prepare_post_for_praw(
     return post_content
 
 
-def _get_flair(dynamo_formatted_post: NewPostPayload, subreddit: praw_models.Subreddit):
-    flair_id = dynamo_formatted_post["content"].get("flair")
-    if not flair_id:
-        return None
+def _does_flair_exist(flair_id: str, subreddit: praw_models.Subreddit):
     try:
         choices = list(subreddit.flair.link_templates.user_selectable())
     except (pc_exceptions.PrawcoreException, exceptions.PRAWException):
-        raise RuntimeError("Failed to get possible subreddit flairs")
-    try:
-        matched = any(x for x in choices if x["flair_template_id"] == flair_id)
-        return flair_id if matched else "missing"
-    except Exception:
-        logger.error(
-            "Failed to process matched flair for subreddit %s, flair ID %s",
-            subreddit.display_name,
-            flair_id,
+        logger.exception(
+            "Could not resolve flair for subreddit %s", subreddit.display_name
         )
-        return "missing"
+        return False
+    return any(x["flair_template_id"] == flair_id for x in choices)
 
 
 def _get_file_path(file_id: str, file_url: str):
