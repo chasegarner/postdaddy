@@ -1,4 +1,5 @@
 import logging
+from typing import Any, cast
 
 import praw
 from praw import models as praw_models
@@ -19,7 +20,7 @@ def update_post_stats(
     body: UpdateStatsPayload,
     context: SubmissionContext,
 ):
-    submission: praw_models.Submission = client.submission(id=body["reddit_post_id"])  # type: ignore
+    submission: praw_models.Submission = cast(Any, client.submission(id=body["reddit_post_id"]))  # type: ignore
 
     try:
         post_details = PostStats(
@@ -30,13 +31,13 @@ def update_post_stats(
         status_code = response.status_code
         if status_code not in _KNOWN_ERROR_CODES:
             logger.exception("Unknown error from Reddit when updating analytics")
-        _perform_no_op_update(body, context)
+        update_post_stats_no_op(body, context)
         return False
     except Exception:
         logger.exception(
             "Failed to update post details for Reddit submission; event info: %s", body
         )
-        _perform_no_op_update(body, context)
+        update_post_stats_no_op(body, context)
         return False
     else:
         if not body["deleted"] and submission.removed_by_category:
@@ -63,7 +64,7 @@ def update_post_stats(
         return True
 
 
-def _perform_no_op_update(
+def update_post_stats_no_op(
     body: UpdateStatsPayload,
     context: SubmissionContext,
 ):

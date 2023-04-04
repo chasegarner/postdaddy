@@ -452,7 +452,7 @@ class PostScheduler:
                     logger.warning(
                         "Analytics id %s is on a boundary", current_row[_SORT_KEY_NAME]
                     )
-                    row_key: str = current_row[key_name]
+                    row_key = cast(str, current_row[key_name])
                     completed_post = self._engine.read_from_index(
                         index_name=index_name,
                         partition_key=_make_standalone_post_partition_key(principal),

@@ -20,8 +20,8 @@ from shared.util import require
 
 from .context import SubmissionContext
 from .events.delete import delete_if_necessary
-from .events.post import post_to_reddit
-from .events.stats import update_post_stats
+from .events.post import cancel_post, post_to_reddit
+from .events.stats import update_post_stats, update_post_stats_no_op
 from .model import NonRetryableError, SubmissionServiceMessageTypes
 
 STAGE = require("STAGE")
@@ -101,13 +101,24 @@ def _run_event(
     tracer.put_annotation("principal", entity_id)
     tracer.put_annotation("reddit_account", account_name)
     tracer.put_annotation("operation", event_body["event_type"])
-    # Critical TODO: If this line fails, jobs get backed up
-    client = get_praw_via_accessor(
-        reddit_secret=_reddit_secret,
-        accessor=_accessor,
-        entity_id=entity_id,
-        account_name=account_name,
-    )
+    try:
+        client = get_praw_via_accessor(
+            reddit_secret=_reddit_secret,
+            accessor=_accessor,
+            entity_id=entity_id,
+            account_name=account_name,
+        )
+    except:
+        logger.exception("Failed to create a PRAW instance")
+        try:
+            return _handle_praw_failure(event_body, context)
+        except:
+            if event_body["event_type"] == "post":
+                logger.exception(
+                    "Failed to handle the no PRAW fallback behavior, post ID %s may be in a limbo state",
+                    event_body["id"],
+                )
+            raise
     with use_metrics() as metrics:
         metrics.set_property("PrincipalId", entity_id)
         metrics.set_property("AccountName", account_name)
@@ -144,3 +155,16 @@ def _run_event(
         except Exception:
             metrics.put_metric("Failure", 1)
             raise
+
+
+def _handle_praw_failure(
+    event_body: SubmissionServiceMessageTypes, context: SubmissionContext
+):
+    if event_body["event_type"] == "post":
+        # If we get here, it's likely that the user revoked their PostDaddy token, so just cancel it
+        cancel_post(event_body, context)
+    elif event_body["event_type"] == "deletion":
+        pass
+    elif event_body["event_type"] == "update-stats":
+        # TODO: Maybe we can use an unauthenticated PRAW here? Or maybe a raw call to Reddit?
+        update_post_stats_no_op(event_body, context)

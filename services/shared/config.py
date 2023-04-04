@@ -1,5 +1,5 @@
 import logging
-from typing import Literal, Mapping, TypedDict
+from typing import Literal, Mapping, TypedDict, cast
 
 import requests
 
@@ -163,7 +163,7 @@ def _get_access_whitelist(config: AccessModel, stage: str) -> list[str] | None:
         return []
     else:
         try:
-            stage_whitelist: list[str] | None = whitelist[stage]
+            stage_whitelist = cast(list[str] | None, whitelist[stage])
         except KeyError:
             logger.error(
                 "Missing whitelist for stage %s in access configuration, no users will be allowed to sign in"
@@ -181,7 +181,7 @@ def _get_access_blacklist(config: AccessModel, stage: str) -> list[str] | None:
         return None
     else:
         try:
-            stage_whitelist: list[str] | None = whitelist[stage]
+            stage_whitelist = cast(list[str] | None, whitelist[stage])
         except KeyError:
             logger.error("Missing blacklist for stage %s in access configuration")
             return None

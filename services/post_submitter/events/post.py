@@ -1,7 +1,7 @@
 import contextlib
 import logging
 import pathlib
-from typing import Literal, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 import praw
 from praw import exceptions, models as praw_models
@@ -87,7 +87,9 @@ def post_to_reddit(
     body: NewPostPayload,
     context: SubmissionContext,
 ):
-    subreddit: praw_models.Subreddit = client.subreddit(body["content"]["subreddit"])
+    subreddit: praw_models.Subreddit = cast(
+        Any, client.subreddit(body["content"]["subreddit"])
+    )
     caveats: list[PostCaveats] = []
 
     principal = ProxyPrincipal(body["entity_id"], body["context_id"], body["user_id"])
@@ -405,3 +407,12 @@ def _download_file(url: str, save_to_path: pathlib.Path):
 
 class MediaNotFoundError(Exception):
     pass
+
+
+def cancel_post(body: NewPostPayload, context: SubmissionContext):
+    principal = ProxyPrincipal(body["entity_id"], body["context_id"], body["user_id"])
+    context.scheduler.mark_post_as_failed(
+        principal,
+        body["sort_key"],
+        f"Could not connect to Reddit as user {body['account']}",
+    )
