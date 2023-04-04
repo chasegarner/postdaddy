@@ -181,7 +181,7 @@ export class PipelineStack extends Stack {
         source: ["aws.codepipeline"],
         detailType: ["CodePipeline Pipeline Execution State Change"],
         detail: {
-          pipeline: pipelineName,
+          pipeline: [pipelineName],
           state: ["FAILED"],
         },
       },
