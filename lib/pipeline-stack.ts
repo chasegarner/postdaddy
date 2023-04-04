@@ -174,56 +174,56 @@ export class PipelineStack extends Stack {
     });
     const prodStage = pipeline.addStage(prod, stageOptions);
 
-    const pipelineFailureTopic = new Topic(this, "PipelineFailureTopic");
-    const alarmAction = new SnsAction(pipelineFailureTopic);
-    const pipelineEventRule = new Rule(this, "PipelineEventRule", {
-      eventPattern: {
-        source: ["aws.codepipeline"],
-        detailType: ["CodePipeline Pipeline Execution State Change"],
-        detail: {
-          pipeline: pipelineName,
-          state: ["FAILED"],
-        },
-      },
-    });
+    // const pipelineFailureTopic = new Topic(this, "PipelineFailureTopic");
+    // const alarmAction = new SnsAction(pipelineFailureTopic);
+    // const pipelineEventRule = new Rule(this, "PipelineEventRule", {
+    //   eventPattern: {
+    //     source: ["aws.codepipeline"],
+    //     detailType: ["CodePipeline Pipeline Execution State Change"],
+    //     detail: {
+    //       pipeline: pipelineName,
+    //       state: ["FAILED"],
+    //     },
+    //   },
+    // });
 
-    const pipelineWatcherLambda = new DockerImageFunction(
-      this,
-      "PipelineWatcherLambda",
-      {
-        memorySize: 1024,
-        code: DockerImageCode.fromImageAsset(
-          path.join(__dirname, "..", "services"),
-          {
-            cmd: ["pipeline_watcher.app.handler"],
-          }
-        ),
-        architecture: Architecture.ARM_64,
-      }
-    );
-    new LogGroup(this, "PipelineWatcherLambdaLogGroup", {
-      logGroupName: `/aws/lambda/${pipelineWatcherLambda.functionName}`,
-      retention: RetentionDays.THREE_MONTHS,
-      removalPolicy: RemovalPolicy.DESTROY,
-    });
+    // const pipelineWatcherLambda = new DockerImageFunction(
+    //   this,
+    //   "PipelineWatcherLambda",
+    //   {
+    //     memorySize: 1024,
+    //     code: DockerImageCode.fromImageAsset(
+    //       path.join(__dirname, "..", "services"),
+    //       {
+    //         cmd: ["pipeline_watcher.app.handler"],
+    //       }
+    //     ),
+    //     architecture: Architecture.ARM_64,
+    //   }
+    // );
+    // new LogGroup(this, "PipelineWatcherLambdaLogGroup", {
+    //   logGroupName: `/aws/lambda/${pipelineWatcherLambda.functionName}`,
+    //   retention: RetentionDays.THREE_MONTHS,
+    //   removalPolicy: RemovalPolicy.DESTROY,
+    // });
 
-    pipelineEventRule.addTarget(new LambdaFunction(pipelineWatcherLambda));
+    // pipelineEventRule.addTarget(new LambdaFunction(pipelineWatcherLambda));
 
-    new Alarm(this, "PipelineFailureAlarm", {
-      alarmName: "CodePipelineFailureAlarm",
-      alarmDescription: "Alarm when the CodePipeline execution fails",
-      metric: new Metric({
-        namespace: "Custom/CodePipeline",
-        metricName: "FailedPipelineExecutions",
-        dimensionsMap: {
-          PipelineName: pipelineName,
-        },
-        statistic: "Sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      datapointsToAlarm: 1,
-      treatMissingData: TreatMissingData.IGNORE,
-    }).addAlarmAction(alarmAction);
+    // new Alarm(this, "PipelineFailureAlarm", {
+    //   alarmName: "CodePipelineFailureAlarm",
+    //   alarmDescription: "Alarm when the CodePipeline execution fails",
+    //   metric: new Metric({
+    //     namespace: "Custom/CodePipeline",
+    //     metricName: "FailedPipelineExecutions",
+    //     dimensionsMap: {
+    //       PipelineName: pipelineName,
+    //     },
+    //     statistic: "Sum",
+    //   }),
+    //   threshold: 1,
+    //   evaluationPeriods: 1,
+    //   datapointsToAlarm: 1,
+    //   treatMissingData: TreatMissingData.IGNORE,
+    // }).addAlarmAction(alarmAction);
   }
 }
