@@ -20,6 +20,7 @@ COPY config ./config
 COPY events ./events
 COPY indexing ./indexing
 COPY payment ./payment
+COPY pipeline_watcher ./pipeline_watcher
 COPY post_submitter ./post_submitter
 COPY shared ./shared
 COPY usage_tracker ./usage_tracker

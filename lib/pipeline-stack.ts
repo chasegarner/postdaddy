@@ -1,4 +1,4 @@
-import { Stack, StackProps } from "aws-cdk-lib";
+import { RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import {
   BuildEnvironmentVariableType,
   BuildSpec,
@@ -17,6 +17,18 @@ import {
 import { Construct } from "constructs";
 import { ApplicationStage } from "./application-stage";
 import { getGlobalConfig, getStageConfig } from "./stage-config";
+import { Topic } from "aws-cdk-lib/aws-sns";
+import { Rule } from "aws-cdk-lib/aws-events";
+import { LambdaFunction, SnsTopic } from "aws-cdk-lib/aws-events-targets";
+import { Alarm, Metric, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
+import {
+  Architecture,
+  DockerImageCode,
+  DockerImageFunction,
+} from "aws-cdk-lib/aws-lambda";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
+import path = require("path");
 
 export class PipelineStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -32,9 +44,11 @@ export class PipelineStack extends Stack {
     const globalConfig = getGlobalConfig();
     const betaConfig = getStageConfig("beta");
 
+    const pipelineName = "PostDaddy";
+
     const pipeline = new CodePipeline(this, "Pipeline", {
       // The pipeline name
-      pipelineName: "PostDaddy",
+      pipelineName,
       crossAccountKeys: true,
       dockerEnabledForSynth: true,
       // How it will be built and synthesized
@@ -158,5 +172,57 @@ export class PipelineStack extends Stack {
       publishWebsites: true,
     });
     const prodStage = pipeline.addStage(prod, stageOptions);
+
+    const pipelineFailureTopic = new Topic(this, "PipelineFailureTopic");
+    const alarmAction = new SnsAction(pipelineFailureTopic);
+    const pipelineEventRule = new Rule(this, "PipelineEventRule", {
+      eventPattern: {
+        source: ["aws.codepipeline"],
+        detailType: ["CodePipeline Pipeline Execution State Change"],
+        detail: {
+          pipeline: pipelineName,
+          state: ["FAILED"],
+        },
+      },
+    });
+
+    const pipelineWatcherLambda = new DockerImageFunction(
+      this,
+      "PipelineWatcherLambda",
+      {
+        memorySize: 1024,
+        code: DockerImageCode.fromImageAsset(
+          path.join(__dirname, "..", "services"),
+          {
+            cmd: ["pipeline_watcher.app.handler"],
+          }
+        ),
+        architecture: Architecture.ARM_64,
+      }
+    );
+    new LogGroup(this, "PipelineWatcherLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${pipelineWatcherLambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
+
+    pipelineEventRule.addTarget(new LambdaFunction(pipelineWatcherLambda));
+
+    new Alarm(this, "PipelineFailureAlarm", {
+      alarmName: "CodePipelineFailureAlarm",
+      alarmDescription: "Alarm when the CodePipeline execution fails",
+      metric: new Metric({
+        namespace: "Custom/CodePipeline",
+        metricName: "FailedPipelineExecutions",
+        dimensionsMap: {
+          PipelineName: pipelineName,
+        },
+        statistic: "Sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      datapointsToAlarm: 1,
+      treatMissingData: TreatMissingData.IGNORE,
+    }).addAlarmAction(alarmAction);
   }
 }
