@@ -1,4 +1,11 @@
-import { Button, Container, Heading, HStack, Stack } from "@chakra-ui/react";
+import {
+  Button,
+  Container,
+  Heading,
+  HStack,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
 import React from "react";
 import { FaReddit, FaUser } from "react-icons/fa";
 import { AllPostAnalytics, getAllPostAnalytics } from "../../api/analytics";
@@ -28,7 +35,7 @@ export function PostAnalyticsView() {
   const onlyOneConnectedAccount = context.reddit.accounts.length < 2;
 
   const [allAnalytics, setAllAnalytics] = React.useState<
-    AllPostAnalytics | undefined
+    AllPostAnalytics | "error" | undefined
   >();
 
   const [accountFilters, setAccountFilters] = React.useState<
@@ -50,6 +57,9 @@ export function PostAnalyticsView() {
     if (success) {
       setAllAnalytics(response.analytics);
       setAccountFilters(response.filters.account);
+    } else {
+      setAllAnalytics("error");
+      setAccountFilters([]);
     }
   }
 
@@ -67,6 +77,16 @@ export function PostAnalyticsView() {
 
   if (!allAnalytics || !accountFilters) {
     return <LoadingView />;
+  }
+
+  if (allAnalytics === "error") {
+    return (
+      <Container p="6" maxWidth={"8xl"}>
+        <Text fontWeight={"semibold"} color="red.500">
+          Failed to load analytics. Please try again later.
+        </Text>
+      </Container>
+    );
   }
 
   return (
