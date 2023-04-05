@@ -1,3 +1,4 @@
+import { useColorModeValue } from "@chakra-ui/react";
 import { Elements } from "@stripe/react-stripe-js";
 import { Appearance, StripeElementsOptions } from "@stripe/stripe-js";
 import React from "react";
@@ -9,9 +10,9 @@ interface Props {
 }
 
 export function StripeElementsWrapper(props: Props) {
-  // Initialize an instance of stripe.
+  const theme: "stripe" | "night" = useColorModeValue("stripe", "night");
   const appearance: Appearance = {
-    theme: "stripe",
+    theme,
   };
 
   const options: StripeElementsOptions = {

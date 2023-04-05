@@ -7,17 +7,11 @@ import {
   Stack,
   Text,
   useBreakpointValue,
-  useColorModeValue as mode,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { FiThumbsUp } from "react-icons/fi";
 import { NiceBanner } from "../../components/NiceBanner";
-import {
-  PaymentElement,
-  useStripe,
-  useElements,
-} from "@stripe/react-stripe-js";
-import { PaymentIntent } from "@stripe/stripe-js";
+import { PaymentElement } from "@stripe/react-stripe-js";
 import { PaymentPeriod, SubscriptionPlan } from "../../model/subscriptions";
 import { initiatePayment } from "../../api/subscriptions";
 import { useStripeContext } from "../../context/StripeContext";
@@ -26,10 +20,13 @@ import { ProcessLayout } from "../../layout/ProcessLayout";
 import { Paths } from "../../routes";
 import { formatCurrency, setPageTitle } from "../../utils";
 import { StripeElementsWrapper } from "./components/StripeElementsWrapper";
+import { useStripePayment } from "./hooks";
+import { useApplicationContext } from "../../context/UserInfoContext";
 
 export function HighLevelSubscriptionPaymentView() {
   const [queryParams] = useSearchParams();
   const [clientSecret, setClientSecret] = React.useState<string | undefined>();
+  const appContext = useApplicationContext();
   const stripeContext = useStripeContext();
   const navigate = useNavigate();
 
@@ -45,12 +42,19 @@ export function HighLevelSubscriptionPaymentView() {
     return <></>;
   }
 
+  React.useEffect(() => {
+    const currentSubscription = appContext.subscription.current;
+    if (currentSubscription !== null) {
+      returnToSubscriptionSelect();
+    }
+  }, []);
+
   async function loadPaymentInfo() {
     const [success, response] = await initiatePayment(plan, period);
     if (success) {
       setClientSecret(response.client_secret);
     } else {
-      alert("Oh no!");
+      returnToSubscriptionSelect();
     }
   }
 
@@ -134,82 +138,15 @@ function PriceSummaryView() {
 }
 
 export function PaymentInfoColumn(props: Props2) {
-  const stripe = useStripe();
-  const elements = useElements();
+  const {
+    stripeLoaded,
+    paymentIntent,
+    submitPayment,
+    paymentLoading,
+    message,
+  } = useStripePayment(props.clientSecret);
 
-  const [message, setMessage] = React.useState<string | undefined>();
-  const [loading, setLoading] = React.useState(false);
-  const [paymentIntent, setPaymentIntent] = React.useState<
-    PaymentIntent | undefined
-  >();
-
-  React.useEffect(() => {
-    if (!stripe) {
-      return;
-    }
-
-    if (!props.clientSecret) {
-      return;
-    }
-
-    stripe
-      .retrievePaymentIntent(props.clientSecret)
-      .then(({ paymentIntent }) => {
-        setPaymentIntent(paymentIntent);
-        if (paymentIntent === undefined) {
-          return;
-        }
-        switch (paymentIntent.status) {
-          case "succeeded":
-            setMessage("Payment succeeded!");
-            break;
-          case "processing":
-            setMessage("Your payment is processing.");
-            break;
-          case "requires_payment_method":
-            setMessage("Your payment was not successful, please try again.");
-            break;
-          default:
-            setMessage("Something went wrong.");
-            break;
-        }
-      });
-  }, [stripe]);
-
-  const handleSubmit = async (e: any) => {
-    e.preventDefault();
-
-    if (!stripe || !elements) {
-      // Stripe.js has not yet loaded.
-      // Make sure to disable form submission until Stripe.js has loaded.
-      return;
-    }
-
-    setLoading(true);
-
-    const { error } = await stripe.confirmPayment({
-      elements,
-      confirmParams: {
-        // Make sure to change this to your payment completion page
-        return_url: "http://app.postdaddy.internal:8081?subscription=initial",
-      },
-    });
-
-    // This point will only be reached if there is an immediate error when
-    // confirming the payment. Otherwise, your customer will be redirected to
-    // your `return_url`. For some payment methods like iDEAL, your customer will
-    // be redirected to an intermediate site first to authorize the payment, then
-    // redirected to the `return_url`.
-    if (error.type === "card_error" || error.type === "validation_error") {
-      setMessage(error.message);
-    } else {
-      setMessage("An unexpected error occurred.");
-    }
-
-    setLoading(false);
-  };
-
-  if (!stripe || !elements) {
+  if (!stripeLoaded) {
     return (
       <Center>
         <Spinner size={"xl"} />
@@ -219,18 +156,18 @@ export function PaymentInfoColumn(props: Props2) {
 
   return (
     <Container maxW={"container.sm"}>
-      <Box as="section" bg={mode("gray.50", "gray.800")} pt="10">
+      <Box as="section" pt="10">
         <NiceBanner mb="6" icon={FiThumbsUp} title="Good timing!">
           You're saving X percent on PostDaddy!
         </NiceBanner>
-        <form id="payment-form" onSubmit={handleSubmit}>
+        <form id="payment-form" onSubmit={submitPayment}>
           <Stack spacing={6}>
             <PaymentElement id="payment-element" />
             <Button
               type="submit"
               colorScheme={"blue"}
               id="submit"
-              isLoading={loading || paymentIntent === undefined}
+              isLoading={paymentLoading || paymentIntent === undefined}
             >
               Subscribe & Pay{" "}
               {formatCurrency(
