@@ -121,7 +121,7 @@ export function ConfirmSubscriptionChangeModal(
                   toast
                 );
                 props.onClose();
-                navigate(Paths.Subscription);
+                navigate(Paths.Subscription + "?subscription=upgrade");
               }
               setLoading(false);
               return;

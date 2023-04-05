@@ -191,7 +191,7 @@ export function PaymentInfoColumn(props: Props2) {
       elements,
       confirmParams: {
         // Make sure to change this to your payment completion page
-        return_url: "http://app.postdaddy.internal:8081",
+        return_url: "http://app.postdaddy.internal:8081?subscription=initial",
       },
     });
 
