@@ -1,6 +1,7 @@
 from datetime import datetime
 import itertools
 import json
+import logging
 from typing import Any, TypedDict
 
 from cachetools import TTLCache, cached
@@ -21,6 +22,8 @@ from shared.stripe import StripeManager
 from shared.util import convert_simple_date_to_datetime
 
 from .model import Price, SaleDescription, UserFacingPrices
+
+logger = logging.getLogger(__name__)
 
 
 class _IntermediateSaleInfo(TypedDict):
@@ -200,10 +203,10 @@ class PricingManager:
                 sales_info["sale_price_ids"]["monthly"].values(),
             )
             if sales_info
-            else {
+            else itertools.chain(
                 ids["regular_price_keys"]["annual"].values(),
                 ids["regular_price_keys"]["monthly"].values(),
-            }
+            )
         )
         lookup_key_to_price: dict[str, Price] = {
             product["lookup_key"]: {
