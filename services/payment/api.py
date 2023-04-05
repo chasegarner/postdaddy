@@ -104,28 +104,29 @@ def get_prices_for_user(_context: RequestContext, principal: Principal):
     return success(cast(dict[str, Any], {"subscriptions": price_info}))
 
 
+class _InitiateSubscriptionRequest(TypedDict):
+    plan: PersonalSubscriptionTypeLiteral
+    period: SubscriptionPeriod
+
+
 @router.authorized_route("/subscription/initiate", method=HttpMethod.POST)
 def initiate_subscription(context: RequestContext, principal: AuthenticatedPrincipal):
-    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
+    request = trycast(_InitiateSubscriptionRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid subscription request")
 
+    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
     if existing_subscription is not None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User already has a subscription")
 
-    try:
-        plan = context.body["plan"]
-    except KeyError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "no plan")
-
-    try:
-        period = context.body["period"]
-    except KeyError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "no period")
-
-    price_id = _pricing_manager.get_price_id_for_product_types(
+    (
+        normal_price,
+        sale_price,
+    ) = _pricing_manager.get_price_and_sale_price_for_product_types(
         pricing_config=_app_config["pricing"],
         pricing_category="personal",
-        subscription_plan=plan,
-        period=period,
+        subscription_plan=request["plan"],
+        period=request["period"],
     )
 
     user = principal.user
@@ -137,11 +138,19 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     # TODO: Make a temporary subscription row in Dynamo (with TTL) to avoid poluting Stripe with incomplete subscriptions
     subscription_info = _stripe_manager.create_subscription(
         customer_id,
-        price_id,
+        normal_price["id"] if not sale_price else sale_price["id"],
         metadata={"user_id": principal.user_id},
     )
 
-    return success(subscription_info)
+    data: dict[str, Any] = {
+        **subscription_info,
+        "features": _app_config["limits"]["personal"][request["plan"]],
+    }
+
+    if sale_price:
+        data["percent_off"] = sale_price["unit_amount"] / normal_price["unit_amount"]
+
+    return success(data)
 
 
 @router.authorized_route("/subscription/cancel", method=HttpMethod.PUT)

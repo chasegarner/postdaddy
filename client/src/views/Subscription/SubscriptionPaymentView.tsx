@@ -13,7 +13,10 @@ import { FiThumbsUp } from "react-icons/fi";
 import { NiceBanner } from "../../components/NiceBanner";
 import { PaymentElement } from "@stripe/react-stripe-js";
 import { PaymentPeriod, SubscriptionPlan } from "../../model/subscriptions";
-import { initiatePayment } from "../../api/subscriptions";
+import {
+  GetPaymentIntentResponse,
+  initiatePayment,
+} from "../../api/subscriptions";
 import { useStripeContext } from "../../context/StripeContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ProcessLayout } from "../../layout/ProcessLayout";
@@ -25,7 +28,8 @@ import { useApplicationContext } from "../../context/UserInfoContext";
 
 export function HighLevelSubscriptionPaymentView() {
   const [queryParams] = useSearchParams();
-  const [clientSecret, setClientSecret] = React.useState<string | undefined>();
+  const [initiateSubscriptionResponse, setInitiateSubscriptionResponse] =
+    React.useState<GetPaymentIntentResponse | undefined>();
   const appContext = useApplicationContext();
   const stripeContext = useStripeContext();
   const navigate = useNavigate();
@@ -52,7 +56,7 @@ export function HighLevelSubscriptionPaymentView() {
   async function loadPaymentInfo() {
     const [success, response] = await initiatePayment(plan, period);
     if (success) {
-      setClientSecret(response.client_secret);
+      setInitiateSubscriptionResponse(response);
     } else {
       returnToSubscriptionSelect();
     }
@@ -61,7 +65,7 @@ export function HighLevelSubscriptionPaymentView() {
   let inner: React.ReactNode;
 
   if (
-    !clientSecret ||
+    !initiateSubscriptionResponse ||
     !stripeContext ||
     stripeContext.state.stripe === undefined ||
     stripeContext.state.stripe === null
@@ -74,7 +78,8 @@ export function HighLevelSubscriptionPaymentView() {
   } else {
     inner = (
       <SubscriptionPaymentView
-        clientSecret={clientSecret}
+        clientSecret={initiateSubscriptionResponse.client_secret}
+        percentOff={initiateSubscriptionResponse.percent_off}
         stripe={stripeContext.state.stripe}
         selectedPlan={plan}
         selectedPeriod={period}
@@ -102,6 +107,7 @@ interface Props {
   selectedPeriod: PaymentPeriod;
   clientSecret: string;
   stripe: NonNullable<ReturnType<typeof useStripeContext>["state"]["stripe"]>;
+  percentOff?: number;
 }
 
 function SubscriptionPaymentView(props: Props) {
@@ -117,9 +123,14 @@ function SubscriptionPaymentView(props: Props) {
         )}
         justify={"center"}
         width={"100%"}
+        pt="10"
       >
         <PriceSummaryView />
-        <PaymentInfoColumn {...props} clientSecret={props.clientSecret} />
+        <PaymentInfoColumn
+          {...props}
+          percentOff={props.percentOff}
+          clientSecret={props.clientSecret}
+        />
       </Stack>
     </StripeElementsWrapper>
   );
@@ -127,6 +138,7 @@ function SubscriptionPaymentView(props: Props) {
 
 interface Props2 extends Props {
   clientSecret: string;
+  percentOff?: number;
 }
 
 function PriceSummaryView() {
@@ -156,10 +168,14 @@ export function PaymentInfoColumn(props: Props2) {
 
   return (
     <Container maxW={"container.sm"}>
-      <Box as="section" pt="10">
-        <NiceBanner mb="6" icon={FiThumbsUp} title="Good timing!">
-          You're saving X percent on PostDaddy!
-        </NiceBanner>
+      <Box as="section">
+        {props.percentOff && (
+          <NiceBanner mb="6" icon={FiThumbsUp} title="Good timing!">
+            You're saving{" "}
+            {props.percentOff.toLocaleString(undefined, { style: "percent" })}{" "}
+            off the normal price of PostDaddy!
+          </NiceBanner>
+        )}
         <form id="payment-form" onSubmit={submitPayment}>
           <Stack spacing={6}>
             <PaymentElement id="payment-element" />

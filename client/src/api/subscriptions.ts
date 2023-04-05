@@ -17,9 +17,15 @@ interface GetSubscriptionPricesResponse extends GenericSuccessResponse {
   subscriptions: SubscriptionPrices;
 }
 
-interface GetPaymentIntentResponse extends GenericSuccessResponse {
+export interface GetPaymentIntentResponse extends GenericSuccessResponse {
   subscription_id: string;
   client_secret: string; // aka: payment intent
+  features: {
+    monthly_posts: number | null;
+    reddit_accounts: number | null;
+    storage_bytes: number | null;
+  };
+  percent_off?: number;
 }
 
 interface PaymentChangeResponse extends GenericSuccessResponse {

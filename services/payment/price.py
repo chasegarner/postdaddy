@@ -268,7 +268,7 @@ class PricingManager:
     def _get_prices(self, price_key_list: list[str]):
         return self._stripe_manager.get_prices_by_lookup_keys(price_key_list)
 
-    def get_price_id_for_product_types(
+    def get_price_and_sale_price_for_product_types(
         self,
         *,
         pricing_config: PricingModel,
@@ -278,13 +278,17 @@ class PricingManager:
         date: datetime | None = None,
     ):
         pricing = get_all_product_price_ids(pricing_config, pricing_category, date)
-        sale = pricing.get("sale_info")
-        if sale:
-            lookup_key = sale["sale_price_ids"][period][subscription_plan]
-        else:
-            lookup_key = pricing["regular_price_keys"][period][subscription_plan]
+        lookup_key = pricing["regular_price_keys"][period][subscription_plan]
+
+        if sale := pricing.get("sale_info"):
+            sale_lookup_key = sale["sale_price_ids"][period][subscription_plan]
+            prices = self._stripe_manager.get_prices_by_lookup_keys(
+                [lookup_key, sale_lookup_key]
+            )
+            return prices[0], prices[1]
+
         prices = self._stripe_manager.get_prices_by_lookup_keys([lookup_key])
-        return prices[0]["id"]
+        return prices[0], None
 
     def get_price_for_product_type_and_tier(
         self,
