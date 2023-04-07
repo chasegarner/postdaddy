@@ -69,15 +69,3 @@ export interface ContentSettings {
 
 export type AllSettings = Settings & TimeSettings & ContentSettings;
 export type AllSwitches = Switches & AllSettings;
-
-export type PlanType =
-  | "none"
-  | "basic"
-  | "premium"
-  | "team-none"
-  | "small_business"
-  | "enterprise";
-
-export interface DebugSettings {
-  subscription: PlanType;
-}

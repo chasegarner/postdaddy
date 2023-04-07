@@ -3,9 +3,7 @@ from http import HTTPStatus
 from typing import cast
 
 from api.context_types import ApplicationContextResponse
-from api.controller import TeamController
-from api.request import debug_request
-from api.router import IN_DEV_STAGE, crisp_key, get_app_config, get_controller, router
+from api.router import crisp_key, get_app_config, get_controller, router
 from shared.flags import UserFlag
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
@@ -102,22 +100,6 @@ def update_account_settings(context: RequestContext, principal: Principal):
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid format")
     new_settings = cast(dict[str, str | int | bool], new_settings)
     controller.update_base_settings(principal, new_settings)
-    return success()
-
-
-@router.authorized_route("/debug", method=HttpMethod.PUT)
-def update_account_debug(context: RequestContext, principal: Principal):
-    if not IN_DEV_STAGE:
-        raise ErrorResponse(HTTPStatus.NOT_FOUND, "")
-    controller = get_controller(principal)
-    request = debug_request.validate_debug_request(
-        context, isinstance(controller, TeamController)
-    )
-    if request.subscription is not None:
-        # controller.update_subscription_DEBUG(
-        #     principal, request.subscription, request.subscription_period
-        # )
-        pass
     return success()
 
 

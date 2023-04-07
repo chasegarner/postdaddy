@@ -8,9 +8,7 @@ logger = logging.getLogger(__name__)
 
 PricingCategories = Literal["business", "personal"]
 PaymentPeriod = Literal["monthly", "annual"]
-PersonalSubscriptionTypeLiteral = Literal["personal", "premium"]
-TeamSubscriptionTypeLiteral = Literal["small_business", "enterprise"]
-SubscriptionTypeLiteral = PersonalSubscriptionTypeLiteral | TeamSubscriptionTypeLiteral
+SubscriptionTypeLiteral = str
 
 
 class PriceLookupKeys(TypedDict):
@@ -38,6 +36,7 @@ class PricesField(TypedDict):
 
 
 class PricingCategory(TypedDict):
+    # TODO: Plans should be list of TypedDicts with name, visibility to users, etc
     plans: list[str]
     prices: PricesField
     sales: list[Sale]
@@ -72,9 +71,9 @@ class BusinessLimits(PersonalLimits):
 
 
 class LimitsModel(TypedDict):
-    business: Mapping[TeamSubscriptionTypeLiteral | Literal["trial"], BusinessLimits]
+    business: Mapping[SubscriptionTypeLiteral, BusinessLimits]
     personal: Mapping[
-        PersonalSubscriptionTypeLiteral | Literal["trial", "unverified_trial"],
+        SubscriptionTypeLiteral,
         PersonalLimits,
     ]
 
@@ -195,6 +194,28 @@ def get_access_checker(stage: str):
 
 def get_reddit_blacklist(config: RootConfig):
     return {account.lower() for account in config["access"]["reddit_blacklist"]}
+
+
+def get_personal_plan_types(config: PricingModel):
+    return config["personal"]["plans"]
+
+
+def get_business_plan_types(config: PricingModel):
+    return config["business"]["plans"]
+
+
+def is_personal_subscription_downgrade(
+    config: PricingModel,
+    old_subscription: SubscriptionTypeLiteral,
+    new_subscription: SubscriptionTypeLiteral,
+):
+    for item in get_personal_plan_types(config):
+        # If we see the old subscription first, we know it must be an upgrade
+        if item == old_subscription:
+            return False
+        if item == new_subscription:
+            return True
+    return False
 
 
 class ConfigurationLoadError(Exception):

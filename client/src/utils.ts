@@ -327,3 +327,7 @@ export function truncateStringWithEllipsis(
     toShorten.slice(0, targetLength - Math.min(3, toShorten.length)) + "..."
   );
 }
+
+export function capitalize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+}

@@ -16,6 +16,8 @@ from shared.config import (
     PricingModel,
     Sale,
     SubscriptionTypeLiteral,
+    get_business_plan_types,
+    get_personal_plan_types,
 )
 from shared.error import PreconditionError
 from shared.stripe import StripeManager
@@ -56,31 +58,37 @@ class PricingManager:
         self._stripe_manager = stripe_manager
 
     # TODO: If a user wants in on a sale, they can cancel their subscription, then sign up again. Fix this later.
-    def get_public_personal_plan_user_facing_price_data(
-        self, pricing_config: PricingModel, *, date: datetime | None = None
+    def get_public_plan_user_facing_price_data(
+        self,
+        pricing_config: PricingModel,
+        *,
+        category: PricingCategories,
+        date: datetime | None = None,
     ) -> UserFacingPrices:
         ids, lookup_key_to_price = self._get_user_facing_price_data(
-            pricing_config, "personal", date=date
+            pricing_config, category, date=date
         )
         sales_info = ids.get("sale_info")
+
+        plan_types = (
+            get_personal_plan_types(pricing_config)
+            if category == "personal"
+            else get_business_plan_types(pricing_config)
+        )
 
         ret: UserFacingPrices = {
             "prices": {
                 "annual": {
-                    "personal": lookup_key_to_price[
-                        ids["regular_price_keys"]["annual"]["personal"]
-                    ],
-                    "premium": lookup_key_to_price[
-                        ids["regular_price_keys"]["annual"]["premium"]
-                    ],
+                    plan_type: lookup_key_to_price[
+                        ids["regular_price_keys"]["annual"][plan_type]
+                    ]
+                    for plan_type in plan_types
                 },
                 "monthly": {
-                    "personal": lookup_key_to_price[
-                        ids["regular_price_keys"]["monthly"]["personal"]
-                    ],
-                    "premium": lookup_key_to_price[
-                        ids["regular_price_keys"]["monthly"]["premium"]
-                    ],
+                    plan_type: lookup_key_to_price[
+                        ids["regular_price_keys"]["monthly"][plan_type]
+                    ]
+                    for plan_type in plan_types
                 },
             }
         }
@@ -89,20 +97,16 @@ class PricingManager:
                 "info": sales_info["sale_description"],
                 "prices": {
                     "annual": {
-                        "personal": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["annual"]["personal"]
-                        ],
-                        "premium": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["annual"]["premium"]
-                        ],
+                        plan_type: lookup_key_to_price[
+                            sales_info["sale_price_ids"]["annual"][plan_type]
+                        ]
+                        for plan_type in plan_types
                     },
                     "monthly": {
-                        "personal": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["monthly"]["personal"]
-                        ],
-                        "premium": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["monthly"]["premium"]
-                        ],
+                        plan_type: lookup_key_to_price[
+                            sales_info["sale_price_ids"]["monthly"][plan_type]
+                        ]
+                        for plan_type in plan_types
                     },
                 },
             }
@@ -120,70 +124,20 @@ class PricingManager:
             lookup_key_to_price = self._get_default_prices(pricing_config, "personal")
             prices = pricing_config["personal"]["prices"]["default"]
 
-        ret: UserFacingPrices = {
-            "prices": {
-                "annual": {
-                    "personal": lookup_key_to_price[prices["annual"]["personal"]],
-                    "premium": lookup_key_to_price[prices["annual"]["premium"]],
-                },
-                "monthly": {
-                    "personal": lookup_key_to_price[prices["monthly"]["personal"]],
-                    "premium": lookup_key_to_price[prices["monthly"]["premium"]],
-                },
-            }
-        }
-        return ret
-
-    def get_business_plan_user_facing_price_data(
-        self, pricing_config: PricingModel, *, date: datetime | None = None
-    ) -> UserFacingPrices:
-        ids, lookup_key_to_price = self._get_user_facing_price_data(
-            pricing_config, "personal", date=date
-        )
-        sales_info = ids.get("sale_info")
+        personal_plan_types = get_personal_plan_types(pricing_config)
 
         ret: UserFacingPrices = {
             "prices": {
                 "annual": {
-                    "small_business": lookup_key_to_price[
-                        ids["regular_price_keys"]["annual"]["small_business"]
-                    ],
-                    "enterprise": lookup_key_to_price[
-                        ids["regular_price_keys"]["annual"]["enterprise"]
-                    ],
+                    plan_type: lookup_key_to_price[prices["annual"][plan_type]]
+                    for plan_type in personal_plan_types
                 },
                 "monthly": {
-                    "small_business": lookup_key_to_price[
-                        ids["regular_price_keys"]["monthly"]["small_business"]
-                    ],
-                    "enterprise": lookup_key_to_price[
-                        ids["regular_price_keys"]["monthly"]["enterprise"]
-                    ],
+                    plan_type: lookup_key_to_price[prices["monthly"][plan_type]]
+                    for plan_type in personal_plan_types
                 },
             }
         }
-        if sales_info:
-            ret["sale"] = {
-                "info": sales_info["sale_description"],
-                "prices": {
-                    "annual": {
-                        "small_business": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["annual"]["small_business"]
-                        ],
-                        "enterprise": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["annual"]["enterprise"]
-                        ],
-                    },
-                    "monthly": {
-                        "small_business": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["monthly"]["small_business"]
-                        ],
-                        "enterprise": lookup_key_to_price[
-                            sales_info["sale_price_ids"]["monthly"]["enterprise"]
-                        ],
-                    },
-                },
-            }
         return ret
 
     @cached(cache=TTLCache(maxsize=5, ttl=300), key=_custom_key)

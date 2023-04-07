@@ -1,10 +1,12 @@
+import { capitalize } from "../../../utils";
+
 const planTypeStrings: Record<string, string> = {
   personal: "Personal",
   premium: "Premium",
 };
 
 export function getPlanTypeString(planType: string) {
-  return planTypeStrings[planType] ?? "Custom";
+  return planTypeStrings[planType] ?? capitalize(planType);
 }
 
 const pricingTierStrings: Record<string, string> = {

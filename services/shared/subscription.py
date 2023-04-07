@@ -17,13 +17,9 @@ from shared.util import (
     get_iso_time_string_from_epoch,
 )
 
-SubscriptionPlan = SubscriptionTypeLiteral
-
-
 _PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "sk"
 _SUBSCRIPTION_KEY = "subscription"
-_FREE_PERSONAL_POST_COUNT = 5
 
 
 class BasicCardPaymentInfo(TypedDict):
@@ -47,7 +43,7 @@ class _SubscriptionTermsBase(TypedDict, total=False):
 
 
 class SubscriptionTerms(_SubscriptionTermsBase):
-    plan: SubscriptionPlan
+    plan: SubscriptionTypeLiteral
     period: SubscriptionPeriod
 
 
@@ -57,7 +53,7 @@ class _PendingUpdateCancellation(TypedDict):
 
 class _PendingUpdateDowngrade(TypedDict):
     type: Literal["downgrade"]
-    new_plan: SubscriptionPlan
+    new_plan: SubscriptionTypeLiteral
     new_period: SubscriptionPeriod
 
 
@@ -71,7 +67,7 @@ class _SubscriptionRow(TypedDict):
     owner: str
     next_billing_date: str
     expiry_date: str
-    plan: SubscriptionPlan
+    plan: SubscriptionTypeLiteral
     period: SubscriptionPeriod
     card_info: BasicCardPaymentInfo | None
     pricing_tier: str | None
@@ -83,7 +79,7 @@ class Subscription:
         self,
         *,
         principal_id: str,
-        plan: SubscriptionPlan,
+        plan: SubscriptionTypeLiteral,
         next_billing_date: str,
         expiry_date: str,
         personal: bool,
@@ -92,7 +88,7 @@ class Subscription:
         next_update: SubscriptionTerms | None,
     ):
         self._owner = principal_id
-        self._plan: SubscriptionPlan = plan
+        self._plan: SubscriptionTypeLiteral = plan
         self._next_billing_date = next_billing_date
         self._expiry_date = expiry_date
         self._personal = personal
@@ -124,10 +120,6 @@ class Subscription:
     def period(self):
         return self._period
 
-    # @property
-    # def properties(self):
-    #     return _SUBSCRIPTION_PROPERTIES[self._plan]
-
     def is_personal(self):
         return self._personal
 
@@ -135,10 +127,8 @@ class Subscription:
         return self._next_update is None
 
     def is_active(self):
-        return True  # This is temporary for limit testing.
         expiry_time = get_datetime_from_iso_string(self._expiry_date)
         return expiry_time < datetime.utcnow().replace(tzinfo=timezone.utc)
-        return False
 
 
 class SubscriptionManager:
@@ -153,7 +143,7 @@ class SubscriptionManager:
         *,
         principal_id: str,
         stripe_subscription_id: str,
-        plan: SubscriptionPlan,
+        plan: SubscriptionTypeLiteral,
         period: SubscriptionPeriod,
         period_end_date: int,
         pricing_tier: str | None,
@@ -171,7 +161,7 @@ class SubscriptionManager:
         self,
         principal_id: str,
         stripe_subscription_id: str,
-        plan: SubscriptionPlan,
+        plan: SubscriptionTypeLiteral,
         period: SubscriptionPeriod,
         period_end_date: int,
         pricing_tier: str | None,
@@ -289,9 +279,9 @@ class SubscriptionManager:
             if email_verified:
                 return config["personal"]["trial"]
             return config["personal"]["unverified_trial"]
-        if subscription.plan in {"small_business", "enterprise"}:
-            return config["business"][subscription.plan]  # type: ignore
-        return config["personal"][subscription.plan]  # type: ignore
+        if not subscription.is_personal():
+            return config["business"][subscription.plan]
+        return config["personal"][subscription.plan]
 
     def get_stripe_subscription_id(self, principal_id: str):
         row = self._get_subscription_row(principal_id)
@@ -316,7 +306,7 @@ class SubscriptionManager:
     def change_subscription_immediately(
         self,
         principal_id: str,
-        new_plan: SubscriptionPlan,
+        new_plan: SubscriptionTypeLiteral,
         new_period: SubscriptionPeriod,
         new_end_date: int,
         amount: int,
@@ -380,7 +370,7 @@ class SubscriptionManager:
     def prepare_subscription_downgrade(
         self,
         subscription_id: str,
-        new_plan: SubscriptionPlan,
+        new_plan: SubscriptionTypeLiteral,
         new_period: SubscriptionPeriod,
     ):
         subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
@@ -435,7 +425,7 @@ class SubscriptionManager:
     def handle_subscription_change(
         self,
         subscription_id: str,
-        new_plan: SubscriptionPlan,
+        new_plan: SubscriptionTypeLiteral,
         new_period: SubscriptionPeriod,
         new_amount: int,
     ):

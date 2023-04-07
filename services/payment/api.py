@@ -12,9 +12,10 @@ from mypy_boto3_sqs import SQSClient
 
 from shared.common_routing import make_user_principal_builder
 from shared.config import (
-    PersonalSubscriptionTypeLiteral,
     RootConfig,
     get_main_configuration,
+    get_personal_plan_types,
+    is_personal_subscription_downgrade,
 )
 from shared.dynamo import DynamoAdapter
 from shared.principal import AuthenticatedPrincipal, Principal
@@ -87,8 +88,8 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
 
 @router.route("/subscription/prices", method=HttpMethod.GET)
 def get_prices(_context: RequestContext):
-    price_info = _pricing_manager.get_public_personal_plan_user_facing_price_data(
-        _app_config["pricing"]
+    price_info = _pricing_manager.get_public_plan_user_facing_price_data(
+        _app_config["pricing"], category="personal"
     )
     return success(cast(dict[str, Any], {"subscriptions": price_info}))
 
@@ -105,7 +106,7 @@ def get_prices_for_user(_context: RequestContext, principal: Principal):
 
 
 class _InitiateSubscriptionRequest(TypedDict):
-    plan: PersonalSubscriptionTypeLiteral
+    plan: str
     period: SubscriptionPeriod
 
 
@@ -114,6 +115,9 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     request = trycast(_InitiateSubscriptionRequest, context.body)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid subscription request")
+
+    if request["plan"] not in get_personal_plan_types(_app_config["pricing"]):
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
 
     existing_subscription = _subscription_manager.get_subscription(principal.user_id)
     if existing_subscription is not None:
@@ -243,17 +247,20 @@ def get_next_payment(_context: RequestContext, principal: Principal):
     return success({"next": price})
 
 
-class _ModifySubscriptionRequest(TypedDict):
-    plan: PersonalSubscriptionTypeLiteral
+class _UpdateSubscriptionRequest(TypedDict):
+    plan: str
     period: SubscriptionPeriod
     confirm: bool
 
 
 @router.authorized_route("/subscription/update", method=HttpMethod.PUT)
 def update_subscription(context: RequestContext, principal: Principal):
-    request = trycast(_ModifySubscriptionRequest, context.body)
+    request = trycast(_UpdateSubscriptionRequest, context.body)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
+
+    if request["plan"] not in get_personal_plan_types(_app_config["pricing"]):
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
 
     existing_subscription = _subscription_manager.get_subscription(principal.user_id)
 
@@ -273,7 +280,9 @@ def update_subscription(context: RequestContext, principal: Principal):
 
     if existing_subscription.period == "annual" and request["period"] == "monthly":
         is_downgrade = True
-    if existing_subscription.plan == "premium" and request["plan"] == "personal":
+    if is_personal_subscription_downgrade(
+        _app_config["pricing"], existing_subscription.plan, request["plan"]
+    ):
         is_downgrade = True
 
     subscription_id = _subscription_manager.get_stripe_subscription_id(
