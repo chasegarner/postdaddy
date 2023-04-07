@@ -71,6 +71,9 @@ export const AccountsTable = (props: Props) => {
     { ssr: false }
   );
 
+  const [connectAccountLoading, setConnectAccountLoading] =
+    React.useState(false);
+
   const appContext = useApplicationContext();
   const contextDispatch = useContextDispatch();
   const timezone = appContext.user.settings.timezone ?? undefined;
@@ -148,14 +151,7 @@ export const AccountsTable = (props: Props) => {
         transformer: (account) => {
           return (
             <HStack spacing="1">
-              {account.linked === false && (
-                <IconButton
-                  aria-label="Relink"
-                  icon={<FaHammer />}
-                  variant={"ghost"}
-                  onClick={() => addRedditAccount(toast)}
-                />
-              )}
+              {account.linked === false && <RelinkButton />}
               <IconButton
                 icon={<FiTrash2 fontSize="1.25rem" />}
                 variant="ghost"
@@ -261,8 +257,12 @@ export const AccountsTable = (props: Props) => {
                         variant={"solid"}
                         // colorScheme={accountsMaxed ? "gray" : "blue"}
                         isDisabled={accountsMaxed}
-                        onClick={() => addRedditAccount(toast)}
+                        onClick={() =>
+                          addRedditAccount(setConnectAccountLoading, toast)
+                        }
                         size={"sm"}
+                        isLoading={connectAccountLoading}
+                        loadingText={"Connecting to Reddit..."}
                       >
                         Connect Account{limits}
                       </Button>
@@ -278,12 +278,17 @@ export const AccountsTable = (props: Props) => {
   );
 };
 
-async function addRedditAccount(toast: ReturnType<typeof useToast>) {
+async function addRedditAccount(
+  setLoading: (loading: boolean) => void,
+  toast: ReturnType<typeof useToast>
+) {
+  setLoading(true);
   const [success, response] = await connectRedditAccount();
 
   if (success) {
     window.location = response.redirect_uri as unknown as Location;
   } else {
+    setLoading(false);
     showApiError(toast, "Could not connect Reddit account.", response);
   }
 }
@@ -296,5 +301,19 @@ function AuthorizationError() {
         Account must be relinked to PostDaddy.
       </Text>
     </HStack>
+  );
+}
+
+function RelinkButton() {
+  const toast = useToast();
+  const [loading, setLoading] = React.useState(false);
+  return (
+    <IconButton
+      aria-label="Relink"
+      icon={<FaHammer />}
+      variant={"ghost"}
+      onClick={() => addRedditAccount(setLoading, toast)}
+      isLoading={loading}
+    />
   );
 }
