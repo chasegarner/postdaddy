@@ -12,7 +12,6 @@ import {
   useColorModeValue as mode,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { SubscriptionPlan } from "../../../model/subscriptions";
 import { PriceDisplay } from "./PriceDisplay";
 
 const CheckIcon = createIcon({
@@ -117,7 +116,7 @@ interface PricingCardProps extends BoxProps {
   price: number | undefined;
   salePrice?: number;
   monthly: boolean;
-  plan: SubscriptionPlan;
+  plan: string;
   selectAction: () => void;
   currency: string;
   disabled: boolean;

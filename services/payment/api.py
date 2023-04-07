@@ -152,7 +152,9 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     }
 
     if sale_price:
-        data["percent_off"] = sale_price["unit_amount"] / normal_price["unit_amount"]
+        data["percent_off"] = 1 - (
+            sale_price["unit_amount"] / normal_price["unit_amount"]
+        )
 
     return success(data)
 
@@ -240,8 +242,8 @@ def get_next_payment(_context: RequestContext, principal: Principal):
     price = _pricing_manager.get_price_for_product_type_and_tier(
         pricing_config=_app_config["pricing"],
         pricing_category="personal",
-        subscription_plan=next_update["plan"],
-        period=next_update["period"],
+        subscription_plan=next_update["plan"]["value"],
+        period=next_update["period"]["value"],
         tier=next_update.get("pricing_tier"),
     )
     return success({"next": price})
@@ -268,8 +270,8 @@ def update_subscription(context: RequestContext, principal: Principal):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
 
     if (next_subscription := existing_subscription.next) and (
-        next_subscription["period"] == request["period"]
-        and next_subscription["plan"] == request["plan"]
+        next_subscription["period"]["value"] == request["period"]
+        and next_subscription["plan"]["value"] == request["plan"]
     ):
         raise ErrorResponse(
             HTTPStatus.BAD_REQUEST,
@@ -277,13 +279,17 @@ def update_subscription(context: RequestContext, principal: Principal):
         )
 
     is_downgrade = False
+    period_downgrade = False
+    plan_downgrade = False
 
     if existing_subscription.period == "annual" and request["period"] == "monthly":
         is_downgrade = True
+        period_downgrade = True
     if is_personal_subscription_downgrade(
         _app_config["pricing"], existing_subscription.plan, request["plan"]
     ):
         is_downgrade = True
+        plan_downgrade = True
 
     subscription_id = _subscription_manager.get_stripe_subscription_id(
         principal.user_id
@@ -327,7 +333,11 @@ def update_subscription(context: RequestContext, principal: Principal):
     if is_downgrade:
         if request["confirm"]:
             _subscription_manager.prepare_subscription_downgrade(
-                subscription_id, request["plan"], request["period"]
+                subscription_id,
+                request["plan"],
+                request["period"],
+                plan_downgrade=plan_downgrade,
+                period_downgrade=period_downgrade,
             )
             _stripe_manager.cancel_subscription_at_period_end(subscription_id)
             return success(

@@ -51,6 +51,7 @@ class _SubscriptionLimits(TypedDict):
 class _CurrentSubscriptionTerms(SubscriptionTerms):
     billing_date: str
     end_date: str
+    capped: bool
 
 
 class _RenewalSubscriptionTerms(SubscriptionTerms):

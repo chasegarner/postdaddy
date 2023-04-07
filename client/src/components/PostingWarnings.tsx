@@ -2,6 +2,7 @@ import { Stack } from "@chakra-ui/react";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  hasBestSubscription,
   useApplicationContext,
   useDatePreferences,
 } from "../context/UserInfoContext";
@@ -23,8 +24,7 @@ export function PostingWarnings(props: Props) {
     appContext.context.reddit.post_stats.scheduled >=
       (appContext.subscription.limits.reddit.posts ?? Number.MAX_SAFE_INTEGER);
 
-  const subscriptionCapped =
-    appContext.subscription.current?.plan === "premium";
+  const subscriptionCapped = hasBestSubscription(appContext);
   const emailUnverified =
     appContext.user.email_verified === false &&
     appContext.subscription.current === null;

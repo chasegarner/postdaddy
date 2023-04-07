@@ -1,15 +1,6 @@
-import {
-  Flex,
-  Stack,
-  useColorModeValue,
-} from "@chakra-ui/react";
+import { Flex, Stack, useColorModeValue } from "@chakra-ui/react";
 import * as React from "react";
-import {
-  FiLogOut,
-  FiMoon,
-  FiSettings,
-  FiTrendingUp,
-} from "react-icons/fi";
+import { FiLogOut, FiMoon, FiSettings, FiTrendingUp } from "react-icons/fi";
 import { Paths } from "../routes";
 import {
   getInviteCount,

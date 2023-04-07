@@ -120,26 +120,26 @@ export function ChangeSubscriptionView() {
           Change Subscription
         </Heading>
         <SubscriptionSelectGrid
-          initialMonthly={subscription.renewal?.period === "monthly"}
+          initialMonthly={subscription.renewal?.period.value === "monthly"}
           selected={
             subscription.renewal
               ? {
-                  plan: subscription.renewal.plan,
-                  monthly: subscription.renewal.period === "monthly",
+                  plan: subscription.renewal.plan.value,
+                  monthly: subscription.renewal.period.value === "monthly",
                 }
               : undefined
           }
           current={{
-            plan: subscription.current.plan,
-            monthly: subscription.current.period === "monthly",
+            plan: subscription.current.plan.value,
+            monthly: subscription.current.period.value === "monthly",
           }}
           makeButtonText={(plan, monthly) => {
-            const selectedPlan = plan === subscription.renewal?.plan;
+            const selectedPlan = plan === subscription.renewal?.plan.value;
             const selectedPeriod =
-              monthly === (subscription.renewal?.period === "monthly");
-            const currentPlan = plan === subscription.current?.plan;
+              monthly === (subscription.renewal?.period.value === "monthly");
+            const currentPlan = plan === subscription.current?.plan.value;
             const currentPeriod =
-              monthly === (subscription.current?.period === "monthly");
+              monthly === (subscription.current?.period.value === "monthly");
             if (
               currentPlan &&
               currentPeriod &&

@@ -74,12 +74,6 @@ export function EditSubscriptionCard(props: Props) {
 
   const subscriptionIsEnding = subscription.renewal === null;
 
-  const periodDowngrade =
-    subscription.current.period === "annual" &&
-    subscription.renewal?.period === "monthly";
-  const planDowngrade =
-    subscription.current.plan === "premium" &&
-    subscription.renewal?.plan === "personal";
   const pricingTierChange =
     !subscriptionIsEnding &&
     subscription.current.pricing_tier !== subscription.renewal?.pricing_tier;
@@ -96,7 +90,7 @@ export function EditSubscriptionCard(props: Props) {
         <HStack justify={"space-between"} align="flex-start">
           <Stack>
             <Text fontSize="lg" fontWeight={"semibold"}>
-              {getPlanTypeString(subscription.current.plan)} Plan
+              {getPlanTypeString(subscription.current.plan.value)} Plan
             </Text>
             <Text fontWeight={"medium"}>
               Pricing: {getPricingTierString(subscription.current.pricing_tier)}
@@ -166,17 +160,18 @@ export function EditSubscriptionCard(props: Props) {
               {getPricingTierString(subscription.renewal?.pricing_tier)}.
             </Text>
           )}
-          {periodDowngrade && (
+          {subscription.renewal?.period.downgrade && (
             <Text>
               At the end of the billing period, your billing period will switch
               from annual to monthly.
             </Text>
           )}
-          {planDowngrade && (
+          {subscription.renewal?.plan.downgrade && (
             <Text>
               At the end of the billing period, your plan will switch from{" "}
-              {getPlanTypeString(subscription.current.plan)} to{" "}
-              {getPlanTypeString(subscription.renewal?.plan ?? "unknown")}.
+              {getPlanTypeString(subscription.current.plan.value)} to{" "}
+              {getPlanTypeString(subscription.renewal?.plan.value ?? "unknown")}
+              .
             </Text>
           )}
           {subscriptionIsEnding && (

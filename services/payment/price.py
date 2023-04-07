@@ -239,7 +239,7 @@ class PricingManager:
             prices = self._stripe_manager.get_prices_by_lookup_keys(
                 [lookup_key, sale_lookup_key]
             )
-            return prices[0], prices[1]
+            return prices[1], prices[0]
 
         prices = self._stripe_manager.get_prices_by_lookup_keys([lookup_key])
         return prices[0], None

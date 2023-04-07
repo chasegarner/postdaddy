@@ -1,10 +1,4 @@
-import {
-  Box,
-  Flex,
-  SimpleGrid,
-  useColorModeValue as mode,
-  useToast,
-} from "@chakra-ui/react";
+import { Box, Flex, SimpleGrid, useToast } from "@chakra-ui/react";
 import * as React from "react";
 import { PeriodSwitcher } from "./PeriodSwitcher";
 import { PricingCard } from "./PricingCard";
@@ -28,7 +22,7 @@ interface PricingData {
   name: string;
   description: string;
   features: string[];
-  keyName: "personal" | "premium";
+  keyName: string;
 }
 
 const personalPricingData: PricingData[] = [
@@ -86,12 +80,12 @@ export const SubscriptionSelectGrid = (props: Props) => {
               description={pricingData.description}
               key={pricingData.keyName}
               features={pricingData.features}
-              price={prices?.prices[cadence][pricingData.keyName].amount}
+              price={prices?.prices[cadence][pricingData.keyName]!.amount}
               salePrice={
-                prices?.sale?.prices[cadence][pricingData.keyName].amount
+                prices?.sale?.prices[cadence][pricingData.keyName]!.amount
               }
               currency={
-                prices?.sale?.prices[cadence][pricingData.keyName].currency ??
+                prices?.sale?.prices[cadence][pricingData.keyName]!.currency ??
                 "usd"
               }
               monthly={monthly}

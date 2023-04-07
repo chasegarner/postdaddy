@@ -42,9 +42,21 @@ class _SubscriptionTermsBase(TypedDict, total=False):
     pricing_tier: str
 
 
+class _TermsBase(TypedDict, total=False):
+    downgrade: bool
+
+
+class _PlanTerms(_TermsBase):
+    value: SubscriptionTypeLiteral
+
+
+class _PeriodTerms(_TermsBase):
+    value: SubscriptionPeriod
+
+
 class SubscriptionTerms(_SubscriptionTermsBase):
-    plan: SubscriptionTypeLiteral
-    period: SubscriptionPeriod
+    plan: _PlanTerms
+    period: _PeriodTerms
 
 
 class _PendingUpdateCancellation(TypedDict):
@@ -55,6 +67,8 @@ class _PendingUpdateDowngrade(TypedDict):
     type: Literal["downgrade"]
     new_plan: SubscriptionTypeLiteral
     new_period: SubscriptionPeriod
+    plan_downgrade: bool
+    period_downgrade: bool
 
 
 PendingUpdate = _PendingUpdateCancellation | _PendingUpdateDowngrade
@@ -372,12 +386,17 @@ class SubscriptionManager:
         subscription_id: str,
         new_plan: SubscriptionTypeLiteral,
         new_period: SubscriptionPeriod,
+        *,
+        plan_downgrade: bool,
+        period_downgrade: bool,
     ):
         subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
         downgrade_action: _PendingUpdateDowngrade = {
             "type": "downgrade",
             "new_plan": new_plan,
             "new_period": new_period,
+            "plan_downgrade": plan_downgrade,
+            "period_downgrade": period_downgrade,
         }
         self._data_handle.update(
             {
@@ -462,16 +481,22 @@ def _compute_next_from_pending_update(
     update = subscription["pending_updates"]
     if update is None:
         terms: SubscriptionTerms = {
-            "plan": subscription["plan"],
-            "period": subscription["period"],
+            "plan": {"value": subscription["plan"]},
+            "period": {"value": subscription["period"]},
         }
         if subscription["pricing_tier"] is not None:
             terms["pricing_tier"] = subscription["pricing_tier"]
         return terms
     if update["type"] == "downgrade":
         terms: SubscriptionTerms = {
-            "plan": update["new_plan"],
-            "period": update["new_period"],
+            "plan": {
+                "value": update["new_plan"],
+                "downgrade": update["plan_downgrade"],
+            },
+            "period": {
+                "value": update["new_period"],
+                "downgrade": update["period_downgrade"],
+            },
         }
         if subscription["pricing_tier"] is not None:
             terms["pricing_tier"] = subscription["pricing_tier"]

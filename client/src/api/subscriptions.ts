@@ -1,7 +1,6 @@
 import {
   PaymentPeriod,
   SubscriptionPrices,
-  SubscriptionPlan,
   PaymentCard,
 } from "../model/subscriptions";
 import { runGetRequest, runPostRequest, runPutRequest } from "../utils";
@@ -45,7 +44,7 @@ export async function getSubscriptionUpdatePrices(): AsyncApiResponse<GetSubscri
 }
 
 export async function initiatePayment(
-  plan: SubscriptionPlan,
+  plan: string,
   period: PaymentPeriod
 ): AsyncApiResponse<GetPaymentIntentResponse> {
   const response = await runPostRequest(
@@ -135,7 +134,7 @@ export type ChangeSubscriptionResponse =
   | RestoreChangeSubscriptionResponse;
 
 export async function previewChangeSubscription(
-  plan: SubscriptionPlan,
+  plan: string,
   period: PaymentPeriod
 ): AsyncApiResponse<PreviewChangeSubscriptionResponse> {
   return _changeSubscription(
@@ -146,7 +145,7 @@ export async function previewChangeSubscription(
 }
 
 export async function changeSubscription(
-  plan: SubscriptionPlan,
+  plan: string,
   period: PaymentPeriod
 ): AsyncApiResponse<ChangeSubscriptionResponse> {
   return _changeSubscription(
@@ -157,7 +156,7 @@ export async function changeSubscription(
 }
 
 async function _changeSubscription(
-  plan: SubscriptionPlan,
+  plan: string,
   period: PaymentPeriod,
   preview: boolean
 ) {

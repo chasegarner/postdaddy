@@ -19,7 +19,7 @@ import {
   useContextDispatch,
   useDatePreferences,
 } from "../../../context/UserInfoContext";
-import { PaymentPeriod, SubscriptionPlan } from "../../../model/subscriptions";
+import { PaymentPeriod } from "../../../model/subscriptions";
 import { Paths } from "../../../routes";
 import { formatBillingDate } from "../../../utilities/date";
 import { formatCurrency, sleep } from "../../../utils";
@@ -28,7 +28,7 @@ import { StripeElementsWrapper } from "./StripeElementsWrapper";
 
 interface OwnConfirmSubscriptionChangeModalProps {
   newSubscription: {
-    plan: SubscriptionPlan;
+    plan: string;
     period: PaymentPeriod;
   };
 }

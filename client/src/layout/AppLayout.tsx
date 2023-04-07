@@ -19,7 +19,7 @@ import { Crisp } from "crisp-sdk-web";
 export const CondensedSidebarLayout = () => {
   const isDesktop =
     useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? true;
-  const { user } = useApplicationContext();
+  const { user, subscription } = useApplicationContext();
   const spoofDisclosure = useDisclosure();
 
   React.useEffect(() => {
@@ -56,7 +56,8 @@ export const CondensedSidebarLayout = () => {
           <Flex direction={"column"} flex="1">
             <Stack flex="1">
               <Flex flex="1" direction="column" align="stretch">
-                {user.email_verified === false && <VerifyEmailBanner mb="6" />}
+                {user.email_verified === false &&
+                  subscription.current === null && <VerifyEmailBanner mb="6" />}
                 <Outlet />
               </Flex>
             </Stack>

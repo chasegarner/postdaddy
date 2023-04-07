@@ -3,18 +3,9 @@ interface Price {
   currency: string;
 }
 
-interface PlanPrices {
-  personal: Price;
-  premium: Price;
-  small_business: Price;
-  enterprise: Price;
-}
-
-export type SubscriptionPlan = keyof PlanPrices;
-
 export interface Prices {
-  annual: PlanPrices;
-  monthly: PlanPrices;
+  annual: Record<string, Price>;
+  monthly: Record<string, Price>;
 }
 
 export type PaymentPeriod = keyof Prices;

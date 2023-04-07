@@ -66,10 +66,11 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
 
     if subscription:
         body["subscription"]["current"] = {
-            "plan": subscription.plan,
-            "period": subscription.period,
+            "plan": {"value": subscription.plan},
+            "period": {"value": subscription.period},
             "billing_date": subscription.billing_date,
             "end_date": subscription.expiry_date,
+            "capped": subscription.plan == "premium",
         }
         if subscription.pricing_tier:
             body["subscription"]["current"]["pricing_tier"] = subscription.pricing_tier

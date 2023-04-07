@@ -12,7 +12,7 @@ import * as React from "react";
 import { FiThumbsUp } from "react-icons/fi";
 import { NiceBanner } from "../../components/NiceBanner";
 import { PaymentElement } from "@stripe/react-stripe-js";
-import { PaymentPeriod, SubscriptionPlan } from "../../model/subscriptions";
+import { PaymentPeriod } from "../../model/subscriptions";
 import {
   GetPaymentIntentResponse,
   initiatePayment,
@@ -103,7 +103,7 @@ export function HighLevelSubscriptionPaymentView() {
 }
 
 interface Props {
-  selectedPlan: SubscriptionPlan;
+  selectedPlan: string;
   selectedPeriod: PaymentPeriod;
   clientSecret: string;
   stripe: NonNullable<ReturnType<typeof useStripeContext>["state"]["stripe"]>;

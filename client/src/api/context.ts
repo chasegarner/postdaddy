@@ -1,5 +1,5 @@
 import { AllSwitches, Invite, RedditAccount, Team } from "../model/app-context";
-import { PaymentPeriod, SubscriptionPlan } from "../model/subscriptions";
+import { PaymentPeriod } from "../model/subscriptions";
 import { runGetRequest } from "../utils";
 import {
   AsyncApiResponse,
@@ -45,14 +45,21 @@ interface InnerContext {
 }
 
 interface SubscriptionTerms {
-  plan: SubscriptionPlan;
-  period: PaymentPeriod;
+  plan: {
+    value: string;
+    downgrade?: boolean;
+  };
+  period: {
+    value: PaymentPeriod;
+    downgrade?: boolean;
+  };
   pricing_tier?: string;
 }
 
 interface CurrentSubscriptionTerms extends SubscriptionTerms {
   billing_date: string;
   end_date: string;
+  capped: boolean;
 }
 
 interface SubscriptionInfo {
