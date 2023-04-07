@@ -13,8 +13,8 @@ from mypy_boto3_sqs import SQSClient
 from shared.common_routing import make_user_principal_builder
 from shared.config import (
     RootConfig,
+    get_buyable_plan_types,
     get_main_configuration,
-    get_personal_plan_types,
     is_personal_subscription_downgrade,
 )
 from shared.dynamo import DynamoAdapter
@@ -99,10 +99,12 @@ def get_prices_for_user(_context: RequestContext, principal: Principal):
     subscription = _subscription_manager.get_subscription(principal.user_id)
     if subscription is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User does not have a subscription")
-    price_info = _pricing_manager.get_personal_user_upgrade_pricing(
-        _app_config["pricing"], subscription.pricing_tier
+    price_info, buyable_caveat = _pricing_manager.get_personal_user_upgrade_pricing(
+        _app_config["pricing"], subscription.plan, subscription.pricing_tier
     )
-    return success(cast(dict[str, Any], {"subscriptions": price_info}))
+    return success(
+        cast(dict[str, Any], {"subscriptions": price_info, "caveat": buyable_caveat})
+    )
 
 
 class _InitiateSubscriptionRequest(TypedDict):
@@ -116,7 +118,9 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid subscription request")
 
-    if request["plan"] not in get_personal_plan_types(_app_config["pricing"]):
+    if request["plan"] not in get_buyable_plan_types(
+        _app_config["pricing"], "personal"
+    ):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
 
     existing_subscription = _subscription_manager.get_subscription(principal.user_id)
@@ -261,7 +265,9 @@ def update_subscription(context: RequestContext, principal: Principal):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid request")
 
-    if request["plan"] not in get_personal_plan_types(_app_config["pricing"]):
+    if request["plan"] not in get_buyable_plan_types(
+        _app_config["pricing"], "personal"
+    ):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Plan type is not valid")
 
     existing_subscription = _subscription_manager.get_subscription(principal.user_id)

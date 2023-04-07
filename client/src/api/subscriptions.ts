@@ -36,7 +36,12 @@ export async function getSubscriptionPrices(): AsyncApiResponse<GetSubscriptionP
   return makeApiResponse(response);
 }
 
-export async function getSubscriptionUpdatePrices(): AsyncApiResponse<GetSubscriptionPricesResponse> {
+interface GetSubscriptionUpdatePricesResponse
+  extends GetSubscriptionPricesResponse {
+  caveat: boolean;
+}
+
+export async function getSubscriptionUpdatePrices(): AsyncApiResponse<GetSubscriptionUpdatePricesResponse> {
   const response = await runGetRequest(
     getApiEndpoint("subscription/update/prices")
   );

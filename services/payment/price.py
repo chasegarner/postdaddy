@@ -16,8 +16,7 @@ from shared.config import (
     PricingModel,
     Sale,
     SubscriptionTypeLiteral,
-    get_business_plan_types,
-    get_personal_plan_types,
+    get_buyable_plan_types,
 )
 from shared.error import PreconditionError
 from shared.stripe import StripeManager
@@ -70,11 +69,7 @@ class PricingManager:
         )
         sales_info = ids.get("sale_info")
 
-        plan_types = (
-            get_personal_plan_types(pricing_config)
-            if category == "personal"
-            else get_business_plan_types(pricing_config)
-        )
+        plan_types = get_buyable_plan_types(pricing_config, category)
 
         ret: UserFacingPrices = {
             "prices": {
@@ -113,7 +108,10 @@ class PricingManager:
         return ret
 
     def get_personal_user_upgrade_pricing(
-        self, pricing_config: PricingModel, pricing_tier: str | None
+        self,
+        pricing_config: PricingModel,
+        current_plan: SubscriptionTypeLiteral,
+        pricing_tier: str | None,
     ):
         if pricing_tier:
             tier, lookup_key_to_price = self._get_prices_for_tier(
@@ -124,7 +122,14 @@ class PricingManager:
             lookup_key_to_price = self._get_default_prices(pricing_config, "personal")
             prices = pricing_config["personal"]["prices"]["default"]
 
-        personal_plan_types = get_personal_plan_types(pricing_config)
+        personal_plan_types = get_buyable_plan_types(pricing_config, "personal")
+
+        # If the user's current plan is no longer purchasable, let them know with the caveat flag
+        if current_plan not in personal_plan_types:
+            personal_plan_types.append(current_plan)
+            buyable_caveat = True
+        else:
+            buyable_caveat = False
 
         ret: UserFacingPrices = {
             "prices": {
@@ -138,7 +143,7 @@ class PricingManager:
                 },
             }
         }
-        return ret
+        return ret, buyable_caveat
 
     @cached(cache=TTLCache(maxsize=5, ttl=300), key=_custom_key)
     def _get_user_facing_price_data(

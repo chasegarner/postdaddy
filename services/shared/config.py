@@ -35,9 +35,14 @@ class PricesField(TypedDict):
     tiers: list[PricingTier]
 
 
+class _PlanAttributes(TypedDict):
+    name: str
+    buyable: bool
+    complimentary: bool
+
+
 class PricingCategory(TypedDict):
-    # TODO: Plans should be list of TypedDicts with name, visibility to users, etc
-    plans: list[str]
+    plans: list[_PlanAttributes]
     prices: PricesField
     sales: list[Sale]
 
@@ -196,12 +201,12 @@ def get_reddit_blacklist(config: RootConfig):
     return {account.lower() for account in config["access"]["reddit_blacklist"]}
 
 
-def get_personal_plan_types(config: PricingModel):
-    return config["personal"]["plans"]
+def get_plan_types(config: PricingModel, category: PricingCategories):
+    return [plan["name"] for plan in config[category]["plans"]]
 
 
-def get_business_plan_types(config: PricingModel):
-    return config["business"]["plans"]
+def get_buyable_plan_types(config: PricingModel, category: PricingCategories):
+    return [plan["name"] for plan in config[category]["plans"] if plan["buyable"]]
 
 
 def is_personal_subscription_downgrade(
@@ -209,7 +214,7 @@ def is_personal_subscription_downgrade(
     old_subscription: SubscriptionTypeLiteral,
     new_subscription: SubscriptionTypeLiteral,
 ):
-    for item in get_personal_plan_types(config):
+    for item in get_plan_types(config, "personal"):
         # If we see the old subscription first, we know it must be an upgrade
         if item == old_subscription:
             return False

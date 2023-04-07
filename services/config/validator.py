@@ -8,6 +8,7 @@ import pytz
 
 from shared.config import (
     PriceLookupKeys,
+    PricingCategories,
     PricingCategory,
     PricingModel,
     RootConfig,
@@ -120,16 +121,20 @@ def _validate_date_range(start_date_str: str, end_date_str: str):
 
 
 def _validate_plan_names_match_pricing_keys(pricing_config: PricingModel):
-    _validate_subcategory_plan_names_match_pricing_keys(pricing_config["business"])
-    _validate_subcategory_plan_names_match_pricing_keys(pricing_config["personal"])
+    _validate_subcategory_plan_names_match_pricing_keys(pricing_config, "business")
+    _validate_subcategory_plan_names_match_pricing_keys(pricing_config, "personal")
 
 
 def _validate_subcategory_plan_names_match_pricing_keys(
-    pricing_category: PricingCategory,
+    pricing_config: PricingModel, category: PricingCategories
 ):
-    known_plan_names = set(pricing_category["plans"])
-    _validate_keys(known_plan_names, pricing_category["prices"]["default"])
-    for sale in pricing_category["prices"]["tiers"]:
+    known_plan_names = {
+        plan["name"]
+        for plan in pricing_config[category]["plans"]
+        if not plan["complimentary"]
+    }
+    _validate_keys(known_plan_names, pricing_config[category]["prices"]["default"])
+    for sale in pricing_config[category]["prices"]["tiers"]:
         _validate_keys(known_plan_names, sale["prices"])
 
 
