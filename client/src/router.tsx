@@ -30,6 +30,7 @@ import { buttonTheme } from "./styles/button";
 import App from "./App";
 import "@fontsource/georama/variable.css";
 import "@fontsource/inter/variable.css";
+import { Crisp } from "crisp-sdk-web";
 
 export const router = createBrowserRouter([
   {
@@ -183,6 +184,10 @@ const theTheme = extendTheme(
 );
 
 function TopLevelLayout() {
+  Crisp.configure("ffddcbc9-9a9a-4154-b289-62f1dd9f7f42", {
+    autoload: false,
+  });
+
   return (
     <ChakraProvider theme={theTheme}>
       <ErrorBoundary fallback={<ApplicationErrorView />}>

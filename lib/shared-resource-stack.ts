@@ -50,6 +50,7 @@ export class SharedResourceStack extends Stack {
   sfwIndexBotSecret: ISecret;
   ucSecret: ISecret;
   encKeySecret: ISecret;
+  crispSecret: ISecret;
 
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
@@ -352,6 +353,8 @@ export class SharedResourceStack extends Stack {
       "UploadcareKeys",
       "UploadcareKeys"
     );
+
+    this.crispSecret = Secret.fromSecretNameV2(this, "CrispKey", "CrispKey");
 
     this.eventsDlq = new Queue(this, "EventsDLQ");
     this.eventsQueue = new Queue(this, "EventsQueue", {

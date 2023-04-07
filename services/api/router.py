@@ -62,11 +62,13 @@ _UC_SECRET_NAME = require("UC_SECRET_NAME")
 _IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 _FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
+_CRISP_SECRET_NAME = require("CRISP_SECRET_NAME")
 
 logger = logging.getLogger(__name__)
 
 user_pool = UserPool(_USER_POOL_ID)
 _enc_key = get_secret(_CURSOR_ENC_KEY_NAME)["key"].encode("ascii")
+crisp_key = get_secret(_CRISP_SECRET_NAME)["key"]
 _event_queue = SqsAdapter(_EVENT_QUEUE_URL)
 _event_manager = EventManager(_event_queue, DynamoAdapter(_EVENT_TABLE_NAME))
 _post_scheduler = PostScheduler(

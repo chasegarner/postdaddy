@@ -3,6 +3,7 @@ import * as React from "react";
 import { FaArrowLeft } from "react-icons/fa";
 import { SpooferBanner } from "../components/SpooferBanner";
 import { useApplicationContext } from "../context/UserInfoContext";
+import { Crisp } from "crisp-sdk-web";
 
 interface Props {
   title?: string;
@@ -14,6 +15,13 @@ interface Props {
 
 export const ProcessLayout = (props: Props) => {
   const { user } = useApplicationContext();
+
+  React.useEffect(() => {
+    if (!user.spoofed) {
+      Crisp.chat.hide();
+    }
+  }, []);
+
   return (
     <Flex
       as="section"

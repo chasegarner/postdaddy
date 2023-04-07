@@ -1,13 +1,15 @@
+import hashlib
 from http import HTTPStatus
 from typing import cast
 
 from api.context_types import ApplicationContextResponse
 from api.controller import TeamController
 from api.request import debug_request
-from api.router import IN_DEV_STAGE, get_app_config, get_controller, router
+from api.router import IN_DEV_STAGE, crisp_key, get_app_config, get_controller, router
 from shared.flags import UserFlag
 from shared.principal import AuthenticatedPrincipal, Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
+from shared.simple_hmac import generate_hmac
 from shared.util import get_gravitar
 
 
@@ -35,6 +37,10 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
             # "teams": associations["memberships"],
             # "invites": associations["invites"],
             "settings": controller.get_base_settings(principal),
+            "chat": {
+                "token": _make_chat_token(user.id),
+                "signature": generate_hmac(crisp_key, user.email),
+            },
         },
         "context": {
             "reddit": {
@@ -124,3 +130,9 @@ def get_file_usage(_context: RequestContext, principal: Principal):
             "stats": stats,
         }
     )
+
+
+def _make_chat_token(user_id: str):
+    return hashlib.sha256(
+        f"crisp-{user_id}".encode(), usedforsecurity=False
+    ).hexdigest()

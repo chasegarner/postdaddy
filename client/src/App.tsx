@@ -14,6 +14,7 @@ import { ApiErrorType } from "./api/base";
 import { OnboardingModal } from "./views/Onboarding/OnboardingModal";
 import { RedditMessageLoader } from "./components/RedditMessageLoader";
 import { SubscriptionConfirmView } from "./components/SubscriptionConfirmView";
+import { Crisp, ChatboxColors } from "crisp-sdk-web";
 
 export const App = () => {
   const [problem, setProblem] = React.useState<ApiErrorType | undefined>();
@@ -57,6 +58,20 @@ export const App = () => {
   React.useEffect(() => {
     updateColorMode();
   }, [userInfo.state.context?.user.settings.color_mode]);
+
+  React.useEffect(() => {
+    if (userInfo.state.context && !userInfo.state.context.user.spoofed) {
+      Crisp.setTokenId(userInfo.state.context.user.chat.token);
+      Crisp.user.setEmail(
+        userInfo.state.context.user.email,
+        userInfo.state.context.user.chat.signature
+      );
+      Crisp.load();
+      Crisp.setZIndex(1200);
+    } else {
+      Crisp.chat.hide();
+    }
+  }, [userInfo.state.context?.user]);
 
   async function getContextOnInitialPageLoad() {
     const [success, response, code] = await reloadUserInfo(userInfo.dispatch);

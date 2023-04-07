@@ -24,11 +24,17 @@ class _AppContext(TypedDict):
     reddit: _RedditAppContext
 
 
+class _ChatInfo(TypedDict):
+    token: str
+    signature: str
+
+
 class _User(_UserBase):
     email: str
     email_verified: bool
     name: str
     profile_picture: str
+    chat: _ChatInfo
     settings: UserSettings
 
 

@@ -54,6 +54,7 @@ interface Props extends StackProps {
   cursorEncSecret: ISecret;
   imgurClientId: string;
   filterTrackerTable: Table;
+  crispSecret: ISecret;
 }
 
 export class ApiServiceStack extends Stack {
@@ -102,6 +103,7 @@ export class ApiServiceStack extends Stack {
         IMGUR_CLIENT_ID: props.imgurClientId,
         USERS_TABLE_NAME: props.usersTable.tableName,
         FILTER_TRACKER_TABLE_NAME: props.filterTrackerTable.tableName,
+        CRISP_SECRET_NAME: props.crispSecret.secretName,
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
@@ -253,6 +255,7 @@ export class ApiServiceStack extends Stack {
     );
 
     props.ucSecret.grantRead(lambda);
+    props.crispSecret.grantRead(lambda);
 
     props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:UpdateItem");
 

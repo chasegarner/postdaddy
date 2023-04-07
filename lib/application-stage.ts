@@ -278,6 +278,7 @@ export class ApplicationStage extends Stage {
       imgurClientId,
       usersTable: sharedResourceStack.usersTable,
       filterTrackerTable: sharedResourceStack.filterTrackerTable,
+      crispSecret: sharedResourceStack.crispSecret,
     });
 
     new FeedbackServiceStack(this, "FeedbackService", {

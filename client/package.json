@@ -21,6 +21,7 @@
     "@zach.codes/react-calendar": "^0.3.1",
     "apexcharts": "^3.37.3",
     "aws-rum-web": "^1.13.6",
+    "crisp-sdk-web": "^1.0.15",
     "date-fns": "^2.29.3",
     "downshift": "^7.6.0",
     "focus-trap-react": "^10.1.1",

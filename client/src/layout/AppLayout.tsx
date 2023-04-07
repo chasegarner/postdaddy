@@ -14,12 +14,19 @@ import { VerifyEmailBanner } from "../components/VerifyEmailBanner";
 import { useApplicationContext } from "../context/UserInfoContext";
 import { Navbar } from "./Navbar";
 import { Sidebar } from "./Sidebar";
+import { Crisp } from "crisp-sdk-web";
 
 export const CondensedSidebarLayout = () => {
   const isDesktop =
     useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? true;
   const { user } = useApplicationContext();
   const spoofDisclosure = useDisclosure();
+
+  React.useEffect(() => {
+    if (!user.spoofed) {
+      Crisp.chat.show();
+    }
+  }, []);
 
   if (user.spoofer) {
     useHotkeys("meta+shift+p", () => spoofDisclosure.onOpen());

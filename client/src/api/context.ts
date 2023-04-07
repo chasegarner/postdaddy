@@ -18,6 +18,10 @@ interface UserInformation {
   email: string;
   email_verified: boolean;
   profile_picture: string;
+  chat: {
+    token: string;
+    signature: string;
+  };
   settings: AllSwitches;
   teams?: Team[];
   invites?: Invite[];

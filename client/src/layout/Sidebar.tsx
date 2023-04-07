@@ -21,7 +21,12 @@ import {
   useLoggedIn,
 } from "../context/UserInfoContext";
 import { logout } from "../api/logout";
-import { FaChartBar, FaImages, FaRegCalendarAlt } from "react-icons/fa";
+import {
+  FaChartBar,
+  FaImages,
+  FaRegBell,
+  FaRegCalendarAlt,
+} from "react-icons/fa";
 import { RiLayoutMasonryFill } from "react-icons/ri";
 import { CreateContentButton } from "./IconButtonSidebar/CreateContentButton";
 import { SupportDialog } from "../FeedbackDialog";
@@ -29,6 +34,7 @@ import { SidebarItem } from "./SidebarItem";
 import { SidebarGroup } from "./SidebarGroup";
 import { useActionModal } from "../components/ActionDialog";
 import { SwitchColorModeModal } from "../components/SwitchColorModeModal";
+import { Crisp } from "crisp-sdk-web";
 
 interface Props {
   clickAction?: () => void;
@@ -50,11 +56,7 @@ export function Sidebar(props: Props) {
         onClick={() => props.clickAction?.()}
         isDesktop={props.isDesktop}
       />
-      <Section
-        id="tools"
-        isDesktop={props.isDesktop}
-        label="Schedule and Tools"
-      >
+      <Section id="posting" isDesktop={props.isDesktop} label="Posting">
         <SidebarItem
           onClick={() => props.clickAction?.()}
           location={Paths.ScheduledPosts}
@@ -79,6 +81,8 @@ export function Sidebar(props: Props) {
           label="Post Analytics"
           isDesktop={props.isDesktop}
         />
+      </Section>
+      <Section id="discovery" isDesktop={props.isDesktop} label="Discovery">
         <SidebarItem
           onClick={() => props.clickAction?.()}
           location={Paths.SubredditInsights}
@@ -102,14 +106,16 @@ export function Sidebar(props: Props) {
   const bottomSidebarContent = (
     <>
       <SidebarItem
-        onClick={() => feedbackState.onOpen()}
-        icon={<FiHelpCircle />}
-        asIcon={FiHelpCircle}
-        label="Contact Support"
+        icon={<FaRegBell />}
+        asIcon={FaRegBell}
+        label="Notifications"
         isDesktop={props.isDesktop}
       />
       <SidebarItem
-        onClick={() => pushModal(SwitchColorModeModal, {})}
+        onClick={() => {
+          props.clickAction?.();
+          pushModal(SwitchColorModeModal, {});
+        }}
         icon={<FiMoon />}
         asIcon={FiMoon}
         label="Color Mode"
