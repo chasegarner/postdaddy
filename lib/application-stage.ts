@@ -8,7 +8,6 @@ import { CertificateStack } from "./certificate-stack";
 import { ConfigurationPipelineStack } from "./configuration-pipeline";
 import { EventLoaderServiceStack } from "./event-loader-service-stack";
 import { EventRunnerServiceStack } from "./event-runner-service-stack";
-import { FeedbackServiceStack } from "./feedback-service-stack";
 import { HomepageAppStack } from "./homepage-app-stack";
 import { HooksApiStack } from "./hooks-api-stack";
 import { RedditIndexingServiceStack } from "./reddit-indexing-service-stack";
@@ -279,14 +278,6 @@ export class ApplicationStage extends Stage {
       usersTable: sharedResourceStack.usersTable,
       filterTrackerTable: sharedResourceStack.filterTrackerTable,
       crispSecret: sharedResourceStack.crispSecret,
-    });
-
-    new FeedbackServiceStack(this, "FeedbackService", {
-      api: baseApiStack.api,
-      userPoolArn: userPoolStack.userPool.userPoolArn,
-      stage: props.stage,
-      alarmTopic: sharedResourceStack.alarmTopic,
-      userPoolId: userPoolStack.userPool.userPoolId,
     });
 
     const usageTrackerServiceStack = new UsageTrackerServiceStack(

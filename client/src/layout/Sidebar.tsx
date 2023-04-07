@@ -1,19 +1,15 @@
 import {
   Flex,
-  Portal,
   Stack,
   useColorModeValue,
-  useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
 import {
-  FiHelpCircle,
   FiLogOut,
   FiMoon,
   FiSettings,
   FiTrendingUp,
 } from "react-icons/fi";
-import { useLocation } from "react-router-dom";
 import { Paths } from "../routes";
 import {
   getInviteCount,
@@ -29,12 +25,10 @@ import {
 } from "react-icons/fa";
 import { RiLayoutMasonryFill } from "react-icons/ri";
 import { CreateContentButton } from "./IconButtonSidebar/CreateContentButton";
-import { SupportDialog } from "../FeedbackDialog";
 import { SidebarItem } from "./SidebarItem";
 import { SidebarGroup } from "./SidebarGroup";
 import { useActionModal } from "../components/ActionDialog";
 import { SwitchColorModeModal } from "../components/SwitchColorModeModal";
-import { Crisp } from "crisp-sdk-web";
 
 interface Props {
   clickAction?: () => void;
@@ -44,7 +38,6 @@ interface Props {
 
 export function Sidebar(props: Props) {
   const appContext = useApplicationContext();
-  const feedbackState = useDisclosure();
   const inviteCount = getInviteCount(appContext);
   const { logoutUi } = useLoggedIn();
 
@@ -168,12 +161,6 @@ export function Sidebar(props: Props) {
           bottomContent={bottomSidebarContent}
         />
       )}
-      <Portal>
-        <SupportDialog
-          isOpen={feedbackState.isOpen}
-          onClose={feedbackState.onClose}
-        />
-      </Portal>
     </>
   );
 }
