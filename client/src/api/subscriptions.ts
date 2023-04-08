@@ -23,6 +23,7 @@ export interface GetPaymentIntentResponse extends GenericSuccessResponse {
     monthly_posts: number | null;
     reddit_accounts: number | null;
     storage_bytes: number | null;
+    support: "none" | "basic" | "premium";
   };
   percent_off?: number;
 }

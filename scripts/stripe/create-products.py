@@ -10,7 +10,8 @@ stripe.api_key = os.environ.get("STRIPE_API_KEY")
 def main():
     args = parse_args()
     if args.recreate:
-        create_personal_plan()
+        create_basic_plan()
+        create_standard_plan()
         create_premium_plan()
         create_small_business_plan()
         create_enterprise_plan()
@@ -26,11 +27,11 @@ def parse_args():
     return parser.parse_args()
 
 
-def create_personal_plan():
+def create_basic_plan():
     product = stripe.Product.create(
-        name="PostDaddy - Personal Plan",
+        name="PostDaddy - Basic Plan",
         tax_code="txcd_10103000",
-        statement_descriptor="PostDaddy-Personal",
+        statement_descriptor="PostDaddy-Basic",
     )
 
     default_price = stripe.Price.create(
@@ -38,9 +39,9 @@ def create_personal_plan():
         unit_amount=2000,
         currency="usd",
         recurring={"interval": "month"},
-        lookup_key="personal_monthly_default",
+        lookup_key="basic_monthly_default",
         tax_behavior="exclusive",
-        metadata={"plan": "personal", "period": "monthly"},
+        metadata={"plan": "basic", "period": "monthly"},
     )
 
     stripe.Price.create(
@@ -48,9 +49,9 @@ def create_personal_plan():
         unit_amount=20000,
         currency="usd",
         recurring={"interval": "year"},
-        lookup_key="personal_annual_default",
+        lookup_key="basic_annual_default",
         tax_behavior="exclusive",
-        metadata={"plan": "personal", "period": "annual"},
+        metadata={"plan": "basic", "period": "annual"},
     )
 
     stripe.Product.modify(product["id"], default_price=default_price["id"])
@@ -60,10 +61,10 @@ def create_personal_plan():
         unit_amount=1400,
         currency="usd",
         recurring={"interval": "month"},
-        lookup_key="personal_monthly_30_off_introductory",
+        lookup_key="basic_monthly_30_off_introductory",
         tax_behavior="exclusive",
         metadata={
-            "plan": "personal",
+            "plan": "basic",
             "period": "monthly",
             "pricing_tier": "introductory",
         },
@@ -74,10 +75,68 @@ def create_personal_plan():
         unit_amount=12000,
         currency="usd",
         recurring={"interval": "year"},
-        lookup_key="personal_annual_40_off_introductory",
+        lookup_key="basic_annual_40_off_introductory",
         tax_behavior="exclusive",
         metadata={
-            "plan": "personal",
+            "plan": "basic",
+            "period": "annual",
+            "pricing_tier": "introductory",
+        },
+    )
+
+
+def create_standard_plan():
+    product = stripe.Product.create(
+        name="PostDaddy - Standard Plan",
+        tax_code="txcd_10103000",
+        statement_descriptor="PostDaddy-Standard",
+    )
+
+    default_price = stripe.Price.create(
+        product=product["id"],
+        unit_amount=3000,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="standard_monthly_default",
+        tax_behavior="exclusive",
+        metadata={"plan": "standard", "period": "monthly"},
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=30000,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="standard_annual_default",
+        tax_behavior="exclusive",
+        metadata={"plan": "standard", "period": "annual"},
+    )
+
+    stripe.Product.modify(product["id"], default_price=default_price["id"])
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=2100,
+        currency="usd",
+        recurring={"interval": "month"},
+        lookup_key="standard_monthly_30_off_introductory",
+        tax_behavior="exclusive",
+        metadata={
+            "plan": "standard",
+            "period": "monthly",
+            "pricing_tier": "introductory",
+        },
+    )
+
+    stripe.Price.create(
+        product=product["id"],
+        unit_amount=18000,
+        currency="usd",
+        recurring={"interval": "year"},
+        lookup_key="standard_annual_40_off_introductory",
+        tax_behavior="exclusive",
+        metadata={
+            "plan": "standard",
             "period": "annual",
             "pricing_tier": "introductory",
         },
@@ -93,7 +152,7 @@ def create_premium_plan():
 
     default_price = stripe.Price.create(
         product=product["id"],
-        unit_amount=3000,
+        unit_amount=5000,
         currency="usd",
         recurring={"interval": "month"},
         lookup_key="premium_monthly_default",
@@ -103,7 +162,7 @@ def create_premium_plan():
 
     stripe.Price.create(
         product=product["id"],
-        unit_amount=30000,
+        unit_amount=50000,
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="premium_annual_default",
@@ -115,7 +174,7 @@ def create_premium_plan():
 
     stripe.Price.create(
         product=product["id"],
-        unit_amount=2100,
+        unit_amount=3500,
         currency="usd",
         recurring={"interval": "month"},
         lookup_key="premium_monthly_30_off_introductory",
@@ -129,7 +188,7 @@ def create_premium_plan():
 
     stripe.Price.create(
         product=product["id"],
-        unit_amount=18000,
+        unit_amount=30000,
         currency="usd",
         recurring={"interval": "year"},
         lookup_key="premium_annual_40_off_introductory",

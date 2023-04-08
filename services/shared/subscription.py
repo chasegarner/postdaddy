@@ -502,11 +502,3 @@ def _compute_next_from_pending_update(
             terms["pricing_tier"] = subscription["pricing_tier"]
         return terms
     return None
-
-
-class SubscriptionProperties(TypedDict):
-    monthly_post_limit: int | None
-    reddit_account_connection_limit: int | None
-    content_manager_access: bool
-    team_member_count: int | None
-    storage_bytes: int | None

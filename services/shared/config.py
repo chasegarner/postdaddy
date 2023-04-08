@@ -69,6 +69,7 @@ class PersonalLimits(TypedDict):
     monthly_posts: int | None
     reddit_accounts: int | None
     storage_bytes: int | None
+    support: Literal["none", "basic", "premium"]
 
 
 class BusinessLimits(PersonalLimits):
