@@ -43,17 +43,18 @@ export const SpooferBanner = (props: Props) => {
       : spoofedUser.email;
 
   return (
-    <Box bg="yellow.500" color="on-accent" width={"100%"} {...props}>
+    <Box
+      zIndex={2000}
+      bg="yellow.500"
+      color="on-accent"
+      width={"100%"}
+      {...props}
+    >
       <Container py={{ base: "4", md: "2.5" }} position="relative">
-        <CloseButton
-          display={{ sm: "none" }}
-          position="absolute"
-          right="2"
-          top="2"
-        />
         <Stack
           direction={{ base: "column", sm: "row" }}
           justify="space-between"
+          align={"center"}
           spacing={{ base: "3", md: "2" }}
         >
           <Stack
@@ -75,23 +76,17 @@ export const SpooferBanner = (props: Props) => {
               <Text color="on-accent-muted">Spoofing as {identity}</Text>
             </Stack>
           </Stack>
-          <Stack
-            direction={{ base: "column", sm: "row" }}
-            spacing={{ base: "3", sm: "2" }}
-            align={{ base: "stretch", sm: "center" }}
+          <Button
+            variant="primary-on-accent"
+            isLoading={loading}
+            onClick={async () => {
+              setLoading(true);
+              await resetSpoof();
+              setLoading(false);
+            }}
           >
-            <Button
-              variant="primary-on-accent"
-              isLoading={loading}
-              onClick={async () => {
-                setLoading(true);
-                await resetSpoof();
-                setLoading(false);
-              }}
-            >
-              Return to primary account
-            </Button>
-          </Stack>
+            Return to primary account
+          </Button>
         </Stack>
       </Container>
     </Box>

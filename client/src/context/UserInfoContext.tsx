@@ -31,7 +31,6 @@ type Dispatch = (action: Action) => void;
 export interface ApplicationState {
   context: ApplicationContext | undefined;
   activeTeam: string | undefined;
-  loading: boolean;
   loggedIn: boolean;
 }
 
@@ -52,20 +51,19 @@ function userInfoReducer(
       return {
         ...state,
         context: action.context,
-        loading: true,
         loggedIn: true,
       };
     }
     case "reload": {
       return {
         ...state,
-        loading: false,
+        loggedIn: false,
       };
     }
     case "undo-reload": {
       return {
         ...state,
-        loading: true,
+        loggedIn: true,
       };
     }
     case "logout": {
@@ -81,7 +79,6 @@ function UserInfoProvider({ children }: UserInfoProvider) {
   const [state, dispatch] = React.useReducer(userInfoReducer, {
     activeTeam: undefined,
     context: undefined,
-    loading: false,
     loggedIn: false,
   });
   // NOTE: you *might* need to memoize this value

@@ -28,7 +28,7 @@ export const CondensedSidebarLayout = () => {
     }
   }, []);
 
-  if (user.spoofer) {
+  if (user.spoofer || user.spoofed) {
     useHotkeys("meta+shift+p", () => spoofDisclosure.onOpen());
   }
 
