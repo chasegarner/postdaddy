@@ -91,7 +91,17 @@ def get_prices(_context: RequestContext):
     price_info = _pricing_manager.get_public_plan_user_facing_price_data(
         _app_config["pricing"], category="personal"
     )
-    return success(cast(dict[str, Any], {"subscriptions": price_info}))
+    filtered_plans = {
+        plan_type: plan_features
+        for plan_type, plan_features in _app_config["limits"]["personal"].items()
+        if plan_type in price_info["prices"]["annual"].keys()
+    }
+    return success(
+        cast(
+            dict[str, Any],
+            {"subscriptions": {**price_info, "features": filtered_plans}},
+        )
+    )
 
 
 @router.authorized_route("/subscription/update/prices", method=HttpMethod.GET)
@@ -102,8 +112,19 @@ def get_prices_for_user(_context: RequestContext, principal: Principal):
     price_info, buyable_caveat = _pricing_manager.get_personal_user_upgrade_pricing(
         _app_config["pricing"], subscription.plan, subscription.pricing_tier
     )
+    filtered_plans = {
+        plan_type: plan_features
+        for plan_type, plan_features in _app_config["limits"]["personal"].items()
+        if plan_type in price_info["prices"]["annual"].keys()
+    }
     return success(
-        cast(dict[str, Any], {"subscriptions": price_info, "caveat": buyable_caveat})
+        cast(
+            dict[str, Any],
+            {
+                "subscriptions": {**price_info, "features": filtered_plans},
+                "caveat": buyable_caveat,
+            },
+        )
     )
 
 
@@ -153,12 +174,20 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     data: dict[str, Any] = {
         **subscription_info,
         "features": _app_config["limits"]["personal"][request["plan"]],
+        "price": {
+            "amount": normal_price["unit_amount"],
+            "currency": normal_price["currency"],
+        },
     }
 
     if sale_price:
         data["percent_off"] = 1 - (
             sale_price["unit_amount"] / normal_price["unit_amount"]
         )
+        data["sale_price"] = {
+            "amount": sale_price["unit_amount"],
+            "currency": sale_price["currency"],
+        }
 
     return success(data)
 

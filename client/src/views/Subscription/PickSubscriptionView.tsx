@@ -14,6 +14,7 @@ import { showApiError } from "../../context/NotificationContext";
 import { SubscriptionPrices } from "../../model/subscriptions";
 import { Paths } from "../../routes";
 import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
+import { CommonFeaturesView } from "./components/CommonFeaturesView";
 
 export function PickSubscriptionView() {
   const navigate = useNavigate();
@@ -49,12 +50,12 @@ export function PickSubscriptionView() {
         mt="4"
         mx="auto"
         fontSize="xl"
+        fontWeight={"medium"}
         color={useColorModeValue("gray.600", "gray.400")}
         textAlign={{ sm: "center" }}
       >
-        Subscribe to PostDaddy today and get introductory pricing locked in for
-        the lifetime of your subscription! For a limited time, get our unlimited
-        plans
+        Subscribe to PostDaddy today to optimize and accelerate your Reddit
+        workflow!
       </Text>
       <SubscriptionSelectGrid
         prices={prices}
@@ -66,6 +67,7 @@ export function PickSubscriptionView() {
           );
         }}
       />
+      {prices && <CommonFeaturesView />}
     </Box>
   );
 }

@@ -21,10 +21,12 @@ import { useStripeContext } from "../../context/StripeContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ProcessLayout } from "../../layout/ProcessLayout";
 import { Paths } from "../../routes";
-import { formatCurrency, setPageTitle } from "../../utils";
+import { capitalize, formatCurrency, setPageTitle } from "../../utils";
 import { StripeElementsWrapper } from "./components/StripeElementsWrapper";
 import { useStripePayment } from "./hooks";
 import { useApplicationContext } from "../../context/UserInfoContext";
+import { PricingCard } from "./components/PricingCard";
+import { generateFeaturesList } from "./components/common";
 
 export function HighLevelSubscriptionPaymentView() {
   const [queryParams] = useSearchParams();
@@ -78,6 +80,7 @@ export function HighLevelSubscriptionPaymentView() {
   } else {
     inner = (
       <SubscriptionPaymentView
+        subscriptionResponse={initiateSubscriptionResponse}
         clientSecret={initiateSubscriptionResponse.client_secret}
         percentOff={initiateSubscriptionResponse.percent_off}
         stripe={stripeContext.state.stripe}
@@ -103,6 +106,7 @@ export function HighLevelSubscriptionPaymentView() {
 }
 
 interface Props {
+  subscriptionResponse: GetPaymentIntentResponse;
   selectedPlan: string;
   selectedPeriod: PaymentPeriod;
   clientSecret: string;
@@ -117,15 +121,21 @@ function SubscriptionPaymentView(props: Props) {
       clientSecret={props.clientSecret}
     >
       <Stack
-        flexDir={useBreakpointValue(
+        direction={useBreakpointValue(
           { base: "column", xl: "row" },
           { ssr: false }
         )}
         justify={"center"}
+        align={"center"}
         width={"100%"}
-        pt="10"
+        pt={{ base: "6", xl: "16" }}
+        spacing={"10"}
       >
-        <PriceSummaryView />
+        <PriceSummaryView
+          plan={props.selectedPlan}
+          period={props.selectedPeriod}
+          subscriptionResponse={props.subscriptionResponse}
+        />
         <PaymentInfoColumn
           {...props}
           percentOff={props.percentOff}
@@ -141,11 +151,26 @@ interface Props2 extends Props {
   percentOff?: number;
 }
 
-function PriceSummaryView() {
+interface PriceSummaryViewProps {
+  subscriptionResponse: GetPaymentIntentResponse;
+  plan: string;
+  period: PaymentPeriod;
+}
+
+function PriceSummaryView(props: PriceSummaryViewProps) {
   return (
-    <Stack>
-      <Text>This is where the price summary will go...</Text>
-    </Stack>
+    <PricingCard
+      name={capitalize(props.plan)}
+      description={""}
+      features={generateFeaturesList(props.subscriptionResponse.features)}
+      price={props.subscriptionResponse.price.amount}
+      salePrice={props.subscriptionResponse.sale_price?.amount}
+      currency={props.subscriptionResponse.price.currency}
+      monthly={props.period === "monthly"}
+      plan={props.plan}
+      selected={true}
+      disabled={true}
+    />
   );
 }
 
@@ -169,7 +194,7 @@ export function PaymentInfoColumn(props: Props2) {
   return (
     <Container maxW={"container.sm"}>
       <Box as="section">
-        {props.percentOff && (
+        {props.percentOff && props.percentOff > 0 && (
           <NiceBanner mb="6" icon={FiThumbsUp} title="Good timing!">
             You're saving{" "}
             {props.percentOff.toLocaleString(undefined, { style: "percent" })}{" "}

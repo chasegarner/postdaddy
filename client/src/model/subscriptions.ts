@@ -8,6 +8,13 @@ export interface Prices {
   monthly: Record<string, Price>;
 }
 
+export interface SubscriptionFeatures {
+  monthly_posts: number | null;
+  reddit_accounts: number | null;
+  storage_bytes: number | null;
+  support: "none" | "basic" | "premium";
+}
+
 export type PaymentPeriod = keyof Prices;
 
 export interface SubscriptionPrices {
@@ -19,6 +26,7 @@ export interface SubscriptionPrices {
     };
     prices: Prices;
   };
+  features: Record<string, SubscriptionFeatures>;
 }
 
 export interface PaymentCard {

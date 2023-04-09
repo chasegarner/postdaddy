@@ -43,7 +43,8 @@ export function VerifyEmailBanner(props: Props) {
       generateNotification(
         {
           title: "Confirmation email resent",
-          description: "Check your email for the confirmation link.",
+          description:
+            "Check your email for the confirmation link. (You may need to check your spam folder.)",
           type: NotificationType.Informational,
           hasClose: true,
         },

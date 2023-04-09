@@ -2,6 +2,7 @@ import {
   PaymentPeriod,
   SubscriptionPrices,
   PaymentCard,
+  SubscriptionFeatures,
 } from "../model/subscriptions";
 import { runGetRequest, runPostRequest, runPutRequest } from "../utils";
 import {
@@ -19,13 +20,10 @@ interface GetSubscriptionPricesResponse extends GenericSuccessResponse {
 export interface GetPaymentIntentResponse extends GenericSuccessResponse {
   subscription_id: string;
   client_secret: string; // aka: payment intent
-  features: {
-    monthly_posts: number | null;
-    reddit_accounts: number | null;
-    storage_bytes: number | null;
-    support: "none" | "basic" | "premium";
-  };
+  features: SubscriptionFeatures;
   percent_off?: number;
+  price: Price;
+  sale_price?: Price;
 }
 
 interface PaymentChangeResponse extends GenericSuccessResponse {

@@ -4,6 +4,8 @@ import { FaRedo } from "react-icons/fa";
 import { FullScreenErrorLayout } from "../../layout/FullScreenErrorLayout";
 
 export function ApplicationErrorView() {
+  const [reloading, setReloading] = React.useState(false);
+
   return (
     <FullScreenErrorLayout>
       <Stack align={"center"}>
@@ -23,7 +25,12 @@ export function ApplicationErrorView() {
       <Button
         leftIcon={<FaRedo />}
         size={"lg"}
-        onClick={() => (window.location.href = "/")}
+        onClick={() => {
+          setReloading(true);
+          window.location.href = "/";
+        }}
+        isLoading={reloading}
+        loadingText={"Reloading PostDaddy..."}
       >
         Reload PostDaddy
       </Button>

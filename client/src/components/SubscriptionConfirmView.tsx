@@ -37,7 +37,7 @@ export function SubscriptionConfirmView() {
       searchParams.delete("subscription");
       setSearchParams(searchParams);
     }
-  }, []);
+  }, [searchParams.get("subscription")]);
 
   return confettiActive ? (
     <Confetti recycle={false} numberOfPieces={500} />

@@ -93,7 +93,6 @@ const PricingWrapper = (props: BoxProps & { highlight?: boolean }) => {
     <Box
       w="full"
       maxW="md"
-      mx="auto"
       bg={mode("white", "gray.700")}
       px="10"
       pt="8"
@@ -111,18 +110,20 @@ interface PricingCardProps extends BoxProps {
   features: string[];
   popular?: boolean;
   selected?: boolean;
+  current?: boolean;
   name: string;
   description: string;
   price: number | undefined;
   salePrice?: number;
   monthly: boolean;
   plan: string;
-  selectAction: () => void;
+  selectAction?: () => void;
   currency: string;
   disabled: boolean;
-  buttonText: string;
+  buttonText?: string;
 }
 
+// TODO: price and salePrice should be Price, not number
 export const PricingCard = (props: PricingCardProps) => {
   const {
     features,
@@ -133,6 +134,7 @@ export const PricingCard = (props: PricingCardProps) => {
     currency,
     popular,
     selected,
+    current,
     monthly,
     plan,
     disabled,
@@ -144,7 +146,8 @@ export const PricingCard = (props: PricingCardProps) => {
   return (
     <PricingWrapper height={"100%"} highlight={popular} {...rest}>
       {popular && <PopularBadge>Most Popular</PopularBadge>}
-      {selected && <SelectedBadge>Current Subscription</SelectedBadge>}
+      {current && <SelectedBadge>Current Subscription</SelectedBadge>}
+      {selected && <SelectedBadge>Selected Subscription</SelectedBadge>}
 
       <Stack height={"100%"} justify={"space-between"}>
         <Box mb="6">
@@ -158,18 +161,20 @@ export const PricingCard = (props: PricingCardProps) => {
               price={price}
               salePrice={salePrice}
             />
-            <Button
-              minH="3.5rem"
-              rounded="lg"
-              fontWeight="bold"
-              colorScheme={"green"}
-              mt="4"
-              w="100%"
-              onClick={selectAction}
-              isDisabled={disabled}
-            >
-              {buttonText}
-            </Button>
+            {buttonText && (
+              <Button
+                minH="3.5rem"
+                rounded="lg"
+                fontWeight="bold"
+                colorScheme={"green"}
+                mt="4"
+                w="100%"
+                onClick={selectAction}
+                isDisabled={disabled}
+              >
+                {buttonText}
+              </Button>
+            )}
             <Text
               align="center"
               mt="2"

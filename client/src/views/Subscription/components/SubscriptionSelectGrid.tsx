@@ -1,8 +1,17 @@
-import { Box, Flex, SimpleGrid, useToast } from "@chakra-ui/react";
+import {
+  Box,
+  Flex,
+  SimpleGrid,
+  Spinner,
+  Stack,
+  useToast,
+} from "@chakra-ui/react";
 import * as React from "react";
 import { PeriodSwitcher } from "./PeriodSwitcher";
 import { PricingCard } from "./PricingCard";
 import { Prices, SubscriptionPrices } from "../../../model/subscriptions";
+import { capitalize } from "../../../utils";
+import { generateFeaturesList } from "./common";
 
 interface Props {
   prices: SubscriptionPrices | undefined;
@@ -35,7 +44,7 @@ const personalPricingData: PricingData[] = [
       "Access to basic support (within 3 business days)",
       "Powerful new features on the way",
     ],
-    keyName: "personal",
+    keyName: "standard",
   },
   {
     name: "Premium",
@@ -59,6 +68,18 @@ export const SubscriptionSelectGrid = (props: Props) => {
 
   const { prices, selectAction } = props;
 
+  if (!prices) {
+    return (
+      <Stack align={"center"} justify={"center"}>
+        <Spinner size="xl" />
+      </Stack>
+    );
+  }
+
+  const knownSubscriptionTypes = Object.entries(prices.prices.annual).map(
+    ([type, price]) => type
+  );
+
   return (
     <Box as="section" pb="6">
       <PeriodSwitcher
@@ -70,33 +91,35 @@ export const SubscriptionSelectGrid = (props: Props) => {
       <Flex justify={"center"} align="center">
         <SimpleGrid
           mt={6}
-          columns={{ base: 1, lg: personalPricingData.length }}
+          columns={{ base: 1, lg: knownSubscriptionTypes.length }}
           spacing={{ base: "12", lg: "8" }}
           autoRows={"1fr"}
         >
-          {personalPricingData.map((pricingData) => (
+          {knownSubscriptionTypes.map((subscriptionType) => (
             <PricingCard
-              name={pricingData.name}
-              description={pricingData.description}
-              key={pricingData.keyName}
-              features={pricingData.features}
-              price={prices?.prices[cadence][pricingData.keyName]!.amount}
+              name={capitalize(subscriptionType)}
+              description={""}
+              key={subscriptionType}
+              features={generateFeaturesList(
+                prices?.features[subscriptionType]
+              )}
+              price={prices?.prices[cadence][subscriptionType]!.amount}
               salePrice={
-                prices?.sale?.prices[cadence][pricingData.keyName]!.amount
+                prices?.sale?.prices[cadence][subscriptionType]!.amount
               }
               currency={
-                prices?.sale?.prices[cadence][pricingData.keyName]!.currency ??
+                prices?.sale?.prices[cadence][subscriptionType]!.currency ??
                 "usd"
               }
               monthly={monthly}
-              plan={pricingData.keyName}
-              selected={props.current?.plan === pricingData.keyName}
+              plan={subscriptionType}
+              current={props.current?.plan === subscriptionType}
               disabled={
-                props.selected?.plan === pricingData.keyName &&
+                props.selected?.plan === subscriptionType &&
                 props.selected?.monthly === monthly
               }
-              selectAction={() => selectAction(pricingData.keyName, monthly)}
-              buttonText={props.makeButtonText(pricingData.keyName, monthly)}
+              selectAction={() => selectAction(subscriptionType, monthly)}
+              buttonText={props.makeButtonText(subscriptionType, monthly)}
             />
           ))}
         </SimpleGrid>
