@@ -716,7 +716,7 @@ def _make_token_keys(entity_id: str, account_name: str) -> dict[str, DynamoKey]:
     }
 
 
-# TODO: Implement Redditor score for likelihood of being banned/suspended/etc.
+# TODO (PD-3): Implement Redditor score for likelihood of being banned/suspended/etc.
 # def _compute_posting_score(row: RawRedditAccountInfoRow):
 #     return "green"
 

@@ -197,7 +197,6 @@ def handle_file_uploaded(message: Message):
             return True
 
     if file_attributes["type"] not in _allowed_content_types:
-        # TODO: Signal the failure to the user accurately
         logger.info(
             "Deleting file since it's not an image or video; payload %s", hook_data
         )
@@ -291,7 +290,7 @@ def _get_file_attributes_from_uc_file(
                     "x": image_properties["width"],
                     "y": image_properties["height"],
                 },
-                "transforms": "",
+                "transforms": None,
             },
         }
     elif content_type == "video":
@@ -303,7 +302,7 @@ def _get_file_attributes_from_uc_file(
             "type": "video",
             "video": {
                 "resolution": {"x": video_stream["width"], "y": video_stream["height"]},
-                "transforms": "",
+                "transforms": None,
             },
         }
     elif content_type == "audio":

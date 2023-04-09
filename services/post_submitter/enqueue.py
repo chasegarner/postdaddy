@@ -21,7 +21,6 @@ _ENTITY_ID_LITERAL = "entity_id"
 logger = logging.getLogger(__name__)
 
 
-# TODO: This class is directly tied to the use case, and it's driving my inner perfectionist crazy, but this does the job for now.
 class PostEnqueuer:
     def __init__(
         self,

@@ -79,7 +79,7 @@ def _make_media_info(file_record: FileRecord) -> MediaFileInfo:
         # edits the media, and returns to the CSV session, there's a chance that the
         # old transforms will be used in the scheduled post. A TTL cache would reduce
         # the chances of this happening.
-        "transforms": file_record.get("transforms", ""),
+        "transforms": file_record.get("transforms"),
     }
 
 

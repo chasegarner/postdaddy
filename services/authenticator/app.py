@@ -396,7 +396,6 @@ def complete_password_reset(context: RequestContext):
 VALID_SOCIAL_LOGIN_TYPES = frozenset(["google", "facebook"])
 
 
-# TODO Maybe: Add sign-in with Apple
 SOCIAL_TYPES_TO_VALUES: dict[str, str] = {
     "facebook": "Facebook",
     "google": "Google",

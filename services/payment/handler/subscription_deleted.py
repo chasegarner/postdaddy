@@ -65,5 +65,5 @@ def handle(
         if payment_method_id := subscription["default_payment_method"]:
             stripe_manager.remove_payment_method(payment_method_id)
     elif updates["type"] == "downgrade":
-        # TODO
+        # TODO (Launch): Subscription downgrades not implemented...
         pass

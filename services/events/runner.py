@@ -122,8 +122,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
             failures.append(record["messageId"])
             continue
 
-        # TODO
-        # Originally, this had been designed for a single hander per event type. However, this doesn't work for a dynamic
+        # TODO: Originally, this had been designed for a single hander per event type. However, this doesn't work for a dynamic
         # router. This should be redesigned so that each handler is attempted once before raising an exception. Each
         # event handler should be idempotent so that if there is a partial failure (eg: one of three operations fails),
         # re-running previously run events doesn't break application behavior (eg: the two previously successful events

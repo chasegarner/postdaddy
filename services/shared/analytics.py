@@ -227,11 +227,6 @@ class AnalyticsManager:
             principal, date_range, accounts, subreddits
         )
 
-        # TODO?: In the future, support unlimited date ranges if it makes sense.
-        # posts = self._get_post_stats_for_all_time(
-        #     entity_id, context_id, accounts, subreddits
-        # )
-
         summary_analytics: BaseAnalytics = {"posts": 0, "score": 0, "comments": 0}
 
         all_daily_analytics: dict[str, BaseAnalytics] = {}
@@ -381,8 +376,6 @@ def _make_string_ranges_for_date_range(date_range: DateRange) -> list[tuple[str,
 def _get_simple_date_from_post_and_timezone(iso_date: str, timezone: tzinfo):
     dt = get_datetime_from_iso_string(iso_date)
     offset_dt = dt.astimezone(timezone)
-
-    # TODO: Idk if this works
     return f"{offset_dt.year}-{offset_dt.month:02d}-{offset_dt.day:02d}"
 
 

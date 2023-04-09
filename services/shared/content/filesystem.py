@@ -32,12 +32,12 @@ class _Resolution(TypedDict):
 
 class _ImageProperties(TypedDict):
     resolution: _Resolution
-    transforms: str  # TODO
+    transforms: str | None  # TODO (PD-6)
 
 
 class _VideoProperties(TypedDict):
     resolution: _Resolution
-    transforms: str  # TODO
+    transforms: str | None  # TODO (PD-6)
 
 
 class _ContentRowKeys(TypedDict):
@@ -171,7 +171,7 @@ NewFileAttributes = (
 class _MutableFileFields(TypedDict, total=False):
     filename: str
     nsfw: bool
-    transforms: str  # TODO
+    transforms: str | None  # TODO (PD-6)
     comment: str
 
 
@@ -331,7 +331,7 @@ class ContentFilesystem:
         if (new_nsfw := fields.get("nsfw")) is not None:
             update_payload["nsfw"] = new_nsfw
 
-        # TODO: New transforms
+        # TODO (PD-6): New transforms
 
         if (new_comment := fields.get("comment")) is not None:
             update_payload["comment"] = new_comment
@@ -688,10 +688,12 @@ class UploadcareUrlGetter:
         _prefix, uc_uuid = file_id.split("_", maxsplit=1)
         return f"https://ucarecdn.com/{uc_uuid}/"
 
-    def get_transformed_url(self, file_id: str, transforms: str):
-        return self.get_original_url(file_id) + transforms
+    def get_transformed_url(self, file_id: str, transforms: str | None):
+        if transforms:
+            return self.get_original_url(file_id) + transforms
+        return self.get_original_url(file_id)
 
-    def get_preview_url(self, file_id: str, transforms: str, mime_type: str):
+    def get_preview_url(self, file_id: str, transforms: str | None, mime_type: str):
         if mime_type.startswith("image/") and mime_type != "image/gif":
             return (
                 self.get_transformed_url(file_id, transforms)

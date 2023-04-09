@@ -47,7 +47,7 @@ class CreatePostRequest(_CreatePostRequestOptional):
 
 class MediaFileInfo(TypedDict):
     file_id: str
-    transforms: str
+    transforms: str | None
     mime_type: str
 
 
@@ -110,7 +110,7 @@ class LifecycleStatus(str, Enum):
     SCHEDULED = "scheduled"
     COMPLETED = "completed"
     ATTENTION = "attention"
-    # TODO: Drafts not yet implemented
+    # TODO (PD-7): Drafts not yet implemented
     DRAFT = "draft"
 
 

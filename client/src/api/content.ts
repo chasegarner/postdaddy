@@ -60,7 +60,7 @@ interface ImageContentFile extends BaseContentFile {
       x: number;
       y: number;
     };
-    transforms: string;
+    transforms: string | null;
   };
 }
 
@@ -71,7 +71,7 @@ interface VideoContentFile extends BaseContentFile {
       x: number;
       y: number;
     };
-    transforms: string;
+    transforms: string | null;
   };
 }
 

@@ -440,7 +440,7 @@ export interface CreateStandalonePostState
 function contains(word: string, testValue: string) {
   // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions/Unicode_Property_Escapes
   // https://unicode.org/reports/tr18/#General_Category_Property
-  // TODO: Use a lookbehind once Safari 16.4 launches
+  // TODO (PD-4): Use a lookbehind once Safari 16.4 launches
   const startRegex = new RegExp(
     "(?:(?=\\p{P}|\\p{S})|^|\\s|\\p{P}|\\p{S})(" + sanitize(word) + ").?",
     "ug"

@@ -161,7 +161,7 @@ class _CsvEntrySchema(Schema):
     )
     delete_if_below = shared_fields.deletion_karma_threshold_field()
     scheduled_date = PostAtField(required=True)
-    flair = fields.String(required=False)  # TODO
+    flair = fields.String(required=False)
 
     @pre_load
     def clean_data(
@@ -348,7 +348,8 @@ def _build_stub(
             "original_content": row.get("oc", False),
             "comments": [{"body": comment_body}] if comment_body else [],
             "flair": row.get("flair"),
-            "file_id": None,  # TODO
+            # TODO (PD-5): Implement file support in scheduled posts
+            "file_id": None,
         },
         "csv_index": index,
         "errors": errors,
