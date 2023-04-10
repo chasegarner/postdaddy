@@ -168,7 +168,7 @@ class HighLevelCognitoClient:
 
         return Tokens(token_data["access_token"], token_data["refresh_token"])
 
-    def refresh_token(self, tokens: Tokens):  # TODO: Get username from auth token
+    def refresh_token(self, tokens: Tokens):
         decoded_token: dict[str, str] = jwt.decode(tokens.auth, options={"verify_signature": False})  # type: ignore
         response = self._client.admin_initiate_auth(
             AuthFlow="REFRESH_TOKEN_AUTH",
@@ -275,8 +275,6 @@ class HighLevelCognitoClient:
         # self._client.admin_confirm_sign_up(
         #     UserPoolId=self._pool_id, Username=email_address
         # )
-
-        # TODO: Confirm email address
 
         return self.login(Credentials(email_address, password))
 

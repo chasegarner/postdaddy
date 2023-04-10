@@ -117,7 +117,7 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:GetItem"
     );
 
-    // TODO: Probably too many permissions
+    // TODO (PD-10): Probably too many permissions
     props.teamTable.grant(
       lambda,
       "dynamodb:BatchGetItem",

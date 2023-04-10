@@ -290,7 +290,6 @@ def _validate_import_csv_data(
     reader: Any, on_truncate: Callable[[], None]
 ):  # csv.DictReader[str]
     schema = _CsvEntrySchema(unknown=EXCLUDE)
-    # TODO: Maybe add the row number here?
     for index, row in enumerate(reader):
         if index == 500:
             on_truncate()
@@ -340,7 +339,7 @@ def _build_stub(
             "text": row.get("text"),
             "link": row.get("link"),
             "subreddit": row["subreddit"],
-            # TODO: This value should have a global default in settings
+            # TODO (PD-16): This value should have a global default in settings
             "send_replies_to_inbox": row.get("send_replies", False),
             "spoilers": row.get("spoiler", False),
             "nsfw": row.get("nsfw", False),

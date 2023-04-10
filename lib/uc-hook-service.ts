@@ -56,7 +56,7 @@ export class UcHookServiceStack extends Stack {
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
         USERS_TABLE_NAME: props.usersTable.tableName,
       },
-      // TODO: Optimize this based on P95 runtime
+      // TODO (PD-14): Optimize this based on P95 runtime
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
     });

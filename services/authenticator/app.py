@@ -328,7 +328,7 @@ def refresh_token(context: RequestContext):
     try:
         new_tokens = _client.refresh_token(current_tokens)
     except Exception:
-        logger.exception("TODO: You should handle this error in refresh_token")
+        logger.exception("ALERT: You should handle this error in refresh_token")
         return respond_with_cookies(
             HTTPStatus.UNAUTHORIZED,
             cookies=EMPTY_COOKIES,

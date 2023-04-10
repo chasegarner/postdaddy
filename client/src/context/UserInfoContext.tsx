@@ -2,8 +2,6 @@ import * as React from "react";
 import { AsyncApiResponse } from "../api/base";
 import { ApplicationContext, getApplicationContext } from "../api/context";
 
-// TODO: There should be some error handling in here.
-
 interface LoadUserInfoAction {
   type: "load";
   context: ApplicationContext;

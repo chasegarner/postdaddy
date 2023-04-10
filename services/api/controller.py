@@ -133,7 +133,7 @@ class Controller(metaclass=abc.ABCMeta):
         *,
         use_guardrails: bool = True,
     ):
-        # TODO: Generate a list of warnings if "ignore_warnings" is False. Cancel and
+        # TODO (PD-15): Generate a list of warnings if "ignore_warnings" is False. Cancel and
         # return the warnings if any exist.
         if use_guardrails:
             computed_info = self._validation_pipeline.validate_single_post(
@@ -170,7 +170,7 @@ class Controller(metaclass=abc.ABCMeta):
             ).get_all_file_post_instances_for_subreddit(
                 principal.id, file_id, post["content"]["subreddit"]
             )
-            # TODO: Make thorough error messaging
+            # TODO (PD-15): Make thorough error messaging
             if duplicates:
                 warnings.append(
                     "This media has been posted to the same Subreddit before"
@@ -599,7 +599,6 @@ class Controller(metaclass=abc.ABCMeta):
     def _compute_scheduled_date_for_import(
         self, scheduled_date_template: str, target_timezone: str
     ):
-        # TODO: Calculate the post times for special values, re-add timezone to all normal times
         dt = get_datetime_from_iso_string(scheduled_date_template)
         dt = dt.replace(tzinfo=ZoneInfo(target_timezone)).astimezone(ZoneInfo("UTC"))
         return get_iso_time_string(dt)
@@ -908,7 +907,7 @@ class UserController(Controller):
 
 class TeamController(Controller):
     def can_access_reddit_account(self, principal: Principal, account_name: str):
-        # TODO: Check that user has access to context and that reddit account is within the context
+        # TODO (PD-10): Check that user has access to context and that reddit account is within the context
         return True
 
-    # TODO: Enable permissions to only let users delete/edit posts they've created.
+    # TODO (PD-10): Enable permissions to only let users delete/edit posts they've created.

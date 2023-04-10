@@ -88,7 +88,7 @@ def accept_or_deny_invite(context: RequestContext, principal: Principal):
     request = teams_request.validate_accept_deny_invite_request(context)
     team_id = request["team_id"]
 
-    # TODO: Could use a DELETE request for deny.
+    # TODO (PD-10): Could use a DELETE request for deny.
     if request["choice"] == teams_request.Choice.ACCEPT:
         user_controller.accept_team_invite(principal, team_id)
     else:

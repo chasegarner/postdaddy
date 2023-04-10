@@ -31,7 +31,6 @@ class InnerStandalonePostRequestSchema(Schema):
     spoilers = shared_fields.generic_boolean_field()
     original_content = shared_fields.generic_boolean_field()
     comments = shared_fields.post_comments_field()
-    # TODO: Flesh this out more
     flair = fields.String(allow_none=True, missing=lambda: None)
 
     @pre_load
