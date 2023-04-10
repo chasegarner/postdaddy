@@ -9,6 +9,7 @@ from typing import Any, Literal, TypedDict, cast
 import stripe
 from stripe import error as stripe_error
 
+from shared.config import PricingCategories
 from shared.dynamo import DynamoAdapter
 from shared.error import PreconditionError
 from shared.stripe_types import (
@@ -41,7 +42,7 @@ _SORT_KEY_NAME = "sk"
 _CUSTOMER_KEY = "stripe_customer"
 
 
-class CustomerRow(TypedDict):
+class _CustomerRow(TypedDict):
     id: str
     sk: Literal["stripe_customer"]
     stripe_id: str
@@ -67,28 +68,33 @@ class StripeManager:
         self._keys = keys
         self._table_adapter = table_adapter
 
-    def get_stripe_id_for_user(self, user_id: str, email_address: str):
-        customer_row = self._get_stripe_info_for_user(user_id)
+    def get_stripe_id_for_user(
+        self, user_id: str, email_address: str, billing_category: PricingCategories
+    ):
+        customer_row = self._get_stripe_info_for_user(user_id, billing_category)
         if customer_row:
             return customer_row["stripe_id"]
         customer = self._create_customer(
-            metadata={"user_id": user_id}, email_address=email_address
+            metadata={"user_id": user_id, "category": billing_category},
+            email_address=email_address,
         )
         self._table_adapter.write(
             {
-                _PARTITION_KEY_NAME: user_id,
+                _PARTITION_KEY_NAME: f"{user_id}_{billing_category}",
                 _SORT_KEY_NAME: _CUSTOMER_KEY,
                 "stripe_id": customer,
             }
         )
         return customer
 
-    def _get_stripe_info_for_user(self, user_id: str):
+    def _get_stripe_info_for_user(
+        self, user_id: str, billing_category: PricingCategories
+    ):
         data = self._table_adapter.read(
-            {"name": _PARTITION_KEY_NAME, "value": user_id},
+            {"name": _PARTITION_KEY_NAME, "value": f"{user_id}_{billing_category}"},
             {"name": _SORT_KEY_NAME, "value": _CUSTOMER_KEY},
         )
-        return cast(CustomerRow | None, data)
+        return cast(_CustomerRow | None, data)
 
     def delete_stripe_customer(self, customer_id: str):
         customer_row = self._get_customer_row_from_stripe_id(customer_id)
@@ -102,7 +108,7 @@ class StripeManager:
             index_name="ByStripeId",
             partition_key={"name": "stripe_id", "value": customer_id},
             sort_key={"name": _SORT_KEY_NAME, "value": _CUSTOMER_KEY},
-            type_=CustomerRow,
+            type_=_CustomerRow,
         )
         if not customer:
             raise StripeSynchronizationError(

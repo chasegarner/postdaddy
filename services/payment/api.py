@@ -159,7 +159,9 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     )
 
     user = principal.user
-    customer_id = _stripe_manager.get_stripe_id_for_user(user.id, user.email)
+    customer_id = _stripe_manager.get_stripe_id_for_user(
+        user.id, user.email, "personal"
+    )
 
     # TODO (Launch): If a customer already has a payment method and payment credit, a subscription will be created in an
     # active state, which throws this entire process off. It can lead to duplicate subscriptions with the current
@@ -249,7 +251,9 @@ def initiate_change_payment_method(
         scheme = "https"
 
     user = principal.user
-    customer_id = _stripe_manager.get_stripe_id_for_user(user.id, user.email)
+    customer_id = _stripe_manager.get_stripe_id_for_user(
+        user.id, user.email, "personal"
+    )
     subscription_id = _subscription_manager.get_stripe_subscription_id(
         principal.user_id
     )
