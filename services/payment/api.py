@@ -164,7 +164,6 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
     # TODO (Launch): If a customer already has a payment method and payment credit, a subscription will be created in an
     # active state, which throws this entire process off. It can lead to duplicate subscriptions with the current
     # behavior.
-    # TODO (Launch): Make a temporary subscription row in Dynamo (with TTL) to avoid poluting Stripe with incomplete subscriptions
     subscription_info = _stripe_manager.create_subscription(
         customer_id,
         normal_price["id"] if not sale_price else sale_price["id"],

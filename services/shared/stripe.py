@@ -1,6 +1,7 @@
 # pyright: reportUnknownMemberType=false
 
 from collections.abc import Iterable
+from datetime import timedelta
 import logging
 import time
 from typing import Any, Literal, TypedDict, cast
@@ -19,6 +20,7 @@ from shared.stripe_types import (
     SetupIntent,
     Subscription,
 )
+from shared.util import get_epoch_with_offset
 
 
 class StripeKeys(TypedDict):
@@ -43,6 +45,14 @@ class CustomerRow(TypedDict):
     id: str
     sk: Literal["stripe_customer"]
     stripe_id: str
+
+
+class _IncompleteSubscriptionRow(TypedDict):
+    id: str
+    sk: Literal["stripe_incomplete_subscription"]
+    stripe_id: str
+    client_secret: str
+    ttl: int
 
 
 class StripeSynchronizationError(Exception):
@@ -143,30 +153,51 @@ class StripeManager:
     def create_subscription(
         self, customer_id: str, price_id: str, metadata: dict[str, Any] | None = None
     ):
-        subscription = stripe.Subscription.create(
-            customer=customer_id,
-            items=[
-                {
-                    "price": price_id,
-                }
-            ],
-            payment_behavior="default_incomplete",
-            expand=["latest_invoice.payment_intent"],
-            metadata=metadata,
-            # automatic_tax={"enabled": True},
-            payment_settings={
-                "payment_method_types": ["card"],
-                "save_default_payment_method": "on_subscription",
-            },
-            api_key=self._keys["secret_key"],
+        incomplete_subscription_row: _IncompleteSubscriptionRow | None = (
+            self._get_incomplete_subscription(customer_id, price_id)
         )
+        if incomplete_subscription_row is None:
+            subscription = stripe.Subscription.create(
+                customer=customer_id,
+                items=[
+                    {
+                        "price": price_id,
+                    }
+                ],
+                payment_behavior="default_incomplete",
+                expand=["latest_invoice.payment_intent"],
+                metadata=metadata,
+                # automatic_tax={"enabled": True},
+                payment_settings={
+                    "payment_method_types": ["card"],
+                    "save_default_payment_method": "on_subscription",
+                },
+                api_key=self._keys["secret_key"],
+            )
+
+            incomplete_subscription_row = {
+                "id": f"{customer_id}_{price_id}",
+                "sk": "stripe_incomplete_subscription",
+                "client_secret": cast(
+                    str, subscription.latest_invoice.payment_intent.client_secret
+                ),
+                "stripe_id": cast(str, subscription.id),
+                "ttl": get_epoch_with_offset(timedelta(hours=20)),
+            }
+
+            self._table_adapter.write(incomplete_subscription_row)
 
         return {
-            "subscription_id": cast(str, subscription.id),
-            "client_secret": cast(
-                str, subscription.latest_invoice.payment_intent.client_secret
-            ),
+            "subscription_id": incomplete_subscription_row["stripe_id"],
+            "client_secret": incomplete_subscription_row["client_secret"],
         }
+
+    def _get_incomplete_subscription(self, customer_id: str, price_id: str):
+        result = self._table_adapter.read(
+            {"name": "id", "value": f"{customer_id}_{price_id}"},
+            {"name": "sk", "value": "stripe_incomplete_subscription"},
+        )
+        return cast(_IncompleteSubscriptionRow | None, result)
 
     def preview_proration(self, subscription_id: str, new_price_id: str):
         proration_date = int(time.time())

@@ -161,6 +161,7 @@ export class SharedResourceStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
       deletionProtection: true,
+      timeToLiveAttribute: "ttl",
     });
 
     this.subscriptionsTable.addGlobalSecondaryIndex({
