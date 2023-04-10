@@ -43,7 +43,7 @@ export function CalendarMainView(props: Props) {
     undefined
   );
 
-  // TODO: Timezone transform
+  // TODO (PD-19): Timezone transform
   const transformedPosts: Event[] =
     posts === undefined
       ? []

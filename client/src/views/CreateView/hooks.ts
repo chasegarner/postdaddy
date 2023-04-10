@@ -109,7 +109,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
       showApiError(toast, "Failed to load Subreddit rules", rulesResponse);
     }
 
-    // TODO: Await this and the last call at the same time
+    // TODO (Launch): Await this and the last call at the same time
     const [success, flairResponse] = await getSubredditLinkFlair(
       account,
       subreddit
@@ -136,7 +136,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     } else {
       setValidationRules(undefined);
       setSubredditError(undefined);
-      // TODO: Signal failure to the user somehow
+      // TODO (Launch): Signal failure to the user somehow
     }
   }
 

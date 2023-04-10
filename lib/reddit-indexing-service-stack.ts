@@ -50,7 +50,7 @@ export class RedditIndexingServiceStack extends Stack {
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
-    // TODO: Rate-limiting (WAF)
+    // TODO (PD-17): Rate-limiting (WAF)
 
     const apiLambda = new DockerImageFunction(
       this,

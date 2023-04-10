@@ -105,8 +105,6 @@ class PostScheduler:
             _prefix, existing_post_id = existing_sort_key.split("_")
         except:
             return None
-        # Ensure existing post exists
-        # TODO: This should probably happen higher in the stack
         post_request, computed_data = post
         complete_post = _create_post_from_request(
             principal, post_request, computed_data, False, existing_post_id

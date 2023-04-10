@@ -158,7 +158,7 @@ export const AccountsTable = (props: Props) => {
                 aria-label="Delete account"
                 onClick={() => {
                   {
-                    /* TODO: On a connection deletion, the user can have 3 options. Leave all scheduled posts as is, reassign posts to a different account, or delete all associated with the account. */
+                    /* TODO (Launch): On a connection deletion, the user can have 3 options. Leave all scheduled posts as is, reassign posts to a different account, or delete all associated with the account. */
                   }
                   showModal({
                     title: "Delete Reddit account connection?",

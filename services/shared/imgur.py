@@ -75,7 +75,7 @@ class ImgurClient:
             image_data = file_handle.read()
         return self._upload({"type": "file", "image": image_data})
 
-    # TODO: This doesn't work, even with the /upload API
+    # TODO (Launch): This doesn't work, even with the /upload API
     def upload_video(self, path: Path, disable_audio: bool):
         with path.open(mode="rb") as file_handle:
             video_data = file_handle.read()
@@ -83,7 +83,7 @@ class ImgurClient:
             {"type": "file", "video": video_data, "disable_audio": int(disable_audio)}
         )
 
-    # TODO: The timeout on this needs to be able to handle SQS event timeout
+    # TODO (Launch): The timeout on this needs to be able to handle SQS event timeout
     def _upload(self, form_data: dict[str, Any]) -> ImgurUploadResponse:
         headers = {"Authorization": f"Client-ID {self._client_id}"}
         with self._session.post(

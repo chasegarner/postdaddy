@@ -79,7 +79,7 @@ class RedditorHandler:
         if incomplete_status := self._index_if_necessary(username, metadata_row):
             return incomplete_status
 
-        # TODO: Support partial completion...
+        # TODO (PD-18): Support partial completion...
         index_status = "ready"
 
         if (
@@ -124,7 +124,7 @@ class RedditorHandler:
                 return {"status": "failed", "reason": "no_exist"}
             elif status == raw_redditor.AccountStatus.SUSPENDED:
                 return {"status": "failed", "reason": "suspended"}
-            # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
+            # TODO (PD-18): There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
             self._request_indexing(username, first_index=True)
             return {"status": "pending"}

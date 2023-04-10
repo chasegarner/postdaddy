@@ -206,7 +206,7 @@ def post_to_reddit(
     submission = cast(praw_models.Submission, submission)
     post_date = get_iso_time_string()
 
-    # TODO: This implementation of OC doesn't work. Posting should be the only thing that happens
+    # TODO (Launch): This implementation of OC doesn't work. Posting should be the only thing that happens
     # here because we can get duplicate posts.
     # if body["contents"]["original_content"]:
     #     submission.mod.set_original_content()

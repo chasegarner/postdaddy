@@ -334,8 +334,6 @@ class StripeManager:
                 api_key=self._keys["secret_key"],
             )
         except stripe_error.SignatureVerificationError:
-            # TODO: Send notification here OR metric
-            # Also, idk if the default exception type prints out the body and secret, so I'll log it
             logger.exception("Failed to construct a webhook event")
             logger.error(event_body)
             logger.error(signature_header)

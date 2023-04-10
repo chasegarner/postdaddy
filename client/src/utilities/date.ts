@@ -34,14 +34,6 @@ export function getTodayDateRange(): DateRange {
   return getDateRange(DateTime.now(), "day");
 }
 
-// TODO: Support Sunday as first day of week as a setting.
-export function getWeekDateRange(timezone?: string, weekOffset = 0): DateRange {
-  return getDateRange(
-    DateTime.now().plus({ weeks: weekOffset }).setZone(timezone),
-    "week"
-  );
-}
-
 export function getWeekDateRangeFromStartDate(
   timezone?: string,
   dayOffset = 0

@@ -106,7 +106,7 @@ class PostEnqueuer:
         self._enqueue_post(item)
 
     def _enqueue_post(self, item: DynamoStandalonePost):
-        # TODO: This should use scheduler
+        # TODO (Launch): This should use scheduler
         self._dynamo_adapter.update(
             {"name": _ENTITY_ID_LITERAL, "value": item[_ENTITY_ID_LITERAL]},
             {
@@ -118,7 +118,7 @@ class PostEnqueuer:
         self._enqueue_item(item)
 
     def _cancel_post(self, item: DynamoStandalonePost):
-        # TODO: This should use scheduler
+        # TODO (Launch): This should use scheduler
         self._dynamo_adapter.update(
             {"name": _ENTITY_ID_LITERAL, "value": item[_ENTITY_ID_LITERAL]},
             {

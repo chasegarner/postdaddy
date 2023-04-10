@@ -47,7 +47,7 @@ interface DateRangeOptions {
   managed: boolean;
 }
 
-// TODO: Add filtering by status on calendar view
+// TODO (PD-19): Add filtering by status on calendar view
 interface Props {
   status: LifecycleStatus | undefined;
   paginate: boolean;

@@ -119,7 +119,7 @@ export function ChangeSubscriptionView() {
         <Heading fontSize={"5xl"} textAlign={"center"}>
           Change Subscription
         </Heading>
-        {/* TODO: # If the user's current plan is no longer purchasable, let them know with the caveat flag */}
+        {/* TODO: If the user's current plan is no longer purchasable, let them know with the caveat flag */}
         <SubscriptionSelectGrid
           initialMonthly={subscription.renewal?.period.value === "monthly"}
           selected={

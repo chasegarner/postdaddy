@@ -20,7 +20,7 @@ interface Props extends TableProps {
   data: TopTitleDataWithAuthor[];
 }
 
-// TODO: For the "creator" variant, add a dropdown that allows filtering by Subreddit
+// TODO (PD-18): For the "creator" variant, add a dropdown that allows filtering by Subreddit
 export function TopTitlesTable(props: Props) {
   const { variant, data, ...tableProps } = props;
   const columns: Column<TopTitleDataWithAuthor>[] = [

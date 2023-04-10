@@ -92,7 +92,6 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
     if not token:
         raise ErrorResponse(HTTPStatus.FORBIDDEN, "Missing upload token")
 
-    # TODO: What if the token is complete nonsense?
     result = decrypt_and_ub64_str(token, get_enc_key())
 
     # Using / because it's forbidden in filenames on all platforms

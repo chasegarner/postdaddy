@@ -288,7 +288,7 @@ class SubscriptionManager:
         config: LimitsModel,
         email_verified: bool,
     ):
-        # TODO: There should be logic in here to check if the user is paid up
+        # TODO (Launch): There should be logic in here to check if the user is paid up
         if not subscription:
             if email_verified:
                 return config["personal"]["trial"]
