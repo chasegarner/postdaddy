@@ -42,6 +42,8 @@ def handle(
             subscription["id"],
         )
         subscription_manager.delete_subscription(subscription["id"])
+        if payment_method_id := subscription["default_payment_method"]:
+            stripe_manager.remove_payment_method(payment_method_id)
         return
 
     updates = subscription_manager.get_pending_subscription_updates(subscription["id"])

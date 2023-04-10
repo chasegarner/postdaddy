@@ -65,6 +65,9 @@ def handle(
         previous_attributes.get("status") == "incomplete"
         and subscription["status"] == "active"
     ):
+        stripe_manager.delete_incomplete_subscription_reference(
+            subscription["customer"], subscription["items"]["data"][0]["price"]["id"]
+        )
         _provision_service(subscription, subscription_manager)
         _update_cached_card_information(
             subscription, subscription_manager, stripe_manager
@@ -91,7 +94,10 @@ def handle(
         stripe_manager.undo_subscription_cancellation(subscription["id"])
 
     # If the card information was changed, update the internal credit card record (used to display the card to the user)
-    if previous_attributes.get("default_payment_method"):
+    if (
+        previous_attributes.get("default_payment_method")
+        or not subscription["default_payment_method"]
+    ):
         _update_cached_card_information(
             subscription, subscription_manager, stripe_manager
         )

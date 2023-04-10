@@ -40,7 +40,10 @@ def handle(
 
     setup_intent = stripe_manager.get_setup_intent(setup_intent_id)
 
+    customer_id = setup_intent["customer"]
     subscription_id = setup_intent["metadata"]["subscription_id"]
     payment_method_id = setup_intent["payment_method"]
 
-    stripe_manager.confirm_payment_method_change(subscription_id, payment_method_id)
+    stripe_manager.confirm_payment_method_change(
+        customer_id, subscription_id, payment_method_id
+    )

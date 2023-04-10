@@ -205,6 +205,12 @@ class StripeManager:
         )
         return cast(_IncompleteSubscriptionRow | None, result)
 
+    def delete_incomplete_subscription_reference(self, customer_id: str, price_id: str):
+        self._table_adapter.delete(
+            {"name": "id", "value": f"{customer_id}_{price_id}"},
+            {"name": "sk", "value": "stripe_incomplete_subscription"},
+        )
+
     def preview_proration(self, subscription_id: str, new_price_id: str):
         proration_date = int(time.time())
         existing_subscription = self.get_subscription(subscription_id)
@@ -354,8 +360,20 @@ class StripeManager:
         return cast(SetupIntent, setup_intent)
 
     def confirm_payment_method_change(
-        self, subscription_id: str, new_payment_method_id: str
+        self, customer_id: str, subscription_id: str, new_payment_method_id: str
     ):
+        all_payment_methods = stripe.PaymentMethod.list(
+            customer=customer_id,
+            api_key=self._keys["secret_key"],
+        ).auto_paging_iter()
+
+        for payment_method in all_payment_methods:
+            if payment_method.id != new_payment_method_id:
+                stripe.PaymentMethod.detach(
+                    payment_method.id,
+                    api_key=self._keys["secret_key"],
+                )
+
         stripe.Subscription.modify(
             subscription_id,
             default_payment_method=new_payment_method_id,

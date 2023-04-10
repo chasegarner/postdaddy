@@ -60,14 +60,12 @@ def _handle_stripe_event(
     subscription_manager: SubscriptionManager,
     stripe_manager: StripeManager,
 ):
+    logger.info("Received %s event", event["type"])
     if event["type"] == "customer.subscription.updated":
-        logger.info("Received subscription.updated event")
         subscription_updated.handle(event, subscription_manager, stripe_manager)
     elif event["type"] == "invoice.paid":
-        logger.info("Received invoice.paid event")
         invoice_paid.handle(event, subscription_manager, stripe_manager)
     elif event["type"] == "customer.subscription.deleted":
-        logger.info("Received a subscription.deleted event")
         subscription_deleted.handle(event, subscription_manager, stripe_manager)
     elif event["type"] == "customer.deleted":
         customer_deleted.handle(event, stripe_manager)

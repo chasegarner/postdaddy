@@ -163,9 +163,6 @@ def initiate_subscription(context: RequestContext, principal: AuthenticatedPrinc
         user.id, user.email, "personal"
     )
 
-    # TODO (Launch): If a customer already has a payment method and payment credit, a subscription will be created in an
-    # active state, which throws this entire process off. It can lead to duplicate subscriptions with the current
-    # behavior.
     subscription_info = _stripe_manager.create_subscription(
         customer_id,
         normal_price["id"] if not sale_price else sale_price["id"],
