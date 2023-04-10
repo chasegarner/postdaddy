@@ -398,7 +398,7 @@ function TeamMembers(props: TeamMembersProps) {
                     ? "Remove user from team"
                     : "Revoke invite"}
                 </MenuItem>
-                {/* TODO: "Resend Invite" option */}
+                {/* TODO (PD-10): "Resend Invite" option */}
               </MenuList>
             </Menu>
           );

@@ -2,6 +2,7 @@ from collections.abc import Callable
 import functools
 from http import HTTPStatus
 from typing import Any, Literal, TypedDict
+import uuid
 
 from aws_lambda_powertools import Tracer
 import pytz
@@ -57,12 +58,16 @@ def _build_principal(
         assumed_entity = context.headers["x-as"]
     except KeyError:
         assumed_entity = user_id
+    else:
+        try:
+            uuid.UUID(assumed_entity[1:])
+        except ValueError:
+            raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
 
     if assumed_entity.startswith("t"):
         if not team_manager.is_user_in_team(user_id, assumed_entity):
-            # TODO: Make sure that entity_id is a UUID
             raise ErrorResponse(HTTPStatus.FORBIDDEN, "Access denied")
-        # TODO: Check that a context is set, and that the user is associated with it
+        # TODO (PD-10): Check that a context is set, and that the user is associated with it
         context_id = context.headers.get("x-context")
         if context_id is None:
             raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing context in request")

@@ -48,7 +48,7 @@ def handler(event: ConfigValidationEvent, _context: Any):
 
 
 def _validate_config(raw_data: dict[str, Any]):
-    # TODO: This validation might be a little too agressive (eg: extra values, enums, etc)
+    # TODO (PD-11): trycast validation is too agressive for configuration additions, json schema would be better but more time-consuming
     instance = trycast(RootConfig, raw_data)
     if not instance:
         raise RuntimeError("Config doesn't match the schema")

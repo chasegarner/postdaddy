@@ -126,7 +126,7 @@ function _ContentInspirationView(props: Props) {
   }, [props.period]);
 
   React.useEffect(() => {
-    // TODO: Restore when working on SR manager
+    // TODO (PD-12): Restore when working on SR manager
     // getUserSubredditInfoCall();
     getSubredditAttributesCall();
     setViewLoading(true);

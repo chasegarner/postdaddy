@@ -21,7 +21,7 @@ from shared.principal import Principal
 from shared.user import UserPool
 from shared.util import get_iso_time_string, make_short_uuid
 
-# TODO: Limit how many teams a user can join to 10.
+# TODO (PD-10): Limit how many teams a user can join to 10.
 
 
 _PARTITION_KEY_NAME = "id"
@@ -220,7 +220,7 @@ class DeleteTeamEvent(
     pass
 
 
-# TODO: This isn't hooked up yet. When DeleteTeam is run, this event should be ignored.
+# TODO (PD-10): This isn't hooked up yet. When DeleteTeam is run, this event should be ignored.
 class DeleteContextEventPayload(TypedDict):
     context_id: str
     initiator: str
@@ -252,7 +252,7 @@ class TeamManager:
         self._event_manager = event_manager
 
     def create_new_team(self, user_id: str, metadata: TeamMetadata):
-        # TODO: Chance of a UUID collision, so change this to "write_strict"
+        # TODO (PD-10): Chance of a UUID collision, so update this to use the used UUID table to verify no collision before continuing
         team_id = _generate_team_id()
         self._adapter.write(
             _build_team_row(creator=user_id, team_id=team_id, team_metadata=metadata)
@@ -280,7 +280,7 @@ class TeamManager:
             self.delete_context(team_id, context)
         self._delete_team_metadata_row(team_id)
         self._delete_all_team_membership_rows(team_id)
-        # TODO: The "DELETE_TEAM" event must trigger a content deletion cascade in other tables.
+        # TODO (PD-10): The "DELETE_TEAM" event must trigger a content deletion cascade in other tables.
         # delete_event: DeleteTeamEvent = {
         #     "principal_id": team_id,
         #     "context": None,
@@ -477,7 +477,7 @@ class TeamManager:
             )
 
     def link_invites_to_account(self, email_address: str):
-        # TODO: Update this to use the transaction API cause it won't leave things in a potentially bad state.
+        # TODO (PD-10): Update this to use the transaction API cause it won't leave things in a potentially bad state.
         user_id = self._get_user_uuid_if_applicable(email_address)
         if not user_id:
             raise ResourceNotFoundError("User not found")
@@ -496,7 +496,7 @@ class TeamManager:
         self._adapter.batch_write(new_rows)
 
     def _get_user_uuid_if_applicable(self, email_address: str):
-        # TODO: "u" and check raise if user does not exist
+        # TODO (PD-10): "u" and check raise if user does not exist
         user = self._user_pool.get_user_via_username(email_address)
         if not user:
             return None
@@ -698,7 +698,7 @@ class TeamManager:
         return True
 
     def accept_invite(self, user_id: str, team_id: str):
-        # TODO: Ensure that strict_update works cause otherwise you can break into any team
+        # TODO (PD-10): Ensure that strict_update works cause otherwise you can break into any team
         self._adapter.update(
             {
                 "name": _PARTITION_KEY_NAME,
@@ -750,8 +750,8 @@ class TeamManager:
         ]
 
     def delete_context(self, team_id: str, context_id: str):
-        # TODO: Ensure that this isn't the last remaining context
-        # TODO: What happens to all of the content associated with a context when it's deleted?
+        # TODO (PD-10): Ensure that this isn't the last remaining context
+        # TODO (PD-10): What happens to all of the content associated with a context when it's deleted?
         team_context_id = f"{team_id}_{context_id}"
         # Delete the context metadata row
         self._adapter.delete(
@@ -805,7 +805,7 @@ class TeamManager:
         )
 
     def delete_reddit_account_from_context(self, reddit_account_name: str):
-        # TODO: What to do with scheduled posts for reddit account?
+        # TODO (PD-10): What to do with scheduled posts for reddit account?
         pass
 
     def validate_reddit_account_is_in_context(

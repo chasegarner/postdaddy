@@ -46,13 +46,13 @@ class SubredditManagementRow(_SubredditManagementFilterLookupsIndexRow):
 
 
 class UserVisibleSubredditData(TypedDict):
-    # TODO: Add more here later
+    # TODO (PD-12): Add more here later
     favorited: bool
 
 
-# TODO: Start tracking this now cause it'll be a pain in the ass to backfill, or just re-use from filters table
-# TODO: In the future, you may want to consider linking subreddit suggestions at the account level
-# rather than the context level, but this seems like overkill for the time being.
+# TODO (PD-12): Pull some stats from the filters table rather than tracking them in 2 places
+# TODO (PD-12): This should be refactored to link subreddit data/suggestions at the account level
+# rather than the context level.
 
 
 class SubredditManager:
@@ -61,7 +61,7 @@ class SubredditManager:
         self._rules_handler = rules_handler
 
     def manually_add_subreddit(self, principal: Principal, subreddit_name: str):
-        # TODO: This handles one at a time and doesn't scale very well
+        # TODO (PD-12): This handles one at a time and doesn't scale very well
         self._write_empty_row_if_needed(principal, subreddit_name)
         self._adapter.update(
             _make_pid_key(principal),
@@ -109,7 +109,7 @@ class SubredditManager:
         )
 
     def get_suggested_subreddits(self, principal: Principal, limit: int = 10):
-        # TODO: The most recently used subreddits
+        # TODO (PD-12): The most recently used subreddits (these should already be in filters table)
         pass
 
     def get_favorited_subreddits(self, principal: Principal):
