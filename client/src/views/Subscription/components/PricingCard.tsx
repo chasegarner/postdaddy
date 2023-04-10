@@ -13,6 +13,7 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { PriceDisplay } from "./PriceDisplay";
+import { Price } from "../../../api/context";
 
 const CheckIcon = createIcon({
   viewBox: "0 0 17 12",
@@ -113,17 +114,15 @@ interface PricingCardProps extends BoxProps {
   current?: boolean;
   name: string;
   description: string;
-  price: number | undefined;
-  salePrice?: number;
+  price: Price | undefined;
+  salePrice?: Price;
   monthly: boolean;
   plan: string;
   selectAction?: () => void;
-  currency: string;
   disabled: boolean;
   buttonText?: string;
 }
 
-// TODO: price and salePrice should be Price, not number
 export const PricingCard = (props: PricingCardProps) => {
   const {
     features,
@@ -131,7 +130,6 @@ export const PricingCard = (props: PricingCardProps) => {
     description,
     price,
     salePrice,
-    currency,
     popular,
     selected,
     current,
@@ -157,7 +155,6 @@ export const PricingCard = (props: PricingCardProps) => {
             </Text>
             <PriceDisplay
               monthly={monthly}
-              currency={currency}
               price={price}
               salePrice={salePrice}
             />

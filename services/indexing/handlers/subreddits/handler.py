@@ -43,7 +43,7 @@ from shared.reddit.validator_model import SubredditErrorCode, SubredditMetadata
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
-# TODO: This is really great data for dynamic configuration
+# TODO (PD-9): This is really great data for dynamic configuration
 _SUBREDDIT_METADATA_REINDEXING_TIME_PERIOD = timedelta(hours=4)
 _POST_PERIOD_TO_REINDEXING_TIME_PERIOD: dict[Period, timedelta] = {
     Period.ALL_TIME: timedelta(days=30),

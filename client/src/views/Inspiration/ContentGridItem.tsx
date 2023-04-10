@@ -256,10 +256,6 @@ function RedgifsEmbedWrapper(props: RedgifsEmbedWrapperProps) {
   if (show) {
     return props.children;
   } else {
-    // TODO: Decide which behavior is better.
-    // return <Flex onMouseEnter={() => setShow(true)} bgColor={backgroundColor} py={"96"} justify="center" align={"center"}>
-    //   <Icon boxSize={"12"} as={FaPlay} color="whiteAlpha.900" />
-    // </Flex>
     return (
       <LinkBox
         onClick={() => setShow(true)}

@@ -9,8 +9,6 @@ interface InstructionRow {
   default?: string;
 }
 
-// TODO: Combine content and link fields since they're mutally exclusive anyway...
-
 interface DocTextProps extends Omit<TextProps, "lineHeight"> {}
 
 function DocText(props: DocTextProps) {

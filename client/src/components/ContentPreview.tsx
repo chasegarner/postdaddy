@@ -32,7 +32,7 @@ export function ContentPreview(props: Props) {
   // If is text, generate a tooltip with a preview
   // If is a link with no preview, display the link icon
 
-  // TODO: This should respect the "censor_nsfw" setting
+  // TODO (Launch): This should respect the "censor_nsfw" setting
 
   const [contentType, setContentType] = React.useState<ContentType>(
     props.initialContentType

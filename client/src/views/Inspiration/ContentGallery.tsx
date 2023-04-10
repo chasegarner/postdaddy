@@ -10,9 +10,6 @@ interface Props {
   data: SubredditMediaData[];
 }
 
-// TODO: Need to know if Subreddit is fully NSFW. If it is and show NSFW is disabled, display
-// an alternative view with an explanation and an inline toggle to change the setting.
-
 // TODO: If a subreddit is NSFW and the safe browsing setting is on, display a confirmation view
 // rather than having the user click to load each piece of content one at a time.
 

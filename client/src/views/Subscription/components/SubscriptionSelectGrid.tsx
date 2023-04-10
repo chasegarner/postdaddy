@@ -103,14 +103,8 @@ export const SubscriptionSelectGrid = (props: Props) => {
               features={generateFeaturesList(
                 prices?.features[subscriptionType]
               )}
-              price={prices?.prices[cadence][subscriptionType]!.amount}
-              salePrice={
-                prices?.sale?.prices[cadence][subscriptionType]!.amount
-              }
-              currency={
-                prices?.sale?.prices[cadence][subscriptionType]!.currency ??
-                "usd"
-              }
+              price={prices?.prices[cadence][subscriptionType]!}
+              salePrice={prices?.sale?.prices[cadence][subscriptionType]!}
               monthly={monthly}
               plan={subscriptionType}
               current={props.current?.plan === subscriptionType}

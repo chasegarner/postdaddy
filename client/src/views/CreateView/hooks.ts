@@ -140,7 +140,6 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     }
   }
 
-  // TODO: Bug, edit form doesn't work since validationrules isn't defined on statup
   React.useEffect(() => {
     initialValues;
     onContextChange(initialValues.account, initialValues.subreddit, formik);

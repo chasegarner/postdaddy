@@ -33,7 +33,6 @@ export function FormRedditAccountSelect(props: Props) {
         selectProps={{
           placeholder: "Select Reddit account",
           backgroundColor: "bg-surface",
-          isDisabled: props.subredditLoading,
           isInvalid:
             (props.formik.touched.account || props.highlightEmpty) &&
             props.formik.errors.account !== undefined,

@@ -163,9 +163,8 @@ function PriceSummaryView(props: PriceSummaryViewProps) {
       name={capitalize(props.plan)}
       description={""}
       features={generateFeaturesList(props.subscriptionResponse.features)}
-      price={props.subscriptionResponse.price.amount}
-      salePrice={props.subscriptionResponse.sale_price?.amount}
-      currency={props.subscriptionResponse.price.currency}
+      price={props.subscriptionResponse.price}
+      salePrice={props.subscriptionResponse.sale_price}
       monthly={props.period === "monthly"}
       plan={props.plan}
       selected={true}

@@ -28,7 +28,7 @@ from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 T = TypeVar("T")
 
-# TODO: This is really great data for dynamic configuration
+# TODO (PD-9): This is really great data for dynamic configuration
 _REDDITOR_REINDEXING_TIME_PERIOD = timedelta(days=3)
 
 _COMMENT_TIMES_SORT_KEY = "comment-times"

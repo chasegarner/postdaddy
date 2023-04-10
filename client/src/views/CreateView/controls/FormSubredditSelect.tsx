@@ -28,7 +28,6 @@ export function FormSubredditSelect(props: Props) {
         (props.formik.errors.subreddit !== undefined ||
           props.subredditError !== undefined)
       }
-      isDisabled={props.subredditLoading} // TODO: isReadOnly doesn't work for some reason
     >
       <FormLabel htmlFor="subreddit">Subreddit</FormLabel>
       <SubredditAutoCompleteInput

@@ -32,7 +32,6 @@ import path = require("path");
 
 export class PipelineStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
-    // TODO: Alarm on pipeline failures.
     super(scope, id, props);
 
     const repo = Repository.fromRepositoryName(

@@ -68,7 +68,7 @@ export function PostingWarnings(props: Props) {
         !emailUnverified &&
         subscriptionCapped &&
         appContext.subscription.current && (
-          // TODO: This is wrong since quota resets are locked to the month rather than the billing period
+          // TODO (Launch): This is wrong since quota resets are locked to the month rather than the billing period
           <Banner
             title="Scheduled post limit reached"
             status="warning"

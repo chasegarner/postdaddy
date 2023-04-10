@@ -15,7 +15,7 @@ from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
-# TODO: This is really great data for dynamic configuration
+# TODO (PD-9): This is really great data for dynamic configuration
 _SUBREDDIT_AUTOCOMPLETE_REINDEXING_TIME_PERIOD = timedelta(days=2)
 
 logger = logging.getLogger(__name__)

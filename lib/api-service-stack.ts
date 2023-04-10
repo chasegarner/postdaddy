@@ -261,7 +261,7 @@ export class ApiServiceStack extends Stack {
 
     const alarmAction = new SnsAction(props.alarmTopic);
 
-    // TODO: Add a high latency alarm
+    // TODO (PD-8): Add a high latency alarm
 
     new Alarm(this, "MainApiErrorAlarm", {
       metric: lambda.metricErrors({

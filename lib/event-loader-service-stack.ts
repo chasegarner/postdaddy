@@ -68,7 +68,7 @@ export class EventLoaderServiceStack extends Stack {
 
     const alarmAction = new SnsAction(props.alarmTopic);
 
-    // TODO: Add a long runtime alarm
+    // TODO (PD-8): Add a long runtime alarm
 
     new Alarm(this, "EventLoaderErrorAlarm", {
       metric: lambda.metricErrors({

@@ -98,7 +98,7 @@ export class PostLoaderServiceStack extends Stack {
 
     const alarmAction = new SnsAction(props.alarmTopic);
 
-    // TODO: Add a high latency alarm
+    // TODO (PD-8): Add a high latency alarm
 
     new Alarm(this, "PostLoaderErrorAlarm", {
       metric: lambda.metricErrors({

@@ -1,18 +1,18 @@
 import { Flex, HStack, Spinner, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { formatCurrency } from "../../../utils";
+import { Price } from "../../../api/context";
 
 interface PriceDisplayProps {
-  currency: string | undefined;
-  price: number | undefined;
+  price: Price | undefined;
   monthly: boolean;
-  salePrice?: number;
+  salePrice?: Price;
 }
 
 export const PriceDisplay = (props: PriceDisplayProps) => {
-  const { currency, price, salePrice, monthly } = props;
+  const { price, salePrice, monthly } = props;
 
-  if (price === undefined || currency === undefined) {
+  if (price === undefined) {
     return (
       <Flex align="center" justify="center" my="5" fontWeight="extrabold">
         <Spinner />
@@ -26,12 +26,12 @@ export const PriceDisplay = (props: PriceDisplayProps) => {
         {" "}
         <Stack align={"center"} justify={"center"}>
           <Text as="s" fontSize="4xl" lineHeight="1" letterSpacing="tight">
-            {formatCurrency(price / 100, currency, 0)}
+            {formatCurrency(price.amount / 100, price.currency, 0)}
           </Text>
           <HStack spacing={"1"}>
             {" "}
             <Text fontSize="5xl" lineHeight="1" letterSpacing="tight">
-              {formatCurrency(salePrice / 100, currency, 0)}
+              {formatCurrency(salePrice.amount / 100, salePrice.currency, 0)}
             </Text>
             <Text fontSize="2xl" marginStart="1" alignSelf="flex-end">
               {monthly ? "/month" : "/year"}
@@ -50,7 +50,7 @@ export const PriceDisplay = (props: PriceDisplayProps) => {
         <>
           {" "}
           <Text fontSize="5xl" lineHeight="1" letterSpacing="tight">
-            {formatCurrency(price / 100, currency, 0)}
+            {formatCurrency(price.amount / 100, price.currency, 0)}
           </Text>
           <Text fontSize="2xl" marginStart="1" alignSelf="flex-end">
             {monthly ? "/month" : "/year"}
