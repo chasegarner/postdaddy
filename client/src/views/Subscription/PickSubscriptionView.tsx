@@ -1,6 +1,8 @@
 import {
   Box,
   Heading,
+  Spinner,
+  Stack,
   Text,
   useColorModeValue,
   useToast,
@@ -35,6 +37,14 @@ export function PickSubscriptionView() {
   React.useEffect(() => {
     loadSubscriptionPrices();
   }, []);
+
+  if (prices === undefined) {
+    return (
+      <Stack align={"center"} justify={"center"}>
+        <Spinner size="xl" />
+      </Stack>
+    );
+  }
 
   return (
     <Box>

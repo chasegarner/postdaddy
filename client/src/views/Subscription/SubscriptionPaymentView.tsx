@@ -3,6 +3,10 @@ import {
   Button,
   Center,
   Container,
+  FormControl,
+  FormErrorMessage,
+  FormLabel,
+  Input,
   Spinner,
   Stack,
   Text,
@@ -174,13 +178,11 @@ function PriceSummaryView(props: PriceSummaryViewProps) {
 }
 
 export function PaymentInfoColumn(props: Props2) {
-  const {
-    stripeLoaded,
-    paymentIntent,
-    submitPayment,
-    paymentLoading,
-    message,
-  } = useStripePayment(props.clientSecret);
+  const [cardholderName, setCardholderName] = React.useState("");
+  const [touched, setTouched] = React.useState(false);
+
+  const { stripeLoaded, paymentIntent, submitPayment, paymentLoading } =
+    useStripePayment(props.clientSecret);
 
   if (!stripeLoaded) {
     return (
@@ -200,9 +202,38 @@ export function PaymentInfoColumn(props: Props2) {
             off the normal price of PostDaddy!
           </NiceBanner>
         )}
-        <form id="payment-form" onSubmit={submitPayment}>
+        <form
+          id="payment-form"
+          onSubmit={async (e: any) => {
+            e.preventDefault();
+            setTouched(true);
+            const name = cardholderName.trim();
+            if (name === "") {
+              alert("Cardholder name is required.");
+            } else {
+              const error = await submitPayment(name);
+              alert(error);
+            }
+          }}
+        >
           <Stack spacing={6}>
-            <PaymentElement id="payment-element" />
+            <Stack spacing={2}>
+              <FormControl isInvalid={touched && cardholderName.trim() === ""}>
+                <FormLabel>Cardholder Name</FormLabel>
+                <Input
+                  placeholder="John Smith"
+                  value={cardholderName}
+                  onChange={(e) => {
+                    setCardholderName(e.target.value);
+                    setTouched(true);
+                  }}
+                />
+                <FormErrorMessage>
+                  Cardholder name is incomplete.
+                </FormErrorMessage>
+              </FormControl>
+              <PaymentElement id="payment-element" />
+            </Stack>
             <Button
               type="submit"
               colorScheme={"blue"}
@@ -215,8 +246,6 @@ export function PaymentInfoColumn(props: Props2) {
                 paymentIntent?.currency ?? "usd"
               )}
             </Button>
-            {/* Show any error or success messages */}
-            {message && <div id="payment-message">{message}</div>}
           </Stack>
         </form>
       </Box>
