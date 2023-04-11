@@ -456,6 +456,12 @@ def get_payment_method(_context: RequestContext, principal: Principal):
     return success({"card": card_info})
 
 
+@router.authorized_route("/subscription/confirm", method=HttpMethod.GET)
+def confirm_subscription(_context: RequestContext, principal: Principal):
+    existing_subscription = _subscription_manager.get_subscription(principal.user_id)
+    return success({"confirmed": existing_subscription is not None})
+
+
 @router.route("/stripe", method=HttpMethod.POST)
 def process_event(context: RequestContext):
     event = _validate_webhook_data(context)

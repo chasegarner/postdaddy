@@ -8,7 +8,7 @@ import {
 import Confetti from "react-confetti";
 import { useApplicationContext } from "../context/UserInfoContext";
 
-export function SubscriptionConfirmView() {
+export function SubscriptionConfettiView() {
   const { subscription } = useApplicationContext();
   const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();

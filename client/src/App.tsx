@@ -13,8 +13,8 @@ import { AuthorizationErrorView } from "./views/Errors/AuthorizationErrorView";
 import { ApiErrorType } from "./api/base";
 import { OnboardingModal } from "./views/Onboarding/OnboardingModal";
 import { RedditMessageLoader } from "./components/RedditMessageLoader";
-import { SubscriptionConfirmView } from "./components/SubscriptionConfirmView";
-import { Crisp, ChatboxColors } from "crisp-sdk-web";
+import { SubscriptionConfettiView } from "./components/SubscriptionConfettiView";
+import { Crisp } from "crisp-sdk-web";
 
 export const App = () => {
   const [problem, setProblem] = React.useState<ApiErrorType | undefined>();
@@ -106,7 +106,7 @@ export const App = () => {
       )}
       <Outlet />
       <RedditMessageLoader />
-      <SubscriptionConfirmView />
+      <SubscriptionConfettiView />
     </>
   );
 };

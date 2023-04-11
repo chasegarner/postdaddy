@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { PaymentIntent } from "@stripe/stripe-js";
 import { useStripe, useElements } from "@stripe/react-stripe-js";
+import { Paths } from "../../routes";
 
 export function useStripePayment(clientSecret: string) {
   const stripe = useStripe();
@@ -53,11 +54,12 @@ export function useStripePayment(clientSecret: string) {
 
     setPaymentLoading(true);
 
+    const baseUrl = window.location.protocol + "//" + window.location.host;
+
     const { error } = await stripe.confirmPayment({
       elements,
       confirmParams: {
-        // Make sure to change this to your payment completion page
-        return_url: "http://app.postdaddy.internal:8081?subscription=initial",
+        return_url: baseUrl + Paths.ConfirmSubscription,
       },
     });
 

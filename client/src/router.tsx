@@ -31,6 +31,7 @@ import App from "./App";
 import "@fontsource/georama/variable.css";
 import "@fontsource/inter/variable.css";
 import { Crisp } from "crisp-sdk-web";
+import { ConfirmSubscriptionView } from "./views/Subscription/ConfirmSubscriptionView";
 
 export const router = createBrowserRouter([
   {
@@ -161,6 +162,10 @@ export const router = createBrowserRouter([
       {
         path: Paths.ConfirmEmail,
         element: <ConfirmEmailView />,
+      },
+      {
+        path: Paths.ConfirmSubscription,
+        element: <ConfirmSubscriptionView />,
       },
     ],
   },

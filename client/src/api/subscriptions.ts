@@ -191,3 +191,12 @@ export async function getNextPayment(): AsyncApiResponse<GetNextPaymentResponse>
   );
   return makeApiResponse(response);
 }
+
+export interface ConfirmSubscriptionResponse extends GenericSuccessResponse {
+  confirmed: boolean;
+}
+
+export async function confirmSubscription(): AsyncApiResponse<ConfirmSubscriptionResponse> {
+  const response = await runGetRequest(getApiEndpoint("subscription/confirm"));
+  return makeApiResponse(response);
+}
