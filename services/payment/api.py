@@ -373,6 +373,7 @@ def update_subscription(context: RequestContext, principal: Principal):
                 request["period"],
                 plan_downgrade=plan_downgrade,
                 period_downgrade=period_downgrade,
+                new_pricing_tier=existing_subscription.pricing_tier,
             )
             _stripe_manager.cancel_subscription_at_period_end(subscription_id)
             return success(

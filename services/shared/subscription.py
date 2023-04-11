@@ -69,6 +69,7 @@ class _PendingUpdateDowngrade(TypedDict):
     new_period: SubscriptionPeriod
     plan_downgrade: bool
     period_downgrade: bool
+    pricing_tier: str | None
 
 
 PendingUpdate = _PendingUpdateCancellation | _PendingUpdateDowngrade
@@ -386,6 +387,7 @@ class SubscriptionManager:
         subscription_id: str,
         new_plan: SubscriptionTypeLiteral,
         new_period: SubscriptionPeriod,
+        new_pricing_tier: str | None,
         *,
         plan_downgrade: bool,
         period_downgrade: bool,
@@ -397,6 +399,7 @@ class SubscriptionManager:
             "new_period": new_period,
             "plan_downgrade": plan_downgrade,
             "period_downgrade": period_downgrade,
+            "pricing_tier": new_pricing_tier,
         }
         self._data_handle.update(
             {

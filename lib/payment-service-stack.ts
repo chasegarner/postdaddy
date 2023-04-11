@@ -185,6 +185,22 @@ export class PaymentServiceStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
+    stripeEventHandlerLambda.role?.attachInlinePolicy(
+      new Policy(this, "StripeEventHandlerLambdaInlinePolicy", {
+        statements: [
+          new PolicyStatement({
+            actions: [
+              "appconfig:GetConfiguration",
+              "appconfig:StartConfigurationSession",
+              "appconfig:GetLatestConfiguration",
+            ],
+            resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
+        ],
+      })
+    );
+
     props.stripeSecret.grantRead(stripeEventHandlerLambda);
 
     props.subscriptionsTable.grant(

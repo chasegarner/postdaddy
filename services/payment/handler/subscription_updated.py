@@ -1,7 +1,7 @@
 import logging
 from typing import Any, Literal, TypedDict, cast
 
-from payment.handler.common import update_cached_card_info
+from payment.handler.common import provision_subscription, update_cached_card_info
 from payment.handler.types import RequestData
 from shared.stripe import StripeManager
 from shared.stripe_types import PendingUpdate, SimplePlan, Subscription
@@ -68,7 +68,7 @@ def handle(
         stripe_manager.delete_incomplete_subscription_reference(
             subscription["customer"], subscription["items"]["data"][0]["price"]["id"]
         )
-        _provision_service(subscription, subscription_manager)
+        provision_subscription(subscription, subscription_manager)
         _update_cached_card_information(
             subscription, subscription_manager, stripe_manager
         )
@@ -101,26 +101,6 @@ def handle(
         _update_cached_card_information(
             subscription, subscription_manager, stripe_manager
         )
-
-
-def _provision_service(
-    subscription: Subscription, subscription_manager: SubscriptionManager
-):
-    subscription_metadata = subscription["metadata"]
-    user_id = subscription_metadata["user_id"]
-
-    logger.info("Provisioning subscription for user %s", user_id)
-
-    price_metadata = subscription["plan"]["metadata"]
-    subscription_id = subscription["id"]
-    subscription_manager.write_subscription(
-        principal_id=user_id,
-        stripe_subscription_id=subscription_id,
-        plan=price_metadata["plan"],
-        period=price_metadata["period"],
-        period_end_date=subscription["current_period_end"],
-        pricing_tier=price_metadata.get("pricing_tier"),
-    )
 
 
 def _update_cached_card_information(

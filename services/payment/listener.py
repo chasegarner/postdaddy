@@ -4,6 +4,7 @@ from typing import Any
 
 from aws_lambda_powertools import Tracer
 
+from shared.config import PricingModel, RootConfig, get_main_configuration
 from shared.dynamo import DynamoAdapter
 from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
@@ -15,9 +16,11 @@ from .handler import (
     checkout_session_completed,
     customer_deleted,
     invoice_paid,
+    subscription_created,
     subscription_deleted,
     subscription_updated,
 )
+from .price import PricingManager
 
 _STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
@@ -27,14 +30,18 @@ logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
 tracer = Tracer(service="PaymentListenerService")
 
+_app_config: RootConfig = get_main_configuration()
 _stripe_secret = get_typed_secret(_STRIPE_SECRET_NAME, StripeKeys)
 _subscription_table_adapter = DynamoAdapter(_SUBSCRIPTION_TABLE_NAME)
 _stripe_manager = StripeManager(_stripe_secret, _subscription_table_adapter)
 _subscription_manager = SubscriptionManager(_subscription_table_adapter)
+_pricing_manager = PricingManager(_stripe_manager)
 
 
 @tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
+    global _app_config
+    _app_config = get_main_configuration()
     records = event["Records"]
 
     failures: list[str] = []
@@ -42,7 +49,13 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     for record in records:
         body = json.loads(record["body"])
         try:
-            _handle_stripe_event(body, _subscription_manager, _stripe_manager)
+            _handle_stripe_event(
+                body,
+                _subscription_manager,
+                _stripe_manager,
+                _pricing_manager,
+                _app_config["pricing"],
+            )
         except Exception:
             logger.exception("Failed to process subscription/payment event")
             failures.append(record["messageId"])
@@ -59,14 +72,20 @@ def _handle_stripe_event(
     event: dict[str, Any],
     subscription_manager: SubscriptionManager,
     stripe_manager: StripeManager,
+    pricing_manager: PricingManager,
+    pricing_config: PricingModel,
 ):
     logger.info("Received %s event", event["type"])
-    if event["type"] == "customer.subscription.updated":
+    if event["type"] == "customer.subscription.created":
+        subscription_created.handle(event, subscription_manager)
+    elif event["type"] == "customer.subscription.updated":
         subscription_updated.handle(event, subscription_manager, stripe_manager)
     elif event["type"] == "invoice.paid":
         invoice_paid.handle(event, subscription_manager, stripe_manager)
     elif event["type"] == "customer.subscription.deleted":
-        subscription_deleted.handle(event, subscription_manager, stripe_manager)
+        subscription_deleted.handle(
+            event, subscription_manager, stripe_manager, pricing_manager, pricing_config
+        )
     elif event["type"] == "customer.deleted":
         customer_deleted.handle(event, stripe_manager)
     elif event["type"] == "checkout.session.completed":

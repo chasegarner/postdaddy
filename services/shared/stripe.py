@@ -205,6 +205,31 @@ class StripeManager:
         )
         return cast(_IncompleteSubscriptionRow | None, result)
 
+    def create_subsequent_subscription(
+        self,
+        customer_id: str,
+        price_id: str,
+        payment_method_id: str,
+        metadata: dict[str, Any] | None = None,
+    ):
+        return stripe.Subscription.create(
+            customer=customer_id,
+            items=[
+                {
+                    "price": price_id,
+                }
+            ],
+            payment_behavior="default_incomplete",
+            default_payment_method=payment_method_id,
+            metadata=metadata,
+            # automatic_tax={"enabled": True},
+            payment_settings={
+                "payment_method_types": ["card"],
+                "save_default_payment_method": "on_subscription",
+            },
+            api_key=self._keys["secret_key"],
+        )
+
     def delete_incomplete_subscription_reference(self, customer_id: str, price_id: str):
         self._table_adapter.delete(
             {"name": "id", "value": f"{customer_id}_{price_id}"},

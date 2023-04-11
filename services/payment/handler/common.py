@@ -1,5 +1,30 @@
+import logging
+
 from shared.stripe import StripeManager
+from shared.stripe_types import Subscription
 from shared.subscription import SubscriptionManager
+
+logger = logging.getLogger(__name__)
+
+
+def provision_subscription(
+    subscription: Subscription, subscription_manager: SubscriptionManager
+):
+    subscription_metadata = subscription["metadata"]
+    user_id = subscription_metadata["user_id"]
+
+    logger.info("Provisioning subscription for user %s", user_id)
+
+    price_metadata = subscription["plan"]["metadata"]
+    subscription_id = subscription["id"]
+    subscription_manager.write_subscription(
+        principal_id=user_id,
+        stripe_subscription_id=subscription_id,
+        plan=price_metadata["plan"],
+        period=price_metadata["period"],
+        period_end_date=subscription["current_period_end"],
+        pricing_tier=price_metadata.get("pricing_tier"),
+    )
 
 
 def update_cached_card_info(
