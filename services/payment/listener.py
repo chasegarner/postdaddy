@@ -77,7 +77,7 @@ def _handle_stripe_event(
 ):
     logger.info("Received %s event", event["type"])
     if event["type"] == "customer.subscription.created":
-        subscription_created.handle(event, subscription_manager)
+        subscription_created.handle(event, subscription_manager, stripe_manager)
     elif event["type"] == "customer.subscription.updated":
         subscription_updated.handle(event, subscription_manager, stripe_manager)
     elif event["type"] == "invoice.paid":

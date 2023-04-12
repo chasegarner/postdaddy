@@ -219,7 +219,7 @@ class StripeManager:
                     "price": price_id,
                 }
             ],
-            payment_behavior="default_incomplete",
+            payment_behavior="allow_incomplete",
             default_payment_method=payment_method_id,
             metadata=metadata,
             # automatic_tax={"enabled": True},

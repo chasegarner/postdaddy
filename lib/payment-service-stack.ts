@@ -33,10 +33,10 @@ export class PaymentServiceStack extends Stack {
 
     const paymentIdTableName = "StripeTemporaryPaymentIdTable";
 
-    const stripeEventDlq = new Queue(this, "StripeEventDLQ", {
+    const stripeEventDlq = new Queue(this, "StripeEventsDLQ", {
       fifo: true,
     });
-    const stripeEventsQueue = new Queue(this, "StripeeventsQueue", {
+    const stripeEventsQueue = new Queue(this, "StripeEventsQueue", {
       deadLetterQueue: {
         queue: stripeEventDlq,
         maxReceiveCount: 3,

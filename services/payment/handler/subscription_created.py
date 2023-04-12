@@ -1,8 +1,9 @@
 import logging
 from typing import Any, Literal, TypedDict, cast
 
-from payment.handler.common import provision_subscription
+from payment.handler.common import provision_subscription, update_cached_card_info
 from payment.handler.types import RequestData
+from shared.stripe import StripeManager
 from shared.stripe_types import Subscription
 from shared.subscription import SubscriptionManager
 
@@ -28,6 +29,7 @@ class SubscriptionCreatedEvent(TypedDict):
 def handle(
     raw_event: dict[str, Any],
     subscription_manager: SubscriptionManager,
+    stripe_manager: StripeManager,
 ):
     event = cast(SubscriptionCreatedEvent, raw_event)
     subscription = event["data"]["object"]
@@ -42,3 +44,4 @@ def handle(
     if subscription["status"] == "active":
         # Subscriptions that are immediately active upon creation are subscriptions created from downgrades
         provision_subscription(subscription, subscription_manager)
+        update_cached_card_info(subscription, subscription_manager, stripe_manager)

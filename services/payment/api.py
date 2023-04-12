@@ -453,7 +453,7 @@ def update_subscription(context: RequestContext, principal: Principal):
 def get_payment_method(_context: RequestContext, principal: Principal):
     card_info = _subscription_manager.get_subscription_card_info(principal.user_id)
     if not card_info:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "User doesn't have a subscription")
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Card info not found")
     return success({"card": card_info})
 
 

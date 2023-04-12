@@ -69,9 +69,7 @@ def handle(
             subscription["customer"], subscription["items"]["data"][0]["price"]["id"]
         )
         provision_subscription(subscription, subscription_manager)
-        _update_cached_card_information(
-            subscription, subscription_manager, stripe_manager
-        )
+        update_cached_card_info(subscription, subscription_manager, stripe_manager)
         return
 
     # Handles subscription upgrades
@@ -98,23 +96,4 @@ def handle(
         previous_attributes.get("default_payment_method")
         or not subscription["default_payment_method"]
     ):
-        _update_cached_card_information(
-            subscription, subscription_manager, stripe_manager
-        )
-
-
-def _update_cached_card_information(
-    subscription: Subscription,
-    subscription_manager: SubscriptionManager,
-    stripe_manager: StripeManager,
-):
-    new_payment_method_id = subscription["default_payment_method"]
-    if new_payment_method_id:
-        update_cached_card_info(
-            subscription["id"],
-            new_payment_method_id,
-            subscription_manager,
-            stripe_manager,
-        )
-    else:
-        logger.warning("New payment method is NULL?")
+        update_cached_card_info(subscription, subscription_manager, stripe_manager)
