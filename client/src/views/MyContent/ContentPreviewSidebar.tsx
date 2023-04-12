@@ -20,11 +20,16 @@ import {
 } from "react-icons/fa";
 
 interface Props {
-  file: ContentFile;
+  file: ContentFile | undefined;
 }
 
 export function ContentPreviewSidebar(props: Props) {
   const { file } = props;
+
+  if (file === undefined) {
+    return null;
+  }
+
   return (
     <Box
       overflowY={"scroll"}

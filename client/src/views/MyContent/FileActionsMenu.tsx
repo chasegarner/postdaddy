@@ -49,6 +49,7 @@ export function FileActionsMenu(props: Props) {
         as={IconButton}
         icon={<FaEllipsisH />}
         aria-label={`See more for ${props.file.filename}`}
+        onClick={(e) => e.stopPropagation()}
       />
       <Portal>
         <MenuList>

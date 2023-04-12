@@ -28,7 +28,17 @@ export function TanChakraTable<T>(props: Props<T>) {
       </Thead>
       <Tbody>
         {table.getRowModel().rows.map((row) => (
-          <Tr key={row.id}>
+          <Tr
+            _hover={{
+              backgroundColor:
+                row.getIsSelected() === true ? "gray.200" : "gray.50",
+            }}
+            backgroundColor={
+              row.getIsSelected() === true ? "gray.200" : "inherit"
+            }
+            key={row.id}
+            onClick={() => row.toggleSelected(true)}
+          >
             {row.getVisibleCells().map((cell) => (
               <Td key={cell.id}>
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}

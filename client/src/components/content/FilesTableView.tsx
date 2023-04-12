@@ -1,5 +1,14 @@
-import { Center, Flex, HStack, Spinner, Text, Tooltip } from "@chakra-ui/react";
 import {
+  Center,
+  Checkbox,
+  Flex,
+  HStack,
+  Spinner,
+  Text,
+  Tooltip,
+} from "@chakra-ui/react";
+import {
+  ColumnDef,
   createColumnHelper,
   getCoreRowModel,
   useReactTable,
@@ -23,16 +32,49 @@ interface Props {
   hideColumns?: HideColumns;
   filenameTruncateLength?: number;
   onUploadClick: () => void;
+  onRowSelect?: (file: ContentFile | undefined) => void;
 }
 
 export function FilesTableView(props: Props) {
   const { files, lastColumnControls } = props;
   const { timezone, use24HourTime } = useDatePreferences();
 
+  const [rowSelection, setRowSelection] = React.useState({});
+
+  React.useEffect(() => {
+    const keys = Object.keys(rowSelection);
+    if (files && keys && keys.length > 0) {
+      const num = Number(keys[0]);
+      if (num !== undefined) {
+        props.onRowSelect?.(files[num]!);
+      }
+    } else {
+      props.onRowSelect?.(undefined);
+    }
+  }, [rowSelection]);
+
   const truncateAt = props.filenameTruncateLength ?? 40;
   const columnHelper = createColumnHelper<ContentFile>();
 
-  const tableColumns: any = [
+  const tableColumns: ColumnDef<any, any>[] = [];
+
+  if (props.onRowSelect) {
+    tableColumns.push({
+      id: "select",
+      cell: ({ row }) => {
+        return (
+          <Checkbox
+            isChecked={row.getIsSelected()}
+            isDisabled={!row.getCanSelect()}
+            isIndeterminate={row.getIsSomeSelected()}
+            onChange={row.getToggleSelectedHandler()}
+          />
+        );
+      },
+    });
+  }
+
+  tableColumns.push(
     columnHelper.accessor("filename", {
       header: () => "Filename",
       cell: (info) => {
@@ -60,8 +102,8 @@ export function FilesTableView(props: Props) {
           </HStack>
         );
       },
-    }),
-  ];
+    })
+  );
 
   const hideSize = props.hideColumns?.size === true;
 
@@ -106,6 +148,12 @@ export function FilesTableView(props: Props) {
     data: files ?? [],
     columns: tableColumns,
     getCoreRowModel: getCoreRowModel(),
+    enableRowSelection: true,
+    enableMultiRowSelection: false,
+    onRowSelectionChange: setRowSelection,
+    state: {
+      rowSelection,
+    },
   });
 
   if (files === undefined) {

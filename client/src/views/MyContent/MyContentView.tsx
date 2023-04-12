@@ -1,7 +1,12 @@
 import { HStack, Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import { ApiErrorType } from "../../api/base";
-import { getAllTags, ContentTag, createTag } from "../../api/content";
+import {
+  getAllTags,
+  ContentTag,
+  createTag,
+  ContentFile,
+} from "../../api/content";
 import { FileStats, getFileStats } from "../../api/context";
 import { useActionModal } from "../../components/ActionDialog";
 import { FilesTableView } from "../../components/content/FilesTableView";
@@ -24,6 +29,9 @@ export function MyContentView() {
   const [fileTags, setFileTags] = React.useState<ContentTag[] | undefined>();
   const [fileStats, setFileStats] = React.useState<
     FileStats | "error" | undefined
+  >();
+  const [selectedFile, setSelectedFile] = React.useState<
+    ContentFile | undefined
   >();
 
   const [sortOrder, setSortOrder] =
@@ -102,6 +110,7 @@ export function MyContentView() {
             <FilesTableView
               files={files}
               onUploadClick={onUploadClick}
+              onRowSelect={(file) => setSelectedFile(file)}
               lastColumnControls={(file, index) => (
                 <FileActionsMenu
                   file={file}
@@ -123,7 +132,7 @@ export function MyContentView() {
                 />
               )}
             />
-            {files && <ContentPreviewSidebar file={files[0]!} />}
+            {files && <ContentPreviewSidebar file={selectedFile} />}
           </HStack>
         </Stack>
         <AppContextFileStatusBar stats={fileStats} />
