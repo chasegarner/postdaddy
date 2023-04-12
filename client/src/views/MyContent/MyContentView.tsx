@@ -1,4 +1,4 @@
-import { Stack, useToast } from "@chakra-ui/react";
+import { HStack, Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import { ApiErrorType } from "../../api/base";
 import { getAllTags, ContentTag, createTag } from "../../api/content";
@@ -14,6 +14,7 @@ import { FileActionsMenu } from "./FileActionsMenu";
 import { ManageTagsModal } from "./ManageTagsModal";
 import { useFilePaginator } from "./paging";
 import { ContentSortBy, ContentSortOrder } from "./SortMenu";
+import { ContentPreviewSidebar } from "./ContentPreviewSidebar";
 
 export function MyContentView() {
   const toast = useToast();
@@ -97,27 +98,33 @@ export function MyContentView() {
           onChangeSortOrder={(value) => setSortOrder(value)}
         />
         <Stack overflowY={"scroll"} flex="1" bg={"bg-surface"}>
-          <FilesTableView
-            files={files}
-            onUploadClick={onUploadClick}
-            lastColumnControls={(file, index) => (
-              <FileActionsMenu
-                file={file}
-                fileIndex={index}
-                updateFile={paginator.updateItem}
-                deleteFile={paginator.deleteItem}
-                setFileLoading={() => {}}
-                tags={fileTags}
-                createTag={async (value) => {
-                  const [success, response] = await createTag(value, "#13005A");
-                  if (success) {
-                    return true;
-                  }
-                  return false;
-                }}
-              />
-            )}
-          />
+          <HStack>
+            <FilesTableView
+              files={files}
+              onUploadClick={onUploadClick}
+              lastColumnControls={(file, index) => (
+                <FileActionsMenu
+                  file={file}
+                  fileIndex={index}
+                  updateFile={paginator.updateItem}
+                  deleteFile={paginator.deleteItem}
+                  setFileLoading={() => {}}
+                  tags={fileTags}
+                  createTag={async (value) => {
+                    const [success, response] = await createTag(
+                      value,
+                      "#13005A"
+                    );
+                    if (success) {
+                      return true;
+                    }
+                    return false;
+                  }}
+                />
+              )}
+            />
+            {files && <ContentPreviewSidebar file={files[1]!} />}
+          </HStack>
           <AppContextFileStatusBar stats={fileStats} />
         </Stack>
       </Stack>

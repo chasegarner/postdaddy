@@ -53,6 +53,11 @@ interface BaseContentFile {
   mime: string;
 }
 
+export interface ContentResolution {
+  x: number;
+  y: number;
+}
+
 interface ImageContentFile extends BaseContentFile {
   type: "image";
   image: {

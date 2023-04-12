@@ -1,5 +1,6 @@
 import {
   Center,
+  Icon,
   Img,
   Popover,
   PopoverArrow,
@@ -8,7 +9,7 @@ import {
   PopoverTrigger,
 } from "@chakra-ui/react";
 import React from "react";
-import { FaUnlink } from "react-icons/fa";
+import { FaUnlink, FaVideo } from "react-icons/fa";
 import { FiFileText, FiLink } from "react-icons/fi";
 import { NsfwAwareImage } from "./NsfwAwareImage";
 
@@ -72,18 +73,7 @@ export function ContentPreview(props: Props) {
     case ContentType.Video:
       return (
         <ContentPopover
-          trigger={
-            <Img
-              objectFit="cover"
-              w="10"
-              h="10"
-              src={props.content}
-              alt=""
-              onError={() => setContentType(ContentType.Link)}
-              cursor={props.onClick !== undefined ? "pointer" : "auto"}
-              onClick={props.onClick}
-            />
-          }
+          trigger={<Icon as={FaVideo} />}
           content={<NsfwAwareImage src={props.content} nsfw={props.nsfw} />}
         />
       );

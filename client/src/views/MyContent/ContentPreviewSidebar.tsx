@@ -1,0 +1,155 @@
+import React from "react";
+import { ContentFile, ContentResolution } from "../../api/content";
+import {
+  AspectRatio,
+  Box,
+  Button,
+  Divider,
+  HStack,
+  IconButton,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
+import { NsfwAwareImage } from "../../components/NsfwAwareImage";
+import { formatBytes } from "../../utils";
+import {
+  FaFileDownload,
+  FaRegEdit,
+  FaRegHeart,
+  FaTrashAlt,
+} from "react-icons/fa";
+
+interface Props {
+  file: ContentFile;
+}
+
+export function ContentPreviewSidebar(props: Props) {
+  const { file } = props;
+  return (
+    <Box as="aside" w="md" p="8" borderLeft={"1px"} borderColor={"gray.200"}>
+      <Stack spacing="6" pb="16">
+        <Stack spacing={"4"}>
+          <AspectRatio ratio={10 / 7}>
+            <NsfwAwareImage
+              src={file.preview_url}
+              nsfw={file.nsfw}
+              boxProps={{ borderRadius: "lg" }}
+            />
+          </AspectRatio>
+          <HStack justify={"space-between"}>
+            <Box>
+              <Text
+                as="h2"
+                fontSize={"lg"}
+                fontWeight={"medium"}
+                color={"gray.900"}
+              >
+                {file.filename}
+              </Text>
+              <Text fontSize="sm" fontWeight={"medium"} color={"gray.500"}>
+                {formatBytes(file.size)}
+              </Text>
+            </Box>
+            <IconButton
+              color="gray.400"
+              aria-label={`Favorite ${file.filename}`}
+              icon={<FaRegHeart />}
+              variant={"ghost"}
+            />
+          </HStack>
+        </Stack>
+        <Stack>
+          <Text fontWeight={"medium"} color="gray.900">
+            File Info
+          </Text>
+          <Divider color={"gray.200"} />
+          <Stack pt="1" spacing={"3"}>
+            <InfoLabel label="Uploaded at" value={file.upload_date} />
+            <InfoLabel label="Last posted" value={file.last_posted} />
+            {file.type === "image" && (
+              <InfoLabel
+                label="Dimensions"
+                value={formatResolution(file.image.resolution)}
+              />
+            )}
+            {file.type === "video" && (
+              <InfoLabel
+                label="Dimensions"
+                value={formatResolution(file.video.resolution)}
+              />
+            )}
+          </Stack>
+        </Stack>
+        <Stack>
+          <Text fontWeight={"medium"} color="gray.900">
+            Tags
+          </Text>
+          <HStack mt="2" justify={"space-between"} align={"center"}>
+            <Text fontSize={"sm"} color="gray.500">
+              (none)
+            </Text>
+            <IconButton
+              aria-label={`Add tags to ${file.filename}`}
+              icon={<FaRegEdit />}
+              variant={"ghost"}
+              color={"gray.400"}
+            />
+          </HStack>
+        </Stack>
+        <Stack>
+          <Text fontWeight={"medium"} color="gray.900">
+            Comment
+          </Text>
+          <HStack mt="2" justify={"space-between"} align={"center"}>
+            <Text fontSize={"sm"} color="gray.500">
+              (none)
+            </Text>
+            <IconButton
+              aria-label={`Add a comment to ${file.filename}`}
+              icon={<FaRegEdit />}
+              variant={"ghost"}
+              color={"gray.400"}
+            />
+          </HStack>
+        </Stack>
+        <Stack spacing={3}>
+          <Button size="md" leftIcon={<FaFileDownload />}>
+            Download
+          </Button>
+          <Button size="md" leftIcon={<FaTrashAlt />} colorScheme="red">
+            Delete
+          </Button>
+        </Stack>
+      </Stack>
+    </Box>
+  );
+}
+
+interface InfoLabelProps {
+  label: string;
+  value: string;
+}
+
+function InfoLabel(props: InfoLabelProps) {
+  const { label, value } = props;
+  return (
+    <HStack
+      pb="3"
+      borderBottom={"1px"}
+      color={"gray.200"}
+      justify={"space-between"}
+      align={"center"}
+    >
+      <Text fontSize={"sm"} fontWeight={"medium"} color="gray.500">
+        {label}
+      </Text>
+      <Text fontSize={"sm"} fontWeight={"medium"} color="gray.900">
+        {value}
+      </Text>
+    </HStack>
+  );
+}
+
+function formatResolution(resolution: ContentResolution) {
+  return `${resolution.x} x ${resolution.y}`;
+}
