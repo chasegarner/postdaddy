@@ -1,4 +1,4 @@
-import React, { Suspense } from "react";
+import React from "react";
 
 import {
   Box,
@@ -6,7 +6,6 @@ import {
   Heading,
   HStack,
   Progress,
-  Spinner,
   Stack,
   Text,
   useColorModeValue,
@@ -262,26 +261,24 @@ export function Uploader(props: Props) {
           )}
           {uploaderState.status === "initial" && (
             <Box display={"flex"} flexDir={"row"} minHeight={"30vh"}>
-              <Suspense fallback={<Spinner />}>
-                <lr-file-uploader-inline
-                  css-src="https://unpkg.com/@uploadcare/blocks@0.16.0/web/file-uploader-inline.min.css"
-                  class={classNames}
+              <lr-file-uploader-inline
+                css-src="https://unpkg.com/@uploadcare/blocks@0.20.1/web/file-uploader-inline.min.css"
+                class={classNames}
+                ctx-name="my-content"
+                style={{
+                  "--cfg-multiple": `${props.allowMultiple ? 1 : 0}`,
+                  "--cfg-confirm-upload": `${props.allowMultiple ? 1 : 0}`,
+                  "--cfg-secure-signature": `"${params.signature}"`,
+                  "--cfg-secure-expire": `${params.expire}`,
+                  "--darkmode": `${colorMode}`,
+                  flex: 1,
+                }}
+              >
+                <lr-upload-ctx-provider
                   ctx-name="my-content"
-                  style={{
-                    "--cfg-multiple": `${props.allowMultiple ? 1 : 0}`,
-                    "--cfg-confirm-upload": `${props.allowMultiple ? 1 : 0}`,
-                    "--cfg-secure-signature": `"${params.signature}"`,
-                    "--cfg-secure-expire": `${params.expire}`,
-                    "--darkmode": `${colorMode}`,
-                    flex: 1,
-                  }}
-                >
-                  <lr-upload-ctx-provider
-                    ctx-name="my-content"
-                    ref={uploaderRef}
-                  ></lr-upload-ctx-provider>
-                </lr-file-uploader-inline>
-              </Suspense>
+                  ref={uploaderRef}
+                ></lr-upload-ctx-provider>
+              </lr-file-uploader-inline>
             </Box>
           )}
         </>
