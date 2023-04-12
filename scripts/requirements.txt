@@ -28,7 +28,7 @@ cssselect==1.2.0
     # via
     #   parsel
     #   scrapy
-filelock==3.10.7
+filelock==3.11.0
     # via tldextract
 hyperlink==21.0.0
     # via twisted
@@ -47,7 +47,7 @@ itemloaders==1.0.6
     # via scrapy
 jmespath==1.0.1
     # via itemloaders
-loguru==0.6.0
+loguru==0.7.0
     # via -r requirements.in
 lxml==4.9.2
     # via
