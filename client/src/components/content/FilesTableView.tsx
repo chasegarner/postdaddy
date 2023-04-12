@@ -121,7 +121,7 @@ export function FilesTableView(props: Props) {
   }
 
   return (
-    <Flex overflowY={"scroll"} direction={"column"} flex={1}>
+    <Flex height={"100%"} overflowY={"scroll"} direction={"column"} flex={1}>
       <Flex overflowX={"auto"}>
         {files?.length !== 0 && <TanChakraTable table={table} />}
       </Flex>

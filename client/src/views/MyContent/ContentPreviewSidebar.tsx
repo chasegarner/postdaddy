@@ -26,7 +26,15 @@ interface Props {
 export function ContentPreviewSidebar(props: Props) {
   const { file } = props;
   return (
-    <Box as="aside" w="md" p="8" borderLeft={"1px"} borderColor={"gray.200"}>
+    <Box
+      overflowY={"scroll"}
+      height={"100%"}
+      as="aside"
+      w="md"
+      p="8"
+      borderLeft={"1px"}
+      borderColor={"gray.200"}
+    >
       <Stack spacing="6" pb="16">
         <Stack spacing={"4"}>
           <AspectRatio ratio={10 / 7}>

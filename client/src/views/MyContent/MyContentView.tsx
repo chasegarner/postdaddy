@@ -98,7 +98,7 @@ export function MyContentView() {
           onChangeSortOrder={(value) => setSortOrder(value)}
         />
         <Stack overflowY={"scroll"} flex="1" bg={"bg-surface"}>
-          <HStack>
+          <HStack height={"100%"} spacing={0}>
             <FilesTableView
               files={files}
               onUploadClick={onUploadClick}
@@ -123,10 +123,10 @@ export function MyContentView() {
                 />
               )}
             />
-            {files && <ContentPreviewSidebar file={files[1]!} />}
+            {files && <ContentPreviewSidebar file={files[0]!} />}
           </HStack>
-          <AppContextFileStatusBar stats={fileStats} />
         </Stack>
+        <AppContextFileStatusBar stats={fileStats} />
       </Stack>
     </>
   );
