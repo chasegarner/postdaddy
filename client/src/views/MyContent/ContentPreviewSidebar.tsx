@@ -18,9 +18,11 @@ import {
   FaRegHeart,
   FaTrashAlt,
 } from "react-icons/fa";
+import { NsfwAwareVideo } from "../../components/NsfwAwareVideo";
 
 interface Props {
   file: ContentFile | undefined;
+  filenameTruncateLength?: number;
 }
 
 export function ContentPreviewSidebar(props: Props) {
@@ -29,6 +31,8 @@ export function ContentPreviewSidebar(props: Props) {
   if (file === undefined) {
     return null;
   }
+
+  const truncateAt = props.filenameTruncateLength ?? 32;
 
   return (
     <Box
@@ -42,13 +46,23 @@ export function ContentPreviewSidebar(props: Props) {
     >
       <Stack spacing="6" pb="16">
         <Stack spacing={"4"}>
-          <AspectRatio ratio={10 / 7}>
-            <NsfwAwareImage
+          {file.type === "image" && (
+            <AspectRatio ratio={10 / 7}>
+              <NsfwAwareImage
+                src={file.preview_url}
+                nsfw={file.nsfw}
+                boxProps={{ borderRadius: "lg" }}
+                imageProps={{ borderRadius: "lg" }}
+              />
+            </AspectRatio>
+          )}
+          {file.type === "video" && (
+            <NsfwAwareVideo
               src={file.preview_url}
               nsfw={file.nsfw}
               boxProps={{ borderRadius: "lg" }}
             />
-          </AspectRatio>
+          )}
           <HStack justify={"space-between"}>
             <Box>
               <Text
@@ -57,7 +71,9 @@ export function ContentPreviewSidebar(props: Props) {
                 fontWeight={"medium"}
                 color={"gray.900"}
               >
-                {file.filename}
+                {file.filename.length > truncateAt
+                  ? `${file.filename.substring(0, truncateAt)}...`
+                  : file.filename}
               </Text>
               <Text fontSize="sm" fontWeight={"medium"} color={"gray.500"}>
                 {formatBytes(file.size)}

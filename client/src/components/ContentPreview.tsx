@@ -1,5 +1,6 @@
 import {
   Center,
+  Flex,
   Icon,
   Img,
   Popover,
@@ -29,12 +30,6 @@ interface Props {
 }
 
 export function ContentPreview(props: Props) {
-  // If is a link, try to generate a preview, display tooltip with larger version
-  // If is text, generate a tooltip with a preview
-  // If is a link with no preview, display the link icon
-
-  // TODO (Launch): This should respect the "censor_nsfw" setting
-
   const [contentType, setContentType] = React.useState<ContentType>(
     props.initialContentType
   );
@@ -65,6 +60,7 @@ export function ContentPreview(props: Props) {
               onError={() => setContentType(ContentType.Link)}
               cursor={props.onClick !== undefined ? "pointer" : "auto"}
               onClick={props.onClick}
+              borderRadius={"lg"}
             />
           }
           content={<NsfwAwareImage src={props.content} nsfw={props.nsfw} />}
@@ -72,10 +68,16 @@ export function ContentPreview(props: Props) {
       );
     case ContentType.Video:
       return (
-        <ContentPopover
-          trigger={<Icon as={FaVideo} />}
-          content={<NsfwAwareImage src={props.content} nsfw={props.nsfw} />}
-        />
+        <Flex
+          borderWidth="1px"
+          borderColor={"gray.400"}
+          borderRadius={"lg"}
+          align={"center"}
+          justify={"center"}
+          boxSize={"10"}
+        >
+          <Icon color="gray.400" boxSize={5} as={FaVideo} />
+        </Flex>
       );
     case ContentType.Text:
       const content = (

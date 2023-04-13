@@ -64,6 +64,7 @@ export function FilesTableView(props: Props) {
       cell: ({ row }) => {
         return (
           <Checkbox
+            size={"lg"}
             isChecked={row.getIsSelected()}
             isDisabled={!row.getCanSelect()}
             isIndeterminate={row.getIsSomeSelected()}

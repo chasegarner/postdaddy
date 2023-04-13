@@ -38,7 +38,14 @@ export function NsfwAwareImage(props: Props) {
           left={"50%"}
           transform="translate(-50%, -50%);"
         >
-          <Button onClick={() => setShow(true)}>Show</Button>
+          <Button
+            onClick={(e) => {
+              e.stopPropagation();
+              setShow(true);
+            }}
+          >
+            Show
+          </Button>
         </Box>
       )}
     </Box>
