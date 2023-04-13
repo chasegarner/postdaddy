@@ -23,9 +23,9 @@ class UcUploadRequestParameters(TypedDict):
 
 
 class UcAuthorizer:
-    def __init__(self, uc_keys: uc_types.UcKeys, enc_key: bytes):
+    def __init__(self, uc_keys: uc_types.UcKeys, stage: str):
         self._keys = uc_keys
-        self._enc_key = enc_key
+        self._stage = stage
 
     def get_signed_upload_parameters(
         self, principal: Principal
@@ -50,23 +50,25 @@ class UcAuthorizer:
         return signature == f"v1={calculated_signature}"
 
     def _make_user_id_token(self, principal: Principal):
-        token = f"{principal.id}{_USER_TOKEN_SEPARATOR}{principal.user_id}{_USER_TOKEN_SEPARATOR}{get_iso_time_string()}"
-        return encrypt_and_b64_str(token, self._enc_key)
+        token = f"{self._stage}{_USER_TOKEN_SEPARATOR}{principal.id}{_USER_TOKEN_SEPARATOR}{principal.user_id}{_USER_TOKEN_SEPARATOR}{get_iso_time_string()}"
+        return encrypt_and_b64_str(token, self._keys["stage_shared_enc_key"].encode())
 
     def get_id_key_and_uid_from_user_token(self, user_token: str):
         try:
-            result = decrypt_and_ub64_str(user_token, self._enc_key)
+            result = decrypt_and_ub64_str(
+                user_token, self._keys["stage_shared_enc_key"].encode()
+            )
         except:
             logger.exception("Token decrypt failed")
-            return None, None
+            return None, None, None
 
         parts = result.split(_USER_TOKEN_SEPARATOR)
 
-        if len(parts) != 3:
-            logger.error("Not 3 parts: %s", parts)
-            return None, None
+        if len(parts) != 4:
+            logger.error("Not 4 parts: %s", parts)
+            return None, None, None
 
-        return parts[0], parts[1]
+        return parts[0], parts[1], parts[2]
 
 
 def _make_expiry_time(interval: int = _THIRTY_MINUTES_IN_SECONDS):

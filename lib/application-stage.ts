@@ -372,7 +372,6 @@ export class ApplicationStage extends Stage {
       ucSecret: sharedResourceStack.ucSecret,
       api: hooksApiStack.api,
       webDomainName,
-      encKeySecret: sharedResourceStack.encKeySecret,
       usageTrackingTable: sharedResourceStack.usageTrackingTable,
       subscriptionTable: sharedResourceStack.subscriptionsTable,
       usersTable: sharedResourceStack.usersTable,

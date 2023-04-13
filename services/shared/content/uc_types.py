@@ -5,6 +5,7 @@ class UcKeys(TypedDict):
     public_key: str
     secret_key: str
     signing_secret_key: str
+    stage_shared_enc_key: str
 
 
 class _UcWebhookPayloadHookV07(TypedDict):

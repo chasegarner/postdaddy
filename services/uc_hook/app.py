@@ -15,7 +15,7 @@ from shared.content.uc import UcAuthorizer, UcDeleter
 from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.dynamo import DynamoAdapter
 from shared.error import InvalidInputError
-from shared.secret import get_secret, get_typed_secret
+from shared.secret import get_typed_secret
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.subscription import SubscriptionManager
 from shared.tc import trycast
@@ -36,9 +36,7 @@ tracer = Tracer(service="UcHookService")
 
 
 _STAGE = require("STAGE")
-_IN_DEV_STAGE = _STAGE == "dev"
 _DOMAIN_NAME = require("DOMAIN_NAME")
-_ENC_KEY_SECRET_NAME = require("ENC_KEY_SECRET_NAME")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _UC_SECRET_NAME = require("UC_SECRET_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
@@ -46,9 +44,8 @@ _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 
 _app_config: RootConfig = get_main_configuration()
-_enc_key = get_secret(_ENC_KEY_SECRET_NAME)["key"].encode("ascii")
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
-_uc_authorizer = UcAuthorizer(_uc_keys, _enc_key)
+_uc_authorizer = UcAuthorizer(_uc_keys, _STAGE)
 _content_dynamo_adapter = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
 _tag_manager = TagManager(_content_dynamo_adapter)
 _content_manager = ContentFilesystem(_content_dynamo_adapter, _tag_manager, None)
@@ -159,20 +156,26 @@ def handle_file_uploaded(message: Message):
     try:
         metadata = _get_metadata_from_payload(hook_data)
     except RuntimeError:
-        _uc_deleter.delete_file(file_uuid)
+        if _STAGE == "prod":
+            _uc_deleter.delete_file(file_uuid)
         tracer.put_metadata("upload_status", "invalid_token")
         _content_manager.record_file_upload_status(file_id, "bad_metadata")
         return True
 
-    principal_id, user_id = _uc_authorizer.get_id_key_and_uid_from_user_token(
+    stage, principal_id, user_id = _uc_authorizer.get_id_key_and_uid_from_user_token(
         metadata["token"]
     )
 
-    if not principal_id or not user_id:
+    if not stage or not principal_id or not user_id:
         logger.info("Bad token")
-        _uc_deleter.delete_file(file_uuid)
+        if _STAGE == "prod":
+            _uc_deleter.delete_file(file_uuid)
         _content_manager.record_file_upload_status(file_id, "bad_token")
         tracer.put_metadata("upload_status", "invalid_token")
+        return True
+
+    # File is intended for a different stage, stop processing
+    if stage != _STAGE:
         return True
 
     tracer.put_annotation("user", user_id)

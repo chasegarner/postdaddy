@@ -27,7 +27,6 @@ interface UcHookServiceStackProps extends StackProps {
   contentFilesystemTable: Table;
   ucSecret: ISecret;
   webDomainName: string;
-  encKeySecret: ISecret;
   usageTrackingTable: Table;
   subscriptionTable: Table;
   usersTable: Table;
@@ -51,7 +50,6 @@ export class UcHookServiceStack extends Stack {
         UC_SECRET_NAME: props.ucSecret.secretName,
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         DOMAIN_NAME: props.webDomainName,
-        ENC_KEY_SECRET_NAME: props.encKeySecret.secretName,
         USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
         USERS_TABLE_NAME: props.usersTable.tableName,
@@ -128,7 +126,6 @@ export class UcHookServiceStack extends Stack {
     props.usersTable.grant(lambda, "dynamodb:GetItem");
 
     props.ucSecret.grantRead(lambda);
-    props.encKeySecret.grantRead(lambda);
 
     const alarmAction = new SnsAction(props.alarmTopic);
 
