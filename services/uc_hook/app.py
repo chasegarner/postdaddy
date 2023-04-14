@@ -116,9 +116,9 @@ def _resolve_route(message: Message):
         logger.info("Could not find target in message payload")
         return None
 
-    parts = target.split("/")
+    _domain, path = target.removeprefix("https://").split("/", maxsplit=1)
 
-    resolved_path = f"/{parts[-1]}"
+    resolved_path = f"/{path}"
 
     logger.info("Resolved route path is %s", resolved_path)
 
