@@ -1,8 +1,4 @@
-import {
-  HttpApi,
-  HttpMethod,
-  HttpNoneAuthorizer,
-} from "@aws-cdk/aws-apigatewayv2-alpha";
+import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, RemovalPolicy, Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
@@ -25,6 +21,7 @@ import { ITopic } from "aws-cdk-lib/aws-sns";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
+import { AuthorizerServiceStack } from "./authorizer-service-stack";
 
 interface Props extends StackProps {
   api: HttpApi;
@@ -55,6 +52,7 @@ interface Props extends StackProps {
   imgurClientId: string;
   filterTrackerTable: Table;
   crispSecret: ISecret;
+  authorizerServiceStack: AuthorizerServiceStack;
 }
 
 export class ApiServiceStack extends Stack {
@@ -159,7 +157,9 @@ export class ApiServiceStack extends Stack {
       path: "/{proxy+}",
       integration: lambdaIntegration,
       methods: [HttpMethod.OPTIONS],
-      authorizer: new HttpNoneAuthorizer(),
+      authorizer: props.authorizerServiceStack.makeOriginAuthorizer(
+        "MainApiOptionsAuthorizer"
+      ),
     });
 
     props.api.addRoutes({
@@ -190,7 +190,9 @@ export class ApiServiceStack extends Stack {
       path: "/reddit/interactive/accept-connection",
       methods: [HttpMethod.GET],
       integration: lambdaIntegration,
-      authorizer: new HttpNoneAuthorizer(),
+      authorizer: props.authorizerServiceStack.makeOriginAuthorizer(
+        "MainApiRedditResponseAuthorizer"
+      ),
     });
 
     // "grant" is preferred over "grantReadWrite" to exclude the "Scan" permission.

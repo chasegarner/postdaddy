@@ -32,6 +32,7 @@ import {
 } from "aws-cdk-lib/aws-cloudfront";
 import { HttpOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
+import { AuthorizerServiceStack } from "./authorizer-service-stack";
 
 interface AuthenticationServiceStackProps extends StackProps {
   certificate: Certificate;
@@ -45,6 +46,8 @@ interface AuthenticationServiceStackProps extends StackProps {
   usersTable: Table;
   appSecretKey: ISecret;
   countryWhitelist: string[];
+  originVerifyToken: string;
+  authorizerServiceStack: AuthorizerServiceStack;
 }
 
 export class AuthenticationServiceStack extends Stack {
@@ -157,6 +160,7 @@ export class AuthenticationServiceStack extends Stack {
           "x-auth",
           "x-refresh",
           "x-csrf",
+          "x-origin-verify",
         ],
         allowMethods: [
           CorsHttpMethod.GET,
@@ -172,6 +176,9 @@ export class AuthenticationServiceStack extends Stack {
         allowCredentials: true,
       },
       defaultIntegration: lambdaIntegration,
+      defaultAuthorizer: props.authorizerServiceStack.makeOriginAuthorizer(
+        "AuthenticationServiceOriginAuthorizer"
+      ),
     });
 
     if (props.stage === "localstack") {
@@ -184,6 +191,9 @@ export class AuthenticationServiceStack extends Stack {
       defaultBehavior: {
         origin: new HttpOrigin(apiEndpointDomain, {
           protocolPolicy: OriginProtocolPolicy.HTTPS_ONLY,
+          customHeaders: {
+            "x-origin-verify": props.originVerifyToken,
+          },
         }),
         allowedMethods: AllowedMethods.ALLOW_ALL,
         cachePolicy: CachePolicy.CACHING_DISABLED,

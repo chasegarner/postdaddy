@@ -25,6 +25,7 @@ interface BaseApiStackProps extends StackProps {
   authorizerServiceStack: AuthorizerServiceStack;
   hostedZone: IHostedZone;
   countryWhitelist: string[];
+  originVerifyToken: string;
 }
 
 export class BaseApiStack extends Stack {
@@ -52,6 +53,7 @@ export class BaseApiStack extends Stack {
           "x-as",
           "x-context",
           "x-spoof",
+          "x-origin-verify",
         ],
         allowMethods: [
           CorsHttpMethod.GET,
@@ -78,6 +80,9 @@ export class BaseApiStack extends Stack {
       defaultBehavior: {
         origin: new HttpOrigin(apiEndpointDomain, {
           protocolPolicy: OriginProtocolPolicy.HTTPS_ONLY,
+          customHeaders: {
+            "x-origin-verify": props.originVerifyToken,
+          },
         }),
         allowedMethods: AllowedMethods.ALLOW_ALL,
         cachePolicy: CachePolicy.CACHING_DISABLED,

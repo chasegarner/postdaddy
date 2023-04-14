@@ -1,8 +1,4 @@
-import {
-  HttpApi,
-  HttpMethod,
-  HttpNoneAuthorizer,
-} from "@aws-cdk/aws-apigatewayv2-alpha";
+import { HttpApi, HttpMethod } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
@@ -96,7 +92,9 @@ export class RedditIndexingServiceStack extends Stack {
       path: "/public/reddit/data/{proxy+}",
       integration: lambdaIntegration,
       methods: [HttpMethod.GET, HttpMethod.PUT],
-      authorizer: new HttpNoneAuthorizer(),
+      authorizer: props.authorizerServiceStack.makeOriginAuthorizer(
+        "IndexingApiPublicAuthorizer"
+      ),
     });
 
     props.mainApi.addRoutes({

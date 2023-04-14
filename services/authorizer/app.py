@@ -25,6 +25,7 @@ USER_POOL_ID = require("USER_POOL_ID")
 APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")
 ISSUER = f"https://cognito-idp.{REGION}.amazonaws.com/{USER_POOL_ID}"
 DEBUG = STAGE != "prod"
+_ORIGIN_VERIFY_TOKEN = require("ORIGIN_VERIFY_TOKEN")
 
 logger = logging.getLogger(__name__)
 _secret_key = get_secret(APP_SECRET_KEY_NAME)["key"]
@@ -32,6 +33,13 @@ _secret_key = get_secret(APP_SECRET_KEY_NAME)["key"]
 
 def handler(event: LambdaApiGatewayEvent, _context: Any):
     headers = CaseInsensitiveStringMapping(event["headers"])
+
+    if not (origin_verify_token := headers.get("x-origin-verify")):
+        return {"isAuthorized": False}
+
+    if origin_verify_token != _ORIGIN_VERIFY_TOKEN:
+        return {"isAuthorized": False}
+
     cookies = load_cookies(event.get("cookies", []), headers, DEBUG)
 
     if not (token := cookies.get("auth")):

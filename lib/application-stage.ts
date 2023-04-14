@@ -63,6 +63,8 @@ export class ApplicationStage extends Stage {
 
     const stripePublishableKey = props.stageConfig.stripePublishableKey;
 
+    const originVerifyToken = "dd0bb5142d0399d53fb5a53ca44ba43c";
+
     const subdomains = [
       "www",
       "auth",
@@ -177,6 +179,19 @@ export class ApplicationStage extends Stage {
       usersTable: sharedResourceStack.usersTable,
     });
 
+    const authorizerServiceStack = new AuthorizerServiceStack(
+      this,
+      "AuthorizerService",
+      {
+        stage: props.stage,
+        alarmTopic: sharedResourceStack.alarmTopic,
+        userPoolId: userPoolStack.userPool.userPoolId,
+        env: props.env,
+        appSecretKey: sharedResourceStack.encKeySecret,
+        originVerifyToken,
+      }
+    );
+
     const authenticationServiceStack = new AuthenticationServiceStack(
       this,
       "AuthenticationService",
@@ -193,6 +208,8 @@ export class ApplicationStage extends Stage {
         appSecretKey: sharedResourceStack.encKeySecret,
         usersTable: sharedResourceStack.usersTable,
         countryWhitelist,
+        originVerifyToken,
+        authorizerServiceStack,
         crossRegionReferences: true,
       }
     );
@@ -201,18 +218,6 @@ export class ApplicationStage extends Stage {
       webDomainName,
       alarmTopic: sharedResourceStack.alarmTopic,
     });
-
-    const authorizerServiceStack = new AuthorizerServiceStack(
-      this,
-      "AuthorizerService",
-      {
-        stage: props.stage,
-        alarmTopic: sharedResourceStack.alarmTopic,
-        userPoolId: userPoolStack.userPool.userPoolId,
-        env: props.env,
-        appSecretKey: sharedResourceStack.encKeySecret,
-      }
-    );
 
     new EventRunnerServiceStack(this, "EventRunnerService", {
       eventsQueue: sharedResourceStack.eventsQueue,
@@ -250,6 +255,7 @@ export class ApplicationStage extends Stage {
       authorizerServiceStack,
       hostedZone: certificateStack.hostedZone,
       countryWhitelist,
+      originVerifyToken,
       crossRegionReferences: true,
     });
 
@@ -283,6 +289,7 @@ export class ApplicationStage extends Stage {
       usersTable: sharedResourceStack.usersTable,
       filterTrackerTable: sharedResourceStack.filterTrackerTable,
       crispSecret: sharedResourceStack.crispSecret,
+      authorizerServiceStack,
     });
 
     const usageTrackerServiceStack = new UsageTrackerServiceStack(
@@ -367,7 +374,9 @@ export class ApplicationStage extends Stage {
       stage: props.stage,
       hostedZone: certificateStack.hostedZone,
       countryWhitelist,
+      originVerifyToken,
       crossRegionReferences: true,
+      authorizerServiceStack,
     });
 
     new UcHookServiceStack(this, "UploadcareHookService", {

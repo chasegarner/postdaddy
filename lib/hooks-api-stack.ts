@@ -1,8 +1,4 @@
-import {
-  CorsHttpMethod,
-  HttpApi,
-  HttpNoneAuthorizer,
-} from "@aws-cdk/aws-apigatewayv2-alpha";
+import { CorsHttpMethod, HttpApi } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import {
@@ -20,6 +16,7 @@ import { HttpOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
 import { ARecord, IHostedZone, RecordTarget } from "aws-cdk-lib/aws-route53";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 import { Construct } from "constructs";
+import { AuthorizerServiceStack } from "./authorizer-service-stack";
 
 interface HooksApiStackProps extends StackProps {
   webDomainName: string;
@@ -27,6 +24,8 @@ interface HooksApiStackProps extends StackProps {
   stage: string;
   hostedZone: IHostedZone;
   countryWhitelist: string[];
+  originVerifyToken: string;
+  authorizerServiceStack: AuthorizerServiceStack;
 }
 
 export class HooksApiStack extends Stack {
@@ -54,6 +53,7 @@ export class HooksApiStack extends Stack {
           "x-as",
           "x-context",
           "x-spoof",
+          "x-origin-verify",
         ],
         allowMethods: [
           CorsHttpMethod.GET,
@@ -64,7 +64,8 @@ export class HooksApiStack extends Stack {
         allowOrigins: [`https://app.${props.webDomainName}`, ...debugOrigins],
         allowCredentials: true,
       },
-      defaultAuthorizer: new HttpNoneAuthorizer(),
+      defaultAuthorizer:
+        props.authorizerServiceStack.makeOriginAuthorizer("HooksApiAuthorizer"),
     });
 
     if (props.stage === "localstack") {
@@ -79,6 +80,9 @@ export class HooksApiStack extends Stack {
       defaultBehavior: {
         origin: new HttpOrigin(apiEndpointDomain, {
           protocolPolicy: OriginProtocolPolicy.HTTPS_ONLY,
+          customHeaders: {
+            "x-origin-verify": props.originVerifyToken,
+          },
         }),
         allowedMethods: AllowedMethods.ALLOW_ALL,
         cachePolicy: CachePolicy.CACHING_DISABLED,

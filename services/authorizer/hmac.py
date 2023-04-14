@@ -10,6 +10,7 @@ from shared.util import require
 
 STAGE = require("STAGE")
 APP_SECRET_KEY_NAME = require("APP_SECRET_KEY_NAME")
+_ORIGIN_VERIFY_TOKEN = require("ORIGIN_VERIFY_TOKEN")
 
 if STAGE == "localstack":
     import boto3
@@ -24,11 +25,19 @@ logger = logging.getLogger(__name__)
 
 
 def handler(event: LambdaApiGatewayEvent, _context: Any):
-    raw_params = json.dumps(event["queryStringParameters"])
     headers = CaseInsensitiveStringMapping(event["headers"])
 
-    logger.debug("Params: %s", raw_params)
     logger.debug("Headers: %s", headers)
+
+    if not (origin_verify_token := headers.get("x-origin-verify")):
+        return {"isAuthorized": False}
+
+    if origin_verify_token != _ORIGIN_VERIFY_TOKEN:
+        return {"isAuthorized": False}
+
+    raw_params = json.dumps(event["queryStringParameters"])
+
+    logger.debug("Params: %s", raw_params)
 
     if not (supplied_hmac := headers.get("Authorization")):
         logger.info("Authorization header not found; payload: %s", raw_params)

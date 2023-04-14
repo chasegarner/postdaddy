@@ -22,11 +22,13 @@ interface AuthorizerServiceStackProps extends StackProps {
   alarmTopic: ITopic;
   userPoolId: string;
   appSecretKey: ISecret;
+  originVerifyToken: string;
 }
 
 export class AuthorizerServiceStack extends Stack {
   private lambda: Function;
   private hmacAuthorizerLambda: Function;
+  private originAuthorizerLambda: Function;
   private stage: string;
   constructor(
     scope: Construct,
@@ -50,6 +52,7 @@ export class AuthorizerServiceStack extends Stack {
         REGION: props.env!.region!,
         USER_POOL_ID: props.userPoolId,
         APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
+        ORIGIN_VERIFY_TOKEN: props.originVerifyToken,
       },
       timeout: Duration.seconds(20),
     });
@@ -103,6 +106,7 @@ export class AuthorizerServiceStack extends Stack {
         environment: {
           STAGE: props.stage,
           APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
+          ORIGIN_VERIFY_TOKEN: props.originVerifyToken,
         },
         timeout: Duration.seconds(5),
       }
@@ -115,6 +119,32 @@ export class AuthorizerServiceStack extends Stack {
     });
 
     props.appSecretKey.grantRead(this.hmacAuthorizerLambda);
+
+    this.originAuthorizerLambda = new DockerImageFunction(
+      this,
+      "OriginAuthorizerLambda",
+      {
+        memorySize: 1024,
+        code: DockerImageCode.fromImageAsset(
+          path.join(__dirname, "..", "services"),
+          {
+            cmd: ["authorizer.origin.handler"],
+          }
+        ),
+        architecture: Architecture.ARM_64,
+        environment: {
+          STAGE: props.stage,
+          ORIGIN_VERIFY_TOKEN: props.originVerifyToken,
+        },
+        timeout: Duration.seconds(5),
+      }
+    );
+    new LogGroup(this, "OriginAuthorizerLambdaLogGroup", {
+      logGroupName: `/aws/lambda/${this.originAuthorizerLambda.functionName}`,
+      retention: RetentionDays.THREE_MONTHS,
+      removalPolicy:
+        props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
   }
 
   makeAuthorizer(id: string) {
@@ -137,6 +167,18 @@ export class AuthorizerServiceStack extends Stack {
         responseTypes: [HttpLambdaResponseType.SIMPLE],
         resultsCacheTtl: Duration.seconds(0),
         identitySource: ["$request.header.Authorization"],
+      }
+    );
+  }
+
+  makeOriginAuthorizer(id: string) {
+    return new HttpLambdaAuthorizer(
+      `OriginAuthorizer-${id}`,
+      this.originAuthorizerLambda,
+      {
+        responseTypes: [HttpLambdaResponseType.SIMPLE],
+        resultsCacheTtl: Duration.hours(1),
+        identitySource: ["$request.header.x-origin-verify"],
       }
     );
   }
