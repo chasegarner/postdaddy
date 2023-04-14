@@ -1,18 +1,22 @@
-import {
-  CorsHttpMethod,
-  DomainName,
-  HttpApi,
-} from "@aws-cdk/aws-apigatewayv2-alpha";
+import { CorsHttpMethod, HttpApi } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
-import {
-  ARecord,
-  IAliasRecordTarget,
-  IHostedZone,
-  RecordTarget,
-} from "aws-cdk-lib/aws-route53";
+import { ARecord, IHostedZone, RecordTarget } from "aws-cdk-lib/aws-route53";
 import { Construct } from "constructs";
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
+import {
+  AllowedMethods,
+  CachePolicy,
+  Distribution,
+  GeoRestriction,
+  HttpVersion,
+  OriginProtocolPolicy,
+  OriginRequestPolicy,
+  SecurityPolicyProtocol,
+  ViewerProtocolPolicy,
+} from "aws-cdk-lib/aws-cloudfront";
+import { HttpOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
+import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 
 interface BaseApiStackProps extends StackProps {
   webDomainName: string;
@@ -20,17 +24,13 @@ interface BaseApiStackProps extends StackProps {
   stage: string;
   authorizerServiceStack: AuthorizerServiceStack;
   hostedZone: IHostedZone;
+  countryWhitelist: string[];
 }
 
 export class BaseApiStack extends Stack {
   api: HttpApi;
   constructor(scope: Construct, id: string, props: BaseApiStackProps) {
     super(scope, id, props);
-
-    const domainName = new DomainName(this, "ApiDomainName", {
-      domainName: `api.${props.webDomainName}`,
-      certificate: props.certificate,
-    });
 
     const debugOrigins =
       props.stage !== "prod"
@@ -63,32 +63,38 @@ export class BaseApiStack extends Stack {
         allowCredentials: true,
       },
       defaultAuthorizer: props.authorizerServiceStack.makeAuthorizer("main"),
-      defaultDomainMapping:
-        props.stage === "localstack"
-          ? undefined
-          : {
-              domainName,
-              mappingKey: "v1",
-            },
+      createDefaultStage: true,
     });
 
     if (props.stage === "localstack") {
       Tags.of(this.api).add("_custom_id_", "postdaddy");
     }
 
-    const apiDomainRecordTarget: IAliasRecordTarget = {
-      bind: (one, two) => {
-        return {
-          hostedZoneId: domainName.regionalHostedZoneId,
-          dnsName: domainName.regionalDomainName,
-        };
+    const apiEndpointDomain = this.api
+      .url!.replace("https://", "")
+      .replace("/", "");
+
+    const distribution = new Distribution(this, "MainApiDistribution", {
+      defaultBehavior: {
+        origin: new HttpOrigin(apiEndpointDomain, {
+          protocolPolicy: OriginProtocolPolicy.HTTPS_ONLY,
+        }),
+        allowedMethods: AllowedMethods.ALLOW_ALL,
+        cachePolicy: CachePolicy.CACHING_DISABLED,
+        viewerProtocolPolicy: ViewerProtocolPolicy.HTTPS_ONLY,
+        originRequestPolicy: OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
       },
-    };
+      certificate: props.certificate,
+      httpVersion: HttpVersion.HTTP2_AND_3,
+      minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2018,
+      domainNames: [`api.${props.webDomainName}`],
+      geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
+    });
 
     if (props.stage !== "localstack") {
       // Must also add an A alias record pointing to API endpoint
       new ARecord(this, "ApiARecord", {
-        target: RecordTarget.fromAlias(apiDomainRecordTarget),
+        target: RecordTarget.fromAlias(new CloudFrontTarget(distribution)),
         recordName: `api.${props.webDomainName}`,
         zone: props.hostedZone,
       });

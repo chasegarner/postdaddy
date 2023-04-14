@@ -83,24 +83,25 @@ export class ApplicationStage extends Stage {
 
     let cognitoCertificateStack: CognitoCertificateStack | undefined =
       undefined;
-    if (props.publishWebsites) {
-      const cloudfrontCertificateStack = new CloudfrontCertificateStack(
-        this,
-        "CloudfrontCertificates",
-        {
-          webDomainName,
-          hostedZone: certificateStack.hostedZone,
-          regionalCertificate: certificateStack.regionalCertificate,
-          stage: props.stage,
-          subdomains,
-          env: {
-            region: "us-east-1",
-          },
-          crossRegionReferences: true,
-          defaultRegion: props.stageConfig.region,
-        }
-      );
 
+    const cloudfrontCertificateStack = new CloudfrontCertificateStack(
+      this,
+      "CloudfrontCertificates",
+      {
+        webDomainName,
+        hostedZone: certificateStack.hostedZone,
+        regionalCertificate: certificateStack.regionalCertificate,
+        stage: props.stage,
+        subdomains,
+        env: {
+          region: "us-east-1",
+        },
+        crossRegionReferences: true,
+        defaultRegion: props.stageConfig.region,
+      }
+    );
+
+    if (props.publishWebsites) {
       const homepageAppStack = new HomepageAppStack(this, "HomepageApp", {
         stage: props.stage,
         hostedZone: certificateStack.hostedZone,
@@ -182,7 +183,7 @@ export class ApplicationStage extends Stage {
       {
         stage: props.stage,
         webDomainName,
-        regionalCertificate: certificateStack.regionalCertificate,
+        certificate: cloudfrontCertificateStack.cloudfrontCertificate,
         hostedZone: certificateStack.hostedZone,
         userPoolStack,
         pendingAuthorizationsTable:
@@ -191,6 +192,8 @@ export class ApplicationStage extends Stage {
         miscAuthTable: sharedResourceStack.miscAuthTable,
         appSecretKey: sharedResourceStack.encKeySecret,
         usersTable: sharedResourceStack.usersTable,
+        countryWhitelist,
+        crossRegionReferences: true,
       }
     );
 
@@ -242,10 +245,12 @@ export class ApplicationStage extends Stage {
 
     const baseApiStack = new BaseApiStack(this, "BaseApiStack", {
       webDomainName,
-      certificate: certificateStack.regionalCertificate,
+      certificate: cloudfrontCertificateStack.cloudfrontCertificate,
       stage: props.stage,
       authorizerServiceStack,
       hostedZone: certificateStack.hostedZone,
+      countryWhitelist,
+      crossRegionReferences: true,
     });
 
     const apiServiceStack = new ApiServiceStack(this, "ApiService", {
@@ -343,7 +348,6 @@ export class ApplicationStage extends Stage {
     new RedditIndexingServiceStack(this, "RedditIndexingService", {
       stage: props.stage,
       domainName: webDomainName,
-      certificate: certificateStack.regionalCertificate,
       hostedZone: certificateStack.hostedZone,
       authorizerServiceStack,
       userPoolId: userPoolStack.userPool.userPoolId,
@@ -359,9 +363,11 @@ export class ApplicationStage extends Stage {
 
     const hooksApiStack = new HooksApiStack(this, "HooksApiStack", {
       webDomainName,
-      certificate: certificateStack.regionalCertificate,
+      certificate: cloudfrontCertificateStack.cloudfrontCertificate,
       stage: props.stage,
       hostedZone: certificateStack.hostedZone,
+      countryWhitelist,
+      crossRegionReferences: true,
     });
 
     new UcHookServiceStack(this, "UploadcareHookService", {

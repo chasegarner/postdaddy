@@ -29,9 +29,9 @@ class BackfillArguments(TypedDict):
 
 
 BASE_URLS: dict[Stage, str] = {
-    "dev": "https://api.postdaddy.dev/v1",
-    "beta": "https://api.pdapp-beta.xyz/v1",
-    "prod": "https://api.postdaddy.com/v1",
+    "dev": "https://api.postdaddy.dev",
+    "beta": "https://api.pdapp-beta.xyz",
+    "prod": "https://api.postdaddy.com",
 }
 BACKFILL_TYPES = get_args(BackfillType)
 INSIGHT_PERIODS = get_args(InsightPeriod)

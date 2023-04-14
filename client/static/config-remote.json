@@ -1,6 +1,6 @@
 {
-  "main_endpoint": "https://api.postdaddy.dev/v1",
-  "auth_endpoint": "https://auth.postdaddy.dev/v1",
+  "main_endpoint": "https://api.postdaddy.dev",
+  "auth_endpoint": "https://auth.postdaddy.dev",
   "stripe_publishable_key": "pk_test_51MoWCmET7w7AmIA4fxaVx3tHXlykEXXAKwVF4cvOpnzu5R4itvC00EpS9QMUmyqSaiMueXhxzkv6efXwbwaSnkMg00edrPyDCl",
   "domain": "postdaddy.internal:8081",
   "rum": {

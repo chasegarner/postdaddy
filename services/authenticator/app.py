@@ -57,8 +57,8 @@ IN_DEV_STAGE = STAGE == "dev"
 DOMAIN_NAME = require("DOMAIN_NAME")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 COGNITO_DOMAIN_NAME = f"federate.{DOMAIN_NAME}"
-SOCIAL_AUTH_REDIRECT_URL = f"https://auth.{DOMAIN_NAME}/v1/complete-social-login"
-FIRST_TIME_SOCIAL_LOGIN_URL = f"https://auth.{DOMAIN_NAME}/v1/first-login"
+SOCIAL_AUTH_REDIRECT_URL = f"https://auth.{DOMAIN_NAME}/complete-social-login"
+FIRST_TIME_SOCIAL_LOGIN_URL = f"https://auth.{DOMAIN_NAME}/first-login"
 MAIN_APPLICATION_URL = f"https://app.{DOMAIN_NAME}/"
 LOGIN_URL = f"https://{DOMAIN_NAME}/login"
 CLIENT_ID = require("CLIENT_ID")

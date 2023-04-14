@@ -116,13 +116,9 @@ def _resolve_route(message: Message):
         logger.info("Could not find target in message payload")
         return None
 
-    parts = target.split("/v1/", maxsplit=1)
-    if len(parts) != 2:
-        logger.info("Route path split has more than 2 parts")
-        return None
+    parts = target.split("/")
 
-    _domain, path = parts
-    resolved_path = f"/{path}"
+    resolved_path = f"/{parts[-1]}"
 
     logger.info("Resolved route path is %s", resolved_path)
 

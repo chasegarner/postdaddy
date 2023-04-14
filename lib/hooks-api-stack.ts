@@ -1,17 +1,24 @@
 import {
   CorsHttpMethod,
-  DomainName,
   HttpApi,
   HttpNoneAuthorizer,
 } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import {
-  ARecord,
-  IAliasRecordTarget,
-  IHostedZone,
-  RecordTarget,
-} from "aws-cdk-lib/aws-route53";
+  AllowedMethods,
+  CachePolicy,
+  Distribution,
+  GeoRestriction,
+  HttpVersion,
+  OriginProtocolPolicy,
+  OriginRequestPolicy,
+  SecurityPolicyProtocol,
+  ViewerProtocolPolicy,
+} from "aws-cdk-lib/aws-cloudfront";
+import { HttpOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
+import { ARecord, IHostedZone, RecordTarget } from "aws-cdk-lib/aws-route53";
+import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 import { Construct } from "constructs";
 
 interface HooksApiStackProps extends StackProps {
@@ -19,17 +26,13 @@ interface HooksApiStackProps extends StackProps {
   certificate: Certificate;
   stage: string;
   hostedZone: IHostedZone;
+  countryWhitelist: string[];
 }
 
 export class HooksApiStack extends Stack {
   api: HttpApi;
   constructor(scope: Construct, id: string, props: HooksApiStackProps) {
     super(scope, id, props);
-
-    const domainName = new DomainName(this, "HooksApiDomainName", {
-      domainName: `hooks.${props.webDomainName}`,
-      certificate: props.certificate,
-    });
 
     const debugOrigins =
       props.stage !== "prod"
@@ -62,32 +65,37 @@ export class HooksApiStack extends Stack {
         allowCredentials: true,
       },
       defaultAuthorizer: new HttpNoneAuthorizer(),
-      defaultDomainMapping:
-        props.stage === "localstack"
-          ? undefined
-          : {
-              domainName,
-              mappingKey: "v1",
-            },
     });
 
     if (props.stage === "localstack") {
       Tags.of(this.api).add("_custom_id_", "hooks");
     }
 
-    const apiDomainRecordTarget: IAliasRecordTarget = {
-      bind: (one, two) => {
-        return {
-          hostedZoneId: domainName.regionalHostedZoneId,
-          dnsName: domainName.regionalDomainName,
-        };
+    const apiEndpointDomain = this.api
+      .url!.replace("https://", "")
+      .replace("/", "");
+
+    const distribution = new Distribution(this, "HooksApiDistribution", {
+      defaultBehavior: {
+        origin: new HttpOrigin(apiEndpointDomain, {
+          protocolPolicy: OriginProtocolPolicy.HTTPS_ONLY,
+        }),
+        allowedMethods: AllowedMethods.ALLOW_ALL,
+        cachePolicy: CachePolicy.CACHING_DISABLED,
+        viewerProtocolPolicy: ViewerProtocolPolicy.HTTPS_ONLY,
+        originRequestPolicy: OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
       },
-    };
+      certificate: props.certificate,
+      httpVersion: HttpVersion.HTTP2_AND_3,
+      minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2018,
+      domainNames: [`hooks.${props.webDomainName}`],
+      geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
+    });
 
     if (props.stage !== "localstack") {
       // Must also add an A alias record pointing to API endpoint
       new ARecord(this, "HooksApiARecord", {
-        target: RecordTarget.fromAlias(apiDomainRecordTarget),
+        target: RecordTarget.fromAlias(new CloudFrontTarget(distribution)),
         recordName: `hooks.${props.webDomainName}`,
         zone: props.hostedZone,
       });

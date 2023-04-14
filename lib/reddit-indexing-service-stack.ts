@@ -5,7 +5,6 @@ import {
 } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
-import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import {
@@ -32,7 +31,6 @@ import { AuthorizerServiceStack } from "./authorizer-service-stack";
 interface Props extends StackProps {
   stage: string;
   domainName: string;
-  certificate: Certificate;
   hostedZone: IHostedZone;
   authorizerServiceStack: AuthorizerServiceStack;
   userPoolId: string;

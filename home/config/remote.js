@@ -1,5 +1,5 @@
 module.exports = {
   APP_DOMAIN_NAME: "postdaddy.internal:8081",
-  AUTH_ENDPOINT_BASE: "https://auth.postdaddy.dev/v1",
-  MAIN_ENDPOINT_BASE: "https://api.postdaddy.dev/v1",
+  AUTH_ENDPOINT_BASE: "https://auth.postdaddy.dev",
+  MAIN_ENDPOINT_BASE: "https://api.postdaddy.dev",
 };

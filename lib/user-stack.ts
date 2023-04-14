@@ -154,8 +154,8 @@ export class UserPoolStack extends Stack {
         ],
         callbackUrls: [
           `https://app.${props.webDomainName}`,
-          `https://auth.${props.webDomainName}/v1/complete-social-login-facebook`,
-          `https://auth.${props.webDomainName}/v1/complete-social-login-google`,
+          `https://auth.${props.webDomainName}/complete-social-login-facebook`,
+          `https://auth.${props.webDomainName}/complete-social-login-google`,
         ],
         logoutUrls: [`https://${props.webDomainName}`],
       },

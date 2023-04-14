@@ -1,8 +1,4 @@
-import {
-  CorsHttpMethod,
-  DomainName,
-  HttpApi,
-} from "@aws-cdk/aws-apigatewayv2-alpha";
+import { CorsHttpMethod, HttpApi } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, RemovalPolicy, Stack, StackProps, Tags } from "aws-cdk-lib";
 import { Certificate } from "aws-cdk-lib/aws-certificatemanager";
@@ -17,20 +13,28 @@ import {
   Tracing,
 } from "aws-cdk-lib/aws-lambda";
 import { ILogGroup, LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
-import {
-  ARecord,
-  IAliasRecordTarget,
-  IHostedZone,
-  RecordTarget,
-} from "aws-cdk-lib/aws-route53";
+import { ARecord, IHostedZone, RecordTarget } from "aws-cdk-lib/aws-route53";
 import { ISecret } from "aws-cdk-lib/aws-secretsmanager";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
 import { Construct } from "constructs";
 import * as path from "path";
 import { UserPoolStack } from "./user-stack";
+import {
+  AllowedMethods,
+  CachePolicy,
+  Distribution,
+  GeoRestriction,
+  HttpVersion,
+  OriginProtocolPolicy,
+  OriginRequestPolicy,
+  SecurityPolicyProtocol,
+  ViewerProtocolPolicy,
+} from "aws-cdk-lib/aws-cloudfront";
+import { HttpOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
+import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
 
 interface AuthenticationServiceStackProps extends StackProps {
-  regionalCertificate: Certificate;
+  certificate: Certificate;
   hostedZone: IHostedZone;
   userPoolStack: UserPoolStack;
   stage: string;
@@ -40,6 +44,7 @@ interface AuthenticationServiceStackProps extends StackProps {
   miscAuthTable: Table;
   usersTable: Table;
   appSecretKey: ISecret;
+  countryWhitelist: string[];
 }
 
 export class AuthenticationServiceStack extends Stack {
@@ -136,11 +141,6 @@ export class AuthenticationServiceStack extends Stack {
       lambda
     );
 
-    const domainName = new DomainName(this, "AuthenticationApiDomainName", {
-      domainName: `auth.${props.webDomainName}`,
-      certificate: props.regionalCertificate,
-    });
-
     const debugOrigins =
       props.stage !== "prod"
         ? [
@@ -172,28 +172,34 @@ export class AuthenticationServiceStack extends Stack {
         allowCredentials: true,
       },
       defaultIntegration: lambdaIntegration,
-      defaultDomainMapping: {
-        domainName,
-        mappingKey: "v1",
-      },
     });
 
     if (props.stage === "localstack") {
       Tags.of(api).add("_custom_id_", "postdaddy-auth");
     }
 
-    const apiDomainRecordTarget: IAliasRecordTarget = {
-      bind: (one, two) => {
-        return {
-          hostedZoneId: domainName.regionalHostedZoneId,
-          dnsName: domainName.regionalDomainName,
-        };
+    const apiEndpointDomain = api.url!.replace("https://", "").replace("/", "");
+
+    const distribution = new Distribution(this, "AuthApiDistribution", {
+      defaultBehavior: {
+        origin: new HttpOrigin(apiEndpointDomain, {
+          protocolPolicy: OriginProtocolPolicy.HTTPS_ONLY,
+        }),
+        allowedMethods: AllowedMethods.ALLOW_ALL,
+        cachePolicy: CachePolicy.CACHING_DISABLED,
+        viewerProtocolPolicy: ViewerProtocolPolicy.HTTPS_ONLY,
+        originRequestPolicy: OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
       },
-    };
+      certificate: props.certificate,
+      httpVersion: HttpVersion.HTTP2_AND_3,
+      minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2018,
+      domainNames: [`auth.${props.webDomainName}`],
+      geoRestriction: GeoRestriction.allowlist(...props.countryWhitelist),
+    });
 
     // Must also add an A alias record pointing to API endpoint
     new ARecord(this, "AuthenticationApiARecord", {
-      target: RecordTarget.fromAlias(apiDomainRecordTarget),
+      target: RecordTarget.fromAlias(new CloudFrontTarget(distribution)),
       recordName: `auth.${props.webDomainName}`,
       zone: props.hostedZone,
     });
