@@ -51,7 +51,7 @@ _tag_manager = TagManager(_content_dynamo_adapter)
 _content_manager = ContentFilesystem(_content_dynamo_adapter, _tag_manager, None)
 _uc_deleter = UcDeleter(_uc_keys)
 _allowed_content_types: frozenset[ContentType] = frozenset(["image", "video"])
-_usage_manager = UsageManager(_USAGE_TABLE_NAME)
+_usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
 _subscription_manager = SubscriptionManager(DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
 _user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
 

@@ -290,6 +290,7 @@ export class ApplicationStage extends Stage {
       filterTrackerTable: sharedResourceStack.filterTrackerTable,
       crispSecret: sharedResourceStack.crispSecret,
       authorizerServiceStack,
+      fireDateIndexName: sharedResourceStack.fireDateIndexName,
     });
 
     const usageTrackerServiceStack = new UsageTrackerServiceStack(
@@ -319,6 +320,7 @@ export class ApplicationStage extends Stage {
           alarmTopic: sharedResourceStack.alarmTopic,
           contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
           imgurClientId,
+          fireDateIndexName: sharedResourceStack.fireDateIndexName,
         }
       );
 

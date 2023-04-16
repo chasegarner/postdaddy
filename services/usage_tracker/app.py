@@ -2,6 +2,7 @@ import logging
 from typing import Any, cast
 
 from shared.content.filesystem import RawFileRecord
+from shared.dynamo import DynamoAdapter
 from shared.dynamo_stream import (
     DynamoRecordInfo,
     DynamoStreamHandler,
@@ -34,7 +35,7 @@ _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 
-_usage_manager = UsageManager(_USAGE_TABLE_NAME)
+_usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
 
 
 class PostHandler(TableEventHandler):

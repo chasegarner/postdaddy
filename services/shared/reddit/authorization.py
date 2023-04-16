@@ -87,8 +87,8 @@ class AuthorizedRedditSession:
 
 
 class TemporaryRedditAuthorizationAdapter:
-    def __init__(self, table_name: str):
-        self._adapter = DynamoAdapter(table_name)
+    def __init__(self, table_adapter: DynamoAdapter):
+        self._adapter = table_adapter
 
     def write_record(self, entity_id: str, user_id: str):
         auth_id = _generate_temporary_auth_id()
@@ -456,24 +456,24 @@ class RedditConnectionsAccessor:
     def __init__(
         self,
         *,
-        accounts_table_name: str,
+        reddit_table_adapter: DynamoAdapter,
         base_api_endpoint: str,
         reddit_secret: RedditSecret,
-        authorization_table_name: str | None = None,
+        authorization_table_adapter: DynamoAdapter | None = None,
     ):
-        self._adapter = DynamoAdapter(accounts_table_name)
+        self._adapter = reddit_table_adapter
         self._base_api_endpoint = base_api_endpoint
-        self._authorization_table_name = authorization_table_name
+        self._authorization_table_adapter = authorization_table_adapter
         self._reddit_secret = reddit_secret
 
     def initiate_account_connection(self, entity_id: str, user_id: str):
         """
         :raises InitiateConnectionError: if the instance is not authorized to initiate a new account connection
         """
-        if not self._authorization_table_name:
+        if not self._authorization_table_adapter:
             raise InitiateConnectionError
         authorization_id = TemporaryRedditAuthorizationAdapter(
-            self._authorization_table_name
+            self._authorization_table_adapter
         ).write_record(entity_id, user_id)
         return f"https://www.reddit.com/api/v1/authorize?client_id={self._reddit_secret['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._base_api_endpoint)}&duration=permanent&scope={_SCOPES}"
 

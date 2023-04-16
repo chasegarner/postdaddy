@@ -30,16 +30,16 @@ class _RateLimitingRecord(TypedDict):
 class PasswordUpdater:
     def __init__(
         self,
-        reset_table_name: str,
-        metadata_table_name: str,
+        reset_table_adapter: DynamoAdapter,
+        metadata_table_adapter: DynamoAdapter,
         user_pool: UserPool,
         domain_name: str,
         email_sender: EmailSender,
     ):
         self._user_pool = user_pool
         self._domain_name = domain_name
-        self._reset_table_adapter = DynamoAdapter(reset_table_name)
-        self._metadata_table_adapter = DynamoAdapter(metadata_table_name)
+        self._reset_table_adapter = reset_table_adapter
+        self._metadata_table_adapter = metadata_table_adapter
         self._email_sender = email_sender
 
     def initiate_password_reset(self, email_address: str):

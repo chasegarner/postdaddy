@@ -63,6 +63,7 @@ _IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 _FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
 _CRISP_SECRET_NAME = require("CRISP_SECRET_NAME")
+_DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 
 logger = logging.getLogger(__name__)
 
@@ -71,14 +72,20 @@ _enc_key = get_secret(_CURSOR_ENC_KEY_NAME)["key"].encode("ascii")
 crisp_key = get_secret(_CRISP_SECRET_NAME)["key"]
 _event_queue = SqsAdapter(_EVENT_QUEUE_URL)
 _event_manager = EventManager(_event_queue, DynamoAdapter(_EVENT_TABLE_NAME))
+_post_table_adapter = DynamoAdapter(_POST_TABLE_NAME)
 _post_scheduler = PostScheduler(
-    _POST_TABLE_NAME, enc_key=_enc_key, imgur_client=ImgurClient(_IMGUR_CLIENT_ID)
+    _post_table_adapter,
+    _DATE_INDEX_NAME,
+    enc_key=_enc_key,
+    imgur_client=ImgurClient(_IMGUR_CLIENT_ID),
 )
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
+_reddit_table_adapter = DynamoAdapter(_REDDIT_ACCOUNTS_TABLE_NAME)
+_pending_authorizations_table_adapter = DynamoAdapter(PENDING_AUTHORIZATIONS_TABLE_NAME)
 _reddit_connections_accessor = RedditConnectionsAccessor(
-    accounts_table_name=_REDDIT_ACCOUNTS_TABLE_NAME,
+    reddit_table_adapter=_reddit_table_adapter,
     base_api_endpoint=_BASE_API_ENDPOINT,
-    authorization_table_name=PENDING_AUTHORIZATIONS_TABLE_NAME,
+    authorization_table_adapter=_pending_authorizations_table_adapter,
     reddit_secret=_reddit_secret,
 )
 _reddit_post_importer = RedditPostImporter(
@@ -93,11 +100,11 @@ _team_manager = TeamManager(
     user_pool,
     _event_manager,
 )
-_usage_manager = UsageManager(_USAGE_TABLE_NAME)
+_usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
 _users_table_adapter = DynamoAdapter(_USERS_TABLE_NAME)
 user_manager = UserManager(_users_table_adapter)
 _email_updater = EmailUpdater(
-    PENDING_AUTHORIZATIONS_TABLE_NAME,
+    _pending_authorizations_table_adapter,
     user_pool,
     DOMAIN_NAME,
     EmailSender(DOMAIN_NAME),

@@ -29,6 +29,7 @@ interface Props extends StackProps {
   alarmTopic: ITopic;
   contentFilesystemTable: Table;
   imgurClientId: string;
+  fireDateIndexName: string;
 }
 
 export class RedditPostSubmissionServiceStack extends Stack {
@@ -70,6 +71,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
         POST_TABLE_NAME: props.postTable.tableName,
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         IMGUR_CLIENT_ID: props.imgurClientId,
+        DATE_INDEX_NAME: props.fireDateIndexName,
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,

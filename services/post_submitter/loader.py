@@ -2,6 +2,7 @@ import logging
 
 from shared.config import RootConfig, get_main_configuration
 from shared.dynamo import DynamoAdapter
+from shared.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
 from shared.types import (
     LambdaContext,
@@ -34,6 +35,7 @@ logger = logging.getLogger(__name__)
 
 _app_config: RootConfig = get_main_configuration()
 _user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
+_post_scheduler = PostScheduler(DynamoAdapter(POST_TABLE_NAME), DATE_INDEX_NAME)
 
 
 # TODO: Metric the total time of this operation
@@ -43,13 +45,12 @@ def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
     _app_config = get_main_configuration()
     event_iso_date = event["time"]
 
-    usage_manager = UsageManager(USAGE_TABLE_NAME)
+    usage_manager = UsageManager(DynamoAdapter(USAGE_TABLE_NAME))
     subscription_manager = SubscriptionManager(DynamoAdapter(SUBSCRIPTION_TABLE_NAME))
 
     logger.info("Running post enqueue event for %s", event_iso_date)
     PostEnqueuer(
-        POST_TABLE_NAME,
-        DATE_INDEX_NAME,
+        _post_scheduler,
         REDDIT_POST_QUEUE_URL,
         usage_manager,
         subscription_manager,

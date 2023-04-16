@@ -59,7 +59,7 @@ logger = logging.getLogger(__name__)
 tracer = Tracer(service="EventRunnerService")
 
 _accessor = RedditConnectionsAccessor(
-    accounts_table_name=REDDIT_ACCOUNTS_TABLE_NAME,
+    reddit_table_adapter=DynamoAdapter(REDDIT_ACCOUNTS_TABLE_NAME),
     base_api_endpoint=BASE_API_ENDPOINT,
     reddit_secret=REDDIT_SECRET,
 )

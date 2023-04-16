@@ -38,6 +38,7 @@ POST_TABLE_NAME = require("POST_TABLE_NAME")
 REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
+DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 
 
 logger = logging.getLogger(__name__)
@@ -46,12 +47,15 @@ tracer = Tracer(service="PostSubmitterService")
 
 _reddit_secret = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
 _accessor = RedditConnectionsAccessor(
-    accounts_table_name=REDDIT_ACCOUNTS_TABLE_NAME,
+    reddit_table_adapter=DynamoAdapter(REDDIT_ACCOUNTS_TABLE_NAME),
     base_api_endpoint=BASE_API_ENDPOINT,
     reddit_secret=_reddit_secret,
 )
 _imgur_uploader = ImgurClient(IMGUR_CLIENT_ID)
-_scheduler = PostScheduler(POST_TABLE_NAME, imgur_client=_imgur_uploader)
+_post_table_adapter = DynamoAdapter(POST_TABLE_NAME)
+_scheduler = PostScheduler(
+    _post_table_adapter, DATE_INDEX_NAME, imgur_client=_imgur_uploader
+)
 _analytics_manager = AnalyticsManager(DynamoAdapter(POST_TABLE_NAME))
 _content_dynamo_adapter = DynamoAdapter(CONTENT_FILESYSTEM_TABLE_NAME)
 _content_filesystem = ContentFilesystem(

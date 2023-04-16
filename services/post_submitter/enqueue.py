@@ -7,8 +7,8 @@ from mypy_boto3_sqs import SQSClient
 
 from shared.analytics import PostAnalyticsRow
 from shared.config import LimitsModel
-from shared.dynamo import DynamoAdapter, QueryArgsBuilder
-from shared.post_model import DynamoPostDeletion, DynamoStandalonePost, PostStatus
+from shared.post_model import DynamoPostDeletion, DynamoStandalonePost
+from shared.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
 from shared.usage import UsageManager
 from shared.user import UserManager
@@ -24,15 +24,13 @@ logger = logging.getLogger(__name__)
 class PostEnqueuer:
     def __init__(
         self,
-        table_name: str,
-        date_index_name: str,
+        scheduler: PostScheduler,
         queue_url: str,
         usage_manager: UsageManager,
         subscription_manager: SubscriptionManager,
         user_manager: UserManager,
     ):
-        self._dynamo_adapter = DynamoAdapter(table_name)
-        self._date_index_name = date_index_name
+        self._scheduler = scheduler
         self._sqs_adapter: SQSClient = boto3.client("sqs")  # type: ignore
         self._queue_url = queue_url
         self._usage_manager = usage_manager
@@ -51,17 +49,9 @@ class PostEnqueuer:
         limits_config: LimitsModel,
         last_key: dict[str, Any] | None = None,
     ):
+        raw_items = self._scheduler.get_items_to_enqueue(iso_timestamp, last_key)
 
-        query_args_builder = QueryArgsBuilder(
-            partition_key={"name": "fire_date", "value": iso_timestamp},
-            index_name=self._date_index_name,
-            last_key=last_key,
-        )
-
-        results = self._dynamo_adapter.query(query_args_builder.all())
-
-        items = results.get("Items", [])
-
+        items = raw_items.get("Items", [])
         logger.warning("%s item(s) found", len(items))
 
         for item in items:
@@ -78,7 +68,7 @@ class PostEnqueuer:
             else:
                 logger.error("Unrecognized event type")
 
-        return results.get("LastEvaluatedKey")
+        return raw_items.get("LastEvaluatedKey")
 
     def _enqueue_scheduled_post(
         self, item: DynamoStandalonePost, limits_config: LimitsModel
@@ -106,27 +96,11 @@ class PostEnqueuer:
         self._enqueue_post(item)
 
     def _enqueue_post(self, item: DynamoStandalonePost):
-        # TODO (Launch): This should use scheduler
-        self._dynamo_adapter.update(
-            {"name": _ENTITY_ID_LITERAL, "value": item[_ENTITY_ID_LITERAL]},
-            {
-                "name": "sort_key",
-                "value": item["sort_key"],
-            },
-            {"status": PostStatus.PENDING},
-        )
+        self._scheduler.mark_post_as_pending(item)
         self._enqueue_item(item)
 
-    def _cancel_post(self, item: DynamoStandalonePost):
-        # TODO (Launch): This should use scheduler
-        self._dynamo_adapter.update(
-            {"name": _ENTITY_ID_LITERAL, "value": item[_ENTITY_ID_LITERAL]},
-            {
-                "name": "sort_key",
-                "value": item["sort_key"],
-            },
-            {"status": "CANCELED"},
-        )
+    def _cancel_post(self, post: DynamoStandalonePost):
+        self._scheduler.mark_post_as_canceled(post)
 
     def _enqueue_item(self, post_item: DynamoStandalonePost):
         message = _encode_v0_message(post_item)

@@ -53,6 +53,7 @@ interface Props extends StackProps {
   filterTrackerTable: Table;
   crispSecret: ISecret;
   authorizerServiceStack: AuthorizerServiceStack;
+  fireDateIndexName: string;
 }
 
 export class ApiServiceStack extends Stack {
@@ -102,6 +103,7 @@ export class ApiServiceStack extends Stack {
         USERS_TABLE_NAME: props.usersTable.tableName,
         FILTER_TRACKER_TABLE_NAME: props.filterTrackerTable.tableName,
         CRISP_SECRET_NAME: props.crispSecret.secretName,
+        DATE_INDEX_NAME: props.fireDateIndexName,
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,

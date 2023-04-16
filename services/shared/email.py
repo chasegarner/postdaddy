@@ -83,7 +83,7 @@ class EmailSender:
 class EmailUpdater:
     def __init__(
         self,
-        table_name: str,
+        table_adapter: DynamoAdapter,
         user_pool: UserPool,
         domain_name: str,
         sender: EmailSender,
@@ -92,7 +92,7 @@ class EmailUpdater:
     ):
         self._user_pool = user_pool
         self._domain_name = domain_name
-        self._table_adapter = DynamoAdapter(table_name)
+        self._table_adapter = table_adapter
         self._sender = sender
         self._user_manager = user_manager
         self._event_manager = event_manager

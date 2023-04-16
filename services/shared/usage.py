@@ -25,8 +25,8 @@ class _FileQuotaInfo(TypedDict):
 
 
 class UsageManager:
-    def __init__(self, usage_table_name: str):
-        self._data_handle = DynamoAdapter(usage_table_name)
+    def __init__(self, usage_table_adapter: DynamoAdapter):
+        self._data_handle = usage_table_adapter
 
     def get_cumulative_monthly_scheduled_posts(
         self, entity_id: str, date_to_query: datetime

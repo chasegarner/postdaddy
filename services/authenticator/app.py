@@ -84,6 +84,7 @@ _secret_key = get_secret(APP_SECRET_KEY_NAME)["key"]
 
 
 _users_table_adapter = DynamoAdapter(_USERS_TABLE_NAME)
+_email_verification_table_adapter = DynamoAdapter(EMAIL_VERIFICATION_TABLE_NAME)
 _user_manager = UserManager(_users_table_adapter)
 _client = HighLevelCognitoClient(
     pool_id=USER_POOL_ID,
@@ -93,8 +94,8 @@ _client = HighLevelCognitoClient(
     user_manager=_user_manager,
 )
 _password_updater = PasswordUpdater(
-    MISC_AUTH_TABLE_NAME,
-    EMAIL_VERIFICATION_TABLE_NAME,
+    DynamoAdapter(MISC_AUTH_TABLE_NAME),
+    DynamoAdapter(EMAIL_VERIFICATION_TABLE_NAME),
     UserPool(USER_POOL_ID),
     DOMAIN_NAME,
     EmailSender(DOMAIN_NAME),
@@ -190,7 +191,7 @@ def sign_up(context: RequestContext):
         raise TextErrorResponse(HTTPStatus.BAD_REQUEST, e.message)
 
     email_client = EmailUpdater(
-        EMAIL_VERIFICATION_TABLE_NAME,
+        _email_verification_table_adapter,
         UserPool(USER_POOL_ID),
         DOMAIN_NAME,
         EmailSender(DOMAIN_NAME),

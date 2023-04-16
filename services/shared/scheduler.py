@@ -72,13 +72,14 @@ class ImgurRecords(TypedDict):
 class PostScheduler:
     def __init__(
         self,
-        table_name: str,
+        table_adapter: DynamoAdapter,
+        date_index_name: str,
         *,
-        imgur_client: ImgurClient,
+        imgur_client: ImgurClient | None = None,
         enc_key: bytes | None = None,
-        engine: type[DynamoAdapter] = DynamoAdapter,
     ):
-        self._engine = engine(table_name)
+        self._engine = table_adapter
+        self._date_index_name = date_index_name
         self._imgur_client = imgur_client
         self._enc_key = enc_key if enc_key else None
 
@@ -124,9 +125,7 @@ class PostScheduler:
         del updated_content["created_by"]
 
         # We can skip recomputing composite_key here since it's been recomputed in its base form
-        self._update_post_internal(
-            principal, complete_post[_SORT_KEY_NAME], updated_content
-        )
+        self._update_post_internal(existing_post, updated_content)
 
         updated_content = cast(DynamoStandalonePost, updated_content)
 
@@ -135,11 +134,11 @@ class PostScheduler:
         return _make_user_visible_post(merged_post)
 
     def _update_post_internal(
-        self, principal: Principal, sort_key: str, values_to_update: dict[str, Any]
+        self, post: DynamoStandalonePost, values_to_update: dict[str, Any]
     ):
         self._engine.update(
-            _make_standalone_post_partition_key(principal),
-            {"name": _SORT_KEY_NAME, "value": sort_key},
+            {"name": _PARTITION_KEY_NAME, "value": post[_PARTITION_KEY_NAME]},
+            {"name": _SORT_KEY_NAME, "value": post[_SORT_KEY_NAME]},
             values_to_update,
             strict_update=True,
         )
@@ -158,7 +157,7 @@ class PostScheduler:
         )
         return cast(DynamoStandalonePost | None, post)
 
-    def _update_post_status(
+    def _get_and_update_post_status(
         self,
         principal: Principal,
         sort_key: str,
@@ -166,15 +165,23 @@ class PostScheduler:
         post_status: PostStatus,
         additional_values: dict[str, Any],
     ):
-        # TODO: This burns a read with every update. Is there a better way?
-        row = self.get_raw_post(principal, sort_key)
-
-        if not row:
+        post = self.get_raw_post(principal, sort_key)
+        if not post:
             raise RuntimeError(
-                "Internal logic error. Post to mark as succeeded was not found."
+                f"Internal logic error. Post to mark as {lifecycle_status}:{post_status} was not found."
             )
+        return self._update_post_status(
+            post, lifecycle_status, post_status, additional_values
+        )
 
-        updated_key = row["composite_key"].replace(row["lifecycle"], lifecycle_status)
+    def _update_post_status(
+        self,
+        post: DynamoStandalonePost,
+        lifecycle_status: LifecycleStatus,
+        post_status: PostStatus,
+        additional_values: dict[str, Any],
+    ):
+        updated_key = post["composite_key"].replace(post["lifecycle"], lifecycle_status)
 
         values_to_update = {
             "lifecycle": lifecycle_status,
@@ -183,7 +190,7 @@ class PostScheduler:
             **additional_values,
         }
 
-        self._update_post_internal(principal, sort_key, values_to_update)
+        self._update_post_internal(post, values_to_update)
 
     def get_posts(
         self,
@@ -327,6 +334,22 @@ class PostScheduler:
                 "cursor": cursor,
             }
         return rv
+
+    # TODO: Make typings more specific, only return results.items and results.lastEvaluatedKey
+    def get_items_to_enqueue(
+        self,
+        iso_timestamp: str,
+        last_key: dict[str, Any] | None = None,
+    ):
+        query_args_builder = QueryArgsBuilder(
+            partition_key={"name": "fire_date", "value": iso_timestamp},
+            index_name=self._date_index_name,
+            last_key=last_key,
+        )
+
+        results = self._engine.query(query_args_builder.all())
+
+        return results
 
     # I hate this solution but it'll do for now
     def _build_posts(
@@ -508,6 +531,16 @@ class PostScheduler:
     #         ]
     #     )
 
+    def mark_post_as_pending(self, post: DynamoStandalonePost):
+        return self._update_post_status(
+            post, LifecycleStatus.SCHEDULED, PostStatus.PENDING, {}
+        )
+
+    def mark_post_as_canceled(self, post: DynamoStandalonePost):
+        return self._update_post_status(
+            post, LifecycleStatus.ATTENTION, PostStatus.CANCELED, {}
+        )
+
     def mark_post_as_succeeded(
         self,
         principal: Principal,
@@ -516,7 +549,7 @@ class PostScheduler:
         url: str,
         caveats: list[str],
     ):
-        return self._update_post_status(
+        return self._get_and_update_post_status(
             principal,
             sort_key,
             LifecycleStatus.COMPLETED,
@@ -525,7 +558,7 @@ class PostScheduler:
         )
 
     def mark_post_as_failed(self, principal: Principal, sort_key: str, reason: str):
-        return self._update_post_status(
+        return self._get_and_update_post_status(
             principal,
             sort_key,
             LifecycleStatus.ATTENTION,
@@ -538,7 +571,7 @@ class PostScheduler:
     ):
         # TODO: Save retry information, increment retry count
         # TODO: Find a way to show the retry info to the user
-        return self._update_post_status(
+        return self._get_and_update_post_status(
             principal,
             sort_key,
             LifecycleStatus.SCHEDULED,
@@ -650,6 +683,9 @@ class PostScheduler:
         }
 
     def delete_imgur_post(self, entity_id: str, link: str):
+        if not self._imgur_client:
+            raise PreconditionError("Not connected to Imgur")
+
         partition_key: DynamoKey = {"name": _PARTITION_KEY_NAME, "value": entity_id}
         sort_key: DynamoKey = {
             "name": _SORT_KEY_NAME,

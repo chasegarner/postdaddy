@@ -29,18 +29,18 @@ def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
     logger.info("Running event loader event for %s", event_iso_date)
 
     EventEnqueuer(
-        EVENT_TABLE_NAME, FIRE_DATE_INDEX_NAME, EVENT_QUEUE_URL
+        DynamoAdapter(EVENT_TABLE_NAME), FIRE_DATE_INDEX_NAME, EVENT_QUEUE_URL
     ).enqueue_for_timestamp(event_iso_date)
 
 
 class EventEnqueuer:
     def __init__(
         self,
-        table_name: str,
+        table_adapter: DynamoAdapter,
         date_index_name: str,
         queue_url: str,
     ):
-        self._dynamo_adapter = DynamoAdapter(table_name)
+        self._dynamo_adapter = table_adapter
         self._date_index_name = date_index_name
         self._sqs_adapter: SQSClient = boto3.client("sqs")  # type: ignore
         self._queue_url = queue_url

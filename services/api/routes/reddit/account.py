@@ -10,6 +10,7 @@ from api.router import (
     router,
 )
 from shared.config import get_reddit_blacklist
+from shared.dynamo import DynamoAdapter
 from shared.flags import UserFlag
 from shared.principal import Principal, ProxyPrincipal
 from shared.reddit.authorization import (
@@ -33,7 +34,7 @@ def _build_user_from_reddit_response(context: RequestContext):
     response = cast(RedditAuthorizationResponse, context.query_params)
 
     user_info = TemporaryRedditAuthorizationAdapter(
-        PENDING_AUTHORIZATIONS_TABLE_NAME
+        DynamoAdapter(PENDING_AUTHORIZATIONS_TABLE_NAME)
     ).get_user_for_record(response)
     if not user_info:
         raise ErrorResponse(
