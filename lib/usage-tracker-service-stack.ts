@@ -27,6 +27,7 @@ interface UsageTrackerServiceStackProps extends StackProps {
   redditAccountsTable: Table;
   postTable: Table;
   contentFilesystemTable: Table;
+  redditPostImportTable: Table;
   alarmTopic: ITopic;
 }
 
@@ -58,6 +59,7 @@ export class UsageTrackerServiceStack extends Stack {
           REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
           SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
           CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
+          REDDIT_POST_IMPORT_TABLE_NAME: props.redditPostImportTable.tableName,
         },
         timeout: Duration.seconds(20),
       }
@@ -73,6 +75,7 @@ export class UsageTrackerServiceStack extends Stack {
     props.redditAccountsTable.grantStreamRead(usageTrackerLambda);
     props.postTable.grantStreamRead(usageTrackerLambda);
     props.contentFilesystemTable.grantStreamRead(usageTrackerLambda);
+    props.redditPostImportTable.grantStreamRead(usageTrackerLambda);
 
     const deadLetterQueue = new Queue(this, "UsageStreamsDLQ");
 
@@ -193,6 +196,39 @@ export class UsageTrackerServiceStack extends Stack {
               OldImage: {
                 filename: {
                   S: FilterRule.exists(),
+                },
+              },
+            },
+          }),
+        ],
+      })
+    );
+
+    usageTrackerLambda.addEventSource(
+      new DynamoEventSource(props.redditPostImportTable, {
+        startingPosition: StartingPosition.LATEST,
+        bisectBatchOnError: true,
+        reportBatchItemFailures: true,
+        maxBatchingWindow: Duration.seconds(5),
+        onFailure: new SqsDlq(deadLetterQueue),
+        retryAttempts: 5,
+        filters: [
+          FilterCriteria.filter({
+            eventName: FilterRule.isEqual("INSERT"),
+            dynamodb: {
+              NewImage: {
+                type: {
+                  S: FilterRule.isEqual("session"),
+                },
+              },
+            },
+          }),
+          FilterCriteria.filter({
+            eventName: FilterRule.isEqual("REMOVE"),
+            dynamodb: {
+              OldImage: {
+                type: {
+                  S: FilterRule.isEqual("session"),
                 },
               },
             },

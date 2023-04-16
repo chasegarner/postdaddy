@@ -87,6 +87,11 @@ def authorize_upload(context: RequestContext, principal: Principal):
 def import_posts_from_csv(context: RequestContext, principal: Principal):
     # TODO: Rate-limit this call, especially because it can be abused.
 
+    controller = get_controller(principal)
+
+    if controller.get_open_import_session_count(principal) > 20:
+        raise TypedErrorResponse(HTTPStatus.INSUFFICIENT_STORAGE, "limit-exceeded")
+
     token = context.query_params.get("token")
 
     if not token:
@@ -106,8 +111,6 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
             "bad-token",
             {"reason": f"{parts[0]} != {principal.entity_id}"},
         )
-
-    controller = get_controller(principal)
 
     checksum = hashlib.md5(context.body.encode("utf-8")).hexdigest()
 

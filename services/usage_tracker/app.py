@@ -12,6 +12,7 @@ from shared.dynamo_stream import (
     get_old_image,
 )
 from shared.error import PreconditionError
+from shared.importer import ImportSessionRecord
 from shared.post_model import DynamoStandalonePost, LifecycleStatus
 from shared.reddit.authorization import RawRedditAccountInfoRow
 from shared.types import LambdaContext
@@ -34,6 +35,7 @@ _REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
+_REDDIT_POST_IMPORT_TABLE_NAME = require("REDDIT_POST_IMPORT_TABLE_NAME")
 
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
 
@@ -171,6 +173,29 @@ class FileQuotaHandler(TableEventHandler):
         return cast(RawFileRecord, record)
 
 
+class ImportSessionHandler(TableEventHandler):
+    def __init__(self, usage_manager: UsageManager):
+        self._usage_manager = usage_manager
+
+    def handle_insert(self, record: DynamoRecordInfo):
+        new_item = self._cast(get_new_image(record))
+        self._usage_manager.add_import_session(new_item["principal_id"])
+
+    def handle_modify(self, record: DynamoRecordInfo):
+        raise PreconditionError("Modify events are unsupported for this table")
+
+    def handle_remove(self, record: DynamoRecordInfo):
+        old_item = self._cast(get_old_image(record))
+        if "filename" not in old_item:
+            raise PreconditionError(
+                f"Unsupported event hit the file stream handler; removed item: {old_item}"
+            )
+        self._usage_manager.delete_import_session(old_item["principal_id"])
+
+    def _cast(self, record: dict[str, Any]):
+        return cast(ImportSessionRecord, record)
+
+
 def handler(event: StreamEvent, _context: LambdaContext):
     return _stream_hander.process_records(event)
 
@@ -180,6 +205,7 @@ _TABLE_NAMES_TO_HANDLERS: dict[str, TableEventHandler] = {
     _POST_TABLE_NAME: PostHandler(_usage_manager),
     _SUBSCRIPTION_TABLE_NAME: SubscriptionHandler(_usage_manager),
     _CONTENT_FILESYSTEM_TABLE_NAME: FileQuotaHandler(_usage_manager),
+    _REDDIT_POST_IMPORT_TABLE_NAME: ImportSessionHandler(_usage_manager),
 }
 
 _stream_hander = DynamoStreamHandler(_TABLE_NAMES_TO_HANDLERS)

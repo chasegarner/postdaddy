@@ -304,6 +304,7 @@ export class ApplicationStage extends Stage {
         postTable: sharedResourceStack.postTable,
         alarmTopic: sharedResourceStack.alarmTopic,
         contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
+        redditPostImportTable: sharedResourceStack.redditPostImportTable,
       }
     );
 

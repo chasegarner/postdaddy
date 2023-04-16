@@ -40,11 +40,11 @@ class SubredditSpecificRules(TypedDict):
     links_enabled: bool
     link_blacklist: list[str]
     link_whitelist: list[str]
-    images_enabled: bool  # TODO (Launch): Validate this field
+    images_enabled: bool  # TODO (Post-Launch): Validate this field
     original_content_enabled: bool
     original_content_required: bool
     flair_enabled: bool
-    flair_required: bool  # TODO (Launch): Validate this field
+    flair_required: bool  # TODO (Post-Launch): Validate this field
     spoilers_enabled: bool
 
 

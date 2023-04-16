@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 from decimal import Decimal
 import logging
-from typing import Any, TypedDict, TypeVar, cast
+from typing import Any, Literal, TypedDict, TypeVar, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.dynamo_expression import EqExpression
@@ -23,7 +23,7 @@ class _ImportTableKeys(TypedDict):
     session_key: str
 
 
-class _SessionRecord(_ImportTableKeys):
+class ImportSessionRecord(_ImportTableKeys):
     # session_key: session_<file_checksum>
     upload_date: str
     filename: str
@@ -31,6 +31,7 @@ class _SessionRecord(_ImportTableKeys):
     last_edited_by: str | None
     last_modified: str  # This isn't optional because open import sessions are sorted by this field
     post_count: int | Decimal
+    type: Literal["session"]
 
 
 class _UserVisibleSessionRecord(TypedDict):
@@ -50,9 +51,6 @@ class CsvCreatePostRequestWithKeys(_ImportTableKeys, CsvCreatePostRequest):
 T = TypeVar("T")
 
 
-# TODO (Launch): Set a maximum limit of open import sessions
-
-
 class RedditPostImporter:
     def __init__(self, post_table_adapter: DynamoAdapter):
         self._handle = post_table_adapter
@@ -65,7 +63,7 @@ class RedditPostImporter:
             _SORT_KEY_NAME, _IMPORT_SESSION_KEY_PREFIX
         )
         active_imports = list(self._handle.query_all(query))
-        active_imports = cast(list[_SessionRecord], active_imports)
+        active_imports = cast(list[ImportSessionRecord], active_imports)
         return [
             _make_user_facing_session_data(key)
             for key in sorted(
@@ -86,7 +84,7 @@ class RedditPostImporter:
             _PARTITION_KEY_NAME: _build_principal_id_string(principal),
             _SORT_KEY_NAME: _build_import_session_string(import_session_id),
         }
-        return self._handle.read_typed(keys, _SessionRecord)
+        return self._handle.read_typed(keys, ImportSessionRecord)
 
     def get_imported_posts_from_session(
         self, principal: Principal, import_session_id: str
@@ -173,7 +171,7 @@ class RedditPostImporter:
         filename: str,
         upload_date: str,
     ):
-        record: _SessionRecord = {
+        record: ImportSessionRecord = {
             _PARTITION_KEY_NAME: _build_principal_id_string(principal),
             _SORT_KEY_NAME: _build_import_session_string(import_session_id),
             "upload_date": upload_date,
@@ -182,6 +180,7 @@ class RedditPostImporter:
             "last_edited_by": None,
             "filename": filename,
             "post_count": post_count,
+            "type": "session",
         }
         self._handle.write(record)
 
@@ -349,7 +348,9 @@ def _build_pending_post_string(import_session_id: str, index: int):
     return f"post_{import_session_id}_{index:04}"
 
 
-def _make_user_facing_session_data(record: _SessionRecord) -> _UserVisibleSessionRecord:
+def _make_user_facing_session_data(
+    record: ImportSessionRecord,
+) -> _UserVisibleSessionRecord:
     return {
         "import_id": record[_SORT_KEY_NAME].split("_")[-1],
         "from_filename": record["filename"],

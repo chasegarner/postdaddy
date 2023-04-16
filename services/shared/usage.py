@@ -17,6 +17,8 @@ _TEAM_MEMBER_COUNT_COLUMN_NAME = "members"
 _TEAM_SORT_KEY_VALUE = "team"
 _POST_COUNT_COLUMN_NAME = "scheduled_post_count"
 _COMPLETED_POST_COUNT_COLUMN_NAME = "completed_post_count"
+_IMPORT_SESSION_COLUMN_NAME = "open_sessions"
+_IMPORT_SESSION_SORT_KEY_VALUE = "reddit_import_post_session"
 
 
 class _FileQuotaInfo(TypedDict):
@@ -197,6 +199,39 @@ class UsageManager:
             partition_key, sort_key, _FILES_SIZE_COLUMN_NAME, -size
         )
         self._data_handle.decrement(partition_key, sort_key, _FILES_COUNT_COLUMN_NAME)
+
+    def add_import_session(self, principal_id: str):
+        partition_key: DynamoKey = {"name": _PARTITION_KEY_NAME, "value": principal_id}
+        sort_key: DynamoKey = {
+            "name": _SORT_KEY_NAME,
+            "value": _IMPORT_SESSION_SORT_KEY_VALUE,
+        }
+        self._data_handle.increment(
+            partition_key, sort_key, _IMPORT_SESSION_COLUMN_NAME
+        )
+
+    def delete_import_session(self, principal_id: str):
+        partition_key: DynamoKey = {"name": _PARTITION_KEY_NAME, "value": principal_id}
+        sort_key: DynamoKey = {
+            "name": _SORT_KEY_NAME,
+            "value": _IMPORT_SESSION_SORT_KEY_VALUE,
+        }
+        self._data_handle.decrement(
+            partition_key, sort_key, _IMPORT_SESSION_COLUMN_NAME
+        )
+
+    def get_open_reddit_import_session_count(self, principal_id: str):
+        partition_key: DynamoKey = {"name": _PARTITION_KEY_NAME, "value": principal_id}
+        sort_key: DynamoKey = {
+            "name": _SORT_KEY_NAME,
+            "value": _IMPORT_SESSION_SORT_KEY_VALUE,
+        }
+        data = self._data_handle.read(partition_key, sort_key)
+
+        if not data:
+            return 0
+
+        return cast(int, data.get(_IMPORT_SESSION_COLUMN_NAME, 0))
 
 
 def _reduce_timestamp_to_month_granularity(iso_date: str):

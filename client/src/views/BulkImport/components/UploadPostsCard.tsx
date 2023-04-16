@@ -131,6 +131,10 @@ function makeFriendlyCsvError(error: ServerError | string, filename: string) {
     description = `The uploaded CSV file "${filename}" contains duplicate columns.${makeDuplicatesString(
       error
     )}`;
+  } else if (error.type === "limit-exceeded") {
+    title = "Import Limit Exceeded";
+    description =
+      "There are too many open import post sessions. Delete some before uploading another.";
   } else {
     title = "Unknown error";
     description = "An unknown error occurred";

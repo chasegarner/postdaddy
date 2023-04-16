@@ -184,6 +184,7 @@ export class SharedResourceStack extends Stack {
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       deletionProtection: true,
+      stream: StreamViewType.NEW_AND_OLD_IMAGES,
     });
 
     // Used for:

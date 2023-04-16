@@ -466,6 +466,9 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         return self._importer.get_all_active_import_sessions(principal)
 
+    def get_open_import_session_count(self, principal: Principal):
+        return self._usage_manager.get_open_reddit_import_session_count(principal.id)
+
     @require(Permission.ACCESS_CSV_IMPORT)
     def get_import_record(self, principal: Principal, import_session_id: str):
         return self._importer.get_import_session(principal, import_session_id)

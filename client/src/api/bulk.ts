@@ -46,13 +46,18 @@ export interface DuplicateColumnsError {
   duplicates: [name: string, count: number][];
 }
 
+export interface LimitExceededError {
+  type: "limit-exceeded";
+}
+
 export type ServerError =
   | CsvUploadError
   | BaseError
   | NotACsvError
   | BadTokenError
   | CsvFieldConflictError
-  | DuplicateColumnsError;
+  | DuplicateColumnsError
+  | LimitExceededError;
 
 export interface BulkImportSession {
   import_id: string;
