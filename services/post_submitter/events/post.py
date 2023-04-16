@@ -14,7 +14,7 @@ from shared.analytics import PostDetails
 from shared.principal import ProxyPrincipal
 from shared.util import get_iso_time_string, now
 
-PostCaveats = Literal["missing_flair", "comment_failed"]
+PostCaveats = Literal["missing_flair", "comment_failed", "oc_failed"]
 
 
 class _PrawSubmitArgumentsBaseOptional(TypedDict, total=False):
@@ -206,10 +206,18 @@ def post_to_reddit(
     submission = cast(praw_models.Submission, submission)
     post_date = get_iso_time_string()
 
-    # TODO (Launch): This implementation of OC doesn't work. Posting should be the only thing that happens
-    # here because we can get duplicate posts.
-    # if body["contents"]["original_content"]:
-    #     submission.mod.set_original_content()
+    try:
+        if body["content"]["original_content"]:
+            submission.mod.set_original_content()
+    except:
+        # TODO: Check log files for this...
+        logger.exception(
+            "Setting original content flag failed for entity %s, post %s (Reddit submission %s)",
+            body["entity_id"],
+            body["id"],
+            submission.id,
+        )
+        caveats.append("oc_failed")
 
     if comments := body["content"]["comments"]:
         for comment in comments:
