@@ -7,37 +7,54 @@ logger = logging.getLogger(__name__)
 
 KNOWN_KEYS = {
     # Dev Keys
-    "+AY97HJSywuDA34XJKpLfgbsO7LvcCzURC2Z2KH7sk8=": {
+    "m2KtOknpamXyCfydQ4g2n6Xa2FF035YDk3CyUhnJ2TU=": {
         "alg": "RS256",
         "e": "AQAB",
-        "kid": "+AY97HJSywuDA34XJKpLfgbsO7LvcCzURC2Z2KH7sk8=",
+        "kid": "m2KtOknpamXyCfydQ4g2n6Xa2FF035YDk3CyUhnJ2TU=",
         "kty": "RSA",
-        "n": "sMZBQJkUVV4RTi5swTv_JMak8n-4JjianF_5f29FAig91GnxPUAMwIVrxmki7XEdz62iAtG1JDS7zQdH2z_AmPZRGtuE-gloQgPFgfmSJuDzCCC-kS9q_snk5F_3llI5aMdg4GfPIVe2G9wnZK9QSMjiYtmnZGFQgGVYDHOQ29cV4hNEhHXbXUEMkLQQjJcEQDU6oL7wwHiumEf-XsAsH2PfQuB50UbIfci0_OB0u2kivYHwN6TzfYJsyCJSZzSYXnzSP3DfaBgk5lss2x6qdc_XtwNVf92v6lxCOh1p_BQyfIA_SsJwkfucuq6uFgQ99MCsGsnjf6LpIsxDhzY6BQ",
+        "n": "z-Yer7nKzLSHt0KSxAKQrEs_MDd0l0msTlYdp5nPUdaxw2FG283CTFxfLcD3Jck-5bzNVHo7ZZ1bWc0XwsWNiJ9jxIBwKHpnSwetXy9y_mW3s5E-d8BqCjrCtR4eCwDzMRkCRJzrD_ayLuZC3qcRAvJNM_9THloSDF9xvPsG-lkUIbKZKwKh1DQUs1pxXUjKiAX1NHICUJXj7iyeMb3E_cER5ue7XB4vu56pD-xrm2OgzlWp0-3kAeoFRv4RIIhsv4v3PdmJrixDc-IJlKBgbk4diAEp4ktS-OsYZ-VN1llYbPIMT_jVfD_26yGcXWyRMmJ4w9q_GKtvVsFP3mYfCw",
         "use": "sig",
     },
-    "fwYykvPi+cGGFlD4w9ROtxz3l1El8ZlzxgKE9H1Emmw=": {
+    "u2oLUuxwkIuobNNIJ+5h9brXxQwKbKO4GRTk2ucEfic=": {
         "alg": "RS256",
         "e": "AQAB",
-        "kid": "fwYykvPi+cGGFlD4w9ROtxz3l1El8ZlzxgKE9H1Emmw=",
+        "kid": "u2oLUuxwkIuobNNIJ+5h9brXxQwKbKO4GRTk2ucEfic=",
         "kty": "RSA",
-        "n": "1KvoEuISeQR0LTahdAKuKeRw8AYEUQYq3biVzKPnX9gF5jAJDC1VyxVeOr3gzjExerYM1mtr4Y8UZdiU-xxzyz1oOG5ox46SjOfFf2n7V7A1dsY2Gtwflo0yvoL19oJ4j0Xsz6jeGULoBoCdFj5yJYFJTwv662ZdoVMu0unU88WS0K8KXdPqZI5KcQBKbcXSnhSgXG764TCV-xR5XPOh_eHdNkR-azwSHbTV59MuNZh3kRmxfDDA5L5RZmS7qsDtjFWdQIsi-6yv_1YBl3jmXuV7i2B0U6uW3gVfsRW_JAYdYjPru3xMyoRUB96gS_4aeX_FpfsRSUGsuDRIOGaYdw",
+        "n": "nrkWbhthq6vddVPLA78rF8U5vULnjY0CbS8bmUI5ISGw-R_MNRyDwuZU6mt-mPBf7DVwte_wcRQcWMvNPaP7s-Y5Pu-tbfjvdADlGeRSO0Uxyk7b4O9U4YX979YEAZ3YM0VVgJwfcOWMhMAqdX2OhQ-AgsMV2dB0J4V2CSbyeep_EyVxGkiAqdciqRGaHZOMZ5roVxrtuJkWsHici6_msJZ7pUQEtpGYQ8QBPHWleYYjMAuZvUNCRhpvRblDZ-9kkpokxnhiI6WgchxKHGqiOD0VJEIufCcepm3O3BQgqKKXHaKW2v-4nu2GGiyqE6B1DSEGZXyuoPjECf_vP-pwhw",
         "use": "sig",
     },
     # Beta Keys
-    "WFfW27ixAxovU0sr94McxBv6dVfZlKOP8n6pRofpbGU=": {
+    "s3ox4qaPJlZ0mSXKbtfkBTGx+qe7U20jfgh0d1BN+T8=": {
         "alg": "RS256",
         "e": "AQAB",
-        "kid": "WFfW27ixAxovU0sr94McxBv6dVfZlKOP8n6pRofpbGU=",
+        "kid": "s3ox4qaPJlZ0mSXKbtfkBTGx+qe7U20jfgh0d1BN+T8=",
         "kty": "RSA",
-        "n": "vp04zUZDRHOcdjsvI5Fl7PUqtmZwvieAdmTa_14iKEP8cZ6yexvdKOU4NO0FANxbejaqSH5BhjrkPVnQQxK0rcFhlypw1JdAs2ZTYobiRht6mT318Ddlo_g7x9FLuz5voE1l7QufXeZUjPbDKMtMzPFTuEZPOOZi-9BUDTMfDLEBwwUVM1fkxyl7K8qNZNAJXt4yN9WpMzlzCAVTP-F2Rx94Aw0llHphFUN8TnJeNphN_LJGpiRGppV7knXnwo-noWgY_kRls6rOVn5oA_vYRhHSMlxmfgh9_BuhCI4AmP929jiPfBdJClBQoDMoTBTXxZMHwUdY3Ov6HS50Yd5K8w",
+        "n": "n5I4Fl3di_BGMSG5Vds0wDHx0IPPZVTvABlKhyxUl03Ut0T7BhqNNnUxxi03Y1oJUcCYKEbWMaYr4AdW6WuyF-HHapC5Xtjbix0BuZWTpv8D_-wDBOlo2XYzvWsfjX-d_GzTBHGXr4aowLhxbAEfavC7N0a9QVRgc_2h-vF_WkapEnpEqSF9oImXNM8EUS6Hy3RsZt1BVAVXCsskGHkyhpVNDdUsIs2ZKrcMUzHPONmWGgf2lKegI7jxhhO_zRl2AIvS2xj_j0H39DJIAjFPvJWb39pt1SWzv-l18cuHCttHcjsb1PlOYxXmt1xEFTNJ30KN2GEc5_yis14xTtF-Aw",
         "use": "sig",
     },
-    "+5wtSk7CNYO9mMgz37g3+tdHXII/DDKMkcNA0Gk1EjU=": {
+    "c0O1TogIzw3Nysj3VD2TIMGn4OIlJ97dcws62pJxBtk=": {
         "alg": "RS256",
         "e": "AQAB",
-        "kid": "+5wtSk7CNYO9mMgz37g3+tdHXII/DDKMkcNA0Gk1EjU=",
+        "kid": "c0O1TogIzw3Nysj3VD2TIMGn4OIlJ97dcws62pJxBtk=",
         "kty": "RSA",
-        "n": "pjWb-XkbU8Tqv8u32THH_jiPimHauvNUK0KIahCGe5WipWXAisKKCqx-wKjohxNEXbVodY7h2R-cEjCCzGyofcw_Zw0f50yzXuJc3rRxzIMDnB5FGd3Y9YIYiq-8wtYErJmbxPbakpYVnrLQ4tbIfK5hQDyp2k0LH6yxkwaOPmYTHH4TGv2QcNcg-0SkgyfEOL3fJhMtUtiXC2eGqO28h6ndqluixY19PwT-4eDcdNIMW1oAus7bZA2HSfeJBOXb0VBpOvTKfdIpKPUv5FUr7zi6aAMlGjLE6s_EhlhZFSAhZdscj72rFNpUemZ2lQQrkP2uB9nh381Komomrms0rw",
+        "n": "zn34faYjXMT_hyb6zZrkIallsIw3NziucSECsFvcstIKYwB5F3jM75QavXOVZYRoe-EN9QCyR37sIAyUXMIOyRjQX2Dk094Dfc6-3HMxUDVai79WneMn7vULk75-2mnowVmV9f_b7SL9sIV_Uc9rLUVc-U_xak9l_tq_sovKk4Vi1TL1yGPU3Be1-X50TVVgSdiO5_sJfJWWTQT_zVV3ytaYKP7Gi5cv35S7KdcPQo6x_0jc5DmOUPSRT4Ha2sJGsms9tCnP_RHHDPlY3gKlyLv5XKZIqzIsHc8GxRJjeE89rKEXpf50P1gir_Y9ZTVaHRhOYqrv6yg-I796YmRplw",
+        "use": "sig",
+    },
+    # Prod Keys
+    "uZ44uhUQoQemUdTyvrAO7wAwJbjWKzLCFOCM1iNO4w0=": {
+        "alg": "RS256",
+        "e": "AQAB",
+        "kid": "uZ44uhUQoQemUdTyvrAO7wAwJbjWKzLCFOCM1iNO4w0=",
+        "kty": "RSA",
+        "n": "qFJvItzvfZmIiZCY3yxF_GdhwvOKrd6Fj2Os-xPEiGkogyoQklp3U6ZrW8jPbfKDSas7qYwpvusxn90f1Kyi85QkcWs8e8N6asM72vFc3LLoK_TAgXUF5zu3pyzeMddkuIY1GJVtb4dvDXyFhDxOjy1rTve2ZTGKSdfpI5v2NXKzcN224FH2-iCDzOHU26Qje9MhVqc435aRGV-lQI4zn9IW5pRoBFsULaxHwyt09ScIiVhgaHCwU0eB_E7Bs-9Or2IYw6WtztwyOP2MyVAVSxGkhMp2KDrzsuhd5GJDgXp8I_Nlu7Z6L_Ws9NW8luCuGCtjysnQCvxOC60hPAZ3YQ",
+        "use": "sig",
+    },
+    "seilUFNZnEqtwvNTMDJ4Xj+yUjzkMlt5CBZfCdz+EB0=": {
+        "alg": "RS256",
+        "e": "AQAB",
+        "kid": "seilUFNZnEqtwvNTMDJ4Xj+yUjzkMlt5CBZfCdz+EB0=",
+        "kty": "RSA",
+        "n": "2zHknrspMlDMXkJTgnOXoWubyxqbKRs2BmQekkToGap0z0b-6Q23zvF1ZGyyqfD-XWP9_6a-ZBuhpxPrpteeUDtzmeBeyKu8mNjny5qj_1koZ3yiPYvdeBKBUgbbnkU41soShc3Le_dVfLoK7mx6u1zdNRvocFSwO_wi4zi9IlYmHmjlwZbQj_ylMU4p7KhNYKYI3brcVKhdyQNpvdpel6idx2hq6FyJNd8ovoF4fHGERHaBciKNsLHcQE-6e7N8c3L4I_N8EWPx_ByFMVBBSkDhetZCGf7zdjn7K-e1f0DzZXlin6zT74C2oLEEFDLGlOVVz8MoHuxmKgPvCAMMtw",
         "use": "sig",
     },
 }
