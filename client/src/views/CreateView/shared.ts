@@ -200,7 +200,7 @@ function makeDateFromData(
     second: 0,
     millisecond: 0,
   });
-  return date.toISO();
+  return date.toISO()!;
 }
 
 export function getPathFromSearch(pathId: string) {

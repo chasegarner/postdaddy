@@ -19,8 +19,12 @@ import {
   getSubredditRules,
   LinkFlair,
 } from "../../api/subreddits";
-import { showApiError } from "../../context/NotificationContext";
+import {
+  generateNotification,
+  showApiError,
+} from "../../context/NotificationContext";
 import { useToast } from "@chakra-ui/react";
+import { NotificationType } from "../../context/NotificationContext";
 
 interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
@@ -36,7 +40,8 @@ interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   clearSubredditError: () => void;
   lastSubreddit: string | undefined;
   use24HourTime: boolean;
-  linkFlair: LinkFlair[] | undefined;
+  linkFlair: LinkFlair[] | "error" | undefined;
+  guardrailsOff: boolean;
 }
 
 export function useBasePostEditor<T extends CreateStandalonePostSchema>(
@@ -48,7 +53,9 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   const [validationRules, setValidationRules] = React.useState<
     RedditPostValidationRules | undefined
   >(undefined);
-  const [linkFlair, setLinkFlair] = React.useState<LinkFlair[] | undefined>();
+  const [linkFlair, setLinkFlair] = React.useState<
+    LinkFlair[] | "error" | undefined
+  >();
   const [subredditError, setSubredditError] = React.useState<
     SubredditAccessError | undefined
   >(undefined);
@@ -56,6 +63,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   const [lastSubreddit, setLastSubreddit] = React.useState<
     string | undefined
   >();
+  const [guardrailsOff, setGuardrailsOff] = React.useState(false);
 
   const { timezone, use24HourTime } = useDatePreferences();
 
@@ -91,6 +99,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     formikInstance: typeof formik
   ) {
     if (subreddit.trim() === "" || subreddit.trim().length < 3) {
+      setGuardrailsOff(false);
       setValidationRules(undefined);
       setLastSubreddit(undefined);
       setLinkFlair(undefined);
@@ -99,24 +108,23 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
 
     setSubredditLoading(true);
 
-    const [rulesSuccess, rulesResponse] = await getSubredditRules(
-      subreddit,
-      account
-    );
+    const subredditRulesCall = getSubredditRules(subreddit, account);
+    const subredditFlairCall = getSubredditLinkFlair(account, subreddit);
 
-    if (!rulesSuccess) {
-      // TODO: Have an option to switch off guard rails.
-      showApiError(toast, "Failed to load Subreddit rules", rulesResponse);
-    }
+    const [rulesData, flairData] = await Promise.all([
+      subredditRulesCall,
+      subredditFlairCall,
+    ]);
 
-    // TODO (Launch): Await this and the last call at the same time
-    const [success, flairResponse] = await getSubredditLinkFlair(
-      account,
-      subreddit
-    );
+    const [rulesSuccess, rulesResponse] = rulesData;
+    const [flairSuccess, flairResponse] = flairData;
 
-    if (success) {
+    // TODO: Have an option to manually switch off guard rails.
+
+    if (flairSuccess) {
       setLinkFlair(flairResponse.flair);
+    } else {
+      setLinkFlair("error");
     }
 
     setLastSubreddit(subreddit);
@@ -125,9 +133,11 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     if (rulesSuccess) {
       if (!rulesResponse.available) {
         setValidationRules(undefined);
+        setGuardrailsOff(true);
         setSubredditError(rulesResponse.code);
       } else {
         setValidationRules(rulesResponse.rules);
+        setGuardrailsOff(false);
         setSubredditError(undefined);
         if (formAutoRespondsToValidationRules) {
           updateFormWithNewRules(rulesResponse.rules, formikInstance);
@@ -135,8 +145,22 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
       }
     } else {
       setValidationRules(undefined);
+      setGuardrailsOff(true);
       setSubredditError(undefined);
-      // TODO (Launch): Signal failure to the user somehow
+    }
+
+    // TODO: Have a more information button that links to the knowledge base explaining the error.
+    if (!rulesSuccess || !rulesResponse.available) {
+      generateNotification(
+        {
+          title: "Validation Temporarily Unavailable",
+          description: `PostDaddy cannot validate your post against the rules for r/${subreddit}. This may occur if Reddit is down. Before scheduling your post, manually verify that its contents meet the requirements for r/${subreddit}, or try again later.`,
+          hasClose: true,
+          type: NotificationType.Warning,
+        },
+        toast,
+        false
+      );
     }
   }
 
@@ -156,6 +180,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     lastSubreddit,
     use24HourTime,
     linkFlair,
+    guardrailsOff,
   };
 
   return state;

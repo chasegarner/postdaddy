@@ -1,4 +1,4 @@
-import { FormControl, FormLabel, Select } from "@chakra-ui/react";
+import { FormControl, FormLabel, Select, Tooltip } from "@chakra-ui/react";
 import React from "react";
 import { LinkFlair } from "../../../api/subreddits";
 import { FlairSelect } from "../components/FlairSelect";
@@ -6,19 +6,23 @@ import { FormikType } from "../shared";
 
 interface Props {
   formik: FormikType;
-  linkFlair: LinkFlair[] | undefined;
+  linkFlair: LinkFlair[] | "error" | undefined;
   onSelect?: (flair: LinkFlair | undefined) => void;
 }
 
 export function FormPostFlair(props: Props) {
   React.useEffect(() => {
-    if (props.linkFlair !== undefined && !getSelectedFlair()) {
+    if (
+      props.linkFlair !== undefined &&
+      props.linkFlair !== "error" &&
+      !getSelectedFlair(props.linkFlair)
+    ) {
       props.formik.setFieldValue("flairId", undefined);
     }
   }, [props.linkFlair]);
 
-  function getSelectedFlair() {
-    return props.linkFlair?.find(
+  function getSelectedFlair(flair: LinkFlair[]) {
+    return flair.find(
       (currentFlair) => currentFlair.id === props.formik.values.flairId
     );
   }
@@ -26,14 +30,34 @@ export function FormPostFlair(props: Props) {
   return (
     <FormControl>
       <FormLabel>Flair</FormLabel>
-      <FlairSelect
-        flair={props.linkFlair}
-        selectedFlair={getSelectedFlair()}
-        onSelect={(flair) => {
-          props.formik.setFieldValue("flairId", flair?.id);
-          props.onSelect?.(flair);
-        }}
-      />
+      {props.linkFlair !== "error" && (
+        <FlairSelect
+          flair={props.linkFlair}
+          selectedFlair={
+            props.linkFlair === undefined
+              ? undefined
+              : getSelectedFlair(props.linkFlair)
+          }
+          onSelect={(flair) => {
+            props.formik.setFieldValue("flairId", flair?.id);
+            props.onSelect?.(flair);
+          }}
+        />
+      )}
+      {props.linkFlair === "error" && (
+        <Tooltip
+          hasArrow
+          label="Flair failed to load. Reddit may be unavailable."
+        >
+          <span>
+            <FlairSelect
+              flair={[]}
+              selectedFlair={undefined}
+              onSelect={() => {}}
+            />
+          </span>
+        </Tooltip>
+      )}
     </FormControl>
   );
 }

@@ -4,6 +4,7 @@ import {
   Divider,
   Flex,
   Stack,
+  Text,
   Tooltip,
 } from "@chakra-ui/react";
 import React from "react";
@@ -37,6 +38,7 @@ import { useBasePostEditor } from "./hooks";
 import DialogBox from "../../components/DialogBox";
 import { useBeforeUnload } from "../../hooks/unload";
 import { PostingWarnings } from "../../components/PostingWarnings";
+import { useActionModal } from "../../components/ActionDialog";
 
 type PostType = "text" | "link" | "media";
 
@@ -50,7 +52,7 @@ interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   showPostType: boolean;
   onSubmit: (
     state: Yup.InferType<T>,
-    rules: RedditPostValidationRules
+    rules: RedditPostValidationRules | undefined
   ) => Promise<boolean>;
   onSubmitLocation: Paths;
   newPost: boolean;
@@ -62,6 +64,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   const navigate = useNavigate();
   const appContext = useApplicationContext();
   const [submitting, setSubmitting] = React.useState(false);
+
+  const { showModal } = useActionModal();
 
   const managed = useBasePostEditor(props.initialValues, true);
 
@@ -78,7 +82,10 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       (appContext.subscription.limits.reddit.posts ?? Number.MAX_SAFE_INTEGER);
 
   const actionButtonDisabled =
-    !managed.formik.isValid || !managed.formik.dirty || postLimitExceeded;
+    !managed.formik.isValid ||
+    !managed.formik.dirty ||
+    postLimitExceeded ||
+    (managed.validationRules === undefined && managed.guardrailsOff === false);
   let actionButtonDisabledReason: string | undefined;
 
   if (!managed.formik.isValid && managed.formik.dirty) {
@@ -89,52 +96,98 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     actionButtonDisabledReason = "Scheduled post limit reached";
   }
 
+  const submitPost = async () => {
+    setSubmitting(true);
+    const errors = await managed.formik.validateForm();
+    if (Object.keys(errors).length > 0) {
+      setSubmitting(false);
+      return;
+    }
+    const success = await props.onSubmit(
+      managed.formik.values,
+      managed.validationRules
+    );
+    if (success) {
+      navigate(props.onSubmitLocation, { replace: true });
+    }
+    setSubmitting(false);
+  };
+
+  const showGuardrailsOffModal = (action: () => Promise<void>) => {
+    const subreddit = managed.formik.values.subreddit;
+    showModal({
+      title: "Submit Post?",
+      children: (
+        <Stack>
+          <Text>
+            PostDaddy currently cannot validate post rules for r/{subreddit}.
+            This may occur if Reddit is down.
+          </Text>
+          <Text>
+            If your post doesn't meet the requirements for r/{subreddit} at the
+            scheduled date, it will fail to post.
+          </Text>
+          <Text>
+            To automatically validate the post before its post date, edit the
+            post at a later time.
+          </Text>
+          <Text>Continue?</Text>
+        </Stack>
+      ),
+      action: async (close) => {
+        close();
+        await action();
+      },
+      actionButtonText: `${props.actionName} Post`,
+      actionButtonProps: { colorScheme: "yellow" },
+    });
+  };
+
   const actionButton = (
     <Button
       isDisabled={actionButtonDisabled}
-      colorScheme={"blue"}
+      colorScheme={managed.guardrailsOff ? "yellow" : "blue"}
       isLoading={submitting}
-      onClick={async (_event) => {
-        setSubmitting(true);
-        const errors = await managed.formik.validateForm();
-        if (Object.keys(errors).length > 0) {
-          setSubmitting(false);
-          return;
+      onClick={async () => {
+        if (managed.guardrailsOff) {
+          showGuardrailsOffModal(submitPost);
+        } else {
+          await submitPost();
         }
-        const success = await props.onSubmit(
-          managed.formik.values,
-          managed.validationRules!
-        );
-        if (success) {
-          navigate(props.onSubmitLocation, { replace: true });
-        }
-        setSubmitting(false);
       }}
     >
       {`${props.actionName} Post`}
     </Button>
   );
 
+  const submitPostAndClearForm = async () => {
+    setSubmitting(true);
+    const errors = await managed.formik.validateForm();
+    if (Object.keys(errors).length > 0) {
+      setSubmitting(false);
+      return;
+    }
+    const success = await props.onSubmit(
+      managed.formik.values,
+      managed.validationRules!
+    );
+    if (success) {
+      managed.formik.resetForm();
+    }
+    setSubmitting(false);
+  };
+
   const secondaryButton = (
     <Button
       isDisabled={actionButtonDisabled}
       colorScheme={"gray"}
       isLoading={submitting}
-      onClick={async (_event) => {
-        setSubmitting(true);
-        const errors = await managed.formik.validateForm();
-        if (Object.keys(errors).length > 0) {
-          setSubmitting(false);
-          return;
+      onClick={async () => {
+        if (managed.guardrailsOff) {
+          showGuardrailsOffModal(submitPostAndClearForm);
+        } else {
+          await submitPostAndClearForm();
         }
-        const success = await props.onSubmit(
-          managed.formik.values,
-          managed.validationRules!
-        );
-        if (success) {
-          managed.formik.resetForm();
-        }
-        setSubmitting(false);
       }}
     >
       {`${props.actionName} + Create New`}
