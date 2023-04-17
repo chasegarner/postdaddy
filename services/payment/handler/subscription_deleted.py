@@ -37,45 +37,38 @@ def handle(
 ):
     event = cast(SubscriptionDeletedEvent, raw_event)
     subscription = event["data"]["object"]
+    user_id = event["data"]["object"]["metadata"]["user_id"]
 
-    if event["request"] is not None:
-        # This event was triggered by a manual action, so we can safely delete the subscription
-        # without worrying about pending updates.
+    is_manual_subscription_deletion = event["request"] is not None
+
+    if is_manual_subscription_deletion:
         logger.warning(
-            "Received manual subscription delete event for subscription id %s",
+            "Received manual subscription delete event for user %s, subscription id %s",
+            user_id,
             subscription["id"],
         )
-        subscription_manager.delete_subscription(subscription["id"])
-        if payment_method_id := subscription["default_payment_method"]:
-            stripe_manager.remove_payment_method(payment_method_id)
+        _cancel_subscription(subscription, subscription_manager, stripe_manager)
         return
 
     updates = subscription_manager.get_pending_subscription_updates(subscription["id"])
 
     if not updates:
-        logger.error(
-            "Subscription deleted event received for subscription without pending updates for subscription id %s",
+        logger.info(
+            "Subscription deleted event received for subscription without pending updates for user %s subscription id %s, subscription is probably being canceled",
+            user_id,
             subscription["id"],
         )
-        logger.error("Stripe is out of sync with the subscriptions database")
+        _cancel_subscription(subscription, subscription_manager, stripe_manager)
         return
 
     if updates["type"] == "cancel":
-        try:
-            subscription_manager.delete_subscription(subscription["id"])
-        except InvalidInputError:
-            logger.exception(
-                "Subscription row not found for delete subscription event; this might be a problem"
-            )
-
-        if payment_method_id := subscription["default_payment_method"]:
-            stripe_manager.remove_payment_method(payment_method_id)
+        _cancel_subscription(subscription, subscription_manager, stripe_manager)
     elif updates["type"] == "downgrade":
         subscription_manager.delete_subscription(subscription["id"])
         payment_method_id = subscription["default_payment_method"]
         if not payment_method_id:
             logger.error(
-                "Could not perform a subscription downgrade for subscription %s; subscription doesn't have a default payment method",
+                "Could not perform a subscription downgrade for user %s, subscription %s; subscription doesn't have a default payment method",
                 subscription["id"],
             )
             return
@@ -95,3 +88,20 @@ def handle(
             payment_method_id,
             subscription["metadata"],
         )
+
+
+def _cancel_subscription(
+    subscription: Subscription,
+    subscription_manager: SubscriptionManager,
+    stripe_manager: StripeManager,
+):
+    try:
+        subscription_manager.delete_subscription(subscription["id"])
+    except InvalidInputError:
+        logger.exception(
+            "Subscription row not found for delete subscription event, subscription %s; this might be a problem",
+            subscription["id"],
+        )
+
+    if payment_method_id := subscription["default_payment_method"]:
+        stripe_manager.remove_payment_method(payment_method_id)

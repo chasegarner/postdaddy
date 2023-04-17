@@ -33,5 +33,6 @@ def handle(raw_event: dict[str, Any], stripe_manager: StripeManager):
         stripe_manager.delete_stripe_customer(customer["id"])
     except StripeSynchronizationError:
         logger.exception(
-            "Stripe customer not found for delete event; this might be a problem"
+            "Stripe customer %s not found for delete event; this might be a problem",
+            customer["id"],
         )

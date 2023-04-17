@@ -180,7 +180,7 @@ export class PaymentServiceStack extends Stack {
     );
     new LogGroup(this, "StripeEventHandlerLambdaLogGroup", {
       logGroupName: `/aws/lambda/${stripeEventHandlerLambda.functionName}`,
-      retention: RetentionDays.THREE_MONTHS,
+      retention: RetentionDays.INFINITE,
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });

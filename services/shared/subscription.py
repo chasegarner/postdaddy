@@ -1,4 +1,3 @@
-from datetime import datetime, timezone
 from typing import Any, Literal, TypedDict, cast
 
 from dateutil.relativedelta import relativedelta
@@ -12,7 +11,6 @@ from shared.dynamo import DynamoAdapter
 from shared.error import InvalidInputError, PreconditionError
 from shared.util import (
     get_datetime_from_epoch,
-    get_datetime_from_iso_string,
     get_iso_time_string,
     get_iso_time_string_from_epoch,
 )
@@ -141,9 +139,11 @@ class Subscription:
     def is_canceled(self):
         return self._next_update is None
 
-    def is_active(self):
-        expiry_time = get_datetime_from_iso_string(self._expiry_date)
-        return expiry_time < datetime.utcnow().replace(tzinfo=timezone.utc)
+    # Unused, since I'm letting Stripe events track subscriptions. If a subscription isn't paid up for 5 days,
+    # it's canceled automatically.
+    # def is_active(self):
+    #     expiry_time = get_datetime_from_iso_string(self._expiry_date)
+    #     return expiry_time < datetime.utcnow().replace(tzinfo=timezone.utc)
 
 
 class SubscriptionManager:
@@ -289,7 +289,6 @@ class SubscriptionManager:
         config: LimitsModel,
         email_verified: bool,
     ):
-        # TODO (Launch): There should be logic in here to check if the user is paid up
         if not subscription:
             if email_verified:
                 return config["personal"]["trial"]

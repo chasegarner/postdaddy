@@ -152,13 +152,8 @@ class Controller(metaclass=abc.ABCMeta):
                 principal, [(post_request, computed_info)]
             )
         else:
-            subscription = self.subscription(principal)
-            subscription_expired = subscription.is_active() if subscription else False
             raise LimitError(
-                "Cannot schedule a post. Subscription is not active."
-                if subscription_expired
-                else "Post limit exceeded. You must upgrade your account to increase your post limit.",
-                caused_by_expiry=subscription_expired,
+                "Post limit exceeded. You must upgrade your account to increase your post limit.",
             )
         return full_post
 

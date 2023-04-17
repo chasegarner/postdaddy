@@ -33,6 +33,7 @@ def handle(
 ):
     event = cast(SubscriptionCreatedEvent, raw_event)
     subscription = event["data"]["object"]
+    user_id = event["data"]["object"]["metadata"]["user_id"]
 
     if subscription["status"] == "incomplete":
         # TODO: If a new subscription derived from a downgrade is incomplete, payment has either failed or requires
@@ -40,6 +41,10 @@ def handle(
         # Right now, for downgraded subscriptions, this essentially acts as a non-renewal/cancelation since the subscription
         # isn't complete, and there's no reference to the subscription saved anywhere.
         return
+
+    logger.info(
+        "Subscription for user %s with ID %s created", user_id, subscription["id"]
+    )
 
     if subscription["status"] == "active":
         # Subscriptions that are immediately active upon creation are subscriptions created from downgrades

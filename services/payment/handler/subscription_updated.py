@@ -47,6 +47,8 @@ def handle(
     # We determine the type of sub-event by the previous attributes of the subscription.
     previous_attributes = event["data"]["previous_attributes"]
 
+    user_id = event["data"]["object"]["metadata"]["user_id"]
+
     # pending_update is visible when an update subscription API call is completed, but the subscription
     # cannot be updated immediately. This can occur for 2 reasons:
     #
@@ -58,6 +60,11 @@ def handle(
         previous_attributes.get("pending_update") is None
         and event["data"]["object"]["pending_update"] is not None
     ):
+        logger.info(
+            "More payment info required for user %s with id %s",
+            user_id,
+            subscription["id"],
+        )
         return
 
     # This block initially provisions the subscription. invoice.paid handles subscription renewals.
@@ -65,6 +72,11 @@ def handle(
         previous_attributes.get("status") == "incomplete"
         and subscription["status"] == "active"
     ):
+        logger.info(
+            "Subscription provisioned for user %s with id %s",
+            user_id,
+            subscription["id"],
+        )
         stripe_manager.delete_incomplete_subscription_reference(
             subscription["customer"], subscription["items"]["data"][0]["price"]["id"]
         )
@@ -74,9 +86,10 @@ def handle(
 
     # Handles subscription upgrades
     if previous_attributes.get("plan"):
-        user_id = event["data"]["object"]["metadata"]["user_id"]
         logger.info(
-            "Received subscription plan/period change event for user %s", user_id
+            "Received subscription plan/period upgrade event for user %s, subscription id %s",
+            user_id,
+            subscription["id"],
         )
         new_plan = event["data"]["object"]["plan"]
         new_end_date = event["data"]["object"]["current_period_end"]
@@ -96,4 +109,9 @@ def handle(
         previous_attributes.get("default_payment_method")
         or not subscription["default_payment_method"]
     ):
+        logger.info(
+            "Payment info changed for user id %s, subscription id %s",
+            user_id,
+            subscription["id"],
+        )
         update_cached_card_info(subscription, subscription_manager, stripe_manager)
