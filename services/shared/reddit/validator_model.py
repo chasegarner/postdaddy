@@ -64,23 +64,23 @@ class _AccessibleSubredditMetadata(TypedDict):
     attributes: _SubredditAttributes
 
 
-class _InaccessibleSubredditAttributes(TypedDict):
-    display_name: Literal[""]
-    nsfw: Literal[False]
-    title: Literal[""]
-    description: Literal[""]
-    icon_url: Literal[""]
-    subscriber_count: Literal[0]
-    created_date: str
-
-
 class _InaccessibleSubredditMetadata(TypedDict):
     rules: None
     code: SubredditErrorCode
-    attributes: _InaccessibleSubredditAttributes
+    attributes: None
 
 
-SubredditMetadata = _AccessibleSubredditMetadata | _InaccessibleSubredditMetadata
+class _InaccessibleSubredditRules(TypedDict):
+    rules: None
+    code: Literal[SubredditErrorCode.REDDIT_ERROR]
+    attributes: _SubredditAttributes
+
+
+SubredditMetadata = (
+    _AccessibleSubredditMetadata
+    | _InaccessibleSubredditMetadata
+    | _InaccessibleSubredditRules
+)
 
 
 # TODO: This doesn't seem to include things like "Allow multiple images per post"

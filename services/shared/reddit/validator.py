@@ -129,7 +129,11 @@ class ContentValidator:
             return PostErrors(subreddit_name, {"subreddit": [reason]})
 
         subreddit_rules = cast(SubredditSpecificRules, metadata["rules"])
-        subreddit_display_name = metadata["attributes"]["display_name"]
+
+        if attributes := metadata.get("attributes"):
+            subreddit_display_name = attributes["display_name"]
+        else:
+            subreddit_display_name = subreddit_name
         account_name = post["account"]
 
         if (

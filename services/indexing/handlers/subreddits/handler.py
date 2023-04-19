@@ -85,10 +85,8 @@ class SubredditMetadataHandler:
         # Get the cached name, if available
         metadata = self.get_metadata_and_flair(subreddit_name)
         if metadata:
-            display_name = metadata.metadata["attributes"]["display_name"]
-            if display_name == "":
-                return None
-            return display_name
+            if sr_attributes := metadata.metadata.get("attributes"):
+                return sr_attributes["display_name"]
 
         # Get the name directly from Reddit as a fallback
         try:

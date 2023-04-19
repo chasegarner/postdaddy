@@ -20,7 +20,7 @@ def get_info_for_subreddit(
     except requests.RequestException:
         raise
 
-    if request.status_code >= 500:
+    if request is None or request.status_code >= 500:
         raise error.RedditError
 
     try:
@@ -53,12 +53,14 @@ def _get_request(subreddit: str, session: requests.Session | None, user_agent: s
     else:
         the_session = session
         url = f"https://oauth.reddit.com/r/{subreddit}/about"
-    with the_session.get(
-        url,
-        headers={"User-Agent": user_agent},
-        allow_redirects=False,
-    ) as page:
-        return page
+    try:
+        with the_session.get(
+            url, headers={"User-Agent": user_agent}, allow_redirects=False, timeout=5
+        ) as page:
+            return page
+    except requests.Timeout:
+        logging.error("Timed out getting the about info for r/{%s}", subreddit)
+        return None
 
 
 def _does_subreddit_not_exist(data: dict[str, Any]):

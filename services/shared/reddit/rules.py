@@ -1,3 +1,4 @@
+from http import HTTPStatus
 import logging
 from typing import Literal, cast
 
@@ -24,20 +25,27 @@ def provide_rules_using_subreddit(
         return {
             "code": data,
             "rules": None,
-            "attributes": {
-                "display_name": "",
-                "nsfw": False,
-                "title": "",
-                "description": "",
-                "icon_url": "",
-                "subscriber_count": 0,
-                "created_date": "",
-            },
+            "attributes": None,
         }
 
-    requirements = cast(
-        PostRequirements, _get_post_requirements(session, subreddit_name)
-    )
+    requirements = _get_post_requirements(session, subreddit_name)
+
+    if not requirements:
+        return {
+            "code": SubredditErrorCode.REDDIT_ERROR,
+            "rules": None,
+            "attributes": {
+                "display_name": data["display_name"],
+                "nsfw": data["over18"],
+                "title": data["title"],
+                "description": data["public_description"],
+                "icon_url": data["community_icon"].split("?", maxsplit=1)[0]
+                if data["community_icon"] != ""
+                else data["icon_img"],
+                "subscriber_count": data["subscribers"],
+                "created_date": get_iso_time_string_from_epoch(data["created"]),
+            },
+        }
 
     return {
         "code": None,
@@ -103,14 +111,28 @@ def _get_about_subreddit_or_error(
     return about_subreddit
 
 
-# TODO (Launch): Set session timeout and handle errors
 def _get_post_requirements(session: requests.Session, subreddit_name: str):
-    with session.get(
-        f"https://oauth.reddit.com/api/v1/{subreddit_name}/post_requirements",
-        headers={"User-Agent": MAIN_APP_USER_AGENT},
-        allow_redirects=False,
-    ) as page:
-        return page.json()
+    try:
+        with session.get(
+            f"https://oauth.reddit.com/api/v1/{subreddit_name}/post_requirements",
+            headers={"User-Agent": MAIN_APP_USER_AGENT},
+            allow_redirects=False,
+            timeout=5,
+        ) as page:
+            if page.status_code != HTTPStatus.OK:
+                logger.error(
+                    "Failed to get post requirements from subreddit %s; error code is %s, error is %s",
+                    subreddit_name,
+                    page.status_code,
+                    page.text,
+                )
+                return None
+            return cast(PostRequirements, page.json())
+    except requests.Timeout:
+        logger.error(
+            "Timed out while getting post requirements for r/%s", subreddit_name
+        )
+        return None
 
 
 def _get_text_body_mode(original: Literal["none", "notAllowed", "required"]):
