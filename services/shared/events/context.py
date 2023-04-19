@@ -5,7 +5,7 @@ from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
-from shared.email import EmailSender
+from shared.emails import EmailSender
 from shared.event_manager import EventManager
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.reddit.filter_tracker import CategoryFilterTracker

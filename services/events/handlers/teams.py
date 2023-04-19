@@ -1,4 +1,4 @@
-from shared.email import EmailVerifiedEventPayload
+from shared.emails import EmailVerifiedEventPayload
 from shared.events.context import RunnerContext
 from shared.events.model import EventType
 from shared.teams import InviteEventPayload

@@ -10,7 +10,7 @@ from urllib.parse import quote_plus
 from aws_lambda_powertools import Tracer
 
 from shared.dynamo import DynamoAdapter
-from shared.email import EmailSender, EmailUpdater
+from shared.emails import EmailSender, EmailUpdater
 from shared.error import PreconditionError, ResourceNotFoundError, ValidationError
 from shared.id_builder import VerifiedUniqueUuidBuilder
 from shared.routing import (

@@ -3,7 +3,7 @@ import logging
 from typing import TypedDict, cast
 
 from shared.dynamo import DynamoAdapter
-from shared.email import EmailSender
+from shared.emails import EmailSender
 from shared.error import ResourceNotFoundError
 from shared.user import UserPool
 from shared.util import (

@@ -16,7 +16,7 @@ from shared.content.filesystem import (
 from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
 from shared.deletion import run_delete_all_scheduled_posts_event
-from shared.email import EmailUpdater
+from shared.emails import EmailUpdater
 from shared.error import (
     LimitError,
     PermissionsError,

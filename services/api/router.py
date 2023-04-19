@@ -14,7 +14,7 @@ from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
-from shared.email import EmailSender, EmailUpdater
+from shared.emails import EmailSender, EmailUpdater
 from shared.event_manager import EventManager
 from shared.flags import FlagAccessor
 from shared.imgur import ImgurClient

@@ -12,7 +12,7 @@ from events.handlers.reddit import post
 from shared.alerts import send_alarm
 from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
-from shared.email import EmailSender
+from shared.emails import EmailSender
 from shared.event_manager import EventManager
 from shared.events.context import RunnerContext
 from shared.events.model import (
