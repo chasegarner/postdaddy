@@ -86,19 +86,29 @@ UserVisibleLinkFlair = _UserVisibleTextOnlyFlair | _UserVisibleRichTextFlair
 
 def get_flair_for_subreddit(
     session: requests.Session, subreddit: str
-) -> list[UserVisibleLinkFlair]:
+) -> list[UserVisibleLinkFlair] | None:
     with session.get(
         make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2")
     ) as response:
-        # TODO (Launch): This is only acceptable as frontend behavior, not indexing behavior
         if response.status_code != HTTPStatus.OK:
-            return []
+            logger.error(
+                "Failed to get flair from subreddit %s; error code is %s, error is %s",
+                subreddit,
+                response.status_code,
+                response.text,
+            )
+            return None
         data = response.json()
 
     data = cast(LinkFlairV2ResponseData, data)
 
     if "kind" in data:
-        return []
+        logger.error(
+            "Failed to get flair from subreddit %s; error is %s",
+            subreddit,
+            response.text,
+        )
+        return None
 
     return _render_flair(data)
 

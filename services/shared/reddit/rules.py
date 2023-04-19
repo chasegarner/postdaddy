@@ -103,6 +103,7 @@ def _get_about_subreddit_or_error(
     return about_subreddit
 
 
+# TODO (Launch): Set session timeout and handle errors
 def _get_post_requirements(session: requests.Session, subreddit_name: str):
     with session.get(
         f"https://oauth.reddit.com/api/v1/{subreddit_name}/post_requirements",

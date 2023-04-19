@@ -304,10 +304,14 @@ interface GetSubredditLinkFlairResponse extends GenericSuccessResponse {
   flair: LinkFlair[];
 }
 
+interface FlairLoadingError {
+  type: "unavailable";
+}
+
 export async function getSubredditLinkFlair(
   account: string,
   subreddit: string
-): AsyncApiResponse<GetSubredditLinkFlairResponse> {
+): AsyncApiResponse<GetSubredditLinkFlairResponse, FlairLoadingError> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/subreddit/link-flair"),
     {

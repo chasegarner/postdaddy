@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 import logging
-from typing import cast
+from typing import TypedDict, cast
 
 import regex as re
 
@@ -25,6 +25,11 @@ logger = logging.getLogger(__name__)
 class PostErrors:
     subreddit_name: str
     errors: dict[str, list[str]]
+
+
+class _MatchedFlair(TypedDict):
+    id: str | None
+    flair: UserVisibleLinkFlair | None
 
 
 class ContentValidator:
@@ -192,19 +197,20 @@ class ContentValidator:
         session: AuthorizedRedditSession,
         post: CreatePostRequest,
         use_cache: bool,
-    ):
+    ) -> _MatchedFlair | None:
         subreddit_name = post["content"]["subreddit"]
         flair_to_find = post["content"]["flair"]
 
         if flair_to_find is None:
-            return "", None
+            return {"id": "", "flair": None}
 
         if use_cache:
             flair = self._get_cached_flair(session, post)
         else:
-            flair: list[UserVisibleLinkFlair] = get_flair_for_subreddit(
-                session.session, subreddit_name
-            )
+            flair = get_flair_for_subreddit(session.session, subreddit_name)
+
+        if flair is None:
+            return None
 
         return _attempt_match_flair(flair, flair_to_find)
 
@@ -248,54 +254,53 @@ class ContentValidator:
         # If flair isn't in the index or if a flair isn't found for a given account in the cache,
         # load the flairs as the user as a last ditch effort. Cache the results so they
         # can be used again without an API lookup.
-        manually_loaded_flair: list[UserVisibleLinkFlair] = get_flair_for_subreddit(
-            session.session, subreddit_name
-        )
-        self._known_flair_per_user[known_flair_per_user_key] = manually_loaded_flair
+        manually_loaded_flair = get_flair_for_subreddit(session.session, subreddit_name)
+        if manually_loaded_flair is not None:
+            self._known_flair_per_user[known_flair_per_user_key] = manually_loaded_flair
         return manually_loaded_flair
 
 
 def _attempt_match_flair(
     known_flair: list[UserVisibleLinkFlair], search: str
-) -> tuple[str | None, UserVisibleLinkFlair | None]:
+) -> _MatchedFlair:
     search = search.strip()
 
     if search == "":
-        return "", None
+        return {"id": "", "flair": None}
 
     if match := _exact_match_flair(known_flair, search):
         return match
     if match := _best_match_flair(known_flair, search):
         return match
 
-    return None, None
+    return {"id": None, "flair": None}
 
 
 def _exact_match_flair(
     known_flair: list[UserVisibleLinkFlair], search: str
-) -> tuple[str, UserVisibleLinkFlair] | None:
+) -> _MatchedFlair | None:
     for flair in known_flair:
         if flair["t"] == "t":
             if flair["v"] == search or flair["id"] == search:
-                return flair["id"], flair
+                return {"id": flair["id"], "flair": flair}
         else:
             if flair["f"] == search or flair["id"] == search:
-                return flair["id"], flair
+                return {"id": flair["id"], "flair": flair}
 
 
 def _best_match_flair(
     known_flair: list[UserVisibleLinkFlair], search: str
-) -> tuple[str, UserVisibleLinkFlair] | None:
+) -> _MatchedFlair | None:
     search = search.lower()
     for flair in known_flair:
         if flair["t"] == "t":
             flair_text = flair["v"].lower()
             if flair_text.startswith(search):
-                return flair["id"], flair
+                return {"id": flair["id"], "flair": flair}
         else:
             flair_text = flair["f"]
             if search in flair_text:
-                return flair["id"], flair
+                return {"id": flair["id"], "flair": flair}
 
 
 def _validate_title(title: str, subreddit_name: str, rules: SubredditSpecificRules):

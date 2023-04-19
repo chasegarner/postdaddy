@@ -258,11 +258,13 @@ class RedditValidationPipeline:
 
         flair: UserVisibleLinkFlair | None = None
         if post_request["content"]["flair"]:
-            flair_id, flair_data = self._content_validator.validate_post_flair(
+            identified_flair = self._content_validator.validate_post_flair(
                 session, post_request, use_caches
             )
-            if flair_id:
-                flair = flair_data
+            if identified_flair is None:
+                errors = _append_error(errors, "flair", "Flair could not be loaded")
+            elif identified_flair["id"] is not None:
+                flair = identified_flair["flair"]
             else:
                 errors = _append_error(errors, "flair", "Flair does not not exist")
 

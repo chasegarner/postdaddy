@@ -4,7 +4,13 @@ from typing import TypedDict
 
 from api.router import get_controller, router
 from shared.principal import Principal
-from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
+from shared.routing import (
+    ErrorResponse,
+    HttpMethod,
+    RequestContext,
+    TypedErrorResponse,
+    success,
+)
 from shared.util import is_none_or_empty_string
 
 
@@ -36,6 +42,9 @@ def get_link_flair(context: RequestContext, principal: Principal):
     controller = get_controller(principal)
 
     flair = controller.get_subreddit_link_flair(principal, subreddit_name, account_name)
+
+    if flair is None:
+        raise TypedErrorResponse(HTTPStatus.INTERNAL_SERVER_ERROR, "unavailable")
 
     return success({"flair": flair})
 

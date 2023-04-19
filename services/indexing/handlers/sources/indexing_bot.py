@@ -77,7 +77,10 @@ def get_subreddit_flair(subreddit: str, secret: ScriptAppRedditSecret):
         "Authorization": f"bearer {access_token}",
         "User-Agent": MAIN_APP_USER_AGENT,
     }
-    return get_flair_for_subreddit(session, subreddit)
+    flair = get_flair_for_subreddit(session, subreddit)
+    if flair is None:
+        raise StopIndexing
+    return flair
 
 
 def _get_token(secret: ScriptAppRedditSecret):
