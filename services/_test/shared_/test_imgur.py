@@ -4,23 +4,30 @@
 # pyright: reportUnknownVariableType=false
 
 import pathlib
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
+import httpx
 import pytest
-import requests
 from trycast import trycast
 
 from shared.imgur import ImgurClient, ImgurDeleteResponse, ImgurUploadResponse
 
 
 @pytest.fixture
-def mock_session():
-    return MagicMock(spec=requests.Session)
+def mock_async_session():
+    return MagicMock(spec=httpx.AsyncClient)
 
 
 @pytest.fixture
-def imgur_client(mock_session: MagicMock):
-    return ImgurClient("fake_client_id", mock_session)
+def mock_sync_session():
+    return MagicMock(spec=httpx.Client)
+
+
+@pytest.fixture
+def imgur_client(mock_async_session: MagicMock, mock_sync_session: MagicMock):
+    return ImgurClient(
+        "fake_client_id", async_client=mock_async_session, sync_client=mock_sync_session
+    )
 
 
 @pytest.fixture
@@ -80,20 +87,21 @@ def fake_delete_response():
     return {"data": True, "success": True, "status": 200}
 
 
-def test_upload_image(
-    mock_session: MagicMock,
+@pytest.mark.asyncio
+async def test_upload_image(
+    mock_async_session: MagicMock,
     imgur_client: ImgurClient,
     test_image_path: pathlib.Path,
     fake_upload_response: ImgurUploadResponse,
 ):
-    mock_session.post = MagicMock(
+    mock_async_session.post = AsyncMock(
         return_value=MagicMock(
             json=MagicMock(return_value=fake_upload_response),
             __enter__=lambda x: x,
             __exit__=lambda x, y, z, a: None,
         )
     )
-    response = imgur_client.upload_image(test_image_path)
+    response = await imgur_client.upload_image(test_image_path)
 
     assert trycast(ImgurUploadResponse, response)
     assert response["success"] == True
@@ -101,30 +109,31 @@ def test_upload_image(
     assert response["data"]["id"] == "123"
 
 
-def test_upload_video(
-    mock_session: MagicMock,
+@pytest.mark.asyncio
+async def test_upload_video(
+    mock_async_session: MagicMock,
     imgur_client: ImgurClient,
     test_video_path: pathlib.Path,
     fake_upload_response: ImgurUploadResponse,
 ):
-    mock_session.post = MagicMock(
+    mock_async_session.post = AsyncMock(
         return_value=MagicMock(
             json=MagicMock(return_value=fake_upload_response),
             __enter__=lambda x: x,
             __exit__=lambda x, y, z, a: None,
         )
     )
-    response = imgur_client.upload_video(test_video_path, disable_audio=True)
+    response = await imgur_client.upload_video(test_video_path, disable_audio=True)
 
     assert trycast(ImgurUploadResponse, response)
 
 
 def test_delete_image(
-    mock_session: MagicMock,
+    mock_sync_session: MagicMock,
     imgur_client: ImgurClient,
     fake_delete_response: ImgurDeleteResponse,
 ):
-    mock_session.delete = MagicMock(
+    mock_sync_session.delete = MagicMock(
         return_value=MagicMock(
             json=MagicMock(return_value=fake_delete_response),
             __enter__=lambda x: x,
@@ -139,9 +148,9 @@ def test_delete_image(
     assert response["data"] == True
 
 
-def test_delete_image_timeout(mock_session: MagicMock, imgur_client: ImgurClient):
-    mock_session.delete = MagicMock(
-        side_effect=requests.Timeout(),
+def test_delete_image_timeout(mock_sync_session: MagicMock, imgur_client: ImgurClient):
+    mock_sync_session.delete = MagicMock(
+        side_effect=httpx.TimeoutException(message="Oh no"),
         return_value=MagicMock(
             json=MagicMock(return_value={}),
             __enter__=lambda x: x,
@@ -153,7 +162,7 @@ def test_delete_image_timeout(mock_session: MagicMock, imgur_client: ImgurClient
     assert response is None
 
 
-def test_delete_image_failure(mock_session: MagicMock, imgur_client: ImgurClient):
+def test_delete_image_failure(mock_sync_session: MagicMock, imgur_client: ImgurClient):
     fake_failure_response = {
         "data": {
             "error": "Unable to delete the image.",
@@ -164,7 +173,7 @@ def test_delete_image_failure(mock_session: MagicMock, imgur_client: ImgurClient
         "status": 400,
     }
 
-    mock_session.delete = MagicMock(
+    mock_sync_session.delete = MagicMock(
         return_value=MagicMock(
             json=MagicMock(return_value=fake_failure_response),
             __enter__=lambda x: x,

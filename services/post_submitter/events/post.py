@@ -3,6 +3,7 @@ import logging
 import pathlib
 from typing import Any, Literal, TypedDict, cast
 
+import httpx
 import praw
 from praw import exceptions, models as praw_models
 from prawcore import exceptions as pc_exceptions
@@ -82,7 +83,7 @@ logger = logging.getLogger(__name__)
 
 
 # TODO: Add metrics
-def post_to_reddit(
+async def post_to_reddit(
     client: praw.Reddit,
     body: NewPostPayload,
     context: SubmissionContext,
@@ -95,7 +96,9 @@ def post_to_reddit(
     principal = ProxyPrincipal(body["entity_id"], body["context_id"], body["user_id"])
 
     try:
-        submission_arguments = _prepare_post_for_praw(body, subreddit, context, caveats)
+        submission_arguments = await _prepare_post_for_praw(
+            body, subreddit, context, caveats
+        )
     except MediaNotFoundError:
         context.scheduler.mark_post_as_failed(
             principal,
@@ -290,7 +293,7 @@ def post_to_reddit(
         )
 
 
-def _prepare_post_for_praw(
+async def _prepare_post_for_praw(
     dynamo_formatted_post: NewPostPayload,
     subreddit: praw_models.Subreddit,
     context: SubmissionContext,
@@ -321,19 +324,21 @@ def _prepare_post_for_praw(
                 f"Media with id {inner_content['info']['file_id']} not found"
             )
         use_imgur = file_record["nsfw"] or subreddit.over18
-        file_path = _get_file_path(inner_content["info"]["file_id"], file_record["url"])
+        file_path = await _get_file_path(
+            inner_content["info"]["file_id"], file_record["url"]
+        )
 
         if use_imgur:
             if file_record["mime"] == "image/gif":
-                result = context.imgur_uploader.upload_video(file_path, True)
+                result = await context.imgur_uploader.upload_video(file_path, True)
                 if result["success"] is False:
                     return None
             elif file_record["type"] == "image":
-                result = context.imgur_uploader.upload_image(file_path)
+                result = await context.imgur_uploader.upload_image(file_path)
                 if result["success"] is False:
                     return None
             else:
-                result = context.imgur_uploader.upload_video(file_path, False)
+                result = await context.imgur_uploader.upload_video(file_path, False)
                 if result["success"] is False:
                     return None
             context.scheduler.write_imgur_record(
@@ -385,23 +390,20 @@ def _does_flair_exist(flair_id: str, subreddit: praw_models.Subreddit):
     return any(x["flair_template_id"] == flair_id for x in choices)
 
 
-def _get_file_path(file_id: str, file_url: str):
+async def _get_file_path(file_id: str, file_url: str):
     local_file_match = pathlib.Path(f"/tmp/{file_id}")
     if not local_file_match.exists():
-        _download_file(file_url, local_file_match)
+        await _download_file(file_url, local_file_match)
     return local_file_match
 
 
-def _download_file(url: str, save_to_path: pathlib.Path):
-    # NOTE the stream=True parameter below
-    with requests.get(url, stream=True) as r:
-        r.raise_for_status()
-        with save_to_path.open("wb") as f:
-            for chunk in r.iter_content(chunk_size=8192):
-                # If you have chunk encoded response uncomment if
-                # and set chunk_size parameter to None.
-                # if chunk:
-                f.write(chunk)
+async def _download_file(url: str, save_to_path: pathlib.Path):
+    async with httpx.AsyncClient() as client:
+        async with client.stream("GET", url) as r:  # type: ignore
+            r.raise_for_status()
+            with save_to_path.open("wb") as f:
+                async for chunk in r.aiter_bytes(chunk_size=8192):
+                    f.write(chunk)
     return save_to_path
 
 

@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 
@@ -15,7 +16,7 @@ from shared.reddit.accessor import get_praw_via_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.scheduler import PostScheduler
 from shared.secret import get_typed_secret
-from shared.types import LambdaContext, LambdaSqsEvent
+from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 from shared.util import require
 
 from .context import SubmissionContext
@@ -78,25 +79,34 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         _scheduler, _content_filesystem, _imgur_uploader, _analytics_manager
     )
 
-    for record in records:
-        try:
-            event_body: SubmissionServiceMessageTypes = json.loads(record["body"])
-            _run_event(event_body, context)
-        except NonRetryableError as e:
-            logger.exception("Failed to handle a post event")
-            if (
-                e.send_to_dlq
-            ):  # TODO: If this is the case, the DLQ should never be used for redrive. Events should be delayed instead.
-                failures.append(record["messageId"])
-        except Exception:
-            # TODO: Push an event back by X amount of time, update fire time, and denote as delayed in the UI
-            logger.exception("Completely unhandled exception during a post event")
-            failures.append(record["messageId"])
+    failures = asyncio.run(_process_records(records, context))
 
     return generate_batch_item_failures(failures)
 
 
-def _run_event(
+async def _process_records(records: list[SqsMessage], context: SubmissionContext):
+    tasks = [_process_record(record, context) for record in records]
+    results = await asyncio.gather(*tasks)
+    return [result for result in results if result is not None]
+
+
+async def _process_record(record: SqsMessage, context: SubmissionContext):
+    try:
+        event_body: SubmissionServiceMessageTypes = json.loads(record["body"])
+        await _run_event(event_body, context)
+    except NonRetryableError as e:
+        logger.exception("Failed to handle a post event")
+        if (
+            e.send_to_dlq
+        ):  # TODO: If this is the case, the DLQ should never be used for redrive. Events should be delayed instead.
+            return record["messageId"]
+    except Exception:
+        # TODO: Push an event back by X amount of time, update fire time, and denote as delayed in the UI
+        logger.exception("Completely unhandled exception during a post event")
+        return record["messageId"]
+
+
+async def _run_event(
     event_body: SubmissionServiceMessageTypes,
     context: SubmissionContext,
 ):
@@ -132,7 +142,7 @@ def _run_event(
                 metrics.put_metric("Count", 1)
                 metrics.set_property("PostUuid", event_body["id"])
                 with timeit() as time_results:
-                    post_to_reddit(client, event_body, context)
+                    await post_to_reddit(client, event_body, context)
                 metrics.put_metric("Duration", time_results.time, "Seconds")
                 metrics.put_metric("Success", 1)
             elif event_body["event_type"] == "deletion":

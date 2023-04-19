@@ -2,5 +2,6 @@ aws-lambda-powertools[aws-sdk]
 hypothesis
 pip-tools
 pytest
+pytest-asyncio
 ruff
 tox

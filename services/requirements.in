@@ -4,6 +4,7 @@ boto3
 cachetools
 codeguru_profiler_agent
 cryptography
+httpx
 marshmallow
 mypy_boto3_cognito_idp
 mypy_boto3_secretsmanager

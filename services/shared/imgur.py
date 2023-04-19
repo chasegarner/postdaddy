@@ -1,10 +1,10 @@
 from pathlib import Path
 from typing import Any, Literal, TypedDict, cast
 
-import requests
+import httpx
 
-# TODO: videos cannot be > 200MB for Imgur
-# TODO: images cannot be > 10MB for Imgur
+# TODO (Launch): videos cannot be > 200MB for Imgur
+# TODO (Launch): images cannot be > 10MB for Imgur
 
 
 class _Processing(TypedDict):
@@ -80,51 +80,55 @@ ImgurDeleteResponse = ImgurSuccessDeleteResponse | ImgurFailureResponse
 
 
 class ImgurClient:
-    def __init__(self, client_id: str, session: requests.Session | None = None):
+    def __init__(
+        self,
+        client_id: str,
+        *,
+        async_client: httpx.AsyncClient | None = None,
+        sync_client: httpx.Client | None = None,
+    ):
         self._client_id = client_id
-        self._session = session or requests
+        self._client = async_client or httpx.AsyncClient()
+        self._sync_client = sync_client or httpx.Client()
 
-    def upload_image(self, path: Path):
+    async def upload_image(self, path: Path):
         with path.open(mode="rb") as file_handle:
             image_data = file_handle.read()
-        return self._upload_image({"type": "file", "image": image_data})
+        return await self._upload_image({"type": "file", "image": image_data})
 
-    # TODO (Launch): The timeout on this needs to be able to handle SQS event timeout
-    def _upload_image(self, form_data: dict[str, Any]) -> ImgurUploadResponse:
+    # TODO: Needs timeout
+    async def _upload_image(self, form_data: dict[str, Any]) -> ImgurUploadResponse:
         headers = {"Authorization": f"Client-ID {self._client_id}"}
-        with self._session.post(
-            "https://api.imgur.com/3/image", data=form_data, headers=headers
-        ) as response:
-            return cast(ImgurUploadResponse, response.json())
+        response = await self._client.post("https://api.imgur.com/3/image", data=form_data, headers=headers)  # type: ignore
+        return cast(ImgurUploadResponse, response.json())
 
-    def upload_video(self, path: Path, disable_audio: bool):
-        return self._upload_video(
+    async def upload_video(self, path: Path, disable_audio: bool):
+        return await self._upload_video(
             path, {"type": "file", "disable_audio": int(disable_audio)}
         )
 
-    # TODO (Launch): The timeout on this needs to be able to handle SQS event timeout
-    def _upload_video(
+    # TODO: Needs timeout
+    async def _upload_video(
         self, file_path: Path, form_data: dict[str, Any]
     ) -> ImgurUploadResponse:
         headers = {"Authorization": f"Client-ID {self._client_id}"}
         with file_path.open(mode="rb") as file_handle:
-            with self._session.post(
+            response = await self._client.post(  # type: ignore
                 "https://api.imgur.com/3/upload",
                 files=[("video", file_handle)],
                 data=form_data,
                 headers=headers,
-            ) as response:
-                print(response.text)
-                return cast(ImgurUploadResponse, response.json())
+            )
+            return cast(ImgurUploadResponse, response.json())
 
     def delete_image(self, delete_hash: str):
         headers = {"Authorization": f"Client-ID {self._client_id}"}
         try:
-            with self._session.delete(
+            response = self._sync_client.delete(  # type: ignore
                 f"https://api.imgur.com/3/image/{delete_hash}",
                 headers=headers,
-                timeout=5,
-            ) as response:
-                return cast(ImgurDeleteResponse, response.json())
-        except requests.Timeout:
+                timeout=5.0,
+            )
+            return cast(ImgurDeleteResponse, response.json())
+        except httpx.TimeoutException:
             return None
