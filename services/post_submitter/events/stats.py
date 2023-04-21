@@ -1,9 +1,9 @@
 import logging
 from typing import Any, cast
 
-import praw
-from praw import models as praw_models
-from prawcore import exceptions as pc_exceptions
+import asyncpraw
+from asyncpraw import models as praw_models
+from asyncprawcore import exceptions as pc_exceptions
 import requests
 
 from post_submitter.context import SubmissionContext
@@ -15,12 +15,12 @@ _KNOWN_ERROR_CODES = frozenset([503])
 logger = logging.getLogger(__name__)
 
 
-def update_post_stats(
-    client: praw.Reddit,
+async def update_post_stats(
+    client: asyncpraw.Reddit,
     body: UpdateStatsPayload,
     context: SubmissionContext,
 ):
-    submission: praw_models.Submission = cast(Any, client.submission(id=body["reddit_post_id"]))  # type: ignore
+    submission: praw_models.Submission = cast(Any, await client.submission(id=body["reddit_post_id"]))  # type: ignore
 
     try:
         post_details = PostStats(

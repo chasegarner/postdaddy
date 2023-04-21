@@ -3,10 +3,10 @@ import logging
 import pathlib
 from typing import Any, Literal, TypedDict, cast
 
+import asyncpraw
+from asyncpraw import exceptions, models as praw_models
+from asyncprawcore import exceptions as pc_exceptions
 import httpx
-import praw
-from praw import exceptions, models as praw_models
-from prawcore import exceptions as pc_exceptions
 import requests
 
 from post_submitter.context import SubmissionContext
@@ -84,7 +84,7 @@ logger = logging.getLogger(__name__)
 
 # TODO: Add metrics
 async def post_to_reddit(
-    client: praw.Reddit,
+    client: asyncpraw.Reddit,
     body: NewPostPayload,
     context: SubmissionContext,
 ):
@@ -127,11 +127,11 @@ async def post_to_reddit(
     logger.warning("Submitting post via PRAW: %s", submission_arguments)
     try:
         if "image_path" in submission_arguments:
-            submission = subreddit.submit_image(**submission_arguments)  # type: ignore
+            submission = await subreddit.submit_image(**submission_arguments)  # type: ignore
         elif "video_path" in submission_arguments:
-            submission = subreddit.submit_video(**submission_arguments)  # type: ignore
+            submission = await subreddit.submit_video(**submission_arguments)  # type: ignore
         else:
-            submission = subreddit.submit(**submission_arguments)  # type: ignore
+            submission = await subreddit.submit(**submission_arguments)  # type: ignore
     except pc_exceptions.ServerError:
         logger.error(
             "Got a 500 back from Reddit, rescheduling to run in 5 minutes; id: %s",
@@ -181,7 +181,7 @@ async def post_to_reddit(
         return
     except (
         exceptions.ClientException,
-        pc_exceptions.PrawcoreException,
+        pc_exceptions.AsyncPrawcoreException,
         TypeError,
         ValueError,
     ) as e:
@@ -211,7 +211,7 @@ async def post_to_reddit(
 
     try:
         if body["content"]["original_content"]:
-            submission.mod.set_original_content()
+            await submission.mod.set_original_content()
     except:
         # TODO: Check log files for this...
         logger.exception(
@@ -229,7 +229,7 @@ async def post_to_reddit(
                 logger.error("Posting comments as another account is not supported yet")
                 continue
             try:
-                submission.reply(comment["body"])  # type: ignore
+                await submission.reply(comment["body"])  # type: ignore
             except Exception:
                 logger.exception("Posting a comment failed")
                 caveats.append("comment_failed")
@@ -307,7 +307,7 @@ async def _prepare_post_for_praw(
     }
 
     if flair_id := dynamo_formatted_post["content"].get("flair"):
-        if _does_flair_exist(flair_id, subreddit):
+        if await _does_flair_exist(flair_id, subreddit):
             base_post_content["flair_id"] = flair_id
         else:
             caveats.append("missing_flair")
@@ -379,10 +379,10 @@ async def _prepare_post_for_praw(
     return post_content
 
 
-def _does_flair_exist(flair_id: str, subreddit: praw_models.Subreddit):
+async def _does_flair_exist(flair_id: str, subreddit: praw_models.Subreddit):
     try:
-        choices = list(subreddit.flair.link_templates.user_selectable())
-    except (pc_exceptions.PrawcoreException, exceptions.PRAWException):
+        choices = list(await subreddit.flair.link_templates.user_selectable())
+    except (pc_exceptions.AsyncPrawcoreException, exceptions.PRAWException):
         logger.exception(
             "Could not resolve flair for subreddit %s", subreddit.display_name
         )

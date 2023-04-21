@@ -1,3 +1,4 @@
+asyncpraw
 aws_embedded_metrics
 aws-lambda-powertools[tracer]
 boto3

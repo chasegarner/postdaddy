@@ -12,7 +12,7 @@ from shared.dynamo import DynamoAdapter
 from shared.events.model import generate_batch_item_failures
 from shared.imgur import ImgurClient
 from shared.metrics import timeit, use_metrics
-from shared.reddit.accessor import get_praw_via_accessor
+from shared.reddit.accessor import get_async_praw_with_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.scheduler import PostScheduler
 from shared.secret import get_typed_secret
@@ -116,7 +116,7 @@ async def _run_event(
     tracer.put_annotation("reddit_account", account_name)
     tracer.put_annotation("operation", event_body["event_type"])
     try:
-        client = get_praw_via_accessor(
+        client = get_async_praw_with_accessor(
             reddit_secret=_reddit_secret,
             accessor=_accessor,
             entity_id=entity_id,
@@ -151,7 +151,7 @@ async def _run_event(
                 )
                 metrics.put_metric("Count", 1)
                 with timeit() as time_results:
-                    delete_if_necessary(client, event_body, context)
+                    await delete_if_necessary(client, event_body, context)
                 metrics.put_metric("Duration", time_results.time, "Seconds")
                 metrics.put_metric("Success", 1)
             elif event_body["event_type"] == "update-stats":
