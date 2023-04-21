@@ -96,6 +96,7 @@ async def post_to_reddit(
     subreddit: praw_models.Subreddit = cast(
         Any, await client.subreddit(body["content"]["subreddit"])
     )
+    await subreddit.load()
     caveats: list[PostCaveats] = []
 
     principal = ProxyPrincipal(body["entity_id"], body["context_id"], body["user_id"])
@@ -322,10 +323,11 @@ async def _prepare_post_for_praw(
 
     inner_content = dynamo_formatted_post["content"]["body"]
     entity_id = dynamo_formatted_post["entity_id"]
+    principal_id = f"{entity_id}_{dynamo_formatted_post['context_id']}"
 
     if inner_content["type"] == "media":
         file_record = context.filesystem.get_file_info(
-            entity_id, inner_content["info"]["file_id"]
+            principal_id, inner_content["info"]["file_id"]
         )
         if not file_record:
             raise MediaNotFoundError(

@@ -92,14 +92,15 @@ class ImgurClient:
         self._sync_client = sync_client or httpx.Client()
 
     async def upload_image(self, path: Path):
-        with path.open(mode="rb") as file_handle:
-            image_data = file_handle.read()
-        return await self._upload_image({"type": "file", "image": image_data})
+        return await self._upload_image(path, {"type": "file"})
 
     # TODO: Needs timeout
-    async def _upload_image(self, form_data: dict[str, Any]) -> ImgurUploadResponse:
+    async def _upload_image(
+        self, file_path: Path, form_data: dict[str, Any]
+    ) -> ImgurUploadResponse:
         headers = {"Authorization": f"Client-ID {self._client_id}"}
-        response = await self._client.post("https://api.imgur.com/3/image", data=form_data, headers=headers)  # type: ignore
+        with file_path.open(mode="rb") as file_handle:
+            response = await self._client.post("https://api.imgur.com/3/image", files=[("image", file_handle)], data=form_data, headers=headers)  # type: ignore
         return cast(ImgurUploadResponse, response.json())
 
     async def upload_video(self, path: Path, disable_audio: bool):

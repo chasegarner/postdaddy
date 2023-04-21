@@ -38,6 +38,7 @@ export const PostPreview = (props: Props) => {
             ContentPreview({
               initialContentType: ContentType.Image,
               content: contents.info.url,
+              // If the image is NSFW, but the post isn't, NSFW blurring doesn't work
               nsfw,
             })}
           {brokenMedia &&
