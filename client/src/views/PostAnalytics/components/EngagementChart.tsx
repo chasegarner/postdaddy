@@ -74,12 +74,19 @@ export function EnagagementChart(props: Props) {
     },
     yaxis: [
       {
+        seriesName: "Comments",
+      },
+      {
+        seriesName: "Comments",
+        show: false,
+      },
+      {
         opposite: true,
         title: {
           text: "Posts Scheduled",
         },
+        seriesName: "Post Volume",
       },
-      {},
     ],
   };
 
