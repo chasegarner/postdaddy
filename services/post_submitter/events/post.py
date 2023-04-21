@@ -5,6 +5,11 @@ from typing import Any, Literal, TypedDict, cast
 
 import asyncpraw
 from asyncpraw import exceptions, models as praw_models
+from asyncpraw.models.reddit.submission import SubmissionModeration
+from asyncpraw.models.reddit.subreddit import (
+    SubredditFlair,
+    SubredditLinkFlairTemplates,
+)
 from asyncprawcore import exceptions as pc_exceptions
 import httpx
 import requests
@@ -89,7 +94,7 @@ async def post_to_reddit(
     context: SubmissionContext,
 ):
     subreddit: praw_models.Subreddit = cast(
-        Any, client.subreddit(body["content"]["subreddit"])
+        Any, await client.subreddit(body["content"]["subreddit"])
     )
     caveats: list[PostCaveats] = []
 
@@ -108,6 +113,7 @@ async def post_to_reddit(
         return
     except:
         logger.exception("Failed to prepare args to PRAW; probably a media file issue")
+        # TODO: Trigger alarm
         context.scheduler.mark_post_as_failed(
             principal,
             body["sort_key"],
@@ -207,11 +213,13 @@ async def post_to_reddit(
         raise NonRetryableError(str(e), send_to_dlq=True)
 
     submission = cast(praw_models.Submission, submission)
+    await submission.load()
     post_date = get_iso_time_string()
 
     try:
         if body["content"]["original_content"]:
-            await submission.mod.set_original_content()
+            sub_moderation: SubmissionModeration = submission.mod
+            await sub_moderation.set_original_content()
     except:
         # TODO: Check log files for this...
         logger.exception(
@@ -380,8 +388,10 @@ async def _prepare_post_for_praw(
 
 
 async def _does_flair_exist(flair_id: str, subreddit: praw_models.Subreddit):
+    flair: SubredditFlair = subreddit.flair
+    link_templates: SubredditLinkFlairTemplates = flair.link_templates
     try:
-        choices = list(await subreddit.flair.link_templates.user_selectable())
+        choices = [flair_obj async for flair_obj in link_templates.user_selectable()]
     except (pc_exceptions.AsyncPrawcoreException, exceptions.PRAWException):
         logger.exception(
             "Could not resolve flair for subreddit %s", subreddit.display_name

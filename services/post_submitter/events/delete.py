@@ -18,6 +18,10 @@ async def delete_if_necessary(
 ):
     submission: praw_models.Submission = cast(Any, await client.submission(id=body["reddit_id"]))  # type: ignore
 
+    if submission.removed_by_category is not None:
+        logger.info("Post %s was already removed", body["reddit_id"])
+        return
+
     if body["karma_threshold"] is None or submission.score < body["karma_threshold"]:
         logger.info("Delete condition met for post id %s", body["reddit_id"])
         await submission.delete()

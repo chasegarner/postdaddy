@@ -11,7 +11,7 @@ from shared.content.tags import TagManager
 from shared.dynamo import DynamoAdapter
 from shared.events.model import generate_batch_item_failures
 from shared.imgur import ImgurClient
-from shared.metrics import timeit, use_metrics
+from shared.metrics import timeit, use_async_metrics
 from shared.reddit.accessor import get_async_praw_with_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.scheduler import PostScheduler
@@ -43,6 +43,7 @@ DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 
 
 logger = logging.getLogger(__name__)
+logging.getLogger().setLevel(logging.INFO)
 tracer = Tracer(service="PostSubmitterService")
 
 
@@ -133,7 +134,7 @@ async def _run_event(
                     event_body["id"],
                 )
             raise
-    with use_metrics() as metrics:
+    async with use_async_metrics() as metrics:
         metrics.set_property("PrincipalId", entity_id)
         metrics.set_property("AccountName", account_name)
         try:
@@ -158,7 +159,7 @@ async def _run_event(
                 metrics.put_dimensions({"Operation": "UpdatePostStats"})
                 metrics.put_metric("Count", 1)
                 with timeit() as time_results:
-                    result = update_post_stats(client, event_body, context)
+                    result = await update_post_stats(client, event_body, context)
                 metrics.put_metric("Duration", time_results.time, "Seconds")
                 metrics.put_metric("Success" if result else "Failure", 1)
             else:

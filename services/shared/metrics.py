@@ -1,5 +1,5 @@
 import asyncio
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from time import perf_counter
 from typing import Any
 
@@ -16,6 +16,17 @@ def use_metrics():
     finally:
         loop = asyncio.get_event_loop()
         loop.run_until_complete(logger.flush())
+
+
+@asynccontextmanager
+async def use_async_metrics():
+    try:
+        logger = create_metrics_logger()
+        yield logger
+    except Exception as e:
+        raise e
+    finally:
+        await logger.flush()
 
 
 class timeit:

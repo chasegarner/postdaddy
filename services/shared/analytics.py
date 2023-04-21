@@ -38,7 +38,7 @@ class PostDetails(PostStats):
     reddit_content_id: str
 
 
-class DeletionCause(Enum):
+class DeletionCause(str, Enum):
     DELETED_BY_AUTODELETE = "autodelete"
     DELETED_IN_APP = "app"
     DELETED_ON_REDDIT = "deleted"
@@ -169,6 +169,10 @@ class AnalyticsManager:
         post_stats: PostStats,
         deleted: bool,
     ):
+        if not deleted and (next_date := _get_next_fire_date(post_date)) is not None:
+            date_arg = {"fire_date": next_date}
+        else:
+            date_arg = {}
         self._adapter.update(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": sort_key},
@@ -177,7 +181,7 @@ class AnalyticsManager:
                 "comment_count": post_stats.comment_count,
                 "last_refreshed": get_iso_time_string(),
                 "times_refreshed": current_times_refreshed + 1,
-                "fire_date": None if deleted else _get_next_fire_date(post_date),
+                **date_arg,
             },
         )
 
