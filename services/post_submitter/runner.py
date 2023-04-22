@@ -144,7 +144,7 @@ async def _run_event(
         try:
             if event_body["event_type"] == "post":
                 logger.info(
-                    "Submitting a {} post", event_body["content"]["body"]["type"]
+                    "Submitting a %s post", event_body["content"]["body"]["type"]
                 )
                 metrics.put_dimensions({"Operation": "PostToReddit"})
                 metrics.put_metric("Count", 1)

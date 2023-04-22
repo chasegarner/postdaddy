@@ -58,7 +58,7 @@ class PostHandler(TableEventHandler):
                     "subreddit": new_item["content"]["subreddit"],
                     "account": new_item["account"],
                     "post_id": new_item["id"],
-                    "file_id": new_item["content"]["body"].get("file_id"),
+                    "file_id": _get_file_id(new_item),
                     "lifecycle": new_item["lifecycle"],
                 }
             },
@@ -78,7 +78,7 @@ class PostHandler(TableEventHandler):
                     "subreddit": new_item["content"]["subreddit"],
                     "account": new_item["account"],
                     "post_id": new_item["id"],
-                    "file_id": new_item["content"]["body"].get("file_id"),
+                    "file_id": _get_file_id(new_item),
                     "lifecycle": new_item["lifecycle"],
                 },
                 "old_info": {
@@ -87,7 +87,7 @@ class PostHandler(TableEventHandler):
                     "subreddit": old_item["content"]["subreddit"],
                     "account": old_item["account"],
                     "post_id": old_item["id"],
-                    "file_id": old_item["content"]["body"].get("file_id"),
+                    "file_id": _get_file_id(old_item),
                     "lifecycle": old_item["lifecycle"],
                 },
             },
@@ -106,7 +106,7 @@ class PostHandler(TableEventHandler):
                     "subreddit": old_item["content"]["subreddit"],
                     "account": old_item["account"],
                     "post_id": old_item["id"],
-                    "file_id": old_item["content"]["body"].get("file_id"),
+                    "file_id": _get_file_id(old_item),
                     "lifecycle": old_item["lifecycle"],
                 }
             },
@@ -115,6 +115,13 @@ class PostHandler(TableEventHandler):
 
     def _cast(self, item: dict[str, Any]):
         return cast(DynamoStandalonePost, item)
+
+
+def _get_file_id(post: DynamoStandalonePost):
+    media_info = post["content"]["body"].get("info")
+    if media_info:
+        return media_info["file_id"]
+    return None
 
 
 class FileHandler(TableEventHandler):
