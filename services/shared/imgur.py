@@ -94,7 +94,6 @@ class ImgurClient:
     async def upload_image(self, path: Path):
         return await self._upload_image(path, {"type": "file"})
 
-    # TODO: Needs timeout
     async def _upload_image(
         self, file_path: Path, form_data: dict[str, Any]
     ) -> ImgurUploadResponse:
@@ -108,7 +107,6 @@ class ImgurClient:
             path, {"type": "file", "disable_audio": int(disable_audio)}
         )
 
-    # TODO: Needs timeout
     async def _upload_video(
         self, file_path: Path, form_data: dict[str, Any]
     ) -> ImgurUploadResponse:

@@ -43,6 +43,8 @@ export class RedditPostSubmissionServiceStack extends Stack {
         queue: scheduledPostDlq,
         maxReceiveCount: 1,
       },
+      // I don't think this has any effect since maxReceiveCount is 1
+      visibilityTimeout: Duration.minutes(60),
     });
 
     const profilingGroup = new ProfilingGroup(
@@ -73,7 +75,11 @@ export class RedditPostSubmissionServiceStack extends Stack {
         IMGUR_CLIENT_ID: props.imgurClientId,
         DATE_INDEX_NAME: props.fireDateIndexName,
       },
-      timeout: Duration.seconds(20),
+      // This timeout is ridiculous, but tries to account for the worst case scenario
+      // (ie: 10 200MB videos to download/upload in one go). When I have usage data to go off of,
+      // I can create smarter alarms and timeouts. I can get away with a timeout this ridiculous
+      // because there are no retries enabled in the submission queue.
+      timeout: Duration.minutes(10),
       tracing: Tracing.ACTIVE,
     });
     new LogGroup(this, "RedditPostSubmissionLambdaLogGroup", {
@@ -105,6 +111,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
 
     const sqsEventSource = new SqsEventSource(this.queue, {
       reportBatchItemFailures: true,
+      batchSize: 10,
     });
     lambda.addEventSource(sqsEventSource);
 
@@ -114,7 +121,16 @@ export class RedditPostSubmissionServiceStack extends Stack {
 
     const alarmAction = new SnsAction(props.alarmTopic);
 
-    // TODO (PD-8): Add a high latency alarm
+    new Alarm(this, "RedditPostSubmissionLatencyAlarm", {
+      metric: lambda.metricDuration({
+        statistic: "max",
+      }),
+      threshold: 3,
+      evaluationPeriods: 1,
+      alarmDescription:
+        "Experienced a single submission runtime of over 3 minutes.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
 
     new Alarm(this, "RedditPostSubmissionErrorAlarm", {
       metric: lambda.metricErrors({

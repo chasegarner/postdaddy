@@ -373,6 +373,7 @@ async def _prepare_post_for_praw(
                 post_content = {
                     **base_post_content,
                     "video_path": str(file_path),
+                    # TODO: Might need to make this true
                     "videogif": False,
                 }
     elif inner_content["type"] == "text":

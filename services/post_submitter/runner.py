@@ -69,6 +69,10 @@ _content_filesystem = ContentFilesystem(
 # There should be no circumstance where events are allow to fall behind. (DLQ should never redrive
 # either). They should be pushed back 30 mins on failure? Maybe exp backoff times? (eg: 30, 1hr, 2hr, etc)
 
+# TODO: There is no AWS Lambda timeout handling here to keep events in a clean state. If the event hits the timeout,
+# any events still running will be in an inconsistent state, and all messages processed will hit the DLQ. (I can
+# copy this timeout handler code from Shreddit.)
+
 
 @tracer.capture_lambda_handler  # type: ignore
 @with_lambda_profiler("PostSubmitter")
@@ -139,6 +143,9 @@ async def _run_event(
         metrics.set_property("AccountName", account_name)
         try:
             if event_body["event_type"] == "post":
+                logger.info(
+                    "Submitting a {} post", event_body["content"]["body"]["type"]
+                )
                 metrics.put_dimensions({"Operation": "PostToReddit"})
                 metrics.put_metric("Count", 1)
                 metrics.set_property("PostUuid", event_body["id"])
