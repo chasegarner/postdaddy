@@ -10,6 +10,7 @@ class RedditMetadataManager:
         self._filesystem = filesystem
 
     def handle_new_post(self, principal_id: str, post_info: PostInfo):
+        # TODO (Launch): This comment is now incorrect, and content_id is entirely unused
         # A post is a draft if scheduled_date is None
         # A post is completed if content_id is not None
         file_id = post_info["file_id"]

@@ -812,7 +812,7 @@ class Controller(metaclass=abc.ABCMeta):
 
     @require(Permission.DELETE_CONTENT)
     def delete_imgur_post(self, principal: Principal, imgur_link: str):
-        return self._post_scheduler.delete_imgur_post(principal.id, imgur_link)
+        return self._post_scheduler.delete_imgur_post(principal.entity_id, imgur_link)
 
 
 class UserController(Controller):

@@ -1,5 +1,5 @@
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
-import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { Alarm, TreatMissingData, Unit } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import {
   ComputePlatform,
@@ -124,8 +124,9 @@ export class RedditPostSubmissionServiceStack extends Stack {
     new Alarm(this, "RedditPostSubmissionLatencyAlarm", {
       metric: lambda.metricDuration({
         statistic: "max",
+        unit: Unit.SECONDS,
       }),
-      threshold: 3,
+      threshold: 3 * 60,
       evaluationPeriods: 1,
       alarmDescription:
         "Experienced a single submission runtime of over 3 minutes.",
