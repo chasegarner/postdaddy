@@ -17,7 +17,6 @@ from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender, EmailUpdater
 from shared.event_manager import EventManager
 from shared.flags import FlagAccessor
-from shared.imgur import ImgurClient
 from shared.importer import RedditPostImporter
 from shared.principal import Principal
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
@@ -31,6 +30,7 @@ from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
 from shared.teams import TeamManager
+from shared.thirdparty.imgur import ImgurClient
 from shared.usage import UsageManager
 from shared.user import UserManager, UserPool
 from shared.util import require

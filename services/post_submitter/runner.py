@@ -10,12 +10,12 @@ from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.dynamo import DynamoAdapter
 from shared.events.model import generate_batch_item_failures
-from shared.imgur import ImgurClient
 from shared.metrics import timeit, use_async_metrics
 from shared.reddit.accessor import get_async_praw_with_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.scheduler import PostScheduler
 from shared.secret import get_typed_secret
+from shared.thirdparty.imgur import ImgurClient
 from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 from shared.util import require
 

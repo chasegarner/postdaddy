@@ -37,11 +37,11 @@ def delete_imgur_post(context: RequestContext, principal: Principal):
 
     controller = get_controller(principal)
 
-    error = controller.delete_imgur_post(principal, request["link"])
+    delete_succeeded = controller.delete_imgur_post(principal, request["link"])
 
-    if error:
+    if not delete_succeeded:
         raise ErrorResponse(
-            HTTPStatus.BAD_GATEWAY, f"Could not delete image from Imgur: {error}"
+            HTTPStatus.BAD_GATEWAY, f"Could not delete image from Imgur"
         )
 
     return success({"deleted": request["link"]})

@@ -8,9 +8,12 @@ from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
-from trycast import trycast
 
-from shared.imgur import ImgurClient, ImgurDeleteResponse, ImgurUploadResponse
+from shared.thirdparty.imgur import (
+    ImgurClient,
+    ImgurDeleteResponse,
+    ImgurUploadResponse,
+)
 
 
 @pytest.fixture
@@ -101,12 +104,11 @@ async def test_upload_image(
             __exit__=lambda x, y, z, a: None,
         )
     )
-    response = await imgur_client.upload_image(test_image_path)
+    response = await imgur_client.upload_image_async(test_image_path)
 
-    assert trycast(ImgurUploadResponse, response)
-    assert response["success"] == True
-    assert response["status"] == 200
-    assert response["data"]["id"] == "123"
+    assert response is not None
+    assert response.link == "https://i.imgur.com/test_image.png"
+    assert response.deletion_info == "delete_me"
 
 
 @pytest.mark.asyncio
@@ -123,9 +125,13 @@ async def test_upload_video(
             __exit__=lambda x, y, z, a: None,
         )
     )
-    response = await imgur_client.upload_video(test_video_path, disable_audio=True)
+    response = await imgur_client.upload_video_async(
+        test_video_path, disable_audio=True
+    )
 
-    assert trycast(ImgurUploadResponse, response)
+    assert response is not None
+    assert response.link == "https://i.imgur.com/test_image.png"
+    assert response.deletion_info == "delete_me"
 
 
 def test_delete_image(
@@ -140,12 +146,9 @@ def test_delete_image(
             __exit__=lambda x, y, z, a: None,
         )
     )
-    response = imgur_client.delete_image("delete_me")
+    response = imgur_client.delete_media("delete_me")
 
-    assert trycast(ImgurDeleteResponse, response)
-    assert response["success"] == True
-    assert response["status"] == 200
-    assert response["data"] == True
+    assert response is True
 
 
 def test_delete_image_timeout(mock_sync_session: MagicMock, imgur_client: ImgurClient):
@@ -157,9 +160,9 @@ def test_delete_image_timeout(mock_sync_session: MagicMock, imgur_client: ImgurC
             __exit__=lambda x, y, z, a: None,
         ),
     )
-    response = imgur_client.delete_image("delete_me")
+    response = imgur_client.delete_media("delete_me")
 
-    assert response is None
+    assert response is False
 
 
 def test_delete_image_failure(mock_sync_session: MagicMock, imgur_client: ImgurClient):
@@ -180,9 +183,6 @@ def test_delete_image_failure(mock_sync_session: MagicMock, imgur_client: ImgurC
             __exit__=lambda x, y, z, a: None,
         )
     )
-    response = imgur_client.delete_image("delete_me")
+    response = imgur_client.delete_media("delete_me")
 
-    assert trycast(ImgurDeleteResponse, response)
-    assert response["success"] == False
-    assert response["status"] == 400
-    assert response["data"]["error"] == "Unable to delete the image."
+    assert response is False

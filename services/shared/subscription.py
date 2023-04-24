@@ -91,7 +91,7 @@ class Subscription:
     def __init__(
         self,
         *,
-        principal_id: str,
+        entity_id: str,
         plan: SubscriptionTypeLiteral,
         next_billing_date: str,
         expiry_date: str,
@@ -100,7 +100,7 @@ class Subscription:
         pricing_tier: str | None,
         next_update: SubscriptionTerms | None,
     ):
-        self._owner = principal_id
+        self._owner = entity_id
         self._plan: SubscriptionTypeLiteral = plan
         self._next_billing_date = next_billing_date
         self._expiry_date = expiry_date
@@ -156,7 +156,7 @@ class SubscriptionManager:
     def write_subscription(
         self,
         *,
-        principal_id: str,
+        entity_id: str,
         stripe_subscription_id: str,
         plan: SubscriptionTypeLiteral,
         period: SubscriptionPeriod,
@@ -164,7 +164,7 @@ class SubscriptionManager:
         pricing_tier: str | None,
     ):
         return self._write_subscription(
-            principal_id,
+            entity_id,
             stripe_subscription_id,
             plan,
             period,
@@ -174,7 +174,7 @@ class SubscriptionManager:
 
     def _write_subscription(
         self,
-        principal_id: str,
+        entity_id: str,
         stripe_subscription_id: str,
         plan: SubscriptionTypeLiteral,
         period: SubscriptionPeriod,
@@ -185,23 +185,23 @@ class SubscriptionManager:
             period_end_date, period
         )
         subscription_row: _SubscriptionRow = {
-            _PARTITION_KEY_NAME: principal_id,
+            _PARTITION_KEY_NAME: entity_id,
             _SORT_KEY_NAME: _SUBSCRIPTION_KEY,
             "next_billing_date": next_billing_date,
             "expiry_date": expiry_date,
             "plan": plan,
             "stripe_id": stripe_subscription_id,
             "period": period,
-            "owner": principal_id,
+            "owner": entity_id,
             "card_info": None,
             "pricing_tier": pricing_tier,
             "pending_updates": None,
         }
         self._data_handle.write(subscription_row)
 
-    def _delete_subscription(self, principal_id: str):
+    def _delete_subscription(self, entity_id: str):
         self._data_handle.delete(
-            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
         )
 
@@ -257,16 +257,16 @@ class SubscriptionManager:
             {"card_info": card_info},
         )
 
-    def get_subscription(self, principal_id: str):
-        is_team = principal_id.startswith("t")
-        subscription_row = self._get_subscription_row(principal_id)
+    def get_subscription(self, entity_id: str):
+        is_team = entity_id.startswith("t")
+        subscription_row = self._get_subscription_row(entity_id)
         if not subscription_row:
             return None
 
         next_sub = _compute_next_from_pending_update(subscription_row)
 
         return Subscription(
-            principal_id=principal_id,
+            entity_id=entity_id,
             plan=subscription_row["plan"],
             next_billing_date=subscription_row["next_billing_date"],
             expiry_date=subscription_row["expiry_date"],
@@ -276,9 +276,9 @@ class SubscriptionManager:
             next_update=next_sub,
         )
 
-    def _get_subscription_row(self, principal_id: str):
+    def _get_subscription_row(self, entity_id: str):
         subscription_row = self._data_handle.read(
-            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
         )
         return cast(_SubscriptionRow | None, subscription_row)
@@ -297,16 +297,14 @@ class SubscriptionManager:
             return config["business"][subscription.plan]
         return config["personal"][subscription.plan]
 
-    def get_stripe_subscription_id(self, principal_id: str):
-        row = self._get_subscription_row(principal_id)
+    def get_stripe_subscription_id(self, entity_id: str):
+        row = self._get_subscription_row(entity_id)
         if not row:
             return None
         return row["stripe_id"]
 
-    def get_subscription_card_info(
-        self, principal_id: str
-    ) -> UserVisibleCardInfo | None:
-        row = self._get_subscription_row(principal_id)
+    def get_subscription_card_info(self, entity_id: str) -> UserVisibleCardInfo | None:
+        row = self._get_subscription_row(entity_id)
         if not row or not row["card_info"]:
             return None
         card: UserVisibleCardInfo = {
@@ -319,19 +317,17 @@ class SubscriptionManager:
 
     def change_subscription_immediately(
         self,
-        principal_id: str,
+        entity_id: str,
         new_plan: SubscriptionTypeLiteral,
         new_period: SubscriptionPeriod,
         new_end_date: int,
         amount: int,
         currency: str,
     ):
-        existing_subscription = self._get_subscription_row(principal_id)
+        existing_subscription = self._get_subscription_row(entity_id)
 
         if not existing_subscription:
-            raise PreconditionError(
-                "No subscription found for principal %s", principal_id
-            )
+            raise PreconditionError("No subscription found for entity %s", entity_id)
 
         updates: dict[str, Any] = {
             "plan": new_plan,
@@ -351,7 +347,7 @@ class SubscriptionManager:
             updates["next_billing_date"] = next_billing_date
             updates["expiry_date"] = expiry_date
         self._data_handle.update(
-            {"name": _PARTITION_KEY_NAME, "value": principal_id},
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
             updates,
         )

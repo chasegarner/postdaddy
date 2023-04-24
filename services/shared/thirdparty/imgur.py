@@ -1,7 +1,10 @@
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Literal, TypedDict, cast
 
 import httpx
+
+from shared.thirdparty.uploader import Uploader, UploadInformation
 
 # TODO (Launch): videos cannot be > 200MB for Imgur
 # TODO (Launch): images cannot be > 10MB for Imgur
@@ -79,7 +82,7 @@ class ImgurSuccessDeleteResponse(TypedDict):
 ImgurDeleteResponse = ImgurSuccessDeleteResponse | ImgurFailureResponse
 
 
-class ImgurClient:
+class ImgurClient(Uploader[str]):
     def __init__(
         self,
         client_id: str,
@@ -91,25 +94,26 @@ class ImgurClient:
         self._client = async_client or httpx.AsyncClient()
         self._sync_client = sync_client or httpx.Client()
 
-    async def upload_image(self, path: Path):
-        return await self._upload_image(path, {"type": "file"})
+    async def upload_image_async(self, path: Path):
+        return await self._upload_image_async(path, {"type": "file"})
 
-    async def _upload_image(
-        self, file_path: Path, form_data: dict[str, Any]
-    ) -> ImgurUploadResponse:
+    async def _upload_image_async(self, file_path: Path, form_data: dict[str, Any]):
         headers = {"Authorization": f"Client-ID {self._client_id}"}
         with file_path.open(mode="rb") as file_handle:
             response = await self._client.post("https://api.imgur.com/3/image", files=[("image", file_handle)], data=form_data, headers=headers)  # type: ignore
-        return cast(ImgurUploadResponse, response.json())
+        response_data = cast(ImgurUploadResponse, response.json())
+        if response_data["success"] is True:
+            return UploadInformation(
+                response_data["data"]["link"], response_data["data"]["deletehash"]
+            )
+        return None
 
-    async def upload_video(self, path: Path, disable_audio: bool):
-        return await self._upload_video(
+    async def upload_video_async(self, path: Path, disable_audio: bool):
+        return await self._upload_video_async(
             path, {"type": "file", "disable_audio": int(disable_audio)}
         )
 
-    async def _upload_video(
-        self, file_path: Path, form_data: dict[str, Any]
-    ) -> ImgurUploadResponse:
+    async def _upload_video_async(self, file_path: Path, form_data: dict[str, Any]):
         headers = {"Authorization": f"Client-ID {self._client_id}"}
         with file_path.open(mode="rb") as file_handle:
             response = await self._client.post(  # type: ignore
@@ -118,16 +122,28 @@ class ImgurClient:
                 data=form_data,
                 headers=headers,
             )
-            return cast(ImgurUploadResponse, response.json())
+            response_data = cast(ImgurUploadResponse, response.json())
+            if response_data["success"] is True:
+                return UploadInformation(
+                    response_data["data"]["link"], response_data["data"]["deletehash"]
+                )
+            return None
 
-    def delete_image(self, delete_hash: str):
+    def delete_media(self, info: str | None):
         headers = {"Authorization": f"Client-ID {self._client_id}"}
         try:
             response = self._sync_client.delete(  # type: ignore
-                f"https://api.imgur.com/3/image/{delete_hash}",
+                f"https://api.imgur.com/3/image/{info}",
                 headers=headers,
                 timeout=5.0,
             )
-            return cast(ImgurDeleteResponse, response.json())
+            response_data = cast(ImgurDeleteResponse, response.json())
+            return response_data["success"] is True
         except httpx.TimeoutException:
-            return None
+            return False
+
+    async def was_media_deleted_async(self, link: str):
+        response = await self._client.get(  # type: ignore
+            link,
+        )
+        return response.status_code != HTTPStatus.OK

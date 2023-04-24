@@ -340,26 +340,30 @@ async def _prepare_post_for_praw(
 
         if use_imgur:
             if file_record["mime"] == "image/gif":
-                result = await context.imgur_uploader.upload_video(file_path, True)
-                if result["success"] is False:
+                result = await context.imgur_uploader.upload_video_async(
+                    file_path, True
+                )
+                if result is None:
                     return None
             elif file_record["type"] == "image":
-                result = await context.imgur_uploader.upload_image(file_path)
-                if result["success"] is False:
+                result = await context.imgur_uploader.upload_image_async(file_path)
+                if result is None:
                     return None
             else:
-                result = await context.imgur_uploader.upload_video(file_path, False)
-                if result["success"] is False:
+                result = await context.imgur_uploader.upload_video_async(
+                    file_path, False
+                )
+                if result is None:
                     return None
             context.scheduler.write_imgur_record(
                 entity_id,
                 dynamo_formatted_post["context_id"],
                 dynamo_formatted_post["sort_key"],
                 dynamo_formatted_post["account"],
-                result["data"]["link"],
-                result["data"]["deletehash"],
+                result.link,
+                result.deletion_info or "",
             )
-            post_content = {**base_post_content, "url": result["data"]["link"]}
+            post_content = {**base_post_content, "url": result.link}
         else:
             if file_record["mime"] == "image/gif":
                 post_content = {

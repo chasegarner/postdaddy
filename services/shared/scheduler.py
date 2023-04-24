@@ -12,7 +12,6 @@ from shared.error import (
     InvalidInputError,
     PreconditionError,
 )
-from shared.imgur import ImgurClient
 from shared.post_model import (
     CompletedUserVisiblePost,
     ComputedPostRequestInfo,
@@ -27,6 +26,7 @@ from shared.post_model import (
 )
 from shared.principal import Principal
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
+from shared.thirdparty.imgur import ImgurClient
 from shared.types import DateRange
 from shared.util import (
     compute_rounded_date_with_offset,
@@ -698,15 +698,12 @@ class PostScheduler:
         if not imgur_record:
             return
 
-        result = self._imgur_client.delete_image(imgur_record["imgur_delete_hash"])
+        result = self._imgur_client.delete_media(imgur_record["imgur_delete_hash"])
 
-        if result is None:
-            return "timeout"
-
-        if result["success"] is True:  # tc
+        if result:
             self._engine.delete(partition_key, sort_key)
-        else:
-            return result["data"]["error"]
+
+        return result
 
 
 def _create_post_from_request(

@@ -2,8 +2,8 @@ from dataclasses import dataclass
 
 from shared.analytics import AnalyticsManager
 from shared.content.filesystem import ContentFilesystem
-from shared.imgur import ImgurClient
 from shared.scheduler import PostScheduler
+from shared.thirdparty.imgur import ImgurClient
 
 
 @dataclass
