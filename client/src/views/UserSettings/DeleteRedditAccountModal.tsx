@@ -1,0 +1,102 @@
+import { Stack, Text, useToast } from "@chakra-ui/react";
+import React from "react";
+import { ManagableDialogProps } from "../../components/ActionDialog";
+import DialogBox from "../../components/DialogBox";
+import {
+  NotificationType,
+  generateNotification,
+  showApiError,
+} from "../../context/NotificationContext";
+import { RedditAccount } from "../../model/app-context";
+import {
+  reloadUserInfo,
+  useContextDispatch,
+} from "../../context/UserInfoContext";
+import {
+  previewDeleteRedditAccount,
+  removeRedditAccount,
+} from "../../api/reddit";
+
+interface OwnProps {
+  account: RedditAccount;
+}
+
+type Props = ManagableDialogProps & OwnProps;
+
+export function DeleteRedditAccountModal(props: Props) {
+  const { account, onClose } = props;
+  const toast = useToast();
+  const contextDispatch = useContextDispatch();
+
+  const [deleteLoading, setDeleteLoading] = React.useState(false);
+  const [schedulePostCount, setScheduledPostCount] = React.useState<
+    number | "error" | undefined
+  >();
+
+  async function getScheduledPostCount() {
+    const [success, response] = await previewDeleteRedditAccount(
+      account.username
+    );
+
+    if (success) {
+      setScheduledPostCount(response.scheduled);
+    } else {
+      setScheduledPostCount("error");
+    }
+  }
+
+  React.useEffect(() => {
+    getScheduledPostCount();
+  }, []);
+
+  return (
+    <DialogBox
+      title="Delete Reddit account connection?"
+      isOpen={props.isOpen}
+      onClose={props.onClose}
+      onCloseComplete={props.onCloseComplete}
+      okButtonTitle={`Delete "${account.username}"`}
+      okButtonAction={async () => {
+        setDeleteLoading(true);
+        const [success, response] = await removeRedditAccount(account.username);
+        setDeleteLoading(false);
+        if (success) {
+          reloadUserInfo(contextDispatch);
+          generateNotification(
+            {
+              title: "Reddit Account Unlinked",
+              description: `Removed Reddit account "${account.username}" successfully.`,
+              type: NotificationType.Success,
+              hasClose: true,
+            },
+            toast
+          );
+          onClose();
+        } else {
+          showApiError(toast, "Failed to unlink Reddit account", response);
+        }
+      }}
+      okButtonProps={{
+        colorScheme: "red",
+      }}
+      awaiting={deleteLoading}
+    >
+      <Stack>
+        <Text>
+          The connection to Reddit account{" "}
+          <Text as="span" fontWeight={"semibold"}>
+            {account.username}
+          </Text>{" "}
+          will be deleted.
+        </Text>
+        <Text>
+          All posts currently scheduled for this account will fail to post
+          unless the account is reconnected or the posts are manually reassigned
+          to a new account before the scheduled post date.
+        </Text>
+        <Text>{schedulePostCount}</Text>
+        <Text>This account may be reconnected later.</Text>
+      </Stack>
+    </DialogBox>
+  );
+}

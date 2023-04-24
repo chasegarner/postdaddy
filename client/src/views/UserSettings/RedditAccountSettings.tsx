@@ -19,15 +19,9 @@ import * as React from "react";
 import { BsPlusLg } from "react-icons/bs";
 import { FiTrash2 } from "react-icons/fi";
 import { RPTable, Column } from "../../components/RPTable";
+import { showApiError } from "../../context/NotificationContext";
 import {
-  generateNotification,
-  NotificationType,
-  showApiError,
-} from "../../context/NotificationContext";
-import {
-  useContextDispatch,
   hasUserMaxxedRedditConnections,
-  reloadUserInfo,
   useApplicationContext,
 } from "../../context/UserInfoContext";
 import { HeadingGroup } from "./HeadingGroup";
@@ -37,6 +31,7 @@ import { connectRedditAccount, removeRedditAccount } from "../../api/reddit";
 import { RedditAccount } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
 import { FaExclamationTriangle, FaHammer, FaLink } from "react-icons/fa";
+import { DeleteRedditAccountModal } from "./DeleteRedditAccountModal";
 
 export const RedditAccountSettings = (props: StackProps) => {
   const appContext = useApplicationContext();
@@ -75,10 +70,9 @@ export const AccountsTable = (props: Props) => {
     React.useState(false);
 
   const appContext = useApplicationContext();
-  const contextDispatch = useContextDispatch();
   const timezone = appContext.user.settings.timezone ?? undefined;
 
-  const { showModal } = useActionModal();
+  const { pushModal } = useActionModal();
 
   const {
     numberOfConnectedRedditAccounts,
@@ -157,58 +151,7 @@ export const AccountsTable = (props: Props) => {
                 variant="ghost"
                 aria-label="Delete account"
                 onClick={() => {
-                  {
-                    /* TODO (Launch): On a connection deletion, the user can have 4 options. Leave all scheduled posts as is, reassign posts to a different account, move to "needs attention", or delete all associated with the account. */
-                  }
-                  showModal({
-                    title: "Delete Reddit account connection?",
-                    children: (
-                      <Stack>
-                        <Text>
-                          The connection to Reddit account{" "}
-                          <Text as="span" fontWeight={"semibold"}>
-                            {account.username}
-                          </Text>{" "}
-                          will be deleted.
-                        </Text>
-                        <Text>
-                          All posts currently scheduled for this account will
-                          fail to post unless the account is reconnected or the
-                          posts are manually reassigned to a new account before
-                          the scheduled post date.
-                        </Text>
-                        <Text>This account may be reconnected later.</Text>
-                      </Stack>
-                    ),
-                    action: async (close, setLoading) => {
-                      setLoading(true);
-                      const [success, response] = await removeRedditAccount(
-                        account.username
-                      );
-                      setLoading(false);
-                      if (success) {
-                        reloadUserInfo(contextDispatch);
-                        generateNotification(
-                          {
-                            title: "Reddit Account Unlinked",
-                            description: `Removed Reddit account "${account.username}" successfully.`,
-                            type: NotificationType.Success,
-                            hasClose: true,
-                          },
-                          toast
-                        );
-                        close();
-                      } else {
-                        showApiError(
-                          toast,
-                          "Failed to unlink Reddit account",
-                          response
-                        );
-                      }
-                    },
-                    actionButtonText: `Delete "${account.username}"`,
-                    actionButtonProps: { colorScheme: "red" },
-                  });
+                  pushModal(DeleteRedditAccountModal, { account });
                 }}
               />
             </HStack>
