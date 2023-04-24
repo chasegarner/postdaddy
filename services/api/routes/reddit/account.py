@@ -102,6 +102,21 @@ class _DeleteRedditAccountConnectionRequest(TypedDict):
     username: str
 
 
+@router.authorized_route("/reddit/account/preview", method=HttpMethod.DELETE)
+def check_for_pending_posts_before_removing_connection(
+    context: RequestContext, principal: Principal
+):
+    request = trycast(_DeleteRedditAccountConnectionRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing username")
+
+    controller = get_controller(principal)
+    number_of_scheduled_posts = controller.get_scheduled_post_count_for_account(
+        principal, request["username"]
+    )
+    return success({"scheduled": number_of_scheduled_posts})
+
+
 @router.authorized_route("/reddit/account", method=HttpMethod.DELETE)
 def delete_reddit_account_connection(context: RequestContext, principal: Principal):
     request = trycast(_DeleteRedditAccountConnectionRequest, context.body)

@@ -17,6 +17,22 @@ export async function connectRedditAccount(): AsyncApiResponse<ConnectRedditAcco
   return makeApiResponse(response);
 }
 
+interface PreviewRemoveRedditAccountResponse {
+  scheduled: number;
+}
+
+export async function previewDeleteRedditAccount(
+  username: string
+): AsyncApiResponse<PreviewRemoveRedditAccountResponse> {
+  const response = await runDeleteRequest(
+    getApiEndpoint("reddit/account/preview"),
+    {
+      username,
+    }
+  );
+  return makeApiResponse(response);
+}
+
 interface RemoveRedditAccountResponse {
   deleted: string;
 }

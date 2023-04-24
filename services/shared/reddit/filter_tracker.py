@@ -71,6 +71,19 @@ class CategoryFilterTracker:
             status,
         )
 
+    def get_count_for_category(
+        self, principal: SimplePrincipal, category_name: str, status: LifecycleStatus
+    ):
+        row = self._adapter.read(
+            _make_partition_key(principal),
+            _make_filter_sort_key(category_name, self._category_type),
+        )
+        if not row:
+            return 0
+        row = cast(_FilterCountRow, row)
+        count = cast(int | Decimal, row[status])  # type: ignore
+        return int(count)
+
     def get_categories(
         self,
         principal: SimplePrincipal,

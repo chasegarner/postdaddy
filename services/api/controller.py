@@ -608,6 +608,13 @@ class Controller(metaclass=abc.ABCMeta):
             self._event_manager,
         )
 
+    def get_scheduled_post_count_for_account(
+        self, principal: Principal, account_name: str
+    ):
+        return self._account_filter_tracker.get_count_for_category(
+            principal, account_name, LifecycleStatus.SCHEDULED
+        )
+
     def get_account_filters(
         self, principal: Principal, category: LifecycleStatus | None
     ):

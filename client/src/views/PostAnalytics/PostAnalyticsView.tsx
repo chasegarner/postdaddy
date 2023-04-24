@@ -32,8 +32,6 @@ export function PostAnalyticsView() {
   const { timezone } = useDatePreferences();
   const { context } = useApplicationContext();
 
-  const onlyOneConnectedAccount = context.reddit.accounts.length < 2;
-
   const [allAnalytics, setAllAnalytics] = React.useState<
     AllPostAnalytics | "error" | undefined
   >();
@@ -56,7 +54,13 @@ export function PostAnalyticsView() {
     });
     if (success) {
       setAllAnalytics(response.analytics);
-      setAccountFilters(response.filters.account);
+      setAccountFilters([
+        ...new Set(
+          response.filters.account.concat(
+            context.reddit.accounts.map((account) => account.username)
+          )
+        ),
+      ]);
     } else {
       setAllAnalytics("error");
       setAccountFilters([]);
@@ -116,7 +120,7 @@ export function PostAnalyticsView() {
             )}
           />
           <HStack>
-            {!onlyOneConnectedAccount && (
+            {accountFilters.length > 1 && (
               <RadioPopover
                 title="Reddit Account"
                 options={
