@@ -1,4 +1,11 @@
-import { Stack, Text, useToast } from "@chakra-ui/react";
+import {
+  Center,
+  Skeleton,
+  Spinner,
+  Stack,
+  Text,
+  useToast,
+} from "@chakra-ui/react";
 import React from "react";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import DialogBox from "../../components/DialogBox";
@@ -29,7 +36,7 @@ export function DeleteRedditAccountModal(props: Props) {
   const contextDispatch = useContextDispatch();
 
   const [deleteLoading, setDeleteLoading] = React.useState(false);
-  const [schedulePostCount, setScheduledPostCount] = React.useState<
+  const [scheduledPostCount, setScheduledPostCount] = React.useState<
     number | "error" | undefined
   >();
 
@@ -78,25 +85,46 @@ export function DeleteRedditAccountModal(props: Props) {
       }}
       okButtonProps={{
         colorScheme: "red",
+        isDisabled: scheduledPostCount === undefined,
       }}
       awaiting={deleteLoading}
     >
-      <Stack>
-        <Text>
-          The connection to Reddit account{" "}
-          <Text as="span" fontWeight={"semibold"}>
-            {account.username}
-          </Text>{" "}
-          will be deleted.
-        </Text>
-        <Text>
-          All posts currently scheduled for this account will fail to post
-          unless the account is reconnected or the posts are manually reassigned
-          to a new account before the scheduled post date.
-        </Text>
-        <Text>{schedulePostCount}</Text>
-        <Text>This account may be reconnected later.</Text>
-      </Stack>
+      {scheduledPostCount === undefined && (
+        <Center>
+          <Spinner size={"md"} />
+        </Center>
+      )}
+      {scheduledPostCount !== undefined && (
+        <Stack>
+          <Text>
+            The connection to Reddit account{" "}
+            <Text as="span" fontWeight={"semibold"}>
+              {account.username}
+            </Text>{" "}
+            will be deleted.
+          </Text>
+          {scheduledPostCount === "error" && (
+            <Text>
+              All posts currently scheduled for this account will fail to post
+              unless the account is reconnected or the posts are manually
+              reassigned to a new account before the scheduled post date.
+            </Text>
+          )}
+          {typeof scheduledPostCount === "number" && scheduledPostCount > 0 && (
+            <Text>
+              The{" "}
+              <Text as="span" fontWeight={"semibold"}>
+                {scheduledPostCount}{" "}
+                {scheduledPostCount === 1 ? "post" : "posts"}
+              </Text>{" "}
+              scheduled for this account will fail to post unless the account is
+              reconnected or the posts are manually reassigned to a new account
+              before the scheduled post date.
+            </Text>
+          )}
+          <Text>This account may be reconnected later.</Text>
+        </Stack>
+      )}
     </DialogBox>
   );
 }
