@@ -359,6 +359,9 @@ async def _prepare_post_for_praw(
                     return None
                 post_content = {**base_post_content, "url": media_url}
             else:
+                context.imgur_uploader.increment_completed_post_count_for_media(
+                    principal, previous_upload_url
+                )
                 post_content = {**base_post_content, "url": previous_upload_url}
         else:
             file_path = _get_file_path_or_download(
