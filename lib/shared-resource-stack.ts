@@ -38,6 +38,7 @@ export class SharedResourceStack extends Stack {
   teamTable: Table;
   usersTable: Table;
   filterTrackerTable: Table;
+  thirdPartyUploadTrackerTable: Table;
 
   eventsQueue: Queue;
   eventsDlq: Queue;
@@ -309,6 +310,19 @@ export class SharedResourceStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       deletionProtection: true,
     });
+
+    this.thirdPartyUploadTrackerTable = new Table(
+      this,
+      "ThirdPartyUploadTrackerTable",
+      {
+        partitionKey: { name: "pid", type: AttributeType.STRING },
+        sortKey: { name: "sk", type: AttributeType.STRING },
+        billingMode: BillingMode.PAY_PER_REQUEST,
+        removalPolicy:
+          props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+        deletionProtection: true,
+      }
+    );
 
     this.notificationTopic = new Topic(this, "NotificationTopic");
 

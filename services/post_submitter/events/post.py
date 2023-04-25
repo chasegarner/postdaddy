@@ -17,7 +17,7 @@ import requests
 from post_submitter.context import SubmissionContext
 from post_submitter.model import NewPostPayload, NonRetryableError
 from shared.analytics import PostDetails
-from shared.principal import ProxyPrincipal
+from shared.principal import Principal, ProxyPrincipal
 from shared.util import get_iso_time_string, now
 
 PostCaveats = Literal["missing_flair", "comment_failed", "oc_failed"]
@@ -92,6 +92,7 @@ async def post_to_reddit(
     client: asyncpraw.Reddit,
     body: NewPostPayload,
     context: SubmissionContext,
+    is_user_paid: bool,
 ):
     subreddit: praw_models.Subreddit = cast(
         Any, await client.subreddit(body["content"]["subreddit"])
@@ -103,7 +104,7 @@ async def post_to_reddit(
 
     try:
         submission_arguments = await _prepare_post_for_praw(
-            body, subreddit, context, caveats
+            body, subreddit, context, caveats, is_user_paid
         )
     except MediaNotFoundError:
         context.scheduler.mark_post_as_failed(
@@ -307,6 +308,7 @@ async def _prepare_post_for_praw(
     subreddit: praw_models.Subreddit,
     context: SubmissionContext,
     caveats: list[PostCaveats],
+    is_user_paid: bool,
 ):
     base_post_content: PrawSubmitArgumentsBase = {
         "title": dynamo_formatted_post["content"]["title"],
@@ -324,6 +326,7 @@ async def _prepare_post_for_praw(
     inner_content = dynamo_formatted_post["content"]["body"]
     entity_id = dynamo_formatted_post["entity_id"]
     principal_id = f"{entity_id}_{dynamo_formatted_post['context_id']}"
+    principal = Principal.from_id(principal_id)
 
     if inner_content["type"] == "media":
         file_record = context.filesystem.get_file_info(
@@ -334,37 +337,33 @@ async def _prepare_post_for_praw(
                 f"Media with id {inner_content['info']['file_id']} not found"
             )
         use_imgur = file_record["nsfw"] or subreddit.over18
-        file_path = await _get_file_path(
-            inner_content["info"]["file_id"], file_record["url"]
-        )
 
         if use_imgur:
-            if file_record["mime"] == "image/gif":
-                result = await context.imgur_uploader.upload_video_async(
-                    file_path, True
-                )
-                if result is None:
-                    return None
-            elif file_record["type"] == "image":
-                result = await context.imgur_uploader.upload_image_async(file_path)
-                if result is None:
-                    return None
-            else:
-                result = await context.imgur_uploader.upload_video_async(
-                    file_path, False
-                )
-                if result is None:
-                    return None
-            context.scheduler.write_imgur_record(
-                entity_id,
-                dynamo_formatted_post["context_id"],
-                dynamo_formatted_post["sort_key"],
-                dynamo_formatted_post["account"],
-                result.link,
-                result.deletion_info or "",
+            previous_upload_url = context.imgur_uploader.get_previous_upload_url(
+                principal, file_record["id"]
             )
-            post_content = {**base_post_content, "url": result.link}
+            if (
+                is_user_paid
+                or not previous_upload_url
+                or await context.imgur_uploader.was_previous_upload_deleted(
+                    previous_upload_url
+                )
+            ):
+                file_path = await _get_file_path_or_download(
+                    inner_content["info"]["file_id"], file_record["url"]
+                )
+                media_url = await context.imgur_uploader.upload_media(
+                    principal, file_record, file_path
+                )
+                if media_url is None:
+                    return None
+                post_content = {**base_post_content, "url": media_url}
+            else:
+                post_content = {**base_post_content, "url": previous_upload_url}
         else:
+            file_path = _get_file_path_or_download(
+                inner_content["info"]["file_id"], file_record["url"]
+            )
             if file_record["mime"] == "image/gif":
                 post_content = {
                     **base_post_content,
@@ -407,7 +406,7 @@ async def _does_flair_exist(flair_id: str, subreddit: praw_models.Subreddit):
     return any(x["flair_template_id"] == flair_id for x in choices)
 
 
-async def _get_file_path(file_id: str, file_url: str):
+async def _get_file_path_or_download(file_id: str, file_url: str):
     local_file_match = pathlib.Path(f"/tmp/{file_id}")
     if not local_file_match.exists():
         await _download_file(file_url, local_file_match)

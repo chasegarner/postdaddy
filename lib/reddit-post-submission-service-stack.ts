@@ -30,6 +30,8 @@ interface Props extends StackProps {
   contentFilesystemTable: Table;
   imgurClientId: string;
   fireDateIndexName: string;
+  subscriptionsTable: Table;
+  thirdPartyUploadTrackerTable: Table;
 }
 
 export class RedditPostSubmissionServiceStack extends Stack {
@@ -74,6 +76,9 @@ export class RedditPostSubmissionServiceStack extends Stack {
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         IMGUR_CLIENT_ID: props.imgurClientId,
         DATE_INDEX_NAME: props.fireDateIndexName,
+        SUBSCRIPTIONS_TABLE_NAME: props.subscriptionsTable.tableName,
+        THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME:
+          props.thirdPartyUploadTrackerTable.tableName,
       },
       // This timeout is ridiculous, but tries to account for the worst case scenario
       // (ie: 10 200MB videos to download/upload in one go). When I have usage data to go off of,
@@ -108,6 +113,13 @@ export class RedditPostSubmissionServiceStack extends Stack {
     );
 
     props.contentFilesystemTable.grant(lambda, "dynamodb:GetItem");
+    props.subscriptionsTable.grant(lambda, "dynamodb:GetItem");
+    props.thirdPartyUploadTrackerTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:PutItem"
+    );
 
     const sqsEventSource = new SqsEventSource(this.queue, {
       reportBatchItemFailures: true,

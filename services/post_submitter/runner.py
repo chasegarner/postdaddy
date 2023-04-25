@@ -15,8 +15,10 @@ from shared.reddit.accessor import get_async_praw_with_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.scheduler import PostScheduler
 from shared.secret import get_typed_secret
+from shared.subscription import SubscriptionManager
 from shared.thirdparty.imgur import ImgurClient
 from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
+from shared.uploads import UploadHandler
 from shared.util import require
 
 from .context import SubmissionContext
@@ -38,8 +40,10 @@ DEBUG = STAGE != "prod"
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
+SUBSCRIPTIONS_TABLE_NAME = require("SUBSCRIPTIONS_TABLE_NAME")
 IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
 DATE_INDEX_NAME = require("DATE_INDEX_NAME")
+THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require("THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME")
 
 
 logger = logging.getLogger(__name__)
@@ -53,15 +57,21 @@ _accessor = RedditConnectionsAccessor(
     base_api_endpoint=BASE_API_ENDPOINT,
     reddit_secret=_reddit_secret,
 )
-_imgur_uploader = ImgurClient(IMGUR_CLIENT_ID)
+_imgur_upload_client = ImgurClient(IMGUR_CLIENT_ID)
 _post_table_adapter = DynamoAdapter(POST_TABLE_NAME)
 _scheduler = PostScheduler(
-    _post_table_adapter, DATE_INDEX_NAME, imgur_client=_imgur_uploader
+    _post_table_adapter, DATE_INDEX_NAME, imgur_client=_imgur_upload_client
 )
 _analytics_manager = AnalyticsManager(DynamoAdapter(POST_TABLE_NAME))
 _content_dynamo_adapter = DynamoAdapter(CONTENT_FILESYSTEM_TABLE_NAME)
 _content_filesystem = ContentFilesystem(
     _content_dynamo_adapter, TagManager(_content_dynamo_adapter), None
+)
+_subscription_manager = SubscriptionManager(DynamoAdapter(SUBSCRIPTIONS_TABLE_NAME))
+_imgur_uploader = UploadHandler(
+    inner_uploader=_imgur_upload_client,
+    provider_name="imgur",
+    table_adapter=DynamoAdapter(THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME),
 )
 
 
@@ -81,7 +91,11 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     failures: list[str] = []
 
     context = SubmissionContext(
-        _scheduler, _content_filesystem, _imgur_uploader, _analytics_manager
+        _scheduler,
+        _content_filesystem,
+        _imgur_uploader,
+        _analytics_manager,
+        _subscription_manager,
     )
 
     failures = asyncio.run(_process_records(records, context))
@@ -149,8 +163,14 @@ async def _run_event(
                 metrics.put_dimensions({"Operation": "PostToReddit"})
                 metrics.put_metric("Count", 1)
                 metrics.set_property("PostUuid", event_body["id"])
+                is_user_paid = (
+                    context.subscription_manager.get_subscription(
+                        event_body["entity_id"]
+                    )
+                    is not None
+                )
                 with timeit() as time_results:
-                    await post_to_reddit(client, event_body, context)
+                    await post_to_reddit(client, event_body, context, is_user_paid)
                 metrics.put_metric("Duration", time_results.time, "Seconds")
                 metrics.put_metric("Success", 1)
             elif event_body["event_type"] == "deletion":

@@ -322,6 +322,9 @@ export class ApplicationStage extends Stage {
           contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
           imgurClientId,
           fireDateIndexName: sharedResourceStack.fireDateIndexName,
+          subscriptionsTable: sharedResourceStack.subscriptionsTable,
+          thirdPartyUploadTrackerTable:
+            sharedResourceStack.thirdPartyUploadTrackerTable,
         }
       );
 

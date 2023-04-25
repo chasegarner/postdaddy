@@ -1,0 +1,168 @@
+from decimal import Decimal
+from pathlib import Path
+from typing import Generic, Literal, TypeVar, cast
+
+from typing_extensions import TypedDict  # Until Python 3.11
+
+from shared.content.filesystem import FileRecord
+from shared.dynamo import DynamoAdapter, DynamoKey
+from shared.principal import Principal
+from shared.thirdparty.uploader import Uploader
+
+T = TypeVar("T")
+
+KnownProvider = Literal["imgur"]
+
+
+class _PreviousUploadRecord(TypedDict):
+    pid: str
+    sk: str
+    media_url: str
+
+
+class _UploadDeletionRecord(TypedDict, Generic[T]):
+    pid: str
+    sk: str
+    deletion_data: T | None
+    deleted: bool
+    linked_post_count: int | Decimal
+
+
+class UploadHandler(Generic[T]):
+    def __init__(
+        self,
+        *,
+        inner_uploader: Uploader[T],
+        provider_name: KnownProvider,
+        table_adapter: DynamoAdapter,
+    ):
+        self._uploader = inner_uploader
+        self._table_adapter = table_adapter
+        self._provider_name: KnownProvider = provider_name
+
+    async def upload_media(
+        self, principal: Principal, file_record: FileRecord, file_path: Path
+    ):
+        if file_record["mime"] == "image/gif":
+            result = await self._uploader.upload_video_async(file_path, True)
+        elif file_record["type"] == "image":
+            result = await self._uploader.upload_image_async(file_path)
+        else:
+            result = await self._uploader.upload_video_async(file_path, False)
+
+        if result is None:
+            return None
+
+        self._write_master_media_record(principal, file_record["id"], result.link)
+        self._write_upload_deletion_record(principal, result.link, result.deletion_info)
+
+        return result.link
+
+    def _write_master_media_record(self, principal: Principal, file_id: str, url: str):
+        record: _PreviousUploadRecord = {
+            "pid": _make_partition_key_string(principal),
+            "sk": _make_previous_upload_record_sort_key_string(
+                file_id, self._provider_name
+            ),
+            "media_url": url,
+        }
+        self._table_adapter.write(record)
+
+    def get_previous_upload_url(self, principal: Principal, file_id: str):
+        record = self._table_adapter.read(
+            _make_partition_key(principal),
+            _make_previous_upload_record_sort_key(file_id, self._provider_name),
+        )
+
+        if not record:
+            return None
+
+        record = cast(_PreviousUploadRecord, record)
+
+        return record["media_url"]
+
+    def _write_upload_deletion_record(
+        self, principal: Principal, url: str, deletion_data: T | None
+    ):
+        record: _UploadDeletionRecord[T] = {
+            "pid": _make_partition_key_string(principal),
+            "sk": _make_upload_delete_record_sort_key_string(self._provider_name, url),
+            "deletion_data": deletion_data,
+            "deleted": False,
+            "linked_post_count": 0,
+        }
+        self._table_adapter.write(record)
+
+    def _get_upload_deletion_record(self, principal: Principal, url: str):
+        record = self._table_adapter.read(
+            _make_partition_key(principal),
+            _make_upload_delete_record_sort_key(self._provider_name, url),
+        )
+
+        if not record:
+            return None
+
+        return cast(_UploadDeletionRecord[T], record)
+
+    def increment_completed_post_count_for_media(self, principal: Principal, url: str):
+        self._table_adapter.increment(
+            _make_partition_key(principal),
+            _make_upload_delete_record_sort_key(self._provider_name, url),
+            "linked_post_count",
+        )
+
+    def get_number_of_completed_posts_using_content(
+        self, principal: Principal, url: str
+    ):
+        record = self._get_upload_deletion_record(principal, url)
+        if not record:
+            return 0
+        return record["linked_post_count"]
+
+    def delete_content(self, principal: Principal, url: str):
+        record = self._get_upload_deletion_record(principal, url)
+        if not record:
+            return None
+        if record["deletion_data"] is None:
+            return None
+        self._uploader.delete_media(record["deletion_data"])
+        self._table_adapter.update(
+            _make_partition_key(principal),
+            _make_upload_delete_record_sort_key(self._provider_name, url),
+            {"deleted": True},
+        )
+
+    async def was_previous_upload_deleted(self, url: str):
+        return await self._uploader.was_media_deleted_async(url)
+
+
+def _make_partition_key(principal: Principal) -> DynamoKey:
+    return {"name": "pid", "value": _make_partition_key_string(principal)}
+
+
+def _make_partition_key_string(principal: Principal):
+    return principal.id
+
+
+def _make_previous_upload_record_sort_key(
+    file_id: str, provider_name: str
+) -> DynamoKey:
+    return {
+        "name": "sk",
+        "value": _make_previous_upload_record_sort_key_string(file_id, provider_name),
+    }
+
+
+def _make_previous_upload_record_sort_key_string(file_id: str, provider_name: str):
+    return f"latest_upload_{file_id}_{provider_name}"
+
+
+def _make_upload_delete_record_sort_key(provider_name: str, url: str) -> DynamoKey:
+    return {
+        "name": "sk",
+        "value": _make_upload_delete_record_sort_key_string(provider_name, url),
+    }
+
+
+def _make_upload_delete_record_sort_key_string(provider_name: str, url: str):
+    return f"{provider_name}_{url}"
