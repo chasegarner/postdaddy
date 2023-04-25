@@ -6,7 +6,7 @@ from typing_extensions import TypedDict  # Until Python 3.11
 
 from shared.content.filesystem import FileRecord
 from shared.dynamo import DynamoAdapter, DynamoKey
-from shared.principal import Principal
+from shared.principal import SimplePrincipal
 from shared.thirdparty.uploader import Uploader
 
 T = TypeVar("T")
@@ -41,7 +41,7 @@ class UploadHandler(Generic[T]):
         self._provider_name: KnownProvider = provider_name
 
     async def upload_media(
-        self, principal: Principal, file_record: FileRecord, file_path: Path
+        self, principal: SimplePrincipal, file_record: FileRecord, file_path: Path
     ):
         if file_record["mime"] == "image/gif":
             result = await self._uploader.upload_video_async(file_path, True)
@@ -58,7 +58,9 @@ class UploadHandler(Generic[T]):
 
         return result.link
 
-    def _write_master_media_record(self, principal: Principal, file_id: str, url: str):
+    def _write_master_media_record(
+        self, principal: SimplePrincipal, file_id: str, url: str
+    ):
         record: _PreviousUploadRecord = {
             "pid": _make_partition_key_string(principal),
             "sk": _make_previous_upload_record_sort_key_string(
@@ -68,7 +70,7 @@ class UploadHandler(Generic[T]):
         }
         self._table_adapter.write(record)
 
-    def get_previous_upload_url(self, principal: Principal, file_id: str):
+    def get_previous_upload_url(self, principal: SimplePrincipal, file_id: str):
         record = self._table_adapter.read(
             _make_partition_key(principal),
             _make_previous_upload_record_sort_key(file_id, self._provider_name),
@@ -82,7 +84,7 @@ class UploadHandler(Generic[T]):
         return record["media_url"]
 
     def _write_upload_deletion_record(
-        self, principal: Principal, url: str, deletion_data: T | None
+        self, principal: SimplePrincipal, url: str, deletion_data: T | None
     ):
         record: _UploadDeletionRecord[T] = {
             "pid": _make_partition_key_string(principal),
@@ -93,7 +95,7 @@ class UploadHandler(Generic[T]):
         }
         self._table_adapter.write(record)
 
-    def _get_upload_deletion_record(self, principal: Principal, url: str):
+    def _get_upload_deletion_record(self, principal: SimplePrincipal, url: str):
         record = self._table_adapter.read(
             _make_partition_key(principal),
             _make_upload_delete_record_sort_key(self._provider_name, url),
@@ -104,7 +106,9 @@ class UploadHandler(Generic[T]):
 
         return cast(_UploadDeletionRecord[T], record)
 
-    def increment_completed_post_count_for_media(self, principal: Principal, url: str):
+    def increment_completed_post_count_for_media(
+        self, principal: SimplePrincipal, url: str
+    ):
         self._table_adapter.increment(
             _make_partition_key(principal),
             _make_upload_delete_record_sort_key(self._provider_name, url),
@@ -112,14 +116,14 @@ class UploadHandler(Generic[T]):
         )
 
     def get_number_of_completed_posts_using_content(
-        self, principal: Principal, url: str
+        self, principal: SimplePrincipal, url: str
     ):
         record = self._get_upload_deletion_record(principal, url)
         if not record:
             return 0
         return record["linked_post_count"]
 
-    def delete_content(self, principal: Principal, url: str):
+    def delete_content(self, principal: SimplePrincipal, url: str):
         record = self._get_upload_deletion_record(principal, url)
         if not record:
             return None
@@ -136,11 +140,11 @@ class UploadHandler(Generic[T]):
         return await self._uploader.was_media_deleted_async(url)
 
 
-def _make_partition_key(principal: Principal) -> DynamoKey:
+def _make_partition_key(principal: SimplePrincipal) -> DynamoKey:
     return {"name": "pid", "value": _make_partition_key_string(principal)}
 
 
-def _make_partition_key_string(principal: Principal):
+def _make_partition_key_string(principal: SimplePrincipal):
     return principal.id
 
 

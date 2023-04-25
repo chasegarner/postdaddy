@@ -17,7 +17,7 @@ import requests
 from post_submitter.context import SubmissionContext
 from post_submitter.model import NewPostPayload, NonRetryableError
 from shared.analytics import PostDetails
-from shared.principal import Principal, ProxyPrincipal
+from shared.principal import ProxyPrincipal, SimplePrincipal
 from shared.util import get_iso_time_string, now
 
 PostCaveats = Literal["missing_flair", "comment_failed", "oc_failed"]
@@ -326,7 +326,7 @@ async def _prepare_post_for_praw(
     inner_content = dynamo_formatted_post["content"]["body"]
     entity_id = dynamo_formatted_post["entity_id"]
     principal_id = f"{entity_id}_{dynamo_formatted_post['context_id']}"
-    principal = Principal.from_id(principal_id)
+    principal = SimplePrincipal.from_id(principal_id)
 
     if inner_content["type"] == "media":
         file_record = context.filesystem.get_file_info(
