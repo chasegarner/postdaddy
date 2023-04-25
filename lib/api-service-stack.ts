@@ -115,6 +115,18 @@ export class ApiServiceStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
+    const latest = lambda.addAlias("Live");
+
+    if (props.stage === "prod") {
+      const autoScaling = latest.addAutoScaling({
+        maxCapacity: 15,
+      });
+
+      autoScaling.scaleOnUtilization({
+        utilizationTarget: 0.6,
+      });
+    }
+
     profilingGroup.grantPublish(lambda);
     props.cursorEncSecret.grantRead(lambda);
 
@@ -152,7 +164,7 @@ export class ApiServiceStack extends Stack {
 
     const lambdaIntegration = new HttpLambdaIntegration(
       "ApiServiceHttpIntegration",
-      lambda
+      props.stage === "prod" ? latest : lambda
     );
 
     props.api.addRoutes({

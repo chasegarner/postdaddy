@@ -72,6 +72,19 @@ export class PaymentServiceStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
+    const latest = lambda.addAlias("Live");
+
+    // Enable for performance later?
+    // if (props.stage === "prod") {
+    //   const autoScaling = latest.addAutoScaling({
+    //     maxCapacity: 5,
+    //   });
+
+    //   autoScaling.scaleOnUtilization({
+    //     utilizationTarget: 0.7,
+    //   });
+    // }
+
     lambda.role?.attachInlinePolicy(
       new Policy(this, "PaymentLambdaPolicy", {
         statements: [
@@ -106,7 +119,7 @@ export class PaymentServiceStack extends Stack {
 
     const subscriptionRoutesLambdaIntegration = new HttpLambdaIntegration(
       "SubscriptionRoutesIntegration",
-      lambda
+      props.stage === "prod" ? latest : lambda
     );
 
     props.mainApi.addRoutes({

@@ -81,7 +81,7 @@ export class AuthenticationServiceStack extends Stack {
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
-      memorySize: 1024,
+      memorySize: 512,
     });
     this.logGroup = new LogGroup(this, "AuthenticationLambdaLogGroup", {
       logGroupName: `/aws/lambda/${lambda.functionName}`,
@@ -89,6 +89,18 @@ export class AuthenticationServiceStack extends Stack {
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
+
+    const latest = lambda.addAlias("Live");
+
+    if (props.stage === "prod") {
+      const autoScaling = latest.addAutoScaling({
+        maxCapacity: 5,
+      });
+
+      autoScaling.scaleOnUtilization({
+        utilizationTarget: 0.7,
+      });
+    }
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "AuthenticationUserPoolPolicy", {
@@ -141,7 +153,7 @@ export class AuthenticationServiceStack extends Stack {
 
     const lambdaIntegration = new HttpLambdaIntegration(
       "RPAuthLambdaIntegration",
-      lambda
+      props.stage === "prod" ? latest : lambda
     );
 
     const debugOrigins =

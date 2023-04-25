@@ -77,9 +77,21 @@ export class RedditIndexingServiceStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
 
+    const latest = apiLambda.addAlias("Live");
+
+    if (props.stage === "prod") {
+      const autoScaling = latest.addAutoScaling({
+        maxCapacity: 5,
+      });
+
+      autoScaling.scaleOnUtilization({
+        utilizationTarget: 0.7,
+      });
+    }
+
     const lambdaIntegration = new HttpLambdaIntegration(
       "IndexingServiceApiLambdaIntegration",
-      apiLambda
+      props.stage === "prod" ? latest : apiLambda
     );
 
     props.mainApi.addRoutes({
