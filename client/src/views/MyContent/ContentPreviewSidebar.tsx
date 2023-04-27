@@ -19,14 +19,18 @@ import {
   FaTrashAlt,
 } from "react-icons/fa";
 import { NsfwAwareVideo } from "../../components/NsfwAwareVideo";
+import { FileDeleteModal } from "./components/FileDeleteModal";
+import { useActionModal } from "../../components/ActionDialog";
 
 interface Props {
   files: ContentFile[];
   filenameTruncateLength?: number;
+  onDeleteFile: (file: ContentFile) => void;
 }
 
 export function ContentPreviewSidebar(props: Props) {
-  const { files } = props;
+  const { files, onDeleteFile } = props;
+  const { pushModal } = useActionModal();
 
   if (files.length === 0) {
     return null;
@@ -149,7 +153,17 @@ export function ContentPreviewSidebar(props: Props) {
           <Button size="md" leftIcon={<FaFileDownload />}>
             Download
           </Button>
-          <Button size="md" leftIcon={<FaTrashAlt />} colorScheme="red">
+          <Button
+            size="md"
+            leftIcon={<FaTrashAlt />}
+            colorScheme="red"
+            onClick={() => {
+              pushModal(FileDeleteModal, {
+                file: file,
+                onDelete: () => onDeleteFile(file),
+              });
+            }}
+          >
             Delete
           </Button>
         </Stack>

@@ -55,6 +55,7 @@ export function useFilePaginator(onError: (error: ApiErrorType) => boolean) {
       onError,
       onSuccess: () => {},
     },
+    (file) => file.id,
     initialCursor
   );
 

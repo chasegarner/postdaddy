@@ -159,14 +159,17 @@ export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
     React.SetStateAction<DataType[] | undefined>
   >;
   private hasNextSetter: React.Dispatch<React.SetStateAction<boolean>>;
+  private idGetter: (data: DataType) => string;
   constructor(
     paginator: Paginator<ResponseType, ErrorType, DataType, CursorType>,
     stateSetter: React.Dispatch<React.SetStateAction<DataType[] | undefined>>,
-    hasNextSetter: React.Dispatch<React.SetStateAction<boolean>>
+    hasNextSetter: React.Dispatch<React.SetStateAction<boolean>>,
+    idGetter: (data: DataType) => string
   ) {
     this.paginator = paginator;
     this.stateSetter = stateSetter;
     this.hasNextSetter = hasNextSetter;
+    this.idGetter = idGetter;
   }
 
   updateItem = (index: number, data: DataType) => {
@@ -176,6 +179,17 @@ export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
 
   deleteItem = (index: number) => {
     const newData = this.paginator.deleteItem(index);
+    this.stateSetter(newData);
+  };
+
+  deleteItemById = (id: string) => {
+    const matchingIndex = this.paginator
+      .getData()
+      .findIndex((item) => this.idGetter(item) === id);
+    if (matchingIndex === -1) {
+      return;
+    }
+    const newData = this.paginator.deleteItem(matchingIndex);
     this.stateSetter(newData);
   };
 
@@ -193,6 +207,7 @@ export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
 
 export function usePaginator<ResponseType, ErrorType, DataType, CursorType>(
   props: Props<ResponseType, ErrorType, DataType, CursorType>,
+  idGetter: (data: DataType) => string,
   initialCursor: CursorType
 ) {
   const [data, setData] = React.useState<DataType[] | undefined>();
@@ -219,7 +234,8 @@ export function usePaginator<ResponseType, ErrorType, DataType, CursorType>(
           initialCursor
         ),
         setData,
-        setHasNext
+        setHasNext,
+        idGetter
       ),
     []
   );

@@ -88,6 +88,11 @@ export function MyContentView() {
     });
   }
 
+  const onDeleteFile = (file: ContentFile) => {
+    setSelectedFiles([]);
+    paginator.deleteItemById(file.id);
+  };
+
   return (
     <>
       <Stack height={"100vh"} flex="1" spacing={0}>
@@ -116,10 +121,7 @@ export function MyContentView() {
                   onUpdateFile={(file: ContentFile) =>
                     paginator.updateItem(index, file)
                   }
-                  onDeleteFile={() => {
-                    setSelectedFiles([]);
-                    paginator.deleteItem(index);
-                  }}
+                  onDeleteFile={onDeleteFile}
                   setFileLoading={() => {}}
                   tags={fileTags}
                   createTag={async (value) => {
@@ -135,7 +137,12 @@ export function MyContentView() {
                 />
               )}
             />
-            {files && <ContentPreviewSidebar files={selectedFiles} />}
+            {files && (
+              <ContentPreviewSidebar
+                files={selectedFiles}
+                onDeleteFile={onDeleteFile}
+              />
+            )}
           </HStack>
         </Stack>
         <AppContextFileStatusBar stats={fileStats} />

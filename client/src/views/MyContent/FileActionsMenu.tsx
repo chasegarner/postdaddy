@@ -22,7 +22,7 @@ import { FileDeleteModal } from "./components/FileDeleteModal";
 interface Props {
   file: ContentFile;
   onUpdateFile: (updatedFile: ContentFile) => void;
-  onDeleteFile: () => void;
+  onDeleteFile: (file: ContentFile) => void;
   setFileLoading: (loading: boolean) => void;
   tags: ContentTag[] | undefined;
   createTag: (name: string) => Promise<boolean>;
@@ -45,7 +45,8 @@ export function FileActionsMenu(props: Props) {
       <Portal>
         <MenuList>
           <MenuItem
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               navigate(Paths.CreatePost + `?content=${file.id}`);
             }}
           >
@@ -54,7 +55,8 @@ export function FileActionsMenu(props: Props) {
           {/* <MenuItem>Edit image...</MenuItem> */}
           <MenuDivider />
           <MenuItem
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               pushModal(RenameFileModal, {
                 initialValue: file.filename,
                 file,
@@ -66,18 +68,20 @@ export function FileActionsMenu(props: Props) {
             Rename...
           </MenuItem>
           <MenuItem
-            onClick={() =>
+            onClick={(e) => {
+              e.stopPropagation();
               pushModal(EditFileTagsModal, {
                 targetFile: file,
                 allTags: props.tags,
                 createTag: props.createTag,
-              })
-            }
+              });
+            }}
           >
             Update tags...
           </MenuItem>
           <MenuItem
-            onClick={async () => {
+            onClick={async (e) => {
+              e.stopPropagation();
               setFileLoading(true);
               const [success, response] = await updateContentNsfw(
                 file.id,
@@ -94,17 +98,30 @@ export function FileActionsMenu(props: Props) {
             {file.nsfw ? "Unmark as NSFW" : "Mark as NSFW"}
           </MenuItem>
           <MenuDivider />
-          <MenuItem onClick={() => window.open(file.url)}>Download</MenuItem>
+          <MenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              window.open(file.url);
+            }}
+          >
+            Download
+          </MenuItem>
           {file.url !== file.original_url && (
-            <MenuItem onClick={() => window.open(file.original_url)}>
+            <MenuItem
+              onClick={(e) => {
+                e.stopPropagation();
+                window.open(file.original_url);
+              }}
+            >
               Download original
             </MenuItem>
           )}
           <MenuItem
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               pushModal(FileDeleteModal, {
                 file: props.file,
-                onDelete: () => onDeleteFile(),
+                onDelete: () => onDeleteFile(props.file),
               });
             }}
           >

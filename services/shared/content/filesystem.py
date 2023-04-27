@@ -1,3 +1,4 @@
+from decimal import Decimal
 import logging
 import time
 from typing import Any, Literal, TypedDict, cast
@@ -37,6 +38,8 @@ class _ImageProperties(TypedDict):
 
 class _VideoProperties(TypedDict):
     resolution: _Resolution
+    duration: int | Decimal
+    codec: str
     transforms: str | None  # TODO (PD-6)
 
 
