@@ -9,7 +9,12 @@ interface Props<T> {
 export function TanChakraTable<T>(props: Props<T>) {
   const { table } = props;
   return (
-    <Table size={"sm"} variant={"unstyled"}>
+    <Table
+      cursor={"default"}
+      userSelect={"none"}
+      size={"sm"}
+      variant={"unstyled"}
+    >
       <Thead>
         {table.getHeaderGroups().map((headerGroup) => (
           <Tr key={headerGroup.id}>

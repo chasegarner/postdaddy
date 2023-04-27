@@ -179,6 +179,13 @@ export function FilesTableView(props: Props) {
       <Flex overflowX={"auto"}>
         {files?.length !== 0 && <TanChakraTable table={table} />}
       </Flex>
+      <Flex
+        flex={1}
+        onClick={(e) => {
+          e.stopPropagation();
+          setSelectedFiles?.([]);
+        }}
+      ></Flex>
     </Flex>
   );
 }
