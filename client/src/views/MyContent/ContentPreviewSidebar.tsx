@@ -21,18 +21,22 @@ import {
 import { NsfwAwareVideo } from "../../components/NsfwAwareVideo";
 
 interface Props {
-  file: ContentFile | undefined;
+  files: ContentFile[];
   filenameTruncateLength?: number;
 }
 
 export function ContentPreviewSidebar(props: Props) {
-  const { file } = props;
+  const { files } = props;
 
-  if (file === undefined) {
+  if (files.length === 0) {
     return null;
   }
 
   const truncateAt = props.filenameTruncateLength ?? 32;
+
+  // TODO: Handle multiple files
+
+  const file = files[0]!;
 
   return (
     <Box

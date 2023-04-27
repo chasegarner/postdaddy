@@ -8,8 +8,7 @@ import { showApiError } from "../../context/NotificationContext";
 interface OwnRenameFileModalProps {
   initialValue: string;
   file: ContentFile;
-  fileIndex: number;
-  updateFile: (index: number, updatedFile: ContentFile) => void;
+  onUpdate: (updatedFile: ContentFile) => void;
   setFileLoading: (loading: boolean) => void;
 }
 
@@ -29,7 +28,7 @@ export function RenameFileModal(props: RenameFileModalProps) {
       newFilename.trim()
     );
     if (success) {
-      props.updateFile(props.fileIndex, response.file);
+      props.onUpdate(response.file);
       props.onClose();
     } else {
       showApiError(toast, "Failed to update filename", response);

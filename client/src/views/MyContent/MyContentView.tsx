@@ -30,9 +30,7 @@ export function MyContentView() {
   const [fileStats, setFileStats] = React.useState<
     FileStats | "error" | undefined
   >();
-  const [selectedFile, setSelectedFile] = React.useState<
-    ContentFile | undefined
-  >();
+  const [selectedFiles, setSelectedFiles] = React.useState<ContentFile[]>([]);
 
   const [sortOrder, setSortOrder] =
     React.useState<ContentSortOrder>("ascending");
@@ -109,14 +107,19 @@ export function MyContentView() {
           <HStack height={"100%"} spacing={0}>
             <FilesTableView
               files={files}
+              selectedFiles={selectedFiles}
+              setSelectedFiles={setSelectedFiles}
               onUploadClick={onUploadClick}
-              onRowSelect={(file) => setSelectedFile(file)}
               lastColumnControls={(file, index) => (
                 <FileActionsMenu
                   file={file}
-                  fileIndex={index}
-                  updateFile={paginator.updateItem}
-                  deleteFile={paginator.deleteItem}
+                  onUpdateFile={(file: ContentFile) =>
+                    paginator.updateItem(index, file)
+                  }
+                  onDeleteFile={() => {
+                    setSelectedFiles([]);
+                    paginator.deleteItem(index);
+                  }}
                   setFileLoading={() => {}}
                   tags={fileTags}
                   createTag={async (value) => {
@@ -132,7 +135,7 @@ export function MyContentView() {
                 />
               )}
             />
-            {files && <ContentPreviewSidebar file={selectedFile} />}
+            {files && <ContentPreviewSidebar files={selectedFiles} />}
           </HStack>
         </Stack>
         <AppContextFileStatusBar stats={fileStats} />

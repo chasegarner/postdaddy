@@ -8,40 +8,31 @@ import {
   Portal,
   useToast,
 } from "@chakra-ui/react";
-import React, { useRef } from "react";
+import React from "react";
 import { FaEllipsisH } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import {
-  ContentFile,
-  deleteFiles,
-  ContentTag,
-  updateContentNsfw,
-} from "../../api/content";
+import { ContentFile, ContentTag, updateContentNsfw } from "../../api/content";
 import { useActionModal } from "../../components/ActionDialog";
-import {
-  generateNotification,
-  NotificationType,
-  showApiError,
-} from "../../context/NotificationContext";
+import { showApiError } from "../../context/NotificationContext";
 import { Paths } from "../../routes";
 import { EditFileTagsModal } from "./EditFileTagsModal";
 import { RenameFileModal } from "./RenameFileModal";
+import { FileDeleteModal } from "./components/FileDeleteModal";
 
 interface Props {
   file: ContentFile;
-  fileIndex: number;
-  updateFile: (index: number, updatedFile: ContentFile) => void;
-  deleteFile: (index: number) => void;
+  onUpdateFile: (updatedFile: ContentFile) => void;
+  onDeleteFile: () => void;
   setFileLoading: (loading: boolean) => void;
   tags: ContentTag[] | undefined;
   createTag: (name: string) => Promise<boolean>;
 }
 
 export function FileActionsMenu(props: Props) {
-  const { file, fileIndex, updateFile, setFileLoading } = props;
+  const { file, onUpdateFile, onDeleteFile, setFileLoading } = props;
   const toast = useToast();
   const navigate = useNavigate();
-  const { showModal, pushModal } = useActionModal();
+  const { pushModal } = useActionModal();
 
   return (
     <Menu>
@@ -67,8 +58,7 @@ export function FileActionsMenu(props: Props) {
               pushModal(RenameFileModal, {
                 initialValue: file.filename,
                 file,
-                fileIndex,
-                updateFile,
+                onUpdate: onUpdateFile,
                 setFileLoading,
               });
             }}
@@ -94,7 +84,7 @@ export function FileActionsMenu(props: Props) {
                 !file.nsfw
               );
               if (success) {
-                updateFile(fileIndex, response.file);
+                onUpdateFile(response.file);
               } else {
                 showApiError(toast, "Failed to update NSFW status", response);
               }
@@ -112,32 +102,9 @@ export function FileActionsMenu(props: Props) {
           )}
           <MenuItem
             onClick={() => {
-              showModal({
-                title: "Confirm Delete",
-                children: <>Delete file {`${file.filename}`}?</>,
-                action: async (close, setLoading) => {
-                  setLoading(true);
-                  const [success, response] = await deleteFiles([file.id]);
-                  if (success) {
-                    generateNotification(
-                      {
-                        title: "File delete successfully",
-                        description: `File "${file.filename}" was deleted successfully.`,
-                        type: NotificationType.Success,
-                        hasClose: true,
-                      },
-                      toast
-                    );
-                    props.deleteFile(fileIndex);
-                  } else {
-                    showApiError(toast, "Failed to delete file", response);
-                  }
-                  setLoading(false);
-                  close();
-                },
-                actionButtonText: `Delete File`,
-                actionButtonProps: { colorScheme: "red" },
-                cancelButtonText: "Keep File",
+              pushModal(FileDeleteModal, {
+                file: props.file,
+                onDelete: () => onDeleteFile(),
               });
             }}
           >

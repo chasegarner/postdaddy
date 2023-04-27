@@ -32,33 +32,29 @@ interface Props {
   hideColumns?: HideColumns;
   filenameTruncateLength?: number;
   onUploadClick: () => void;
-  onRowSelect?: (file: ContentFile | undefined) => void;
+  selectedFiles: ContentFile[];
+  setSelectedFiles?: (index: ContentFile[]) => void;
 }
 
 export function FilesTableView(props: Props) {
-  const { files, lastColumnControls } = props;
+  const { files, lastColumnControls, selectedFiles, setSelectedFiles } = props;
   const { timezone, use24HourTime } = useDatePreferences();
 
-  const [rowSelection, setRowSelection] = React.useState({});
-
-  React.useEffect(() => {
-    const keys = Object.keys(rowSelection);
-    if (files && keys && keys.length > 0) {
-      const num = Number(keys[0]);
-      if (num !== undefined) {
-        props.onRowSelect?.(files[num]!);
-      }
-    } else {
-      props.onRowSelect?.(undefined);
-    }
-  }, [rowSelection]);
+  const selectedRowIds = new Set(selectedFiles.map((file) => file.id));
+  const selectedRowIndices =
+    files
+      ?.map((file, index) => (selectedRowIds.has(file.id) ? index : -1))
+      .filter((index) => index !== -1) ?? [];
+  const computedRowSelection = Object.fromEntries(
+    Object.entries(selectedRowIndices).map(([_, index]) => [`${index}`, true])
+  );
 
   const truncateAt = props.filenameTruncateLength ?? 40;
   const columnHelper = createColumnHelper<ContentFile>();
 
   const tableColumns: ColumnDef<any, any>[] = [];
 
-  if (props.onRowSelect) {
+  if (props.setSelectedFiles) {
     tableColumns.push({
       id: "select",
       cell: ({ row }) => {
@@ -151,9 +147,18 @@ export function FilesTableView(props: Props) {
     getCoreRowModel: getCoreRowModel(),
     enableRowSelection: true,
     enableMultiRowSelection: false,
-    onRowSelectionChange: setRowSelection,
+    onRowSelectionChange: (state) => {
+      const stateFn = state as any;
+      const newSelection: Record<string, boolean> = stateFn();
+      const indices = new Set(
+        Object.keys(newSelection).map((index) => Number(index))
+      );
+      setSelectedFiles?.(
+        files?.filter((file, index) => indices.has(index)) ?? []
+      );
+    },
     state: {
-      rowSelection,
+      rowSelection: computedRowSelection,
     },
   });
 
