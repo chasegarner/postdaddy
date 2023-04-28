@@ -37,12 +37,14 @@ export async function getContentUploadUrlParameters(): AsyncApiResponse<GetConte
   return makeApiResponse(response, new Set([200, 402]));
 }
 
+export type ContentClassification = "sfw" | "nsfw" | "adult";
+
 interface BaseContentFile {
   id: string;
   upload_date: string;
   last_modified: string;
   filename: string;
-  nsfw: boolean;
+  classification: ContentClassification;
   url: string;
   original_url: string;
   preview_url: string;
@@ -127,14 +129,17 @@ interface UpdateContentFileResponse extends GenericSuccessResponse {
   file: ContentFile;
 }
 
-export async function updateContentNsfw(
+export async function updateContentClassification(
   id: string,
-  nsfw: boolean
+  classification: ContentClassification
 ): AsyncApiResponse<UpdateContentFileResponse> {
-  const response = await runPutRequest(getApiEndpoint("content/update/nsfw"), {
-    id,
-    nsfw,
-  });
+  const response = await runPutRequest(
+    getApiEndpoint("content/update/classification"),
+    {
+      id,
+      classification,
+    }
+  );
   return makeApiResponse(response);
 }
 

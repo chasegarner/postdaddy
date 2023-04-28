@@ -83,11 +83,11 @@ class _UpdateNsfwStatusRequest(_BaseUpdateRequest):
     classification: ContentClassification
 
 
-@router.authorized_route("/content/update/nsfw", method=HttpMethod.PUT)
-def update_nsfw_status(context: RequestContext, principal: Principal):
+@router.authorized_route("/content/update/classification", method=HttpMethod.PUT)
+def update_content_classification(context: RequestContext, principal: Principal):
     request = trycast(_UpdateNsfwStatusRequest, context.body)
     if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected id and nsfw")
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected id and classification")
 
     controller = get_controller(principal)
     updated_file = controller.update_content_classification(

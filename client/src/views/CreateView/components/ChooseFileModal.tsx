@@ -156,6 +156,7 @@ function FileView(props: FileViewProps) {
     <Flex maxH={"50vh"} overflowY={"scroll"}>
       <FilesTableView
         files={files}
+        selectedFiles={[]}
         onUploadClick={props.onUploadClick}
         hideColumns={{ size: true }}
         lastColumnControls={(file, index) => (

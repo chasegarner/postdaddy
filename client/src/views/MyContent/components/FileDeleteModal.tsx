@@ -8,6 +8,7 @@ import {
   generateNotification,
   showApiError,
 } from "../../../context/NotificationContext";
+import { truncateStringWithEllipsis } from "../../../utils";
 
 interface OwnProps {
   file: ContentFile;
@@ -27,8 +28,11 @@ export function FileDeleteModal(props: Props) {
     if (success) {
       generateNotification(
         {
-          title: "File delete successfully",
-          description: `File "${props.file.filename}" was deleted successfully.`,
+          title: "File Deleted",
+          description: `File "${truncateStringWithEllipsis(
+            props.file.filename,
+            28
+          )}" was deleted successfully.`,
           type: NotificationType.Success,
           hasClose: true,
         },

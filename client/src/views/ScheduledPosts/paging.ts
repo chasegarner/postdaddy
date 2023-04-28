@@ -70,6 +70,7 @@ export function usePostsPaginator(
       onError,
       onSuccess: () => {},
     },
+    (post) => post.id,
     initialCursor
   );
 

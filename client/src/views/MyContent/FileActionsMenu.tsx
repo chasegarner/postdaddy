@@ -11,7 +11,11 @@ import {
 import React from "react";
 import { FaEllipsisH } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import { ContentFile, ContentTag, updateContentNsfw } from "../../api/content";
+import {
+  ContentFile,
+  ContentTag,
+  updateContentClassification,
+} from "../../api/content";
 import { useActionModal } from "../../components/ActionDialog";
 import { showApiError } from "../../context/NotificationContext";
 import { Paths } from "../../routes";
@@ -83,9 +87,9 @@ export function FileActionsMenu(props: Props) {
             onClick={async (e) => {
               e.stopPropagation();
               setFileLoading(true);
-              const [success, response] = await updateContentNsfw(
+              const [success, response] = await updateContentClassification(
                 file.id,
-                !file.nsfw
+                file.classification === "sfw" ? "nsfw" : "sfw"
               );
               if (success) {
                 onUpdateFile(response.file);
@@ -95,7 +99,7 @@ export function FileActionsMenu(props: Props) {
               setFileLoading(false);
             }}
           >
-            {file.nsfw ? "Unmark as NSFW" : "Mark as NSFW"}
+            {file.classification === "sfw" ? "Mark as NSFW" : "Unmark as NSFW"}
           </MenuItem>
           <MenuDivider />
           <MenuItem

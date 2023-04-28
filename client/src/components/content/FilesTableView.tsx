@@ -93,7 +93,7 @@ export function FilesTableView(props: Props) {
                   : ContentType.Video
               }
               content={info.row.original.preview_url}
-              nsfw={info.row.original.nsfw}
+              nsfw={info.row.original.classification !== "sfw"}
             />
             {innerContent}
           </HStack>
@@ -149,7 +149,11 @@ export function FilesTableView(props: Props) {
     enableMultiRowSelection: false,
     onRowSelectionChange: (state) => {
       const stateFn = state as any;
-      const newSelection: Record<string, boolean> = stateFn();
+      const newSelection: Record<string, boolean> | undefined = stateFn();
+      if (newSelection === undefined) {
+        setSelectedFiles?.([]);
+        return;
+      }
       const indices = new Set(
         Object.keys(newSelection).map((index) => Number(index))
       );

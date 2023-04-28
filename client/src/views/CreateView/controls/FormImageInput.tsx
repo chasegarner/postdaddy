@@ -34,7 +34,7 @@ export function FormImageInput(props: Props) {
           <ContentPreview
             initialContentType={ContentType.Image}
             content={selectedFile.url}
-            nsfw={selectedFile.nsfw}
+            nsfw={selectedFile.classification !== "sfw"}
           />
           <Button
             onClick={() => {

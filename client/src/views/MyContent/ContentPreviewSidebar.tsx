@@ -58,7 +58,7 @@ export function ContentPreviewSidebar(props: Props) {
             <AspectRatio ratio={10 / 7}>
               <NsfwAwareImage
                 src={file.preview_url}
-                nsfw={file.nsfw}
+                nsfw={file.classification !== "sfw"}
                 boxProps={{ borderRadius: "lg" }}
                 imageProps={{ borderRadius: "lg" }}
               />
@@ -67,7 +67,7 @@ export function ContentPreviewSidebar(props: Props) {
           {file.type === "video" && (
             <NsfwAwareVideo
               src={file.preview_url}
-              nsfw={file.nsfw}
+              nsfw={file.classification !== "sfw"}
               boxProps={{ borderRadius: "lg" }}
             />
           )}
