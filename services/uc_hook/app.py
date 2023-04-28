@@ -59,6 +59,7 @@ _user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
 
 class ExpectedMetadata(TypedDict):
     token: str
+    classification: ContentClassification
     # initial_tags: list[str]
     # nsfw: bool
 
@@ -151,7 +152,7 @@ def handle_file_uploaded(message: Message):
     tracer.put_metadata("file_id", file_id)
 
     try:
-        metadata = _get_metadata_from_payload(hook_data)
+        token = _get_token_from_payload(hook_data)
     except RuntimeError:
         if _STAGE == "prod":
             _uc_deleter.delete_file(file_uuid)
@@ -160,7 +161,7 @@ def handle_file_uploaded(message: Message):
         return True
 
     stage, principal_id, user_id = _uc_authorizer.get_id_key_and_uid_from_user_token(
-        metadata["token"]
+        token
     )
 
     if not stage or not principal_id or not user_id:
@@ -173,6 +174,14 @@ def handle_file_uploaded(message: Message):
 
     # File is intended for a different stage, stop processing
     if stage != _STAGE:
+        return True
+
+    try:
+        metadata = _get_metadata_from_payload(hook_data)
+    except RuntimeError:
+        _uc_deleter.delete_file(file_uuid)
+        tracer.put_metadata("upload_status", "bad_metadata")
+        _content_manager.record_file_upload_status(file_id, "bad_metadata")
         return True
 
     tracer.put_annotation("user", user_id)
@@ -255,12 +264,19 @@ def _get_hook_payload(context: Message):
     return payload
 
 
+def _get_token_from_payload(payload: UcWebhookPayloadV07):
+    raw_metadata = payload["data"]["metadata"]
+    token = raw_metadata.get("token")
+    if not token:
+        raise RuntimeError("No token in metadata payload")
+    return token
+
+
 def _get_metadata_from_payload(payload: UcWebhookPayloadV07):
     raw_metadata = payload["data"]["metadata"]
     metadata = trycast(ExpectedMetadata, raw_metadata)
     if not metadata:
-        logger.error("Incorrect metadata, received: %s", raw_metadata)
-        raise RuntimeError("Incorrect request metadata")
+        raise RuntimeError("Bad metadata payload")
     return metadata
 
 
@@ -273,7 +289,7 @@ def _get_file_attributes_from_uc_file(
         "upload_date": payload["data"]["datetime_uploaded"],
         "filename": payload["data"]["original_filename"],
         "size": payload["data"]["size"],
-        "classification": ContentClassification.NON_SENSITIVE,  # metadata["nsfw"],
+        "classification": _metadata["classification"],
         "tags": [],  # metadata["initial_tags"],
         "comment": "",
         "source": "uploadcare",

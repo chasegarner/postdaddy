@@ -3,14 +3,18 @@ import React from "react";
 import {
   Box,
   Button,
+  Center,
   Heading,
   HStack,
   Progress,
+  Select,
+  Spinner,
   Stack,
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";
 import {
+  ContentClassification,
   getContentUploadUrlParameters,
   SignedUploadParameters,
 } from "../../api/content";
@@ -191,6 +195,8 @@ export function Uploader(props: Props) {
   const [params, setParams] = React.useState<
     SignedUploadParameters | "exceeded" | undefined
   >();
+  const [classification, setClassification] =
+    React.useState<ContentClassification>("sfw");
 
   let uploaderRef = React.useCallback(
     (ref: any) => {
@@ -199,9 +205,10 @@ export function Uploader(props: Props) {
       }
       ref?.setUploadMetadata({
         token: params?.token,
+        classification,
       });
     },
-    [params]
+    [params, classification]
   );
 
   async function generateParameters() {
@@ -227,6 +234,11 @@ export function Uploader(props: Props) {
 
   return (
     <>
+      {params === undefined && (
+        <Center minHeight={"30vh"}>
+          <Spinner size="xl" />
+        </Center>
+      )}
       {params === "exceeded" && (
         <Stack align={"center"} justify="center">
           <Heading fontSize={"4xl"}>Upload limit reached.</Heading>
@@ -260,26 +272,49 @@ export function Uploader(props: Props) {
             </Stack>
           )}
           {uploaderState.status === "initial" && (
-            <Box display={"flex"} flexDir={"row"} minHeight={"30vh"}>
-              <lr-file-uploader-inline
-                css-src="https://unpkg.com/@uploadcare/blocks@0.20.1/web/file-uploader-inline.min.css"
-                class={classNames}
-                ctx-name="my-content"
-                style={{
-                  "--cfg-multiple": `${props.allowMultiple ? 1 : 0}`,
-                  "--cfg-confirm-upload": `${props.allowMultiple ? 1 : 0}`,
-                  "--cfg-secure-signature": `"${params.signature}"`,
-                  "--cfg-secure-expire": `${params.expire}`,
-                  "--darkmode": `${colorMode}`,
-                  flex: 1,
-                }}
-              >
-                <lr-upload-ctx-provider
+            <Stack spacing={"6"}>
+              <Box display={"flex"} flexDir={"row"} minHeight={"30vh"}>
+                <lr-file-uploader-inline
+                  css-src="https://unpkg.com/@uploadcare/blocks@0.20.1/web/file-uploader-inline.min.css"
+                  class={classNames}
                   ctx-name="my-content"
-                  ref={uploaderRef}
-                ></lr-upload-ctx-provider>
-              </lr-file-uploader-inline>
-            </Box>
+                  style={{
+                    "--cfg-multiple": `${props.allowMultiple ? 1 : 0}`,
+                    "--cfg-confirm-upload": `${props.allowMultiple ? 1 : 0}`,
+                    "--cfg-secure-signature": `"${params.signature}"`,
+                    "--cfg-secure-expire": `${params.expire}`,
+                    "--darkmode": `${colorMode}`,
+                    flex: 1,
+                  }}
+                >
+                  <lr-upload-ctx-provider
+                    ctx-name="my-content"
+                    ref={uploaderRef}
+                  ></lr-upload-ctx-provider>
+                </lr-file-uploader-inline>
+              </Box>
+              <HStack spacing={"6"}>
+                <Text whiteSpace={"nowrap"} flex={1} fontWeight={"medium"}>
+                  Media Classification:
+                </Text>
+                <Select
+                  value={classification}
+                  onChange={(e) =>
+                    setClassification(e.target.value as ContentClassification)
+                  }
+                >
+                  <option value={"sfw" satisfies ContentClassification}>
+                    Non-Sensitive (SFW)
+                  </option>
+                  <option value={"nsfw" satisfies ContentClassification}>
+                    Non-Adult NSFW
+                  </option>
+                  <option value={"adult" satisfies ContentClassification}>
+                    Adult NSFW
+                  </option>
+                </Select>
+              </HStack>
+            </Stack>
           )}
         </>
       )}

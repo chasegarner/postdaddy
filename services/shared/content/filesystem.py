@@ -1,5 +1,4 @@
 from decimal import Decimal
-from enum import Enum
 import logging
 import time
 from typing import Any, Literal, TypedDict, cast
@@ -27,10 +26,7 @@ ContentType = Literal["image", "video", "audio", "other"]
 ContentSource = Literal["uploadcare"]
 
 
-class ContentClassification(str, Enum):
-    NON_SENSITIVE = "sfw"
-    RESTRICTED_GENERAL = "nsfw"
-    ADULT = "adult"
+ContentClassification = Literal["sfw", "nsfw", "adult"]
 
 
 class _Resolution(TypedDict):
