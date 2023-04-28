@@ -9,6 +9,7 @@ from api.validate import RedditValidationPipeline
 from shared.analytics import AnalyticsManager, DateRange as AnalyticsDateRange
 from shared.config import LimitsModel
 from shared.content.filesystem import (
+    ContentClassification,
     ContentFilesystem,
     FileDoesNotExistError,
     FileSortBy,
@@ -721,12 +722,15 @@ class Controller(metaclass=abc.ABCMeta):
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
 
     @require(Permission.EDIT_CONTENT)
-    def update_content_nsfw_status(
-        self, principal: Principal, content_id: str, new_status: bool
+    def update_content_classification(
+        self,
+        principal: Principal,
+        content_id: str,
+        new_classification: ContentClassification,
     ):
         try:
             return self._content_manager.update_file(
-                principal.id, content_id, {"nsfw": new_status}
+                principal.id, content_id, {"classification": new_classification}
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")

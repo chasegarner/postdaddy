@@ -17,6 +17,7 @@ import requests
 from post_submitter.context import SubmissionContext
 from post_submitter.model import NewPostPayload, NonRetryableError
 from shared.analytics import PostDetails
+from shared.content.filesystem import ContentClassification
 from shared.principal import ProxyPrincipal, SimplePrincipal
 from shared.util import get_iso_time_string, now
 
@@ -336,8 +337,18 @@ async def _prepare_post_for_praw(
             raise MediaNotFoundError(
                 f"Media with id {inner_content['info']['file_id']} not found"
             )
-        use_imgur = file_record["nsfw"] or subreddit.over18
 
+        # TODO: over18 applies to stuff like r/cigars but also r/ass...need another way to disambiguate the image host
+        # Or just force the user to select a tag with a combo box with no default...
+        use_imgur = (
+            file_record["classification"] is ContentClassification.RESTRICTED_GENERAL
+            or subreddit.over18
+        )
+        use_redgifs = file_record["classification"] is ContentClassification.ADULT
+
+        if use_redgifs:
+            # TODO: Implement RedGifs uploading...
+            return None
         if use_imgur:
             previous_upload_url = context.imgur_uploader.get_previous_upload_url(
                 principal, file_record["id"]

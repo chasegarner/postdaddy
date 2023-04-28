@@ -2,6 +2,7 @@ from http import HTTPStatus
 from typing import Literal, TypedDict
 
 from api.router import get_app_config, get_controller, router
+from shared.content.filesystem import ContentClassification
 from shared.principal import Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.tc import trycast
@@ -79,7 +80,7 @@ def update_comment(context: RequestContext, principal: Principal):
 
 
 class _UpdateNsfwStatusRequest(_BaseUpdateRequest):
-    nsfw: bool
+    classification: ContentClassification
 
 
 @router.authorized_route("/content/update/nsfw", method=HttpMethod.PUT)
@@ -89,8 +90,8 @@ def update_nsfw_status(context: RequestContext, principal: Principal):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected id and nsfw")
 
     controller = get_controller(principal)
-    updated_file = controller.update_content_nsfw_status(
-        principal, request["id"], request["nsfw"]
+    updated_file = controller.update_content_classification(
+        principal, request["id"], request["classification"]
     )
 
     return success({"file": updated_file})

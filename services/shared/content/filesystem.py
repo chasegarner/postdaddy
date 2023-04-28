@@ -1,4 +1,5 @@
 from decimal import Decimal
+from enum import Enum
 import logging
 import time
 from typing import Any, Literal, TypedDict, cast
@@ -24,6 +25,12 @@ logger = logging.getLogger(__name__)
 
 ContentType = Literal["image", "video", "audio", "other"]
 ContentSource = Literal["uploadcare"]
+
+
+class ContentClassification(str, Enum):
+    NON_SENSITIVE = "sfw"
+    RESTRICTED_GENERAL = "nsfw"
+    ADULT = "adult"
 
 
 class _Resolution(TypedDict):
@@ -55,7 +62,7 @@ class _BaseRawFileRecord(_ContentRowKeys):
     v: Literal["v1"]
     filename: str
     mime: str
-    nsfw: bool
+    classification: ContentClassification
     last_posted: str | None
     tags: set[str] | None
     times_posted: int
@@ -96,7 +103,7 @@ class _FileRecordBase(TypedDict):
     upload_date: str
     last_modified: str
     filename: str
-    nsfw: bool
+    classification: ContentClassification
     url: str
     original_url: str
     preview_url: str
@@ -138,7 +145,7 @@ class NewFileAttributesBase(TypedDict):
     upload_date: str
     filename: str
     mime: str
-    nsfw: bool
+    classification: ContentClassification
     size: int
     tags: list[str]
     comment: str
@@ -173,7 +180,7 @@ NewFileAttributes = (
 
 class _MutableFileFields(TypedDict, total=False):
     filename: str
-    nsfw: bool
+    classification: ContentClassification
     transforms: str | None  # TODO (PD-6)
     comment: str
 
@@ -218,7 +225,7 @@ _SORT_TO_INDEX_NAME: dict[FileSortBy, _IndexInfo] = {
 
 class _Filters(TypedDict, total=False):
     filename_starts_with: str
-    nsfw: bool
+    classification: list[ContentClassification]
     tags: list[str]
     mime_types: list[str]
     types: ContentType
@@ -253,7 +260,7 @@ class ContentFilesystem:
             "upload_date": file_attributes["upload_date"],
             "last_modified": file_attributes["upload_date"],
             "filename": filename,
-            "nsfw": file_attributes["nsfw"],
+            "classification": file_attributes["classification"],
             "last_posted": "never",
             "times_posted": 0,
             "uploaded_by": file_attributes["uploaded_by"],
@@ -613,7 +620,7 @@ def _make_user_visible_file(
         "upload_date": file_record["upload_date"],
         "last_modified": file_record["last_modified"],
         "filename": file_record["filename"],
-        "nsfw": file_record["nsfw"],
+        "classification": file_record["classification"],
         "url": url_maker.get_transformed_url(file_record),
         "original_url": url_maker.get_original_url(file_record),
         "preview_url": url_maker.get_preview_url(file_record),

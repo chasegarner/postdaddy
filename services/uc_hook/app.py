@@ -5,6 +5,7 @@ from aws_lambda_powertools import Tracer
 
 from shared.config import RootConfig, get_main_configuration
 from shared.content.filesystem import (
+    ContentClassification,
     ContentFilesystem,
     ContentType,
     NewFileAttributes,
@@ -272,7 +273,7 @@ def _get_file_attributes_from_uc_file(
         "upload_date": payload["data"]["datetime_uploaded"],
         "filename": payload["data"]["original_filename"],
         "size": payload["data"]["size"],
-        "nsfw": False,  # metadata["nsfw"],
+        "classification": ContentClassification.NON_SENSITIVE,  # metadata["nsfw"],
         "tags": [],  # metadata["initial_tags"],
         "comment": "",
         "source": "uploadcare",

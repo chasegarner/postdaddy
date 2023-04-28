@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from shared.content.filesystem import FileRecord
+from shared.content.filesystem import ContentClassification, FileRecord
 from shared.dynamo import DynamoAdapter
 from shared.principal import SimplePrincipal
 from shared.thirdparty.uploader import Uploader, UploadInformation
@@ -52,7 +52,7 @@ async def test_upload_media(
         "upload_date": "",
         "last_modified": "",
         "filename": "test",
-        "nsfw": True,
+        "classification": ContentClassification.ADULT,
         "url": "https://cdn.com/image.jpg",
         "original_url": "",
         "preview_url": "",
