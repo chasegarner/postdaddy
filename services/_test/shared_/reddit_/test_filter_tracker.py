@@ -9,7 +9,6 @@ from shared.principal import SimplePrincipal
 from shared.reddit.filter_tracker import (
     CategoryFilterTracker,
     LifecycleStatus,
-    SimplePrincipal,
 )
 
 

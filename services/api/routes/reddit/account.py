@@ -29,22 +29,20 @@ from shared.routing import (
 from shared.tc import trycast
 
 
-def _build_user_from_reddit_response(context: RequestContext):
-    # Allow this cast because the type has already been checked
-    response = cast(RedditAuthorizationResponse, context.query_params)
+def _build_principal_from_account_connection_response(context: RequestContext):
+    try:
+        state = context.query_params["state"]
+    except KeyError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "No state found")
 
     user_info = OauthAccountConnectionAdapter(
         DynamoAdapter(PENDING_AUTHORIZATIONS_TABLE_NAME)
-    ).get_principal_for_auth_id(response["state"])
+    ).get_principal_for_auth_id(state)
     if not user_info:
         raise ErrorResponse(
             HTTPStatus.NOT_FOUND, "Connection request expired or not found"
         )
-    return ProxyPrincipal(
-        entity_id=user_info["entity_id"],
-        context_id="dummy_context",
-        _user_id=user_info["user_id"],
-    )
+    return user_info
 
 
 @router.authorized_route("/reddit/skip-onboard", method=HttpMethod.POST)
@@ -64,7 +62,7 @@ def stage_reddit_connection(_context: RequestContext, principal: Principal):
 @router.authorized_route_non_default(
     "/reddit/interactive/accept-connection",
     method=HttpMethod.GET,
-    principal_builder=_build_user_from_reddit_response,
+    principal_builder=_build_principal_from_account_connection_response,
 )
 def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
     response = _validate_reddit_response(context)

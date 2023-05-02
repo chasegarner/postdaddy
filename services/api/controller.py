@@ -298,9 +298,7 @@ class Controller(metaclass=abc.ABCMeta):
     @require(Permission.ADD_REDDIT_ACCOUNTS)
     def initiate_connect_reddit_account(self, principal: Principal):
         try:
-            url = self._reddit_accessor.initiate_account_connection(
-                principal.entity_id, principal.user_id
-            )
+            url = self._reddit_accessor.initiate_account_connection(principal)
         except InitiateConnectionError:
             raise PreconditionError("Error initiating Reddit account connection")
         return url

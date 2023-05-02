@@ -1,21 +1,21 @@
 from time import time
-from typing import TypedDict, cast
+from typing import Any, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter
+from shared.principal import Principal, ProxyPrincipal
 from shared.util import make_short_uuid
 
 
-class _AuthRecordUser(TypedDict):
+class _TempAuthRecord(TypedDict):
+    auth_id: str
     entity_id: str
     user_id: str
-
-
-class _TempAuthRecord(_AuthRecordUser):
-    auth_id: str
+    context_id: str
     ttl: int
 
 
 _AUTH_ID_KEY_NAME = "auth_id"
+_CONTEXT_ID_KEY_NAME = "context_id"
 _ENTITY_ID_KEY_NAME = "entity_id"
 _SECONDS_IN_AN_HOUR = 3600
 _USER_ID_KEY_NAME = "user_id"
@@ -25,18 +25,19 @@ class OauthAccountConnectionAdapter:
     def __init__(self, authorization_table_adapter: DynamoAdapter):
         self._adapter = authorization_table_adapter
 
-    def write_auth_id_for_principal(self, entity_id: str, user_id: str):
+    def write_auth_id_for_principal(self, principal: Principal):
         auth_id = _generate_temporary_auth_id()
         record: _TempAuthRecord = {
             _AUTH_ID_KEY_NAME: auth_id,
-            _ENTITY_ID_KEY_NAME: entity_id,
-            _USER_ID_KEY_NAME: user_id,
+            _ENTITY_ID_KEY_NAME: principal.entity_id,
+            _CONTEXT_ID_KEY_NAME: principal.context_id,
+            _USER_ID_KEY_NAME: principal.user_id,
             "ttl": int(time()) + _SECONDS_IN_AN_HOUR,
         }
         self._adapter.write(record)
         return auth_id
 
-    def get_principal_for_auth_id(self, auth_id: str) -> _AuthRecordUser | None:
+    def get_principal_for_auth_id(self, auth_id: str) -> ProxyPrincipal | None:
         record = cast(
             _TempAuthRecord | None,
             self._adapter.read({"name": _AUTH_ID_KEY_NAME, "value": auth_id}),
@@ -45,11 +46,17 @@ class OauthAccountConnectionAdapter:
         if not record:
             return
 
-        return {
-            _ENTITY_ID_KEY_NAME: record[_ENTITY_ID_KEY_NAME],
-            _USER_ID_KEY_NAME: record[_USER_ID_KEY_NAME],
-        }
+        return ProxyPrincipal(
+            record[_ENTITY_ID_KEY_NAME],
+            record[_CONTEXT_ID_KEY_NAME],
+            record[_USER_ID_KEY_NAME],
+        )
 
 
 def _generate_temporary_auth_id():
     return make_short_uuid()
+
+
+class InitiateConnectionError(Exception):
+    def __init__(self, *args: Any, **kwargs: Any):
+        super().__init__("Not authorized to initiate new connections", *args, **kwargs)

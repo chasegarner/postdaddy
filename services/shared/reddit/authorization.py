@@ -9,17 +9,15 @@ from urllib.parse import quote_plus
 import requests
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.oauth import OauthAccountConnectionAdapter
+from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
+from shared.principal import Principal
 from shared.reddit import MAIN_APP_USER_AGENT
-from shared.util import (
-    get_iso_time_string,
-    get_iso_time_string_from_epoch,
-)
+from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 _PARTITION_KEY_NAME = "entity_id"
 _SORT_KEY_NAME = "sk"
-_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "account_"
-_ACCOUNT_TOKENS_SORT_KEY_PREFIX = "tokens_"
+_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "reddit_account_"
+_ACCOUNT_TOKENS_SORT_KEY_PREFIX = "reddit_tokens_"
 
 _SCOPES = "submit identity flair read edit privatemessages mysubreddits"
 _REDDIT_ACCESS_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/access_token"
@@ -419,14 +417,14 @@ class RedditConnectionsAccessor:
         self._account_connection_adapter = account_connection_adapter
         self._reddit_secret = reddit_secret
 
-    def initiate_account_connection(self, entity_id: str, user_id: str):
+    def initiate_account_connection(self, principal: Principal):
         """
         :raises InitiateConnectionError: if the instance is not authorized to initiate a new account connection
         """
         if not self._account_connection_adapter:
             raise InitiateConnectionError
         authorization_id = self._account_connection_adapter.write_auth_id_for_principal(
-            entity_id, user_id
+            principal
         )
         return f"https://www.reddit.com/api/v1/authorize?client_id={self._reddit_secret['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._base_api_endpoint)}&duration=permanent&scope={_SCOPES}"
 
@@ -694,11 +692,6 @@ class CreateRedditConnectionError(Exception):
     def __init__(self, reason: _AccountConnectionError, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
         self.reason = reason
-
-
-class InitiateConnectionError(Exception):
-    def __init__(self, *args: Any, **kwargs: Any):
-        super().__init__("Not authorized to initiate new connections", *args, **kwargs)
 
 
 class RedditPermissionsError(Exception):
