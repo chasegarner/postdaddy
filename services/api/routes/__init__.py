@@ -7,3 +7,4 @@ from .reddit import dynamic  # type: ignore
 from .reddit import imports  # type: ignore
 from .reddit import posts  # type: ignore
 from .reddit import subreddits  # type: ignore
+from .redgifs import account  # type: ignore

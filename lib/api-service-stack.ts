@@ -211,6 +211,15 @@ export class ApiServiceStack extends Stack {
       ),
     });
 
+    props.api.addRoutes({
+      path: "/redgifs/interactive/accept-connection",
+      methods: [HttpMethod.GET],
+      integration: lambdaIntegration,
+      authorizer: props.authorizerServiceStack.makeOriginAuthorizer(
+        "MainApiRedgifsResponseAuthorizer"
+      ),
+    });
+
     // "grant" is preferred over "grantReadWrite" to exclude the "Scan" permission.
     props.postTable.grant(
       lambda,

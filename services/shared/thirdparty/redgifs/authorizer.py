@@ -8,7 +8,6 @@ import requests
 from shared.dynamo import DynamoAdapter
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal
-from shared.tc import trycast
 
 logger = logging.getLogger(__name__)
 
@@ -46,22 +45,34 @@ RedgifsAuthorizationResponse = (
 
 
 class _RedgifsAccessTokenResponse(TypedDict):
+    token_type: Literal["Bearer"]
+    scope: str
     access_token: str
-    token_type: Literal["bearer"]
     expires_in: int
     refresh_token: str
+    refresh_token_expires_in: int
 
 
 class _RedgifsUserInfoResponse(TypedDict):
     creationtime: int
+    description: str | None
+    email: str
     followers: int
     following: int
     gifs: int
     name: str
-    profileImageUrl: str
+    poster: str | None
+    preferences: list[str]
+    preview: str | None
+    profileImageUrl: str | None
     profileUrl: str
+    publishedCollections: int
     publishedGifs: int
+    roles: None
+    status: str
     subscription: int
+    thumbnail: str | None
+    totalGifs: int
     url: str
     username: str
     verified: bool
@@ -150,10 +161,7 @@ class RedgifsConnectionsAccessor:
             response = requests.post(
                 _ACCESS_TOKEN_ENDPOINT,
                 data=body,
-                # TODO: Might need this...
-                # headers={
-                #     "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
-                # },
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
                 timeout=5,
             )
 
@@ -179,7 +187,7 @@ class RedgifsConnectionsAccessor:
             )
             return None
 
-        return trycast(_RedgifsAccessTokenResponse, token_payload)
+        return cast(_RedgifsAccessTokenResponse, token_payload)
 
     def _write_tokens_to_accounts_table(
         self,
@@ -194,14 +202,14 @@ class RedgifsConnectionsAccessor:
             "access_token": tokens["access_token"],
             "access_token_expiry": int(time()) + (tokens["expires_in"] - (60 * 60)),
             "refresh_token": tokens["refresh_token"],
-            "scope": {"lol"},  # TODO
+            "scope": set(tokens["scope"].split()),
             "linked": True,
         }
         user_record: _RedgifsUserInfoRecord = {
             _PARTITION_KEY_NAME: principal.entity_id,
             _SORT_KEY_NAME: f"{_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX}{user_info['username'].lower()}",
             "account_name": user_info["username"],
-            "avatar": user_info["profileImageUrl"],
+            "avatar": user_info["profileImageUrl"] or "",
             "profile_url": user_info["url"],
             "verified": user_info["verified"],
         }

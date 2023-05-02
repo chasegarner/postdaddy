@@ -32,6 +32,7 @@ import { RedditAccount } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
 import { FaExclamationTriangle, FaHammer, FaLink } from "react-icons/fa";
 import { DeleteRedditAccountModal } from "./DeleteRedditAccountModal";
+import { connectRedgifsAccount } from "../../api/redgifs";
 
 export const RedditAccountSettings = (props: StackProps) => {
   const appContext = useApplicationContext();
@@ -237,6 +238,21 @@ async function addRedditAccount(
   } else {
     setLoading(false);
     showApiError(toast, "Could not connect Reddit account.", response);
+  }
+}
+
+async function addRedgifsAccount(
+  setLoading: (loading: boolean) => void,
+  toast: ReturnType<typeof useToast>
+) {
+  setLoading(true);
+  const [success, response] = await connectRedgifsAccount();
+
+  if (success) {
+    window.location = response.redirect_uri as unknown as Location;
+  } else {
+    setLoading(false);
+    showApiError(toast, "Could not connect Redgifs account.", response);
   }
 }
 
