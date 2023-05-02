@@ -9,7 +9,7 @@ export enum Paths {
   ImportPostsConfirm = "/posts/import/confirm",
   Settings = "/settings",
   UserPreferences = "/settings/user",
-  RedditAccounts = "/settings/accounts/reddit",
+  ConnectedAccounts = "/settings/accounts",
   Subscription = "/settings/subscription",
   ChangeSubscription = "/settings/subscription/change",
   Teams = "/settings/teams",

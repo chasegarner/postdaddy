@@ -106,7 +106,7 @@ export const CondensedAccountSwitcher = (props: Props) => {
             appContext.user.email,
             appContext.user.teams
           )}
-          <MenuItem as={Link} to={Paths.RedditAccounts} rounded="md">
+          <MenuItem as={Link} to={Paths.ConnectedAccounts} rounded="md">
             {accountsMaxed ? "Manage Reddit accounts" : "Add a Reddit account"}
           </MenuItem>
           {/* This should do more than redirecting to the Teams pane */}

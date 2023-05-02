@@ -38,7 +38,7 @@ export function PostingWarnings(props: Props) {
           description="You must connect a Reddit account to schedule posts."
           allowClose={false}
           buttonTitle={"Connect account"}
-          buttonOnClick={() => navigate(Paths.RedditAccounts)}
+          buttonOnClick={() => navigate(Paths.ConnectedAccounts)}
           rounded={true}
         />
       )}

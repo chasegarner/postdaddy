@@ -103,7 +103,7 @@ export const router = createBrowserRouter([
             element: <UserView />,
           },
           {
-            path: Paths.RedditAccounts,
+            path: Paths.ConnectedAccounts,
             element: <UserView />,
           },
           {

@@ -54,6 +54,7 @@ interface Props extends StackProps {
   crispSecret: ISecret;
   authorizerServiceStack: AuthorizerServiceStack;
   fireDateIndexName: string;
+  redgifsSecret: ISecret;
 }
 
 export class ApiServiceStack extends Stack {
@@ -103,6 +104,7 @@ export class ApiServiceStack extends Stack {
         USERS_TABLE_NAME: props.usersTable.tableName,
         FILTER_TRACKER_TABLE_NAME: props.filterTrackerTable.tableName,
         CRISP_SECRET_NAME: props.crispSecret.secretName,
+        REDGIFS_SECRET_NAME: props.redgifsSecret.secretName,
         DATE_INDEX_NAME: props.fireDateIndexName,
       },
       timeout: Duration.seconds(20),
@@ -272,6 +274,7 @@ export class ApiServiceStack extends Stack {
 
     props.ucSecret.grantRead(lambda);
     props.crispSecret.grantRead(lambda);
+    props.redgifsSecret.grantRead(lambda);
 
     props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:UpdateItem");
 

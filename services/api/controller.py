@@ -52,6 +52,10 @@ from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
 from shared.subscription import Subscription, SubscriptionManager
 from shared.teams import Permission, TeamManager, TeamMetadata, require
+from shared.thirdparty.redgifs.authorizer import (
+    RedgifsAuthorizationResponse,
+    RedgifsConnectionsAccessor,
+)
 from shared.types import DateRange
 from shared.usage import UsageManager
 from shared.user import User, UserManager, UserPool
@@ -86,6 +90,7 @@ class Controller(metaclass=abc.ABCMeta):
         subreddit_filter_tracker: CategoryFilterTracker,
         user_manager: UserManager,
         flag_accessor: FlagAccessor,
+        redgifs_connections_accessor: RedgifsConnectionsAccessor,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -109,6 +114,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._subreddit_filter_tracker = subreddit_filter_tracker
         self._user_manager = user_manager
         self._flag_accessor = flag_accessor
+        self._redgifs_connections_accessor = redgifs_connections_accessor
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -329,6 +335,24 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         return self._reddit_accessor.delete_connection(
             principal.entity_id, account_username
+        )
+
+    def initiate_connect_redgifs_account(self, principal: Principal):
+        try:
+            url = self._redgifs_connections_accessor.initiate_account_connection(
+                principal
+            )
+        except InitiateConnectionError:
+            raise PreconditionError("Error initiating Reddit account connection")
+        return url
+
+    def connect_redgifs_account(
+        self,
+        principal: Principal,
+        authorization_response: RedgifsAuthorizationResponse,
+    ):
+        return self._redgifs_connections_accessor.complete_connection(
+            principal, authorization_response
         )
 
     def get_current_month_scheduled_post_count(self, principal: Principal):

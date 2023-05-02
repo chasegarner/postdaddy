@@ -52,6 +52,7 @@ export class SharedResourceStack extends Stack {
   ucSecret: ISecret;
   encKeySecret: ISecret;
   crispSecret: ISecret;
+  redgifsSecret: ISecret;
 
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
@@ -371,6 +372,12 @@ export class SharedResourceStack extends Stack {
     );
 
     this.crispSecret = Secret.fromSecretNameV2(this, "CrispKey", "CrispKey");
+
+    this.redgifsSecret = Secret.fromSecretNameV2(
+      this,
+      "RedgifsKeys",
+      "RedgifsKeys"
+    );
 
     this.eventsDlq = new Queue(this, "EventsDLQ");
     this.eventsQueue = new Queue(this, "EventsQueue", {

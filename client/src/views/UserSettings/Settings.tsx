@@ -21,7 +21,7 @@ import { PrivacySettings } from "./Privacy/PrivacySettings";
 
 const TabToPath: Partial<Record<Paths, number>> = {
   [Paths.UserPreferences]: 0,
-  [Paths.RedditAccounts]: 1,
+  [Paths.ConnectedAccounts]: 1,
   // [Paths.Teams]: 2,
   [Paths.Subscription]: 2,
   [Paths.Privacy]: 3,
@@ -30,7 +30,7 @@ const TabToPath: Partial<Record<Paths, number>> = {
 const tabToPageTitle: Partial<Record<Paths, string>> = {
   [Paths.Settings]: "Settings",
   [Paths.UserPreferences]: "Settings",
-  [Paths.RedditAccounts]: "Connected Accounts",
+  [Paths.ConnectedAccounts]: "Connected Accounts",
   [Paths.Subscription]: "Manage Subscription",
   [Paths.Teams]: "Teams and Invites",
   [Paths.Privacy]: "Privacy",
@@ -46,7 +46,7 @@ const UserSettings = () => {
     if (index === 0) {
       navigate(Paths.UserPreferences);
     } else if (index === 1) {
-      navigate(Paths.RedditAccounts);
+      navigate(Paths.ConnectedAccounts);
       // } else if (index === 2) {
       //   navigate(Paths.Teams);
     } else if (index === 2) {

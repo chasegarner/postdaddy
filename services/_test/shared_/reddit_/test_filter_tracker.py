@@ -6,10 +6,7 @@ import pytest
 
 from shared.dynamo import DynamoAdapter
 from shared.principal import SimplePrincipal
-from shared.reddit.filter_tracker import (
-    CategoryFilterTracker,
-    LifecycleStatus,
-)
+from shared.reddit.filter_tracker import CategoryFilterTracker, LifecycleStatus
 
 
 @pytest.fixture

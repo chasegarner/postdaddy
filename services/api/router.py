@@ -1,3 +1,4 @@
+from http import HTTPStatus
 import logging
 
 from api.controller import TeamController, UserController
@@ -24,7 +25,7 @@ from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
-from shared.routing import PrincipalRouter
+from shared.routing import ErrorResponse, PrincipalRouter, RequestContext
 from shared.scheduler import PostScheduler
 from shared.secret import get_secret, get_typed_secret
 from shared.settings import SettingsAccessor
@@ -32,6 +33,10 @@ from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
 from shared.teams import TeamManager
 from shared.thirdparty.imgur import ImgurClient
+from shared.thirdparty.redgifs.authorizer import (
+    RedgifsConnectionsAccessor,
+    RedgifsSecret,
+)
 from shared.usage import UsageManager
 from shared.user import UserManager, UserPool
 from shared.util import require
@@ -65,12 +70,14 @@ _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 _FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
 _CRISP_SECRET_NAME = require("CRISP_SECRET_NAME")
 _DATE_INDEX_NAME = require("DATE_INDEX_NAME")
+_REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
 
 logger = logging.getLogger(__name__)
 
 user_pool = UserPool(_USER_POOL_ID)
 _enc_key = get_secret(_CURSOR_ENC_KEY_NAME)["key"].encode("ascii")
 crisp_key = get_secret(_CRISP_SECRET_NAME)["key"]
+_redgifs_secret = get_typed_secret(_REDGIFS_SECRET_NAME, RedgifsSecret)
 _event_queue = SqsAdapter(_EVENT_QUEUE_URL)
 _event_manager = EventManager(_event_queue, DynamoAdapter(_EVENT_TABLE_NAME))
 _post_table_adapter = DynamoAdapter(_POST_TABLE_NAME)
@@ -83,13 +90,20 @@ _post_scheduler = PostScheduler(
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
 _reddit_table_adapter = DynamoAdapter(_REDDIT_ACCOUNTS_TABLE_NAME)
 _pending_authorizations_table_adapter = DynamoAdapter(PENDING_AUTHORIZATIONS_TABLE_NAME)
+_oauth_account_connection_adapter = OauthAccountConnectionAdapter(
+    _pending_authorizations_table_adapter
+)
 _reddit_connections_accessor = RedditConnectionsAccessor(
     reddit_table_adapter=_reddit_table_adapter,
     base_api_endpoint=_BASE_API_ENDPOINT,
-    account_connection_adapter=OauthAccountConnectionAdapter(
-        _pending_authorizations_table_adapter
-    ),
+    account_connection_adapter=_oauth_account_connection_adapter,
     reddit_secret=_reddit_secret,
+)
+_redgifs_connections_accessor = RedgifsConnectionsAccessor(
+    social_accounts_table_adapter=_reddit_table_adapter,
+    redgifs_secret=_redgifs_secret,
+    account_connection_adapter=_oauth_account_connection_adapter,
+    own_base_api_endpoint=_BASE_API_ENDPOINT,
 )
 _reddit_post_importer = RedditPostImporter(
     DynamoAdapter(_IMPORT_REDDIT_POST_TABLE_NAME)
@@ -164,6 +178,20 @@ def get_enc_key():
     return _enc_key
 
 
+def build_principal_from_account_connection_response(context: RequestContext):
+    try:
+        state = context.query_params["state"]
+    except KeyError:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "No state found")
+
+    user_info = _oauth_account_connection_adapter.get_principal_for_auth_id(state)
+    if not user_info:
+        raise ErrorResponse(
+            HTTPStatus.NOT_FOUND, "Connection request expired or not found"
+        )
+    return user_info
+
+
 def _build_user_controller():
     return UserController(
         connections_accessor=_reddit_connections_accessor,
@@ -188,6 +216,7 @@ def _build_user_controller():
         subreddit_filter_tracker=_subreddit_filter_tracker,
         user_manager=user_manager,
         flag_accessor=_flag_accessor,
+        redgifs_connections_accessor=_redgifs_connections_accessor,
     )
 
 
@@ -215,6 +244,7 @@ def _build_team_controller():
         subreddit_filter_tracker=_subreddit_filter_tracker,
         user_manager=user_manager,
         flag_accessor=_flag_accessor,
+        redgifs_connections_accessor=_redgifs_connections_accessor,
     )
 
 

@@ -134,6 +134,8 @@ class RedgifsConnectionsAccessor:
             principal, token_response, user_information
         )
 
+        return user_information["username"]
+
     def _get_initial_tokens(self, code: str):
         return self._get_tokens("authorization_code", code)
 

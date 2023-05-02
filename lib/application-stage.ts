@@ -291,6 +291,7 @@ export class ApplicationStage extends Stage {
       crispSecret: sharedResourceStack.crispSecret,
       authorizerServiceStack,
       fireDateIndexName: sharedResourceStack.fireDateIndexName,
+      redgifsSecret: sharedResourceStack.redgifsSecret,
     });
 
     const usageTrackerServiceStack = new UsageTrackerServiceStack(

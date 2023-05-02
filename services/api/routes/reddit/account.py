@@ -4,15 +4,13 @@ from urllib.parse import quote_plus
 
 from api.router import (
     DOMAIN_NAME,
-    PENDING_AUTHORIZATIONS_TABLE_NAME,
+    build_principal_from_account_connection_response,
     get_app_config,
     get_controller,
     router,
 )
 from shared.config import get_reddit_blacklist
-from shared.dynamo import DynamoAdapter
 from shared.flags import UserFlag
-from shared.oauth import OauthAccountConnectionAdapter
 from shared.principal import Principal, ProxyPrincipal
 from shared.reddit.authorization import (
     CreateRedditConnectionError,
@@ -27,22 +25,6 @@ from shared.routing import (
     success,
 )
 from shared.tc import trycast
-
-
-def _build_principal_from_account_connection_response(context: RequestContext):
-    try:
-        state = context.query_params["state"]
-    except KeyError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "No state found")
-
-    user_info = OauthAccountConnectionAdapter(
-        DynamoAdapter(PENDING_AUTHORIZATIONS_TABLE_NAME)
-    ).get_principal_for_auth_id(state)
-    if not user_info:
-        raise ErrorResponse(
-            HTTPStatus.NOT_FOUND, "Connection request expired or not found"
-        )
-    return user_info
 
 
 @router.authorized_route("/reddit/skip-onboard", method=HttpMethod.POST)
@@ -62,7 +44,7 @@ def stage_reddit_connection(_context: RequestContext, principal: Principal):
 @router.authorized_route_non_default(
     "/reddit/interactive/accept-connection",
     method=HttpMethod.GET,
-    principal_builder=_build_principal_from_account_connection_response,
+    principal_builder=build_principal_from_account_connection_response,
 )
 def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
     response = _validate_reddit_response(context)
@@ -74,7 +56,7 @@ def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
         )
     except CreateRedditConnectionError as e:
         return redirect_found(
-            f"https://app.{DOMAIN_NAME}/settings/accounts/reddit?reddit_error={quote_plus(e.reason)}"
+            f"https://app.{DOMAIN_NAME}/settings/accounts?reddit_error={quote_plus(e.reason)}"
         )
 
     with controller.update_user_flags(principal) as flag_data:
@@ -84,7 +66,7 @@ def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
     return redirect_found(
         f"https://app.{DOMAIN_NAME}/?reddit_account={quote_plus(user)}"
         if is_first
-        else f"https://app.{DOMAIN_NAME}/settings/accounts/reddit?reddit_account={quote_plus(user)}"
+        else f"https://app.{DOMAIN_NAME}/settings/accounts?reddit_account={quote_plus(user)}"
     )
 
 
