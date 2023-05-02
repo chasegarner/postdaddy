@@ -9,11 +9,11 @@ from urllib.parse import quote_plus
 import requests
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.oauth import OauthAccountConnectionAdapter
 from shared.reddit import MAIN_APP_USER_AGENT
 from shared.util import (
     get_iso_time_string,
     get_iso_time_string_from_epoch,
-    make_short_uuid,
 )
 
 _PARTITION_KEY_NAME = "entity_id"
@@ -22,15 +22,10 @@ _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "account_"
 _ACCOUNT_TOKENS_SORT_KEY_PREFIX = "tokens_"
 
 _SCOPES = "submit identity flair read edit privatemessages mysubreddits"
-_SECONDS_IN_AN_HOUR = 3600
 _REDDIT_ACCESS_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/access_token"
 _REDDIT_REVOKE_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/revoke_token"
 
 logger = logging.getLogger(__name__)
-
-
-def _generate_temporary_auth_id():
-    return make_short_uuid()
 
 
 def _make_redirect_url(base_api_endpoint: str):
@@ -54,16 +49,6 @@ RedditAuthorizationResponse = (
 )
 
 
-class _AuthRecordUser(TypedDict):
-    entity_id: str
-    user_id: str
-
-
-class _TempAuthRecord(_AuthRecordUser):
-    auth_id: str
-    ttl: int
-
-
 class _RedditIdentityResponse(TypedDict):
     snoovatar_img: str
     created_utc: float
@@ -84,38 +69,6 @@ class _RefreshToken:
 class AuthorizedRedditSession:
     session: requests.Session
     account_name: str
-
-
-class TemporaryRedditAuthorizationAdapter:
-    def __init__(self, table_adapter: DynamoAdapter):
-        self._adapter = table_adapter
-
-    def write_record(self, entity_id: str, user_id: str):
-        auth_id = _generate_temporary_auth_id()
-        record: _TempAuthRecord = {
-            "auth_id": auth_id,
-            _PARTITION_KEY_NAME: entity_id,
-            "user_id": user_id,
-            "ttl": int(time()) + _SECONDS_IN_AN_HOUR,
-        }
-        self._adapter.write(record)
-        return auth_id
-
-    def get_user_for_record(
-        self, response: RedditAuthorizationResponse
-    ) -> _AuthRecordUser | None:
-        record = cast(
-            _TempAuthRecord | None,
-            self._adapter.read({"name": "auth_id", "value": response["state"]}),
-        )
-
-        if not record:
-            return
-
-        return {
-            _PARTITION_KEY_NAME: record[_PARTITION_KEY_NAME],
-            "user_id": record["user_id"],
-        }
 
 
 class _AccessTokenPayload(TypedDict):
@@ -459,22 +412,22 @@ class RedditConnectionsAccessor:
         reddit_table_adapter: DynamoAdapter,
         base_api_endpoint: str,
         reddit_secret: RedditSecret,
-        authorization_table_adapter: DynamoAdapter | None = None,
+        account_connection_adapter: OauthAccountConnectionAdapter | None = None,
     ):
         self._adapter = reddit_table_adapter
         self._base_api_endpoint = base_api_endpoint
-        self._authorization_table_adapter = authorization_table_adapter
+        self._account_connection_adapter = account_connection_adapter
         self._reddit_secret = reddit_secret
 
     def initiate_account_connection(self, entity_id: str, user_id: str):
         """
         :raises InitiateConnectionError: if the instance is not authorized to initiate a new account connection
         """
-        if not self._authorization_table_adapter:
+        if not self._account_connection_adapter:
             raise InitiateConnectionError
-        authorization_id = TemporaryRedditAuthorizationAdapter(
-            self._authorization_table_adapter
-        ).write_record(entity_id, user_id)
+        authorization_id = self._account_connection_adapter.write_auth_id_for_principal(
+            entity_id, user_id
+        )
         return f"https://www.reddit.com/api/v1/authorize?client_id={self._reddit_secret['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._base_api_endpoint)}&duration=permanent&scope={_SCOPES}"
 
     def create_connection(

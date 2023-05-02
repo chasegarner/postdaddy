@@ -18,6 +18,7 @@ from shared.emails import EmailSender, EmailUpdater
 from shared.event_manager import EventManager
 from shared.flags import FlagAccessor
 from shared.importer import RedditPostImporter
+from shared.oauth import OauthAccountConnectionAdapter
 from shared.principal import Principal
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.reddit.filter_tracker import CategoryFilterTracker
@@ -85,7 +86,9 @@ _pending_authorizations_table_adapter = DynamoAdapter(PENDING_AUTHORIZATIONS_TAB
 _reddit_connections_accessor = RedditConnectionsAccessor(
     reddit_table_adapter=_reddit_table_adapter,
     base_api_endpoint=_BASE_API_ENDPOINT,
-    authorization_table_adapter=_pending_authorizations_table_adapter,
+    account_connection_adapter=OauthAccountConnectionAdapter(
+        _pending_authorizations_table_adapter
+    ),
     reddit_secret=_reddit_secret,
 )
 _reddit_post_importer = RedditPostImporter(

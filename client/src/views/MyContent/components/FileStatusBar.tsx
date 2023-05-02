@@ -1,6 +1,7 @@
 import {
   Center,
   Flex,
+  Skeleton,
   Spinner,
   Text,
   useColorModeValue,
@@ -21,7 +22,9 @@ export function AppContextFileStatusBar(props: AppContextFileStatusBarProps) {
     return (
       <Bar>
         <Center>
-          <Spinner size="xs" />
+          <Skeleton>
+            <Text fontSize={"sm"}># files, ## _B used, ## _B available</Text>
+          </Skeleton>
         </Center>
       </Bar>
     );

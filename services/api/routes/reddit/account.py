@@ -12,11 +12,11 @@ from api.router import (
 from shared.config import get_reddit_blacklist
 from shared.dynamo import DynamoAdapter
 from shared.flags import UserFlag
+from shared.oauth import OauthAccountConnectionAdapter
 from shared.principal import Principal, ProxyPrincipal
 from shared.reddit.authorization import (
     CreateRedditConnectionError,
     RedditAuthorizationResponse,
-    TemporaryRedditAuthorizationAdapter,
 )
 from shared.routing import (
     ErrorResponse,
@@ -33,9 +33,9 @@ def _build_user_from_reddit_response(context: RequestContext):
     # Allow this cast because the type has already been checked
     response = cast(RedditAuthorizationResponse, context.query_params)
 
-    user_info = TemporaryRedditAuthorizationAdapter(
+    user_info = OauthAccountConnectionAdapter(
         DynamoAdapter(PENDING_AUTHORIZATIONS_TABLE_NAME)
-    ).get_user_for_record(response)
+    ).get_principal_for_auth_id(response["state"])
     if not user_info:
         raise ErrorResponse(
             HTTPStatus.NOT_FOUND, "Connection request expired or not found"
