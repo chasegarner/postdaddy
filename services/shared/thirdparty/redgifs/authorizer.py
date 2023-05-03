@@ -3,22 +3,20 @@ import logging
 from time import time
 from typing import Any, Literal, TypedDict, cast
 
-import requests
-
 from shared.dynamo import DynamoAdapter
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal
+from shared.thirdparty.redgifs.api import Redgifs, RedgifsUserInfoResponse, get_tokens
 
 logger = logging.getLogger(__name__)
 
 
-_ACCESS_TOKEN_ENDPOINT = "https://api.redgifs.com/v2/oauth/token"
-_USER_INFORMATION_ENDPOINT = "https://api.redgifs.com/v1/me"
 _SCOPES = "read upload"
 _PARTITION_KEY_NAME = "entity_id"
 _SORT_KEY_NAME = "sk"
 _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "redgifs_account_"
 _ACCOUNT_TOKENS_SORT_KEY_PREFIX = "redgifs_tokens_"
+_ONE_HOUR_IN_SECONDS = 60 * 60
 
 
 _GrantType = Literal["authorization_code", "refresh_token"]
@@ -44,49 +42,18 @@ RedgifsAuthorizationResponse = (
 )
 
 
-class _RedgifsAccessTokenResponse(TypedDict):
-    token_type: Literal["Bearer"]
-    scope: str
-    access_token: str
-    expires_in: int
-    refresh_token: str
-    refresh_token_expires_in: int
-
-
-class _RedgifsUserInfoResponse(TypedDict):
-    creationtime: int
-    description: str | None
-    email: str
-    followers: int
-    following: int
-    gifs: int
-    name: str
-    poster: str | None
-    preferences: list[str]
-    preview: str | None
-    profileImageUrl: str | None
-    profileUrl: str
-    publishedCollections: int
-    publishedGifs: int
-    roles: None
-    status: str
-    subscription: int
-    thumbnail: str | None
-    totalGifs: int
-    url: str
-    username: str
-    verified: bool
-    views: int
-
-
-class _RedgifsTokensRecord(TypedDict):
-    entity_id: str
-    sk: str
-    account_name: str
+class _RedgifsAuthorization(TypedDict):
     access_token: str
     access_token_expiry: int | Decimal
     refresh_token: str
+    refresh_token_expiry: int | Decimal
     scope: set[str]
+
+
+class _RedgifsTokensRecord(_RedgifsAuthorization):
+    entity_id: str
+    sk: str
+    account_name: str
     linked: bool
 
 
@@ -99,18 +66,77 @@ class _RedgifsUserInfoRecord(TypedDict):
     verified: bool
 
 
+class RedgifsAuthorizer:
+    def __init__(
+        self,
+        *,
+        redgifs_secret: RedgifsSecret,
+        own_base_api_endpoint: str,
+    ):
+        self._secret = redgifs_secret
+        self._api_endpoint = own_base_api_endpoint
+
+    def create_authorization_link(self, state: str):
+        return f"https://www.redgifs.com/authorize?response_type=code&client_id={self._secret['client_id']}&state={state}&scope={_SCOPES}&redirect_uri={_make_redirect_url(self._api_endpoint)}"
+
+    def create_new_authorization(
+        self, response: RedgifsAuthorizationResponse
+    ) -> _RedgifsAuthorization:
+        if "error" in response:
+            response = cast(_RedgifsAuthorizationResponseFailure, response)
+            raise AuthorizationError(response["error"])
+
+        if code := response.get("code"):
+            token_response = self._get_initial_tokens(code)
+        else:
+            raise AuthorizationError("no-code")
+
+        if token_response is None:
+            raise AuthorizationError("internal")
+
+        authorization: _RedgifsAuthorization = {
+            "access_token": token_response["access_token"],
+            "access_token_expiry": int(time())
+            + (token_response["expires_in"] - _ONE_HOUR_IN_SECONDS),
+            "refresh_token": token_response["refresh_token"],
+            "refresh_token_expiry": int(time())
+            + (token_response["refresh_token_expires_in"] - _ONE_HOUR_IN_SECONDS),
+            "scope": set(token_response["scope"].split()),
+        }
+
+        return authorization
+
+    def _get_initial_tokens(self, code: str):
+        return self._get_tokens("authorization_code", code)
+
+    def _get_new_access_token(self, refresh_token: str):
+        return self._get_tokens("refresh_token", refresh_token)
+
+    def _get_tokens(self, grant_type: _GrantType, code_or_refresh_token: str):
+        return get_tokens(
+            {
+                "grant_type": grant_type,
+                "code": code_or_refresh_token,
+                "redirect_uri": _make_redirect_url(self._api_endpoint),
+                "client_id": self._secret["client_id"],
+                "client_secret": self._secret["client_secret"],
+            }
+        )
+
+    def get_access_token(self):
+        pass
+
+
 class RedgifsConnectionsAccessor:
     def __init__(
         self,
         *,
         social_accounts_table_adapter: DynamoAdapter,
-        own_base_api_endpoint: str,
-        redgifs_secret: RedgifsSecret,
+        authorizer: RedgifsAuthorizer,
         account_connection_adapter: OauthAccountConnectionAdapter | None = None,
     ):
         self._accounts_table_adapter = social_accounts_table_adapter
-        self._api_endpoint = own_base_api_endpoint
-        self._secret = redgifs_secret
+        self._authorizer = authorizer
         self._account_connection_adapter = account_connection_adapter
 
     def initiate_account_connection(self, principal: Principal):
@@ -119,90 +145,40 @@ class RedgifsConnectionsAccessor:
         auth_id = self._account_connection_adapter.write_auth_id_for_principal(
             principal
         )
-        return f"https://www.redgifs.com/authorize?response_type=code&client_id={self._secret['client_id']}&state={auth_id}&scope={_SCOPES}&redirect_uri={_make_redirect_url(self._api_endpoint)}"
+        return self._authorizer.create_authorization_link(auth_id)
 
     def complete_connection(
         self, principal: Principal, response: RedgifsAuthorizationResponse
     ):
-        if "error" in response:
-            response = cast(_RedgifsAuthorizationResponseFailure, response)
-            raise AccountConnectionError(response["error"])
+        authorization_data = self._authorizer.create_new_authorization(response)
 
-        if code := response.get("code"):
-            token_response = self._get_initial_tokens(code)
-        else:
-            raise AccountConnectionError("no-code")
-
-        if token_response is None:
-            raise AccountConnectionError("internal")
-
-        user_information = _get_user_information(token_response["access_token"])
+        with Redgifs(lambda: authorization_data["access_token"]) as rg:
+            user_information = rg.get_user_information()
 
         if not user_information:
-            raise AccountConnectionError("user-retrieval")
+            raise AuthorizationError("user-retrieval")
 
         self._write_tokens_to_accounts_table(
-            principal, token_response, user_information
+            principal, authorization_data, user_information
         )
 
         return user_information["username"]
 
-    def _get_initial_tokens(self, code: str):
-        return self._get_tokens("authorization_code", code)
-
-    def _get_new_access_token(self, refresh_token: str):
-        return self._get_tokens("refresh_token", refresh_token)
-
-    def _get_tokens(
-        self, grant_type: _GrantType, code_or_refresh_token: str
-    ) -> _RedgifsAccessTokenResponse | None:
-        body = f"grant_type={grant_type}&code={code_or_refresh_token}&redirect_uri={_make_redirect_url(self._api_endpoint)}&client_id={self._secret['client_id']}&client_secret={self._secret['client_secret']}"
-        try:
-            response = requests.post(
-                _ACCESS_TOKEN_ENDPOINT,
-                data=body,
-                headers={"Content-Type": "application/x-www-form-urlencoded"},
-                timeout=5,
-            )
-
-        except requests.Timeout:
-            logger.error("Request to the %s endpoint timed out", _ACCESS_TOKEN_ENDPOINT)
-            return None
-        if response.status_code >= 400:
-            logger.error(
-                "Received a %s code from the %s endpoint, response %s",
-                response.status_code,
-                _ACCESS_TOKEN_ENDPOINT,
-                response.text,
-            )
-            return None
-        try:
-            token_payload = response.json()
-        except requests.JSONDecodeError:
-            logger.error(
-                "Response from the %s endpoint is not valid JSON, code %s, response %s",
-                _ACCESS_TOKEN_ENDPOINT,
-                response.status_code,
-                response.text,
-            )
-            return None
-
-        return cast(_RedgifsAccessTokenResponse, token_payload)
-
     def _write_tokens_to_accounts_table(
         self,
         principal: Principal,
-        tokens: _RedgifsAccessTokenResponse,
-        user_info: _RedgifsUserInfoResponse,
+        authorization: _RedgifsAuthorization,
+        user_info: RedgifsUserInfoResponse,
     ):
         token_record: _RedgifsTokensRecord = {
             _PARTITION_KEY_NAME: principal.entity_id,
             _SORT_KEY_NAME: f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{user_info['username'].lower()}",
             "account_name": user_info["username"],
-            "access_token": tokens["access_token"],
-            "access_token_expiry": int(time()) + (tokens["expires_in"] - (60 * 60)),
-            "refresh_token": tokens["refresh_token"],
-            "scope": set(tokens["scope"].split()),
+            "access_token": authorization["access_token"],
+            "access_token_expiry": authorization["access_token_expiry"],
+            "refresh_token": authorization["refresh_token"],
+            "refresh_token_expiry": authorization["refresh_token_expiry"],
+            "scope": authorization["scope"],
             "linked": True,
         }
         user_record: _RedgifsUserInfoRecord = {
@@ -217,43 +193,11 @@ class RedgifsConnectionsAccessor:
         self._accounts_table_adapter.write(user_record)
 
 
-def _get_user_information(access_token: str):
-    try:
-        response = requests.get(
-            _USER_INFORMATION_ENDPOINT,
-            headers={
-                "Authorization": f"Bearer {access_token}",
-            },
-            timeout=5,
-        )
-    except requests.Timeout:
-        logger.error("Request for Redgifs user info timed out")
-        return None
-
-    if response.status_code >= 400:
-        logger.error(
-            "Received status code %s for Redgifs user info request: %s",
-            response.status_code,
-            response.text,
-        )
-        return None
-
-    try:
-        payload = response.json()
-    except requests.JSONDecodeError:
-        logger.error(
-            "Failed to decode JSON for Redgifs user info request: %s", response.text
-        )
-        return None
-
-    return cast(_RedgifsUserInfoResponse, payload)
-
-
 def _make_redirect_url(base_api_endpoint: str):
     return f"{base_api_endpoint}/redgifs/interactive/accept-connection"
 
 
-class AccountConnectionError(Exception):
+class AuthorizationError(Exception):
     def __init__(self, reason: str, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
         self.reason = reason

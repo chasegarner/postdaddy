@@ -34,6 +34,7 @@ from shared.subscription import SubscriptionManager
 from shared.teams import TeamManager
 from shared.thirdparty.imgur import ImgurClient
 from shared.thirdparty.redgifs.authorizer import (
+    RedgifsAuthorizer,
     RedgifsConnectionsAccessor,
     RedgifsSecret,
 )
@@ -101,9 +102,10 @@ _reddit_connections_accessor = RedditConnectionsAccessor(
 )
 _redgifs_connections_accessor = RedgifsConnectionsAccessor(
     social_accounts_table_adapter=_reddit_table_adapter,
-    redgifs_secret=_redgifs_secret,
     account_connection_adapter=_oauth_account_connection_adapter,
-    own_base_api_endpoint=_BASE_API_ENDPOINT,
+    authorizer=RedgifsAuthorizer(
+        redgifs_secret=_redgifs_secret, own_base_api_endpoint=_BASE_API_ENDPOINT
+    ),
 )
 _reddit_post_importer = RedditPostImporter(
     DynamoAdapter(_IMPORT_REDDIT_POST_TABLE_NAME)

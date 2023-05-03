@@ -17,7 +17,7 @@ from shared.routing import (
     respond,
 )
 from shared.thirdparty.redgifs.authorizer import (
-    AccountConnectionError,
+    AuthorizationError,
     RedgifsAuthorizationResponse,
 )
 
@@ -39,7 +39,7 @@ def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
     controller = get_controller(principal)
     try:
         user = controller.connect_redgifs_account(principal, response)
-    except AccountConnectionError as e:
+    except AuthorizationError as e:
         return redirect_found(
             f"https://app.{DOMAIN_NAME}/settings/accounts?redgifs_error={quote_plus(e.reason)}"
         )
