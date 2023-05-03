@@ -21,19 +21,30 @@ export function AuthorizationErrorView(props: Props) {
     <FullScreenErrorLayout>
       <Stack align={"center"} spacing={6}>
         <Stack align={"center"} spacing={0}>
-          <Heading fontWeight={"bold"}>Ouch.</Heading>
-          <Text fontSize={"2xl"} fontWeight="medium">
+          <Heading size={{ base: "lg", md: "xl" }} fontWeight={"bold"}>
+            Ouch.
+          </Heading>
+          <Text
+            fontSize={{ base: "lg", md: "2xl" }}
+            fontWeight="medium"
+            textAlign={"center"}
+          >
             We're having trouble logging you in.
           </Text>
         </Stack>
-        <Stack align={"center"} spacing={1}>
-          <Text fontSize={"md"}>
+        <Stack align={"center"} spacing={1} px="5">
+          <Text fontSize={{ base: "sm", md: "md" }} textAlign={"center"}>
             Try reloading the app or logging out and back in again.
           </Text>
-          <Text>If the problem persists, please try again later.</Text>
+          <Text fontSize={{ base: "sm", md: "md" }} textAlign={"center"}>
+            If the problem persists, please try again later.
+          </Text>
         </Stack>
       </Stack>
       <Stack
+        px="6"
+        width={"100%"}
+        justify={"center"}
         direction={useBreakpointValue(
           { base: "column", md: "row" },
           { ssr: false }
@@ -41,12 +52,16 @@ export function AuthorizationErrorView(props: Props) {
       >
         <Button
           leftIcon={<FaRedo />}
-          size={"lg"}
+          size={{ base: "md", md: "lg" }}
           onClick={() => (window.location.href = "/")}
         >
           Reload PostDaddy
         </Button>
-        <Button leftIcon={<FiLogOut />} size={"lg"} onClick={() => logout()}>
+        <Button
+          leftIcon={<FiLogOut />}
+          size={{ base: "md", md: "lg" }}
+          onClick={() => logout()}
+        >
           Logout
         </Button>
       </Stack>

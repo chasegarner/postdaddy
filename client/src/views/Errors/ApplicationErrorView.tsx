@@ -10,21 +10,27 @@ export function ApplicationErrorView() {
     <FullScreenErrorLayout>
       <Stack align={"center"}>
         <Stack align={"center"} spacing={0}>
-          <Heading fontWeight={"bold"}>Ouch.</Heading>
-          <Text fontSize={"2xl"} fontWeight="medium">
+          <Heading size={{ base: "lg", md: "xl" }} fontWeight={"bold"}>
+            Ouch.
+          </Heading>
+          <Text
+            fontSize={{ base: "lg", md: "2xl" }}
+            fontWeight="medium"
+            textAlign={"center"}
+          >
             (That's a bug.)
           </Text>
         </Stack>
         <Stack align={"center"} spacing={1}>
-          <Text fontSize={"md"}>
+          <Text fontSize={{ base: "sm", md: "md" }}>
             Our team has been sent the details of the error.
           </Text>
-          <Text>We're on it!</Text>
+          <Text fontSize={{ base: "sm", md: "md" }}>We're on it!</Text>
         </Stack>
       </Stack>
       <Button
         leftIcon={<FaRedo />}
-        size={"lg"}
+        size={{ base: "md", md: "lg" }}
         onClick={() => {
           setReloading(true);
           window.location.href = "/";
