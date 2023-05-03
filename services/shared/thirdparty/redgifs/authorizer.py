@@ -3,7 +3,7 @@ import logging
 from time import time
 from typing import Any, Literal, TypedDict, cast
 
-from shared.dynamo import DynamoAdapter
+from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal
 from shared.thirdparty.redgifs.api import Redgifs, RedgifsUserInfoResponse, get_tokens
@@ -53,17 +53,26 @@ class _RedgifsAuthorization(TypedDict):
 class _RedgifsTokensRecord(_RedgifsAuthorization):
     entity_id: str
     sk: str
-    account_name: str
+    username: str
     linked: bool
 
 
 class _RedgifsUserInfoRecord(TypedDict):
     entity_id: str
     sk: str
-    account_name: str
+    username: str
     avatar: str
-    profile_url: str
+    url: str
     verified: bool
+
+
+class UserFacingRedgifAccountInfo(TypedDict):
+    username: str
+    avatar: str
+    url: str
+    verified: bool
+    # last_connected
+    # expires_on
 
 
 class RedgifsAuthorizer:
@@ -150,6 +159,8 @@ class RedgifsConnectionsAccessor:
     def complete_connection(
         self, principal: Principal, response: RedgifsAuthorizationResponse
     ):
+        # TODO: I should probably build the principal in here using the auth ID rather than
+        # using the catch-all auth ID pattern I use now.
         authorization_data = self._authorizer.create_new_authorization(response)
 
         with Redgifs(lambda: authorization_data["access_token"]) as rg:
@@ -173,7 +184,7 @@ class RedgifsConnectionsAccessor:
         token_record: _RedgifsTokensRecord = {
             _PARTITION_KEY_NAME: principal.entity_id,
             _SORT_KEY_NAME: f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{user_info['username'].lower()}",
-            "account_name": user_info["username"],
+            "username": user_info["username"],
             "access_token": authorization["access_token"],
             "access_token_expiry": authorization["access_token_expiry"],
             "refresh_token": authorization["refresh_token"],
@@ -184,17 +195,58 @@ class RedgifsConnectionsAccessor:
         user_record: _RedgifsUserInfoRecord = {
             _PARTITION_KEY_NAME: principal.entity_id,
             _SORT_KEY_NAME: f"{_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX}{user_info['username'].lower()}",
-            "account_name": user_info["username"],
+            "username": user_info["username"],
             "avatar": user_info["profileImageUrl"] or "",
-            "profile_url": user_info["url"],
+            "url": user_info["url"],
             "verified": user_info["verified"],
         }
         self._accounts_table_adapter.write(token_record)
         self._accounts_table_adapter.write(user_record)
 
+    def get_connected_accounts(self, principal: Principal):
+        account_records = self._accounts_table_adapter.query(
+            QueryArgsBuilder(
+                partition_key={
+                    "name": _PARTITION_KEY_NAME,
+                    "value": principal.entity_id,
+                }
+            ).begins_with(_SORT_KEY_NAME, _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX)
+        )
+        raw_accounts = cast(
+            list[_RedgifsUserInfoRecord], account_records.get("Items", [])
+        )
+        return [_make_user_facing_account_info(record) for record in raw_accounts]
+
+    def delete_connection(self, principal: Principal, username: str):
+        # TODO: Revoke tokens if RedGIFs supports this in the future
+        self._accounts_table_adapter.delete(
+            {"name": _PARTITION_KEY_NAME, "value": principal.entity_id},
+            {
+                "name": _SORT_KEY_NAME,
+                "value": f"{_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX}{username.lower()}",
+            },
+        )
+        self._accounts_table_adapter.delete(
+            {"name": _PARTITION_KEY_NAME, "value": principal.entity_id},
+            {
+                "name": _SORT_KEY_NAME,
+                "value": f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{username.lower()}",
+            },
+        )
+
 
 def _make_redirect_url(base_api_endpoint: str):
     return f"{base_api_endpoint}/redgifs/interactive/accept-connection"
+
+
+def _make_user_facing_account_info(record: _RedgifsUserInfoRecord):
+    account_info: UserFacingRedgifAccountInfo = {
+        "username": record["username"],
+        "avatar": record["avatar"],
+        "url": record["url"],
+        "verified": record["verified"],
+    }
+    return account_info
 
 
 class AuthorizationError(Exception):

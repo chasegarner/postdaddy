@@ -355,6 +355,12 @@ class Controller(metaclass=abc.ABCMeta):
             principal, authorization_response
         )
 
+    def get_connected_redgifs_accounts(self, principal: Principal):
+        return self._redgifs_connections_accessor.get_connected_accounts(principal)
+
+    def delete_redgifs_account_connection(self, principal: Principal, username: str):
+        return self._redgifs_connections_accessor.delete_connection(principal, username)
+
     def get_current_month_scheduled_post_count(self, principal: Principal):
         return self._usage_manager.get_cumulative_current_month_scheduled_posts(
             principal.entity_id

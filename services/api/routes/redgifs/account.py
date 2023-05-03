@@ -1,5 +1,5 @@
 from http import HTTPStatus
-from typing import cast
+from typing import TypedDict, cast
 from urllib.parse import quote_plus
 
 from api.router import (
@@ -15,7 +15,9 @@ from shared.routing import (
     RequestContext,
     redirect_found,
     respond,
+    success,
 )
+from shared.tc import trycast
 from shared.thirdparty.redgifs.authorizer import (
     AuthorizationError,
     RedgifsAuthorizationResponse,
@@ -54,3 +56,25 @@ def _validate_redgifs_response(context: RequestContext):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Request missing state parameter")
     # TODO: Trycast?
     return cast(RedgifsAuthorizationResponse, context.query_params)
+
+
+class _DeleteRedditAccountConnectionRequest(TypedDict):
+    username: str
+
+
+@router.authorized_route("/redgifs/account", method=HttpMethod.DELETE)
+def delete_redgifs_account_connection(context: RequestContext, principal: Principal):
+    request = trycast(_DeleteRedditAccountConnectionRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing username")
+
+    controller = get_controller(principal)
+    controller.delete_redgifs_account_connection(principal, request["username"])
+    return success({"deleted": request["username"]})
+
+
+@router.authorized_route("/redgifs/accounts", method=HttpMethod.GET)
+def get_available_reddit_accounts(_context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    accounts = controller.get_connected_redgifs_accounts(principal)
+    return success({"accounts": accounts})
