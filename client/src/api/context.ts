@@ -1,4 +1,10 @@
-import { AllSwitches, Invite, RedditAccount, Team } from "../model/app-context";
+import {
+  AllSwitches,
+  Invite,
+  RedditAccount,
+  RedgifsAccount,
+  Team,
+} from "../model/app-context";
 import { PaymentPeriod } from "../model/subscriptions";
 import { runGetRequest } from "../utils";
 import {
@@ -41,6 +47,9 @@ interface InnerContext {
       scheduled: number;
       failed: string;
     };
+  };
+  redgifs?: {
+    accounts: RedgifsAccount[];
   };
 }
 

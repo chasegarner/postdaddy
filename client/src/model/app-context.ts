@@ -42,6 +42,13 @@ export interface RedditAccount {
   linked: boolean;
 }
 
+export interface RedgifsAccount {
+  username: string;
+  avatar: string;
+  url: string;
+  verified: boolean;
+}
+
 export type ViewMode = "list" | "calendar";
 
 export interface Switches {

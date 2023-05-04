@@ -58,13 +58,13 @@ def _validate_redgifs_response(context: RequestContext):
     return cast(RedgifsAuthorizationResponse, context.query_params)
 
 
-class _DeleteRedditAccountConnectionRequest(TypedDict):
+class _DeleteRedgifsAccountConnectionRequest(TypedDict):
     username: str
 
 
 @router.authorized_route("/redgifs/account", method=HttpMethod.DELETE)
 def delete_redgifs_account_connection(context: RequestContext, principal: Principal):
-    request = trycast(_DeleteRedditAccountConnectionRequest, context.body)
+    request = trycast(_DeleteRedgifsAccountConnectionRequest, context.body)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing username")
 

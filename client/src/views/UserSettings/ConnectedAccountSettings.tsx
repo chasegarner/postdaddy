@@ -28,30 +28,48 @@ import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
 import { isTeamSelected } from "../../team";
 import { connectRedditAccount, removeRedditAccount } from "../../api/reddit";
-import { RedditAccount } from "../../model/app-context";
+import { RedditAccount, RedgifsAccount } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
 import { FaExclamationTriangle, FaHammer, FaLink } from "react-icons/fa";
 import { DeleteRedditAccountModal } from "./DeleteRedditAccountModal";
 import { connectRedgifsAccount } from "../../api/redgifs";
+import { DeleteRedgifsAccountModal } from "./DeleteRedgifsAccountModal";
 
-export const RedditAccountSettings = (props: StackProps) => {
+export const ConnectedAccountSettings = (props: StackProps) => {
   const appContext = useApplicationContext();
   const teamSelected = isTeamSelected();
   return (
-    <Stack as="section" spacing="6" {...props}>
-      <HeadingGroup
-        title="Reddit Accounts"
-        description={
-          teamSelected
-            ? undefined
-            : "Connect accounts to schedule content. Go to Reddit.com and sign into the account that you want to link, then return to this page to link the account."
-        }
-        size={"xs"}
-      />
-      <AccountsTable
-        accounts={appContext.context.reddit.accounts}
-        readOnly={teamSelected}
-      />
+    <Stack spacing={"10"}>
+      <Stack as="section" spacing="6" {...props}>
+        <HeadingGroup
+          title="Reddit Accounts"
+          description={
+            teamSelected
+              ? undefined
+              : "Connect accounts to schedule content. Go to Reddit.com and sign into the account that you want to link, then return to this page to link the account."
+          }
+          size={"xs"}
+        />
+        <RedditAccountsTable
+          accounts={appContext.context.reddit.accounts}
+          readOnly={teamSelected}
+        />
+      </Stack>
+      <Stack as="section" spacing="6" {...props}>
+        <HeadingGroup
+          title="RedGIFs Accounts"
+          description={
+            teamSelected
+              ? undefined
+              : "Connect accounts to automate posting adult content to Reddit."
+          }
+          size={"xs"}
+        />
+        <RedgifsAccountsTable
+          accounts={appContext.context.redgifs?.accounts ?? []}
+          readOnly={teamSelected}
+        />
+      </Stack>
     </Stack>
   );
 };
@@ -61,7 +79,7 @@ interface Props {
   readOnly: boolean;
 }
 
-export const AccountsTable = (props: Props) => {
+export const RedditAccountsTable = (props: Props) => {
   const isMobile = useBreakpointValue(
     { base: true, md: false },
     { ssr: false }
@@ -240,6 +258,138 @@ async function addRedditAccount(
     showApiError(toast, "Could not connect Reddit account.", response);
   }
 }
+
+interface RedgifsProps {
+  accounts: RedgifsAccount[] | undefined;
+  readOnly: boolean;
+}
+
+export const RedgifsAccountsTable = (props: RedgifsProps) => {
+  const isMobile = useBreakpointValue(
+    { base: true, md: false },
+    { ssr: false }
+  );
+
+  const [connectAccountLoading, setConnectAccountLoading] =
+    React.useState(false);
+
+  const appContext = useApplicationContext();
+
+  const { pushModal } = useActionModal();
+
+  const toast = useToast();
+
+  function buildColumns(): Column<RedgifsAccount>[] {
+    const columns: Column<RedgifsAccount>[] = [
+      {
+        header: "Name",
+        transformer: (account) => {
+          return (
+            <HStack spacing="3">
+              <Avatar
+                src={account.avatar}
+                name={account.username}
+                boxSize="10"
+              />
+              <Box>
+                <Text fontWeight="medium">{account.username}</Text>
+              </Box>
+            </HStack>
+          );
+        },
+      },
+      {
+        header: "Verified",
+        transformer: (account) => {
+          return account.verified ? "Yes" : "No";
+        },
+      },
+    ];
+    if (!props.readOnly) {
+      columns.push({
+        header: "",
+        transformer: (account) => {
+          return (
+            <HStack spacing="1">
+              {/* {account.linked === false && <RelinkButton />} */}
+              <IconButton
+                icon={<FiTrash2 fontSize="1.25rem" />}
+                variant="ghost"
+                aria-label="Delete account"
+                onClick={() => {
+                  pushModal(DeleteRedgifsAccountModal, { account });
+                }}
+              />
+            </HStack>
+          );
+        },
+      });
+    }
+    return columns;
+  }
+
+  return (
+    <>
+      <Box
+        bg="bg-surface"
+        boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
+        borderRadius={useBreakpointValue(
+          { base: "none", md: "lg" },
+          { ssr: false }
+        )}
+      >
+        <Skeleton isLoaded={props.accounts !== undefined}>
+          <Stack spacing="5">
+            <Box overflowX="auto">
+              <RPTable
+                rows={props.accounts}
+                columns={buildColumns()}
+                keyGetter={(row) => row.username}
+                loadingRowCount={3}
+              ></RPTable>
+            </Box>
+            {!props.readOnly && (
+              <Box px={{ base: "4", md: "6" }} pb="5">
+                <HStack spacing="3" justify="space-between">
+                  <ButtonGroup
+                    spacing="3"
+                    justifyContent="space-between"
+                    width={{ base: "full", md: "auto" }}
+                    variant="secondary"
+                  >
+                    <Tooltip
+                      hasArrow={true}
+                      label={"Upgrade your plan to link more accounts."}
+                      fontSize="sm"
+                      isDisabled={false}
+                      shouldWrapChildren
+                      mt="1"
+                    >
+                      <Button
+                        leftIcon={<BsPlusLg />}
+                        variant={"solid"}
+                        // colorScheme={accountsMaxed ? "gray" : "blue"}
+                        isDisabled={false}
+                        onClick={() =>
+                          addRedgifsAccount(setConnectAccountLoading, toast)
+                        }
+                        size={"sm"}
+                        isLoading={connectAccountLoading}
+                        loadingText={"Connecting to RedGIFs..."}
+                      >
+                        Connect Account
+                      </Button>
+                    </Tooltip>
+                  </ButtonGroup>
+                </HStack>
+              </Box>
+            )}
+          </Stack>
+        </Skeleton>
+      </Box>
+    </>
+  );
+};
 
 async function addRedgifsAccount(
   setLoading: (loading: boolean) => void,

@@ -49,7 +49,7 @@ import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import * as Yup from "yup";
 import { getActiveContextId, getActiveTeam } from "../../team";
 import { NotPermittedView } from "../../components/NotPermittedView";
-import { AccountsTable } from "../UserSettings/RedditAccountSettings";
+import { RedditAccountsTable } from "../UserSettings/ConnectedAccountSettings";
 import {
   ActionOption,
   ActionOptionStack,
@@ -194,7 +194,7 @@ function TeamRedditAccounts() {
         description="Connect accounts to schedule content. Go to Reddit.com and sign into the account that you want to link, then return to this page to link the account."
         size={"xs"}
       />
-      <AccountsTable
+      <RedditAccountsTable
         accounts={appContext.context.reddit.accounts}
         readOnly={false}
       />

@@ -33,7 +33,6 @@ class _RedgifsAuthorizationResponseSuccess(TypedDict):
 
 
 class _RedgifsAuthorizationResponseFailure(TypedDict):
-    state: str
     error: str
 
 

@@ -16,7 +16,8 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
     controller = get_controller(principal)
     limits_config = get_app_config()["limits"]
     user = principal.user
-    accounts = controller.get_connected_reddit_accounts(principal)
+    reddit_accounts = controller.get_connected_reddit_accounts(principal)
+    redgifs_accounts = controller.get_connected_redgifs_accounts(principal)
     # associations = controller.get_memberships_and_invites(
     #     principal,
     #     user.id if user.email_verified else user.email,
@@ -42,7 +43,7 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
         },
         "context": {
             "reddit": {
-                "accounts": accounts,
+                "accounts": reddit_accounts,
                 "post_stats": {
                     "scheduled": controller.get_current_month_scheduled_post_count(
                         principal
@@ -63,6 +64,9 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
             },
         },
     }
+
+    if redgifs_accounts:
+        body["context"]["redgifs"] = {"accounts": redgifs_accounts}
 
     if subscription:
         body["subscription"]["current"] = {

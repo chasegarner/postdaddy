@@ -3,6 +3,7 @@ from typing import TypedDict
 from shared.reddit.authorization import RedditAccountInfo
 from shared.settings import UserSettings
 from shared.subscription import SubscriptionTerms
+from shared.thirdparty.redgifs.authorizer import UserFacingRedgifAccountInfo
 
 
 class _UserBase(TypedDict, total=False):
@@ -20,7 +21,15 @@ class _RedditAppContext(TypedDict):
     post_stats: _MonthlyPostStats
 
 
-class _AppContext(TypedDict):
+class _RedgifsAppContext(TypedDict):
+    accounts: list[UserFacingRedgifAccountInfo]
+
+
+class _AppContextBase(TypedDict, total=False):
+    redgifs: _RedgifsAppContext
+
+
+class _AppContext(_AppContextBase):
     reddit: _RedditAppContext
 
 

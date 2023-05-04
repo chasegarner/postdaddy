@@ -11,7 +11,7 @@ import {
 import * as React from "react";
 import { PersonalDetails } from "./PersonalDetails";
 import { DangerZoneSettings } from "./DangerZoneSettings";
-import { RedditAccountSettings } from "./RedditAccountSettings";
+import { ConnectedAccountSettings } from "./ConnectedAccountSettings";
 import { AccountPreferences } from "./AccountPreferences";
 import { SubscriptionSettings } from "./SubscriptionSettings";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -93,7 +93,7 @@ const UserSettings = () => {
             </Stack>
           </TabPanel>
           <TabPanel>
-            <RedditAccountSettings />
+            <ConnectedAccountSettings />
           </TabPanel>
           {/* <TabPanel>
             <TeamSettings />
