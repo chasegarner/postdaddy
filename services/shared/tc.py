@@ -1,6 +1,6 @@
 from typing import Any, TypeVar, cast
 
-from trycast import trycast as tc_original  # type: ignore
+from trycast import trycast as tc_original
 
 T = TypeVar("T")
 

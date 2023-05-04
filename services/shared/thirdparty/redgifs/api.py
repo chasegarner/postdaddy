@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 from types import TracebackType
 from typing import Callable, Literal, TypedDict, TypeVar, cast
 
@@ -8,10 +9,14 @@ logger = logging.getLogger(__name__)
 
 
 _ACCESS_TOKEN_ENDPOINT = "https://api.redgifs.com/v2/oauth/token"
+_GET_GIFS_ENCODE_STATUS_TEMPLATE = "https://api.redgifs.com/v1/gifs/fetch/status/{}"
+_GET_UPLOAD_TOKEN_ENDPOINT = "https://api.redgifs.com/v2/upload"
+_GET_UPLOAD_STATUS_ENDPOINT_TEMPLATE = "https://api.redgifs.com/v2/upload/{}/status"
+_SUBMIT_GIFS_ENDPOINT = "https://api.redgifs.com/v2/gifs/submit"
 _USER_INFORMATION_ENDPOINT = "https://api.redgifs.com/v1/me"
 
 
-T = TypeVar("T")
+_T = TypeVar("_T")
 
 
 class _RedgifsAccessTokenResponse(TypedDict):
@@ -49,13 +54,40 @@ class RedgifsUserInfoResponse(TypedDict):
     views: int
 
 
+class _RedgifsUploadTokenResponse(TypedDict):
+    id: str
+    status: Literal["waiting", "ready"]
+    method: Literal["PUT"]
+    url: str
+
+
+class _RedgifsUploadFileResponse(TypedDict):
+    pass
+
+
+class _RedgifsCheckUploadStatusResponse(TypedDict):
+    id: str
+    status: Literal["ready", "waiting", "error"]
+
+
+class _RedgifsSubmitGifsResponse(TypedDict):
+    id: str
+    duration: int  # in seconds
+
+
+class _RedgifsFetchGifsEncodeStatusResponse(TypedDict):
+    task: Literal["encoding", "complete", "error"]
+
+
 class Redgifs:
     def __init__(self, token_getter: Callable[[], str]):
         self._client: httpx.Client
+        self._async_client: httpx.AsyncClient
         self._token_getter = token_getter
 
     def __enter__(self):
         self._client = httpx.Client(timeout=5)
+        self._async_client = httpx.AsyncClient(timeout=5)
         return self
 
     def __exit__(
@@ -68,6 +100,18 @@ class Redgifs:
 
     def get_user_information(self):
         return _get_user_information(self._client, self._token_getter())
+
+    async def upload_video(self, file_path: Path):
+        token_response = await _get_file_upload_token(
+            self._async_client, self._token_getter()
+        )
+        if token_response is None:
+            return None
+        video_upload_response = await _upload_file(
+            self._async_client, token_response["url"], file_path
+        )
+        if video_upload_response is None:
+            return None
 
 
 def get_tokens(form_data: dict[str, str]):
@@ -102,15 +146,114 @@ def _get_user_information(client: httpx.Client, access_token: str):
     return payload
 
 
+async def _get_file_upload_token(
+    client: httpx.AsyncClient, access_token: str, md5_hash: str | None = None
+):
+    return await _run_async_request(
+        client,
+        httpx.Request(
+            "POST",
+            _GET_UPLOAD_TOKEN_ENDPOINT,
+            headers={
+                "Authorization": f"Bearer {access_token}",
+                "Content-Type": "application/json",
+            },
+            data=None if md5_hash is None else {"md5": md5_hash},
+        ),
+        _RedgifsUploadTokenResponse,
+    )
+
+
+async def _upload_file(client: httpx.AsyncClient, upload_url: str, file_path: Path):
+    with open(file_path, mode="rb") as media_file:
+        return await _run_async_request(
+            client,
+            httpx.Request("PUT", upload_url, files=[("file", media_file)]),
+            _RedgifsUploadFileResponse,
+        )
+
+
+async def _check_file_upload_status(
+    client: httpx.AsyncClient, access_token: str, ticket_id: str
+):
+    return await _run_async_request(
+        client,
+        httpx.Request(
+            "GET",
+            _GET_UPLOAD_STATUS_ENDPOINT_TEMPLATE.format(ticket_id),
+            headers={
+                "Authorization": f"Bearer {access_token}",
+            },
+        ),
+        _RedgifsCheckUploadStatusResponse,
+    )
+
+
+async def _encode_uploaded_files(
+    client: httpx.AsyncClient, access_token: str, ticket_id: str, keep_audio: bool
+):
+    return await _run_async_request(
+        client,
+        httpx.Request(
+            "POST",
+            _SUBMIT_GIFS_ENDPOINT,
+            headers={
+                "Authorization": f"Bearer {access_token}",
+                "Content-Type": "application/json",
+            },
+            data={
+                "ticket": ticket_id,
+                "keepAudio": keep_audio,
+                # TODO: May need "tags", "sexuality", and "private"
+            },
+        ),
+        _RedgifsSubmitGifsResponse,
+    )
+
+
+async def _get_file_encoding_status(
+    client: httpx.AsyncClient, access_token: str, encode_id: str
+):
+    return await _run_async_request(
+        client,
+        httpx.Request(
+            "GET",
+            _GET_GIFS_ENCODE_STATUS_TEMPLATE.format(encode_id),
+            headers={
+                "Authorization": f"Bearer {access_token}",
+            },
+        ),
+        _RedgifsFetchGifsEncodeStatusResponse,
+    )
+
+
 def _run_request(
-    client: httpx.Client, request: httpx.Request, return_type: type[T]
-) -> T | None:
+    client: httpx.Client, request: httpx.Request, return_type: type[_T]
+) -> _T | None:
     try:
         response = client.send(request)
     except httpx.TimeoutException:
         logger.error("Request to %s timed out", request.url)
         return None
 
+    return _validate_and_cast_response(response, request, return_type)
+
+
+async def _run_async_request(
+    client: httpx.AsyncClient, request: httpx.Request, return_type: type[_T]
+) -> _T | None:
+    try:
+        response = await client.send(request)
+    except httpx.TimeoutException:
+        logger.error("Request to %s timed out", request.url)
+        return None
+
+    return _validate_and_cast_response(response, request, return_type)
+
+
+def _validate_and_cast_response(
+    response: httpx.Response, request: httpx.Request, return_type: type[_T]
+) -> _T | None:
     if response.status_code >= 400:
         logger.error(
             "Received status code %s for request to %s: %s",
@@ -120,12 +263,17 @@ def _run_request(
         )
         return None
 
-    try:
-        payload = response.json()
-    except ValueError:
-        logger.error(
-            "Failed to decode JSON for request to %s: %s", request.url, response.text
-        )
-        return None
+    if response.text == "":
+        payload = {}
+    else:
+        try:
+            payload = response.json()
+        except ValueError:
+            logger.error(
+                "Failed to decode JSON for request to %s: %s",
+                request.url,
+                response.text,
+            )
+            return None
 
     return cast(return_type, payload)
