@@ -3,7 +3,7 @@ import logging
 from time import time
 from typing import Any, Literal, TypedDict, cast
 
-from shared.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal
 from shared.thirdparty.redgifs.api import Redgifs, RedgifsUserInfoResponse, get_tokens
@@ -17,6 +17,7 @@ _SORT_KEY_NAME = "sk"
 _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "redgifs_account_"
 _ACCOUNT_TOKENS_SORT_KEY_PREFIX = "redgifs_tokens_"
 _ONE_HOUR_IN_SECONDS = 60 * 60
+_FIVE_MINUTES_IN_SECONDS = 60 * 5
 
 
 _GrantType = Literal["authorization_code", "refresh_token"]
@@ -47,6 +48,7 @@ class _RedgifsAuthorization(TypedDict):
     refresh_token: str
     refresh_token_expiry: int | Decimal
     scope: set[str]
+    expired: bool
 
 
 class _RedgifsTokensRecord(_RedgifsAuthorization):
@@ -95,9 +97,47 @@ class RedgifsAuthorizer:
             raise AuthorizationError(response["error"])
 
         if code := response.get("code"):
-            token_response = self._get_initial_tokens(code)
+            authorization = self._get_initial_authorization(code)
         else:
             raise AuthorizationError("no-code")
+
+        return authorization
+
+    def update_authorization_if_necessary(
+        self, authorization: _RedgifsAuthorization
+    ) -> _RedgifsAuthorization | None:
+        is_refresh_token_expired = time() >= (
+            authorization["refresh_token_expiry"] - _FIVE_MINUTES_IN_SECONDS
+        )
+
+        if is_refresh_token_expired:
+            return {**authorization, "expired": True}
+
+        is_cached_access_token_expired = time() >= (
+            authorization["access_token_expiry"] - _FIVE_MINUTES_IN_SECONDS
+        )
+
+        if is_cached_access_token_expired:
+            return self._get_updated_authorization(authorization["refresh_token"])
+
+        return None
+
+    def _get_initial_authorization(self, code: str):
+        return self._get_authorization("authorization_code", code)
+
+    def _get_updated_authorization(self, refresh_token: str):
+        return self._get_authorization("refresh_token", refresh_token)
+
+    def _get_authorization(self, grant_type: _GrantType, code_or_refresh_token: str):
+        token_response = get_tokens(
+            {
+                "grant_type": grant_type,
+                "code": code_or_refresh_token,
+                "redirect_uri": _make_redirect_url(self._api_endpoint),
+                "client_id": self._secret["client_id"],
+                "client_secret": self._secret["client_secret"],
+            }
+        )
 
         if token_response is None:
             raise AuthorizationError("internal")
@@ -110,29 +150,10 @@ class RedgifsAuthorizer:
             "refresh_token_expiry": int(time())
             + (token_response["refresh_token_expires_in"] - _ONE_HOUR_IN_SECONDS),
             "scope": set(token_response["scope"].split()),
+            "expired": False,
         }
 
         return authorization
-
-    def _get_initial_tokens(self, code: str):
-        return self._get_tokens("authorization_code", code)
-
-    def _get_new_access_token(self, refresh_token: str):
-        return self._get_tokens("refresh_token", refresh_token)
-
-    def _get_tokens(self, grant_type: _GrantType, code_or_refresh_token: str):
-        return get_tokens(
-            {
-                "grant_type": grant_type,
-                "code": code_or_refresh_token,
-                "redirect_uri": _make_redirect_url(self._api_endpoint),
-                "client_id": self._secret["client_id"],
-                "client_secret": self._secret["client_secret"],
-            }
-        )
-
-    def get_access_token(self):
-        pass
 
 
 class RedgifsConnectionsAccessor:
@@ -162,54 +183,62 @@ class RedgifsConnectionsAccessor:
         # using the catch-all auth ID pattern I use now.
         authorization_data = self._authorizer.create_new_authorization(response)
 
-        with Redgifs(lambda: authorization_data["access_token"]) as rg:
-            user_information = rg.get_user_information()
+        with Redgifs() as rg:
+            user_information = rg.get_user_information(
+                authorization_data["access_token"]
+            )
 
         if not user_information:
             raise AuthorizationError("user-retrieval")
 
+        self._write_user_info_to_accounts_table(principal, user_information)
         self._write_tokens_to_accounts_table(
-            principal, authorization_data, user_information
+            principal, authorization_data, user_information["username"]
         )
 
         return user_information["username"]
+
+    def _write_user_info_to_accounts_table(
+        self,
+        principal: Principal,
+        user_info: RedgifsUserInfoResponse,
+    ):
+        user_record: _RedgifsUserInfoRecord = {
+            _PARTITION_KEY_NAME: _make_partition_key_string(principal),
+            _SORT_KEY_NAME: _make_attributes_sort_key_string(user_info["username"]),
+            "username": user_info["username"],
+            "avatar": user_info["profileImageUrl"] or "",
+            "url": user_info["url"],
+            "verified": user_info["verified"],
+        }
+        self._accounts_table_adapter.write(user_record)
 
     def _write_tokens_to_accounts_table(
         self,
         principal: Principal,
         authorization: _RedgifsAuthorization,
-        user_info: RedgifsUserInfoResponse,
+        username: str,
     ):
         token_record: _RedgifsTokensRecord = {
-            _PARTITION_KEY_NAME: principal.entity_id,
-            _SORT_KEY_NAME: f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{user_info['username'].lower()}",
-            "username": user_info["username"],
+            _PARTITION_KEY_NAME: _make_partition_key_string(principal),
+            _SORT_KEY_NAME: _make_tokens_sort_key_string(username),
+            "username": username,
             "access_token": authorization["access_token"],
             "access_token_expiry": authorization["access_token_expiry"],
             "refresh_token": authorization["refresh_token"],
             "refresh_token_expiry": authorization["refresh_token_expiry"],
             "scope": authorization["scope"],
             "linked": True,
+            "expired": authorization["expired"],
         }
-        user_record: _RedgifsUserInfoRecord = {
-            _PARTITION_KEY_NAME: principal.entity_id,
-            _SORT_KEY_NAME: f"{_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX}{user_info['username'].lower()}",
-            "username": user_info["username"],
-            "avatar": user_info["profileImageUrl"] or "",
-            "url": user_info["url"],
-            "verified": user_info["verified"],
-        }
+
         self._accounts_table_adapter.write(token_record)
-        self._accounts_table_adapter.write(user_record)
 
     def get_connected_accounts(self, principal: Principal):
         account_records = self._accounts_table_adapter.query(
-            QueryArgsBuilder(
-                partition_key={
-                    "name": _PARTITION_KEY_NAME,
-                    "value": principal.entity_id,
-                }
-            ).begins_with(_SORT_KEY_NAME, _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX)
+            QueryArgsBuilder(partition_key=_make_partition_key(principal)).begins_with(
+                _SORT_KEY_NAME, _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX
+            )
         )
         raw_accounts = cast(
             list[_RedgifsUserInfoRecord], account_records.get("Items", [])
@@ -219,19 +248,64 @@ class RedgifsConnectionsAccessor:
     def delete_connection(self, principal: Principal, username: str):
         # TODO: Revoke tokens if RedGIFs supports this in the future
         self._accounts_table_adapter.delete(
-            {"name": _PARTITION_KEY_NAME, "value": principal.entity_id},
-            {
-                "name": _SORT_KEY_NAME,
-                "value": f"{_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX}{username.lower()}",
-            },
+            _make_partition_key(principal),
+            _make_attributes_sort_key(username),
         )
         self._accounts_table_adapter.delete(
-            {"name": _PARTITION_KEY_NAME, "value": principal.entity_id},
-            {
-                "name": _SORT_KEY_NAME,
-                "value": f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{username.lower()}",
-            },
+            _make_partition_key(principal), _make_tokens_sort_key(username)
         )
+
+    def get_access_token_for_account(self, principal: Principal, username: str):
+        connection = self._get_account_connection(principal, username)
+
+        if connection is None:
+            raise AuthorizationNotFoundError(username)
+
+        updated_authorization = self._authorizer.update_authorization_if_necessary(
+            connection
+        )
+
+        if updated_authorization is not None:
+            self._write_tokens_to_accounts_table(
+                principal, updated_authorization, connection["username"]
+            )
+            if updated_authorization["expired"]:
+                raise AuthorizationExpiredError(username)
+            authorization = updated_authorization
+        else:
+            authorization = connection
+
+        return authorization["access_token"]
+
+    def _get_account_connection(self, principal: Principal, username: str):
+        connection = self._accounts_table_adapter.read(
+            _make_partition_key(principal), _make_tokens_sort_key(username)
+        )
+        return cast(_RedgifsTokensRecord | None, connection)
+
+
+def _make_partition_key(principal: Principal) -> DynamoKey:
+    return {"name": _PARTITION_KEY_NAME, "value": _make_partition_key_string(principal)}
+
+
+def _make_partition_key_string(principal: Principal):
+    return principal.entity_id
+
+
+def _make_tokens_sort_key(username: str) -> DynamoKey:
+    return {"name": _SORT_KEY_NAME, "value": _make_tokens_sort_key_string(username)}
+
+
+def _make_tokens_sort_key_string(username: str):
+    return f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{username.lower()}"
+
+
+def _make_attributes_sort_key(username: str) -> DynamoKey:
+    return {"name": _SORT_KEY_NAME, "value": _make_attributes_sort_key_string(username)}
+
+
+def _make_attributes_sort_key_string(username: str):
+    return f"{_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX}{username.lower()}"
 
 
 def _make_redirect_url(base_api_endpoint: str):
@@ -252,3 +326,17 @@ class AuthorizationError(Exception):
     def __init__(self, reason: str, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
         self.reason = reason
+
+
+class AuthorizationExpiredError(Exception):
+    def __init__(self, username: str, *args: Any, **kwargs: Any):
+        super().__init__(
+            f"Authorization for RedGIFs account {username} is expired", *args, **kwargs
+        )
+
+
+class AuthorizationNotFoundError(Exception):
+    def __init__(self, username: str, *args: Any, **kwargs: Any):
+        super().__init__(
+            f"RedGIFs account for {username} wasn't found", *args, **kwargs
+        )

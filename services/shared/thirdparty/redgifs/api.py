@@ -2,7 +2,7 @@ import asyncio
 import logging
 from pathlib import Path
 from types import TracebackType
-from typing import Callable, Literal, TypedDict, TypeVar, cast
+from typing import Literal, TypedDict, TypeVar, cast
 
 import httpx
 
@@ -85,13 +85,15 @@ class _RedgifsFetchGifsEncodeStatusResponse(TypedDict):
 
 
 class Redgifs:
-    def __init__(self, token_getter: Callable[[], str]):
+    def __init__(self):
         self._client: httpx.Client
         self._async_client: httpx.AsyncClient
-        self._token_getter = token_getter
 
     def __enter__(self):
         self._client = httpx.Client(timeout=5)
+        return self
+
+    async def __aenter__(self):
         self._async_client = httpx.AsyncClient(timeout=5)
         return self
 
@@ -103,12 +105,20 @@ class Redgifs:
     ):
         self._client.close()
 
-    def get_user_information(self):
-        return _get_user_information(self._client, self._token_getter())
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ):
+        await self._async_client.aclose()
 
-    async def upload_video(self, file_path: Path, keep_audio: bool = False):
-        access_token = self._token_getter()
+    def get_user_information(self, access_token: str):
+        return _get_user_information(self._client, access_token)
 
+    async def upload_video(
+        self, access_token: str, file_path: Path, keep_audio: bool = False
+    ):
         token_response = await _get_file_upload_token(self._async_client, access_token)
         if token_response is None:
             return None
