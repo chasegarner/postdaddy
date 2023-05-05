@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from pathlib import Path
 from types import TracebackType
@@ -12,6 +13,7 @@ _ACCESS_TOKEN_ENDPOINT = "https://api.redgifs.com/v2/oauth/token"
 _GET_GIFS_ENCODE_STATUS_TEMPLATE = "https://api.redgifs.com/v1/gifs/fetch/status/{}"
 _GET_UPLOAD_TOKEN_ENDPOINT = "https://api.redgifs.com/v2/upload"
 _GET_UPLOAD_STATUS_ENDPOINT_TEMPLATE = "https://api.redgifs.com/v2/upload/{}/status"
+_GIF_PAGE_TEMPLATE = "https://www.redgifs.com/watch/{}"
 _SUBMIT_GIFS_ENDPOINT = "https://api.redgifs.com/v2/gifs/submit"
 _USER_INFORMATION_ENDPOINT = "https://api.redgifs.com/v1/me"
 
@@ -65,9 +67,12 @@ class _RedgifsUploadFileResponse(TypedDict):
     pass
 
 
+_UploadStatus = Literal["ready", "waiting", "error"]
+
+
 class _RedgifsCheckUploadStatusResponse(TypedDict):
     id: str
-    status: Literal["ready", "waiting", "error"]
+    status: _UploadStatus
 
 
 class _RedgifsSubmitGifsResponse(TypedDict):
@@ -101,10 +106,10 @@ class Redgifs:
     def get_user_information(self):
         return _get_user_information(self._client, self._token_getter())
 
-    async def upload_video(self, file_path: Path):
-        token_response = await _get_file_upload_token(
-            self._async_client, self._token_getter()
-        )
+    async def upload_video(self, file_path: Path, keep_audio: bool = False):
+        access_token = self._token_getter()
+
+        token_response = await _get_file_upload_token(self._async_client, access_token)
         if token_response is None:
             return None
         video_upload_response = await _upload_file(
@@ -112,6 +117,49 @@ class Redgifs:
         )
         if video_upload_response is None:
             return None
+
+        while True:
+            upload_status_response = await _check_file_upload_status(
+                self._async_client, access_token, token_response["id"]
+            )
+
+            if upload_status_response is None:
+                return None
+
+            upload_status = upload_status_response["status"]
+
+            if upload_status not in {"ready", "error"}:
+                await asyncio.sleep(1)
+            else:
+                break
+
+        file_encoding_response = await _encode_uploaded_files(
+            self._async_client, access_token, token_response["id"], keep_audio
+        )
+
+        if file_encoding_response is None:
+            return None
+
+        await asyncio.sleep(file_encoding_response["duration"])
+
+        while True:
+            check_for_encoding_completion_status_response = (
+                await _get_file_encoding_status(
+                    self._async_client, access_token, file_encoding_response["id"]
+                )
+            )
+
+            if check_for_encoding_completion_status_response is None:
+                return None
+
+            encode_status = check_for_encoding_completion_status_response["task"]
+
+            if encode_status not in {"complete", "error"}:
+                await asyncio.sleep(1)
+            else:
+                break
+
+        return _GIF_PAGE_TEMPLATE.format(file_encoding_response["id"])
 
 
 def get_tokens(form_data: dict[str, str]):
