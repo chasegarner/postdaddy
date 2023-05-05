@@ -2,7 +2,7 @@ import abc
 from contextlib import contextmanager
 from datetime import datetime
 import logging
-from typing import Any, Literal
+from typing import Any, Literal, Mapping
 from zoneinfo import ZoneInfo
 
 from api.validate import RedditValidationPipeline
@@ -52,10 +52,7 @@ from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
 from shared.subscription import Subscription, SubscriptionManager
 from shared.teams import Permission, TeamManager, TeamMetadata, require
-from shared.thirdparty.redgifs.authorizer import (
-    RedgifsAuthorizationResponse,
-    RedgifsConnectionsAccessor,
-)
+from shared.thirdparty.redgifs.authorizer import RedgifsConnectionsAccessor
 from shared.types import DateRange
 from shared.usage import UsageManager
 from shared.user import User, UserManager, UserPool
@@ -346,14 +343,8 @@ class Controller(metaclass=abc.ABCMeta):
             raise PreconditionError("Error initiating Reddit account connection")
         return url
 
-    def connect_redgifs_account(
-        self,
-        principal: Principal,
-        authorization_response: RedgifsAuthorizationResponse,
-    ):
-        return self._redgifs_connections_accessor.complete_connection(
-            principal, authorization_response
-        )
+    def connect_redgifs_account(self, response: Mapping[str, str]):
+        return self._redgifs_connections_accessor.complete_connection(response)
 
     def get_connected_redgifs_accounts(self, principal: Principal):
         return self._redgifs_connections_accessor.get_connected_accounts(principal)

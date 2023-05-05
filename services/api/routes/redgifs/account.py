@@ -1,14 +1,9 @@
 from http import HTTPStatus
-from typing import TypedDict, cast
+from typing import TypedDict
 from urllib.parse import quote_plus
 
-from api.router import (
-    DOMAIN_NAME,
-    build_principal_from_account_connection_response,
-    get_controller,
-    router,
-)
-from shared.principal import Principal, ProxyPrincipal
+from api.router import DOMAIN_NAME, get_controller, router, user_controller
+from shared.principal import Principal
 from shared.routing import (
     ErrorResponse,
     HttpMethod,
@@ -18,29 +13,23 @@ from shared.routing import (
     success,
 )
 from shared.tc import trycast
-from shared.thirdparty.redgifs.authorizer import (
-    AuthorizationError,
-    RedgifsAuthorizationResponse,
-)
+from shared.thirdparty.redgifs.authorizer import AuthorizationError
 
 
 @router.authorized_route("/redgifs/connect-account", method=HttpMethod.POST)
-def stage_reddit_connection(_context: RequestContext, principal: Principal):
+def stage_redgifs_connection(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     redirect_url = controller.initiate_connect_redgifs_account(principal)
     return respond(HTTPStatus.ACCEPTED, {"redirect_uri": redirect_url})
 
 
-@router.authorized_route_non_default(
+@router.route(
     "/redgifs/interactive/accept-connection",
     method=HttpMethod.GET,
-    principal_builder=build_principal_from_account_connection_response,
 )
-def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
-    response = _validate_redgifs_response(context)
-    controller = get_controller(principal)
+def connect_redgifs_account(context: RequestContext):
     try:
-        user = controller.connect_redgifs_account(principal, response)
+        user = user_controller.connect_redgifs_account(context.query_params)
     except AuthorizationError as e:
         return redirect_found(
             f"https://app.{DOMAIN_NAME}/settings/accounts?redgifs_error={quote_plus(e.reason)}"
@@ -49,13 +38,6 @@ def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
     return redirect_found(
         f"https://app.{DOMAIN_NAME}/settings/accounts?redgifs_account={quote_plus(user)}"
     )
-
-
-def _validate_redgifs_response(context: RequestContext):
-    if "state" not in context.query_params:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Request missing state parameter")
-    # TODO: Trycast?
-    return cast(RedgifsAuthorizationResponse, context.query_params)
 
 
 class _DeleteRedgifsAccountConnectionRequest(TypedDict):

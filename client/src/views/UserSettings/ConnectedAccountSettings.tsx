@@ -61,7 +61,7 @@ export const ConnectedAccountSettings = (props: StackProps) => {
           description={
             teamSelected
               ? undefined
-              : "Connect accounts to automate posting adult content to Reddit."
+              : "Connect RedGIFs accounts to automate adult content posts to Reddit."
           }
           size={"xs"}
         />

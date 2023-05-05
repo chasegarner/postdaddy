@@ -119,12 +119,16 @@ class Redgifs:
 
     async def upload_image(self, access_token: str, file_path: Path):
         redgifs_id = await self._upload_media(access_token, file_path, False)
+        if redgifs_id is None:
+            return None
         return _DIRECT_IMAGE_LINK_TEMPLATE.format(redgifs_id)
 
     async def upload_video(
         self, access_token: str, file_path: Path, keep_audio: bool = False
     ):
         redgifs_id = await self._upload_media(access_token, file_path, keep_audio)
+        if redgifs_id is None:
+            return None
         return _GIF_PAGE_TEMPLATE.format(redgifs_id)
 
     async def _upload_media(self, access_token: str, file_path: Path, keep_audio: bool):

@@ -1,11 +1,12 @@
 from decimal import Decimal
 import logging
 from time import time
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Literal, Mapping, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal
+from shared.tc import trycast
 from shared.thirdparty.redgifs.api import Redgifs, RedgifsUserInfoResponse, get_tokens
 
 logger = logging.getLogger(__name__)
@@ -90,16 +91,20 @@ class RedgifsAuthorizer:
         return f"https://www.redgifs.com/authorize?response_type=code&client_id={self._secret['client_id']}&state={state}&scope={_SCOPES}&redirect_uri={_make_redirect_url(self._api_endpoint)}"
 
     def create_new_authorization(
-        self, response: RedgifsAuthorizationResponse
+        self, response: Mapping[str, str]
     ) -> _RedgifsAuthorization:
-        if "error" in response:
-            response = cast(_RedgifsAuthorizationResponseFailure, response)
-            raise AuthorizationError(response["error"])
+        auth_response = trycast(RedgifsAuthorizationResponse, response)
+
+        if not auth_response:
+            raise AuthorizationError("bad-request")
+
+        if (error := auth_response.get("error")) is not None:
+            raise AuthorizationError(error)
 
         if code := response.get("code"):
             authorization = self._get_initial_authorization(code)
         else:
-            raise AuthorizationError("no-code")
+            raise AuthorizationError("bad-request")
 
         return authorization
 
@@ -176,12 +181,13 @@ class RedgifsConnectionsAccessor:
         )
         return self._authorizer.create_authorization_link(auth_id)
 
-    def complete_connection(
-        self, principal: Principal, response: RedgifsAuthorizationResponse
-    ):
-        # TODO: I should probably build the principal in here using the auth ID rather than
-        # using the catch-all auth ID pattern I use now.
+    def complete_connection(self, response: Mapping[str, str]):
         authorization_data = self._authorizer.create_new_authorization(response)
+
+        if (state := response.get("state")) is None:
+            raise AuthorizationError("bad-request")
+
+        principal = self._get_principal_from_state_id(state)
 
         with Redgifs() as rg:
             user_information = rg.get_user_information(
@@ -189,7 +195,7 @@ class RedgifsConnectionsAccessor:
             )
 
         if not user_information:
-            raise AuthorizationError("user-retrieval")
+            raise AuthorizationError("internal")
 
         self._write_user_info_to_accounts_table(principal, user_information)
         self._write_tokens_to_accounts_table(
@@ -197,6 +203,15 @@ class RedgifsConnectionsAccessor:
         )
 
         return user_information["username"]
+
+    def _get_principal_from_state_id(self, state: str):
+        if not self._account_connection_adapter:
+            raise AuthorizationError("internal")
+
+        principal = self._account_connection_adapter.get_principal_for_auth_id(state)
+        if not principal:
+            raise AuthorizationError("expired-state")
+        return principal
 
     def _write_user_info_to_accounts_table(
         self,
