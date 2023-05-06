@@ -16,6 +16,7 @@ _SCOPES = "read upload"
 _PARTITION_KEY_NAME = "entity_id"
 _SORT_KEY_NAME = "sk"
 _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "redgifs_account_"
+_ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "redgifs_settings_"
 _ACCOUNT_TOKENS_SORT_KEY_PREFIX = "redgifs_tokens_"
 _ONE_HOUR_IN_SECONDS = 60 * 60
 _FIVE_MINUTES_IN_SECONDS = 60 * 5
@@ -59,6 +60,16 @@ class _RedgifsTokensRecord(_RedgifsAuthorization):
     linked: bool
 
 
+class _RedgifsSettingsRecord(TypedDict):
+    entity_id: str
+    sk: str
+    connected_reddit_accounts: set[str]
+    sexuality: str | None
+    default_tags: list[str]
+    private: bool
+    default_keep_audio: bool
+
+
 class _RedgifsUserInfoRecord(TypedDict):
     entity_id: str
     sk: str
@@ -66,6 +77,13 @@ class _RedgifsUserInfoRecord(TypedDict):
     avatar: str
     url: str
     verified: bool
+
+
+class UserFacingRedgifsSettings(TypedDict):
+    sexuality: str | None
+    tags: list[str]
+    private: bool
+    keep_audio: bool
 
 
 class UserFacingRedgifAccountInfo(TypedDict):
@@ -201,6 +219,9 @@ class RedgifsConnectionsAccessor:
         self._write_tokens_to_accounts_table(
             principal, authorization_data, user_information["username"]
         )
+        self._write_default_settings_to_accounts_table(
+            principal, user_information["username"]
+        )
 
         return user_information["username"]
 
@@ -249,6 +270,20 @@ class RedgifsConnectionsAccessor:
 
         self._accounts_table_adapter.write(token_record)
 
+    def _write_default_settings_to_accounts_table(
+        self, principal: Principal, username: str
+    ):
+        settings_record: _RedgifsSettingsRecord = {
+            _PARTITION_KEY_NAME: _make_partition_key_string(principal),
+            _SORT_KEY_NAME: _make_settings_sort_key_string(username),
+            "connected_reddit_accounts": set(),
+            "default_keep_audio": False,
+            "default_tags": [],
+            "private": True,
+            "sexuality": None,
+        }
+        self._accounts_table_adapter.write(settings_record)
+
     def get_connected_accounts(self, principal: Principal):
         account_records = self._accounts_table_adapter.query(
             QueryArgsBuilder(partition_key=_make_partition_key(principal)).begins_with(
@@ -262,6 +297,16 @@ class RedgifsConnectionsAccessor:
 
     def delete_connection(self, principal: Principal, username: str):
         # TODO: Revoke tokens if RedGIFs supports this in the future
+        account_settings = self._get_account_settings(principal, username)
+
+        if not account_settings:
+            raise AuthorizationNotFoundError(username)
+
+        connected_accounts = account_settings["connected_reddit_accounts"]
+
+        if len(connected_accounts) != 0:
+            raise AccountInUseError(username, connected_accounts)
+
         self._accounts_table_adapter.delete(
             _make_partition_key(principal),
             _make_attributes_sort_key(username),
@@ -298,6 +343,48 @@ class RedgifsConnectionsAccessor:
         )
         return cast(_RedgifsTokensRecord | None, connection)
 
+    def get_settings_for_account(self, principal: Principal, username: str):
+        settings = self._get_account_settings(principal, username)
+
+        if not settings:
+            raise AuthorizationNotFoundError(username)
+
+        return _make_user_facing_settings(settings)
+
+    def _get_account_settings(self, principal: Principal, username: str):
+        connection = self._accounts_table_adapter.read(
+            _make_partition_key(principal), _make_settings_sort_key(username)
+        )
+        return cast(_RedgifsSettingsRecord | None, connection)
+
+    def connect_reddit_account(
+        self,
+        principal: Principal,
+        redgifs_username: str,
+        case_sensitive_reddit_username: str,
+    ):
+        self._accounts_table_adapter.update_string_set(
+            _make_partition_key(principal),
+            _make_settings_sort_key(redgifs_username),
+            "connected_reddit_accounts",
+            set([case_sensitive_reddit_username]),
+            None,
+        )
+
+    def disconnect_reddit_account(
+        self,
+        principal: Principal,
+        redgifs_username: str,
+        case_sensitive_reddit_username: str,
+    ):
+        self._accounts_table_adapter.update_string_set(
+            _make_partition_key(principal),
+            _make_settings_sort_key(redgifs_username),
+            "connected_reddit_accounts",
+            None,
+            set([case_sensitive_reddit_username]),
+        )
+
 
 def _make_partition_key(principal: Principal) -> DynamoKey:
     return {"name": _PARTITION_KEY_NAME, "value": _make_partition_key_string(principal)}
@@ -323,6 +410,14 @@ def _make_attributes_sort_key_string(username: str):
     return f"{_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX}{username.lower()}"
 
 
+def _make_settings_sort_key(username: str) -> DynamoKey:
+    return {"name": _SORT_KEY_NAME, "value": _make_settings_sort_key_string(username)}
+
+
+def _make_settings_sort_key_string(username: str):
+    return f"{_ACCOUNT_SETTINGS_SORT_KEY_PREFIX}{username.lower()}"
+
+
 def _make_redirect_url(base_api_endpoint: str):
     return f"{base_api_endpoint}/redgifs/interactive/accept-connection"
 
@@ -335,6 +430,16 @@ def _make_user_facing_account_info(record: _RedgifsUserInfoRecord):
         "verified": record["verified"],
     }
     return account_info
+
+
+def _make_user_facing_settings(record: _RedgifsSettingsRecord):
+    settings: UserFacingRedgifsSettings = {
+        "sexuality": record["sexuality"],
+        "tags": record["default_tags"],
+        "private": record["private"],
+        "keep_audio": record["default_keep_audio"],
+    }
+    return settings
 
 
 class AuthorizationError(Exception):
@@ -354,4 +459,15 @@ class AuthorizationNotFoundError(Exception):
     def __init__(self, username: str, *args: Any, **kwargs: Any):
         super().__init__(
             f"RedGIFs account for {username} wasn't found", *args, **kwargs
+        )
+
+
+class AccountInUseError(Exception):
+    def __init__(
+        self, username: str, reddit_accounts: set[str], *args: Any, **kwargs: Any
+    ):
+        super().__init__(
+            f"RedGIFs account for {username} is in use by the following Reddit account{'' if len(reddit_accounts) == 1 else 's'}: {list(reddit_accounts)}",
+            *args,
+            **kwargs,
         )
