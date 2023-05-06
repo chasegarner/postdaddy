@@ -317,6 +317,7 @@ export class ApplicationStage extends Stage {
           stage: props.stage,
           redditAccountsTable: sharedResourceStack.redditAccountsTable,
           redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
+          redgifsSecret: sharedResourceStack.redgifsSecret,
           baseApiEndpoint,
           postTable: sharedResourceStack.postTable,
           alarmTopic: sharedResourceStack.alarmTopic,

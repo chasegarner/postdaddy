@@ -17,6 +17,11 @@ from shared.scheduler import PostScheduler
 from shared.secret import get_typed_secret
 from shared.subscription import SubscriptionManager
 from shared.thirdparty.imgur import ImgurClient
+from shared.thirdparty.redgifs.authorizer import (
+    RedgifsAuthorizer,
+    RedgifsConnectionsAccessor,
+    RedgifsSecret,
+)
 from shared.types import LambdaContext, LambdaSqsEvent, SqsMessage
 from shared.uploads import UploadHandler
 from shared.util import require
@@ -44,6 +49,7 @@ SUBSCRIPTIONS_TABLE_NAME = require("SUBSCRIPTIONS_TABLE_NAME")
 IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
 DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require("THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME")
+REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
 
 
 logger = logging.getLogger(__name__)
@@ -51,9 +57,11 @@ logging.getLogger().setLevel(logging.INFO)
 tracer = Tracer(service="PostSubmitterService")
 
 
+_social_accounts_adapter = DynamoAdapter(REDDIT_ACCOUNTS_TABLE_NAME)
 _reddit_secret = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
+_redgifs_secret = get_typed_secret(REDGIFS_SECRET_NAME, RedgifsSecret)
 _accessor = RedditConnectionsAccessor(
-    reddit_table_adapter=DynamoAdapter(REDDIT_ACCOUNTS_TABLE_NAME),
+    reddit_table_adapter=_social_accounts_adapter,
     base_api_endpoint=BASE_API_ENDPOINT,
     reddit_secret=_reddit_secret,
 )
@@ -72,6 +80,12 @@ _imgur_uploader = UploadHandler(
     inner_uploader=_imgur_upload_client,
     provider_name="imgur",
     table_adapter=DynamoAdapter(THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME),
+)
+_redgifs_account_accessor = RedgifsConnectionsAccessor(
+    social_accounts_table_adapter=_social_accounts_adapter,
+    authorizer=RedgifsAuthorizer(
+        redgifs_secret=_redgifs_secret, own_base_api_endpoint=BASE_API_ENDPOINT
+    ),
 )
 
 
@@ -96,6 +110,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         _imgur_uploader,
         _analytics_manager,
         _subscription_manager,
+        _redgifs_account_accessor,
     )
 
     failures = asyncio.run(_process_records(records, context))
@@ -170,7 +185,13 @@ async def _run_event(
                     is not None
                 )
                 with timeit() as time_results:
-                    await post_to_reddit(client, event_body, context, is_user_paid)
+                    await post_to_reddit(
+                        client,
+                        event_body,
+                        context,
+                        _accessor.get_account_settings(entity_id, account_name),
+                        is_user_paid,
+                    )
                 metrics.put_metric("Duration", time_results.time, "Seconds")
                 metrics.put_metric("Success", 1)
             elif event_body["event_type"] == "deletion":

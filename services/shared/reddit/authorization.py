@@ -17,6 +17,7 @@ from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 _PARTITION_KEY_NAME = "entity_id"
 _SORT_KEY_NAME = "sk"
 _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "reddit_account_"
+_ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "reddit_settings_"
 _ACCOUNT_TOKENS_SORT_KEY_PREFIX = "reddit_tokens_"
 
 _SCOPES = "submit identity flair read edit privatemessages mysubreddits"
@@ -106,6 +107,16 @@ class RedditAccountInfo(TypedDict):
     linked: bool
 
 
+class RedditAccountSettings(TypedDict):
+    redgifs_account: str | None
+
+
+class _RawRedditAccountSettingsRow(TypedDict):
+    entity_id: str
+    sk: str
+    redgifs_account: str | None
+
+
 class _RawRedditAccountTokenRow(TypedDict):
     entity_id: str
     sk: str
@@ -183,6 +194,16 @@ def _make_account_information_record(
         "is_suspended": account_info["is_suspended"],
         "is_verified": account_info["verified"],
         "linked": True,
+    }
+
+
+def _make_settings_record(
+    entity_id: str, account_name: str
+) -> _RawRedditAccountSettingsRow:
+    return {
+        _PARTITION_KEY_NAME: entity_id,
+        _SORT_KEY_NAME: f"{_ACCOUNT_SETTINGS_SORT_KEY_PREFIX}{account_name.lower()}",
+        "redgifs_account": None,
     }
 
 
@@ -496,6 +517,9 @@ class RedditConnectionsAccessor:
         )
         self._adapter.write(info)
 
+        settings = _make_settings_record(entity_id, display_username)
+        self._adapter.write(settings)
+
         return display_username
 
     def _get_access_token(self, entity_id: str, account_name: str):
@@ -592,6 +616,15 @@ class RedditConnectionsAccessor:
             cast(RawRedditAccountInfoRow, result)
         )
 
+    def get_account_settings(
+        self, entity_id: str, account_name: str
+    ) -> RedditAccountSettings:
+        settings = self._adapter.read(**_make_settings_keys(entity_id, account_name))
+        settings = cast(_RawRedditAccountSettingsRow | None, settings)
+        if settings is None:
+            raise NonExistentConnectionError(entity_id, account_name)
+        return {"redgifs_account": settings["redgifs_account"]}
+
     def _get_account_info_record(self, entity_id: str, account_name: str):
         return cast(
             RawRedditAccountInfoRow | None,
@@ -646,6 +679,21 @@ class RedditConnectionsAccessor:
             **_make_info_keys(entity_id, account_name.lower()),
         )
 
+    def set_linked_redgifs_account(
+        self, entity_id: str, reddit_username: str, redgifs_username: str
+    ):
+        self._adapter.write(
+            {
+                **_make_settings_keys(entity_id, reddit_username),
+                "redgifs_account": redgifs_username,
+            }
+        )
+
+    def clear_linked_redgifs_account(self, entity_id: str, reddit_username: str):
+        self._adapter.write(
+            {**_make_settings_keys(entity_id, reddit_username), "redgifs_account": None}
+        )
+
 
 def _make_info_keys(entity_id: str, account_name: str) -> dict[str, DynamoKey]:
     return {
@@ -663,6 +711,16 @@ def _make_token_keys(entity_id: str, account_name: str) -> dict[str, DynamoKey]:
         "sort_key": {
             "name": _SORT_KEY_NAME,
             "value": f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{account_name.lower()}",
+        },
+    }
+
+
+def _make_settings_keys(entity_id: str, account_name: str) -> dict[str, DynamoKey]:
+    return {
+        "partition_key": {"name": _PARTITION_KEY_NAME, "value": entity_id},
+        "sort_key": {
+            "name": _SORT_KEY_NAME,
+            "value": f"{_ACCOUNT_SETTINGS_SORT_KEY_PREFIX}{account_name.lower()}",
         },
     }
 

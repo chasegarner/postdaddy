@@ -5,7 +5,7 @@ from typing import Any, Literal, Mapping, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
-from shared.principal import Principal
+from shared.principal import Principal, SimplePrincipal
 from shared.tc import trycast
 from shared.thirdparty.redgifs.api import Redgifs, RedgifsUserInfoResponse, get_tokens
 
@@ -236,7 +236,7 @@ class RedgifsConnectionsAccessor:
 
     def _write_user_info_to_accounts_table(
         self,
-        principal: Principal,
+        principal: SimplePrincipal,
         user_info: RedgifsUserInfoResponse,
     ):
         user_record: _RedgifsUserInfoRecord = {
@@ -251,7 +251,7 @@ class RedgifsConnectionsAccessor:
 
     def _write_tokens_to_accounts_table(
         self,
-        principal: Principal,
+        principal: SimplePrincipal,
         authorization: _RedgifsAuthorization,
         username: str,
     ):
@@ -271,7 +271,7 @@ class RedgifsConnectionsAccessor:
         self._accounts_table_adapter.write(token_record)
 
     def _write_default_settings_to_accounts_table(
-        self, principal: Principal, username: str
+        self, principal: SimplePrincipal, username: str
     ):
         settings_record: _RedgifsSettingsRecord = {
             _PARTITION_KEY_NAME: _make_partition_key_string(principal),
@@ -284,7 +284,7 @@ class RedgifsConnectionsAccessor:
         }
         self._accounts_table_adapter.write(settings_record)
 
-    def get_connected_accounts(self, principal: Principal):
+    def get_connected_accounts(self, principal: SimplePrincipal):
         account_records = self._accounts_table_adapter.query(
             QueryArgsBuilder(partition_key=_make_partition_key(principal)).begins_with(
                 _SORT_KEY_NAME, _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX
@@ -295,7 +295,7 @@ class RedgifsConnectionsAccessor:
         )
         return [_make_user_facing_account_info(record) for record in raw_accounts]
 
-    def delete_connection(self, principal: Principal, username: str):
+    def delete_connection(self, principal: SimplePrincipal, username: str):
         # TODO: Revoke tokens if RedGIFs supports this in the future
         account_settings = self._get_account_settings(principal, username)
 
@@ -315,7 +315,7 @@ class RedgifsConnectionsAccessor:
             _make_partition_key(principal), _make_tokens_sort_key(username)
         )
 
-    def get_access_token_for_account(self, principal: Principal, username: str):
+    def get_access_token_for_account(self, principal: SimplePrincipal, username: str):
         connection = self._get_account_connection(principal, username)
 
         if connection is None:
@@ -337,13 +337,13 @@ class RedgifsConnectionsAccessor:
 
         return authorization["access_token"]
 
-    def _get_account_connection(self, principal: Principal, username: str):
+    def _get_account_connection(self, principal: SimplePrincipal, username: str):
         connection = self._accounts_table_adapter.read(
             _make_partition_key(principal), _make_tokens_sort_key(username)
         )
         return cast(_RedgifsTokensRecord | None, connection)
 
-    def get_settings_for_account(self, principal: Principal, username: str):
+    def get_settings_for_account(self, principal: SimplePrincipal, username: str):
         settings = self._get_account_settings(principal, username)
 
         if not settings:
@@ -351,7 +351,7 @@ class RedgifsConnectionsAccessor:
 
         return _make_user_facing_settings(settings)
 
-    def _get_account_settings(self, principal: Principal, username: str):
+    def _get_account_settings(self, principal: SimplePrincipal, username: str):
         connection = self._accounts_table_adapter.read(
             _make_partition_key(principal), _make_settings_sort_key(username)
         )
@@ -359,7 +359,7 @@ class RedgifsConnectionsAccessor:
 
     def connect_reddit_account(
         self,
-        principal: Principal,
+        principal: SimplePrincipal,
         redgifs_username: str,
         case_sensitive_reddit_username: str,
     ):
@@ -373,7 +373,7 @@ class RedgifsConnectionsAccessor:
 
     def disconnect_reddit_account(
         self,
-        principal: Principal,
+        principal: SimplePrincipal,
         redgifs_username: str,
         case_sensitive_reddit_username: str,
     ):
@@ -386,11 +386,11 @@ class RedgifsConnectionsAccessor:
         )
 
 
-def _make_partition_key(principal: Principal) -> DynamoKey:
+def _make_partition_key(principal: SimplePrincipal) -> DynamoKey:
     return {"name": _PARTITION_KEY_NAME, "value": _make_partition_key_string(principal)}
 
 
-def _make_partition_key_string(principal: Principal):
+def _make_partition_key_string(principal: SimplePrincipal):
     return principal.entity_id
 
 

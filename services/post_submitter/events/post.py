@@ -18,6 +18,8 @@ from post_submitter.context import SubmissionContext
 from post_submitter.model import NewPostPayload, NonRetryableError
 from shared.analytics import PostDetails
 from shared.principal import ProxyPrincipal, SimplePrincipal
+from shared.reddit.authorization import RedditAccountSettings
+from shared.thirdparty.redgifs.api import Redgifs
 from shared.util import get_iso_time_string, now
 
 PostCaveats = Literal["missing_flair", "comment_failed", "oc_failed"]
@@ -92,6 +94,7 @@ async def post_to_reddit(
     client: asyncpraw.Reddit,
     body: NewPostPayload,
     context: SubmissionContext,
+    reddit_account_settings: RedditAccountSettings,
     is_user_paid: bool,
 ):
     subreddit: praw_models.Subreddit = cast(
@@ -104,13 +107,20 @@ async def post_to_reddit(
 
     try:
         submission_arguments = await _prepare_post_for_praw(
-            body, subreddit, context, caveats, is_user_paid
+            body, subreddit, context, reddit_account_settings, caveats, is_user_paid
         )
     except MediaNotFoundError:
         context.scheduler.mark_post_as_failed(
             principal,
             body["sort_key"],
             "Media content was removed from PostDaddy before the post was submitted",
+        )
+        return
+    except RedgifsAccountNotLinkedError:
+        context.scheduler.mark_post_as_failed(
+            principal,
+            body["sort_key"],
+            f"Reddit account {body['account']} could not post adult NSFW content; was missing associated RedGIFs account at the time of posting",
         )
         return
     except:
@@ -307,6 +317,7 @@ async def _prepare_post_for_praw(
     dynamo_formatted_post: NewPostPayload,
     subreddit: praw_models.Subreddit,
     context: SubmissionContext,
+    reddit_account_settings: RedditAccountSettings,
     caveats: list[PostCaveats],
     is_user_paid: bool,
 ):
@@ -343,9 +354,25 @@ async def _prepare_post_for_praw(
         use_redgifs = file_record["classification"] == "adult"
 
         if use_redgifs:
-            # TODO: Implement RedGifs uploading...
-            return None
-        if use_imgur:
+            account_to_use = reddit_account_settings["redgifs_account"]
+            if account_to_use is None:
+                raise RedgifsAccountNotLinkedError()
+            # TODO: Implement RedGifs uploading with an UploadHandler
+            file_path = await _get_file_path_or_download(
+                inner_content["info"]["file_id"], file_record["url"]
+            )
+            async with Redgifs() as rg:
+                result = await rg.upload_video(
+                    context.redgifs_connections_accessor.get_access_token_for_account(
+                        principal, account_to_use
+                    ),
+                    file_path,
+                    keep_audio=False,
+                )
+            if result is None:
+                return None
+            post_content = {**base_post_content, "url": result.url}
+        elif use_imgur:
             previous_upload_url = context.imgur_uploader.get_previous_upload_url(
                 principal, file_record["id"]
             )
@@ -434,6 +461,10 @@ async def _download_file(url: str, save_to_path: pathlib.Path):
 
 
 class MediaNotFoundError(Exception):
+    pass
+
+
+class RedgifsAccountNotLinkedError(Exception):
     pass
 
 

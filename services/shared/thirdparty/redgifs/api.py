@@ -1,4 +1,6 @@
 import asyncio
+from dataclasses import dataclass
+from http import HTTPStatus
 import logging
 from pathlib import Path
 from types import TracebackType
@@ -10,7 +12,9 @@ logger = logging.getLogger(__name__)
 
 
 _ACCESS_TOKEN_ENDPOINT = "https://api.redgifs.com/v2/oauth/token"
+_DELETE_GIF_ENDPOINT_TEMPLATE = "https://api.redgifs.com/v1/me/gifs/{}"
 _DIRECT_IMAGE_LINK_TEMPLATE = "https://i.redgifs.com/i/{}.jpg"
+_GET_GIF_ENDPOINT_TEMPLATE = "https://api.redgifs.com/v2/gifs/{}"
 _GET_GIFS_ENCODE_STATUS_TEMPLATE = "https://api.redgifs.com/v1/gifs/fetch/status/{}"
 _GET_UPLOAD_TOKEN_ENDPOINT = "https://api.redgifs.com/v2/upload"
 _GET_UPLOAD_STATUS_ENDPOINT_TEMPLATE = "https://api.redgifs.com/v2/upload/{}/status"
@@ -85,6 +89,16 @@ class _RedgifsFetchGifsEncodeStatusResponse(TypedDict):
     task: Literal["encoding", "complete", "error"]
 
 
+class _RedgifsDeleteGifResponse(TypedDict):
+    status: Literal["ok"]
+
+
+@dataclass(frozen=True)
+class RedgifsUploadResponse:
+    id: str
+    url: str
+
+
 class Redgifs:
     def __init__(self):
         self._client: httpx.Client
@@ -121,7 +135,9 @@ class Redgifs:
         redgifs_id = await self._upload_media(access_token, file_path, False)
         if redgifs_id is None:
             return None
-        return _DIRECT_IMAGE_LINK_TEMPLATE.format(redgifs_id)
+        return RedgifsUploadResponse(
+            redgifs_id, _DIRECT_IMAGE_LINK_TEMPLATE.format(redgifs_id)
+        )
 
     async def upload_video(
         self, access_token: str, file_path: Path, keep_audio: bool = False
@@ -129,7 +145,7 @@ class Redgifs:
         redgifs_id = await self._upload_media(access_token, file_path, keep_audio)
         if redgifs_id is None:
             return None
-        return _GIF_PAGE_TEMPLATE.format(redgifs_id)
+        return RedgifsUploadResponse(redgifs_id, _GIF_PAGE_TEMPLATE.format(redgifs_id))
 
     async def _upload_media(self, access_token: str, file_path: Path, keep_audio: bool):
         token_response = await _get_file_upload_token(self._async_client, access_token)
@@ -183,6 +199,17 @@ class Redgifs:
                 break
 
         return file_encoding_response["id"]
+
+    def delete_media(self, access_token: str, redgifs_id: str):
+        response = _delete_media(self._client, access_token, redgifs_id)
+
+        if response is None:
+            return False
+
+        return True
+
+    async def check_if_gif_deleted(self, access_token: str, redgifs_id: str):
+        return await _check_if_gif_deleted(self._async_client, access_token, redgifs_id)
 
 
 def get_tokens(form_data: dict[str, str]):
@@ -296,6 +323,39 @@ async def _get_file_encoding_status(
         ),
         _RedgifsFetchGifsEncodeStatusResponse,
     )
+
+
+def _delete_media(client: httpx.Client, access_token: str, redgifs_id: str):
+    return _run_request(
+        client,
+        httpx.Request(
+            "DELETE",
+            _DELETE_GIF_ENDPOINT_TEMPLATE.format(redgifs_id),
+            headers={
+                "Authorization": f"Bearer {access_token}",
+            },
+        ),
+        _RedgifsDeleteGifResponse,
+    )
+
+
+async def _check_if_gif_deleted(
+    client: httpx.AsyncClient, access_token: str, redgifs_id: str
+):
+    request = httpx.Request(
+        "GET",
+        _GET_GIF_ENDPOINT_TEMPLATE.format(redgifs_id),
+        headers={
+            "Authorization": f"Bearer {access_token}",
+        },
+    )
+    try:
+        response = await client.send(request)
+    except httpx.TimeoutException:
+        logger.error("Request to %s timed out", request.url)
+        return None
+
+    return response.status_code == HTTPStatus.GONE
 
 
 def _run_request(
