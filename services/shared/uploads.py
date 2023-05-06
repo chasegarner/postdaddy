@@ -11,7 +11,7 @@ from shared.thirdparty.uploader import Uploader
 
 T = TypeVar("T")
 
-KnownProvider = Literal["imgur"]
+KnownProvider = Literal["imgur", "redgifs"]
 
 
 class _PreviousUploadRecord(TypedDict):

@@ -19,7 +19,6 @@ from post_submitter.model import NewPostPayload, NonRetryableError
 from shared.analytics import PostDetails
 from shared.principal import ProxyPrincipal, SimplePrincipal
 from shared.reddit.authorization import RedditAccountSettings
-from shared.thirdparty.redgifs.api import Redgifs
 from shared.util import get_iso_time_string, now
 
 PostCaveats = Literal["missing_flair", "comment_failed", "oc_failed"]
@@ -353,47 +352,40 @@ async def _prepare_post_for_praw(
         use_imgur = file_record["classification"] == "nsfw" or subreddit.over18
         use_redgifs = file_record["classification"] == "adult"
 
-        if use_redgifs:
-            account_to_use = reddit_account_settings["redgifs_account"]
-            if account_to_use is None:
-                raise RedgifsAccountNotLinkedError()
-            # TODO: Implement RedGifs uploading with an UploadHandler
-            file_path = await _get_file_path_or_download(
-                inner_content["info"]["file_id"], file_record["url"]
-            )
-            async with Redgifs() as rg:
-                result = await rg.upload_video(
+        if use_imgur or use_redgifs:
+
+            if use_redgifs:
+                account_to_use = reddit_account_settings["redgifs_account"]
+                if account_to_use is None:
+                    raise RedgifsAccountNotLinkedError()
+                access_token = (
                     context.redgifs_connections_accessor.get_access_token_for_account(
                         principal, account_to_use
-                    ),
-                    file_path,
-                    keep_audio=False,
+                    )
                 )
-            if result is None:
-                return None
-            post_content = {**base_post_content, "url": result.url}
-        elif use_imgur:
-            previous_upload_url = context.imgur_uploader.get_previous_upload_url(
+                uploader = context.make_redgifs_uploader(access_token)
+            else:
+                uploader = context.imgur_uploader
+
+            previous_upload_url = uploader.get_previous_upload_url(
                 principal, file_record["id"]
             )
             if (
                 is_user_paid
                 or not previous_upload_url
-                or await context.imgur_uploader.was_previous_upload_deleted(
-                    previous_upload_url
-                )
+                or await uploader.was_previous_upload_deleted(previous_upload_url)
             ):
                 file_path = await _get_file_path_or_download(
                     inner_content["info"]["file_id"], file_record["url"]
                 )
-                media_url = await context.imgur_uploader.upload_media(
+                media_url = await uploader.upload_media(
                     principal, file_record, file_path
                 )
                 if media_url is None:
                     return None
                 post_content = {**base_post_content, "url": media_url}
             else:
-                context.imgur_uploader.increment_completed_post_count_for_media(
+                uploader.increment_completed_post_count_for_media(
                     principal, previous_upload_url
                 )
                 post_content = {**base_post_content, "url": previous_upload_url}

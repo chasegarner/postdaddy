@@ -76,10 +76,13 @@ _content_filesystem = ContentFilesystem(
     _content_dynamo_adapter, TagManager(_content_dynamo_adapter), None
 )
 _subscription_manager = SubscriptionManager(DynamoAdapter(SUBSCRIPTIONS_TABLE_NAME))
+_third_party_upload_tracker_table_adapter = DynamoAdapter(
+    THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME
+)
 _imgur_uploader = UploadHandler(
     inner_uploader=_imgur_upload_client,
     provider_name="imgur",
-    table_adapter=DynamoAdapter(THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME),
+    table_adapter=_third_party_upload_tracker_table_adapter,
 )
 _redgifs_account_accessor = RedgifsConnectionsAccessor(
     social_accounts_table_adapter=_social_accounts_adapter,
@@ -111,6 +114,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         _analytics_manager,
         _subscription_manager,
         _redgifs_account_accessor,
+        _third_party_upload_tracker_table_adapter,
     )
 
     failures = asyncio.run(_process_records(records, context))
