@@ -52,7 +52,7 @@ from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
 from shared.subscription import Subscription, SubscriptionManager
 from shared.teams import Permission, TeamManager, TeamMetadata, require
-from shared.thirdparty.redgifs.authorizer import RedgifsConnectionsAccessor
+from shared.thirdparty.redgifs import authorizer as redgifs_authorizer
 from shared.types import DateRange
 from shared.usage import UsageManager
 from shared.user import User, UserManager, UserPool
@@ -87,7 +87,7 @@ class Controller(metaclass=abc.ABCMeta):
         subreddit_filter_tracker: CategoryFilterTracker,
         user_manager: UserManager,
         flag_accessor: FlagAccessor,
-        redgifs_connections_accessor: RedgifsConnectionsAccessor,
+        redgifs_connections_accessor: redgifs_authorizer.RedgifsConnectionsAccessor,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -840,6 +840,63 @@ class Controller(metaclass=abc.ABCMeta):
             principal.entity_id, principal.context_id
         )
 
+    def link_reddit_and_redgifs_account(
+        self, principal: Principal, reddit_username: str, redgifs_username: str
+    ):
+        try:
+            reddit_settings = self._reddit_accessor.get_account_settings(
+                principal.entity_id, reddit_username
+            )
+        except NonExistentConnectionError as e:
+            raise ResourceNotFoundError(e.message)
+
+        try:
+            redgifs_account = self._redgifs_connections_accessor.get_info_for_account(
+                principal, redgifs_username
+            )
+        except redgifs_authorizer.AuthorizationNotFoundError as e:
+            raise ResourceNotFoundError(e.message)
+
+        if reddit_settings["redgifs_account"] is not None:
+            self._redgifs_connections_accessor.disconnect_reddit_account(
+                principal, redgifs_account["username"], reddit_settings["username"]
+            )
+
+        self._reddit_accessor.set_linked_redgifs_account(
+            principal.entity_id,
+            reddit_settings["username"],
+            redgifs_account["username"],
+        )
+        self._redgifs_connections_accessor.connect_reddit_account(
+            principal, redgifs_account["username"], reddit_settings["username"]
+        )
+
+        return redgifs_account["username"]
+
+    def unlink_reddit_and_redgifs_account(
+        self, principal: Principal, reddit_username: str
+    ):
+        try:
+            reddit_settings = self._reddit_accessor.get_account_settings(
+                principal.entity_id, reddit_username
+            )
+        except NonExistentConnectionError as e:
+            raise ResourceNotFoundError(e.message)
+
+        if reddit_settings["redgifs_account"] is None:
+            return
+
+        try:
+            redgifs_account = self._redgifs_connections_accessor.get_info_for_account(
+                principal, reddit_settings["redgifs_account"]
+            )
+        except redgifs_authorizer.AuthorizationNotFoundError as e:
+            return
+
+        self._redgifs_connections_accessor.disconnect_reddit_account(
+            principal, redgifs_account["username"], reddit_settings["username"]
+        )
+
     @require(Permission.DELETE_CONTENT)
     def delete_imgur_post(self, principal: Principal, imgur_link: str):
         return self._post_scheduler.delete_imgur_post(principal.entity_id, imgur_link)
@@ -847,10 +904,12 @@ class Controller(metaclass=abc.ABCMeta):
 
 class UserController(Controller):
     def can_access_reddit_account(self, principal: Principal, account_name: str):
-        return (
+        try:
             self._reddit_accessor.get_account_info(principal.user_id, account_name)
-            is not None
-        )
+        except NonExistentConnectionError:
+            return False
+        else:
+            return True
 
     def _can_create_team(self):
         return True

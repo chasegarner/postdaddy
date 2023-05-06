@@ -113,3 +113,44 @@ def get_available_reddit_accounts(_context: RequestContext, principal: Principal
     controller = get_controller(principal)
     accounts = controller.get_connected_reddit_accounts(principal)
     return respond(HTTPStatus.OK, body=accounts)
+
+
+class _LinkRedgifsToRedditAccountRequest(TypedDict):
+    reddit: str
+    redgifs: str
+
+
+@router.authorized_route("/reddit/account/link/redgifs", method=HttpMethod.PUT)
+def link_redgifs_account_to_reddit_account(
+    context: RequestContext, principal: Principal
+):
+    request = trycast(_LinkRedgifsToRedditAccountRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad request")
+
+    controller = get_controller(principal)
+
+    redgifs_account_name = controller.link_reddit_and_redgifs_account(
+        principal, request["reddit"], request["redgifs"]
+    )
+
+    return success({"linked": redgifs_account_name})
+
+
+class _UnlinkRedgifsFromRedditAccountRequest(TypedDict):
+    reddit: str
+
+
+@router.authorized_route("/reddit/account/link/redgifs", method=HttpMethod.DELETE)
+def unlink_redgifs_account_from_reddit_account(
+    context: RequestContext, principal: Principal
+):
+    request = trycast(_UnlinkRedgifsFromRedditAccountRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad request")
+
+    controller = get_controller(principal)
+
+    controller.unlink_reddit_and_redgifs_account(principal, request["reddit"])
+
+    return success()

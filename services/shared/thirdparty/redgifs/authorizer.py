@@ -295,6 +295,20 @@ class RedgifsConnectionsAccessor:
         )
         return [_make_user_facing_account_info(record) for record in raw_accounts]
 
+    def get_info_for_account(self, principal: SimplePrincipal, username: str):
+        record = self._get_info_for_account(principal, username)
+
+        if not record:
+            raise AuthorizationNotFoundError(username)
+
+        return _make_user_facing_account_info(record)
+
+    def _get_info_for_account(self, principal: SimplePrincipal, username: str):
+        connection = self._accounts_table_adapter.read(
+            _make_partition_key(principal), _make_attributes_sort_key(username)
+        )
+        return cast(_RedgifsUserInfoRecord | None, connection)
+
     def delete_connection(self, principal: SimplePrincipal, username: str):
         # TODO: Revoke tokens if RedGIFs supports this in the future
         account_settings = self._get_account_settings(principal, username)
@@ -313,6 +327,9 @@ class RedgifsConnectionsAccessor:
         )
         self._accounts_table_adapter.delete(
             _make_partition_key(principal), _make_tokens_sort_key(username)
+        )
+        self._accounts_table_adapter.delete(
+            _make_partition_key(principal), _make_settings_sort_key(username)
         )
 
     def get_access_token_for_account(self, principal: SimplePrincipal, username: str):
@@ -457,9 +474,8 @@ class AuthorizationExpiredError(Exception):
 
 class AuthorizationNotFoundError(Exception):
     def __init__(self, username: str, *args: Any, **kwargs: Any):
-        super().__init__(
-            f"RedGIFs account for {username} wasn't found", *args, **kwargs
-        )
+        super().__init__(*args, **kwargs)
+        self.message = f"RedGIFs account for {username} wasn't found"
 
 
 class AccountInUseError(Exception):

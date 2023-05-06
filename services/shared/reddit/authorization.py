@@ -108,12 +108,14 @@ class RedditAccountInfo(TypedDict):
 
 
 class RedditAccountSettings(TypedDict):
+    username: str
     redgifs_account: str | None
 
 
 class _RawRedditAccountSettingsRow(TypedDict):
     entity_id: str
     sk: str
+    account_name: str
     redgifs_account: str | None
 
 
@@ -203,6 +205,7 @@ def _make_settings_record(
     return {
         _PARTITION_KEY_NAME: entity_id,
         _SORT_KEY_NAME: f"{_ACCOUNT_SETTINGS_SORT_KEY_PREFIX}{account_name.lower()}",
+        "account_name": account_name,
         "redgifs_account": None,
     }
 
@@ -526,7 +529,7 @@ class RedditConnectionsAccessor:
         current_record = self._get_account_token_record(entity_id, account_name)
 
         if not current_record:
-            raise NonExistentConnectionError(entity_id, account_name)
+            raise NonExistentConnectionError(account_name)
 
         if not current_record["linked"]:
             return None, current_record["account_name"]
@@ -603,6 +606,7 @@ class RedditConnectionsAccessor:
             self._adapter.delete(**_make_token_keys(entity_id, account_name))
             _revoke_token(tokens["refresh_token"], self._reddit_secret)
         self._adapter.delete(**_make_info_keys(entity_id, account_name))
+        self._adapter.delete(**_make_settings_keys(entity_id, account_name))
 
     def get_accounts(self, entity_id: str) -> list[RedditAccountInfo]:
         account_rows = self._get_account_info_records(entity_id)
@@ -611,7 +615,7 @@ class RedditConnectionsAccessor:
     def get_account_info(self, entity_id: str, account_name: str):
         result = self._adapter.read(**_make_info_keys(entity_id, account_name))
         if not result:
-            return None
+            raise NonExistentConnectionError(account_name)
         return _make_user_facing_reddit_account_info(
             cast(RawRedditAccountInfoRow, result)
         )
@@ -622,8 +626,11 @@ class RedditConnectionsAccessor:
         settings = self._adapter.read(**_make_settings_keys(entity_id, account_name))
         settings = cast(_RawRedditAccountSettingsRow | None, settings)
         if settings is None:
-            raise NonExistentConnectionError(entity_id, account_name)
-        return {"redgifs_account": settings["redgifs_account"]}
+            raise NonExistentConnectionError(account_name)
+        return {
+            "username": settings["account_name"],
+            "redgifs_account": settings["redgifs_account"],
+        }
 
     def _get_account_info_record(self, entity_id: str, account_name: str):
         return cast(
@@ -765,11 +772,10 @@ class RedditServiceUnavaliableError(Exception):
 
 
 class NonExistentConnectionError(Exception):
-    def __init__(self, entity_id: str, account_name: str, *args: Any, **kwargs: Any):
+    def __init__(self, account_name: str, *args: Any, **kwargs: Any):
         super().__init__(
-            f"Reddit account connection doesn't exist for entity {entity_id}, account {account_name}",
             *args,
             **kwargs,
         )
-        self.entity_id = entity_id
+        self.message = f"Reddit account {account_name} not found"
         self.account_name = account_name
