@@ -601,14 +601,29 @@ class DynamoAdapter:
         items_to_add: set[str] | None,
         items_to_delete: set[str] | None,
     ):
+        if items_to_add and items_to_delete:
+            update_expression = "ADD #the_set :add DELETE #the_set :delete"
+            expression_attribute_values = {
+                ":add": items_to_add,
+                ":delete": items_to_delete,
+            }
+        elif items_to_add:
+            update_expression = "ADD #the_set :add"
+            expression_attribute_values = {
+                ":add": items_to_add,
+            }
+        elif items_to_delete:
+            update_expression = "DELETE #the_set :delete"
+            expression_attribute_values = {
+                ":delete": items_to_delete,
+            }
+        else:
+            return None
         return self.table.update_item(
             Key=_build_keys(partition_key, sort_key),
-            UpdateExpression="ADD #the_set :add  DELETE #the_set :delete",
+            UpdateExpression=update_expression,
             ExpressionAttributeNames={"#the_set": set_name},
-            ExpressionAttributeValues={
-                ":add": items_to_add or set(),
-                ":delete": items_to_delete or set(),
-            },
+            ExpressionAttributeValues=expression_attribute_values,
             ReturnValues="NONE",
         )
 

@@ -60,10 +60,13 @@ class _RedgifsTokensRecord(_RedgifsAuthorization):
     linked: bool
 
 
-class _RedgifsSettingsRecord(TypedDict):
+class _RedgifsSettingsRecordBase(TypedDict, total=False):
+    connected_reddit_accounts: set[str]
+
+
+class _RedgifsSettingsRecord(_RedgifsSettingsRecordBase):
     entity_id: str
     sk: str
-    connected_reddit_accounts: set[str]
     sexuality: str | None
     default_tags: list[str]
     private: bool
@@ -276,7 +279,6 @@ class RedgifsConnectionsAccessor:
         settings_record: _RedgifsSettingsRecord = {
             _PARTITION_KEY_NAME: _make_partition_key_string(principal),
             _SORT_KEY_NAME: _make_settings_sort_key_string(username),
-            "connected_reddit_accounts": set(),
             "default_keep_audio": False,
             "default_tags": [],
             "private": True,
@@ -316,7 +318,10 @@ class RedgifsConnectionsAccessor:
         if not account_settings:
             raise AuthorizationNotFoundError(username)
 
-        connected_accounts = account_settings["connected_reddit_accounts"]
+        try:
+            connected_accounts: set[str] = account_settings["connected_reddit_accounts"]
+        except KeyError:
+            connected_accounts = set()
 
         if len(connected_accounts) != 0:
             raise AccountInUseError(username, connected_accounts)

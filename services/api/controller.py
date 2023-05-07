@@ -326,6 +326,9 @@ class Controller(metaclass=abc.ABCMeta):
     def get_connected_reddit_accounts(self, principal: Principal):
         return self._reddit_accessor.get_accounts(principal.entity_id)
 
+    def get_reddit_account_settings(self, principal: Principal, username: str):
+        return self._reddit_accessor.get_account_settings(principal.entity_id, username)
+
     @require(Permission.DELETE_REDDIT_ACCOUNTS)
     def delete_reddit_account_connection(
         self, principal: Principal, account_username: str
@@ -892,6 +895,10 @@ class Controller(metaclass=abc.ABCMeta):
             )
         except redgifs_authorizer.AuthorizationNotFoundError as e:
             return
+
+        self._reddit_accessor.clear_linked_redgifs_account(
+            principal.entity_id, reddit_settings["username"]
+        )
 
         self._redgifs_connections_accessor.disconnect_reddit_account(
             principal, redgifs_account["username"], reddit_settings["username"]

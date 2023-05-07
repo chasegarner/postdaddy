@@ -689,16 +689,17 @@ class RedditConnectionsAccessor:
     def set_linked_redgifs_account(
         self, entity_id: str, reddit_username: str, redgifs_username: str
     ):
-        self._adapter.write(
-            {
-                **_make_settings_keys(entity_id, reddit_username),
+        self._adapter.update(
+            **_make_settings_keys(entity_id, reddit_username),
+            values_to_update={
                 "redgifs_account": redgifs_username,
-            }
+            },
         )
 
     def clear_linked_redgifs_account(self, entity_id: str, reddit_username: str):
-        self._adapter.write(
-            {**_make_settings_keys(entity_id, reddit_username), "redgifs_account": None}
+        self._adapter.update(
+            **_make_settings_keys(entity_id, reddit_username),
+            values_to_update={"redgifs_account": None},
         )
 
 

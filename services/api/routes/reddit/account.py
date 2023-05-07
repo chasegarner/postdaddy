@@ -154,3 +154,25 @@ def unlink_redgifs_account_from_reddit_account(
     controller.unlink_reddit_and_redgifs_account(principal, request["reddit"])
 
     return success()
+
+
+class _GetRedditAccountSettingsRequest(TypedDict):
+    reddit: str
+
+
+@router.authorized_route("/reddit/account/settings", method=HttpMethod.GET)
+def get_reddit_account_settings(context: RequestContext, principal: Principal):
+    request = trycast(_GetRedditAccountSettingsRequest, context.query_params)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing Reddit account")
+
+    controller = get_controller(principal)
+
+    return success(
+        {
+            "settings": controller.get_reddit_account_settings(
+                principal, request["reddit"]
+            )
+        }
+    )
