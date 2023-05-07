@@ -104,7 +104,8 @@ export class RedditPostSubmissionServiceStack extends Stack {
       "dynamodb:BatchGetItem",
       "dynamodb:ConditionCheckItem",
       "dynamodb:GetItem",
-      "dynamodb:Query"
+      "dynamodb:Query",
+      "dynamodb:PutItem" // For updating authorizations
     );
 
     props.postTable.grant(
