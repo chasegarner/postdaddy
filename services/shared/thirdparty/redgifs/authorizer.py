@@ -87,6 +87,7 @@ class UserFacingRedgifsSettings(TypedDict):
     tags: list[str]
     private: bool
     keep_audio: bool
+    linked_reddit_accounts: list[str]
 
 
 class UserFacingRedgifAccountInfo(TypedDict):
@@ -320,13 +321,14 @@ class RedgifsConnectionsAccessor:
         if not account_settings:
             raise AuthorizationNotFoundError(username)
 
-        try:
-            connected_accounts: set[str] = account_settings["connected_reddit_accounts"]
-        except KeyError:
-            connected_accounts = set()
+        # Currently handled at a higher level
+        # try:
+        #     connected_accounts: set[str] = account_settings["connected_reddit_accounts"]
+        # except KeyError:
+        #     connected_accounts = set()
 
-        if len(connected_accounts) != 0:
-            raise AccountInUseError(username, connected_accounts)
+        # if len(connected_accounts) != 0:
+        #     raise AccountInUseError(username, connected_accounts)
 
         self._accounts_table_adapter.delete(
             _make_partition_key(principal),
@@ -457,11 +459,17 @@ def _make_user_facing_account_info(record: _RedgifsUserInfoRecord):
 
 
 def _make_user_facing_settings(record: _RedgifsSettingsRecord):
+    linked_reddit_accounts = record.get("connected_reddit_accounts")
+    if linked_reddit_accounts is None:
+        reddit_account_list = []
+    else:
+        reddit_account_list = sorted(linked_reddit_accounts)
     settings: UserFacingRedgifsSettings = {
         "sexuality": record["sexuality"],
         "tags": record["default_tags"],
         "private": record["private"],
         "keep_audio": record["default_keep_audio"],
+        "linked_reddit_accounts": reddit_account_list,
     }
     return settings
 

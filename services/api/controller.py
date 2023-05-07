@@ -327,12 +327,26 @@ class Controller(metaclass=abc.ABCMeta):
         return self._reddit_accessor.get_accounts(principal.entity_id)
 
     def get_reddit_account_settings(self, principal: Principal, username: str):
-        return self._reddit_accessor.get_account_settings(principal.entity_id, username)
+        try:
+            return self._reddit_accessor.get_account_settings(
+                principal.entity_id, username
+            )
+        except NonExistentConnectionError:
+            raise ResourceNotFoundError("Reddit account connection not found")
+
+    def get_redgifs_account_settings(self, principal: Principal, username: str):
+        try:
+            return self._redgifs_connections_accessor.get_settings_for_account(
+                principal, username
+            )
+        except redgifs_authorizer.AuthorizationNotFoundError:
+            raise ResourceNotFoundError("RedGIFs account connection not found")
 
     @require(Permission.DELETE_REDDIT_ACCOUNTS)
     def delete_reddit_account_connection(
         self, principal: Principal, account_username: str
     ):
+        self.unlink_reddit_and_redgifs_account(principal, account_username)
         return self._reddit_accessor.delete_connection(
             principal.entity_id, account_username
         )
@@ -353,6 +367,13 @@ class Controller(metaclass=abc.ABCMeta):
         return self._redgifs_connections_accessor.get_connected_accounts(principal)
 
     def delete_redgifs_account_connection(self, principal: Principal, username: str):
+        connected_reddit_accounts = self.get_redgifs_account_settings(
+            principal, username
+        )["linked_reddit_accounts"]
+
+        for reddit_username in connected_reddit_accounts:
+            self._unlink_reddit_account_from_redgifs(principal, reddit_username)
+
         return self._redgifs_connections_accessor.delete_connection(principal, username)
 
     def get_current_month_scheduled_post_count(self, principal: Principal):
@@ -902,6 +923,25 @@ class Controller(metaclass=abc.ABCMeta):
 
         self._redgifs_connections_accessor.disconnect_reddit_account(
             principal, redgifs_account["username"], reddit_settings["username"]
+        )
+
+    def _unlink_reddit_account_from_redgifs(
+        self, principal: Principal, reddit_username: str
+    ):
+        try:
+            reddit_settings = self._reddit_accessor.get_account_settings(
+                principal.entity_id, reddit_username
+            )
+        except NonExistentConnectionError:
+            return
+
+        # This could also ensure that the case-sensitive RedGIFs account username is currently set as the "redgifs_account" field
+        # but that shouldn't happen unless the linked account set is out of sync...
+        if reddit_settings["redgifs_account"] is None:
+            return
+
+        self._reddit_accessor.clear_linked_redgifs_account(
+            principal.entity_id, reddit_settings["username"]
         )
 
     @require(Permission.DELETE_CONTENT)

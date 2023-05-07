@@ -1,5 +1,10 @@
-import { runDeleteRequest, runPostRequest } from "../utils";
-import { AsyncApiResponse, getApiEndpoint, makeApiResponse } from "./base";
+import { runDeleteRequest, runGetRequest, runPostRequest } from "../utils";
+import {
+  AsyncApiResponse,
+  GenericSuccessResponse,
+  getApiEndpoint,
+  makeApiResponse,
+} from "./base";
 
 interface ConnectRedditAccountResponse {
   redirect_uri: string;
@@ -18,5 +23,29 @@ export async function deleteRedgifsAccount(
   const response = await runDeleteRequest(getApiEndpoint("redgifs/account"), {
     username,
   });
+  return makeApiResponse(response);
+}
+
+export interface RedgifsAccountSettings {
+  sexuality: string | null;
+  tags: string[];
+  private: boolean;
+  keep_audio: boolean;
+  linked_reddit_accounts: string[];
+}
+
+interface GetRedgifsAccountSettingsResponse extends GenericSuccessResponse {
+  settings: RedgifsAccountSettings;
+}
+
+export async function getRedgifsAccountSettings(
+  username: string
+): AsyncApiResponse<GetRedgifsAccountSettingsResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("redgifs/account/settings"),
+    {
+      redgifs: username,
+    }
+  );
   return makeApiResponse(response);
 }

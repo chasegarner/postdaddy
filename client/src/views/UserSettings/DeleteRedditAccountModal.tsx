@@ -58,11 +58,11 @@ export function DeleteRedditAccountModal(props: Props) {
 
   return (
     <DialogBox
-      title="Delete Reddit account connection?"
+      title="Disconnect Reddit account?"
       isOpen={props.isOpen}
       onClose={props.onClose}
       onCloseComplete={props.onCloseComplete}
-      okButtonTitle={`Delete "${account.username}"`}
+      okButtonTitle={`Disconnect "${account.username}"`}
       okButtonAction={async () => {
         setDeleteLoading(true);
         const [success, response] = await removeRedditAccount(account.username);
@@ -87,6 +87,9 @@ export function DeleteRedditAccountModal(props: Props) {
         colorScheme: "red",
         isDisabled: scheduledPostCount === undefined,
       }}
+      modalProps={{
+        size: "2xl",
+      }}
       awaiting={deleteLoading}
     >
       {scheduledPostCount === undefined && (
@@ -95,7 +98,7 @@ export function DeleteRedditAccountModal(props: Props) {
         </Center>
       )}
       {scheduledPostCount !== undefined && (
-        <Stack>
+        <Stack spacing={3}>
           <Text>
             The connection to Reddit account{" "}
             <Text as="span" fontWeight={"semibold"}>

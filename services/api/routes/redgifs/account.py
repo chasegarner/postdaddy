@@ -60,3 +60,25 @@ def get_available_reddit_accounts(_context: RequestContext, principal: Principal
     controller = get_controller(principal)
     accounts = controller.get_connected_redgifs_accounts(principal)
     return success({"accounts": accounts})
+
+
+class _GetRedgifsAccountSettingsRequest(TypedDict):
+    redgifs: str
+
+
+@router.authorized_route("/redgifs/account/settings", method=HttpMethod.GET)
+def get_redgifs_account_settings(context: RequestContext, principal: Principal):
+    request = trycast(_GetRedgifsAccountSettingsRequest, context.query_params)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing Redgifs account")
+
+    controller = get_controller(principal)
+
+    return success(
+        {
+            "settings": controller.get_redgifs_account_settings(
+                principal, request["redgifs"]
+            )
+        }
+    )

@@ -12,7 +12,12 @@ import {
   reloadUserInfo,
   useContextDispatch,
 } from "../../context/UserInfoContext";
-import { deleteRedgifsAccount } from "../../api/redgifs";
+import {
+  RedgifsAccountSettings,
+  deleteRedgifsAccount,
+  getRedgifsAccountSettings,
+} from "../../api/redgifs";
+import { makeGrammaticalList } from "../../utils";
 
 interface OwnProps {
   account: RedgifsAccount;
@@ -27,13 +32,33 @@ export function DeleteRedgifsAccountModal(props: Props) {
 
   const [deleteLoading, setDeleteLoading] = React.useState(false);
 
+  const [accountSettings, setAccountSettings] = React.useState<
+    RedgifsAccountSettings | "error" | undefined
+  >();
+
+  const loadAccountSettings = async () => {
+    const [success, response] = await getRedgifsAccountSettings(
+      account.username
+    );
+
+    if (success) {
+      setAccountSettings(response.settings);
+    } else {
+      setAccountSettings("error");
+    }
+  };
+
+  React.useEffect(() => {
+    loadAccountSettings();
+  }, []);
+
   return (
     <DialogBox
-      title="Delete RedGIFs account connection?"
+      title="Disconnect RedGIFs account?"
       isOpen={props.isOpen}
       onClose={props.onClose}
       onCloseComplete={props.onCloseComplete}
-      okButtonTitle={`Delete "${account.username}"`}
+      okButtonTitle={`Disconnect "${account.username}"`}
       okButtonAction={async () => {
         setDeleteLoading(true);
         const [success, response] = await deleteRedgifsAccount(
@@ -58,10 +83,14 @@ export function DeleteRedgifsAccountModal(props: Props) {
       }}
       okButtonProps={{
         colorScheme: "red",
+        isDisabled: accountSettings === undefined,
+      }}
+      modalProps={{
+        size: "2xl",
       }}
       awaiting={deleteLoading}
     >
-      <Stack>
+      <Stack spacing={3}>
         <Text>
           The connection to RedGIFs account{" "}
           <Text as="span" fontWeight={"semibold"}>
@@ -69,6 +98,40 @@ export function DeleteRedgifsAccountModal(props: Props) {
           </Text>{" "}
           will be deleted.
         </Text>
+        {accountSettings !== undefined &&
+          accountSettings !== "error" &&
+          accountSettings.linked_reddit_accounts.length !== 0 && (
+            <>
+              <Text>
+                This account is currently connected to the following Reddit
+                account
+                {accountSettings.linked_reddit_accounts.length === 1 ? "" : "s"}
+                :{" "}
+                <Text as="span" fontWeight={"semibold"}>
+                  {makeGrammaticalList(
+                    accountSettings.linked_reddit_accounts,
+                    "and",
+                    false
+                  )}
+                </Text>
+                .
+              </Text>
+              <Text>
+                If this account is disconnected, any currently scheduled adult
+                NSFW posts for these Reddit accounts will fail unless they are
+                linked to another RedGIFs account before their scheduled post
+                times.
+              </Text>
+            </>
+          )}
+        {accountSettings === "error" && (
+          <Text>
+            If this account is disconnected, any currently scheduled adult NSFW
+            posts for Reddit accounts using this connection will fail unless
+            they are linked to another RedGIFs account before their scheduled
+            post times.
+          </Text>
+        )}
         <Text>This account may be reconnected later.</Text>
       </Stack>
     </DialogBox>
