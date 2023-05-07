@@ -91,7 +91,7 @@ class UploadHandler(Generic[T]):
             "sk": _make_upload_delete_record_sort_key_string(self._provider_name, url),
             "deletion_data": deletion_data,
             "deleted": False,
-            "linked_post_count": 0,
+            "linked_post_count": 1,
         }
         self._table_adapter.write(record)
 

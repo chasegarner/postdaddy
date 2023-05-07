@@ -1,4 +1,9 @@
-import { runDeleteRequest, runPostRequest } from "../utils";
+import {
+  runDeleteRequest,
+  runGetRequest,
+  runPostRequest,
+  runPutRequest,
+} from "../utils";
 import {
   AsyncApiResponse,
   GenericSuccessResponse,
@@ -48,5 +53,57 @@ export async function removeRedditAccount(
 
 export async function skipRedditOnboarding(): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPostRequest(getApiEndpoint("reddit/skip-onboard"));
+  return makeApiResponse(response);
+}
+
+interface LinkRedgifsAccountToRedditAccountResponse
+  extends GenericSuccessResponse {
+  linked: string;
+}
+
+export async function linkRedgifsAccountToRedditAccount(
+  redditUsername: string,
+  redgifsUsername: string
+): AsyncApiResponse<LinkRedgifsAccountToRedditAccountResponse> {
+  const response = await runPutRequest(
+    getApiEndpoint("reddit/account/link/redgifs"),
+    {
+      reddit: redditUsername,
+      redgifs: redgifsUsername,
+    }
+  );
+  return makeApiResponse(response);
+}
+
+export async function unlinkRedgifsAccountFromRedditAccount(
+  redditUsername: string
+): AsyncApiResponse<GenericSuccessResponse> {
+  const response = await runDeleteRequest(
+    getApiEndpoint("reddit/account/link/redgifs"),
+    {
+      reddit: redditUsername,
+    }
+  );
+  return makeApiResponse(response);
+}
+
+export interface RedditAccountSettings {
+  username: string;
+  redgifs_account: string | null;
+}
+
+interface RedditAccountSettingsResponse extends GenericSuccessResponse {
+  settings: RedditAccountSettings;
+}
+
+export async function getRedditAccountSettings(
+  redditUsername: string
+): AsyncApiResponse<RedditAccountSettingsResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("reddit/account/settings"),
+    {
+      reddit: redditUsername,
+    }
+  );
   return makeApiResponse(response);
 }

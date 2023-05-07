@@ -17,7 +17,7 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { BsPlusLg } from "react-icons/bs";
-import { FiTrash2 } from "react-icons/fi";
+import { FiSettings, FiTrash2 } from "react-icons/fi";
 import { RPTable, Column } from "../../components/RPTable";
 import { showApiError } from "../../context/NotificationContext";
 import {
@@ -34,6 +34,7 @@ import { FaExclamationTriangle, FaHammer, FaLink } from "react-icons/fa";
 import { DeleteRedditAccountModal } from "./DeleteRedditAccountModal";
 import { connectRedgifsAccount } from "../../api/redgifs";
 import { DeleteRedgifsAccountModal } from "./DeleteRedgifsAccountModal";
+import { UpdateRedditAccountSettingsModal } from "./UpdateRedditAccountSettingsModal";
 
 export const ConnectedAccountSettings = (props: StackProps) => {
   const appContext = useApplicationContext();
@@ -164,6 +165,14 @@ export const RedditAccountsTable = (props: Props) => {
         transformer: (account) => {
           return (
             <HStack spacing="1">
+              <IconButton
+                aria-label={`Account settings for u/${account.username}`}
+                icon={<FiSettings fontSize="1.25rem" />}
+                variant={"ghost"}
+                onClick={() =>
+                  pushModal(UpdateRedditAccountSettingsModal, { account })
+                }
+              />
               {account.linked === false && <RelinkButton />}
               <IconButton
                 icon={<FiTrash2 fontSize="1.25rem" />}
@@ -230,7 +239,7 @@ export const RedditAccountsTable = (props: Props) => {
                         isLoading={connectAccountLoading}
                         loadingText={"Connecting to Reddit..."}
                       >
-                        Connect Account{limits}
+                        Connect Reddit Account{limits}
                       </Button>
                     </Tooltip>
                   </ButtonGroup>
@@ -361,7 +370,7 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
                       hasArrow={true}
                       label={"Upgrade your plan to link more accounts."}
                       fontSize="sm"
-                      isDisabled={false}
+                      isDisabled={true}
                       shouldWrapChildren
                       mt="1"
                     >
@@ -377,7 +386,7 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
                         isLoading={connectAccountLoading}
                         loadingText={"Connecting to RedGIFs..."}
                       >
-                        Connect Account
+                        Connect RedGIFs Account
                       </Button>
                     </Tooltip>
                   </ButtonGroup>
