@@ -60,6 +60,9 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
                     "accounts": subscription_limits["reddit_accounts"],
                     "posts": subscription_limits["monthly_posts"],
                 },
+                "redgifs": {
+                    "accounts": subscription_limits["reddit_accounts"],
+                },
                 "storage_bytes": subscription_limits["storage_bytes"],
             },
         },

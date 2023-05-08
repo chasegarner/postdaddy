@@ -52,8 +52,13 @@ class _RedditSubscriptionLimits(TypedDict):
     posts: int | None
 
 
+class _RedgifsSubscriptionLimits(TypedDict):
+    accounts: int | None
+
+
 class _SubscriptionLimits(TypedDict):
     reddit: _RedditSubscriptionLimits
+    redgifs: _RedgifsSubscriptionLimits
     storage_bytes: int | None
 
 

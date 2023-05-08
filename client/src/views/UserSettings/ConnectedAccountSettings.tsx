@@ -22,6 +22,7 @@ import { RPTable, Column } from "../../components/RPTable";
 import { showApiError } from "../../context/NotificationContext";
 import {
   hasUserMaxxedRedditConnections,
+  hasUserMaxxedRedgifsConnections,
   useApplicationContext,
   useDatePreferences,
 } from "../../context/UserInfoContext";
@@ -292,6 +293,17 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
 
   const toast = useToast();
 
+  const {
+    numberOfConnectedRedgifsAccounts,
+    redgifsAccountConnectionLimit,
+    accountsMaxed,
+  } = hasUserMaxxedRedgifsConnections(appContext);
+
+  const limits =
+    redgifsAccountConnectionLimit === null
+      ? ""
+      : ` (${numberOfConnectedRedgifsAccounts}/${redgifsAccountConnectionLimit})`;
+
   function buildColumns(): Column<RedgifsAccount>[] {
     const columns: Column<RedgifsAccount>[] = [
       {
@@ -396,7 +408,7 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
                       hasArrow={true}
                       label={"Upgrade your plan to link more accounts."}
                       fontSize="sm"
-                      isDisabled={true}
+                      isDisabled={accountsMaxed}
                       shouldWrapChildren
                       mt="1"
                     >
@@ -412,7 +424,7 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
                         isLoading={connectAccountLoading}
                         loadingText={"Connecting to RedGIFs..."}
                       >
-                        Connect RedGIFs Account
+                        Connect RedGIFs Account{limits}
                       </Button>
                     </Tooltip>
                   </ButtonGroup>

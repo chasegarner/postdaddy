@@ -194,6 +194,24 @@ export function hasUserMaxxedRedditConnections(context: ApplicationContext) {
   };
 }
 
+export function hasUserMaxxedRedgifsConnections(context: ApplicationContext) {
+  const numberOfConnectedRedgifsAccounts =
+    context.context.redgifs?.accounts.length ?? 0;
+  const redgifsAccountConnectionLimit =
+    context.subscription.limits.redgifs.accounts;
+
+  const accountsMaxed =
+    redgifsAccountConnectionLimit === null
+      ? false
+      : numberOfConnectedRedgifsAccounts >= redgifsAccountConnectionLimit;
+
+  return {
+    numberOfConnectedRedgifsAccounts,
+    redgifsAccountConnectionLimit,
+    accountsMaxed,
+  };
+}
+
 export function hasBestSubscription(context: ApplicationContext) {
   return context.subscription.current?.capped === true;
 }
