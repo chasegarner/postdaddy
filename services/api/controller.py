@@ -288,7 +288,7 @@ class Controller(metaclass=abc.ABCMeta):
         if not account_limit:
             return True
         return (
-            self._usage_manager.get_reddit_account_count(principal.entity_id)
+            self._usage_manager.get_social_account_count(principal.entity_id, "reddit")
             < account_limit
         )
 

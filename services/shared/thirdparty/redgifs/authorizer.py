@@ -16,9 +16,9 @@ logger = logging.getLogger(__name__)
 _SCOPES = "read upload"
 _PARTITION_KEY_NAME = "entity_id"
 _SORT_KEY_NAME = "sk"
-_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "redgifs_account_"
-_ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "redgifs_settings_"
-_ACCOUNT_TOKENS_SORT_KEY_PREFIX = "redgifs_tokens_"
+_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "account_redgifs_"
+_ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "settings_redgifs_"
+_ACCOUNT_TOKENS_SORT_KEY_PREFIX = "tokens_redgifs_"
 _ONE_HOUR_IN_SECONDS = 60 * 60
 _FIVE_MINUTES_IN_SECONDS = 60 * 5
 
@@ -74,7 +74,8 @@ class _RedgifsSettingsRecord(_RedgifsSettingsRecordBase):
     default_keep_audio: bool
 
 
-class _RedgifsUserInfoRecord(TypedDict):
+class RawRedgifsUserInfoRecord(TypedDict):
+    service: Literal["redgifs"]
     entity_id: str
     sk: str
     username: str
@@ -259,7 +260,8 @@ class RedgifsConnectionsAccessor:
         user_info: RedgifsUserInfoResponse,
         expiry_date: str,
     ):
-        user_record: _RedgifsUserInfoRecord = {
+        user_record: RawRedgifsUserInfoRecord = {
+            "service": "redgifs",
             _PARTITION_KEY_NAME: _make_partition_key_string(principal),
             _SORT_KEY_NAME: _make_attributes_sort_key_string(user_info["username"]),
             "username": user_info["username"],
@@ -320,7 +322,7 @@ class RedgifsConnectionsAccessor:
             )
         )
         raw_accounts = cast(
-            list[_RedgifsUserInfoRecord], account_records.get("Items", [])
+            list[RawRedgifsUserInfoRecord], account_records.get("Items", [])
         )
         return [_make_user_facing_account_info(record) for record in raw_accounts]
 
@@ -336,7 +338,7 @@ class RedgifsConnectionsAccessor:
         connection = self._accounts_table_adapter.read(
             _make_partition_key(principal), _make_attributes_sort_key(username)
         )
-        return cast(_RedgifsUserInfoRecord | None, connection)
+        return cast(RawRedgifsUserInfoRecord | None, connection)
 
     def delete_connection(self, principal: SimplePrincipal, username: str):
         # TODO: Revoke tokens if RedGIFs supports this in the future
@@ -479,7 +481,7 @@ def _make_redirect_url(base_api_endpoint: str):
     return f"{base_api_endpoint}/redgifs/interactive/accept-connection"
 
 
-def _make_user_facing_account_info(record: _RedgifsUserInfoRecord):
+def _make_user_facing_account_info(record: RawRedgifsUserInfoRecord):
     account_info: UserFacingRedgifAccountInfo = {
         "username": record["username"],
         "avatar": record["avatar"],

@@ -15,6 +15,7 @@ from shared.error import PreconditionError
 from shared.importer import ImportSessionRecord
 from shared.post_model import DynamoStandalonePost, LifecycleStatus
 from shared.reddit.authorization import RawRedditAccountInfoRow
+from shared.thirdparty.redgifs.authorizer import RawRedgifsUserInfoRecord
 from shared.types import LambdaContext
 from shared.usage import UsageManager
 from shared.util import require
@@ -101,7 +102,7 @@ class PostHandler(TableEventHandler):
         return cast(DynamoStandalonePost, item)
 
 
-class RedditAccountHandler(TableEventHandler):
+class SocialAccountHandler(TableEventHandler):
     def __init__(self, usage_manager: UsageManager):
         self._usage_manager = usage_manager
 
@@ -111,8 +112,8 @@ class RedditAccountHandler(TableEventHandler):
             raise PreconditionError(
                 f"Unsupported event hit the stream handler; inserted item: {new_item}"
             )
-        self._usage_manager.add_reddit_account(
-            new_item["entity_id"], new_item["account_name"]
+        self._usage_manager.add_social_account(
+            new_item["entity_id"], new_item["service"], new_item["username"]
         )
 
     def handle_modify(self, record: DynamoRecordInfo):
@@ -124,12 +125,12 @@ class RedditAccountHandler(TableEventHandler):
             raise PreconditionError(
                 f"Unsupported event hit the stream handler; removed item: {old_item}"
             )
-        self._usage_manager.delete_reddit_account(
-            old_item["entity_id"], old_item["account_name"]
+        self._usage_manager.delete_social_account(
+            old_item["entity_id"], old_item["service"], old_item["username"]
         )
 
     def _cast(self, record: dict[str, Any]):
-        return cast(RawRedditAccountInfoRow, record)
+        return cast(RawRedditAccountInfoRow | RawRedgifsUserInfoRecord, record)
 
 
 class SubscriptionHandler(TableEventHandler):
@@ -201,7 +202,7 @@ def handler(event: StreamEvent, _context: LambdaContext):
 
 
 _TABLE_NAMES_TO_HANDLERS: dict[str, TableEventHandler] = {
-    _REDDIT_ACCOUNTS_TABLE_NAME: RedditAccountHandler(_usage_manager),
+    _REDDIT_ACCOUNTS_TABLE_NAME: SocialAccountHandler(_usage_manager),
     _POST_TABLE_NAME: PostHandler(_usage_manager),
     _SUBSCRIPTION_TABLE_NAME: SubscriptionHandler(_usage_manager),
     _CONTENT_FILESYSTEM_TABLE_NAME: FileQuotaHandler(_usage_manager),

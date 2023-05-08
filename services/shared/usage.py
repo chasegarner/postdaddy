@@ -8,8 +8,7 @@ from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 _PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "usage_type"
-_REDDIT_ACCOUNTS_COLUMN_NAME = "accounts"
-_REDDIT_ACCOUNTS_SORT_KEY_VALUE = "reddit"
+_SOCIAL_ACCOUNTS_COLUMN_NAME = "accounts"
 _FILES_SORT_KEY_VALUE = "files"
 _FILES_COUNT_COLUMN_NAME = "count"
 _FILES_SIZE_COLUMN_NAME = "size"
@@ -18,7 +17,8 @@ _TEAM_SORT_KEY_VALUE = "team"
 _POST_COUNT_COLUMN_NAME = "scheduled_post_count"
 _COMPLETED_POST_COUNT_COLUMN_NAME = "completed_post_count"
 _IMPORT_SESSION_COLUMN_NAME = "open_sessions"
-_IMPORT_SESSION_SORT_KEY_VALUE = "reddit_import_post_session"
+_IMPORT_SESSION_SORT_KEY_VALUE = "import_post_session"
+_ACTIVE_CONNECTIONS_COLUMN_NAME = "active_connections"
 
 
 class _FileQuotaInfo(TypedDict):
@@ -96,53 +96,56 @@ class UsageManager:
             _COMPLETED_POST_COUNT_COLUMN_NAME,
         )
 
-    def add_reddit_account(self, entity_id: str, username: str):
+    def add_social_account(self, entity_id: str, service_name: str, username: str):
         username_key: DynamoKey = {
             "name": _PARTITION_KEY_NAME,
             "value": username.lower(),
         }
-        global_sort_key: DynamoKey = {"name": _SORT_KEY_NAME, "value": "global"}
+        global_sort_key: DynamoKey = {
+            "name": _SORT_KEY_NAME,
+            "value": f"global_{service_name}",
+        }
         self._data_handle.increment(
             username_key,
             global_sort_key,
-            "active-connections",
+            _ACTIVE_CONNECTIONS_COLUMN_NAME,
         )
         self._data_handle.increment(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": _REDDIT_ACCOUNTS_SORT_KEY_VALUE},
-            _REDDIT_ACCOUNTS_COLUMN_NAME,
+            {"name": _SORT_KEY_NAME, "value": service_name},
+            _SOCIAL_ACCOUNTS_COLUMN_NAME,
         )
         global_usage_row = self._data_handle.read(username_key, global_sort_key)
         if global_usage_row:
             connection_count = cast(
-                Decimal, global_usage_row.get("active-connections", 0)
+                Decimal, global_usage_row.get(_ACTIVE_CONNECTIONS_COLUMN_NAME, 0)
             )
             if connection_count > 2:
                 send_alert(
-                    f"Reddit account {username} is linked to {connection_count} PostDaddy accounts (latest is {entity_id})."
+                    f"{service_name.capitalize()} account {username} is linked to {connection_count} PostDaddy accounts (latest is {entity_id})."
                 )
 
-    def delete_reddit_account(self, entity_id: str, username: str):
+    def delete_social_account(self, entity_id: str, service_name: str, username: str):
         self._data_handle.decrement(
             {"name": _PARTITION_KEY_NAME, "value": username.lower()},
-            {"name": _SORT_KEY_NAME, "value": "global"},
-            "active-connections",
+            {"name": _SORT_KEY_NAME, "value": f"global_{service_name}"},
+            _ACTIVE_CONNECTIONS_COLUMN_NAME,
         )
         self._data_handle.decrement(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": _REDDIT_ACCOUNTS_SORT_KEY_VALUE},
-            _REDDIT_ACCOUNTS_COLUMN_NAME,
+            {"name": _SORT_KEY_NAME, "value": service_name},
+            _SOCIAL_ACCOUNTS_COLUMN_NAME,
             0,
         )
 
-    def get_reddit_account_count(self, entity_id: str):
+    def get_social_account_count(self, entity_id: str, service_name: str):
         row = self._data_handle.read(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": _REDDIT_ACCOUNTS_SORT_KEY_VALUE},
+            {"name": _SORT_KEY_NAME, "value": service_name},
         )
         if not row:
             return 0
-        return cast(int, row[_REDDIT_ACCOUNTS_COLUMN_NAME])
+        return cast(int, row[_SOCIAL_ACCOUNTS_COLUMN_NAME])
 
     def add_team_member(self, principal_id: str):
         _assert_team(principal_id)

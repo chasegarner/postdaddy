@@ -16,9 +16,9 @@ from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 _PARTITION_KEY_NAME = "entity_id"
 _SORT_KEY_NAME = "sk"
-_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "reddit_account_"
-_ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "reddit_settings_"
-_ACCOUNT_TOKENS_SORT_KEY_PREFIX = "reddit_tokens_"
+_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "account_reddit_"
+_ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "settings_reddit_"
+_ACCOUNT_TOKENS_SORT_KEY_PREFIX = "tokens_reddit_"
 
 _SCOPES = "submit identity flair read edit privatemessages mysubreddits"
 _REDDIT_ACCESS_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/access_token"
@@ -79,9 +79,10 @@ class _AccessTokenPayload(TypedDict):
 
 
 class RawRedditAccountInfoRow(TypedDict):
+    service: Literal["reddit"]
     entity_id: str
     sk: str
-    account_name: str
+    username: str
     date_added: str
     authorized_by: str
     avatar: str
@@ -181,9 +182,10 @@ def _make_account_information_record(
     account_info: _RedditIdentityResponse,
 ) -> RawRedditAccountInfoRow:
     return {
+        "service": "reddit",
         _PARTITION_KEY_NAME: entity_id,
         _SORT_KEY_NAME: f"{_ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX}{account_name.lower()}",
-        "account_name": account_name,
+        "username": account_name,
         "date_added": get_iso_time_string(),
         "authorized_by": user_id,
         "avatar": account_info["snoovatar_img"],
@@ -751,7 +753,7 @@ def _make_user_facing_reddit_account_info(
     row: RawRedditAccountInfoRow,
 ) -> RedditAccountInfo:
     return {
-        "username": row["account_name"],
+        "username": row["username"],
         "avatar": row["avatar"],
         "link_karma": row["link_karma"],
         "comment_karma": row["comment_karma"],
