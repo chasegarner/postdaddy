@@ -225,9 +225,15 @@ class RedgifsConnectionsAccessor:
         self._write_tokens_to_accounts_table(
             principal, authorization_data, user_information["username"]
         )
-        self._write_default_settings_to_accounts_table(
+
+        existing_settings = self._get_account_settings(
             principal, user_information["username"]
         )
+
+        if existing_settings is None:
+            self._write_default_settings_to_accounts_table(
+                principal, user_information["username"]
+            )
 
         return user_information["username"]
 

@@ -490,9 +490,11 @@ class RedditConnectionsAccessor:
 
         display_username = account_info["name"]
 
+        existing_settings = self._get_account_settings_record(
+            entity_id, display_username
+        )
         if relink_only:
-            existing_record = self._get_account_info_record(entity_id, display_username)
-            if not existing_record:
+            if not existing_settings:
                 if access_token_payload["refresh_token"]:
                     _revoke_token(
                         access_token_payload["refresh_token"], self._reddit_secret
@@ -520,8 +522,12 @@ class RedditConnectionsAccessor:
         )
         self._adapter.write(info)
 
-        settings = _make_settings_record(entity_id, display_username)
-        self._adapter.write(settings)
+        if existing_settings:
+            # This is rewritten since "delete_connection" deletes the settings row
+            self._adapter.write(existing_settings)
+        else:
+            settings = _make_settings_record(entity_id, display_username)
+            self._adapter.write(settings)
 
         return display_username
 
@@ -623,8 +629,7 @@ class RedditConnectionsAccessor:
     def get_account_settings(
         self, entity_id: str, account_name: str
     ) -> RedditAccountSettings:
-        settings = self._adapter.read(**_make_settings_keys(entity_id, account_name))
-        settings = cast(_RawRedditAccountSettingsRow | None, settings)
+        settings = self._get_account_settings_record(entity_id, account_name)
         if settings is None:
             raise NonExistentConnectionError(account_name)
         return {
@@ -643,6 +648,10 @@ class RedditConnectionsAccessor:
             _RawRedditAccountTokenRow | None,
             self._adapter.read(**_make_token_keys(entity_id, account_name.lower())),
         )
+
+    def _get_account_settings_record(self, entity_id: str, account_name: str):
+        settings = self._adapter.read(**_make_settings_keys(entity_id, account_name))
+        return cast(_RawRedditAccountSettingsRow | None, settings)
 
     def _get_account_info_records(self, entity_id: str):
         results = self._adapter.query(
