@@ -99,11 +99,11 @@ class UsageManager:
     def add_social_account(self, entity_id: str, service_name: str, username: str):
         username_key: DynamoKey = {
             "name": _PARTITION_KEY_NAME,
-            "value": username.lower(),
+            "value": f"{service_name.lower()}_{username.lower()}",
         }
         global_sort_key: DynamoKey = {
             "name": _SORT_KEY_NAME,
-            "value": f"global_{service_name}",
+            "value": f"global",
         }
         self._data_handle.increment(
             username_key,
@@ -127,8 +127,11 @@ class UsageManager:
 
     def delete_social_account(self, entity_id: str, service_name: str, username: str):
         self._data_handle.decrement(
-            {"name": _PARTITION_KEY_NAME, "value": username.lower()},
-            {"name": _SORT_KEY_NAME, "value": f"global_{service_name}"},
+            {
+                "name": _PARTITION_KEY_NAME,
+                "value": f"{service_name.lower()}_{username.lower()}",
+            },
+            {"name": _SORT_KEY_NAME, "value": f"global"},
             _ACTIVE_CONNECTIONS_COLUMN_NAME,
         )
         self._data_handle.decrement(

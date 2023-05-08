@@ -276,10 +276,11 @@ class Controller(metaclass=abc.ABCMeta):
             subreddits,
         )
 
-    def can_link_new_reddit_account(
+    def can_link_new_social_account(
         self,
         principal: Principal,
         limits_config: LimitsModel,
+        service_name: Literal["reddit", "redgifs"],
     ):
         subscription = self.subscription(principal)
         account_limit = self.get_subscription_limits(
@@ -288,7 +289,9 @@ class Controller(metaclass=abc.ABCMeta):
         if not account_limit:
             return True
         return (
-            self._usage_manager.get_social_account_count(principal.entity_id, "reddit")
+            self._usage_manager.get_social_account_count(
+                principal.entity_id, service_name
+            )
             < account_limit
         )
 
@@ -314,7 +317,9 @@ class Controller(metaclass=abc.ABCMeta):
         limits_config: LimitsModel,
         blacklist: set[str],
     ):
-        relink_only = not self.can_link_new_reddit_account(principal, limits_config)
+        relink_only = not self.can_link_new_social_account(
+            principal, limits_config, "reddit"
+        )
         return self._reddit_accessor.create_connection(
             principal.entity_id,
             principal.user_id,
@@ -360,8 +365,19 @@ class Controller(metaclass=abc.ABCMeta):
             raise PreconditionError("Error initiating Reddit account connection")
         return url
 
-    def connect_redgifs_account(self, response: Mapping[str, str]):
-        return self._redgifs_connections_accessor.complete_connection(response)
+    def connect_redgifs_account(
+        self, response: Mapping[str, str], limits_config: LimitsModel
+    ):
+        (
+            principal,
+            authorization,
+        ) = self._redgifs_connections_accessor.build_authorization(response)
+        relink_only = not self.can_link_new_social_account(
+            principal, limits_config, "redgifs"
+        )
+        return self._redgifs_connections_accessor.complete_connection(
+            principal, authorization, relink_only=relink_only
+        )
 
     def get_connected_redgifs_accounts(self, principal: Principal):
         return self._redgifs_connections_accessor.get_connected_accounts(principal)

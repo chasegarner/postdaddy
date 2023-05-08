@@ -209,7 +209,7 @@ class RedgifsConnectionsAccessor:
         )
         return self._authorizer.create_authorization_link(auth_id)
 
-    def complete_connection(self, response: Mapping[str, str]):
+    def build_authorization(self, response: Mapping[str, str]):
         authorization_data = self._authorizer.create_new_authorization(response)
 
         if (state := response.get("state")) is None:
@@ -217,6 +217,15 @@ class RedgifsConnectionsAccessor:
 
         principal = self._get_principal_from_state_id(state)
 
+        return principal, authorization_data
+
+    def complete_connection(
+        self,
+        principal: Principal,
+        authorization_data: _RedgifsAuthorization,
+        *,
+        relink_only: bool = False,
+    ):
         with Redgifs() as rg:
             user_information = rg.get_user_information(
                 authorization_data["access_token"]
@@ -225,6 +234,13 @@ class RedgifsConnectionsAccessor:
         if not user_information:
             raise AuthorizationError("internal")
 
+        existing_settings = self._get_account_settings(
+            principal, user_information["username"]
+        )
+
+        if not existing_settings and relink_only:
+            raise AuthorizationError("quota")
+
         self._write_user_info_to_accounts_table(
             principal,
             user_information,
@@ -232,10 +248,6 @@ class RedgifsConnectionsAccessor:
         )
         self._write_tokens_to_accounts_table(
             principal, authorization_data, user_information["username"]
-        )
-
-        existing_settings = self._get_account_settings(
-            principal, user_information["username"]
         )
 
         if existing_settings is None:

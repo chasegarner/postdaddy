@@ -2,7 +2,13 @@ from http import HTTPStatus
 from typing import TypedDict
 from urllib.parse import quote_plus
 
-from api.router import DOMAIN_NAME, get_controller, router, user_controller
+from api.router import (
+    DOMAIN_NAME,
+    get_app_config,
+    get_controller,
+    router,
+    user_controller,
+)
 from shared.principal import Principal
 from shared.routing import (
     ErrorResponse,
@@ -28,8 +34,11 @@ def stage_redgifs_connection(_context: RequestContext, principal: Principal):
     method=HttpMethod.GET,
 )
 def connect_redgifs_account(context: RequestContext):
+    config = get_app_config()
     try:
-        user = user_controller.connect_redgifs_account(context.query_params)
+        user = user_controller.connect_redgifs_account(
+            context.query_params, config["limits"]
+        )
     except AuthorizationError as e:
         return redirect_found(
             f"https://app.{DOMAIN_NAME}/settings/accounts?redgifs_error={quote_plus(e.reason)}"
