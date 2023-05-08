@@ -17,12 +17,13 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { BsPlusLg } from "react-icons/bs";
-import { FiSettings, FiTrash2 } from "react-icons/fi";
+import { FiRefreshCcw, FiSettings, FiTrash2 } from "react-icons/fi";
 import { RPTable, Column } from "../../components/RPTable";
 import { showApiError } from "../../context/NotificationContext";
 import {
   hasUserMaxxedRedditConnections,
   useApplicationContext,
+  useDatePreferences,
 } from "../../context/UserInfoContext";
 import { HeadingGroup } from "./HeadingGroup";
 import { DateTime } from "luxon";
@@ -35,6 +36,7 @@ import { DeleteRedditAccountModal } from "./DeleteRedditAccountModal";
 import { connectRedgifsAccount } from "../../api/redgifs";
 import { DeleteRedgifsAccountModal } from "./DeleteRedgifsAccountModal";
 import { UpdateRedditAccountSettingsModal } from "./UpdateRedditAccountSettingsModal";
+import { formatBillingDate } from "../../utilities/date";
 
 export const ConnectedAccountSettings = (props: StackProps) => {
   const appContext = useApplicationContext();
@@ -279,6 +281,8 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
     { ssr: false }
   );
 
+  const { timezone, use24HourTime } = useDatePreferences();
+
   const [connectAccountLoading, setConnectAccountLoading] =
     React.useState(false);
 
@@ -313,6 +317,27 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
           return account.verified ? "Yes" : "No";
         },
       },
+      {
+        header: "Connection Expires",
+        transformer: (account) => {
+          const date = DateTime.fromISO(account.expiry_date)
+            .setZone(timezone)
+            .setLocale(navigator.language);
+          const durationAgo = date.toRelative({
+            unit: "days",
+          });
+          const expiryDate = formatBillingDate(
+            account.expiry_date,
+            timezone,
+            use24HourTime
+          );
+          return (
+            <Tooltip hasArrow label={expiryDate}>
+              <Text>{durationAgo}</Text>
+            </Tooltip>
+          );
+        },
+      },
     ];
     if (!props.readOnly) {
       columns.push({
@@ -321,6 +346,7 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
           return (
             <HStack spacing="1">
               {/* {account.linked === false && <RelinkButton />} */}
+              <RefreshConnectionButton account={account} />
               <IconButton
                 icon={<FiTrash2 fontSize="1.25rem" />}
                 variant="ghost"
@@ -437,5 +463,28 @@ function RelinkButton() {
       onClick={() => addRedditAccount(setLoading, toast)}
       isLoading={loading}
     />
+  );
+}
+
+interface RefreshButtonProps {
+  account: RedgifsAccount;
+}
+
+function RefreshConnectionButton(props: RefreshButtonProps) {
+  const toast = useToast();
+  const { account } = props;
+  const [loading, setLoading] = React.useState(false);
+  return (
+    <Tooltip hasArrow label={`Refresh connection`}>
+      <span>
+        <IconButton
+          aria-label={`Renew connection for RedGIFs account ${account.username}`}
+          icon={<FiRefreshCcw />}
+          variant={"ghost"}
+          onClick={() => addRedgifsAccount(setLoading, toast)}
+          isLoading={loading}
+        />
+      </span>
+    </Tooltip>
   );
 }

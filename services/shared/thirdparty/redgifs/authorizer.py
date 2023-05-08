@@ -8,6 +8,7 @@ from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal, SimplePrincipal
 from shared.tc import trycast
 from shared.thirdparty.redgifs.api import Redgifs, RedgifsUserInfoResponse, get_tokens
+from shared.util import get_iso_time_string_from_epoch
 
 logger = logging.getLogger(__name__)
 
@@ -80,6 +81,7 @@ class _RedgifsUserInfoRecord(TypedDict):
     avatar: str
     url: str
     verified: bool
+    connection_expiry_date: str
 
 
 class UserFacingRedgifsSettings(TypedDict):
@@ -95,6 +97,7 @@ class UserFacingRedgifAccountInfo(TypedDict):
     avatar: str
     url: str
     verified: bool
+    expiry_date: str
     # last_connected
     # expires_on
 
@@ -221,7 +224,11 @@ class RedgifsConnectionsAccessor:
         if not user_information:
             raise AuthorizationError("internal")
 
-        self._write_user_info_to_accounts_table(principal, user_information)
+        self._write_user_info_to_accounts_table(
+            principal,
+            user_information,
+            get_iso_time_string_from_epoch(authorization_data["refresh_token_expiry"]),
+        )
         self._write_tokens_to_accounts_table(
             principal, authorization_data, user_information["username"]
         )
@@ -250,6 +257,7 @@ class RedgifsConnectionsAccessor:
         self,
         principal: SimplePrincipal,
         user_info: RedgifsUserInfoResponse,
+        expiry_date: str,
     ):
         user_record: _RedgifsUserInfoRecord = {
             _PARTITION_KEY_NAME: _make_partition_key_string(principal),
@@ -258,8 +266,18 @@ class RedgifsConnectionsAccessor:
             "avatar": user_info["profileImageUrl"] or "",
             "url": user_info["url"],
             "verified": user_info["verified"],
+            "connection_expiry_date": expiry_date,
         }
         self._accounts_table_adapter.write(user_record)
+
+    def _write_new_expiry_date_to_info_record(
+        self, principal: SimplePrincipal, username: str, expiry_date: str
+    ):
+        self._accounts_table_adapter.update(
+            _make_partition_key(principal),
+            _make_attributes_sort_key(username),
+            {"connection_expiry_date": expiry_date},
+        )
 
     def _write_tokens_to_accounts_table(
         self,
@@ -361,6 +379,13 @@ class RedgifsConnectionsAccessor:
             self._write_tokens_to_accounts_table(
                 principal, updated_authorization, connection["username"]
             )
+            self._write_new_expiry_date_to_info_record(
+                principal,
+                username,
+                get_iso_time_string_from_epoch(
+                    updated_authorization["refresh_token_expiry"]
+                ),
+            )
             if updated_authorization["expired"]:
                 raise AuthorizationExpiredError(username)
             authorization = updated_authorization
@@ -460,6 +485,7 @@ def _make_user_facing_account_info(record: _RedgifsUserInfoRecord):
         "avatar": record["avatar"],
         "url": record["url"],
         "verified": record["verified"],
+        "expiry_date": record["connection_expiry_date"],
     }
     return account_info
 
