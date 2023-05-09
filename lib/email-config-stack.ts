@@ -85,6 +85,14 @@ export class EmailConfigStack extends Stack {
         reputationMetrics: true,
       }
     );
+    const notificationEmailConfigurationSet = new ConfigurationSet(
+      this,
+      "NotificationEmailConfigSet",
+      {
+        configurationSetName: "Notification",
+        reputationMetrics: true,
+      }
+    );
 
     const bounceComplaintTable = new Table(this, "BounceComplaintTable", {
       partitionKey: { name: "email", type: AttributeType.STRING },
@@ -134,6 +142,22 @@ export class EmailConfigStack extends Stack {
       {
         configurationSetName:
           passwordResetEmailConfigurationSet.configurationSetName,
+        eventDestination: {
+          matchingEventTypes: ["bounce", "complaint"],
+          enabled: true,
+          snsDestination: {
+            topicArn: bounceComplaintTopic.topicArn,
+          },
+        },
+      }
+    );
+
+    new CfnConfigurationSetEventDestination(
+      this,
+      "NotificationEmailBounceComplaintNotifications",
+      {
+        configurationSetName:
+          notificationEmailConfigurationSet.configurationSetName,
         eventDestination: {
           matchingEventTypes: ["bounce", "complaint"],
           enabled: true,

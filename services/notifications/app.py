@@ -1,0 +1,57 @@
+import logging
+from typing import cast
+
+from shared.emails import EmailSender
+from shared.notification_types import RedgifsConnectionNotificationMessage
+from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
+from shared.types import LambdaContext, LambdaSqsEvent
+from shared.util import require
+
+if require("STAGE") == "localstack":
+    import boto3
+
+    boto3.setup_default_session(region_name="us-west-2")
+
+
+logging.getLogger().setLevel(logging.INFO)
+logger = logging.getLogger(__name__)
+
+_DOMAIN_NAME = require("DOMAIN_NAME")
+
+
+def _resolve_route(message: Message):
+    try:
+        notification_type: str = message.json_body["notification_type"]
+    except KeyError:
+        logger.info("Could not find notification_type in message payload")
+        return None
+
+    resolved_path = f"/{notification_type}"
+
+    logger.info("Resolved route path is %s", resolved_path)
+
+    return resolved_path
+
+
+route_resolver = StringDictionaryRouteResolver(_resolve_route)
+router = SqsRouter(route_resolver)
+_email_sender = EmailSender(_DOMAIN_NAME)
+
+
+@tracer.capture_lambda_handler  # type: ignore
+def handler(event: LambdaSqsEvent, _context: LambdaContext):
+    return router.run(event)
+
+
+@router.route("/notification/connection/redgifs")
+def handle_file_uploaded(message: Message):
+    message_info = cast(RedgifsConnectionNotificationMessage, message.json_body)
+    logger.info("Received a RedGIFs account re-authorization notification")
+    _email_sender.send_email(
+        "Notification",
+        message_info["recipient_email"],
+        f"[ACTION REQUIRED] Reauthorize RedGIFs Account: {message_info['username']}",
+        f"The connection to your RedGIFs account {message_info['username']} expires at {message_info['expiration_date']}. PostDaddy requires this authorization to be current to upload photos and videos to this account.\n\nIf you do not re-authorize the account within {message_info['days_until_expiration']} days, any posts scheduled for this account will fail.\n\nGo to the connected accounts settings page to re-authorize the account: {_DOMAIN_NAME}/settings/accounts",
+        name=message_info["recipient_name"],
+    )
+    return True

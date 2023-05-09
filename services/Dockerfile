@@ -20,6 +20,7 @@ COPY authorizer ./authorizer
 COPY config ./config
 COPY events ./events
 COPY indexing ./indexing
+COPY notifications ./notifications
 COPY payment ./payment
 COPY pipeline_watcher ./pipeline_watcher
 COPY post_submitter ./post_submitter

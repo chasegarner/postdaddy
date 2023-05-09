@@ -52,12 +52,21 @@ class EmailSender:
         self._client: SESClient = boto3.client("ses")  # type: ignore
         self._domain_name = domain_name
 
-    def send_email(self, config_set_name: str, to: str, subject: str, body: str):
+    def send_email(
+        self,
+        config_set_name: str,
+        to: str,
+        subject: str,
+        body: str,
+        *,
+        name: str | None = None,
+    ):
+        to_header = to if name is None else f"{name} <{to}>"
         try:
             self._client.send_email(
                 ConfigurationSetName=config_set_name,
                 Source=f"no-reply@{self._domain_name}",
-                Destination={"ToAddresses": [to]},
+                Destination={"ToAddresses": [to_header]},
                 Message={
                     "Subject": {
                         "Data": f"{subject} - PostDaddy",
