@@ -32,7 +32,7 @@ logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 
 _POST_TABLE_NAME = require("POST_TABLE_NAME")
-_REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
+_SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
@@ -113,7 +113,7 @@ class SocialAccountHandler(TableEventHandler):
                 f"Unsupported event hit the stream handler; inserted item: {new_item}"
             )
         self._usage_manager.add_social_account(
-            new_item["entity_id"], new_item["service"], new_item["username"]
+            new_item["id"], new_item["service"], new_item["username"]
         )
 
     def handle_modify(self, record: DynamoRecordInfo):
@@ -126,7 +126,7 @@ class SocialAccountHandler(TableEventHandler):
                 f"Unsupported event hit the stream handler; removed item: {old_item}"
             )
         self._usage_manager.delete_social_account(
-            old_item["entity_id"], old_item["service"], old_item["username"]
+            old_item["id"], old_item["service"], old_item["username"]
         )
 
     def _cast(self, record: dict[str, Any]):
@@ -202,7 +202,7 @@ def handler(event: StreamEvent, _context: LambdaContext):
 
 
 _TABLE_NAMES_TO_HANDLERS: dict[str, TableEventHandler] = {
-    _REDDIT_ACCOUNTS_TABLE_NAME: SocialAccountHandler(_usage_manager),
+    _SOCIAL_ACCOUNTS_TABLE_NAME: SocialAccountHandler(_usage_manager),
     _POST_TABLE_NAME: PostHandler(_usage_manager),
     _SUBSCRIPTION_TABLE_NAME: SubscriptionHandler(_usage_manager),
     _CONTENT_FILESYSTEM_TABLE_NAME: FileQuotaHandler(_usage_manager),

@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 _SCOPES = "read upload"
-_PARTITION_KEY_NAME = "entity_id"
+_PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "sk"
 _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "account_redgifs_"
 _ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "settings_redgifs_"
@@ -55,7 +55,7 @@ class _RedgifsAuthorization(TypedDict):
 
 
 class _RedgifsTokensRecord(_RedgifsAuthorization):
-    entity_id: str
+    id: str
     sk: str
     username: str
     linked: bool
@@ -66,7 +66,7 @@ class _RedgifsSettingsRecordBase(TypedDict, total=False):
 
 
 class _RedgifsSettingsRecord(_RedgifsSettingsRecordBase):
-    entity_id: str
+    id: str
     sk: str
     sexuality: str | None
     default_tags: list[str]
@@ -76,7 +76,7 @@ class _RedgifsSettingsRecord(_RedgifsSettingsRecordBase):
 
 class RawRedgifsUserInfoRecord(TypedDict):
     service: Literal["redgifs"]
-    entity_id: str
+    id: str
     sk: str
     username: str
     avatar: str

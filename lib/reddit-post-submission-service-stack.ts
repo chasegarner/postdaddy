@@ -22,7 +22,7 @@ import * as path from "path";
 
 interface Props extends StackProps {
   stage: string;
-  redditAccountsTable: Table;
+  socialAccountsTable: Table;
   redditApplicationSecret: ISecret;
   redgifsSecret: ISecret;
   baseApiEndpoint: string;
@@ -70,7 +70,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
       architecture: Architecture.ARM_64,
       environment: {
         STAGE: props.stage,
-        REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
+        SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
         REDDIT_SECRET_NAME: props.redditApplicationSecret.secretName,
         REDGIFS_SECRET_NAME: props.redgifsSecret.secretName,
         BASE_API_ENDPOINT: props.baseApiEndpoint,
@@ -99,7 +99,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
     profilingGroup.grantPublish(lambda);
 
     // Granting individually so that "scan" isn't granted.
-    props.redditAccountsTable.grant(
+    props.socialAccountsTable.grant(
       lambda,
       "dynamodb:BatchGetItem",
       "dynamodb:ConditionCheckItem",

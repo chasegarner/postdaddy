@@ -27,7 +27,7 @@ export class SharedResourceStack extends Stack {
   redditIndexTable: Table;
   contentFilesystemTable: Table;
   subredditManagementTable: Table;
-  redditAccountsTable: Table;
+  socialAccountsTable: Table;
   settingsTable: Table;
   subscriptionsTable: Table;
   pendingAuthorizationsTable: Table;
@@ -87,9 +87,9 @@ export class SharedResourceStack extends Stack {
       sortKey: { name: "calendar_key", type: AttributeType.STRING },
     });
 
-    this.redditAccountsTable = new Table(this, "RedditAccountsTable", {
+    this.socialAccountsTable = new Table(this, "SocialAccountsTable", {
       partitionKey: {
-        name: "entity_id",
+        name: "id",
         type: AttributeType.STRING,
       },
       sortKey: {

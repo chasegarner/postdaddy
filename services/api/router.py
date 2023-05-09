@@ -48,7 +48,7 @@ IN_DEV_STAGE = _STAGE != "prod"
 DOMAIN_NAME = require("DOMAIN_NAME")
 _BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
 _POST_TABLE_NAME = require("POST_TABLE_NAME")
-_REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
+_SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
 _SETTINGS_TABLE_NAME = require("SETTINGS_TABLE_NAME")
 _REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
@@ -89,7 +89,7 @@ _post_scheduler = PostScheduler(
     imgur_client=ImgurClient(_IMGUR_CLIENT_ID),
 )
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
-_reddit_table_adapter = DynamoAdapter(_REDDIT_ACCOUNTS_TABLE_NAME)
+_reddit_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
 _pending_authorizations_table_adapter = DynamoAdapter(PENDING_AUTHORIZATIONS_TABLE_NAME)
 _oauth_account_connection_adapter = OauthAccountConnectionAdapter(
     _pending_authorizations_table_adapter

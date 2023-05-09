@@ -40,7 +40,7 @@ REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 REDDIT_SECRET = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
 DOMAIN_NAME = require("DOMAIN_NAME")
 BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
-REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
+SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
 POST_TABLE_NAME = require("POST_TABLE_NAME")
 USER_POOL_ID = require("USER_POOL_ID")
 TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
@@ -59,7 +59,7 @@ logger = logging.getLogger(__name__)
 tracer = Tracer(service="EventRunnerService")
 
 _accessor = RedditConnectionsAccessor(
-    reddit_table_adapter=DynamoAdapter(REDDIT_ACCOUNTS_TABLE_NAME),
+    reddit_table_adapter=DynamoAdapter(SOCIAL_ACCOUNTS_TABLE_NAME),
     base_api_endpoint=BASE_API_ENDPOINT,
     reddit_secret=REDDIT_SECRET,
 )

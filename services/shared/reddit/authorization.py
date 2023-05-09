@@ -14,7 +14,7 @@ from shared.principal import Principal
 from shared.reddit import MAIN_APP_USER_AGENT
 from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
-_PARTITION_KEY_NAME = "entity_id"
+_PARTITION_KEY_NAME = "id"
 _SORT_KEY_NAME = "sk"
 _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "account_reddit_"
 _ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "settings_reddit_"
@@ -80,7 +80,7 @@ class _AccessTokenPayload(TypedDict):
 
 class RawRedditAccountInfoRow(TypedDict):
     service: Literal["reddit"]
-    entity_id: str
+    id: str
     sk: str
     username: str
     date_added: str
@@ -114,14 +114,14 @@ class RedditAccountSettings(TypedDict):
 
 
 class _RawRedditAccountSettingsRow(TypedDict):
-    entity_id: str
+    id: str
     sk: str
     account_name: str
     redgifs_account: str | None
 
 
 class _RawRedditAccountTokenRow(TypedDict):
-    entity_id: str
+    id: str
     sk: str
     account_name: str
     access_token: str

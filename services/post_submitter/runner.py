@@ -39,7 +39,7 @@ if STAGE == "localstack":
 
     boto3.setup_default_session(region_name="us-west-2")
 
-REDDIT_ACCOUNTS_TABLE_NAME = require("REDDIT_ACCOUNTS_TABLE_NAME")
+SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
 BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
 DEBUG = STAGE != "prod"
 POST_TABLE_NAME = require("POST_TABLE_NAME")
@@ -57,7 +57,7 @@ logging.getLogger().setLevel(logging.INFO)
 tracer = Tracer(service="PostSubmitterService")
 
 
-_social_accounts_adapter = DynamoAdapter(REDDIT_ACCOUNTS_TABLE_NAME)
+_social_accounts_adapter = DynamoAdapter(SOCIAL_ACCOUNTS_TABLE_NAME)
 _reddit_secret = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
 _redgifs_secret = get_typed_secret(REDGIFS_SECRET_NAME, RedgifsSecret)
 _accessor = RedditConnectionsAccessor(

@@ -25,7 +25,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   eventsQueue: Queue;
   eventsDlq: Queue;
   stage: string;
-  redditAccountsTable: Table;
+  socialAccountsTable: Table;
   postTable: Table;
   alarmTopic: ITopic;
   webDomainName: string;
@@ -71,7 +71,7 @@ export class EventRunnerServiceStack extends Stack {
       environment: {
         STAGE: props.stage,
         REDDIT_SECRET_NAME: props.redditApplicationSecret.secretName,
-        REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
+        SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
         POST_TABLE_NAME: props.postTable.tableName,
         DOMAIN_NAME: props.webDomainName,
         BASE_API_ENDPOINT: props.baseApiEndpoint,
@@ -101,7 +101,7 @@ export class EventRunnerServiceStack extends Stack {
     props.alarmTopic.grantPublish(lambda);
 
     // Granting individually so that "scan" isn't granted.
-    props.redditAccountsTable.grant(
+    props.socialAccountsTable.grant(
       lambda,
       "dynamodb:BatchGetItem",
       "dynamodb:ConditionCheckItem",

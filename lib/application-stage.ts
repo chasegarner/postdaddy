@@ -223,7 +223,7 @@ export class ApplicationStage extends Stage {
       eventsQueue: sharedResourceStack.eventsQueue,
       eventsDlq: sharedResourceStack.eventsDlq,
       stage: props.stage,
-      redditAccountsTable: sharedResourceStack.redditAccountsTable,
+      socialAccountsTable: sharedResourceStack.socialAccountsTable,
       redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
       webDomainName,
       baseApiEndpoint,
@@ -274,7 +274,7 @@ export class ApplicationStage extends Stage {
       pendingAuthorizationsTable:
         sharedResourceStack.pendingAuthorizationsTable,
       postTable: sharedResourceStack.postTable,
-      redditAccountsTable: sharedResourceStack.redditAccountsTable,
+      socialAccountsTable: sharedResourceStack.socialAccountsTable,
       settingsTable: sharedResourceStack.settingsTable,
       redditPostImportTable: sharedResourceStack.redditPostImportTable,
       eventsQueue: sharedResourceStack.eventsQueue,
@@ -300,7 +300,7 @@ export class ApplicationStage extends Stage {
       {
         stage: props.stage,
         subscriptionsTable: sharedResourceStack.subscriptionsTable,
-        redditAccountsTable: sharedResourceStack.redditAccountsTable,
+        socialAccountsTable: sharedResourceStack.socialAccountsTable,
         usageTrackingTable: sharedResourceStack.usageTrackingTable,
         postTable: sharedResourceStack.postTable,
         alarmTopic: sharedResourceStack.alarmTopic,
@@ -315,7 +315,7 @@ export class ApplicationStage extends Stage {
         "RedditPostSubmissionService",
         {
           stage: props.stage,
-          redditAccountsTable: sharedResourceStack.redditAccountsTable,
+          socialAccountsTable: sharedResourceStack.socialAccountsTable,
           redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
           redgifsSecret: sharedResourceStack.redgifsSecret,
           baseApiEndpoint,

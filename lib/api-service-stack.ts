@@ -36,7 +36,7 @@ interface Props extends StackProps {
   userPoolId: string;
   pendingAuthorizationsTable: Table;
   postTable: Table;
-  redditAccountsTable: Table;
+  socialAccountsTable: Table;
   settingsTable: Table;
   redditPostImportTable: Table;
   eventsQueue: Queue;
@@ -84,7 +84,7 @@ export class ApiServiceStack extends Stack {
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
         USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
         REDDIT_SECRET_NAME: props.redditApplicationSecret.secretName,
-        REDDIT_ACCOUNTS_TABLE_NAME: props.redditAccountsTable.tableName,
+        SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
         SETTINGS_TABLE_NAME: props.settingsTable.tableName,
         CURSOR_ENC_KEY_NAME: props.cursorEncSecret.secretName,
         USER_POOL_ID: props.userPoolId,
@@ -323,7 +323,7 @@ export class ApiServiceStack extends Stack {
       "dynamodb:DeleteItem"
     );
 
-    props.redditAccountsTable.grant(
+    props.socialAccountsTable.grant(
       lambda,
       "dynamodb:BatchGetItem",
       "dynamodb:GetRecords",
