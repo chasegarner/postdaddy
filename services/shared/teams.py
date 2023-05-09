@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 import functools
 import logging
-from typing import Any, Concatenate, Literal, ParamSpec, TypeVar, cast
+from typing import Any, Concatenate, Generator, Literal, ParamSpec, TypeVar, cast
 
 from typing_extensions import TypedDict
 
@@ -438,7 +438,7 @@ class TeamManager:
         contexts: list[str],
         invited_by_user_id: str,
         succeeded_invite_emails: list[str],
-    ):
+    ) -> Generator[TeamMembershipRow | ContextMembershipRow, Any, None]:
         for email_address in email_addresses:
             yield from self._make_team_invite(
                 email_address,

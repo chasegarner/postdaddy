@@ -1,9 +1,10 @@
 from collections.abc import Generator, Iterable, Mapping
 from concurrent import futures
 from dataclasses import dataclass
+from decimal import Decimal
 import itertools
 import logging
-from typing import Any, NamedTuple, TypedDict, TypeVar, cast
+from typing import Any, NamedTuple, Sequence, TypedDict, TypeVar, cast
 
 import boto3
 from botocore.exceptions import ClientError
@@ -13,6 +14,29 @@ from shared.metrics import use_metrics
 from shared.tc import trycast
 
 logger = logging.getLogger(__name__)
+
+
+_QueryReturnType = Generator[
+    dict[
+        str,
+        bytes
+        | bytearray
+        | str
+        | int
+        | Decimal
+        | bool
+        | set[int]
+        | set[Decimal]
+        | set[str]
+        | set[bytes]
+        | set[bytearray]
+        | Sequence[Any]
+        | Mapping[str, Any]
+        | None,
+    ],
+    None,
+    None,
+]
 
 
 UpdateComponents = NamedTuple(
@@ -323,12 +347,12 @@ class DynamoAdapter:
 
     def _query_all(
         self, args: QueryOpArgs, consistent: bool, is_parallel: bool, task_name: str
-    ):
+    ) -> _QueryReturnType:
         yield from self._query_all_impl(args, consistent, is_parallel, task_name)
 
     def _query_all_impl(
         self, args: QueryOpArgs, consistent: bool, is_parallel: bool, task_name: str
-    ):
+    ) -> _QueryReturnType:
         query_count = 0
         kwargs = {}
         if args["limit"]:

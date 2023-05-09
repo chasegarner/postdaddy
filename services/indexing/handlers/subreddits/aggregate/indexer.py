@@ -1,6 +1,6 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Generator
 
 from indexing.handlers.common import SubredditInfoGetter, raw_reddit_date_getter
 from indexing.handlers.operations.creator_stats import CreatorInfoGetter
@@ -186,7 +186,7 @@ class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]
 
 def _get_listings_wrapped(
     run_info: SubredditInfo, subreddit: str, category: str, timeframe: str
-):
+) -> Generator[Any, Any, None]:
     try:
         yield from raw_subreddit.get_listings(subreddit, category, timeframe)
     except error.SubredditBanned:
