@@ -44,6 +44,7 @@ export class SharedResourceStack extends Stack {
   eventsDlq: Queue;
   redditIndexingQueue: Queue;
   redditIndexingDlq: Queue;
+  emailQueue: Queue;
 
   redditApplicationSecret: ISecret;
   stripeSecret: ISecret;
@@ -463,6 +464,15 @@ export class SharedResourceStack extends Stack {
       indexName: "Recents",
       partitionKey: { name: "id", type: AttributeType.STRING },
       sortKey: { name: "last_touched", type: AttributeType.STRING },
+    });
+
+    const emailDlq = new Queue(this, "NotificationEmailDLQ");
+    this.emailQueue = new Queue(this, "NotificationEmailQueue", {
+      visibilityTimeout: Duration.minutes(1 * 6),
+      deadLetterQueue: {
+        queue: emailDlq,
+        maxReceiveCount: 1, // Don't attempt to resend emails
+      },
     });
   }
 }

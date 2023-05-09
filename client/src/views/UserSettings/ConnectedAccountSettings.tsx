@@ -408,7 +408,7 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
                       hasArrow={true}
                       label={"Upgrade your plan to link more accounts."}
                       fontSize="sm"
-                      isDisabled={accountsMaxed}
+                      isDisabled={!accountsMaxed}
                       shouldWrapChildren
                       mt="1"
                     >
@@ -416,7 +416,7 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
                         leftIcon={<BsPlusLg />}
                         variant={"solid"}
                         // colorScheme={accountsMaxed ? "gray" : "blue"}
-                        isDisabled={false}
+                        isDisabled={accountsMaxed}
                         onClick={() =>
                           addRedgifsAccount(setConnectAccountLoading, toast)
                         }

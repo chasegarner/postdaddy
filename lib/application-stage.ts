@@ -27,6 +27,7 @@ import { CloudfrontCertificateStack } from "./cloudfront-certificate-stack";
 import { CognitoCertificateStack } from "./cognito-certificate-stack";
 import { EmailConfigStack } from "./email-config-stack";
 import { AlertListenerStack } from "./alert-listener-stack";
+import { AccountConnectionExpirationReminderService } from "./account-connection-expiration-reminder-service-stack.ts";
 
 interface ApplicationStageProps extends StageProps {
   stage: string;
@@ -163,6 +164,17 @@ export class ApplicationStage extends Stage {
       hostedZone: certificateStack.hostedZone,
       alarmTopic: sharedResourceStack.alarmTopic,
     });
+
+    new AccountConnectionExpirationReminderService(
+      this,
+      "AccountConnectionExpirationReminderService",
+      {
+        stage: props.stage,
+        alarmTopic: sharedResourceStack.alarmTopic,
+        socialAccountsTable: sharedResourceStack.socialAccountsTable,
+        emailQueue: sharedResourceStack.emailQueue,
+      }
+    );
 
     const userPoolStack = new UserPoolStack(this, "UserPool", {
       webDomainName,

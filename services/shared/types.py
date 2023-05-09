@@ -148,3 +148,11 @@ def verify_running_in_eventbridge(
 
 def _is_scheduled_event(event: LambdaEventBridgeEvent):
     return event.get("detail-type") == "Scheduled Event"
+
+
+class SocialAccountExpirationRecord(TypedDict):
+    id: str
+    sk: str
+    service: str
+    entity_id: str
+    case_sensitive_username: str

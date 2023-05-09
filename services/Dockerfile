@@ -12,6 +12,7 @@ RUN yum install -y unzip \
   && unzip -o appconfig_extension.zip -d /opt \
   && rm -f appconfig_extension.zip
 
+COPY account_alerts ./account_alerts
 COPY alert_listener ./alert_listener
 COPY api ./api
 COPY authenticator ./authenticator
