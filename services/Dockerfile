@@ -17,6 +17,7 @@ COPY alert_listener ./alert_listener
 COPY api ./api
 COPY authenticator ./authenticator
 COPY authorizer ./authorizer
+COPY bounce ./bounce
 COPY config ./config
 COPY events ./events
 COPY indexing ./indexing
@@ -25,8 +26,8 @@ COPY payment ./payment
 COPY pipeline_watcher ./pipeline_watcher
 COPY post_submitter ./post_submitter
 COPY shared ./shared
-COPY usage_tracker ./usage_tracker
 COPY uc_hook ./uc_hook
+COPY usage_tracker ./usage_tracker
 COPY watcher ./watcher
 
 COPY setup.py .
