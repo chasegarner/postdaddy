@@ -7,7 +7,14 @@ from typing import Any, cast
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
-from events.handlers import account_token_rotation, deletion, importer, tags, teams
+from events.handlers import (
+    account_token_rotation,
+    computed_usage,
+    deletion,
+    importer,
+    tags,
+    teams,
+)
 from events.handlers.reddit import post
 from shared.alerts import send_alarm
 from shared.content.uc_types import UcKeys
@@ -55,6 +62,7 @@ _UC_SECRET_NAME = require("UC_SECRET_NAME")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _SUBREDDIT_MANAGER_TABLE_NAME = require("SUBREDDIT_MANAGER_TABLE_NAME")
 _FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
+_USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 
 
 logging.getLogger().setLevel(logging.INFO)
@@ -76,6 +84,7 @@ _runner_context = RunnerContext(
     _SUBREDDIT_MANAGER_TABLE_NAME,
     _FILTER_TRACKER_TABLE_NAME,
     _BASE_API_ENDPOINT,
+    _USAGE_TABLE_NAME,
 )
 
 
@@ -92,6 +101,7 @@ def _build_event_handler_list(*handler_maps: dict[EventType, EventHandler]):
 
 _all_event_handlers: dict[EventType, list[EventHandler]] = _build_event_handler_list(
     account_token_rotation.register_event_types(),
+    computed_usage.register_event_types(),
     deletion.register_event_types(),
     teams.register_event_types(),
     importer.register_event_types(),

@@ -12,9 +12,14 @@ from shared.dynamo_stream import (
     get_old_image,
 )
 from shared.error import PreconditionError
+from shared.event_manager import EventManager
+from shared.events.computed_usage import UpdateEntityStartDateEvent
+from shared.events.model import EventType
 from shared.importer import ImportSessionRecord
 from shared.post_model import DynamoStandalonePost, LifecycleStatus
 from shared.reddit.authorization import RawRedditAccountInfoRow
+from shared.sqs import SqsAdapter
+from shared.subscription import RawSubscriptionRow
 from shared.thirdparty.redgifs.authorizer import RawRedgifsUserInfoRecord
 from shared.types import LambdaContext
 from shared.usage import UsageManager
@@ -37,8 +42,14 @@ _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 _REDDIT_POST_IMPORT_TABLE_NAME = require("REDDIT_POST_IMPORT_TABLE_NAME")
+_EVENTS_QUEUE_URL = require("EVENTS_QUEUE_URL")
+_EVENTS_TABLE_NAME = require("EVENTS_TABLE_NAME")
 
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
+_event_manager = EventManager(
+    SqsAdapter(_EVENTS_QUEUE_URL),
+    DynamoAdapter(_EVENTS_TABLE_NAME),
+)
 
 
 class PostHandler(TableEventHandler):
@@ -134,17 +145,29 @@ class SocialAccountHandler(TableEventHandler):
 
 
 class SubscriptionHandler(TableEventHandler):
-    def __init__(self, usage_manager: UsageManager):
+    def __init__(self, usage_manager: UsageManager, event_manager: EventManager):
         self._usage_manager = usage_manager
+        self._event_manager = event_manager
 
     def handle_insert(self, record: DynamoRecordInfo):
-        return
+        new_item = self._cast(get_new_image(record))
+        self._usage_manager.update_entity_start_date(
+            new_item["id"], new_item["start_date"]
+        )
+        event: UpdateEntityStartDateEvent = {
+            "event_type": EventType.UPDATE_ENTITY_START_DATE,
+            "payload": {"entity_id": new_item["id"], "date": new_item["start_date"]},
+        }
+        self._event_manager.run_event(new_item["id"], event)
 
     def handle_modify(self, record: DynamoRecordInfo):
-        return
+        raise PreconditionError("Modify events are unsupported for this table")
 
     def handle_remove(self, record: DynamoRecordInfo):
-        return
+        raise PreconditionError("Remove events are unsupported for this table")
+
+    def _cast(self, record: dict[str, Any]):
+        return cast(RawSubscriptionRow, record)
 
 
 class FileQuotaHandler(TableEventHandler):
@@ -204,7 +227,7 @@ def handler(event: StreamEvent, _context: LambdaContext):
 _TABLE_NAMES_TO_HANDLERS: dict[str, TableEventHandler] = {
     _SOCIAL_ACCOUNTS_TABLE_NAME: SocialAccountHandler(_usage_manager),
     _POST_TABLE_NAME: PostHandler(_usage_manager),
-    _SUBSCRIPTION_TABLE_NAME: SubscriptionHandler(_usage_manager),
+    _SUBSCRIPTION_TABLE_NAME: SubscriptionHandler(_usage_manager, _event_manager),
     _CONTENT_FILESYSTEM_TABLE_NAME: FileQuotaHandler(_usage_manager),
     _REDDIT_POST_IMPORT_TABLE_NAME: ImportSessionHandler(_usage_manager),
 }

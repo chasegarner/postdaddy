@@ -5,7 +5,7 @@ import {
   ComputePlatform,
   ProfilingGroup,
 } from "aws-cdk-lib/aws-codeguruprofiler";
-import { Table } from "aws-cdk-lib/aws-dynamodb";
+import { ITable, Table } from "aws-cdk-lib/aws-dynamodb";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
   Architecture,
@@ -41,6 +41,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   contentFilesystemTable: Table;
   subredditManagerTable: Table;
   filterTrackerTable: Table;
+  usageTable: ITable;
 }
 
 export class EventRunnerServiceStack extends Stack {
@@ -87,6 +88,7 @@ export class EventRunnerServiceStack extends Stack {
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
         SUBREDDIT_MANAGER_TABLE_NAME: props.subredditManagerTable.tableName,
         FILTER_TRACKER_TABLE_NAME: props.filterTrackerTable.tableName,
+        USAGE_TABLE_NAME: props.usageTable.tableName,
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
@@ -146,6 +148,14 @@ export class EventRunnerServiceStack extends Stack {
       lambda,
       "dynamodb:DeleteItem",
       "dynamodb:GetItem",
+      "dynamodb:UpdateItem"
+    );
+
+    props.usageTable.grant(
+      lambda,
+      "dynamodb:BatchWriteItem",
+      "dynamodb:PutItem",
+      "dynamodb:Query",
       "dynamodb:UpdateItem"
     );
 

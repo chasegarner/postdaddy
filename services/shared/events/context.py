@@ -15,6 +15,7 @@ from shared.thirdparty.redgifs.authorizer import (
     RedgifsConnectionsAccessor,
     RedgifsSecret,
 )
+from shared.usage import UsageReaggregator
 from shared.user import UserPool
 
 
@@ -34,6 +35,7 @@ class RunnerContext:
     subreddit_manager_table_name: str
     filter_tracker_table_name: str
     base_api_endpoint: str
+    usage_table_name: str
 
     @cached_property
     def reddit_connections_accessor(self):
@@ -85,3 +87,7 @@ class RunnerContext:
             social_accounts_table_adapter=self.social_accounts_adapter,
             authorizer=authorizer,
         )
+
+    @cached_property
+    def usage_reaggregator(self):
+        return UsageReaggregator(DynamoAdapter(self.usage_table_name))

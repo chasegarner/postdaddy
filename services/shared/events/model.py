@@ -43,6 +43,8 @@ class EventType(str, Enum):
 
     ROTATE_CONNECTION_TOKEN = "rotate-connection-token"
 
+    UPDATE_ENTITY_START_DATE = "update-entity-start-date"
+
 
 # class SystemEventType(str, Enum):
 #     INDEX_SUBREDDIT = "index-subreddit"

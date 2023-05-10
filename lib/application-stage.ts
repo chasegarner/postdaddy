@@ -254,6 +254,7 @@ export class ApplicationStage extends Stage {
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
       subredditManagerTable: sharedResourceStack.subredditManagementTable,
       filterTrackerTable: sharedResourceStack.filterTrackerTable,
+      usageTable: sharedResourceStack.usageTrackingTable,
     });
 
     new EventLoaderServiceStack(this, "EventLoaderService", {
@@ -322,6 +323,8 @@ export class ApplicationStage extends Stage {
         alarmTopic: sharedResourceStack.alarmTopic,
         contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
         redditPostImportTable: sharedResourceStack.redditPostImportTable,
+        eventsQueue: sharedResourceStack.eventsQueue,
+        eventsTable: sharedResourceStack.scheduledEventsTable,
       }
     );
 

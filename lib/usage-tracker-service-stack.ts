@@ -1,7 +1,7 @@
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { Alarm, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
-import { Table } from "aws-cdk-lib/aws-dynamodb";
+import { ITable, Table } from "aws-cdk-lib/aws-dynamodb";
 import {
   Architecture,
   DockerImageCode,
@@ -16,7 +16,7 @@ import {
 } from "aws-cdk-lib/aws-lambda-event-sources";
 import { ILogGroup, LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
-import { Queue } from "aws-cdk-lib/aws-sqs";
+import { IQueue, Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 
@@ -28,6 +28,8 @@ interface UsageTrackerServiceStackProps extends StackProps {
   postTable: Table;
   contentFilesystemTable: Table;
   redditPostImportTable: Table;
+  eventsQueue: IQueue;
+  eventsTable: ITable;
   alarmTopic: ITopic;
 }
 
@@ -60,6 +62,8 @@ export class UsageTrackerServiceStack extends Stack {
           SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
           CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
           REDDIT_POST_IMPORT_TABLE_NAME: props.redditPostImportTable.tableName,
+          EVENTS_QUEUE_URL: props.eventsQueue.queueUrl,
+          EVENTS_TABLE_NAME: props.eventsTable.tableName,
         },
         timeout: Duration.seconds(20),
       }
@@ -87,6 +91,18 @@ export class UsageTrackerServiceStack extends Stack {
         maxBatchingWindow: Duration.seconds(5),
         onFailure: new SqsDlq(deadLetterQueue),
         retryAttempts: 5,
+        filters: [
+          FilterCriteria.filter({
+            eventName: FilterRule.isEqual("INSERT"),
+            dynamodb: {
+              NewImage: {
+                type: {
+                  S: FilterRule.isEqual("subscription"),
+                },
+              },
+            },
+          }),
+        ],
       })
     );
 
@@ -244,6 +260,8 @@ export class UsageTrackerServiceStack extends Stack {
       "dynamodb:UpdateItem",
       "dynamodb:Query"
     );
+
+    props.eventsQueue.grantSendMessages(usageTrackerLambda);
 
     const alarmAction = new SnsAction(props.alarmTopic);
 

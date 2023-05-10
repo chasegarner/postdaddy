@@ -73,7 +73,7 @@ class _PendingUpdateDowngrade(TypedDict):
 PendingUpdate = _PendingUpdateCancellation | _PendingUpdateDowngrade
 
 
-class _SubscriptionRow(TypedDict):
+class RawSubscriptionRow(TypedDict):
     id: str
     sk: Literal["subscription"]
     stripe_id: str
@@ -85,6 +85,7 @@ class _SubscriptionRow(TypedDict):
     card_info: BasicCardPaymentInfo | None
     pricing_tier: str | None
     pending_updates: PendingUpdate | None
+    start_date: str
 
 
 class Subscription:
@@ -160,6 +161,7 @@ class SubscriptionManager:
         stripe_subscription_id: str,
         plan: SubscriptionTypeLiteral,
         period: SubscriptionPeriod,
+        start_date: int,
         period_end_date: int,
         pricing_tier: str | None,
     ):
@@ -168,6 +170,7 @@ class SubscriptionManager:
             stripe_subscription_id,
             plan,
             period,
+            start_date,
             period_end_date,
             pricing_tier,
         )
@@ -178,13 +181,15 @@ class SubscriptionManager:
         stripe_subscription_id: str,
         plan: SubscriptionTypeLiteral,
         period: SubscriptionPeriod,
+        start_date: int,
         period_end_date: int,
         pricing_tier: str | None,
     ):
         next_billing_date, expiry_date = _compute_expiry_date_string(
             period_end_date, period
         )
-        subscription_row: _SubscriptionRow = {
+        start_date_str = get_iso_time_string_from_epoch(start_date)
+        subscription_row: RawSubscriptionRow = {
             _PARTITION_KEY_NAME: entity_id,
             _SORT_KEY_NAME: _SUBSCRIPTION_KEY,
             "next_billing_date": next_billing_date,
@@ -196,14 +201,9 @@ class SubscriptionManager:
             "card_info": None,
             "pricing_tier": pricing_tier,
             "pending_updates": None,
+            "start_date": start_date_str,
         }
         self._data_handle.write(subscription_row)
-
-    def _delete_subscription(self, entity_id: str):
-        self._data_handle.delete(
-            {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
-        )
 
     def update_subscription_end_date(
         self,
@@ -281,7 +281,7 @@ class SubscriptionManager:
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
         )
-        return cast(_SubscriptionRow | None, subscription_row)
+        return cast(RawSubscriptionRow | None, subscription_row)
 
     def get_limits(
         self,
@@ -416,7 +416,7 @@ class SubscriptionManager:
             index_name="ByStripeId",
             partition_key={"name": "stripe_id", "value": subscription_id},
             sort_key={"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
-            type_=_SubscriptionRow,
+            type_=RawSubscriptionRow,
         )
         if not subscription_row:
             raise InvalidInputError(
@@ -439,26 +439,6 @@ class SubscriptionManager:
         ] = f"subscription_expired_{get_iso_time_string()}"
         self._data_handle.write(subscription_row)
 
-    def handle_subscription_change(
-        self,
-        subscription_id: str,
-        new_plan: SubscriptionTypeLiteral,
-        new_period: SubscriptionPeriod,
-        new_amount: int,
-    ):
-        # If previous period was monthly and switched to annual, update expiry date
-        subscription_row = self._get_subscription_row_from_stripe_id(subscription_id)
-        # if subscription_row["period"] == SubscriptionPeriod.MONTHLY and new_period == SubscriptionPeriod.YEARLY:
-        #     new_expiry_date = get_datetime_from_iso_string(subscription_row["expiry_date"]) + timedelta(days=365)
-        self._data_handle.update(
-            {
-                "name": _PARTITION_KEY_NAME,
-                "value": subscription_row[_PARTITION_KEY_NAME],
-            },
-            {"name": _SORT_KEY_NAME, "value": _SUBSCRIPTION_KEY},
-            {"plan": new_plan, "period": new_period, "amount": new_amount},
-        )
-
 
 def _compute_expiry_date_string(end_epoch: int, period: SubscriptionPeriod):
     end_period = get_datetime_from_epoch(end_epoch)
@@ -474,7 +454,7 @@ def _compute_expiry_date_string(end_epoch: int, period: SubscriptionPeriod):
 
 
 def _compute_next_from_pending_update(
-    subscription: _SubscriptionRow,
+    subscription: RawSubscriptionRow,
 ) -> SubscriptionTerms | None:
     update = subscription["pending_updates"]
     if update is None:

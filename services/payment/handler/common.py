@@ -22,6 +22,7 @@ def provision_subscription(
         stripe_subscription_id=subscription_id,
         plan=price_metadata["plan"],
         period=price_metadata["period"],
+        start_date=subscription["current_period_start"],
         period_end_date=subscription["current_period_end"],
         pricing_tier=price_metadata.get("pricing_tier"),
     )

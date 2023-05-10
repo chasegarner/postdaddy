@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import TypedDict, cast
+from typing import Literal, TypedDict, cast
 
 from shared.alerts import send_alert
 from shared.dynamo import DynamoAdapter, DynamoKey
@@ -19,11 +19,18 @@ _COMPLETED_POST_COUNT_COLUMN_NAME = "completed_post_count"
 _IMPORT_SESSION_COLUMN_NAME = "open_sessions"
 _IMPORT_SESSION_SORT_KEY_VALUE = "import_post_session"
 _ACTIVE_CONNECTIONS_COLUMN_NAME = "active_connections"
+_START_DATE_SORT_KEY_VALUE = "start_date"
 
 
 class _FileQuotaInfo(TypedDict):
     size: int
     count: int
+
+
+class _EntityResourceTrackingStartDate(TypedDict):
+    id: str  # entity_id
+    usage_type: Literal["start_date"]
+    date: str
 
 
 class UsageManager:
@@ -33,6 +40,7 @@ class UsageManager:
     def get_cumulative_monthly_scheduled_posts(
         self, entity_id: str, date_to_query: datetime
     ):
+        # TODO: Update to use periods rather than month boundaries
         date = _reduce_datetime_to_month_granularity(date_to_query)
         row = self._data_handle.read(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
@@ -48,6 +56,7 @@ class UsageManager:
     def get_cumulative_monthly_completed_posts(
         self, entity_id: str, date_to_query: datetime
     ):
+        # TODO: Update to use periods rather than month boundaries
         date = _reduce_datetime_to_month_granularity(date_to_query)
         row = self._data_handle.read(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
@@ -61,7 +70,28 @@ class UsageManager:
         except KeyError:
             return 0
 
+    def _get_entity_start_date(self, entity_id: str):
+        raw_record = self._data_handle.read(
+            {"name": _PARTITION_KEY_NAME, "value": entity_id},
+            {"name": _SORT_KEY_NAME, "value": _START_DATE_SORT_KEY_VALUE},
+        )
+        record = cast(_EntityResourceTrackingStartDate | None, raw_record)
+
+        if not record:
+            record: _EntityResourceTrackingStartDate | None = {
+                _PARTITION_KEY_NAME: entity_id,
+                _SORT_KEY_NAME: "start_date",
+                "date": get_iso_time_string(),
+            }
+            self._data_handle.write(record)
+
+        return record["date"]
+
+    def update_entity_start_date(self, entity_id: str, date: str):
+        pass
+
     def add_scheduled_post(self, entity_id: str, scheduled_date: str):
+        # TODO: Update to use periods rather than month boundaries
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
         self._data_handle.increment(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
@@ -70,6 +100,7 @@ class UsageManager:
         )
 
     def delete_scheduled_post(self, entity_id: str, scheduled_date: str):
+        # TODO: Update to use periods rather than month boundaries
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
         self._data_handle.decrement(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
@@ -87,6 +118,7 @@ class UsageManager:
 
     # TODO: Could use posted_date rather than scheduled_date here but with caveats
     def record_post(self, entity_id: str, scheduled_date: str):
+        # TODO: Update to use periods rather than month boundaries
         # TODO: I don't remember the point of tracking this statistic if I'm not going
         # to decrement the scheduled post count when I update this one.
         month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
@@ -262,3 +294,11 @@ def _assert_team(principal_id: str):
         raise AssertionError(
             f"Calling a team usage tracking operation on non-team {principal_id}"
         )
+
+
+class UsageReaggregator:
+    def __init__(self, usage_table_adapter: DynamoAdapter):
+        self._usage_table_adapter = usage_table_adapter
+
+    def reaggregate_scheduled_post_counts(self, entity_id: str, new_date: str):
+        pass
