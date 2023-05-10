@@ -10,8 +10,8 @@ import {
   DockerImageFunction,
 } from "aws-cdk-lib/aws-lambda";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
-import { ITopic, Topic } from "aws-cdk-lib/aws-sns";
-import { IQueue, Queue } from "aws-cdk-lib/aws-sqs";
+import { ITopic } from "aws-cdk-lib/aws-sns";
+import { IQueue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import * as path from "path";
 
@@ -19,82 +19,93 @@ interface Props extends StackProps {
   stage: string;
   alarmTopic: ITopic;
   socialAccountsTable: ITable;
-  emailQueue: IQueue;
+  socialAccountsTableTokenRotationIndexName: string;
+  eventsQueue: IQueue;
+  eventsTable: ITable;
 }
 
-export class AccountConnectionExpirationReminderService extends Stack {
-  queue: Queue;
+export class AccountConnectionTokenRotationServiceStack extends Stack {
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
-    const emailEnqueuerLambda = new DockerImageFunction(
+    const tokenRotationEnqueuerLambda = new DockerImageFunction(
       this,
-      "AccountConnectionExpirationReminderEnqueuerService",
+      "AccountConnectionTokenRotationEnqueuerService",
       {
         memorySize: 512,
         code: DockerImageCode.fromImageAsset(
           path.join(__dirname, "..", "services"),
           {
-            cmd: ["account_alerts.loader.handler"],
+            cmd: ["account_token_rotation.app.handler"],
           }
         ),
         architecture: Architecture.ARM_64,
         environment: {
           STAGE: props.stage,
           SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
-          EMAIL_QUEUE_URL: props.emailQueue.queueUrl,
+          SOCIAL_ACCOUNTS_TABLE_TOKEN_ROTATION_INDEX_NAME:
+            props.socialAccountsTableTokenRotationIndexName,
+          EVENTS_QUEUE_URL: props.eventsQueue.queueUrl,
+          EVENTS_TABLE_NAME: props.eventsTable.tableName,
         },
         timeout: Duration.minutes(5),
       }
     );
     new LogGroup(
       this,
-      "AccountConnectionExpirationReminderEnqueuerServiceLogGroup",
+      "AccountConnectionTokenRotationEnqueuerServiceLogGroup",
       {
-        logGroupName: `/aws/lambda/${emailEnqueuerLambda.functionName}`,
+        logGroupName: `/aws/lambda/${tokenRotationEnqueuerLambda.functionName}`,
         retention: RetentionDays.THREE_MONTHS,
         removalPolicy:
           props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       }
     );
 
-    props.socialAccountsTable.grant(emailEnqueuerLambda, "dynamodb:Query");
-    props.emailQueue.grantSendMessages(emailEnqueuerLambda);
+    props.socialAccountsTable.grant(
+      tokenRotationEnqueuerLambda,
+      "dynamodb:Query"
+    );
+    props.eventsQueue.grantSendMessages(tokenRotationEnqueuerLambda);
 
-    new Rule(this, "AccountConnectionExpirationReminderCronRule", {
+    new Rule(this, "AccountConnectionTokenRotationEnqueuerServiceCronRule", {
       schedule: Schedule.cron({
         minute: "5",
         hour: "0",
       }),
-      targets: [new LambdaFunction(emailEnqueuerLambda)],
+      targets: [new LambdaFunction(tokenRotationEnqueuerLambda)],
     });
 
     const alarmAction = new SnsAction(props.alarmTopic);
 
     // TODO (PD-8): Add a long runtime alarm
 
-    new Alarm(this, "AccountConnectionExpirationReminderEnqueuerErrorAlarm", {
-      metric: emailEnqueuerLambda.metricErrors({
+    new Alarm(this, "AccountConnectionTokenRotationEnqueuerServiceErrorAlarm", {
+      metric: tokenRotationEnqueuerLambda.metricErrors({
         period: Duration.minutes(5),
         statistic: "sum",
       }),
       threshold: 1,
       evaluationPeriods: 1,
       alarmDescription:
-        "The Account Connection Expiration Reminder Enqueuer service failed unexpectedly.",
+        "The AccountConnectionTokenRotationEnqueuerService failed unexpectedly.",
       treatMissingData: TreatMissingData.NOT_BREACHING,
     }).addAlarmAction(alarmAction);
 
-    new Alarm(this, "PostLoaderThrottleAlarm", {
-      metric: emailEnqueuerLambda.metricThrottles({
-        period: Duration.minutes(5),
-        statistic: "sum",
-      }),
-      threshold: 1,
-      evaluationPeriods: 1,
-      alarmDescription:
-        "The Account Connection Expiration Reminder Enqueuer service is getting throttled.",
-      treatMissingData: TreatMissingData.NOT_BREACHING,
-    }).addAlarmAction(alarmAction);
+    new Alarm(
+      this,
+      "AccountConnectionTokenRotationEnqueuerServiceThrottleAlarm",
+      {
+        metric: tokenRotationEnqueuerLambda.metricThrottles({
+          period: Duration.minutes(5),
+          statistic: "sum",
+        }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        alarmDescription:
+          "The AccountConnectionTokenRotationEnqueuerService is getting throttled.",
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }
+    ).addAlarmAction(alarmAction);
   }
 }

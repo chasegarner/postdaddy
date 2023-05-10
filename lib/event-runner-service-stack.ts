@@ -36,6 +36,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   eventTable: Table;
   redditPostImportTable: Table;
   redditApplicationSecret: ISecret;
+  redgifsSecret: ISecret;
   ucSecret: ISecret;
   contentFilesystemTable: Table;
   subredditManagerTable: Table;
@@ -71,6 +72,7 @@ export class EventRunnerServiceStack extends Stack {
       environment: {
         STAGE: props.stage,
         REDDIT_SECRET_NAME: props.redditApplicationSecret.secretName,
+        REDGIFS_SECRET_NAME: props.redgifsSecret.secretName,
         SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
         POST_TABLE_NAME: props.postTable.tableName,
         DOMAIN_NAME: props.webDomainName,
@@ -106,7 +108,9 @@ export class EventRunnerServiceStack extends Stack {
       "dynamodb:BatchGetItem",
       "dynamodb:ConditionCheckItem",
       "dynamodb:GetItem",
-      "dynamodb:Query"
+      "dynamodb:PutItem",
+      "dynamodb:Query",
+      "dynamodb:UpdateItem"
     );
 
     props.postTable.grant(
@@ -179,6 +183,7 @@ export class EventRunnerServiceStack extends Stack {
     props.eventsQueue.grantSendMessages(lambda);
 
     props.redditApplicationSecret.grantRead(lambda);
+    props.redgifsSecret.grantRead(lambda);
     props.ucSecret.grantRead(lambda);
 
     const alarmAction = new SnsAction(props.alarmTopic);

@@ -47,7 +47,8 @@ export interface RedgifsAccount {
   avatar: string;
   url: string;
   verified: boolean;
-  expiry_date: string;
+  expired: boolean;
+  authorized: boolean;
 }
 
 export type ViewMode = "list" | "calendar";

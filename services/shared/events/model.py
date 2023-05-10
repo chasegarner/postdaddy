@@ -41,6 +41,8 @@ class EventType(str, Enum):
     # One-and-done
     DELETE_SUBMISSION_IF_LT_THRESHOLD = "delete-submission-if"
 
+    ROTATE_CONNECTION_TOKEN = "rotate-connection-token"
+
 
 # class SystemEventType(str, Enum):
 #     INDEX_SUBREDDIT = "index-subreddit"

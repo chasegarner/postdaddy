@@ -150,9 +150,9 @@ def _is_scheduled_event(event: LambdaEventBridgeEvent):
     return event.get("detail-type") == "Scheduled Event"
 
 
-class SocialAccountExpirationRecord(TypedDict):
-    id: str
-    sk: str
+class SocialAccountTokenRotationRecord(TypedDict):
+    id: str  # aka entity_id
+    sk: str  # Should be in format f"tokens_{service}_{username}
+    token_expiry_date: str
     service: str
-    entity_id: str
-    case_sensitive_username: str
+    username: str

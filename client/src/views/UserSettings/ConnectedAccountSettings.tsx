@@ -318,6 +318,8 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
               />
               <Box>
                 <Text fontWeight="medium">{account.username}</Text>
+                {account.expired === true ||
+                  (account.authorized === false && <AuthorizationError />)}
               </Box>
             </HStack>
           );
@@ -329,27 +331,6 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
           return account.verified ? "Yes" : "No";
         },
       },
-      {
-        header: "Connection Expires",
-        transformer: (account) => {
-          const date = DateTime.fromISO(account.expiry_date)
-            .setZone(timezone)
-            .setLocale(navigator.language);
-          const durationAgo = date.toRelative({
-            unit: "days",
-          });
-          const expiryDate = formatBillingDate(
-            account.expiry_date,
-            timezone,
-            use24HourTime
-          );
-          return (
-            <Tooltip hasArrow label={expiryDate}>
-              <Text>{durationAgo}</Text>
-            </Tooltip>
-          );
-        },
-      },
     ];
     if (!props.readOnly) {
       columns.push({
@@ -358,7 +339,10 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
           return (
             <HStack spacing="1">
               {/* {account.linked === false && <RelinkButton />} */}
-              <RefreshConnectionButton account={account} />
+              {account.expired === true ||
+                (account.authorized === false && (
+                  <RefreshConnectionButton account={account} />
+                ))}
               <IconButton
                 icon={<FiTrash2 fontSize="1.25rem" />}
                 variant="ghost"

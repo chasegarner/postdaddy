@@ -7,7 +7,7 @@ from typing import Any, cast
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
-from events.handlers import deletion, importer, tags, teams
+from events.handlers import account_token_rotation, deletion, importer, tags, teams
 from events.handlers.reddit import post
 from shared.alerts import send_alarm
 from shared.content.uc_types import UcKeys
@@ -24,9 +24,10 @@ from shared.events.model import (
     generate_batch_item_failures,
 )
 from shared.metrics import timeit, use_metrics
-from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
+from shared.reddit.authorization import RedditSecret
 from shared.secret import get_typed_secret
 from shared.sqs import SqsAdapter
+from shared.thirdparty.redgifs.authorizer import RedgifsSecret
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import get_iso_time_string, require
 
@@ -36,15 +37,17 @@ NextEventTimeHandler = Callable[
 ]
 
 
-REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
-REDDIT_SECRET = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
-DOMAIN_NAME = require("DOMAIN_NAME")
-BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
-SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
-POST_TABLE_NAME = require("POST_TABLE_NAME")
-USER_POOL_ID = require("USER_POOL_ID")
-TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
-EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
+_REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
+_REDDIT_SECRET = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
+_REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
+_REDGIFS_SECRET = get_typed_secret(_REDGIFS_SECRET_NAME, RedgifsSecret)
+_DOMAIN_NAME = require("DOMAIN_NAME")
+_BASE_API_ENDPOINT = require("BASE_API_ENDPOINT")
+_SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
+_POST_TABLE_NAME = require("POST_TABLE_NAME")
+_USER_POOL_ID = require("USER_POOL_ID")
+_TEAM_TABLE_NAME = require("TEAM_TABLE_NAME")
+_EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _EVENT_TABLE_NAME = require("EVENT_TABLE_NAME")
 _ALARM_TOPIC_ARN = require("ALARM_TOPIC_ARN")
 _IMPORT_REDDIT_POST_TABLE_NAME = require("IMPORT_REDDIT_POST_TABLE_NAME")
@@ -58,24 +61,21 @@ logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
 tracer = Tracer(service="EventRunnerService")
 
-_accessor = RedditConnectionsAccessor(
-    reddit_table_adapter=DynamoAdapter(SOCIAL_ACCOUNTS_TABLE_NAME),
-    base_api_endpoint=BASE_API_ENDPOINT,
-    reddit_secret=REDDIT_SECRET,
-)
 _runner_context = RunnerContext(
-    REDDIT_SECRET,
-    _accessor,
-    POST_TABLE_NAME,
-    TEAM_TABLE_NAME,
-    USER_POOL_ID,
-    EmailSender(DOMAIN_NAME),
-    EventManager(SqsAdapter(EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)),
+    _REDDIT_SECRET,
+    _REDGIFS_SECRET,
+    DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME),
+    _POST_TABLE_NAME,
+    _TEAM_TABLE_NAME,
+    _USER_POOL_ID,
+    EmailSender(_DOMAIN_NAME),
+    EventManager(SqsAdapter(_EVENT_QUEUE_URL), DynamoAdapter(_EVENT_TABLE_NAME)),
     _IMPORT_REDDIT_POST_TABLE_NAME,
     get_typed_secret(_UC_SECRET_NAME, UcKeys),
     _CONTENT_FILESYSTEM_TABLE_NAME,
     _SUBREDDIT_MANAGER_TABLE_NAME,
     _FILTER_TRACKER_TABLE_NAME,
+    _BASE_API_ENDPOINT,
 )
 
 
@@ -91,6 +91,7 @@ def _build_event_handler_list(*handler_maps: dict[EventType, EventHandler]):
 
 
 _all_event_handlers: dict[EventType, list[EventHandler]] = _build_event_handler_list(
+    account_token_rotation.register_event_types(),
     deletion.register_event_types(),
     teams.register_event_types(),
     importer.register_event_types(),

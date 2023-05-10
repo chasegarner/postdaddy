@@ -8,6 +8,7 @@ from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal, SimplePrincipal
 from shared.tc import trycast
 from shared.thirdparty.redgifs.api import Redgifs, RedgifsUserInfoResponse, get_tokens
+from shared.types import SocialAccountTokenRotationRecord
 from shared.util import get_iso_time_string_from_epoch
 
 logger = logging.getLogger(__name__)
@@ -52,13 +53,11 @@ class _RedgifsAuthorization(TypedDict):
     refresh_token_expiry: int | Decimal
     scope: set[str]
     expired: bool
+    authorized: bool
 
 
-class _RedgifsTokensRecord(_RedgifsAuthorization):
-    id: str
-    sk: str
-    username: str
-    linked: bool
+class _RedgifsTokensRecord(_RedgifsAuthorization, SocialAccountTokenRotationRecord):
+    pass
 
 
 class _RedgifsSettingsRecordBase(TypedDict, total=False):
@@ -82,7 +81,8 @@ class RawRedgifsUserInfoRecord(TypedDict):
     avatar: str
     url: str
     verified: bool
-    connection_expiry_date: str
+    expired: bool
+    authorized: bool
 
 
 class UserFacingRedgifsSettings(TypedDict):
@@ -98,9 +98,7 @@ class UserFacingRedgifAccountInfo(TypedDict):
     avatar: str
     url: str
     verified: bool
-    expiry_date: str
-    # last_connected
-    # expires_on
+    expired: bool
 
 
 class RedgifsAuthorizer:
@@ -134,9 +132,15 @@ class RedgifsAuthorizer:
 
         return authorization
 
-    def update_authorization_if_necessary(
-        self, authorization: _RedgifsAuthorization
-    ) -> _RedgifsAuthorization | None:
+    def update_authorization_if_necessary(self, authorization: _RedgifsAuthorization):
+        return self._rotate_tokens(authorization, always_rotate=False)
+
+    def rotate_tokens(self, authorization: _RedgifsAuthorization):
+        return self._rotate_tokens(authorization, always_rotate=True)
+
+    def _rotate_tokens(
+        self, authorization: _RedgifsAuthorization, *, always_rotate: bool
+    ) -> _RedgifsAuthorization:
         is_refresh_token_expired = time() >= (
             authorization["refresh_token_expiry"] - _FIVE_MINUTES_IN_SECONDS
         )
@@ -144,14 +148,20 @@ class RedgifsAuthorizer:
         if is_refresh_token_expired:
             return {**authorization, "expired": True}
 
-        is_cached_access_token_expired = time() >= (
-            authorization["access_token_expiry"] - _FIVE_MINUTES_IN_SECONDS
-        )
+        if always_rotate:
+            is_cached_access_token_expired = True
+        else:
+            is_cached_access_token_expired = time() >= (
+                authorization["access_token_expiry"] - _FIVE_MINUTES_IN_SECONDS
+            )
 
         if is_cached_access_token_expired:
-            return self._get_updated_authorization(authorization["refresh_token"])
+            try:
+                return self._get_updated_authorization(authorization["refresh_token"])
+            except _AuthorizationRevokedError:
+                return {**authorization, "authorized": False}
 
-        return None
+        return authorization
 
     def _get_initial_authorization(self, code: str):
         return self._get_authorization("authorization_code", code)
@@ -172,7 +182,11 @@ class RedgifsAuthorizer:
             }
         )
 
-        if token_response is None:
+        if grant_type == "refresh_token" and token_response is None:
+            # I just assume that if "get_tokens" fails on a subsequent request, it must be because of authorization.
+            # (ie: doesn't account for server errors from RG)
+            raise _AuthorizationRevokedError()
+        elif token_response is None:
             raise AuthorizationError("internal")
 
         authorization: _RedgifsAuthorization = {
@@ -184,6 +198,7 @@ class RedgifsAuthorizer:
             + (token_response["refresh_token_expires_in"] - _ONE_HOUR_IN_SECONDS),
             "scope": set(token_response["scope"].split()),
             "expired": False,
+            "authorized": True,
         }
 
         return authorization
@@ -244,7 +259,6 @@ class RedgifsConnectionsAccessor:
         self._write_user_info_to_accounts_table(
             principal,
             user_information,
-            get_iso_time_string_from_epoch(authorization_data["refresh_token_expiry"]),
         )
         self._write_tokens_to_accounts_table(
             principal, authorization_data, user_information["username"]
@@ -270,7 +284,6 @@ class RedgifsConnectionsAccessor:
         self,
         principal: SimplePrincipal,
         user_info: RedgifsUserInfoResponse,
-        expiry_date: str,
     ):
         user_record: RawRedgifsUserInfoRecord = {
             "service": "redgifs",
@@ -280,17 +293,18 @@ class RedgifsConnectionsAccessor:
             "avatar": user_info["profileImageUrl"] or "",
             "url": user_info["url"],
             "verified": user_info["verified"],
-            "connection_expiry_date": expiry_date,
+            "expired": False,
+            "authorized": True,
         }
         self._accounts_table_adapter.write(user_record)
 
-    def _write_new_expiry_date_to_info_record(
-        self, principal: SimplePrincipal, username: str, expiry_date: str
+    def _update_expiration_status_on_info_record(
+        self, principal: SimplePrincipal, username: str, expired: bool, authorized: bool
     ):
         self._accounts_table_adapter.update(
             _make_partition_key(principal),
             _make_attributes_sort_key(username),
-            {"connection_expiry_date": expiry_date},
+            {"expired": expired, "authorized": authorized},
         )
 
     def _write_tokens_to_accounts_table(
@@ -308,8 +322,12 @@ class RedgifsConnectionsAccessor:
             "refresh_token": authorization["refresh_token"],
             "refresh_token_expiry": authorization["refresh_token_expiry"],
             "scope": authorization["scope"],
-            "linked": True,
+            "authorized": authorization["authorized"],
             "expired": authorization["expired"],
+            "service": "redgifs",
+            "token_expiry_date": get_iso_time_string_from_epoch(
+                authorization["refresh_token_expiry"]
+            ),
         }
 
         self._accounts_table_adapter.write(token_record)
@@ -385,22 +403,28 @@ class RedgifsConnectionsAccessor:
         if connection is None:
             raise AuthorizationNotFoundError(username)
 
+        if connection["expired"] or not connection["authorized"]:
+            raise AuthorizationExpiredError(username)
+
         updated_authorization = self._authorizer.update_authorization_if_necessary(
             connection
         )
 
-        if updated_authorization is not None:
+        # If "updated_authorization" is not the same dictionary as "connection"
+        if updated_authorization is not connection:
             self._write_tokens_to_accounts_table(
                 principal, updated_authorization, connection["username"]
             )
-            self._write_new_expiry_date_to_info_record(
+            self._update_expiration_status_on_info_record(
                 principal,
                 username,
-                get_iso_time_string_from_epoch(
-                    updated_authorization["refresh_token_expiry"]
-                ),
+                updated_authorization["expired"],
+                updated_authorization["authorized"],
             )
-            if updated_authorization["expired"]:
+            if (
+                updated_authorization["expired"]
+                or not updated_authorization["authorized"]
+            ):
                 raise AuthorizationExpiredError(username)
             authorization = updated_authorization
         else:
@@ -427,6 +451,27 @@ class RedgifsConnectionsAccessor:
             _make_partition_key(principal), _make_settings_sort_key(username)
         )
         return cast(_RedgifsSettingsRecord | None, connection)
+
+    def rotate_refresh_token(self, principal: SimplePrincipal, username: str):
+        connection = self._get_account_connection(principal, username)
+
+        if connection is None:
+            raise AuthorizationNotFoundError(username)
+
+        if connection["expired"] or not connection["authorized"]:
+            return
+
+        updated_authorization = self._authorizer.rotate_tokens(connection)
+
+        self._write_tokens_to_accounts_table(
+            principal, updated_authorization, connection["username"]
+        )
+        self._update_expiration_status_on_info_record(
+            principal,
+            username,
+            updated_authorization["expired"],
+            updated_authorization["authorized"],
+        )
 
     def connect_reddit_account(
         self,
@@ -499,7 +544,7 @@ def _make_user_facing_account_info(record: RawRedgifsUserInfoRecord):
         "avatar": record["avatar"],
         "url": record["url"],
         "verified": record["verified"],
-        "expiry_date": record["connection_expiry_date"],
+        "expired": record["expired"],
     }
     return account_info
 
@@ -529,7 +574,16 @@ class AuthorizationError(Exception):
 class AuthorizationExpiredError(Exception):
     def __init__(self, username: str, *args: Any, **kwargs: Any):
         super().__init__(
-            f"Authorization for RedGIFs account {username} is expired", *args, **kwargs
+            f"Authorization for RedGIFs account {username} is expired or deauthorized",
+            *args,
+            **kwargs,
+        )
+
+
+class _AuthorizationRevokedError(Exception):
+    def __init__(self, *args: Any, **kwargs: Any):
+        super().__init__(
+            f"Authorization for RedGIFs account was revoked", *args, **kwargs
         )
 
 

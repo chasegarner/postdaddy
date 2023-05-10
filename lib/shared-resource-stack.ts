@@ -18,6 +18,7 @@ interface Props extends StackProps {
 
 export class SharedResourceStack extends Stack {
   fireDateIndexName: string;
+  socialAccountsTableTokenRotationIndexName: string;
 
   notificationTopic: ITopic;
   alertTopic: Topic;
@@ -102,6 +103,21 @@ export class SharedResourceStack extends Stack {
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
       stream: StreamViewType.NEW_AND_OLD_IMAGES,
       deletionProtection: true,
+    });
+
+    this.socialAccountsTableTokenRotationIndexName = "TokenRotationIndex";
+    this.socialAccountsTable.addGlobalSecondaryIndex({
+      indexName: this.socialAccountsTableTokenRotationIndexName,
+      partitionKey: { name: "token_expiry_date", type: AttributeType.STRING },
+      sortKey: { name: "sk", type: AttributeType.STRING },
+      projectionType: ProjectionType.INCLUDE,
+      nonKeyAttributes: [
+        "id",
+        "sk",
+        "token_expiry_date",
+        "service",
+        "username",
+      ],
     });
 
     this.settingsTable = new Table(this, "SettingsTable", {

@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from datetime import datetime, timedelta
 import logging
-from typing import Any
+from typing import Any, Callable, Iterable
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.error import PreconditionError
@@ -33,6 +33,15 @@ class EventManager:
     def run_event(self, principal_id: str, event: EventCore[_AnyDict, EventType]):
         self._run_event(principal_id, event)
 
+    def batch_run_events(
+        self,
+        principal_id_getter: Callable[[EventCore[_AnyDict, EventType]], str],
+        events: Iterable[EventCore[_AnyDict, EventType]],
+    ):
+        self._queue_adapter.batch_enqueue(
+            [_make_raw_event(principal_id_getter(event), event) for event in events]
+        )
+
     # def run_system_event(self, event: SystemEventCore[_AnyDict, SystemEventType]):
     #     self._run_event(_SYSTEM_PRINCIPAL_ID, event)
 
@@ -41,13 +50,7 @@ class EventManager:
         principal_id: str,
         event: EventCore[_AnyDict, Any],
     ):
-        raw_event: RawEvent = {
-            "principal_id": principal_id,
-            "event_type": event["event_type"],
-            "payload": event["payload"],
-            "uuid": make_short_uuid(),
-        }
-        self._queue_adapter.enqueue(raw_event)
+        self._queue_adapter.enqueue(_make_raw_event(principal_id, event))
 
     def schedule_event(
         self,
@@ -253,3 +256,16 @@ def _make_keys(pkey_value: str, skey_value: str) -> dict[str, DynamoKey]:
         "partition_key": {"name": "principal_id", "value": pkey_value},
         "sort_key": {"name": "sort_key", "value": skey_value},
     }
+
+
+def _make_raw_event(
+    principal_id: str,
+    event: EventCore[_AnyDict, Any],
+):
+    raw_event: RawEvent = {
+        "principal_id": principal_id,
+        "event_type": event["event_type"],
+        "payload": event["payload"],
+        "uuid": make_short_uuid(),
+    }
+    return raw_event

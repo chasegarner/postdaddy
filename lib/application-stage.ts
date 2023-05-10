@@ -27,7 +27,7 @@ import { CloudfrontCertificateStack } from "./cloudfront-certificate-stack";
 import { CognitoCertificateStack } from "./cognito-certificate-stack";
 import { EmailConfigStack } from "./email-config-stack";
 import { AlertListenerStack } from "./alert-listener-stack";
-import { AccountConnectionExpirationReminderService } from "./account-connection-expiration-reminder-service-stack.ts";
+import { AccountConnectionTokenRotationServiceStack } from "./account-connection-token-rotation-service";
 
 interface ApplicationStageProps extends StageProps {
   stage: string;
@@ -165,14 +165,17 @@ export class ApplicationStage extends Stage {
       alarmTopic: sharedResourceStack.alarmTopic,
     });
 
-    new AccountConnectionExpirationReminderService(
+    new AccountConnectionTokenRotationServiceStack(
       this,
-      "AccountConnectionExpirationReminderService",
+      "AccountConnectionTokenRotationService",
       {
         stage: props.stage,
         alarmTopic: sharedResourceStack.alarmTopic,
         socialAccountsTable: sharedResourceStack.socialAccountsTable,
-        emailQueue: sharedResourceStack.emailQueue,
+        socialAccountsTableTokenRotationIndexName:
+          sharedResourceStack.socialAccountsTableTokenRotationIndexName,
+        eventsQueue: sharedResourceStack.eventsQueue,
+        eventsTable: sharedResourceStack.scheduledEventsTable,
       }
     );
 
@@ -237,6 +240,7 @@ export class ApplicationStage extends Stage {
       stage: props.stage,
       socialAccountsTable: sharedResourceStack.socialAccountsTable,
       redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
+      redgifsSecret: sharedResourceStack.redgifsSecret,
       webDomainName,
       baseApiEndpoint,
       alarmTopic: sharedResourceStack.alarmTopic,

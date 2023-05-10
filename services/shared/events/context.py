@@ -10,13 +10,19 @@ from shared.event_manager import EventManager
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.teams import TeamManager
+from shared.thirdparty.redgifs.authorizer import (
+    RedgifsAuthorizer,
+    RedgifsConnectionsAccessor,
+    RedgifsSecret,
+)
 from shared.user import UserPool
 
 
-@dataclass
+@dataclass(frozen=True)
 class RunnerContext:
     reddit_secret: RedditSecret
-    reddit_account_accessor: RedditConnectionsAccessor
+    redgifs_secret: RedgifsSecret
+    social_accounts_adapter: DynamoAdapter
     post_table_name: str
     team_table_name: str
     user_pool_id: str
@@ -27,6 +33,15 @@ class RunnerContext:
     content_filesystem_table_name: str
     subreddit_manager_table_name: str
     filter_tracker_table_name: str
+    base_api_endpoint: str
+
+    @cached_property
+    def reddit_connections_accessor(self):
+        return RedditConnectionsAccessor(
+            reddit_table_adapter=self.social_accounts_adapter,
+            base_api_endpoint=self.base_api_endpoint,
+            reddit_secret=self.reddit_secret,
+        )
 
     @cached_property
     def content_filesystem(self):
@@ -58,4 +73,15 @@ class RunnerContext:
     def subreddit_filter_tracker(self):
         return CategoryFilterTracker(
             DynamoAdapter(self.filter_tracker_table_name), "subreddit"
+        )
+
+    @cached_property
+    def redgifs_connections_accessor(self):
+        authorizer = RedgifsAuthorizer(
+            redgifs_secret=self.redgifs_secret,
+            own_base_api_endpoint=self.base_api_endpoint,
+        )
+        return RedgifsConnectionsAccessor(
+            social_accounts_table_adapter=self.social_accounts_adapter,
+            authorizer=authorizer,
         )

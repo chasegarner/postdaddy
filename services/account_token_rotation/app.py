@@ -1,0 +1,114 @@
+from datetime import timedelta
+import logging
+from typing import cast
+
+import boto3
+
+from shared.dynamo import DynamoAdapter, QueryArgsBuilder
+from shared.event_manager import EventManager
+from shared.events.account_token_rotation import RotateConnectionTokenEvent
+from shared.events.model import EventType
+from shared.sqs import SqsAdapter
+from shared.types import (
+    LambdaContext,
+    LambdaEventBridgeEvent,
+    SocialAccountTokenRotationRecord,
+    verify_running_in_eventbridge,
+)
+from shared.util import (  # default_type_error_handler,
+    compute_local_date_bounds,
+    now,
+    require,
+)
+
+_STAGE = require("STAGE")
+
+
+if _STAGE == "localstack":
+    import boto3
+
+    boto3.setup_default_session(region_name="us-west-2")
+
+
+_SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
+_SOCIAL_ACCOUNTS_TABLE_TOKEN_ROTATION_INDEX_NAME = require(
+    "SOCIAL_ACCOUNTS_TABLE_TOKEN_ROTATION_INDEX_NAME"
+)
+_EVENTS_QUEUE_URL = require("EVENTS_QUEUE_URL")
+_EVENTS_TABLE_NAME = require("EVENTS_TABLE_NAME")
+_PARTITION_KEY_NAME = "entity_id"
+_SORT_KEY_NAME = "sk"
+
+logging.getLogger().setLevel(logging.INFO)
+logger = logging.getLogger(__name__)
+
+
+_social_accounts_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
+_events_queue_adapter = SqsAdapter(_EVENTS_QUEUE_URL)
+_events_table_adapter = DynamoAdapter(_EVENTS_TABLE_NAME)
+_event_manager = EventManager(_events_queue_adapter, _events_table_adapter)
+
+
+@verify_running_in_eventbridge
+def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
+    event_iso_date = event["time"]
+    logger.info(
+        "Running AccountConnectionTokenRotationEnqueuerService at %s", event_iso_date
+    )
+
+    enqueuer = AccountConnectionTokenRotationEnqueuer(
+        _social_accounts_table_adapter,
+        _SOCIAL_ACCOUNTS_TABLE_TOKEN_ROTATION_INDEX_NAME,
+        _event_manager,
+    )
+
+    enqueuer.enqueue_rotate_token_events()
+
+
+class AccountConnectionTokenRotationEnqueuer:
+    def __init__(
+        self,
+        social_accounts_adapter: DynamoAdapter,
+        social_accounts_table_token_rotation_index_name: str,
+        event_manager: EventManager,
+    ):
+        self._social_accounts_adapter = social_accounts_adapter
+        self._scoial_accounts_table_token_rotation_index_name = (
+            social_accounts_table_token_rotation_index_name
+        )
+        self._event_manager = event_manager
+
+    def enqueue_rotate_token_events(self):
+        start_date, end_date = _get_offset_iso_strings_for_day(timedelta(days=7))
+        records = self._query_for_expiring_tokens(start_date, end_date)
+        self._event_manager.batch_run_events(
+            lambda event: event["payload"]["entity_id"],
+            [_make_event(record) for record in records],
+        )
+
+    def _query_for_expiring_tokens(self, start_date: str, end_date: str):
+        args = QueryArgsBuilder(
+            {"name": _PARTITION_KEY_NAME, "value": "expiry"},
+            index_name=self._scoial_accounts_table_token_rotation_index_name,
+        ).between(_SORT_KEY_NAME, start_date, end_date)
+        matching_records = self._social_accounts_adapter.query_all(args)
+
+        return cast(list[SocialAccountTokenRotationRecord], list(matching_records))
+
+
+def _get_offset_iso_strings_for_day(offset: timedelta):
+    today = now() + offset
+    return compute_local_date_bounds(0, today.year, today.month, today.day)
+
+
+def _make_event(record: SocialAccountTokenRotationRecord):
+    event: RotateConnectionTokenEvent = {
+        "event_type": EventType.ROTATE_CONNECTION_TOKEN,
+        "payload": {
+            "entity_id": record["id"],
+            "context_id": "",
+            "service": record["service"],
+            "username": record["username"],
+        },
+    }
+    return event
