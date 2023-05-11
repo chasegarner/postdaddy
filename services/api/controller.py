@@ -873,13 +873,6 @@ class Controller(metaclass=abc.ABCMeta):
             ],
         }
 
-    def get_imgur_posts(self, principal: Principal, cursor: str | None):
-        if cursor:
-            return self._post_scheduler.get_imgur_posts_subsequent(principal.id, cursor)
-        return self._post_scheduler.get_imgur_posts(
-            principal.entity_id, principal.context_id
-        )
-
     def link_reddit_and_redgifs_account(
         self, principal: Principal, reddit_username: str, redgifs_username: str
     ):
@@ -959,10 +952,6 @@ class Controller(metaclass=abc.ABCMeta):
         self._reddit_accessor.clear_linked_redgifs_account(
             principal.entity_id, reddit_settings["username"]
         )
-
-    @require(Permission.DELETE_CONTENT)
-    def delete_imgur_post(self, principal: Principal, imgur_link: str):
-        return self._post_scheduler.delete_imgur_post(principal.entity_id, imgur_link)
 
 
 class UserController(Controller):

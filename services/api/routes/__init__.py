@@ -1,6 +1,6 @@
 # ruff: noqa: F401
 
-from . import content, context, imgur, user  # type: ignore
+from . import content, context, user  # type: ignore
 from .reddit import account  # type: ignore
 from .reddit import analytics  # type: ignore
 from .reddit import dynamic  # type: ignore

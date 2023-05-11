@@ -26,7 +26,6 @@ from shared.post_model import (
 )
 from shared.principal import Principal, SimplePrincipal
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
-from shared.thirdparty.imgur import ImgurClient
 from shared.types import DateRange
 from shared.util import (
     compute_rounded_date_with_offset,
@@ -38,7 +37,6 @@ from shared.util import (
 
 _PARTITION_KEY_NAME = "entity_id"
 _SORT_KEY_NAME = "sort_key"
-_IMGUR_POST_PREFIX = "imgur_upload_"
 
 logger = logging.getLogger(__name__)
 
@@ -50,37 +48,16 @@ class AllPosts(TypedDict):
     cursor: str | None
 
 
-class RawImgurRecord(TypedDict):
-    entity_id: str
-    sort_key: str
-    composite_key: str
-    posted_as: str
-    attached_to: str
-    imgur_delete_hash: str
-
-
-class ImgurRecord(TypedDict):
-    link: str
-    posted_as: str
-
-
-class ImgurRecords(TypedDict):
-    records: list[ImgurRecord]
-    cursor: str | None
-
-
 class PostScheduler:
     def __init__(
         self,
         table_adapter: DynamoAdapter,
         date_index_name: str,
         *,
-        imgur_client: ImgurClient | None = None,
         enc_key: bytes | None = None,
     ):
         self._engine = table_adapter
         self._date_index_name = date_index_name
-        self._imgur_client = imgur_client
         self._enc_key = enc_key if enc_key else None
 
     def schedule_posts(
@@ -635,93 +612,6 @@ class PostScheduler:
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
             {"name": _SORT_KEY_NAME, "value": sort_key},
         )
-
-    def write_imgur_record(
-        self,
-        entity_id: str,
-        context_id: str,
-        attached_to: str,
-        posted_as: str,
-        imgur_link: str,
-        imgur_delete_hash: str,
-    ):
-        imgur_record: RawImgurRecord = {
-            _PARTITION_KEY_NAME: entity_id,
-            _SORT_KEY_NAME: f"{_IMGUR_POST_PREFIX}{imgur_link}",
-            "composite_key": f"{_IMGUR_POST_PREFIX}{context_id}_{get_iso_time_string()}_{imgur_delete_hash}",
-            "attached_to": attached_to,
-            "posted_as": posted_as,
-            "imgur_delete_hash": imgur_delete_hash,
-        }
-        self._engine.write(imgur_record)
-
-    def get_imgur_posts(self, entity_id: str, context_id: str):
-        if not self._enc_key:
-            raise PreconditionError("Missing key")
-
-        query_args = QueryArgsBuilder(
-            {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            index_name="GroupLookupIndex",
-        ).begins_with("composite_key", f"{_IMGUR_POST_PREFIX}{context_id}_")
-        return self._get_imgur_posts(query_args, self._enc_key)
-
-    def get_imgur_posts_subsequent(self, entity_id: str, cursor: str):
-        if self._enc_key is None:
-            raise ValueError("Internal error. Cursor key is not defined.")
-        try:
-            query = cast(QueryOpArgs, decrypt_and_ub64_json(cursor, self._enc_key))
-        except:
-            raise CursorError("Invalid cursor")
-
-        if query["partition_key"]["value"] != entity_id:
-            raise DisallowedOperationError("Invalid cursor")
-
-        return self._get_imgur_posts(query, self._enc_key)
-
-    def _get_imgur_posts(self, query_args: QueryOpArgs, key: bytes) -> ImgurRecords:
-        results = self._engine.query(query_args)
-
-        if results.get("LastEvaluatedKey") is not None:  # type: ignore
-            query_args["last_key"] = results.get("LastEvaluatedKey")
-            cursor = encrypt_and_b64_json(cast(dict[str, Any], query_args), key)
-        else:
-            cursor = None
-
-        items = cast(list[RawImgurRecord], results["Items"])
-
-        return {
-            "records": [
-                {
-                    "link": item[_SORT_KEY_NAME].removeprefix(_IMGUR_POST_PREFIX),
-                    "posted_as": item["posted_as"],
-                }
-                for item in items
-            ],
-            "cursor": cursor,
-        }
-
-    def delete_imgur_post(self, entity_id: str, link: str):
-        if not self._imgur_client:
-            raise PreconditionError("Not connected to Imgur")
-
-        partition_key: DynamoKey = {"name": _PARTITION_KEY_NAME, "value": entity_id}
-        sort_key: DynamoKey = {
-            "name": _SORT_KEY_NAME,
-            "value": f"{_IMGUR_POST_PREFIX}{link}",
-        }
-
-        imgur_record = cast(
-            RawImgurRecord | None, self._engine.read(partition_key, sort_key)
-        )
-        if not imgur_record:
-            return
-
-        result = self._imgur_client.delete_media(imgur_record["imgur_delete_hash"])
-
-        if result:
-            self._engine.delete(partition_key, sort_key)
-
-        return result
 
 
 def _create_post_from_request(

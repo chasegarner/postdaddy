@@ -67,9 +67,7 @@ _accessor = RedditConnectionsAccessor(
 )
 _imgur_upload_client = ImgurClient(IMGUR_CLIENT_ID)
 _post_table_adapter = DynamoAdapter(POST_TABLE_NAME)
-_scheduler = PostScheduler(
-    _post_table_adapter, DATE_INDEX_NAME, imgur_client=_imgur_upload_client
-)
+_scheduler = PostScheduler(_post_table_adapter, DATE_INDEX_NAME)
 _analytics_manager = AnalyticsManager(DynamoAdapter(POST_TABLE_NAME))
 _content_dynamo_adapter = DynamoAdapter(CONTENT_FILESYSTEM_TABLE_NAME)
 _content_filesystem = ContentFilesystem(

@@ -32,7 +32,6 @@ from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
 from shared.teams import TeamManager
-from shared.thirdparty.imgur import ImgurClient
 from shared.thirdparty.redgifs.authorizer import (
     RedgifsAuthorizer,
     RedgifsConnectionsAccessor,
@@ -66,7 +65,6 @@ _INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
 _SUBREDDIT_MANAGEMENT_TABLE_NAME = require("SUBREDDIT_MANAGEMENT_TABLE_NAME")
 _CONTENT_FILESYSTEM_TABLE_NAME = require("CONTENT_FILESYSTEM_TABLE_NAME")
 _UC_SECRET_NAME = require("UC_SECRET_NAME")
-_IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
 _FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
 _CRISP_SECRET_NAME = require("CRISP_SECRET_NAME")
@@ -86,7 +84,6 @@ _post_scheduler = PostScheduler(
     _post_table_adapter,
     _DATE_INDEX_NAME,
     enc_key=_enc_key,
-    imgur_client=ImgurClient(_IMGUR_CLIENT_ID),
 )
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
 _reddit_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)

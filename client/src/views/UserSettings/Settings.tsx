@@ -10,7 +10,6 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { PersonalDetails } from "./PersonalDetails";
-import { DangerZoneSettings } from "./DangerZoneSettings";
 import { ConnectedAccountSettings } from "./ConnectedAccountSettings";
 import { AccountPreferences } from "./AccountPreferences";
 import { SubscriptionSettings } from "./SubscriptionSettings";
@@ -102,10 +101,7 @@ const UserSettings = () => {
             <SubscriptionSettings />
           </TabPanel>
           <TabPanel>
-            <Stack spacing="10">
-              <PrivacySettings />
-              <DangerZoneSettings />
-            </Stack>
+            <PrivacySettings />
           </TabPanel>
         </TabPanels>
       </Tabs>
