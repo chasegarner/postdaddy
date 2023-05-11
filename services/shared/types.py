@@ -156,3 +156,7 @@ class SocialAccountTokenRotationRecord(TypedDict):
     token_expiry_date: str
     service: str
     username: str
+    directive: str
+
+
+TOKEN_ROTATION_DIRECTIVE = "token_rotation"

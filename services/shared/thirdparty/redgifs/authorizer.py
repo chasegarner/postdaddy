@@ -8,7 +8,7 @@ from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal, SimplePrincipal
 from shared.tc import trycast
 from shared.thirdparty.redgifs.api import Redgifs, RedgifsUserInfoResponse, get_tokens
-from shared.types import SocialAccountTokenRotationRecord
+from shared.types import TOKEN_ROTATION_DIRECTIVE, SocialAccountTokenRotationRecord
 from shared.util import get_iso_time_string_from_epoch
 
 logger = logging.getLogger(__name__)
@@ -328,6 +328,7 @@ class RedgifsConnectionsAccessor:
             "token_expiry_date": get_iso_time_string_from_epoch(
                 authorization["refresh_token_expiry"]
             ),
+            "directive": TOKEN_ROTATION_DIRECTIVE,
         }
 
         self._accounts_table_adapter.write(token_record)

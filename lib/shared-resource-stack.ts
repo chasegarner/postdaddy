@@ -108,8 +108,8 @@ export class SharedResourceStack extends Stack {
     this.socialAccountsTableTokenRotationIndexName = "TokenRotationIndex";
     this.socialAccountsTable.addGlobalSecondaryIndex({
       indexName: this.socialAccountsTableTokenRotationIndexName,
-      partitionKey: { name: "token_expiry_date", type: AttributeType.STRING },
-      sortKey: { name: "sk", type: AttributeType.STRING },
+      partitionKey: { name: "directive", type: AttributeType.STRING },
+      sortKey: { name: "token_expiry_date", type: AttributeType.STRING },
       projectionType: ProjectionType.INCLUDE,
       nonKeyAttributes: [
         "id",
@@ -117,6 +117,7 @@ export class SharedResourceStack extends Stack {
         "token_expiry_date",
         "service",
         "username",
+        "directive",
       ],
     });
 

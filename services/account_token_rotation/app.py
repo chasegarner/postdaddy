@@ -10,6 +10,7 @@ from shared.events.account_token_rotation import RotateConnectionTokenEvent
 from shared.events.model import EventType
 from shared.sqs import SqsAdapter
 from shared.types import (
+    TOKEN_ROTATION_DIRECTIVE,
     LambdaContext,
     LambdaEventBridgeEvent,
     SocialAccountTokenRotationRecord,
@@ -36,8 +37,8 @@ _SOCIAL_ACCOUNTS_TABLE_TOKEN_ROTATION_INDEX_NAME = require(
 )
 _EVENTS_QUEUE_URL = require("EVENTS_QUEUE_URL")
 _EVENTS_TABLE_NAME = require("EVENTS_TABLE_NAME")
-_PARTITION_KEY_NAME = "entity_id"
-_SORT_KEY_NAME = "sk"
+_INDEX_PARTITION_KEY_NAME = "directive"
+_INDEX_SORT_KEY_NAME = "token_expiry_date"
 
 logging.getLogger().setLevel(logging.INFO)
 logger = logging.getLogger(__name__)
@@ -73,7 +74,7 @@ class AccountConnectionTokenRotationEnqueuer:
         event_manager: EventManager,
     ):
         self._social_accounts_adapter = social_accounts_adapter
-        self._scoial_accounts_table_token_rotation_index_name = (
+        self._social_accounts_table_token_rotation_index_name = (
             social_accounts_table_token_rotation_index_name
         )
         self._event_manager = event_manager
@@ -88,9 +89,9 @@ class AccountConnectionTokenRotationEnqueuer:
 
     def _query_for_expiring_tokens(self, start_date: str, end_date: str):
         args = QueryArgsBuilder(
-            {"name": _PARTITION_KEY_NAME, "value": "expiry"},
-            index_name=self._scoial_accounts_table_token_rotation_index_name,
-        ).between(_SORT_KEY_NAME, start_date, end_date)
+            {"name": _INDEX_PARTITION_KEY_NAME, "value": TOKEN_ROTATION_DIRECTIVE},
+            index_name=self._social_accounts_table_token_rotation_index_name,
+        ).between(_INDEX_SORT_KEY_NAME, start_date, end_date)
         matching_records = self._social_accounts_adapter.query_all(args)
 
         return cast(list[SocialAccountTokenRotationRecord], list(matching_records))
