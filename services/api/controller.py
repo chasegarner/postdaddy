@@ -252,7 +252,7 @@ class Controller(metaclass=abc.ABCMeta):
         else:
             dt = scheduled_date
         return (
-            self._usage_manager.get_cumulative_monthly_scheduled_posts(
+            self._usage_manager.get_cumulative_scheduled_posts_for_period(
                 principal.entity_id, dt
             )
             < post_limit
@@ -393,7 +393,7 @@ class Controller(metaclass=abc.ABCMeta):
         return self._redgifs_connections_accessor.delete_connection(principal, username)
 
     def get_current_month_scheduled_post_count(self, principal: Principal):
-        return self._usage_manager.get_cumulative_current_month_scheduled_posts(
+        return self._usage_manager.get_cumulative_scheduled_posts_for_this_period(
             principal.entity_id
         )
 

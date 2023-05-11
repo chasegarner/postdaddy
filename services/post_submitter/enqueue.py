@@ -85,7 +85,7 @@ class PostEnqueuer:
         if entity_post_limit is not None:
             date = get_datetime_from_iso_string(item["scheduled_date"])
             if (
-                self._usage_manager.get_cumulative_monthly_completed_posts(
+                self._usage_manager.get_cumulative_monthly_completed_posts_for_period(
                     item[_ENTITY_ID_LITERAL], date
                 )
                 >= entity_post_limit

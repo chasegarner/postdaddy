@@ -14,7 +14,7 @@ _FILES_COUNT_COLUMN_NAME = "count"
 _FILES_SIZE_COLUMN_NAME = "size"
 _TEAM_MEMBER_COUNT_COLUMN_NAME = "members"
 _TEAM_SORT_KEY_VALUE = "team"
-_POST_COUNT_COLUMN_NAME = "scheduled_post_count"
+_SCHEDULED_POST_COUNT_COLUMN_NAME = "scheduled_post_count"
 _COMPLETED_POST_COUNT_COLUMN_NAME = "completed_post_count"
 _IMPORT_SESSION_COLUMN_NAME = "open_sessions"
 _IMPORT_SESSION_SORT_KEY_VALUE = "import_post_session"
@@ -33,42 +33,55 @@ class _EntityResourceTrackingStartDate(TypedDict):
     date: str
 
 
+class _TimeRestrictedResourceRow(TypedDict):
+    id: str  # entity_id
+    usage_type: str  # period_{offset_from_entity_start_date}
+    scheduled_post_count: int | Decimal
+    completed_post_count: int | Decimal
+
+
 class UsageManager:
     def __init__(self, usage_table_adapter: DynamoAdapter):
         self._data_handle = usage_table_adapter
 
-    def get_cumulative_monthly_scheduled_posts(
+    def get_cumulative_scheduled_posts_for_period(
         self, entity_id: str, date_to_query: datetime
     ):
-        # TODO: Update to use periods rather than month boundaries
-        date = _reduce_datetime_to_month_granularity(date_to_query)
-        row = self._data_handle.read(
-            {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": date},
+        return self._get_cumulative_posts_for_period(
+            entity_id, date_to_query, "scheduled"
         )
-        if not row:
-            return 0
-        return cast(int, row[_POST_COUNT_COLUMN_NAME])
 
-    def get_cumulative_current_month_scheduled_posts(self, entity_id: str):
-        return self.get_cumulative_monthly_scheduled_posts(entity_id, now())
+    def get_cumulative_scheduled_posts_for_this_period(self, entity_id: str):
+        return self.get_cumulative_scheduled_posts_for_period(entity_id, now())
 
-    def get_cumulative_monthly_completed_posts(
+    def get_cumulative_monthly_completed_posts_for_period(
         self, entity_id: str, date_to_query: datetime
     ):
-        # TODO: Update to use periods rather than month boundaries
-        date = _reduce_datetime_to_month_granularity(date_to_query)
+        return self._get_cumulative_posts_for_period(
+            entity_id, date_to_query, "completed"
+        )
+
+    def _get_cumulative_posts_for_period(
+        self,
+        entity_id: str,
+        date_to_query: datetime,
+        post_type: Literal["scheduled", "completed"],
+    ):
+        offset_number = _determine_usage_period_as_offset(
+            self._get_entity_start_date(entity_id), date_to_query
+        )
         row = self._data_handle.read(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": date},
+            {"name": _SORT_KEY_NAME, "value": f"period_{offset_number}"},
         )
+        row = cast(_TimeRestrictedResourceRow | None, row)
         if not row:
             return 0
-
-        try:
-            return cast(int, row[_COMPLETED_POST_COUNT_COLUMN_NAME])
-        except KeyError:
-            return 0
+        return int(
+            row[_SCHEDULED_POST_COUNT_COLUMN_NAME]
+            if post_type == "scheduled"
+            else row[_COMPLETED_POST_COUNT_COLUMN_NAME]
+        )
 
     def _get_entity_start_date(self, entity_id: str):
         raw_record = self._data_handle.read(
@@ -78,53 +91,71 @@ class UsageManager:
         record = cast(_EntityResourceTrackingStartDate | None, raw_record)
 
         if not record:
-            record: _EntityResourceTrackingStartDate | None = {
-                _PARTITION_KEY_NAME: entity_id,
-                _SORT_KEY_NAME: "start_date",
-                "date": get_iso_time_string(),
-            }
-            self._data_handle.write(record)
+            return self.update_entity_start_date(entity_id, get_iso_time_string())
 
-        return record["date"]
+        return get_datetime_from_iso_string(record["date"])
 
     def update_entity_start_date(self, entity_id: str, date: str):
-        pass
+        record: _EntityResourceTrackingStartDate | None = {
+            _PARTITION_KEY_NAME: entity_id,
+            _SORT_KEY_NAME: "start_date",
+            "date": date,
+        }
+        self._data_handle.write(record)
+        return get_datetime_from_iso_string(date)
 
     def add_scheduled_post(self, entity_id: str, scheduled_date: str):
-        # TODO: Update to use periods rather than month boundaries
-        month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
+        entity_start_date = self._get_entity_start_date(entity_id)
+        self._add_scheduled_post(entity_id, scheduled_date, entity_start_date)
+
+    def _add_scheduled_post(
+        self, entity_id: str, scheduled_date: str, entity_start_date: datetime
+    ):
         self._data_handle.increment(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": month_timestamp},
-            _POST_COUNT_COLUMN_NAME,
+            {
+                "name": _SORT_KEY_NAME,
+                "value": f"period_{_determine_usage_period_as_offset(entity_start_date, get_datetime_from_iso_string(scheduled_date))}",
+            },
+            _SCHEDULED_POST_COUNT_COLUMN_NAME,
         )
 
     def delete_scheduled_post(self, entity_id: str, scheduled_date: str):
-        # TODO: Update to use periods rather than month boundaries
-        month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
+        entity_start_date = self._get_entity_start_date(entity_id)
+        self._delete_scheduled_post(entity_id, scheduled_date, entity_start_date)
+
+    def _delete_scheduled_post(
+        self, entity_id: str, scheduled_date: str, entity_start_date: datetime
+    ):
         self._data_handle.decrement(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": month_timestamp},
-            _POST_COUNT_COLUMN_NAME,
-            0,
+            {
+                "name": _SORT_KEY_NAME,
+                "value": f"period_{_determine_usage_period_as_offset(entity_start_date, get_datetime_from_iso_string(scheduled_date))}",
+            },
+            _SCHEDULED_POST_COUNT_COLUMN_NAME,
         )
 
     def update_scheduled_post(
         self, entity_id: str, old_scheduled_date: str, new_scheduled_date: str
     ):
-        if not _is_same_month(old_scheduled_date, new_scheduled_date):
-            self.add_scheduled_post(entity_id, new_scheduled_date)
-            self.delete_scheduled_post(entity_id, old_scheduled_date)
+        entity_start_date = self._get_entity_start_date(entity_id)
+        if not _is_same_period(
+            entity_start_date, old_scheduled_date, new_scheduled_date
+        ):
+            self._add_scheduled_post(entity_id, new_scheduled_date, entity_start_date)
+            self._delete_scheduled_post(
+                entity_id, old_scheduled_date, entity_start_date
+            )
 
-    # TODO: Could use posted_date rather than scheduled_date here but with caveats
     def record_post(self, entity_id: str, scheduled_date: str):
-        # TODO: Update to use periods rather than month boundaries
-        # TODO: I don't remember the point of tracking this statistic if I'm not going
-        # to decrement the scheduled post count when I update this one.
-        month_timestamp = _reduce_timestamp_to_month_granularity(scheduled_date)
+        entity_start_date = self._get_entity_start_date(entity_id)
+        period_offset = _determine_usage_period_as_offset(
+            entity_start_date, get_datetime_from_iso_string(scheduled_date)
+        )
         self._data_handle.increment(
             {"name": _PARTITION_KEY_NAME, "value": entity_id},
-            {"name": _SORT_KEY_NAME, "value": month_timestamp},
+            {"name": _SORT_KEY_NAME, "value": f"period_{period_offset}"},
             _COMPLETED_POST_COUNT_COLUMN_NAME,
         )
 
@@ -272,21 +303,37 @@ class UsageManager:
         return cast(int, data.get(_IMPORT_SESSION_COLUMN_NAME, 0))
 
 
-def _reduce_timestamp_to_month_granularity(iso_date: str):
-    date = get_datetime_from_iso_string(iso_date)
-    return _reduce_datetime_to_month_granularity(date)
+def _determine_usage_period_as_offset(entity_start_date: datetime, post_date: datetime):
+    # Calculate the month difference between post_date and subscription_start_date
+    month_diff = (
+        (post_date.year - entity_start_date.year) * 12
+        + post_date.month
+        - entity_start_date.month
+    )
+
+    # Adjust for cases when the post is on the same day as the subscription_start but before the subscription time
+    if (
+        post_date.day == entity_start_date.day
+        and post_date.time() < entity_start_date.time()
+    ):
+        month_diff -= 1
+
+    # Also adjust for cases when the post is in the same month as the subscription_start but before the subscription day
+    elif post_date.day < entity_start_date.day:
+        month_diff -= 1
+
+    return month_diff + 1
 
 
-def _reduce_datetime_to_month_granularity(date: datetime):
-    date = date.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    return get_iso_time_string(date)
+def _is_same_period(entity_start_date: datetime, first_date: str, second_date: str):
+    old_period_offset = _determine_usage_period_as_offset(
+        entity_start_date, get_datetime_from_iso_string(first_date)
+    )
+    new_period_offset = _determine_usage_period_as_offset(
+        entity_start_date, get_datetime_from_iso_string(second_date)
+    )
 
-
-def _is_same_month(first_date: str, second_date: str):
-    old_date = get_datetime_from_iso_string(first_date)
-    new_date = get_datetime_from_iso_string(second_date)
-
-    return old_date.year == new_date.year and old_date.month == new_date.month
+    return old_period_offset == new_period_offset
 
 
 def _assert_team(principal_id: str):
@@ -301,4 +348,7 @@ class UsageReaggregator:
         self._usage_table_adapter = usage_table_adapter
 
     def reaggregate_scheduled_post_counts(self, entity_id: str, new_date: str):
+        pass
+
+    def clear_all_existing_usage(self, entity_id: str):
         pass
