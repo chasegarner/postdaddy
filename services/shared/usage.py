@@ -322,7 +322,7 @@ def _determine_usage_period_as_offset(entity_start_date: datetime, post_date: da
     elif post_date.day < entity_start_date.day:
         month_diff -= 1
 
-    return month_diff + 1
+    return month_diff
 
 
 def _is_same_period(entity_start_date: datetime, first_date: str, second_date: str):

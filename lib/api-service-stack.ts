@@ -351,6 +351,7 @@ export class ApiServiceStack extends Stack {
     props.usageTrackingTable.grant(
       lambda,
       "dynamodb:GetItem",
+      "dynamodb:PutItem",
       "dynamodb:Query"
     );
 

@@ -83,6 +83,7 @@ export class PostLoaderServiceStack extends Stack {
     props.usageTrackingTable.grant(
       lambda,
       "dynamodb:GetItem",
+      "dynamodb:PutItem",
       "dynamodb:Query"
     );
     props.usersTable.grant(lambda, "dynamodb:GetItem");
