@@ -151,6 +151,7 @@ class SubscriptionHandler(TableEventHandler):
 
     def handle_insert(self, record: DynamoRecordInfo):
         new_item = self._cast(get_new_image(record))
+        logger.info("New subscription found for %s", new_item["id"])
         self._usage_manager.update_entity_start_date(
             new_item["id"], new_item["start_date"]
         )

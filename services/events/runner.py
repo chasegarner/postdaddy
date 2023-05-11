@@ -124,6 +124,8 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     for record in records:
         body: RawEvents = json.loads(record["body"])
 
+        logger.info("Running %s event", body["event_type"])
+
         try:
             handlers = _all_event_handlers[body["event_type"]]
         except KeyError:

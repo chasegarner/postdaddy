@@ -96,7 +96,7 @@ export class UsageTrackerServiceStack extends Stack {
             eventName: FilterRule.isEqual("INSERT"),
             dynamodb: {
               NewImage: {
-                type: {
+                sk: {
                   S: FilterRule.isEqual("subscription"),
                 },
               },
