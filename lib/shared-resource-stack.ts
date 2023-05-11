@@ -400,9 +400,11 @@ export class SharedResourceStack extends Stack {
     this.eventsDlq = new Queue(this, "EventsDLQ");
     this.eventsQueue = new Queue(this, "EventsQueue", {
       // Should be six times the timeout of the processing lambda according to AWS documentation
-      // This is high. However, there are so many event types, there's no guarantee that they're all idempotent, so
-      // will leave this as-is for now.
-      visibilityTimeout: Duration.seconds(20 * 6),
+      // I've only set it to 3 so there are no super long backups with event processing
+      // I may have to revisit this later if things are having trouble staying in-sync
+      // May have to have 2 separate queues. One for quick events and one for long-running
+      // events.
+      visibilityTimeout: Duration.minutes(5 * 3),
       deadLetterQueue: {
         queue: this.eventsDlq,
         maxReceiveCount: 3,

@@ -3,7 +3,9 @@ from decimal import Decimal
 from typing import Literal, TypedDict, cast
 
 from shared.alerts import send_alert
-from shared.dynamo import DynamoAdapter, DynamoKey
+from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
+from shared.principal import SimplePrincipal
+from shared.scheduler import PostScheduler
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
 _PARTITION_KEY_NAME = "id"
@@ -344,11 +346,55 @@ def _assert_team(principal_id: str):
 
 
 class UsageReaggregator:
-    def __init__(self, usage_table_adapter: DynamoAdapter):
+    def __init__(self, usage_table_adapter: DynamoAdapter, scheduler: PostScheduler):
         self._usage_table_adapter = usage_table_adapter
+        self._scheduler = scheduler
 
-    def reaggregate_scheduled_post_counts(self, entity_id: str, new_date: str):
-        pass
+    def reaggregate_scheduled_post_counts(
+        self, entity_id: str, new_iso_start_date: str
+    ):
+        new_start_date = get_datetime_from_iso_string(new_iso_start_date)
 
-    def clear_all_existing_usage(self, entity_id: str):
-        pass
+        self._clear_existing_usage_aggregations(entity_id)
+        aggregations = self._build_reaggregations(entity_id, new_start_date)
+        self._write_new_usage_rows(entity_id, aggregations)
+
+    def _clear_existing_usage_aggregations(self, entity_id: str):
+        self._usage_table_adapter.query_batch_delete(
+            QueryArgsBuilder(
+                {"name": _PARTITION_KEY_NAME, "value": entity_id}
+            ).begins_with(_SORT_KEY_NAME, "period_"),
+            _SORT_KEY_NAME,
+        )
+
+    def _build_reaggregations(self, entity_id: str, new_start_date: datetime):
+        scheduled_post_dates = self._scheduler.get_dates_for_scheduled_posts(
+            SimplePrincipal(entity_id, "all")
+        )
+        new_aggregations: dict[int, int] = {}
+
+        for iso_scheduled_date in scheduled_post_dates:
+            scheduled_date = get_datetime_from_iso_string(iso_scheduled_date)
+
+            if scheduled_date < new_start_date:
+                continue
+
+            period = _determine_usage_period_as_offset(new_start_date, scheduled_date)
+            try:
+                new_aggregations[period] += 1
+            except KeyError:
+                new_aggregations[period] = 1
+
+        return new_aggregations
+
+    def _write_new_usage_rows(self, entity_id: str, periods_and_counts: dict[int, int]):
+        self._usage_table_adapter.batch_write(
+            [
+                {
+                    _PARTITION_KEY_NAME: entity_id,
+                    _SORT_KEY_NAME: f"period_{period_number}",
+                    _SCHEDULED_POST_COUNT_COLUMN_NAME: count,
+                }
+                for period_number, count in periods_and_counts.items()
+            ]
+        )

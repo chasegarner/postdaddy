@@ -27,6 +27,7 @@ interface EventRunnerServiceStackProps extends StackProps {
   stage: string;
   socialAccountsTable: Table;
   postTable: Table;
+  postTableIndexName: string;
   alarmTopic: ITopic;
   webDomainName: string;
   baseApiEndpoint: string;
@@ -76,6 +77,7 @@ export class EventRunnerServiceStack extends Stack {
         REDGIFS_SECRET_NAME: props.redgifsSecret.secretName,
         SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
         POST_TABLE_NAME: props.postTable.tableName,
+        POST_TABLE_INDEX_NAME: props.postTableIndexName,
         DOMAIN_NAME: props.webDomainName,
         BASE_API_ENDPOINT: props.baseApiEndpoint,
         USER_POOL_ID: props.userPoolId,
@@ -90,7 +92,7 @@ export class EventRunnerServiceStack extends Stack {
         FILTER_TRACKER_TABLE_NAME: props.filterTrackerTable.tableName,
         USAGE_TABLE_NAME: props.usageTable.tableName,
       },
-      timeout: Duration.seconds(20),
+      timeout: Duration.minutes(5),
       tracing: Tracing.ACTIVE,
     });
     new LogGroup(this, "EventRunnerServiceLogGroup", {
@@ -154,6 +156,7 @@ export class EventRunnerServiceStack extends Stack {
     props.usageTable.grant(
       lambda,
       "dynamodb:BatchWriteItem",
+      "dynamodb:DeleteItem",
       "dynamodb:PutItem",
       "dynamodb:Query",
       "dynamodb:UpdateItem"

@@ -245,6 +245,7 @@ export class ApplicationStage extends Stage {
       baseApiEndpoint,
       alarmTopic: sharedResourceStack.alarmTopic,
       postTable: sharedResourceStack.postTable,
+      postTableIndexName: sharedResourceStack.fireDateIndexName,
       teamTable: sharedResourceStack.teamTable,
       userPoolArn: userPoolStack.userPool.userPoolArn,
       userPoolId: userPoolStack.userPool.userPoolId,

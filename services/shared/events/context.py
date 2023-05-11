@@ -9,6 +9,7 @@ from shared.emails import EmailSender
 from shared.event_manager import EventManager
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.reddit.filter_tracker import CategoryFilterTracker
+from shared.scheduler import PostScheduler
 from shared.teams import TeamManager
 from shared.thirdparty.redgifs.authorizer import (
     RedgifsAuthorizer,
@@ -25,6 +26,7 @@ class RunnerContext:
     redgifs_secret: RedgifsSecret
     social_accounts_adapter: DynamoAdapter
     post_table_name: str
+    post_table_index_name: str
     team_table_name: str
     user_pool_id: str
     email_sender: EmailSender
@@ -89,5 +91,13 @@ class RunnerContext:
         )
 
     @cached_property
+    def post_scheduler(self):
+        return PostScheduler(
+            DynamoAdapter(self.post_table_name), self.post_table_index_name
+        )
+
+    @cached_property
     def usage_reaggregator(self):
-        return UsageReaggregator(DynamoAdapter(self.usage_table_name))
+        return UsageReaggregator(
+            DynamoAdapter(self.usage_table_name), self.post_scheduler
+        )

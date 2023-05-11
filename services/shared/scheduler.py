@@ -24,7 +24,7 @@ from shared.post_model import (
     UserVisiblePost,
     UserVisiblePostContent,
 )
-from shared.principal import Principal
+from shared.principal import Principal, SimplePrincipal
 from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
 from shared.thirdparty.imgur import ImgurClient
 from shared.types import DateRange
@@ -143,14 +143,14 @@ class PostScheduler:
             strict_update=True,
         )
 
-    def get_post(self, principal: Principal, user_visible_post_id: str):
+    def get_post(self, principal: SimplePrincipal, user_visible_post_id: str):
         sort_key = _decode_post_id(user_visible_post_id)
         post = self.get_raw_post(principal, sort_key)
         if not post:
             return None
         return _make_user_visible_post(post)
 
-    def get_raw_post(self, principal: Principal, sort_key: str):
+    def get_raw_post(self, principal: SimplePrincipal, sort_key: str):
         post = self._engine.read(
             _make_standalone_post_partition_key(principal),
             {"name": _SORT_KEY_NAME, "value": sort_key},
@@ -159,7 +159,7 @@ class PostScheduler:
 
     def _get_and_update_post_status(
         self,
-        principal: Principal,
+        principal: SimplePrincipal,
         sort_key: str,
         lifecycle_status: LifecycleStatus,
         post_status: PostStatus,
@@ -194,7 +194,7 @@ class PostScheduler:
 
     def get_posts(
         self,
-        principal: Principal,
+        principal: SimplePrincipal,
         status: str | None,
         accounts: list[str],
         subreddits: list[str],
@@ -269,7 +269,23 @@ class PostScheduler:
 
         return self._make_get_post_query(principal, query_args, all_)
 
-    def get_posts_subsequent_page(self, principal: Principal, cursor: str):
+    def get_dates_for_scheduled_posts(
+        self,
+        principal: SimplePrincipal,
+    ):
+        base_key = f"post_scheduled_"
+
+        query_args_builder = QueryArgsBuilder(
+            partition_key=_make_standalone_post_partition_key(principal),
+            index_name="GroupLookupIndex",
+        )
+        query_args = query_args_builder.begins_with("composite_key", base_key)
+
+        posts = self._make_get_post_query(principal, query_args, True)
+
+        return [post["date_scheduled"] for post in posts["posts"]]
+
+    def get_posts_subsequent_page(self, principal: SimplePrincipal, cursor: str):
         if self._enc_key is None:
             raise ValueError("Internal error. Cursor encryption key was not defined.")
         try:
@@ -285,7 +301,7 @@ class PostScheduler:
         return self._make_get_post_query(principal, query, False)
 
     def _make_get_post_query(
-        self, principal: Principal, query: QueryOpArgs, all_: bool
+        self, principal: SimplePrincipal, query: QueryOpArgs, all_: bool
     ):
         index_name = query["index_name"]
         if not index_name:
@@ -354,7 +370,7 @@ class PostScheduler:
     # I hate this solution but it'll do for now
     def _build_posts(
         self,
-        principal: Principal,
+        principal: SimplePrincipal,
         raw_rows: list[DynamoStandalonePost | PostAnalyticsRow],
         index_name: str,
         key_name: str,
@@ -368,7 +384,7 @@ class PostScheduler:
 
     def _build_posts_ascending(
         self,
-        principal: Principal,
+        principal: SimplePrincipal,
         raw_rows: list[DynamoStandalonePost | PostAnalyticsRow],
         index_name: str,
         key_name: str,
@@ -443,7 +459,7 @@ class PostScheduler:
 
     def _build_posts_descending(
         self,
-        principal: Principal,
+        principal: SimplePrincipal,
         raw_rows: list[DynamoStandalonePost | PostAnalyticsRow],
         index_name: str,
         key_name: str,
@@ -494,7 +510,7 @@ class PostScheduler:
 
         return posts
 
-    def get_failure_count(self, principal: Principal):
+    def get_failure_count(self, principal: SimplePrincipal):
         results = self.get_posts(
             principal,
             LifecycleStatus.ATTENTION,
@@ -507,7 +523,7 @@ class PostScheduler:
         )["posts"]
         return len(results)
 
-    def delete_post(self, principal: Principal, user_visible_post_id: str):
+    def delete_post(self, principal: SimplePrincipal, user_visible_post_id: str):
         sort_key = _decode_post_id(user_visible_post_id)
         self._engine.delete_conditionally(
             _make_standalone_post_partition_key(principal),
@@ -543,7 +559,7 @@ class PostScheduler:
 
     def mark_post_as_succeeded(
         self,
-        principal: Principal,
+        principal: SimplePrincipal,
         sort_key: str,
         posted_date: str,
         url: str,
@@ -557,7 +573,9 @@ class PostScheduler:
             {"posted_date": posted_date, "url": url, "caveats": caveats},
         )
 
-    def mark_post_as_failed(self, principal: Principal, sort_key: str, reason: str):
+    def mark_post_as_failed(
+        self, principal: SimplePrincipal, sort_key: str, reason: str
+    ):
         return self._get_and_update_post_status(
             principal,
             sort_key,
@@ -567,7 +585,7 @@ class PostScheduler:
         )
 
     def reschedule_post(
-        self, principal: Principal, sort_key: str, retry_interval_in_seconds: int
+        self, principal: SimplePrincipal, sort_key: str, retry_interval_in_seconds: int
     ):
         # TODO: Save retry information, increment retry count
         # TODO: Find a way to show the retry info to the user
@@ -888,12 +906,12 @@ def _make_user_visible_post_content(post: DynamoStandalonePost):
     return cast(UserVisiblePostContent, user_visible_post_content)
 
 
-def _make_standalone_post_partition_key(principal: Principal) -> DynamoKey:
+def _make_standalone_post_partition_key(principal: SimplePrincipal) -> DynamoKey:
     return {
         "name": _PARTITION_KEY_NAME,
         "value": _make_standalone_post_partition_key_value(principal),
     }
 
 
-def _make_standalone_post_partition_key_value(principal: Principal):
+def _make_standalone_post_partition_key_value(principal: SimplePrincipal):
     return principal.entity_id
