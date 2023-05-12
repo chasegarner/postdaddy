@@ -58,8 +58,12 @@ export default function DatePickerInput(props: Props) {
     if (value !== undefined) {
       const theDate = DateTime.fromJSDate(value);
       setTextValue(theDate.toLocaleString(DateTime.DATE_FULL));
+    } else {
+      if (!isEnteringManually) {
+        setTextValue("");
+      }
     }
-  }, []);
+  }, [value]);
 
   const popper = usePopper(popperRef.current, popperElement, {
     placement: "bottom-start",
@@ -102,9 +106,6 @@ export default function DatePickerInput(props: Props) {
 
   function handleInputBlur(e: any) {
     if (isEnteringManually && value) {
-      setTextValue(
-        DateTime.fromJSDate(value).toLocaleString(DateTime.DATE_FULL)
-      );
       setIsEnteringManually(false);
     }
   }
@@ -114,14 +115,7 @@ export default function DatePickerInput(props: Props) {
   };
 
   const handleDaySelect = (date?: Date) => {
-    if (date) {
-      const theDate = DateTime.fromJSDate(date);
-      onDateChange(date);
-      setTextValue(theDate.toLocaleString(DateTime.DATE_FULL));
-    } else {
-      onDateChange(date);
-      setTextValue("");
-    }
+    onDateChange(date);
     closePopper();
   };
 

@@ -45,6 +45,10 @@ export function TimeSelect(props: TimeSelectProps) {
   );
 
   React.useEffect(() => {
+    if (hour === undefined && minute === undefined) {
+      setSelectedPeriod("am");
+      return;
+    }
     if (hour === undefined) {
       return;
     }
@@ -55,7 +59,7 @@ export function TimeSelect(props: TimeSelectProps) {
     <Stack {...stackProps} direction={"row"}>
       {twentyFourHour && (
         <Select
-          value={hour}
+          value={hour ?? ""}
           placeholder="Hour"
           backgroundColor={"bg-surface"}
           onChange={(newHour) =>
@@ -90,7 +94,7 @@ export function TimeSelect(props: TimeSelectProps) {
       )}
       {!twentyFourHour && (
         <Select
-          value={hour ? convert24HourTo12(hour) : undefined}
+          value={hour ? convert24HourTo12(hour) : ""}
           placeholder="Hour"
           backgroundColor={"bg-surface"}
           onChange={(event) => {
