@@ -17,6 +17,7 @@ import requests
 from post_submitter.context import SubmissionContext
 from post_submitter.model import NewPostPayload, NonRetryableError
 from shared.analytics import PostDetails
+from shared.post_model import PostContentUploadInfo
 from shared.principal import ProxyPrincipal, SimplePrincipal
 from shared.reddit.authorization import RedditAccountSettings
 from shared.util import get_iso_time_string, now
@@ -105,17 +106,22 @@ async def post_to_reddit(
     principal = ProxyPrincipal(body["entity_id"], body["context_id"], body["user_id"])
 
     try:
-        submission_arguments = await _prepare_post_for_praw(
+        submission_arguments, upload_info = await _prepare_post_for_praw(
             body, subreddit, context, reddit_account_settings, caveats, is_user_paid
         )
-    except MediaNotFoundError:
+    except _MediaNotFoundError:
         context.scheduler.mark_post_as_failed(
             principal,
             body["sort_key"],
             "Media content was removed from PostDaddy before the post was submitted",
         )
         return
-    except RedgifsAccountNotLinkedError:
+    except _ThirdPartyMediaUploadFailedError as e:
+        context.scheduler.mark_post_as_failed(
+            principal, body["sort_key"], f"Failed to upload media to {e.service_name}"
+        )
+        return
+    except _RedgifsAccountNotLinkedError:
         context.scheduler.mark_post_as_failed(
             principal,
             body["sort_key"],
@@ -125,15 +131,6 @@ async def post_to_reddit(
     except:
         logger.exception("Failed to prepare args to PRAW; probably a media file issue")
         # TODO: Trigger alarm
-        context.scheduler.mark_post_as_failed(
-            principal,
-            body["sort_key"],
-            "Failed to prepare the post; application error",
-        )
-        return
-
-    if submission_arguments is None:
-        logger.error("File likely not found for submission")
         context.scheduler.mark_post_as_failed(
             principal,
             body["sort_key"],
@@ -259,6 +256,7 @@ async def post_to_reddit(
         post_date,
         submission.permalink,
         caveats,
+        upload_info,
     )
 
     # TODO: Having to reload the entire post here just to get the new keys is wasteful
@@ -326,6 +324,7 @@ async def _prepare_post_for_praw(
         "spoiler": dynamo_formatted_post["content"]["spoilers"],
         "send_replies": dynamo_formatted_post["content"]["send_replies_to_inbox"],
     }
+    third_party_post_info: PostContentUploadInfo | None = None
 
     if flair_id := dynamo_formatted_post["content"].get("flair"):
         if await _does_flair_exist(flair_id, subreddit):
@@ -343,7 +342,7 @@ async def _prepare_post_for_praw(
             principal_id, inner_content["info"]["file_id"]
         )
         if not file_record:
-            raise MediaNotFoundError(
+            raise _MediaNotFoundError(
                 f"Media with id {inner_content['info']['file_id']} not found"
             )
 
@@ -355,9 +354,10 @@ async def _prepare_post_for_praw(
         if use_imgur or use_redgifs:
 
             if use_redgifs:
+                service_name = "redgifs"
                 account_to_use = reddit_account_settings["redgifs_account"]
                 if account_to_use is None:
-                    raise RedgifsAccountNotLinkedError()
+                    raise _RedgifsAccountNotLinkedError()
                 access_token = (
                     context.redgifs_connections_accessor.get_access_token_for_account(
                         principal, account_to_use
@@ -365,6 +365,7 @@ async def _prepare_post_for_praw(
                 )
                 uploader = context.make_redgifs_uploader(access_token)
             else:
+                service_name = "imgur"
                 uploader = context.imgur_uploader
 
             previous_upload_url = uploader.get_previous_upload_url(
@@ -382,13 +383,18 @@ async def _prepare_post_for_praw(
                     principal, file_record, file_path
                 )
                 if media_url is None:
-                    return None
+                    raise _ThirdPartyMediaUploadFailedError(service_name)
                 post_content = {**base_post_content, "url": media_url}
+                third_party_post_info = {"provider": service_name, "url": media_url}
             else:
                 uploader.increment_completed_post_count_for_media(
                     principal, previous_upload_url
                 )
                 post_content = {**base_post_content, "url": previous_upload_url}
+                third_party_post_info = {
+                    "provider": service_name,
+                    "url": previous_upload_url,
+                }
         else:
             file_path = _get_file_path_or_download(
                 inner_content["info"]["file_id"], file_record["url"]
@@ -419,7 +425,7 @@ async def _prepare_post_for_praw(
             "url": inner_content["link"],
         }
 
-    return post_content
+    return post_content, third_party_post_info
 
 
 async def _does_flair_exist(flair_id: str, subreddit: praw_models.Subreddit):
@@ -452,12 +458,18 @@ async def _download_file(url: str, save_to_path: pathlib.Path):
     return save_to_path
 
 
-class MediaNotFoundError(Exception):
+class _MediaNotFoundError(Exception):
     pass
 
 
-class RedgifsAccountNotLinkedError(Exception):
+class _RedgifsAccountNotLinkedError(Exception):
     pass
+
+
+class _ThirdPartyMediaUploadFailedError(Exception):
+    def __init__(self, service_name: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.service_name = service_name.capitalize()
 
 
 def cancel_post(body: NewPostPayload, context: SubmissionContext):

@@ -35,11 +35,14 @@ class _EntityResourceTrackingStartDate(TypedDict):
     date: str
 
 
-class _TimeRestrictedResourceRow(TypedDict):
+class _TimeRestrictedResourceRowBase(TypedDict, total=False):
+    completed_post_count: int | Decimal
+
+
+class _TimeRestrictedResourceRow(_TimeRestrictedResourceRowBase):
     id: str  # entity_id
     usage_type: str  # period_{offset_from_entity_start_date}
     scheduled_post_count: int | Decimal
-    completed_post_count: int | Decimal
 
 
 class UsageManager:
@@ -82,7 +85,7 @@ class UsageManager:
         return int(
             row[_SCHEDULED_POST_COUNT_COLUMN_NAME]
             if post_type == "scheduled"
-            else row[_COMPLETED_POST_COUNT_COLUMN_NAME]
+            else row.get(_COMPLETED_POST_COUNT_COLUMN_NAME, 0)
         )
 
     def _get_entity_start_date(self, entity_id: str):

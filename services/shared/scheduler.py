@@ -19,6 +19,7 @@ from shared.post_model import (
     DynamoPostDeletion,
     DynamoStandalonePost,
     LifecycleStatus,
+    PostContentUploadInfo,
     PostStatus,
     RawPostContent,
     UserVisiblePost,
@@ -541,13 +542,19 @@ class PostScheduler:
         posted_date: str,
         url: str,
         caveats: list[str],
+        upload: PostContentUploadInfo | None,
     ):
         return self._get_and_update_post_status(
             principal,
             sort_key,
             LifecycleStatus.COMPLETED,
             PostStatus.COMPLETED,
-            {"posted_date": posted_date, "url": url, "caveats": caveats},
+            {
+                "posted_date": posted_date,
+                "url": url,
+                "caveats": caveats,
+                "upload": upload,
+            },
         )
 
     def mark_post_as_failed(
@@ -686,6 +693,7 @@ def _create_post_from_request(
         },
         "from_csv": from_csv,
         "caveats": [],
+        "upload": None,
     }
     if deletion_options is not None:
         dict_version["deletion_options"] = {
@@ -751,6 +759,7 @@ def _make_user_visible_completed_post(
         "last_refreshed": analytics["last_refreshed"] if analytics else "never",
         "deleted": analytics["deleted"] if analytics else False,
         "deletion_cause": analytics["deletion_cause"] if analytics else None,
+        "upload": post["upload"],
     }
 
 

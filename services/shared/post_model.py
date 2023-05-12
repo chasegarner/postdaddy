@@ -184,6 +184,11 @@ class _DynamoPostParameters(TypedDict):
     account: str
 
 
+class PostContentUploadInfo(TypedDict):
+    url: str
+    provider: Literal["imgur", "redgifs"]
+
+
 class _DynamoPostBase(TypedDict):
     entity_id: str
     context_id: str
@@ -205,6 +210,7 @@ class _DynamoPostBase(TypedDict):
     failure_reason: str | None
     caveats: list[str]
     normalized_account: str
+    upload: PostContentUploadInfo | None
 
 
 class UserEditableFieldsDynamoStandalonePost(_DynamoPostParameters):
@@ -255,6 +261,7 @@ class CompletedUserVisiblePost(UserVisiblePostBase):
     last_refreshed: str
     deleted: bool
     deletion_cause: DeletionCause | None
+    upload: PostContentUploadInfo | None
 
 
 class FailedUserVisiblePost(UserVisiblePostBase):
