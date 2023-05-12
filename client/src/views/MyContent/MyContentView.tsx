@@ -30,6 +30,7 @@ export function MyContentView() {
   const [fileStats, setFileStats] = React.useState<
     FileStats | "error" | undefined
   >();
+
   const [selectedFiles, setSelectedFiles] = React.useState<ContentFile[]>([]);
 
   const [sortOrder, setSortOrder] =
@@ -57,6 +58,14 @@ export function MyContentView() {
   }
 
   const { files, paginator } = useFilePaginator(onError);
+
+  React.useEffect(() => {
+    // Should selected files be a computed property based on a stored set of file IDs instead?
+    const selectedFileIds = new Set(selectedFiles.map((file) => file.id));
+    setSelectedFiles(
+      files?.filter((file) => selectedFileIds.has(file.id)) ?? []
+    );
+  }, [files]);
 
   async function loadFileStats() {
     const [success, response] = await getFileStats();
@@ -91,6 +100,10 @@ export function MyContentView() {
   const onDeleteFile = (file: ContentFile) => {
     setSelectedFiles([]);
     paginator.deleteItemById(file.id);
+  };
+
+  const updateFile = (file: ContentFile) => {
+    paginator.updateItemById(file);
   };
 
   return (
@@ -141,6 +154,7 @@ export function MyContentView() {
               <ContentPreviewSidebar
                 files={selectedFiles}
                 onDeleteFile={onDeleteFile}
+                updateFile={updateFile}
               />
             )}
           </HStack>

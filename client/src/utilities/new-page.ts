@@ -182,6 +182,20 @@ export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
     this.stateSetter(newData);
   };
 
+  updateItemById = (newData: DataType) => {
+    const id = this.idGetter(newData);
+    const matchingIndex = this.paginator
+      .getData()
+      .findIndex((item) => this.idGetter(item) === id);
+    if (matchingIndex === -1) {
+      console.log("File not found");
+      return;
+    }
+    console.log("File found, updating");
+    const data = this.paginator.updateItem(matchingIndex, newData);
+    this.stateSetter(data);
+  };
+
   deleteItemById = (id: string) => {
     const matchingIndex = this.paginator
       .getData()

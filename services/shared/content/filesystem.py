@@ -334,8 +334,8 @@ class ContentFilesystem:
                 new_filename, file["upload_date"]
             )
 
-        if (new_nsfw := fields.get("nsfw")) is not None:
-            update_payload["nsfw"] = new_nsfw
+        if (new_classification := fields.get("classification")) is not None:
+            update_payload["classification"] = new_classification
 
         # TODO (PD-6): New transforms
 

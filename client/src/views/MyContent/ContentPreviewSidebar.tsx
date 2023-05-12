@@ -1,5 +1,9 @@
 import React from "react";
-import { ContentFile, ContentResolution } from "../../api/content";
+import {
+  ContentClassification,
+  ContentFile,
+  ContentResolution,
+} from "../../api/content";
 import {
   AspectRatio,
   Box,
@@ -7,6 +11,7 @@ import {
   Divider,
   HStack,
   IconButton,
+  Select,
   Stack,
   Text,
 } from "@chakra-ui/react";
@@ -21,15 +26,17 @@ import {
 import { NsfwAwareVideo } from "../../components/NsfwAwareVideo";
 import { FileDeleteModal } from "./components/FileDeleteModal";
 import { useActionModal } from "../../components/ActionDialog";
+import { FileContentClassificationSelect } from "./components/FileContentClassificationSelect";
 
 interface Props {
   files: ContentFile[];
   filenameTruncateLength?: number;
+  updateFile: (file: ContentFile) => void;
   onDeleteFile: (file: ContentFile) => void;
 }
 
 export function ContentPreviewSidebar(props: Props) {
-  const { files, onDeleteFile } = props;
+  const { files, onDeleteFile, updateFile } = props;
   const { pushModal } = useActionModal();
 
   if (files.length === 0) {
@@ -116,6 +123,15 @@ export function ContentPreviewSidebar(props: Props) {
               />
             )}
           </Stack>
+        </Stack>
+        <Stack spacing={3}>
+          <Text fontWeight={"medium"} color="gray.900">
+            Classification
+          </Text>
+          <FileContentClassificationSelect
+            file={file}
+            updateFile={updateFile}
+          />
         </Stack>
         <Stack>
           <Text fontWeight={"medium"} color="gray.900">

@@ -177,6 +177,10 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     setSubmitting(false);
   };
 
+  const clearForm = () => {
+    managed.formik.resetForm();
+  };
+
   const secondaryButton = (
     <Button
       isDisabled={actionButtonDisabled}
@@ -321,6 +325,15 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
                 {"Cancel"}
               </Button>
             )}
+            <Button
+              colorScheme={"red"}
+              isLoading={submitting}
+              onClick={() => {
+                clearForm();
+              }}
+            >
+              {"Clear Form"}
+            </Button>
           </Stack>
         </Stack>
       </form>
