@@ -150,7 +150,12 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     }
 
     // TODO: Have a more information button that links to the knowledge base explaining the error.
-    if (!rulesSuccess || !rulesResponse.available) {
+    if (
+      !rulesSuccess ||
+      (!rulesResponse.available &&
+        (rulesResponse.code === "reddit_error" ||
+          rulesResponse.code === "other"))
+    ) {
       generateNotification(
         {
           title: "Validation Temporarily Unavailable",

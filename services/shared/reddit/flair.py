@@ -1,6 +1,6 @@
 from http import HTTPStatus
 import logging
-from typing import Literal, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 import requests
 
@@ -86,7 +86,7 @@ UserVisibleLinkFlair = _UserVisibleTextOnlyFlair | _UserVisibleRichTextFlair
 
 def get_flair_for_subreddit(
     session: requests.Session, subreddit: str
-) -> list[UserVisibleLinkFlair] | None:
+) -> list[UserVisibleLinkFlair]:
     with session.get(
         make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2")
     ) as response:
@@ -97,18 +97,17 @@ def get_flair_for_subreddit(
                 response.status_code,
                 response.text,
             )
-            return None
+            raise FlairRedditError(subreddit)
         data = response.json()
 
     data = cast(LinkFlairV2ResponseData, data)
 
     if "kind" in data:
         logger.error(
-            "Failed to get flair from subreddit %s; error is %s",
+            "Failed to get flair from subreddit %s; Subreddit probably doesn't exist",
             subreddit,
-            response.text,
         )
-        return None
+        raise SubredditDoesNotExistError(subreddit)
 
     return _render_flair(data)
 
@@ -150,3 +149,21 @@ def _get_component(part: RichTextFlairItem):
     if part["e"] == "text":
         return part["t"]
     return part["u"]
+
+
+class FlairRetrievalError(Exception):
+    pass
+
+
+class FlairRedditError(FlairRetrievalError):
+    def __init__(self, subreddit_name: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = f"Could not load flair for Subreddit r/{subreddit_name}, Reddit is probably down"
+        self.subreddit_name = subreddit_name
+
+
+class SubredditDoesNotExistError(FlairRetrievalError):
+    def __init__(self, subreddit_name: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = f"Could not load flair for Subreddit r/{subreddit_name}, "
+        self.subreddit_name = subreddit_name

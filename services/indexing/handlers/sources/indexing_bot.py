@@ -6,14 +6,13 @@ from typing import TypedDict
 import requests
 
 from indexing.handlers.sources.error import StopIndexing
-from shared.reddit import MAIN_APP_USER_AGENT, make_reddit_api_url
+from shared.reddit import MAIN_APP_USER_AGENT, flair as flair_lib, make_reddit_api_url
 from shared.reddit.authorization import (
     RedditPermissionsError,
     RedditServiceUnavaliableError,
     ScriptAppRedditSecret,
     get_new_access_token_with_password,
 )
-from shared.reddit.flair import get_flair_for_subreddit
 from shared.reddit.rules import SubredditErrorCode, provide_rules_using_subreddit
 
 
@@ -77,8 +76,9 @@ def get_subreddit_flair(subreddit: str, secret: ScriptAppRedditSecret):
         "Authorization": f"bearer {access_token}",
         "User-Agent": MAIN_APP_USER_AGENT,
     }
-    flair = get_flair_for_subreddit(session, subreddit)
-    if flair is None:
+    try:
+        flair = flair_lib.get_flair_for_subreddit(session, subreddit)
+    except flair_lib.FlairRetrievalError:
         raise StopIndexing
     return flair
 

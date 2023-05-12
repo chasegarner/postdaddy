@@ -35,6 +35,7 @@ from shared.post_model import (
     LifecycleStatus,
 )
 from shared.principal import Principal
+from shared.reddit import flair as flair_lib
 from shared.reddit.authorization import (
     InitiateConnectionError,
     NonExistentConnectionError,
@@ -45,7 +46,6 @@ from shared.reddit.authorization import (
 )
 from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.filter_tracker import CategoryFilterTracker
-from shared.reddit.flair import get_flair_for_subreddit
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
 from shared.scheduler import PostScheduler
@@ -496,7 +496,12 @@ class Controller(metaclass=abc.ABCMeta):
             raise PermissionsError(
                 f'Reddit account "{reddit_account_name}" has been disconnected from PostDaddy'
             )
-        result = get_flair_for_subreddit(session.session, subreddit_name)
+        try:
+            result = flair_lib.get_flair_for_subreddit(session.session, subreddit_name)
+        except flair_lib.SubredditDoesNotExistError:
+            result = []
+        except flair_lib.FlairRedditError:
+            result = None
         return result
 
     @require(Permission.ACCESS_CSV_IMPORT)

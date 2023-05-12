@@ -9,6 +9,7 @@ from indexing.handlers.subreddits.handler import (
     SubredditMetadataHandler,
 )
 from shared.post_model import CreatePostRequest
+from shared.reddit import flair as flair_lib
 from shared.reddit.authorization import AuthorizedRedditSession
 from shared.reddit.flair import UserVisibleLinkFlair, get_flair_for_subreddit
 from shared.reddit.rules import provide_rules_using_subreddit
@@ -210,11 +211,15 @@ class ContentValidator:
 
         if use_cache:
             flair = self._get_cached_flair(session, post)
+            if flair is None:
+                return None
         else:
-            flair = get_flair_for_subreddit(session.session, subreddit_name)
-
-        if flair is None:
-            return None
+            try:
+                flair = flair_lib.get_flair_for_subreddit(
+                    session.session, subreddit_name
+                )
+            except flair_lib.FlairRetrievalError:
+                return None
 
         return _attempt_match_flair(flair, flair_to_find)
 
@@ -258,9 +263,16 @@ class ContentValidator:
         # If flair isn't in the index or if a flair isn't found for a given account in the cache,
         # load the flairs as the user as a last ditch effort. Cache the results so they
         # can be used again without an API lookup.
-        manually_loaded_flair = get_flair_for_subreddit(session.session, subreddit_name)
+        try:
+            manually_loaded_flair = get_flair_for_subreddit(
+                session.session, subreddit_name
+            )
+        except flair_lib.FlairRetrievalError:
+            manually_loaded_flair = None
+
         if manually_loaded_flair is not None:
             self._known_flair_per_user[known_flair_per_user_key] = manually_loaded_flair
+
         return manually_loaded_flair
 
 
