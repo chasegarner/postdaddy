@@ -16,7 +16,7 @@ export function NsfwAwareImage(props: Props) {
 
   React.useEffect(() => {
     setShow(!settings.censor_nsfw || !props.nsfw);
-  }, [props.src]);
+  }, [props.src, props.nsfw]);
 
   const image = (
     <Image

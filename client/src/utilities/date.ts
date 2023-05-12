@@ -199,3 +199,22 @@ export function formatBillingDate(
       timeZoneName: "shortGeneric",
     });
 }
+
+export function makeShortFormatDate(
+  iso_date: string,
+  timezone: string | undefined,
+  use24HourTime: boolean
+) {
+  const userLang = navigator.language;
+  return DateTime.fromISO(iso_date)
+    .setZone(timezone)
+    .setLocale(userLang)
+    .toLocaleString({
+      year: "numeric",
+      day: "numeric",
+      month: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      hour12: !use24HourTime,
+    });
+}

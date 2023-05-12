@@ -21,7 +21,6 @@ export function FileContentClassificationSelect(props: Props) {
     React.useState<ContentClassification>(file.classification);
 
   React.useEffect(() => {
-    console.log("File updated...");
     setVisibleClassification(file.classification);
   }, [file]);
 

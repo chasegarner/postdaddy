@@ -27,6 +27,8 @@ import { NsfwAwareVideo } from "../../components/NsfwAwareVideo";
 import { FileDeleteModal } from "./components/FileDeleteModal";
 import { useActionModal } from "../../components/ActionDialog";
 import { FileContentClassificationSelect } from "./components/FileContentClassificationSelect";
+import { makeShortFormatDate } from "../../utilities/date";
+import { useDatePreferences } from "../../context/UserInfoContext";
 
 interface Props {
   files: ContentFile[];
@@ -38,6 +40,7 @@ interface Props {
 export function ContentPreviewSidebar(props: Props) {
   const { files, onDeleteFile, updateFile } = props;
   const { pushModal } = useActionModal();
+  const { timezone, use24HourTime } = useDatePreferences();
 
   if (files.length === 0) {
     return null;
@@ -108,8 +111,26 @@ export function ContentPreviewSidebar(props: Props) {
           </Text>
           <Divider color={"gray.200"} />
           <Stack pt="1" spacing={"3"}>
-            <InfoLabel label="Uploaded at" value={file.upload_date} />
-            <InfoLabel label="Last posted" value={file.last_posted} />
+            <InfoLabel
+              label="Uploaded at"
+              value={makeShortFormatDate(
+                file.upload_date,
+                timezone,
+                use24HourTime
+              )}
+            />
+            <InfoLabel
+              label="Last posted"
+              value={
+                file.last_posted === "never"
+                  ? file.last_posted
+                  : makeShortFormatDate(
+                      file.last_posted,
+                      timezone,
+                      use24HourTime
+                    )
+              }
+            />
             {file.type === "image" && (
               <InfoLabel
                 label="Dimensions"
@@ -117,10 +138,20 @@ export function ContentPreviewSidebar(props: Props) {
               />
             )}
             {file.type === "video" && (
-              <InfoLabel
-                label="Dimensions"
-                value={formatResolution(file.video.resolution)}
-              />
+              <>
+                <InfoLabel
+                  label="Dimensions"
+                  value={formatResolution(file.video.resolution)}
+                />
+                <InfoLabel
+                  label="Duration"
+                  value={formatDuration(file.video.duration)}
+                />
+                <InfoLabel
+                  label="Codec"
+                  value={file.video.codec.toUpperCase()}
+                />
+              </>
             )}
           </Stack>
         </Stack>
@@ -215,4 +246,17 @@ function InfoLabel(props: InfoLabelProps) {
 
 function formatResolution(resolution: ContentResolution) {
   return `${resolution.x} x ${resolution.y}`;
+}
+
+function formatDuration(durationInMs: number) {
+  const _milliseconds = Math.floor((durationInMs % 1000) / 100);
+  const seconds = Math.floor((durationInMs / 1000) % 60);
+  const minutes = Math.floor((durationInMs / (1000 * 60)) % 60);
+  const hours = Math.floor((durationInMs / (1000 * 60 * 60)) % 24);
+
+  const hoursFormat = hours < 10 ? "0" + hours : hours;
+  const minutesFormat = minutes < 10 ? "0" + minutes : minutes;
+  const secondsFormat = seconds < 10 ? "0" + seconds : seconds;
+
+  return `${hoursFormat}:${minutesFormat}:${secondsFormat}`;
 }

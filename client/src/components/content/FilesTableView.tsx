@@ -13,7 +13,6 @@ import {
   getCoreRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { DateTime } from "luxon";
 import React from "react";
 import { ContentFile } from "../../api/content";
 import { useDatePreferences } from "../../context/UserInfoContext";
@@ -21,6 +20,7 @@ import { formatBytes } from "../../utils";
 import { ContentPreview, ContentType } from "../ContentPreview";
 import { TanChakraTable } from "../TanChakraTable";
 import { NoFilesView } from "./NoFilesView";
+import { makeShortFormatDate } from "../../utilities/date";
 
 interface HideColumns {
   size?: boolean;
@@ -115,7 +115,8 @@ export function FilesTableView(props: Props) {
   tableColumns.push(
     columnHelper.accessor("upload_date", {
       header: () => "Upload Date",
-      cell: (info) => makeDateString(info.getValue(), timezone, use24HourTime),
+      cell: (info) =>
+        makeShortFormatDate(info.getValue(), timezone, use24HourTime),
     }),
     columnHelper.accessor("last_posted", {
       header: () => "Last Posted",
@@ -123,7 +124,7 @@ export function FilesTableView(props: Props) {
         if (info.getValue() === "never") {
           return "never";
         }
-        return makeDateString(info.getValue(), timezone, use24HourTime);
+        return makeShortFormatDate(info.getValue(), timezone, use24HourTime);
       },
     })
   );
@@ -192,23 +193,4 @@ export function FilesTableView(props: Props) {
       ></Flex>
     </Flex>
   );
-}
-
-function makeDateString(
-  iso_date: string,
-  timezone: string | undefined,
-  use24HourTime: boolean
-) {
-  const userLang = navigator.language;
-  return DateTime.fromISO(iso_date)
-    .setZone(timezone)
-    .setLocale(userLang)
-    .toLocaleString({
-      year: "numeric",
-      day: "numeric",
-      month: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      hour12: !use24HourTime,
-    });
 }

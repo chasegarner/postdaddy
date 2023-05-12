@@ -79,6 +79,8 @@ interface VideoContentFile extends BaseContentFile {
       y: number;
     };
     transforms: string | null;
+    duration: number;
+    codec: string;
   };
 }
 

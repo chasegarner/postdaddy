@@ -42,7 +42,12 @@ export function TanChakraTable<T>(props: Props<T>) {
               row.getIsSelected() === true ? "gray.200" : "inherit"
             }
             key={row.id}
-            onClick={() => row.toggleSelected(true)}
+            onClick={(e) => {
+              if (row.getIsSelected()) {
+              } else {
+                row.toggleSelected(true);
+              }
+            }}
           >
             {row.getVisibleCells().map((cell) => (
               <Td key={cell.id}>
