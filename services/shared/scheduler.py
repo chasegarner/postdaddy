@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from datetime import timedelta
 import logging
 from typing import Any, Literal, TypedDict, cast
 
@@ -31,6 +32,7 @@ from shared.types import DateRange
 from shared.util import (
     compute_rounded_date_with_offset,
     compute_rounded_date_with_offset_iso,
+    get_datetime_from_iso_string,
     get_iso_time_string,
     make_short_uuid,
     now,
@@ -95,8 +97,17 @@ class PostScheduler:
         # Ensure existing post isn't already completed.
         # TODO: this should be moved to "update" as a condition expression, but that's
         # complicated atm.
-        if existing_post["status"] == LifecycleStatus.COMPLETED:
+        if existing_post["lifecycle"] == LifecycleStatus.COMPLETED:
             raise DisallowedOperationError("Cannot modify a completed post")
+
+        if existing_post["status"] == PostStatus.PENDING:
+            is_stuck_post = get_datetime_from_iso_string(existing_post["fire_date"]) < (
+                now() + timedelta(minutes=5)
+            )
+            if not is_stuck_post:
+                raise DisallowedOperationError(
+                    "This post cannot be edited since it's already submitted for upload"
+                )
 
         updated_content = cast(dict[str, Any], complete_post)
         del updated_content["date_created"]
