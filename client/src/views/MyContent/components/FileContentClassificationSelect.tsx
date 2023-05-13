@@ -1,56 +1,22 @@
-import { Select, useToast } from "@chakra-ui/react";
+import { Select, SelectProps } from "@chakra-ui/react";
 import React from "react";
-import {
-  ContentClassification,
-  ContentFile,
-  updateContentClassification,
-} from "../../../api/content";
-import { showApiError } from "../../../context/NotificationContext";
+import { ContentClassification } from "../../../api/content";
 
-interface Props {
-  file: ContentFile;
-  updateFile: (file: ContentFile) => void;
+interface Props extends Omit<SelectProps, "value" | "onChange"> {
+  value: ContentClassification;
+  onChange: (classification: ContentClassification) => void;
 }
 
 export function FileContentClassificationSelect(props: Props) {
-  const { file, updateFile } = props;
-  const toast = useToast();
-
-  const [loading, setLoading] = React.useState(false);
-  const [visibleClassification, setVisibleClassification] =
-    React.useState<ContentClassification>(file.classification);
-
-  React.useEffect(() => {
-    setVisibleClassification(file.classification);
-  }, [file]);
-
-  const onUpdate = async (newClassification: ContentClassification) => {
-    setLoading(true);
-    setVisibleClassification(newClassification);
-
-    const [success, response] = await updateContentClassification(
-      file.id,
-      newClassification
-    );
-
-    if (!success) {
-      showApiError(toast, "Failed to update file classification", response);
-      setVisibleClassification(file.classification);
-    } else {
-      updateFile(response.file);
-    }
-
-    setLoading(false);
-  };
+  const { value, onChange, ...selectProps } = props;
 
   return (
     <Select
-      value={visibleClassification}
-      size={"sm"}
-      isReadOnly={loading}
-      onChange={async (e) => {
-        await onUpdate(e.target.value as ContentClassification);
+      value={value}
+      onChange={(e) => {
+        onChange(e.target.value as ContentClassification);
       }}
+      {...selectProps}
     >
       <option value={"sfw" satisfies ContentClassification}>
         Not Sensitive (SFW)

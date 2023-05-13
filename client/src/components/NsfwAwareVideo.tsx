@@ -32,7 +32,7 @@ export function NsfwAwareVideo(props: Props) {
 
   React.useEffect(() => {
     setShow(!settings.censor_nsfw || !props.nsfw);
-  }, [props.src]);
+  }, [props.src, props.nsfw]);
 
   return (
     <NsfwWrapper visible={show} show={() => setShow(true)}>

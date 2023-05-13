@@ -22,6 +22,7 @@ import { Paths } from "../../routes";
 import { EditFileTagsModal } from "./EditFileTagsModal";
 import { RenameFileModal } from "./RenameFileModal";
 import { FileDeleteModal } from "./components/FileDeleteModal";
+import { FileContentClassificationModal } from "./components/FileContentClassificationModal";
 
 interface Props {
   file: ContentFile;
@@ -84,22 +85,15 @@ export function FileActionsMenu(props: Props) {
             Update tags...
           </MenuItem>
           <MenuItem
-            onClick={async (e) => {
+            onClick={(e) => {
               e.stopPropagation();
-              setFileLoading(true);
-              const [success, response] = await updateContentClassification(
-                file.id,
-                file.classification === "sfw" ? "nsfw" : "sfw"
-              );
-              if (success) {
-                onUpdateFile(response.file);
-              } else {
-                showApiError(toast, "Failed to update NSFW status", response);
-              }
-              setFileLoading(false);
+              pushModal(FileContentClassificationModal, {
+                file,
+                updateFile: onUpdateFile,
+              });
             }}
           >
-            {file.classification === "sfw" ? "Mark as NSFW" : "Unmark as NSFW"}
+            Change classification...
           </MenuItem>
           <MenuDivider />
           <MenuItem

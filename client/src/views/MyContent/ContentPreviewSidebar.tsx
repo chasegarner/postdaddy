@@ -29,6 +29,7 @@ import { useActionModal } from "../../components/ActionDialog";
 import { FileContentClassificationSelect } from "./components/FileContentClassificationSelect";
 import { makeShortFormatDate } from "../../utilities/date";
 import { useDatePreferences } from "../../context/UserInfoContext";
+import { FileContentClassificationInlineSelect } from "./components/FileContentClassificationInlineSelect";
 
 interface Props {
   files: ContentFile[];
@@ -159,7 +160,7 @@ export function ContentPreviewSidebar(props: Props) {
           <Text fontWeight={"medium"} color="gray.900">
             Classification
           </Text>
-          <FileContentClassificationSelect
+          <FileContentClassificationInlineSelect
             file={file}
             updateFile={updateFile}
           />
