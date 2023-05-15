@@ -24,7 +24,9 @@ class CursorError(Exception):
 
 
 class DisallowedOperationError(Exception):
-    pass
+    def __init__(self, reason: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason
 
 
 class ConflictError(Exception):

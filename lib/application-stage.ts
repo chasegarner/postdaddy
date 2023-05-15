@@ -310,6 +310,8 @@ export class ApplicationStage extends Stage {
       authorizerServiceStack,
       fireDateIndexName: sharedResourceStack.fireDateIndexName,
       redgifsSecret: sharedResourceStack.redgifsSecret,
+      thirdPartyUploadTrackerTable:
+        sharedResourceStack.thirdPartyUploadTrackerTable,
     });
 
     const usageTrackerServiceStack = new UsageTrackerServiceStack(

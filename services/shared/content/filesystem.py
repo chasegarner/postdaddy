@@ -417,6 +417,9 @@ class ContentFilesystem:
         )
         # TODO: Delete the metadata? Maybe keep?
 
+    def check_if_file_can_be_deleted(self):
+        pass
+
     def delete_file_metadata(
         self,
         principal_id: str,

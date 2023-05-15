@@ -82,7 +82,7 @@ class ImgurSuccessDeleteResponse(TypedDict):
 ImgurDeleteResponse = ImgurSuccessDeleteResponse | ImgurFailureResponse
 
 
-class ImgurClient(Uploader[str]):
+class ImgurClient(Uploader[None, str]):
     def __init__(
         self,
         client_id: str,
@@ -94,7 +94,7 @@ class ImgurClient(Uploader[str]):
         self._client = async_client or httpx.AsyncClient()
         self._sync_client = sync_client or httpx.Client()
 
-    async def upload_image_async(self, path: Path):
+    async def upload_image_async(self, authorization: None, path: Path):
         return await self._upload_image_async(path, {"type": "file"})
 
     async def _upload_image_async(self, file_path: Path, form_data: dict[str, Any]):
@@ -108,12 +108,16 @@ class ImgurClient(Uploader[str]):
             )
         return None
 
-    async def upload_video_async(self, path: Path, disable_audio: bool):
+    async def upload_video_async(
+        self, authorization: None, path: Path, disable_audio: bool
+    ):
         return await self._upload_video_async(
-            path, {"type": "file", "disable_audio": int(disable_audio)}
+            authorization, path, {"type": "file", "disable_audio": int(disable_audio)}
         )
 
-    async def _upload_video_async(self, file_path: Path, form_data: dict[str, Any]):
+    async def _upload_video_async(
+        self, authorization: None, file_path: Path, form_data: dict[str, Any]
+    ):
         headers = {"Authorization": f"Client-ID {self._client_id}"}
         with file_path.open(mode="rb") as file_handle:
             response = await self._client.post(  # type: ignore
@@ -129,7 +133,7 @@ class ImgurClient(Uploader[str]):
                 )
             return None
 
-    def delete_media(self, info: str | None):
+    def delete_media(self, authorization: None, info: str | None):
         headers = {"Authorization": f"Client-ID {self._client_id}"}
         try:
             response = self._sync_client.delete(  # type: ignore
@@ -142,7 +146,7 @@ class ImgurClient(Uploader[str]):
         except httpx.TimeoutException:
             return False
 
-    async def was_media_deleted_async(self, link: str):
+    async def was_media_deleted_async(self, authorization: None, link: str):
         response = await self._client.get(  # type: ignore
             link,
         )

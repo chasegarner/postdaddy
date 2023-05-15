@@ -7,7 +7,7 @@ import {
   ComputePlatform,
   ProfilingGroup,
 } from "aws-cdk-lib/aws-codeguruprofiler";
-import { Table } from "aws-cdk-lib/aws-dynamodb";
+import { ITable, Table } from "aws-cdk-lib/aws-dynamodb";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
   Architecture,
@@ -55,6 +55,7 @@ interface Props extends StackProps {
   authorizerServiceStack: AuthorizerServiceStack;
   fireDateIndexName: string;
   redgifsSecret: ISecret;
+  thirdPartyUploadTrackerTable: ITable;
 }
 
 export class ApiServiceStack extends Stack {
@@ -106,6 +107,8 @@ export class ApiServiceStack extends Stack {
         CRISP_SECRET_NAME: props.crispSecret.secretName,
         REDGIFS_SECRET_NAME: props.redgifsSecret.secretName,
         DATE_INDEX_NAME: props.fireDateIndexName,
+        THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME:
+          props.thirdPartyUploadTrackerTable.tableName,
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
@@ -374,6 +377,12 @@ export class ApiServiceStack extends Stack {
       "dynamodb:DeleteItem",
       "dynamodb:Query",
       "dynamodb:BatchWriteItem"
+    );
+
+    props.thirdPartyUploadTrackerTable.grant(
+      lambda,
+      "dynamodb:GetItem",
+      "dynamodb:UpdateItem"
     );
   }
 }

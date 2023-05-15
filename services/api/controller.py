@@ -2,7 +2,7 @@ import abc
 from contextlib import contextmanager
 from datetime import datetime
 import logging
-from typing import Any, Literal, Mapping
+from typing import Any, Callable, Literal, Mapping
 from zoneinfo import ZoneInfo
 
 from api.validate import RedditValidationPipeline
@@ -33,6 +33,7 @@ from shared.post_model import (
     CreatePostRequest,
     CsvCreatePostRequest,
     LifecycleStatus,
+    ThirdPartyUploadProvider,
 )
 from shared.principal import Principal
 from shared.reddit import flair as flair_lib
@@ -54,6 +55,7 @@ from shared.subscription import Subscription, SubscriptionManager
 from shared.teams import Permission, TeamManager, TeamMetadata, require
 from shared.thirdparty.redgifs import authorizer as redgifs_authorizer
 from shared.types import DateRange
+from shared.uploads import UploadHandler
 from shared.usage import UsageManager
 from shared.user import User, UserManager, UserPool
 from shared.util import get_datetime_from_iso_string, get_gravitar, get_iso_time_string
@@ -88,6 +90,8 @@ class Controller(metaclass=abc.ABCMeta):
         user_manager: UserManager,
         flag_accessor: FlagAccessor,
         redgifs_connections_accessor: redgifs_authorizer.RedgifsConnectionsAccessor,
+        imgur_uploader: UploadHandler[None, str],
+        redgifs_uploader_builder: Callable[[str], UploadHandler[str, str]],
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -112,6 +116,8 @@ class Controller(metaclass=abc.ABCMeta):
         self._user_manager = user_manager
         self._flag_accessor = flag_accessor
         self._redgifs_connections_accessor = redgifs_connections_accessor
+        self._imgur_uploader = imgur_uploader
+        self._redgifs_uploader_builder = redgifs_uploader_builder
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -679,6 +685,35 @@ class Controller(metaclass=abc.ABCMeta):
         return self._account_filter_tracker.get_count_for_category(
             principal, account_name, LifecycleStatus.SCHEDULED
         )
+
+    def delete_uploaded_content(
+        self,
+        principal: Principal,
+        username: str | None,
+        service: ThirdPartyUploadProvider,
+        url: str,
+    ):
+        match service:
+            case "imgur":
+                self._imgur_uploader.delete_content(principal, url)
+            case "redgifs":
+                if username is None:
+                    raise PermissionsError("Not authorized")
+                try:
+                    access_token = (
+                        self._redgifs_connections_accessor.get_access_token_for_account(
+                            principal, username
+                        )
+                    )
+                except redgifs_authorizer.AuthorizationNotFoundError:
+                    raise ResourceNotFoundError("RedGIFs user not found")
+                except redgifs_authorizer.AuthorizationExpiredError:
+                    raise PermissionsError(
+                        f"Not authorized to delete content from RedGIFs account {username}"
+                    )
+                self._redgifs_uploader_builder(access_token).delete_content(
+                    principal, url
+                )
 
     def get_account_filters(
         self, principal: Principal, category: LifecycleStatus | None

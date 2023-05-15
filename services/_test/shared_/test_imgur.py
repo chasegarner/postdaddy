@@ -104,7 +104,7 @@ async def test_upload_image(
             __exit__=lambda x, y, z, a: None,
         )
     )
-    response = await imgur_client.upload_image_async(test_image_path)
+    response = await imgur_client.upload_image_async(None, test_image_path)
 
     assert response is not None
     assert response.link == "https://i.imgur.com/test_image.png"
@@ -126,7 +126,7 @@ async def test_upload_video(
         )
     )
     response = await imgur_client.upload_video_async(
-        test_video_path, disable_audio=True
+        None, test_video_path, disable_audio=True
     )
 
     assert response is not None
@@ -146,7 +146,7 @@ def test_delete_image(
             __exit__=lambda x, y, z, a: None,
         )
     )
-    response = imgur_client.delete_media("delete_me")
+    response = imgur_client.delete_media(None, "delete_me")
 
     assert response is True
 
@@ -160,7 +160,7 @@ def test_delete_image_timeout(mock_sync_session: MagicMock, imgur_client: ImgurC
             __exit__=lambda x, y, z, a: None,
         ),
     )
-    response = imgur_client.delete_media("delete_me")
+    response = imgur_client.delete_media(None, "delete_me")
 
     assert response is False
 
@@ -183,6 +183,6 @@ def test_delete_image_failure(mock_sync_session: MagicMock, imgur_client: ImgurC
             __exit__=lambda x, y, z, a: None,
         )
     )
-    response = imgur_client.delete_media("delete_me")
+    response = imgur_client.delete_media(None, "delete_me")
 
     assert response is False

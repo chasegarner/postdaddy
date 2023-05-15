@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Generic, TypeVar
 
+AuthorizationInfo = TypeVar("AuthorizationInfo")
 DeletionInfo = TypeVar("DeletionInfo")
 
 
@@ -12,7 +13,7 @@ class UploadInformation(Generic[DeletionInfo]):
     deletion_info: DeletionInfo | None
 
 
-class Uploader(Generic[DeletionInfo], metaclass=abc.ABCMeta):
+class Uploader(Generic[AuthorizationInfo, DeletionInfo], metaclass=abc.ABCMeta):
 
     # @abc.abstractmethod
     # def upload_image(self, path: Path) -> UploadInformation[DeletionInfo] | None:
@@ -20,7 +21,7 @@ class Uploader(Generic[DeletionInfo], metaclass=abc.ABCMeta):
 
     @abc.abstractmethod
     async def upload_image_async(
-        self, path: Path
+        self, authorization: AuthorizationInfo, path: Path
     ) -> UploadInformation[DeletionInfo] | None:
         raise NotImplementedError
 
@@ -30,12 +31,14 @@ class Uploader(Generic[DeletionInfo], metaclass=abc.ABCMeta):
 
     @abc.abstractmethod
     async def upload_video_async(
-        self, path: Path, disable_audio: bool
+        self, authorization: AuthorizationInfo, path: Path, disable_audio: bool
     ) -> UploadInformation[DeletionInfo] | None:
         raise NotImplementedError
 
     @abc.abstractmethod
-    def delete_media(self, info: DeletionInfo) -> bool:
+    def delete_media(
+        self, authorization: AuthorizationInfo, info: DeletionInfo
+    ) -> bool:
         raise NotImplementedError
 
     # @abc.abstractmethod
@@ -47,5 +50,7 @@ class Uploader(Generic[DeletionInfo], metaclass=abc.ABCMeta):
     #     raise NotImplementedError
 
     @abc.abstractmethod
-    async def was_media_deleted_async(self, link: str) -> bool:
+    async def was_media_deleted_async(
+        self, authorization: AuthorizationInfo, link: str
+    ) -> bool:
         raise NotImplementedError

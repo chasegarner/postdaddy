@@ -32,11 +32,14 @@ from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
 from shared.teams import TeamManager
+from shared.thirdparty.imgur import ImgurClient
 from shared.thirdparty.redgifs.authorizer import (
     RedgifsAuthorizer,
     RedgifsConnectionsAccessor,
     RedgifsSecret,
 )
+from shared.thirdparty.redgifs.uploader import RedgifsUploader
+from shared.uploads import UploadHandler
 from shared.usage import UsageManager
 from shared.user import UserManager, UserPool
 from shared.util import require
@@ -70,6 +73,10 @@ _FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
 _CRISP_SECRET_NAME = require("CRISP_SECRET_NAME")
 _DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 _REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
+_IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
+_THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require(
+    "THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME"
+)
 
 logger = logging.getLogger(__name__)
 
@@ -158,6 +165,16 @@ _validation_pipeline = RedditValidationPipeline(
     _reddit_connections_accessor,
     _subreddit_posts_handler,
 )
+_third_party_upload_tracker_table_adapter = DynamoAdapter(
+    _THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME
+)
+_imgur_upload_client = ImgurClient(_IMGUR_CLIENT_ID)
+_imgur_uploader = UploadHandler(
+    inner_uploader=_imgur_upload_client,
+    provider_name="imgur",
+    table_adapter=_third_party_upload_tracker_table_adapter,
+)
+_redgifs_uploader = RedgifsUploader()
 _app_config: RootConfig = get_main_configuration()
 
 
@@ -216,6 +233,8 @@ def _build_user_controller():
         user_manager=user_manager,
         flag_accessor=_flag_accessor,
         redgifs_connections_accessor=_redgifs_connections_accessor,
+        imgur_uploader=_imgur_uploader,
+        redgifs_uploader_builder=_redgifs_uploader_builder,
     )
 
 
@@ -244,6 +263,8 @@ def _build_team_controller():
         user_manager=user_manager,
         flag_accessor=_flag_accessor,
         redgifs_connections_accessor=_redgifs_connections_accessor,
+        imgur_uploader=_imgur_uploader,
+        redgifs_uploader_builder=_redgifs_uploader_builder,
     )
 
 
@@ -252,3 +273,12 @@ team_controller = _build_team_controller()
 router = PrincipalRouter(
     make_principal_builder(user_pool, _team_manager), development=IN_DEV_STAGE
 )
+
+
+def _redgifs_uploader_builder(access_token: str):
+    return UploadHandler[str, str](
+        authorization=access_token,
+        inner_uploader=_redgifs_uploader,
+        provider_name="redgifs",
+        table_adapter=_third_party_upload_tracker_table_adapter,
+    )

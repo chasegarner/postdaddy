@@ -184,9 +184,12 @@ class _DynamoPostParameters(TypedDict):
     account: str
 
 
+ThirdPartyUploadProvider = Literal["imgur", "redgifs"]
+
+
 class PostContentUploadInfo(TypedDict):
     url: str
-    provider: Literal["imgur", "redgifs"]
+    provider: ThirdPartyUploadProvider
 
 
 class _DynamoPostBase(TypedDict):

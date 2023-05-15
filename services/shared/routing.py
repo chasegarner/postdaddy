@@ -11,6 +11,7 @@ import traceback
 from typing import Any, Generic, NamedTuple, TypeVar, cast
 
 from shared.error import (
+    DisallowedOperationError,
     InvalidInputError,
     LimitError,
     PermissionsError,
@@ -353,6 +354,10 @@ def handle_known_exceptions(func: Callable[[], Mapping[str, Any]], is_dev: bool)
     except ResourceNotFoundError as e:
         return _respond_with_basic_error(
             HTTPStatus.NOT_FOUND, e.reason, show_exception=is_dev
+        )
+    except DisallowedOperationError as e:
+        return _respond_with_basic_error(
+            HTTPStatus.BAD_REQUEST, e.reason, show_exception=is_dev
         )
     except ErrorResponse as e:
         return _respond_with_basic_error(

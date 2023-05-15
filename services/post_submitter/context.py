@@ -14,15 +14,16 @@ from shared.uploads import UploadHandler
 class SubmissionContext:
     scheduler: PostScheduler
     filesystem: ContentFilesystem
-    imgur_uploader: UploadHandler[str]
+    imgur_uploader: UploadHandler[None, str]
     analytics: AnalyticsManager
     subscription_manager: SubscriptionManager
     redgifs_connections_accessor: RedgifsConnectionsAccessor
     _third_party_upload_tracker_table_adapter: DynamoAdapter
 
     def make_redgifs_uploader(self, access_token: str):
-        return UploadHandler[str](
-            inner_uploader=RedgifsUploader(access_token),
+        return UploadHandler[str, str](
+            authorization=access_token,
+            inner_uploader=RedgifsUploader(),
             provider_name="redgifs",
             table_adapter=self._third_party_upload_tracker_table_adapter,
         )

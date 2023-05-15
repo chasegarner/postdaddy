@@ -40,7 +40,7 @@ def upload_handler(mock_uploader: MagicMock, mock_dynamo_adapter: MagicMock):
 
 @pytest.mark.asyncio
 async def test_upload_media(
-    upload_handler: UploadHandler[str],
+    upload_handler: UploadHandler[None, str],
     mock_uploader: MagicMock,
     mock_dynamo_adapter: MagicMock,
     fake_principal: SimplePrincipal,
@@ -71,14 +71,14 @@ async def test_upload_media(
 
     url = await upload_handler.upload_media(fake_principal, file_record, file_path)
 
-    mock_uploader.upload_image_async.assert_called_once_with(file_path)
+    mock_uploader.upload_image_async.assert_called_once_with(None, file_path)
     mock_dynamo_adapter.write.assert_called()
 
     assert url == "http://example.com/image.jpg"
 
 
 def test_get_previous_upload_url(
-    upload_handler: UploadHandler[str],
+    upload_handler: UploadHandler[None, str],
     mock_dynamo_adapter: MagicMock,
     fake_principal: SimplePrincipal,
 ):
@@ -96,7 +96,7 @@ def test_get_previous_upload_url(
 
 
 def test_increment_completed_post_count_for_media(
-    upload_handler: UploadHandler[str],
+    upload_handler: UploadHandler[None, str],
     mock_dynamo_adapter: MagicMock,
     fake_principal: SimplePrincipal,
 ):
@@ -108,7 +108,7 @@ def test_increment_completed_post_count_for_media(
 
 
 def test_get_number_of_completed_posts_using_content(
-    upload_handler: UploadHandler[str],
+    upload_handler: UploadHandler[None, str],
     mock_dynamo_adapter: MagicMock,
     fake_principal: SimplePrincipal,
 ):
@@ -130,7 +130,7 @@ def test_get_number_of_completed_posts_using_content(
 
 
 def test_delete_content(
-    upload_handler: UploadHandler[str],
+    upload_handler: UploadHandler[None, str],
     mock_dynamo_adapter: MagicMock,
     fake_principal: SimplePrincipal,
     mock_uploader: MagicMock,
@@ -146,13 +146,13 @@ def test_delete_content(
 
     upload_handler.delete_content(fake_principal, url)
 
-    mock_uploader.delete_media.assert_called_once_with("deletion_info")
+    mock_uploader.delete_media.assert_called_once_with(None, "deletion_info")
     mock_dynamo_adapter.update.assert_called()
 
 
 @pytest.mark.asyncio
 async def test_was_previous_upload_deleted(
-    upload_handler: UploadHandler[str], mock_uploader: MagicMock
+    upload_handler: UploadHandler[None, str], mock_uploader: MagicMock
 ):
     url = "http://test.com/image.jpg"
 
@@ -161,4 +161,4 @@ async def test_was_previous_upload_deleted(
     result = await upload_handler.was_previous_upload_deleted(url)
 
     assert result
-    mock_uploader.was_media_deleted_async.assert_called_once_with(url)
+    mock_uploader.was_media_deleted_async.assert_called_once_with(None, url)
