@@ -26,7 +26,7 @@ class _UploadDeletionRecord(TypedDict, Generic[DeletionInfo]):
     linked_post_count: int | Decimal
 
 
-class UserVisibleDeletionInfo(TypedDict):
+class UserVisibleDeletionData(TypedDict):
     linked_post_count: int
     deleted: bool
 
@@ -126,11 +126,11 @@ class UploadHandler(Generic[AuthorizationInfo, DeletionInfo]):
             "linked_post_count",
         )
 
-    def get_content_info(self, principal: SimplePrincipal, url: str):
+    def get_content_data(self, principal: SimplePrincipal, url: str):
         record = self._get_upload_deletion_record(principal, url)
         if not record:
             return None
-        info: UserVisibleDeletionInfo = {
+        info: UserVisibleDeletionData = {
             "linked_post_count": int(record["linked_post_count"]),
             "deleted": record["deleted"],
         }

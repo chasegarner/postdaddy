@@ -4,7 +4,12 @@ import { BaseView } from "./NewBaseView";
 import { PostTable } from "./PostTable";
 import { AlternativeTableContent } from "./AlternativeTableContent";
 import { HStack, IconButton } from "@chakra-ui/react";
-import { FiArrowDown, FiArrowUp, FiExternalLink } from "react-icons/fi";
+import {
+  FiArrowDown,
+  FiArrowUp,
+  FiExternalLink,
+  FiTrash2,
+} from "react-icons/fi";
 import { CompletedPostRow } from "../../model/posts";
 import {
   useApplicationContext,
@@ -15,9 +20,13 @@ import { Column } from "../../components/RPTable";
 import { DateTime } from "luxon";
 import { getWeekDateRangeFromStartDate } from "../../utilities/date";
 import { setPageTitle } from "../../utils";
+import { useActionModal } from "../../components/ActionDialog";
+import { DeletedUploadContentModal } from "./components/DeleteUploadedContentModal";
 
 export function CompletedPostView() {
   const appContext = useApplicationContext();
+
+  const { pushModal } = useActionModal();
 
   const { timezone, use24HourTime } = useDatePreferences();
   const useOldReddit = appContext.user.settings.link_to_old_reddit;
@@ -122,21 +131,35 @@ export function CompletedPostView() {
                 //   isDisabled={!row.status.startsWith("deleted")}
                 //   shouldWrapChildren
                 // >
-                <IconButton
-                  // isDisabled={row.status.startsWith("deleted")}
-                  variant={"ghost"}
-                  aria-label="view on Reddit"
-                  icon={<FiExternalLink />}
-                  onClick={() =>
-                    row.link &&
-                    window.open(
-                      (useOldReddit
-                        ? "https://old.reddit.com"
-                        : "https://reddit.com") + row.link,
-                      "_blank"
-                    )
-                  }
-                />
+                <HStack spacing={3}>
+                  <IconButton
+                    // isDisabled={row.status.startsWith("deleted")}
+                    variant={"ghost"}
+                    aria-label="view on Reddit"
+                    icon={<FiExternalLink />}
+                    onClick={() =>
+                      row.link &&
+                      window.open(
+                        (useOldReddit
+                          ? "https://old.reddit.com"
+                          : "https://reddit.com") + row.link,
+                        "_blank"
+                      )
+                    }
+                  />
+                  {row.upload !== null && (
+                    <IconButton
+                      variant={"ghost"}
+                      aria-label="Delete post"
+                      icon={<FiTrash2 />}
+                      onClick={() => {
+                        pushModal(DeletedUploadContentModal, {
+                          uploadInfo: row.upload!,
+                        });
+                      }}
+                    />
+                  )}
+                </HStack>
                 // </Tooltip>
               );
             },

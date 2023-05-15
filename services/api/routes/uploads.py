@@ -18,8 +18,8 @@ class _DeleteUploadedContentRequest(_DeleteUploadedContentRequestBase):
     url: str
 
 
-@router.authorized_route("/upload/info", method=HttpMethod.GET)
-def get_uploaded_content_info(context: RequestContext, principal: Principal):
+@router.authorized_route("/upload/data", method=HttpMethod.GET)
+def get_uploaded_content_data(context: RequestContext, principal: Principal):
     request = trycast(_DeleteUploadedContentRequest, context.query_params)
 
     if request is None:
@@ -27,11 +27,11 @@ def get_uploaded_content_info(context: RequestContext, principal: Principal):
 
     controller = get_controller(principal)
 
-    controller.get_uploaded_content_info(
+    info = controller.get_uploaded_content_data(
         principal, request.get("username"), request["service"], request["url"]
     )
 
-    return success()
+    return success({"info": info})
 
 
 @router.authorized_route("/upload/delete", method=HttpMethod.DELETE)

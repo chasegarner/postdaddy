@@ -107,7 +107,7 @@ def test_increment_completed_post_count_for_media(
     mock_dynamo_adapter.increment.assert_called()
 
 
-def test_get_content_info(
+def test_get_content_data(
     upload_handler: UploadHandler[None, str],
     mock_dynamo_adapter: MagicMock,
     fake_principal: SimplePrincipal,
@@ -121,7 +121,7 @@ def test_get_content_info(
         "linked_post_count": 5,
     }
 
-    info = upload_handler.get_content_info(fake_principal, url)
+    info = upload_handler.get_content_data(fake_principal, url)
 
     assert info is not None
     assert info["linked_post_count"] == 5

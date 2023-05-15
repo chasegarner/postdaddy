@@ -371,6 +371,7 @@ async def _prepare_post_for_praw(
             else:
                 service_name = "imgur"
                 uploader = context.imgur_uploader
+                account_to_use = None
 
             previous_upload_url = uploader.get_previous_upload_url(
                 principal, file_record["id"]
@@ -390,6 +391,8 @@ async def _prepare_post_for_praw(
                     raise _ThirdPartyMediaUploadFailedError(service_name)
                 post_content = {**base_post_content, "url": media_url}
                 third_party_post_info = {"provider": service_name, "url": media_url}
+                if account_to_use is not None:
+                    third_party_post_info["username"] = account_to_use
             else:
                 uploader.increment_completed_post_count_for_media(
                     principal, previous_upload_url
@@ -399,6 +402,8 @@ async def _prepare_post_for_praw(
                     "provider": service_name,
                     "url": previous_upload_url,
                 }
+                if account_to_use is not None:
+                    third_party_post_info["username"] = account_to_use
         else:
             file_path = _get_file_path_or_download(
                 inner_content["info"]["file_id"], file_record["url"]

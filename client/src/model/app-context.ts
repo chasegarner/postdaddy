@@ -78,3 +78,5 @@ export interface ContentSettings {
 
 export type AllSettings = Settings & TimeSettings & ContentSettings;
 export type AllSwitches = Switches & AllSettings;
+
+export type ThirdPartyUploadProvider = "imgur" | "redgifs";

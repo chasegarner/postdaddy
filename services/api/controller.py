@@ -686,7 +686,7 @@ class Controller(metaclass=abc.ABCMeta):
             principal, account_name, LifecycleStatus.SCHEDULED
         )
 
-    def get_uploaded_content_info(
+    def get_uploaded_content_data(
         self,
         principal: Principal,
         username: str | None,
@@ -695,10 +695,10 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         match service:
             case "imgur":
-                return self._imgur_uploader.get_content_info(principal, url)
+                return self._imgur_uploader.get_content_data(principal, url)
             case "redgifs":
                 access_token = self._get_redgifs_access_token(principal, username)
-                return self._redgifs_uploader_builder(access_token).get_content_info(
+                return self._redgifs_uploader_builder(access_token).get_content_data(
                     principal, url
                 )
 

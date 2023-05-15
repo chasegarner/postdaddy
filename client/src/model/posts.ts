@@ -1,6 +1,7 @@
 // Maps up with the backend service response
 
 import { LinkFlair } from "../api/subreddits";
+import { ThirdPartyUploadProvider } from "./app-context";
 
 interface TextContent {
   type: "text";
@@ -100,6 +101,12 @@ export interface ScheduledPostRow extends PostRowBase {
 
 type DeletionCause = "autodelete" | "app" | "deleted" | "removed";
 
+export interface PostContentUploadData {
+  url: string;
+  provider: ThirdPartyUploadProvider;
+  username?: string;
+}
+
 export interface CompletedPostRow extends PostRowBase {
   lifecycle: "completed";
   status: "completed";
@@ -111,6 +118,7 @@ export interface CompletedPostRow extends PostRowBase {
   last_refreshed: string;
   deleted: boolean;
   deletion_cause: DeletionCause | null;
+  upload: PostContentUploadData | null;
 }
 
 export interface FailedPostRow extends PostRowBase {

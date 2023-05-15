@@ -208,6 +208,15 @@ def build_principal_from_account_connection_response(context: RequestContext):
     return user_info
 
 
+def _redgifs_uploader_builder(access_token: str):
+    return UploadHandler[str, str](
+        authorization=access_token,
+        inner_uploader=_redgifs_uploader,
+        provider_name="redgifs",
+        table_adapter=_third_party_upload_tracker_table_adapter,
+    )
+
+
 def _build_user_controller():
     return UserController(
         connections_accessor=_reddit_connections_accessor,
@@ -273,12 +282,3 @@ team_controller = _build_team_controller()
 router = PrincipalRouter(
     make_principal_builder(user_pool, _team_manager), development=IN_DEV_STAGE
 )
-
-
-def _redgifs_uploader_builder(access_token: str):
-    return UploadHandler[str, str](
-        authorization=access_token,
-        inner_uploader=_redgifs_uploader,
-        provider_name="redgifs",
-        table_adapter=_third_party_upload_tracker_table_adapter,
-    )
