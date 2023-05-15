@@ -348,8 +348,12 @@ async def _prepare_post_for_praw(
 
         # TODO: over18 applies to stuff like r/cigars but also r/ass...need another way to disambiguate the image host
         # Or just force the user to select a tag with a combo box with no default...
-        use_imgur = file_record["classification"] == "nsfw" or subreddit.over18
-        use_redgifs = file_record["classification"] == "adult"
+        use_imgur = (
+            file_record["classification"] == "nsfw" or subreddit.over18
+        ) and file_record["type"] == "video"
+        use_redgifs = (
+            file_record["classification"] == "adult" and file_record["type"] == "video"
+        )
 
         if use_imgur or use_redgifs:
 
