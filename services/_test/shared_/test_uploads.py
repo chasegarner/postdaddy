@@ -107,7 +107,7 @@ def test_increment_completed_post_count_for_media(
     mock_dynamo_adapter.increment.assert_called()
 
 
-def test_get_number_of_completed_posts_using_content(
+def test_get_content_info(
     upload_handler: UploadHandler[None, str],
     mock_dynamo_adapter: MagicMock,
     fake_principal: SimplePrincipal,
@@ -121,11 +121,11 @@ def test_get_number_of_completed_posts_using_content(
         "linked_post_count": 5,
     }
 
-    num_posts = upload_handler.get_number_of_completed_posts_using_content(
-        fake_principal, url
-    )
+    info = upload_handler.get_content_info(fake_principal, url)
 
-    assert num_posts == 5
+    assert info is not None
+    assert info["linked_post_count"] == 5
+    assert not info["deleted"]
     mock_dynamo_adapter.read.assert_called()
 
 

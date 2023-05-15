@@ -686,6 +686,22 @@ class Controller(metaclass=abc.ABCMeta):
             principal, account_name, LifecycleStatus.SCHEDULED
         )
 
+    def get_uploaded_content_info(
+        self,
+        principal: Principal,
+        username: str | None,
+        service: ThirdPartyUploadProvider,
+        url: str,
+    ):
+        match service:
+            case "imgur":
+                return self._imgur_uploader.get_content_info(principal, url)
+            case "redgifs":
+                access_token = self._get_redgifs_access_token(principal, username)
+                return self._redgifs_uploader_builder(access_token).get_content_info(
+                    principal, url
+                )
+
     def delete_uploaded_content(
         self,
         principal: Principal,
@@ -697,23 +713,24 @@ class Controller(metaclass=abc.ABCMeta):
             case "imgur":
                 self._imgur_uploader.delete_content(principal, url)
             case "redgifs":
-                if username is None:
-                    raise PermissionsError("Not authorized")
-                try:
-                    access_token = (
-                        self._redgifs_connections_accessor.get_access_token_for_account(
-                            principal, username
-                        )
-                    )
-                except redgifs_authorizer.AuthorizationNotFoundError:
-                    raise ResourceNotFoundError("RedGIFs user not found")
-                except redgifs_authorizer.AuthorizationExpiredError:
-                    raise PermissionsError(
-                        f"Not authorized to delete content from RedGIFs account {username}"
-                    )
+                access_token = self._get_redgifs_access_token(principal, username)
                 self._redgifs_uploader_builder(access_token).delete_content(
                     principal, url
                 )
+
+    def _get_redgifs_access_token(self, principal: Principal, username: str | None):
+        if username is None:
+            raise PermissionsError("Not authorized")
+        try:
+            return self._redgifs_connections_accessor.get_access_token_for_account(
+                principal, username
+            )
+        except redgifs_authorizer.AuthorizationNotFoundError:
+            raise ResourceNotFoundError("RedGIFs user not found")
+        except redgifs_authorizer.AuthorizationExpiredError:
+            raise PermissionsError(
+                f"Not authorized to delete content from RedGIFs account {username}"
+            )
 
     def get_account_filters(
         self, principal: Principal, category: LifecycleStatus | None

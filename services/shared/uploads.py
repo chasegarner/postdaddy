@@ -26,6 +26,11 @@ class _UploadDeletionRecord(TypedDict, Generic[DeletionInfo]):
     linked_post_count: int | Decimal
 
 
+class UserVisibleDeletionInfo(TypedDict):
+    linked_post_count: int
+    deleted: bool
+
+
 class UploadHandler(Generic[AuthorizationInfo, DeletionInfo]):
     def __init__(
         self,
@@ -121,13 +126,15 @@ class UploadHandler(Generic[AuthorizationInfo, DeletionInfo]):
             "linked_post_count",
         )
 
-    def get_number_of_completed_posts_using_content(
-        self, principal: SimplePrincipal, url: str
-    ):
+    def get_content_info(self, principal: SimplePrincipal, url: str):
         record = self._get_upload_deletion_record(principal, url)
         if not record:
-            return 0
-        return record["linked_post_count"]
+            return None
+        info: UserVisibleDeletionInfo = {
+            "linked_post_count": int(record["linked_post_count"]),
+            "deleted": record["deleted"],
+        }
+        return info
 
     def delete_content(self, principal: SimplePrincipal, url: str):
         record = self._get_upload_deletion_record(principal, url)
@@ -170,9 +177,9 @@ def _make_previous_upload_record_sort_key_string(file_id: str, provider_name: st
 def _make_upload_delete_record_sort_key(provider_name: str, url: str) -> DynamoKey:
     return {
         "name": "sk",
-        "value": _make_upload_delete_record_sort_key_string(provider_name, url),
+        "value": _make_upload_delete_record_sort_key_string(provider_name, url.lower()),
     }
 
 
 def _make_upload_delete_record_sort_key_string(provider_name: str, url: str):
-    return f"{provider_name}_{url}"
+    return f"{provider_name}_{url.lower()}"
