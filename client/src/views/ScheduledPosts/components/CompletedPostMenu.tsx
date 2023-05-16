@@ -35,25 +35,27 @@ export function CompletedPostMenu(props: Props) {
       />
       <Portal>
         <MenuList>
-          {/* {post.deleted === true && post.upload !== null && <MenuItem */}
-          {post.upload !== null && (
-            <MenuItem
-              onClick={(e) => {
-                e.stopPropagation();
-                pushModal(DeletedUploadedContentModal, {
-                  uploadInfo: post.upload!,
-                });
-              }}
-            >
-              Delete from{" "}
-              {
-                thirdPartyUploadserviceNameToUserVisibleName[
-                  post.upload.provider
-                ]
-              }
-              ...
-            </MenuItem>
-          )}
+          {post.deleted === true &&
+            post.upload !== null &&
+            post.upload.deleted !== true && (
+              <MenuItem
+                onClick={(e) => {
+                  e.stopPropagation();
+                  pushModal(DeletedUploadedContentModal, {
+                    uploadInfo: post.upload!,
+                    postId: post.id,
+                  });
+                }}
+              >
+                Delete from{" "}
+                {
+                  thirdPartyUploadserviceNameToUserVisibleName[
+                    post.upload.provider
+                  ]
+                }
+                ...
+              </MenuItem>
+            )}
         </MenuList>
       </Portal>
     </Menu>

@@ -1,6 +1,5 @@
-from typing import TypedDict
-
 from http import HTTPStatus
+from typing import TypedDict
 
 from api.router import get_controller, router
 from shared.post_model import ThirdPartyUploadProvider
@@ -16,6 +15,7 @@ class _DeleteUploadedContentRequestBase(TypedDict, total=False):
 class _DeleteUploadedContentRequest(_DeleteUploadedContentRequestBase):
     service: ThirdPartyUploadProvider
     url: str
+    post: str
 
 
 @router.authorized_route("/upload/data", method=HttpMethod.GET)
@@ -28,7 +28,11 @@ def get_uploaded_content_data(context: RequestContext, principal: Principal):
     controller = get_controller(principal)
 
     info = controller.get_uploaded_content_data(
-        principal, request.get("username"), request["service"], request["url"]
+        principal,
+        request.get("username"),
+        request["service"],
+        request["url"],
+        request["post"],
     )
 
     if info is None:
@@ -47,7 +51,11 @@ def delete_uploaded_content(context: RequestContext, principal: Principal):
     controller = get_controller(principal)
 
     controller.delete_uploaded_content(
-        principal, request.get("username"), request["service"], request["url"]
+        principal,
+        request.get("username"),
+        request["service"],
+        request["url"],
+        request["post"],
     )
 
     return success({"deleted": request["url"]})

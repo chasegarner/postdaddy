@@ -189,6 +189,7 @@ ThirdPartyUploadProvider = Literal["imgur", "redgifs"]
 
 class _PostContentUploadInfoBase(TypedDict, total=False):
     username: str
+    deleted: Literal[True]
 
 
 class PostContentUploadInfo(_PostContentUploadInfoBase):

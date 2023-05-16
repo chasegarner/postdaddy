@@ -16,13 +16,14 @@ import {
 } from "../../../context/NotificationContext";
 
 interface OwnProps {
+  postId: string;
   uploadInfo: PostContentUploadData;
 }
 
 type Props = ManagableDialogProps & OwnProps;
 
 export function DeletedUploadedContentModal(props: Props) {
-  const { uploadInfo, isOpen, onClose, onCloseComplete } = props;
+  const { postId, uploadInfo, isOpen, onClose, onCloseComplete } = props;
   const toast = useToast();
 
   const [uploadData, setUploadData] = React.useState<
@@ -39,6 +40,7 @@ export function DeletedUploadedContentModal(props: Props) {
     const [success, response] = await getUploadedContentData(
       uploadInfo.provider,
       uploadInfo.url,
+      postId,
       uploadInfo.username
     );
 
@@ -55,6 +57,7 @@ export function DeletedUploadedContentModal(props: Props) {
     const [success, response] = await deleteUploadedContent(
       uploadInfo.provider,
       uploadInfo.url,
+      postId,
       uploadInfo.username
     );
 

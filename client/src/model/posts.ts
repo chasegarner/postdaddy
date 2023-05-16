@@ -105,6 +105,7 @@ export interface PostContentUploadData {
   url: string;
   provider: ThirdPartyUploadProvider;
   username?: string;
+  deleted?: true;
 }
 
 export interface CompletedPostRow extends PostRowBase {

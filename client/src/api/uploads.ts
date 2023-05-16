@@ -23,6 +23,7 @@ export interface GetUploadedContentDataNotFoundError {
 export async function getUploadedContentData(
   service: ThirdPartyUploadProvider,
   url: string,
+  postId: string,
   username?: string
 ): AsyncApiResponse<
   GetUploadedContentDataResponse,
@@ -32,6 +33,7 @@ export async function getUploadedContentData(
     service,
     url,
     username,
+    post: postId,
   });
   return makeApiResponse(response);
 }
@@ -43,12 +45,14 @@ interface DeleteUploadedContentResponse extends GenericSuccessResponse {
 export async function deleteUploadedContent(
   service: ThirdPartyUploadProvider,
   url: string,
+  postId: string,
   username?: string
 ): AsyncApiResponse<DeleteUploadedContentResponse> {
   const response = await runDeleteRequest(getApiEndpoint("upload/delete"), {
     service,
     url,
     username,
+    post: postId,
   });
   return makeApiResponse(response);
 }

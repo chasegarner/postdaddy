@@ -692,15 +692,24 @@ class Controller(metaclass=abc.ABCMeta):
         username: str | None,
         service: ThirdPartyUploadProvider,
         url: str,
+        containing_post_id: str,
     ):
         match service:
             case "imgur":
-                return self._imgur_uploader.get_content_data(principal, url)
+                data = self._imgur_uploader.get_content_data(principal, url)
             case "redgifs":
                 access_token = self._get_redgifs_access_token(principal, username)
-                return self._redgifs_uploader_builder(access_token).get_content_data(
+                data = self._redgifs_uploader_builder(access_token).get_content_data(
                     principal, url
                 )
+
+        if data is None:
+            return None
+
+        if data["deleted"]:
+            self._post_scheduler.mark_upload_as_deleted(principal, containing_post_id)
+
+        return data
 
     def delete_uploaded_content(
         self,
@@ -708,6 +717,7 @@ class Controller(metaclass=abc.ABCMeta):
         username: str | None,
         service: ThirdPartyUploadProvider,
         url: str,
+        containing_post_id: str,
     ):
         match service:
             case "imgur":
@@ -718,6 +728,8 @@ class Controller(metaclass=abc.ABCMeta):
                     principal, url
                 )
 
+        self._post_scheduler.mark_upload_as_deleted(principal, containing_post_id)
+
     def _get_redgifs_access_token(self, principal: Principal, username: str | None):
         if username is None:
             raise PermissionsError("Not authorized")
@@ -726,10 +738,12 @@ class Controller(metaclass=abc.ABCMeta):
                 principal, username
             )
         except redgifs_authorizer.AuthorizationNotFoundError:
-            raise ResourceNotFoundError("RedGIFs user not found")
+            raise PermissionsError(
+                f"RedGIFs user {username} is not authorized with PostDaddy"
+            )
         except redgifs_authorizer.AuthorizationExpiredError:
             raise PermissionsError(
-                f"Not authorized to delete content from RedGIFs account {username}"
+                f"RedGIFs user {username} has an expired authorization, please reconnect the account"
             )
 
     def get_account_filters(

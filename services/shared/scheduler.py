@@ -579,6 +579,22 @@ class PostScheduler:
             {"failure_reason": reason},
         )
 
+    def mark_upload_as_deleted(
+        self, principal: SimplePrincipal, user_visible_post_id: str
+    ):
+        sort_key = _decode_post_id(user_visible_post_id)
+        post = self.get_raw_post(principal, sort_key)
+
+        if not post:
+            return
+
+        upload_data = post["upload"]
+
+        if upload_data is None:
+            return None
+
+        self._update_post_internal(post, {"upload": {**upload_data, "deleted": True}})
+
     def reschedule_post(
         self, principal: SimplePrincipal, sort_key: str, retry_interval_in_seconds: int
     ):
