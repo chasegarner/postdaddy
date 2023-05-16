@@ -1,6 +1,7 @@
 import { ThirdPartyUploadProvider } from "../model/app-context";
 import { runDeleteRequest, runGetRequest } from "../utils";
 import {
+  ApiErrorType,
   AsyncApiResponse,
   GenericSuccessResponse,
   getApiEndpoint,
@@ -11,14 +12,22 @@ export interface GetUploadedContentDataResponse extends GenericSuccessResponse {
   info: {
     linked_post_count: number;
     deleted: boolean;
-  } | null;
+  };
+}
+
+export interface GetUploadedContentDataNotFoundError {
+  status: "not-found";
+  info: null;
 }
 
 export async function getUploadedContentData(
   service: ThirdPartyUploadProvider,
   url: string,
   username?: string
-): AsyncApiResponse<GetUploadedContentDataResponse> {
+): AsyncApiResponse<
+  GetUploadedContentDataResponse,
+  ApiErrorType | GetUploadedContentDataNotFoundError
+> {
   const response = await runGetRequest(getApiEndpoint("upload/data"), {
     service,
     url,
@@ -36,7 +45,7 @@ export async function deleteUploadedContent(
   url: string,
   username?: string
 ): AsyncApiResponse<DeleteUploadedContentResponse> {
-  const response = await runDeleteRequest("upload/delete", {
+  const response = await runDeleteRequest(getApiEndpoint("upload/delete"), {
     service,
     url,
     username,

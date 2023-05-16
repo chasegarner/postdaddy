@@ -5,7 +5,7 @@ from http import HTTPStatus
 from api.router import get_controller, router
 from shared.post_model import ThirdPartyUploadProvider
 from shared.principal import Principal
-from shared.routing import ErrorResponse, HttpMethod, RequestContext, success
+from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.tc import trycast
 
 
@@ -30,6 +30,9 @@ def get_uploaded_content_data(context: RequestContext, principal: Principal):
     info = controller.get_uploaded_content_data(
         principal, request.get("username"), request["service"], request["url"]
     )
+
+    if info is None:
+        return respond(HTTPStatus.NOT_FOUND, {"status": "not-found", "info": None})
 
     return success({"info": info})
 

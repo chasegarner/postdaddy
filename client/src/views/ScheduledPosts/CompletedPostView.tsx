@@ -21,7 +21,7 @@ import { DateTime } from "luxon";
 import { getWeekDateRangeFromStartDate } from "../../utilities/date";
 import { setPageTitle } from "../../utils";
 import { useActionModal } from "../../components/ActionDialog";
-import { DeletedUploadContentModal } from "./components/DeleteUploadedContentModal";
+import { CompletedPostMenu } from "./components/CompletedPostMenu";
 
 export function CompletedPostView() {
   const appContext = useApplicationContext();
@@ -152,13 +152,9 @@ export function CompletedPostView() {
                       variant={"ghost"}
                       aria-label="Delete post"
                       icon={<FiTrash2 />}
-                      onClick={() => {
-                        pushModal(DeletedUploadContentModal, {
-                          uploadInfo: row.upload!,
-                        });
-                      }}
                     />
                   )}
+                  <CompletedPostMenu post={row} updatePost={() => {}} />
                 </HStack>
                 // </Tooltip>
               );
