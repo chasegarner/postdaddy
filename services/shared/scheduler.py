@@ -4,7 +4,7 @@ import logging
 from typing import Any, Literal, TypedDict, cast
 
 from shared import dynamo_expression
-from shared.analytics import PostAnalyticsRow
+from shared.analytics import PostAnalyticsRow, build_analytics_row_sort_key
 from shared.content.filesystem import UploadcareUrlGetter
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.error import (
@@ -137,6 +137,17 @@ class PostScheduler:
         post = self.get_raw_post(principal, sort_key)
         if not post:
             return None
+        if post["lifecycle"] is LifecycleStatus.COMPLETED:
+            analytics_row_key = build_analytics_row_sort_key(
+                principal, post.get("posted_date") or "", post["id"]
+            )
+            analytics_row = self._engine.read(
+                {"name": _PARTITION_KEY_NAME, "value": principal.entity_id},
+                {"name": _SORT_KEY_NAME, "value": analytics_row_key},
+            )
+            analytics_row = cast(PostAnalyticsRow | None, analytics_row)
+            if analytics_row is not None:
+                return _make_user_visible_completed_post(post, analytics_row)
         return _make_user_visible_post(post)
 
     def get_raw_post(self, principal: SimplePrincipal, sort_key: str):

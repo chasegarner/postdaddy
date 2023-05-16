@@ -20,7 +20,7 @@ from shared.analytics import PostDetails
 from shared.post_model import PostContentUploadInfo
 from shared.principal import ProxyPrincipal, SimplePrincipal
 from shared.reddit.authorization import RedditAccountSettings
-from shared.util import get_iso_time_string, now
+from shared.util import get_iso_time_string_from_epoch
 
 PostCaveats = Literal["missing_flair", "comment_failed", "oc_failed"]
 
@@ -222,7 +222,7 @@ async def post_to_reddit(
 
     submission = cast(praw_models.Submission, submission)
     await submission.load()
-    post_date = get_iso_time_string()
+    post_date = get_iso_time_string_from_epoch(submission.created_utc)
 
     try:
         if body["content"]["original_content"]:
@@ -272,7 +272,7 @@ async def post_to_reddit(
             account=submission.author,
             title=submission.title,
             subreddit_name=submission.subreddit.display_name,
-            posted_utc=submission.created_utc,
+            posted_date=post_date,
             reddit_content_id=submission.id,
         )
     except Exception:
@@ -286,7 +286,7 @@ async def post_to_reddit(
             account=post["account"],
             title=post["content"]["title"],
             subreddit_name=post["content"]["subreddit"],
-            posted_utc=int(now().timestamp()),
+            posted_date=post_date,
             reddit_content_id=submission.id,
         )
 

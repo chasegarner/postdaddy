@@ -8,12 +8,11 @@ from typing import Literal, TypedDict, cast
 from shared import dynamo_expression
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import PreconditionError
-from shared.principal import Principal
+from shared.principal import Principal, SimplePrincipal
 from shared.util import (
     compute_rounded_date_with_offset,
     get_datetime_from_iso_string,
     get_iso_time_string,
-    get_iso_time_string_from_epoch,
     now,
 )
 
@@ -34,7 +33,7 @@ class PostDetails(PostStats):
     account: str
     title: str
     subreddit_name: str
-    posted_utc: int
+    posted_date: str
     reddit_content_id: str
 
 
@@ -129,8 +128,9 @@ class AnalyticsManager:
         parent_composite_key: str,
         post_details: PostDetails,
     ):
-        posted_date = get_iso_time_string_from_epoch(post_details.posted_utc)
-        sort_key = f"analytics_{principal.context_id}_{posted_date}_{parent_id}"
+        sort_key = build_analytics_row_sort_key(
+            principal, post_details.posted_date, parent_id
+        )
         analytics_row: PostAnalyticsRow = {
             _PARTITION_KEY_NAME: principal.entity_id,
             _SORT_KEY_NAME: sort_key,
@@ -141,12 +141,12 @@ class AnalyticsManager:
             "subreddit": str(post_details.subreddit_name),
             "score": int(post_details.score),
             "comment_count": int(post_details.comment_count),
-            "posted_date": posted_date,
+            "posted_date": post_details.posted_date,
             "last_refreshed": get_iso_time_string(),
             "times_refreshed": 0,
             "deleted": False,
             "deletion_cause": None,
-            "fire_date": _get_next_fire_date(posted_date),
+            "fire_date": _get_next_fire_date(post_details.posted_date),
             "reddit_id": str(post_details.reddit_content_id),
             "type": "analytics",
         }
@@ -405,3 +405,9 @@ def _get_next_fire_date(iso_post_date: str):
         return _get_nearest_five_minutes(current_date + timedelta(days=1))
 
     return None
+
+
+def build_analytics_row_sort_key(
+    principal: SimplePrincipal, posted_date: str, parent_post_id: str
+):
+    return f"analytics_{principal.context_id}_{posted_date}_{parent_post_id}"
