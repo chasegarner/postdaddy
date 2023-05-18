@@ -1,4 +1,4 @@
-import { Stack, Text, useToast } from "@chakra-ui/react";
+import { Center, Spinner, Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
 import {
   CheckFilePostDependenciesResponse,
@@ -72,6 +72,41 @@ export function FileDeleteModal(props: Props) {
     checkFilesForDependencies();
   }, []);
 
+  if (
+    dependencyCheckResult !== "error" &&
+    dependencyCheckResult !== undefined &&
+    dependencyCheckResult.unsafe.length > 0
+  ) {
+    const postCount = dependencyCheckResult.unsafe.length;
+    return (
+      <DialogBox
+        title="Confirm Delete"
+        isOpen={props.isOpen}
+        onClose={props.onClose}
+        onCloseComplete={props.onCloseComplete}
+        okButtonTitle="Close"
+        okButtonAction={props.onClose}
+        shouldRemoveCancel={true}
+      >
+        <Stack spacing={3}>
+          <Text>
+            Cannot delete file{" "}
+            <Text
+              as="span"
+              fontWeight={"semibold"}
+            >{`${props.file.filename}`}</Text>{" "}
+            because it's used in {postCount} upcoming scheduled post
+            {postCount === 1 ? "" : "s"}.
+          </Text>
+          <Text>
+            To delete this file, delete all scheduled posts that use this file,
+            or wait until all of the posts are submitted to Reddit.
+          </Text>
+        </Stack>
+      </DialogBox>
+    );
+  }
+
   return (
     <DialogBox
       title="Confirm Delete"
@@ -82,20 +117,31 @@ export function FileDeleteModal(props: Props) {
       okButtonAction={deleteFile}
       okButtonProps={{
         colorScheme: "red",
+        isDisabled: dependencyCheckResult === undefined,
       }}
       cancelButtonTitle="Keep File"
+      cancelButtonProps={{
+        isDisabled: dependencyCheckResult === undefined,
+      }}
       awaiting={loading}
       modalProps={{ initialFocusRef }}
     >
       <Stack>
-        {dependencyCheckResult !== undefined &&
-          dependencyCheckResult !== "error" && (
-            <Text>
-              {dependencyCheckResult.safe.length}{" "}
-              {dependencyCheckResult.unsafe.length}
-            </Text>
-          )}
-        <Text>Delete file {`${props.file.filename}`}?</Text>
+        {dependencyCheckResult === undefined && (
+          <Center>
+            <Spinner size={"md"} />
+          </Center>
+        )}
+        {dependencyCheckResult !== undefined && (
+          <Text>
+            Delete file{" "}
+            <Text
+              as="span"
+              fontWeight={"semibold"}
+            >{`${props.file.filename}`}</Text>
+            ?
+          </Text>
+        )}
       </Stack>
     </DialogBox>
   );
