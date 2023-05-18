@@ -1,9 +1,5 @@
 import React from "react";
-import {
-  ContentClassification,
-  ContentFile,
-  ContentResolution,
-} from "../../api/content";
+import { ContentFile, ContentResolution } from "../../api/content";
 import {
   AspectRatio,
   Box,
@@ -11,7 +7,6 @@ import {
   Divider,
   HStack,
   IconButton,
-  Select,
   Stack,
   Text,
 } from "@chakra-ui/react";
@@ -26,7 +21,6 @@ import {
 import { NsfwAwareVideo } from "../../components/NsfwAwareVideo";
 import { FileDeleteModal } from "./components/FileDeleteModal";
 import { useActionModal } from "../../components/ActionDialog";
-import { FileContentClassificationSelect } from "./components/FileContentClassificationSelect";
 import { makeShortFormatDate } from "../../utilities/date";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import { FileContentClassificationInlineSelect } from "./components/FileContentClassificationInlineSelect";

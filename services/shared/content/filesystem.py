@@ -217,6 +217,7 @@ _SORT_TO_INDEX_NAME: dict[FileSortBy, _IndexInfo] = {
     "upload_date": {"name": "ByUploadDate", "sk_name": "upload_date"},
     "last_posted": {"name": "ByLastPostedDate", "sk_name": "last_posted"},
 }
+_MAXIMUM_COMMENT_CHARACTERS = 255
 
 
 class _Filters(TypedDict, total=False):
@@ -260,7 +261,7 @@ class ContentFilesystem:
             "last_posted": "never",
             "times_posted": 0,
             "uploaded_by": file_attributes["uploaded_by"],
-            "comment": file_attributes["comment"],
+            "comment": file_attributes["comment"][:_MAXIMUM_COMMENT_CHARACTERS],
             "size": file_attributes["size"],
             "tags": set(file_attributes["tags"])
             if file_attributes["tags"] != []
@@ -340,7 +341,7 @@ class ContentFilesystem:
         # TODO (PD-6): New transforms
 
         if (new_comment := fields.get("comment")) is not None:
-            update_payload["comment"] = new_comment
+            update_payload["comment"] = new_comment[:_MAXIMUM_COMMENT_CHARACTERS]
 
         # If there are no updates to the file, just return the original file
         if not update_payload:

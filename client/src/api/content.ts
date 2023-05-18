@@ -159,6 +159,24 @@ export async function updateContentFilename(
   return makeApiResponse(response);
 }
 
+interface UpdateContentCommentResponse extends GenericSuccessResponse {
+  file: ContentFile;
+}
+
+export async function updateContentComment(
+  id: string,
+  comment: string
+): AsyncApiResponse<UpdateContentCommentResponse> {
+  const response = await runPutRequest(
+    getApiEndpoint("content/update/comment"),
+    {
+      id,
+      comment: comment.slice(0, 255),
+    }
+  );
+  return makeApiResponse(response);
+}
+
 interface UpdateTagsResponse extends GenericSuccessResponse {
   ids: string[];
 }
