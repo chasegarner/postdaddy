@@ -1,30 +1,27 @@
 import { useState, useEffect, useRef } from "react";
 
 interface EditableProps {
-  initialValue?: string;
-  onChange?: (value: string) => void;
+  value: string;
+  onChange: (value: string) => void;
   onBlur?: (value: string) => void;
   onBeginEditing?: () => void;
   onSubmit?: (value: string) => void;
   onCancelEditing?: () => void;
+  isDisabled?: boolean;
 }
 
 export const useEditable = (props: EditableProps) => {
   const {
-    initialValue,
+    value,
     onChange,
     onBlur,
     onBeginEditing,
     onSubmit,
     onCancelEditing,
+    isDisabled,
   } = props;
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(initialValue ?? "");
   const inputRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    setValue(initialValue ?? "");
-  }, [initialValue]);
 
   useEffect(() => {
     if (editing) {
@@ -35,6 +32,9 @@ export const useEditable = (props: EditableProps) => {
   }, [editing]);
 
   const startEditing = () => {
+    if (isDisabled) {
+      return;
+    }
     setEditing(true);
     onBeginEditing?.();
   };
@@ -42,29 +42,19 @@ export const useEditable = (props: EditableProps) => {
   const resetEditor = () => {
     setEditing(false);
     onCancelEditing?.();
-    setValue(initialValue ?? "");
   };
 
   const acceptChanges = () => {
+    setEditing(false);
     onSubmit?.(value);
-    resetEditor();
   };
 
   const handleBlur = () => {
-    if (
-      value === initialValue ||
-      (initialValue === undefined && value === "")
-    ) {
-      resetEditor();
-    } else {
-      onBlur?.(value);
-    }
+    onBlur?.(value);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const newValue = e.target.value;
-    setValue(newValue);
-    onChange?.(newValue);
+    onChange(e.target.value);
   };
 
   return {
@@ -76,5 +66,6 @@ export const useEditable = (props: EditableProps) => {
     handleBlur,
     handleChange,
     inputRef,
+    isDisabled,
   };
 };
