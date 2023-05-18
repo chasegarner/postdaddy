@@ -1,4 +1,5 @@
 import {
+  Box,
   Center,
   Flex,
   Icon,
@@ -51,17 +52,21 @@ export function ContentPreview(props: Props) {
       return (
         <ContentPopover
           trigger={
-            <Img
-              objectFit="cover"
-              w="10"
-              h="10"
-              src={props.content}
-              alt=""
-              onError={() => setContentType(ContentType.Link)}
-              cursor={props.onClick !== undefined ? "pointer" : "auto"}
-              onClick={props.onClick}
-              borderRadius={"lg"}
-            />
+            <Box overflow={"hidden"} borderRadius={"lg"}>
+              <Img
+                objectFit="cover"
+                w="10"
+                h="10"
+                src={props.content}
+                alt=""
+                onError={() => setContentType(ContentType.Link)}
+                cursor={props.onClick !== undefined ? "pointer" : "auto"}
+                onClick={props.onClick}
+                borderRadius={"lg"}
+                filter={"auto"}
+                blur={props.nsfw ? "4px" : "none"}
+              />
+            </Box>
           }
           content={<NsfwAwareImage src={props.content} nsfw={props.nsfw} />}
         />

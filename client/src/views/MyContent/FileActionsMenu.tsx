@@ -23,6 +23,7 @@ import { EditFileTagsModal } from "./EditFileTagsModal";
 import { RenameFileModal } from "./RenameFileModal";
 import { FileDeleteModal } from "./components/FileDeleteModal";
 import { FileContentClassificationModal } from "./components/FileContentClassificationModal";
+import { FileCommentModal } from "./components/FileCommentModal";
 
 interface Props {
   file: ContentFile;
@@ -94,6 +95,17 @@ export function FileActionsMenu(props: Props) {
             }}
           >
             Change classification...
+          </MenuItem>
+          <MenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              pushModal(FileCommentModal, {
+                file,
+                updateFile: onUpdateFile,
+              });
+            }}
+          >
+            Update comment...
           </MenuItem>
           <MenuDivider />
           <MenuItem

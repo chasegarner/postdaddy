@@ -12,12 +12,7 @@ import {
 } from "@chakra-ui/react";
 import { NsfwAwareImage } from "../../components/NsfwAwareImage";
 import { formatBytes } from "../../utils";
-import {
-  FaFileDownload,
-  FaRegEdit,
-  FaRegHeart,
-  FaTrashAlt,
-} from "react-icons/fa";
+import { FaFileDownload, FaRegEdit, FaTrashAlt } from "react-icons/fa";
 import { NsfwAwareVideo } from "../../components/NsfwAwareVideo";
 import { FileDeleteModal } from "./components/FileDeleteModal";
 import { useActionModal } from "../../components/ActionDialog";
@@ -93,12 +88,12 @@ export function ContentPreviewSidebar(props: Props) {
                 {formatBytes(file.size)}
               </Text>
             </Box>
-            <IconButton
+            {/* <IconButton
               color="gray.400"
               aria-label={`Favorite ${file.filename}`}
               icon={<FaRegHeart />}
               variant={"ghost"}
-            />
+            /> */}
           </HStack>
         </Stack>
         <Stack>
@@ -185,7 +180,14 @@ export function ContentPreviewSidebar(props: Props) {
           </HStack>
         </Stack>
         <Stack spacing={3}>
-          <Button size="md" leftIcon={<FaFileDownload />}>
+          <Button
+            size="md"
+            leftIcon={<FaFileDownload />}
+            onClick={(e) => {
+              e.stopPropagation();
+              window.open(file.original_url);
+            }}
+          >
             Download
           </Button>
           <Button
