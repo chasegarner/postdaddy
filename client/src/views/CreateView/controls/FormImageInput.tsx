@@ -3,10 +3,12 @@ import {
   FormControl,
   FormLabel,
   HStack,
+  Spinner,
+  Text,
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
-import { ContentFile } from "../../../api/content";
+import { ContentFile, getContentFile } from "../../../api/content";
 import { useActionModal } from "../../../components/ActionDialog";
 import {
   ContentPreview,
@@ -24,18 +26,54 @@ export function FormImageInput(props: Props) {
   const toast = useToast();
   const { pushModal } = useActionModal();
   const [selectedFile, setSelectedFile] = React.useState<
-    ContentFile | undefined
+    ContentFile | "unknown" | undefined
   >();
+
+  const loadFile = async (fileId: string) => {
+    const [success, response] = await getContentFile(fileId);
+
+    if (success) {
+      setSelectedFile(response.file);
+    } else {
+      setSelectedFile("unknown");
+    }
+  };
+
+  React.useEffect(() => {
+    const selectedFileId = props.formik.values.fileId;
+    if (selectedFileId !== undefined) {
+      loadFile(selectedFileId);
+    }
+  }, []);
+
   return (
     <FormControl>
       <FormLabel htmlFor="link">Media Upload</FormLabel>
-      {props.formik.values.fileId !== "" && selectedFile !== undefined && (
-        <HStack>
-          <ContentPreview
-            initialContentType={ContentType.Image}
-            content={selectedFile.url}
-            nsfw={selectedFile.classification !== "sfw"}
-          />
+      {props.formik.values.fileId !== "" && selectedFile === undefined && (
+        <Spinner size="sm" />
+      )}
+      {props.formik.values.fileId !== "" &&
+        selectedFile !== undefined &&
+        selectedFile !== "unknown" && (
+          <HStack>
+            <ContentPreview
+              initialContentType={ContentType.Image}
+              content={selectedFile.url}
+              nsfw={selectedFile.classification !== "sfw"}
+            />
+            <Button
+              onClick={() => {
+                props.formik.setFieldValue("fileId", "");
+                setSelectedFile(undefined);
+              }}
+            >
+              Clear Selection
+            </Button>
+          </HStack>
+        )}
+      {props.formik.values.fileId !== "" && selectedFile === "unknown" && (
+        <HStack spacing={3}>
+          <Text>File not found.</Text>
           <Button
             onClick={() => {
               props.formik.setFieldValue("fileId", "");
