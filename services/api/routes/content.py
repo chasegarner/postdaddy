@@ -150,6 +150,38 @@ def get_single_file(context: RequestContext, principal: Principal):
     )
 
 
+class _CheckFileDependencyRequest(TypedDict):
+    files: list[str]
+
+
+@router.authorized_route("/content/pre-delete", method=HttpMethod.DELETE)
+def check_for_file_dependencies(context: RequestContext, principal: Principal):
+    request = trycast(_CheckFileDependencyRequest, context.body)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing content IDs")
+
+    controller = get_controller(principal)
+    file_id_to_dep_counts = controller.check_content_files_for_dependencies(
+        principal, request["files"]
+    )
+
+    return success(
+        {
+            "safe": [
+                file_id
+                for file_id, dep_count in file_id_to_dep_counts.items()
+                if dep_count <= 0
+            ],
+            "unsafe": [
+                file_id
+                for file_id, dep_count in file_id_to_dep_counts.items()
+                if dep_count > 0
+            ],
+        }
+    )
+
+
 class _DeleteFilesRequest(TypedDict):
     files: list[str]
 

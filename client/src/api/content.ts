@@ -114,6 +114,23 @@ export async function getContentFile(
   return makeApiResponse(response);
 }
 
+export interface CheckFilePostDependenciesResponse {
+  safe: string[];
+  unsafe: string[];
+}
+
+export async function checkFilePostDependencies(
+  ids: string[]
+): AsyncApiResponse<CheckFilePostDependenciesResponse> {
+  const response = await runDeleteRequest(
+    getApiEndpoint("content/pre-delete"),
+    {
+      files: ids,
+    }
+  );
+  return makeApiResponse(response);
+}
+
 interface DeleteContentFilesResponse extends GenericSuccessResponse {
   files: string[];
 }

@@ -1,6 +1,11 @@
 import { Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
-import { ContentFile, deleteFiles } from "../../../api/content";
+import {
+  CheckFilePostDependenciesResponse,
+  ContentFile,
+  checkFilePostDependencies,
+  deleteFiles,
+} from "../../../api/content";
 import { ManagableDialogProps } from "../../../components/ActionDialog";
 import DialogBox from "../../../components/DialogBox";
 import {
@@ -19,8 +24,25 @@ type Props = ManagableDialogProps & OwnProps;
 
 export function FileDeleteModal(props: Props) {
   const toast = useToast();
+
+  const [dependencyCheckResult, setDependencyCheckResult] = React.useState<
+    CheckFilePostDependenciesResponse | "error" | undefined
+  >();
+
   const [loading, setLoading] = React.useState(false);
   const initialFocusRef = React.useRef<any>();
+
+  async function checkFilesForDependencies() {
+    const [success, response] = await checkFilePostDependencies([
+      props.file.id,
+    ]);
+
+    if (success) {
+      setDependencyCheckResult(response);
+    } else {
+      setDependencyCheckResult("error");
+    }
+  }
 
   async function deleteFile() {
     setLoading(true);
@@ -46,6 +68,10 @@ export function FileDeleteModal(props: Props) {
     props.onClose();
   }
 
+  React.useEffect(() => {
+    checkFilesForDependencies();
+  }, []);
+
   return (
     <DialogBox
       title="Confirm Delete"
@@ -62,6 +88,13 @@ export function FileDeleteModal(props: Props) {
       modalProps={{ initialFocusRef }}
     >
       <Stack>
+        {dependencyCheckResult !== undefined &&
+          dependencyCheckResult !== "error" && (
+            <Text>
+              {dependencyCheckResult.safe.length}{" "}
+              {dependencyCheckResult.unsafe.length}
+            </Text>
+          )}
         <Text>Delete file {`${props.file.filename}`}?</Text>
       </Stack>
     </DialogBox>

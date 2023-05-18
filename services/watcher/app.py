@@ -54,7 +54,6 @@ class PostHandler(TableEventHandler):
             "payload": {
                 "new_info": {
                     "scheduled_date": new_item["scheduled_date"],
-                    "content_id": None,
                     "subreddit": new_item["content"]["subreddit"],
                     "account": new_item["account"],
                     "post_id": new_item["id"],
@@ -74,7 +73,6 @@ class PostHandler(TableEventHandler):
             "payload": {
                 "new_info": {
                     "scheduled_date": new_item["scheduled_date"],
-                    "content_id": None,
                     "subreddit": new_item["content"]["subreddit"],
                     "account": new_item["account"],
                     "post_id": new_item["id"],
@@ -83,7 +81,6 @@ class PostHandler(TableEventHandler):
                 },
                 "old_info": {
                     "scheduled_date": old_item["scheduled_date"],
-                    "content_id": None,
                     "subreddit": old_item["content"]["subreddit"],
                     "account": old_item["account"],
                     "post_id": old_item["id"],
@@ -102,7 +99,6 @@ class PostHandler(TableEventHandler):
             "payload": {
                 "old_info": {
                     "scheduled_date": old_item["scheduled_date"],
-                    "content_id": None,
                     "subreddit": old_item["content"]["subreddit"],
                     "account": old_item["account"],
                     "post_id": old_item["id"],

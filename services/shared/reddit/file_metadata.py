@@ -3,6 +3,11 @@ from typing import cast
 
 from shared.content.filesystem import ContentFilesystem
 from shared.events.reddit import PostInfo, PostInstance
+from shared.post_model import LifecycleStatus
+
+_DEPENDENCY_LIFECYCLE_STATUSES = frozenset(
+    [LifecycleStatus.DRAFT, LifecycleStatus.SCHEDULED]
+)
 
 
 class RedditMetadataManager:
@@ -10,9 +15,6 @@ class RedditMetadataManager:
         self._filesystem = filesystem
 
     def handle_new_post(self, principal_id: str, post_info: PostInfo):
-        # TODO (Launch): This comment is now incorrect, and content_id is entirely unused
-        # A post is a draft if scheduled_date is None
-        # A post is completed if content_id is not None
         file_id = post_info["file_id"]
 
         if file_id is None or file_id == "":
@@ -23,8 +25,16 @@ class RedditMetadataManager:
             del payload["file_id"]
 
         self._filesystem.update_file_metadata(
-            principal_id, file_id, _build_sort_key(post_info), payload
+            principal_id,
+            file_id,
+            _build_content_post_record_sort_key(post_info),
+            payload,
         )
+
+        if post_info["lifecycle"] in _DEPENDENCY_LIFECYCLE_STATUSES:
+            self._filesystem.add_post_dependency(
+                principal_id, file_id, post_info["post_id"], post_info["lifecycle"]
+            )
 
     def handle_update_post(
         self, principal_id: str, old_info: PostInfo, new_info: PostInfo
@@ -39,8 +49,13 @@ class RedditMetadataManager:
             return
 
         self._filesystem.delete_file_metadata(
-            principal_id, file_id, _build_sort_key(post_info)
+            principal_id, file_id, _build_content_post_record_sort_key(post_info)
         )
+
+        if post_info["lifecycle"] in _DEPENDENCY_LIFECYCLE_STATUSES:
+            self._filesystem.remove_post_dependency(
+                principal_id, file_id, post_info["post_id"], post_info["lifecycle"]
+            )
 
     def get_all_file_post_instances(self, principal_id: str, file_id: str):
         results = self._filesystem.query_file_metadata(principal_id, file_id, "")
@@ -60,7 +75,7 @@ class RedditMetadataManager:
         pass
 
 
-def _build_sort_key(post_info: PostInfo):
+def _build_content_post_record_sort_key(post_info: PostInfo):
     subreddit_name = post_info["subreddit"].lower()
     account_name = post_info["account"].lower()
     post_id = post_info["post_id"]

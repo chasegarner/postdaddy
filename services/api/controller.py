@@ -817,11 +817,11 @@ class Controller(metaclass=abc.ABCMeta):
 
     @require(Permission.EDIT_CONTENT)
     def update_content_filename(
-        self, principal: Principal, content_id: str, new_filename: str
+        self, principal: Principal, file_id: str, new_filename: str
     ):
         try:
             return self._content_manager.update_file(
-                principal.id, content_id, {"filename": new_filename}
+                principal.id, file_id, {"filename": new_filename}
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
@@ -842,11 +842,11 @@ class Controller(metaclass=abc.ABCMeta):
 
     @require(Permission.EDIT_CONTENT)
     def update_content_comment(
-        self, principal: Principal, content_id: str, new_comment: str
+        self, principal: Principal, file_id: str, new_comment: str
     ):
         try:
             return self._content_manager.update_file(
-                principal.id, content_id, {"comment": new_comment}
+                principal.id, file_id, {"comment": new_comment}
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
@@ -855,12 +855,12 @@ class Controller(metaclass=abc.ABCMeta):
     def update_content_classification(
         self,
         principal: Principal,
-        content_id: str,
+        file_id: str,
         new_classification: ContentClassification,
     ):
         try:
             return self._content_manager.update_file(
-                principal.id, content_id, {"classification": new_classification}
+                principal.id, file_id, {"classification": new_classification}
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
@@ -868,6 +868,12 @@ class Controller(metaclass=abc.ABCMeta):
     @require(Permission.DELETE_CONTENT)
     def delete_content_files(self, principal: Principal, file_ids: list[str]):
         return self._content_manager.delete_files(principal.id, file_ids)
+
+    @require(Permission.DELETE_CONTENT)
+    def check_content_files_for_dependencies(
+        self, principal: Principal, file_ids: list[str]
+    ):
+        return self._content_manager.get_post_dependency_counts(principal.id, file_ids)
 
     def get_file_upload_status_codes(self, file_ids: list[str]):
         return self._content_manager.get_upload_status_codes(file_ids)

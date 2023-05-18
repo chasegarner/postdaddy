@@ -8,7 +8,6 @@ from shared.post_model import LifecycleStatus
 
 class PostInstance(TypedDict):
     scheduled_date: str | None
-    content_id: str | None
     subreddit: str
     account: str
     post_id: str

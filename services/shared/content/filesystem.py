@@ -375,6 +375,56 @@ class ContentFilesystem:
             namespaced_metadata,
         )
 
+    def add_post_dependency(
+        self, principal_id: str, file_id: str, post_id: str, dependency_type: str
+    ):
+        self._table_adapter.update_string_set(
+            _make_pkey(principal_id),
+            _make_dependencies_skey(file_id),
+            dependency_type,
+            set([post_id]),
+            None,
+        )
+
+    def remove_post_dependency(
+        self, principal_id: str, file_id: str, post_id: str, dependency_type: str
+    ):
+        self._table_adapter.update_string_set(
+            _make_pkey(principal_id),
+            _make_dependencies_skey(file_id),
+            dependency_type,
+            None,
+            set([post_id]),
+        )
+
+    def get_post_dependency_counts(self, principal_id: str, file_ids: list[str]):
+        results = self._table_adapter.batch_read(
+            [
+                {
+                    _PARTITION_KEY_NAME: principal_id,
+                    _SORT_KEY_NAME: _make_dependencies_skey_value(file_id),
+                }
+                for file_id in file_ids
+            ]
+        )
+
+        all_counts: dict[str, int] = {file_id: 0 for file_id in file_ids}
+
+        for deps_row in results:
+            deps_row = cast(dict[str, Any], deps_row)
+            del deps_row[_PARTITION_KEY_NAME]
+            file_id = deps_row[_SORT_KEY_NAME].removeprefix("dependencies_")
+            del deps_row[_SORT_KEY_NAME]
+
+            count = 0
+            for _dependency_type, post_id_set in deps_row.items():
+                post_id_set = cast(set[str], post_id_set)
+                count += len(post_id_set)
+
+            all_counts[file_id] = count
+
+        return all_counts
+
     def update_file_tags(
         self,
         principal_id: str,
@@ -732,6 +782,14 @@ def _make_skey(file_id: str) -> DynamoKey:
 
 def _make_skey_value(file_id: str) -> str:
     return f"file_{file_id}"
+
+
+def _make_dependencies_skey(file_id: str) -> DynamoKey:
+    return {"name": _SORT_KEY_NAME, "value": _make_dependencies_skey_value(file_id)}
+
+
+def _make_dependencies_skey_value(file_id: str) -> str:
+    return f"dependencies_{file_id}"
 
 
 def _make_metadata_skey(file_id: str, metadata_key: str) -> DynamoKey:
