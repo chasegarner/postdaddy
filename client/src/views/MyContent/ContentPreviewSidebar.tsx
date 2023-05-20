@@ -20,6 +20,7 @@ import { makeShortFormatDate } from "../../utilities/date";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import { FileContentClassificationInlineSelect } from "./components/FileContentClassificationInlineSelect";
 import { FileCommentEditable } from "./components/FileCommentEditable";
+import { FileTagSelectionMultiSelect } from "./components/FileTagSelectionMultiSelect";
 
 interface Props {
   files: ContentFile[];
@@ -159,17 +160,7 @@ export function ContentPreviewSidebar(props: Props) {
           <Text fontWeight={"medium"} color="gray.900">
             Tags
           </Text>
-          <HStack mt="2" justify={"space-between"} align={"center"}>
-            <Text fontSize={"sm"} color="gray.500">
-              (none)
-            </Text>
-            <IconButton
-              aria-label={`Add tags to ${file.filename}`}
-              icon={<FaRegEdit />}
-              variant={"ghost"}
-              color={"gray.400"}
-            />
-          </HStack>
+          <FileTagSelectionMultiSelect allTags={[]} />
         </Stack>
         <Stack>
           <Text fontWeight={"medium"} color="gray.900">

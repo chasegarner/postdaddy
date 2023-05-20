@@ -470,7 +470,7 @@ class ContentFilesystem:
         existing_file_tags = file_to_update["tags"] or set()
 
         if tag_to_add in existing_file_tags:
-            return
+            return tag_to_add
 
         if len(existing_file_tags) >= _MAXIMUM_TAGS_PER_FILE:
             raise TooManyTagsError(_MAXIMUM_TAGS_PER_FILE)
@@ -488,6 +488,8 @@ class ContentFilesystem:
         else:
             raise TagLimitExceededError(_MAXIMUM_TAGS_PER_PRINCIPAL)
 
+        return tag_to_add
+
     def delete_tag_from_file(self, principal_id: str, file_id: str, tag_to_remove: str):
         file_to_update = self._get_raw_file(principal_id, file_id)
 
@@ -503,6 +505,8 @@ class ContentFilesystem:
             None,
             set(tag_to_remove),
         )
+
+        return tag_to_remove
 
     def delete_files(self, principal_id: str, file_ids: list[str]):
         if not self._event_manager:

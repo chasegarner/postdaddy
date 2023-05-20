@@ -11,14 +11,13 @@ import {
   Text,
 } from "@chakra-ui/react";
 import React from "react";
-import { ContentFile, ContentTag } from "../../api/content";
+import { ContentFile } from "../../api/content";
 import { ManagableDialogProps } from "../../components/ActionDialog";
-import { TagSelectionComboBox } from "./TagSelectionComboBox";
+import { FileTagSelectionMultiSelect } from "./components/FileTagSelectionMultiSelect";
 
 interface OwnEditFileTagsModalProps {
   targetFile: ContentFile;
-  allTags: ContentTag[] | undefined;
-  createTag: (name: string) => Promise<boolean>;
+  allTags: string[] | undefined;
 }
 
 type EditFileTagsModalProps = ManagableDialogProps & OwnEditFileTagsModalProps;
@@ -40,10 +39,7 @@ export function EditFileTagsModal(props: EditFileTagsModalProps) {
         <ModalCloseButton />
         <ModalBody>
           <Stack>
-            <TagSelectionComboBox
-              allTags={props.allTags ?? []}
-              createTag={props.createTag}
-            />
+            <FileTagSelectionMultiSelect allTags={props.allTags ?? []} />
           </Stack>
         </ModalBody>
       </ModalContent>

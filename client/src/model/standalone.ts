@@ -83,7 +83,7 @@ Yup.addMethod(
     return this.test(
       "isInvalidIf",
       errorMessage,
-      (value, context) => !(test(value) === true)
+      (value, context) => !(test(value ?? false) === true)
     );
   }
 );
@@ -119,7 +119,7 @@ Yup.addMethod(
         value === undefined
           ? true
           : approvedBaseUrls.some((baseUrl: string) =>
-              testUrlMembership(value, baseUrl)
+              testUrlMembership(value ?? "", baseUrl)
             )
     );
   }
@@ -141,7 +141,7 @@ Yup.addMethod(
         value === undefined
           ? true
           : !disallowedBaseUrls.some((baseUrl: string) =>
-              testUrlMembership(value, baseUrl)
+              testUrlMembership(value ?? "", baseUrl)
             )
     );
   }

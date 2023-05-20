@@ -1,5 +1,9 @@
 import { DateTime, DateTimeUnit } from "luxon";
 
+// This solution isn't good, but there should be no case where toISO returns an invalid date.
+const FIRST_VALID_ISO_DATE = "1970-01-01T00:00:00Z";
+const LAST_VALID_ISO_DATE = "2038-01-19T03:14:07Z";
+
 export interface DateRange {
   start: string;
   end: string;
@@ -44,8 +48,8 @@ export function getWeekDateRangeFromStartDate(
     .startOf("day");
   const endDate = startDate.plus({ days: 6 }).endOf("day");
   return {
-    start: startDate.toISO(),
-    end: endDate.toISO(),
+    start: startDate.toISO() ?? FIRST_VALID_ISO_DATE,
+    end: endDate.toISO() ?? LAST_VALID_ISO_DATE,
   };
 }
 
@@ -59,8 +63,8 @@ export function getMonthDateRangeFromStartDate(
     .startOf("day");
   const endDate = startDate.plus({ days: 30 }).endOf("day");
   return {
-    start: startDate.toISO(),
-    end: endDate.toISO(),
+    start: startDate.toISO() ?? FIRST_VALID_ISO_DATE,
+    end: endDate.toISO() ?? LAST_VALID_ISO_DATE,
   };
 }
 
@@ -75,8 +79,8 @@ export function getMonthDateRange(
 }
 
 function getDateRange(date: DateTime, unit: DateTimeUnit) {
-  const start = date.startOf(unit).toISO();
-  const end = date.endOf(unit).toISO();
+  const start = date.startOf(unit).toISO() ?? FIRST_VALID_ISO_DATE;
+  const end = date.endOf(unit).toISO() ?? LAST_VALID_ISO_DATE;
   return {
     start,
     end,
@@ -89,13 +93,14 @@ export function getWithinOffsetDateRange(
 ): DateRange {
   if (offsetInDays > 0) {
     return {
-      start: date.toISO(),
-      end: offsetDateByDays(date, offsetInDays).toISO(),
+      start: date.toISO() ?? FIRST_VALID_ISO_DATE,
+      end: offsetDateByDays(date, offsetInDays).toISO() ?? LAST_VALID_ISO_DATE,
     };
   } else {
     return {
-      end: date.toISO(),
-      start: offsetDateByDays(date, offsetInDays).toISO(),
+      end: date.toISO() ?? LAST_VALID_ISO_DATE,
+      start:
+        offsetDateByDays(date, offsetInDays).toISO() ?? FIRST_VALID_ISO_DATE,
     };
   }
 }
@@ -147,8 +152,8 @@ export function makeIsoStringDateRange(
     .endOf("day");
 
   return {
-    start: startDate.toISO(),
-    end: endDate.toISO(),
+    start: startDate.toISO() ?? FIRST_VALID_ISO_DATE,
+    end: endDate.toISO() ?? LAST_VALID_ISO_DATE,
   };
 }
 

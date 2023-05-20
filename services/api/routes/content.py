@@ -52,13 +52,9 @@ def add_tag(context: RequestContext, principal: Principal):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected ids and tags")
 
     controller = get_controller(principal)
+    tag = controller.add_tag_to_file(principal, request["id"], request["tag"])
 
-    try:
-        controller.add_tag_to_file(principal, request["id"], request["tag"])
-    except:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Failed to add tag")
-
-    return success({"success": request["id"]})
+    return success({"added": tag})
 
 
 @router.authorized_route("/content/update/tags", method=HttpMethod.DELETE)
@@ -68,13 +64,9 @@ def delete_tag(context: RequestContext, principal: Principal):
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected ids and tags")
 
     controller = get_controller(principal)
+    tag = controller.delete_tag_from_file(principal, request["id"], request["tag"])
 
-    try:
-        controller.delete_tag_from_file(principal, request["id"], request["tag"])
-    except:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Failed to delete tag")
-
-    return success({"success": request["id"]})
+    return success({"deleted": tag})
 
 
 class _UpdateCommentRequest(_BaseUpdateRequest):

@@ -194,51 +194,42 @@ export async function updateContentComment(
   return makeApiResponse(response);
 }
 
-interface UpdateTagsResponse extends GenericSuccessResponse {
-  ids: string[];
+interface AddTagToContentResponse extends GenericSuccessResponse {
+  added: string;
 }
 
-export async function updateTags(
-  ids: string[],
-  tagsToAdd: string[],
-  tagsToDelete: string[]
-): AsyncApiResponse<UpdateTagsResponse> {
-  const response = await runPutRequest("content/update/tags", {
-    content: ids,
-    add: tagsToAdd,
-    delete: tagsToDelete,
+export async function addTagToContent(
+  id: string,
+  tag: string
+): AsyncApiResponse<AddTagToContentResponse> {
+  const response = await runPostRequest("content/update/tags", {
+    id,
+    tag,
   });
   return makeApiResponse(response);
 }
 
-export interface ContentTag {
-  id: string;
-  name: string;
-  color: string;
-  file_count: number;
+interface DeleteTagFromContentResponse extends GenericSuccessResponse {
+  deleted: string;
+}
+
+export async function deleteTagFromContent(
+  id: string,
+  tag: string
+): AsyncApiResponse<DeleteTagFromContentResponse> {
+  const response = await runDeleteRequest("content/update/tags", {
+    id,
+    tag,
+  });
+  return makeApiResponse(response);
 }
 
 interface GetAllTagsResponse extends GenericSuccessResponse {
-  tags: ContentTag[];
+  tags: string[];
 }
 
 export async function getAllTags(): AsyncApiResponse<GetAllTagsResponse> {
   const response = await runGetRequest(getApiEndpoint("content/tags"));
-  return makeApiResponse(response);
-}
-
-interface CreateTagResponse {
-  created: ContentTag;
-}
-
-export async function createTag(
-  value: string,
-  color: string
-): AsyncApiResponse<CreateTagResponse> {
-  const response = await runPostRequest(getApiEndpoint("content/tags"), {
-    value,
-    color,
-  });
   return makeApiResponse(response);
 }
 

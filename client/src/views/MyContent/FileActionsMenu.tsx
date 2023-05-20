@@ -11,11 +11,7 @@ import {
 import React from "react";
 import { FaEllipsisH } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import {
-  ContentFile,
-  ContentTag,
-  updateContentClassification,
-} from "../../api/content";
+import { ContentFile, updateContentClassification } from "../../api/content";
 import { useActionModal } from "../../components/ActionDialog";
 import { showApiError } from "../../context/NotificationContext";
 import { Paths } from "../../routes";
@@ -30,8 +26,7 @@ interface Props {
   onUpdateFile: (updatedFile: ContentFile) => void;
   onDeleteFile: (file: ContentFile) => void;
   setFileLoading: (loading: boolean) => void;
-  tags: ContentTag[] | undefined;
-  createTag: (name: string) => Promise<boolean>;
+  tags: string[] | undefined;
 }
 
 export function FileActionsMenu(props: Props) {
@@ -79,7 +74,6 @@ export function FileActionsMenu(props: Props) {
               pushModal(EditFileTagsModal, {
                 targetFile: file,
                 allTags: props.tags,
-                createTag: props.createTag,
               });
             }}
           >

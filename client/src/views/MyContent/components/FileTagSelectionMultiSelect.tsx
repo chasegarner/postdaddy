@@ -16,16 +16,17 @@ import {
 import { useCombobox, useMultipleSelection } from "downshift";
 import React from "react";
 import { FiTag } from "react-icons/fi";
-import { ContentTag } from "../../api/content";
+import { ContentFile } from "../../../api/content";
 
 interface Props {
-  allTags: ContentTag[];
-  createTag: (name: string) => Promise<boolean>;
+  // file: ContentFile;
+  // updateFile: (file: ContentFile) => void;
+  allTags: string[];
 }
 
 interface TagListItem {
   type: "tag";
-  tag: ContentTag;
+  tag: string;
 }
 
 interface ActionListItem {
@@ -37,28 +38,28 @@ interface ActionListItem {
 
 type SelectionItem = TagListItem | ActionListItem;
 
-export function TagSelectionComboBox(props: Props) {
+export function FileTagSelectionMultiSelect(props: Props) {
   const [inputValue, setInputValue] = React.useState("");
-  const [selectedItems, setSelectedItems] = React.useState<ContentTag[]>([]);
+  const [selectedItems, setSelectedItems] = React.useState<string[]>([]);
   const items = React.useMemo(
     () => generateItems(selectedItems, inputValue),
     [selectedItems, inputValue]
   );
 
   function generateItems(
-    selectedTags: ContentTag[],
+    selectedTags: string[],
     inputValue: string
   ): SelectionItem[] {
     const cleanedInputValue = inputValue.trim();
     const availableActions: ActionListItem[] = [];
     const isInputNew =
       props.allTags.find(
-        (tag) => tag.name.toLowerCase() === cleanedInputValue.toLowerCase()
+        (tag) => tag.toLowerCase() === cleanedInputValue.toLowerCase()
       ) === undefined;
     if (cleanedInputValue !== "" && isInputNew) {
       availableActions.push({
         type: "action",
-        action: async () => await props.createTag(cleanedInputValue),
+        action: async () => {}, // await props.createTag(cleanedInputValue),
         key: "create-tag",
         renderer: () => `Create tag "${cleanedInputValue}"`,
       });
@@ -70,9 +71,9 @@ export function TagSelectionComboBox(props: Props) {
         .filter(
           (item) =>
             cleanedInputValue === "" ||
-            item.name.toLowerCase().startsWith(cleanedInputValue.toLowerCase())
+            item.toLowerCase().startsWith(cleanedInputValue.toLowerCase())
         )
-        .sort((a, b) => (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1))
+        .sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1))
         .map((tag) => {
           return { type: "tag" as any, tag };
         }),
@@ -112,11 +113,7 @@ export function TagSelectionComboBox(props: Props) {
   } = useCombobox({
     items: items,
     itemToString(item) {
-      return item
-        ? item.type === "tag"
-          ? item.tag.name
-          : item.renderer()
-        : "";
+      return item ? (item.type === "tag" ? item.tag : item.renderer()) : "";
     },
     defaultHighlightedIndex: 0, // after selection, highlight the first item.
     selectedItem: null,
@@ -182,12 +179,12 @@ export function TagSelectionComboBox(props: Props) {
       <ListItem
         {...listItemStyles}
         backgroundColor={index === highlightedIndex ? "blue.200" : "bg-surface"}
-        key={`${item.type === "tag" ? item.tag.id : item.key}${index}`}
+        key={`${item.type === "tag" ? item.tag : item.key}${index}`}
         {...getItemProps({ item, index })}
       >
-        <Text>{item.type === "tag" ? item.tag.name : item.renderer()}</Text>
+        <Text>{item.type === "tag" ? item.tag : item.renderer()}</Text>
         <Text fontSize={"sm"} color="gray.700">
-          {item.type === "tag" ? item.tag.id : ""}
+          {item.type === "tag" ? item.tag : ""}
         </Text>
       </ListItem>
     );
@@ -245,7 +242,7 @@ export function TagSelectionComboBox(props: Props) {
                 index,
               })}
             >
-              <TagLabel>{selectedItemForRender.name}</TagLabel>
+              <TagLabel>{selectedItemForRender}</TagLabel>
               <TagCloseButton
                 onClick={(e) => {
                   e.stopPropagation();
