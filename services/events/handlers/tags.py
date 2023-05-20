@@ -14,11 +14,11 @@ logger = logging.getLogger(__name__)
 def _increment_tag_counters(
     context: RunnerContext, principal_id: str, event: CreateFileEventPayload
 ):
-    tag_ids = event["created_file"]["tags"]
-    if not tag_ids:
+    tag_values = event["created_file"]["tags"]
+    if not tag_values:
         return True
-    for tag_id in tag_ids:
-        context.tag_manager.increment_tag_count(principal_id, tag_id)
+
+    context.tag_manager.increment_tags(principal_id, tag_values)
 
     return True
 
@@ -30,12 +30,10 @@ def _update_tag_counters(
     new_version_tags = event["current_version"]["tags"] or set()
 
     added_tags = new_version_tags.difference(old_version_tags)
-    for tag_id in added_tags:
-        context.tag_manager.increment_tag_count(principal_id, tag_id)
+    context.tag_manager.increment_tags(principal_id, added_tags)
 
     removed_tags = old_version_tags.difference(new_version_tags)
-    for tag_id in removed_tags:
-        context.tag_manager.decrement_tag_count(principal_id, tag_id)
+    context.tag_manager.decrement_tags(principal_id, removed_tags)
 
     return True
 
@@ -48,11 +46,11 @@ def _decrement_tag_counters(
         principal_id,
         event["deleted_file"]["sk"],
     )
-    tag_ids = event["deleted_file"]["tags"]
-    if not tag_ids:
+    tag_values = event["deleted_file"]["tags"]
+    if not tag_values:
         return True
-    for tag_id in tag_ids:
-        context.tag_manager.decrement_tag_count(principal_id, tag_id)
+
+    context.tag_manager.decrement_tags(principal_id, tag_values)
 
     return True
 

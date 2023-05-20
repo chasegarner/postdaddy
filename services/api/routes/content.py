@@ -41,24 +41,40 @@ def update_filename(context: RequestContext, principal: Principal):
     return success({"file": updated_file})
 
 
-class _UpdateTagsRequest(TypedDict):
-    content: list[str]
-    add: list[str]
-    delete: list[str]
+class _UpdateTagRequest(_BaseUpdateRequest):
+    tag: str
 
 
-@router.authorized_route("/content/update/tags", method=HttpMethod.PUT)
-def update_tags(context: RequestContext, principal: Principal):
-    request = trycast(_UpdateTagsRequest, context.body)
+@router.authorized_route("/content/update/tags", method=HttpMethod.POST)
+def add_tag(context: RequestContext, principal: Principal):
+    request = trycast(_UpdateTagRequest, context.body)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected ids and tags")
 
     controller = get_controller(principal)
-    errors = controller.update_content_tags(
-        principal, request["content"], request["add"], request["delete"]
-    )
 
-    return success({"success": request["content"], "errors": errors})
+    try:
+        controller.add_tag_to_file(principal, request["id"], request["tag"])
+    except:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Failed to add tag")
+
+    return success({"success": request["id"]})
+
+
+@router.authorized_route("/content/update/tags", method=HttpMethod.DELETE)
+def delete_tag(context: RequestContext, principal: Principal):
+    request = trycast(_UpdateTagRequest, context.body)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Expected ids and tags")
+
+    controller = get_controller(principal)
+
+    try:
+        controller.delete_tag_from_file(principal, request["id"], request["tag"])
+    except:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Failed to delete tag")
+
+    return success({"success": request["id"]})
 
 
 class _UpdateCommentRequest(_BaseUpdateRequest):
@@ -205,27 +221,6 @@ def get_all_tags(_context: RequestContext, principal: Principal):
     tags = controller.get_all_content_tags(principal)
 
     return success({"tags": tags})
-
-
-class _CreateTagRequest(TypedDict):
-    value: str
-    color: str
-
-
-@router.authorized_route("/content/tags", method=HttpMethod.POST)
-def create_tag(context: RequestContext, principal: Principal):
-    request = trycast(_CreateTagRequest, context.body)
-
-    if not request:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing value or color")
-
-    controller = get_controller(principal)
-
-    new_tag = controller.create_content_tag(
-        principal, request["value"], request["color"]
-    )
-
-    return success({"created": new_tag})
 
 
 class _GetUploadStatusRequest(TypedDict):

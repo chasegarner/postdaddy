@@ -3,7 +3,7 @@ import logging
 import time
 from typing import Any, Literal, TypedDict, cast
 
-from shared.content.tags import Tag, TagManager
+from shared.content.tags import TagManager, normalize_tag_value, validate_tag_value
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
 from shared.dynamo_expression import (
     AndExpression,
@@ -105,7 +105,7 @@ class _FileRecordBase(TypedDict):
     preview_url: str
     size: int
     last_posted: str | None
-    tags: list[Tag]
+    tags: list[str]
     comment: str
     mime: str
 
@@ -218,6 +218,8 @@ _SORT_TO_INDEX_NAME: dict[FileSortBy, _IndexInfo] = {
     "last_posted": {"name": "ByLastPostedDate", "sk_name": "last_posted"},
 }
 _MAXIMUM_COMMENT_CHARACTERS = 255
+_MAXIMUM_TAGS_PER_FILE = 20
+_MAXIMUM_TAGS_PER_PRINCIPAL = 1000
 
 
 class _Filters(TypedDict, total=False):
@@ -263,7 +265,9 @@ class ContentFilesystem:
             "uploaded_by": file_attributes["uploaded_by"],
             "comment": file_attributes["comment"][:_MAXIMUM_COMMENT_CHARACTERS],
             "size": file_attributes["size"],
-            "tags": set(file_attributes["tags"])
+            "tags": self._resolve_initial_tags_for_file(
+                principal_id, set(file_attributes["tags"])
+            )
             if file_attributes["tags"] != []
             else None,
             "mime": file_attributes["mime"],
@@ -425,32 +429,80 @@ class ContentFilesystem:
 
         return all_counts
 
-    def update_file_tags(
-        self,
-        principal_id: str,
-        file_ids: list[str],
-        tags_to_add: list[str],
-        tags_to_delete: list[str],
-    ):
-        all_exist = self._tag_manager.verify_tags_exist(
-            principal_id, tags_to_add + tags_to_delete
-        )
-        if not all_exist:
-            raise InvalidInputError("Referenced tags don't all exist")
-        error_ids: list[str] = []
-        for file_id in file_ids:
+    def _resolve_initial_tags_for_file(self, principal_id: str, tags_to_add: set[str]):
+        if not tags_to_add:
+            return None
+
+        limited_tags = list(tags_to_add)[:_MAXIMUM_TAGS_PER_FILE]
+        all_tags = self._tag_manager.get_tags_set(principal_id)
+
+        tags_to_apply: set[str] = set()
+
+        # Note: It's possible to bypass the 1000 tag per principal limit if multiple upload sessions
+        # occur at once.
+        for tag_to_add in limited_tags:
+            tag_to_add = normalize_tag_value(tag_to_add)
+
             try:
-                self._table_adapter.update_string_set(
-                    _make_pkey(principal_id),
-                    _make_skey(file_id),
-                    "tags",
-                    set(tags_to_add),
-                    set(tags_to_delete),
-                )
-            except:
-                logger.exception("Failed to update file tags")
-                error_ids.append(file_id)
-        return error_ids
+                validate_tag_value(tag_to_add)
+            except InvalidInputError:
+                continue
+
+            if tag_to_add in all_tags or len(all_tags) < _MAXIMUM_TAGS_PER_PRINCIPAL:
+                tags_to_apply.add(tag_to_add)
+                all_tags.add(tag_to_add)
+
+        return tags_to_apply if tags_to_apply else None
+
+    def add_tag_to_file(self, principal_id: str, file_id: str, tag_to_add: str):
+        file_to_update = self._get_raw_file(principal_id, file_id)
+
+        if not file_to_update:
+            raise FileDoesNotExistError(file_id)
+
+        tag_to_add = normalize_tag_value(tag_to_add)
+
+        try:
+            validate_tag_value(tag_to_add)
+        except InvalidInputError:
+            raise InvalidTagValueError(tag_to_add)
+
+        existing_file_tags = file_to_update["tags"] or set()
+
+        if tag_to_add in existing_file_tags:
+            return
+
+        if len(existing_file_tags) >= _MAXIMUM_TAGS_PER_FILE:
+            raise TooManyTagsError(_MAXIMUM_TAGS_PER_FILE)
+
+        all_tags = self._tag_manager.get_tags_set(principal_id)
+
+        if tag_to_add in all_tags or len(all_tags) < _MAXIMUM_TAGS_PER_PRINCIPAL:
+            self._table_adapter.update_string_set(
+                _make_pkey(principal_id),
+                _make_skey(file_id),
+                "tags",
+                set(tag_to_add),
+                None,
+            )
+        else:
+            raise TagLimitExceededError(_MAXIMUM_TAGS_PER_PRINCIPAL)
+
+    def delete_tag_from_file(self, principal_id: str, file_id: str, tag_to_remove: str):
+        file_to_update = self._get_raw_file(principal_id, file_id)
+
+        if not file_to_update:
+            raise FileDoesNotExistError(file_id)
+
+        tag_to_remove = normalize_tag_value(tag_to_remove)
+
+        self._table_adapter.update_string_set(
+            _make_pkey(principal_id),
+            _make_skey(file_id),
+            "tags",
+            None,
+            set(tag_to_remove),
+        )
 
     def delete_files(self, principal_id: str, file_ids: list[str]):
         if not self._event_manager:
@@ -647,22 +699,10 @@ class ContentFilesystem:
     def _make_user_visible_files(
         self, principal_id: str, file_records: list[RawFileRecord]
     ):
-        seen_tag_ids: set[str] = set()
-        for file_record in file_records:
-            file_tags = file_record["tags"]
-            if file_tags:
-                seen_tag_ids.update(file_tags)
-        full_tags = self._tag_manager.get_specified_tags(principal_id, seen_tag_ids)
-        seen_tags: dict[str, Tag] = {tag["id"]: tag for tag in full_tags}
-        return [
-            _make_user_visible_file(file_record, seen_tags)
-            for file_record in file_records
-        ]
+        return [_make_user_visible_file(file_record) for file_record in file_records]
 
 
-def _make_user_visible_file(
-    file_record: RawFileRecord, known_tags: dict[str, Tag]
-) -> FileRecord:
+def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
     url_maker = _UploadcareFileGetter()
     _file_prefix, file_id = file_record[_SORT_KEY_NAME].split("_", maxsplit=1)
     user_visible_file_base: _FileRecordBase = {
@@ -676,9 +716,7 @@ def _make_user_visible_file(
         "preview_url": url_maker.get_preview_url(file_record),
         "size": file_record["size"],
         "last_posted": file_record["last_posted"],
-        "tags": [known_tags[tag] for tag in file_record["tags"] if tag in known_tags]
-        if file_record["tags"]
-        else [],
+        "tags": sorted(file_record["tags"]) if file_record["tags"] else [],
         "comment": file_record["comment"],
         "mime": file_record["mime"],
     }
@@ -822,3 +860,21 @@ def _validate_filename(input_filename: str):
         )
 
     return input_filename.strip()[:255]
+
+
+class TooManyTagsError(Exception):
+    def __init__(self, limit: int, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.limit = limit
+
+
+class TagLimitExceededError(Exception):
+    def __init__(self, limit: int, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.limit = limit
+
+
+class InvalidTagValueError(Exception):
+    def __init__(self, tag_value: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.tag_value = tag_value

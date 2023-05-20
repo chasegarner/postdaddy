@@ -596,6 +596,59 @@ class DynamoAdapter:
             **kwargs,
         )
 
+    def update_ints_by_delta(
+        self,
+        partition_key: DynamoKey,
+        sort_key: DynamoKey | None,
+        values_to_update: dict[str, int],
+        min_values: dict[str, int] | None = None,
+        initial_values: dict[str, int] | None = None,
+    ):
+        if not values_to_update:
+            return
+
+        attribute_values = {}
+        update_expression_parts: list[str] = []
+        expression_attribute_names = {}
+
+        for i, (field, delta) in enumerate(values_to_update.items()):
+            field_placeholder = f"#field{i}"
+            delta_placeholder = f":delta{i}"
+            initial_value_placeholder = f":initial_value{i}"
+
+            update_expression_parts.append(
+                f"SET {field_placeholder} = if_not_exists({field_placeholder}, {initial_value_placeholder}) + {delta_placeholder}"
+            )
+            expression_attribute_names[field_placeholder] = field
+            attribute_values[delta_placeholder] = delta
+            attribute_values[initial_value_placeholder] = (
+                initial_values.get(field, 0) if initial_values else 0
+            )
+
+        if min_values:
+            condition_expression_parts: list[str] = []
+            for i, (field, min_value) in enumerate(min_values.items()):
+                field_placeholder = f"#field{i}"
+                min_value_placeholder = f":min_value{i}"
+
+                condition_expression_parts.append(
+                    f"{field_placeholder} + :delta{i} >= {min_value_placeholder}"
+                )
+                attribute_values[min_value_placeholder] = min_value
+
+            kwargs = {"ConditionExpression": " AND ".join(condition_expression_parts)}
+        else:
+            kwargs = {}
+
+        return self.table.update_item(
+            Key=_build_keys(partition_key, sort_key),
+            UpdateExpression=", ".join(update_expression_parts),
+            ExpressionAttributeNames=expression_attribute_names,
+            ExpressionAttributeValues=attribute_values,
+            ReturnValues="NONE",
+            **kwargs,
+        )
+
     def increment(
         self,
         partition_key: DynamoKey,
@@ -603,6 +656,16 @@ class DynamoAdapter:
         value_to_increment: str,
     ):
         return self.update_int_by_delta(partition_key, sort_key, value_to_increment, 1)
+
+    def increment_many(
+        self,
+        partition_key: DynamoKey,
+        sort_key: DynamoKey | None,
+        values_to_increment: list[str],
+    ):
+        return self.update_ints_by_delta(
+            partition_key, sort_key, {value: 1 for value in values_to_increment}
+        )
 
     def decrement(
         self,
@@ -615,6 +678,16 @@ class DynamoAdapter:
         # TODO: min_value doesn't work
         return self.update_int_by_delta(
             partition_key, sort_key, value_to_decrement, -1, min_value
+        )
+
+    def decrement_many(
+        self,
+        partition_key: DynamoKey,
+        sort_key: DynamoKey | None,
+        values_to_increment: list[str],
+    ):
+        return self.update_ints_by_delta(
+            partition_key, sort_key, {value: -1 for value in values_to_increment}
         )
 
     def update_string_set(
@@ -648,6 +721,33 @@ class DynamoAdapter:
             UpdateExpression=update_expression,
             ExpressionAttributeNames={"#the_set": set_name},
             ExpressionAttributeValues=expression_attribute_values,
+            ReturnValues="NONE",
+        )
+
+    def remove_keys(
+        self,
+        partition_key: DynamoKey,
+        sort_key: DynamoKey | None,
+        value_to_update: str,
+        keys_to_remove: list[str],
+    ):
+        if not keys_to_remove:
+            return
+
+        # Constructing UpdateExpression and ExpressionAttributeNames
+        update_expression_parts: list[str] = []
+        expression_attribute_names = {"#field": value_to_update}
+        for i, key in enumerate(keys_to_remove):
+            placeholder = f"key{i}"
+            update_expression_parts.append(f"#field.#{placeholder}")
+            expression_attribute_names[f"#{placeholder}"] = key
+
+        update_expression = "REMOVE " + ", ".join(update_expression_parts)
+
+        return self.table.update_item(
+            Key=_build_keys(partition_key, sort_key),
+            UpdateExpression=update_expression,
+            ExpressionAttributeNames=expression_attribute_names,
             ReturnValues="NONE",
         )
 

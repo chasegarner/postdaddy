@@ -13,12 +13,16 @@ from shared.content.filesystem import (
     ContentFilesystem,
     FileDoesNotExistError,
     FileSortBy,
+    InvalidTagValueError,
+    TagLimitExceededError,
+    TooManyTagsError,
 )
 from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
 from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.emails import EmailUpdater
 from shared.error import (
+    InvalidInputError,
     LimitError,
     PermissionsError,
     PreconditionError,
@@ -813,7 +817,7 @@ class Controller(metaclass=abc.ABCMeta):
         return self._content_manager.get_file_info(principal.id, file_id)
 
     def get_all_content_tags(self, principal: Principal):
-        return self._tag_manager.get_tags(principal.id)
+        return self._tag_manager.get_tags_list(principal.id)
 
     @require(Permission.EDIT_CONTENT)
     def update_content_filename(
@@ -826,16 +830,34 @@ class Controller(metaclass=abc.ABCMeta):
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
 
-    def update_content_tags(
+    def add_tag_to_file(
         self,
         principal: Principal,
-        content_ids: list[str],
-        tags_to_add: list[str],
-        tags_to_delete: list[str],
+        file_id: str,
+        tag_to_add: str,
     ):
         try:
-            return self._content_manager.update_file_tags(
-                principal.id, content_ids, tags_to_add, tags_to_delete
+            return self._content_manager.add_tag_to_file(
+                principal.id, file_id, tag_to_add
+            )
+        except FileDoesNotExistError as e:
+            raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
+        except InvalidTagValueError as e:
+            raise InvalidInputError(f'Tag "{e.tag_value}" is not valid')
+        except TagLimitExceededError as e:
+            raise InvalidInputError(f"Cannot have more than {e.limit} tags per account")
+        except TooManyTagsError as e:
+            raise InvalidInputError(f"Cannot have more than {e.limit} tags per file")
+
+    def delete_tag_from_file(
+        self,
+        principal: Principal,
+        file_id: str,
+        tag_to_delete: str,
+    ):
+        try:
+            return self._content_manager.delete_tag_from_file(
+                principal.id, file_id, tag_to_delete
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
@@ -880,9 +902,6 @@ class Controller(metaclass=abc.ABCMeta):
 
     def update_user_attributes(self, principal: Principal, attributes: dict[str, str]):
         return self._user_pool.update_user_attributes(principal.auth_token, attributes)
-
-    def create_content_tag(self, principal: Principal, value: str, color: str):
-        return self._tag_manager.create_tag(principal.id, value, color)
 
     def request_update_email_address(
         self,
