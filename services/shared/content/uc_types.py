@@ -108,7 +108,13 @@ class _UcWebhookPayloadDataV07(TypedDict):
     variations: None
 
 
+class _UcWebhookInitiatorV07(TypedDict):
+    type: str
+    detail: str | None
+
+
 class UcWebhookPayloadV07(TypedDict):
+    initiator: _UcWebhookInitiatorV07
     hook: _UcWebhookPayloadHookV07
     data: _UcWebhookPayloadDataV07
     file: str

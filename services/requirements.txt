@@ -96,6 +96,8 @@ multidict==6.0.4
     #   yarl
 mypy-boto3-cognito-idp==1.26.0.post1
     # via -r requirements.in
+mypy-boto3-dynamodb==1.26.115
+    # via -r requirements.in
 mypy-boto3-secretsmanager==1.26.89
     # via -r requirements.in
 mypy-boto3-ses==1.26.0.post1

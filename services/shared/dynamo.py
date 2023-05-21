@@ -759,7 +759,7 @@ class DynamoAdapter:
     def transact(
         self,
         *,
-        put: Iterable[tuple[DynamoKey, Mapping[str, Any]]] | None = None,
+        put: Iterable[tuple[str, Mapping[str, Any]]] | None = None,
         update: Iterable[tuple[DynamoKeySet, Mapping[str, Any]]] | None = None,
         delete: Iterable[DynamoKeySet] | None = None,
     ):
@@ -776,22 +776,29 @@ class DynamoAdapter:
             if delete
             else []
         )
+        logger.warn(put_items)
+        logger.warn(update_items)
+        logger.warn(delete_items)
         try:
             self._client.transact_write_items(
                 TransactItems=[*put_items, *update_items, *delete_items]
             )
-        except self._client.exceptions.TransactionCanceledException:
+        # TODO
+        except (
+            self._client.exceptions.TransactionCanceledException,
+            self._client.exceptions.TransactionConflictException,
+        ):
             raise TransactionError
 
     def _build_put_transaction_item(
-        self, item: tuple[DynamoKey, Mapping[str, Any]]
+        self, item: tuple[str, Mapping[str, Any]]
     ) -> TransactWriteItemTypeDef:
-        partition_key, item_contents = item
+        partition_key_name, item_contents = item
         return {
             "Put": {
                 "TableName": self._table_name,
-                "ConditionExpression": f"attribute_not_exists({partition_key['name']})",
-                "Item": item_contents,
+                "ConditionExpression": f"attribute_not_exists({partition_key_name})",
+                "Item": self._serialize_dynamo_types(item_contents),
             }
         }
 
@@ -830,7 +837,7 @@ class DynamoAdapter:
             }
         }
 
-    def _serialize_dynamo_types(self, item: dict[str, Any]):
+    def _serialize_dynamo_types(self, item: Mapping[str, Any]):
         return {k: self._type_serializer.serialize(v) for k, v in item.items()}
 
 

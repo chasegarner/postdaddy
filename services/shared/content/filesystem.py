@@ -131,6 +131,12 @@ class _OtherFileRecord(_FileRecordBase):
 FileRecord = _ImageFileRecord | _VideoFileRecord | _AudioFileRecord | _OtherFileRecord
 
 
+class UniqueFilenameRow(TypedDict):
+    pid: str
+    sk: str
+    file_id: str
+
+
 class Files(TypedDict):
     files: list[FileRecord]
     next_args: QueryOpArgs | None
@@ -175,7 +181,6 @@ NewFileAttributes = (
 
 
 class _MutableFileFields(TypedDict, total=False):
-    filename: str
     classification: ContentClassification
     transforms: str | None  # TODO (PD-6)
     comment: str
@@ -291,7 +296,19 @@ class ContentFilesystem:
         else:
             record: RawFileRecord = {**base_record, "type": "other"}
 
-        self._table_adapter.write(record)
+        unique_filename_record: UniqueFilenameRow = {
+            _PARTITION_KEY_NAME: principal_id,
+            _SORT_KEY_NAME: _make_unique_filename_skey_value(record["filename"]),
+            "file_id": file_id,
+        }
+
+        # TODO: Fallback if name is already taken
+        self._table_adapter.transact(
+            put=[
+                (_PARTITION_KEY_NAME, record),
+                (_PARTITION_KEY_NAME, unique_filename_record),
+            ]
+        )
 
     def record_file_upload_status(self, file_id: str, code: UploadStatusCode):
         upload_status_row: UploadStatusRow = {
@@ -332,13 +349,6 @@ class ContentFilesystem:
         if not file:
             raise FileDoesNotExistError(file_id)
 
-        if new_filename := fields.get("filename"):
-            new_filename = _validate_filename(new_filename)
-            update_payload["filename"] = new_filename
-            update_payload["sk2"] = _compute_filename_sort_key(
-                new_filename, file["upload_date"]
-            )
-
         if (new_classification := fields.get("classification")) is not None:
             update_payload["classification"] = new_classification
 
@@ -358,6 +368,47 @@ class ContentFilesystem:
             _make_skey(file_id),
             update_payload,
             strict_update=True,
+        )
+
+        return self.get_file_info(principal_id, file_id)
+
+    def update_filename(self, principal_id: str, file_id: str, new_filename: str):
+        file = self._get_raw_file(principal_id, file_id)
+
+        if not file:
+            raise FileDoesNotExistError(file_id)
+
+        update_payload: dict[str, Any] = {}
+
+        new_filename = _validate_filename(new_filename)
+        update_payload["filename"] = new_filename
+        update_payload["sk2"] = _compute_filename_sort_key(
+            new_filename, file["upload_date"]
+        )
+
+        unique_filename_record: UniqueFilenameRow = {
+            _PARTITION_KEY_NAME: principal_id,
+            _SORT_KEY_NAME: _make_unique_filename_skey_value(new_filename),
+            "file_id": file_id,
+        }
+
+        self._table_adapter.transact(
+            update=[
+                (
+                    {
+                        "partition_key": _make_pkey(principal_id),
+                        "sort_key": _make_skey(file_id),
+                    },
+                    update_payload,
+                )
+            ],
+            delete=[
+                {
+                    "partition_key": _make_pkey(principal_id),
+                    "sort_key": _make_unique_filename_skey(file["filename"]),
+                }
+            ],
+            put=[(_PARTITION_KEY_NAME, unique_filename_record)],
         )
 
         return self.get_file_info(principal_id, file_id)
@@ -522,7 +573,7 @@ class ContentFilesystem:
                 for file_id in file_ids
             ]
         )
-        # TODO: Delete the metadata? Maybe keep?
+        # TODO: Delete the metadata, dependencies, and unique filename rows
 
     def check_if_file_can_be_deleted(self):
         pass
@@ -845,6 +896,14 @@ def _make_metadata_skey_value(file_id: str, metadata_key: str) -> str:
     return f"md_{file_id}_{metadata_key.lower()}"
 
 
+def _make_unique_filename_skey(filename: str) -> DynamoKey:
+    return {"name": _SORT_KEY_NAME, "value": _make_unique_filename_skey_value(filename)}
+
+
+def _make_unique_filename_skey_value(filename: str) -> str:
+    return f"filename_{filename.lower()}"
+
+
 def _unnamespace_metadata(metadata: dict[str, Any]):
     return {
         key[4:]: value
@@ -853,7 +912,7 @@ def _unnamespace_metadata(metadata: dict[str, Any]):
     }
 
 
-_INVALID_FILENAME_CHARACTERS = set("/")
+_INVALID_FILENAME_CHARACTERS = set("/\\")
 
 
 def _validate_filename(input_filename: str):

@@ -824,8 +824,8 @@ class Controller(metaclass=abc.ABCMeta):
         self, principal: Principal, file_id: str, new_filename: str
     ):
         try:
-            return self._content_manager.update_file(
-                principal.id, file_id, {"filename": new_filename}
+            return self._content_manager.update_filename(
+                principal.id, file_id, new_filename
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")

@@ -118,7 +118,8 @@ export class UcHookServiceStack extends Stack {
     props.contentFilesystemTable.grant(
       lambda,
       "dynamodb:BatchWriteItem",
-      "dynamodb:PutItem"
+      "dynamodb:PutItem",
+      "dynamodb:TransactWriteItems"
     );
 
     props.usageTrackingTable.grant(lambda, "dynamodb:GetItem");
