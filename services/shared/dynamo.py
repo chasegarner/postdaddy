@@ -7,7 +7,9 @@ import logging
 from typing import Any, NamedTuple, Sequence, TypedDict, TypeVar, cast
 
 import boto3
+from boto3.dynamodb.types import TypeSerializer
 from botocore.exceptions import ClientError
+from mypy_boto3_dynamodb.type_defs import TransactWriteItemTypeDef
 
 from shared.dynamo_expression import DynamoDbBaseTypes, Expression, build_expression
 from shared.metrics import use_metrics
@@ -56,7 +58,7 @@ class DynamoKey(TypedDict):
 
 class DynamoKeySet(TypedDict):
     partition_key: DynamoKey
-    sort_key: DynamoKey
+    sort_key: DynamoKey | None
 
 
 class DynamoCondition(TypedDict):
@@ -206,9 +208,12 @@ class ShapeError(Exception):
 
 class DynamoAdapter:
     def __init__(self, table_name: str):
-        self.dynamodb = boto3.resource("dynamodb")  # type: ignore
-        self.table_name = table_name
-        self.table = self.dynamodb.Table(table_name)
+        self._dynamodb = boto3.resource("dynamodb")  # type: ignore
+        # Maybe lazy initialize this...
+        self._client = boto3.client("dynamodb")  # type: ignore
+        self._table_name = table_name
+        self._table = self._dynamodb.Table(table_name)
+        self._type_serializer = TypeSerializer()
 
     def read(
         self,
@@ -218,7 +223,7 @@ class DynamoAdapter:
         consistent: bool = False,
     ):
         key = _build_keys(partition_key, sort_key)
-        return self.table.get_item(Key=key, ConsistentRead=consistent).get("Item")
+        return self._table.get_item(Key=key, ConsistentRead=consistent).get("Item")
 
     def read_typed(
         self,
@@ -228,7 +233,7 @@ class DynamoAdapter:
         consistent: bool = False,
     ) -> T | None:
         keys_u = cast(dict[str, Any], keys)
-        data = self.table.get_item(Key=keys_u, ConsistentRead=consistent).get("Item")
+        data = self._table.get_item(Key=keys_u, ConsistentRead=consistent).get("Item")
         if data is None:  # type: ignore
             return None
         # TODO: Only run trycast in beta? And normal cast in prod? Or maybe emit a log error but keep going?
@@ -268,12 +273,12 @@ class DynamoAdapter:
             yield self._batch_read_chunk(chunk, consistent)
 
     def _batch_read_chunk(self, keys: list[Mapping[str, Any]], consistent: bool):
-        response = self.dynamodb.batch_get_item(
+        response = self._dynamodb.batch_get_item(
             RequestItems={
-                self.table_name: {"Keys": keys, "ConsistentRead": consistent}
+                self._table_name: {"Keys": keys, "ConsistentRead": consistent}
             },
         )
-        return response["Responses"][self.table_name]
+        return response["Responses"][self._table_name]
 
     def batch_read_parallel(
         self, keys: list[Mapping[str, Any]], consistent: bool = False
@@ -306,7 +311,7 @@ class DynamoAdapter:
             kwargs["FilterExpression"] = expression.expression_string
         kwargs["ScanIndexForward"] = args["ascending"]
         kwargs["ConsistentRead"] = consistent
-        return self.table.query(
+        return self._table.query(
             ExpressionAttributeValues={
                 ":partition_key": args["partition_key"]["value"],
                 **args["additional_attribute_values"],
@@ -373,7 +378,7 @@ class DynamoAdapter:
             query_count += 1
             if last_key:
                 kwargs["ExclusiveStartKey"] = last_key
-            current_set = self.table.query(
+            current_set = self._table.query(
                 ExpressionAttributeValues={
                     ":partition_key": args["partition_key"]["value"],
                     **args["additional_attribute_values"],
@@ -394,7 +399,7 @@ class DynamoAdapter:
                 metrics.put_metric("NestingLevel", query_count)
 
     def write(self, formatted_item: Mapping[str, Any]):
-        self.table.put_item(Item=formatted_item)
+        self._table.put_item(Item=formatted_item)
 
     def write_strict(
         self,
@@ -408,12 +413,12 @@ class DynamoAdapter:
         condition_expression = (
             f"attribute_not_exists({partition_key['name']}){sort_key_eq}"
         )
-        self.table.put_item(
+        self._table.put_item(
             Item=formatted_item, ConditionExpression=condition_expression
         )
 
     def batch_write(self, items: Iterable[Mapping[str, Any]]):
-        with self.table.batch_writer() as writer:
+        with self._table.batch_writer() as writer:
             for item in items:
                 writer.put_item(cast(dict[str, Any], item))
 
@@ -423,7 +428,7 @@ class DynamoAdapter:
             sort_key["name"]: sort_key["value"],
         }
         try:
-            self.table.delete_item(Key=primary_key)
+            self._table.delete_item(Key=primary_key)
         except ClientError as exception:
             try:
                 error = exception.response["Error"]
@@ -449,7 +454,7 @@ class DynamoAdapter:
             partition_key["name"]: partition_key["value"],
         }
         kwargs = {"IndexName": index} if index else {}
-        self.table.delete_item(Key=primary_key, **kwargs)
+        self._table.delete_item(Key=primary_key, **kwargs)
 
     def delete_conditionally(
         self, partition_key: DynamoKey, sort_key: DynamoKey, condition: DynamoCondition
@@ -459,7 +464,7 @@ class DynamoAdapter:
             sort_key["name"]: sort_key["value"],
         }
         names, values, condition_str = build_condition_expression(condition)
-        self.table.delete_item(
+        self._table.delete_item(
             Key=primary_key,
             ExpressionAttributeNames=names,
             ExpressionAttributeValues=values,
@@ -467,7 +472,7 @@ class DynamoAdapter:
         )
 
     def batch_delete(self, items: Iterable[dict[str, Any]]):
-        with self.table.batch_writer() as writer:
+        with self._table.batch_writer() as writer:
             for item in items:
                 writer.delete_item(item)
 
@@ -520,7 +525,7 @@ class DynamoAdapter:
             }
         else:
             kwargs = {}
-        return self.table.update_item(
+        return self._table.update_item(
             Key=_build_keys(partition_key, sort_key),
             UpdateExpression=components.expression,
             ExpressionAttributeNames=components.attribute_names,
@@ -544,7 +549,7 @@ class DynamoAdapter:
         )
         condition_components = build_expression(condition)
         try:
-            self.table.update_item(
+            self._table.update_item(
                 Key=_build_keys(partition_key, sort_key),
                 UpdateExpression=update_components.expression,
                 ConditionExpression=condition_components.expression_string,
@@ -587,7 +592,7 @@ class DynamoAdapter:
             kwargs = {"ConditionExpression": "#field + :delta >= :min_value"}
         else:
             kwargs = {}
-        return self.table.update_item(
+        return self._table.update_item(
             Key=_build_keys(partition_key, sort_key),
             UpdateExpression="SET #field = if_not_exists(#field, :initial_value) + :delta",
             ExpressionAttributeNames={"#field": value_to_update},
@@ -640,7 +645,7 @@ class DynamoAdapter:
         else:
             kwargs = {}
 
-        return self.table.update_item(
+        return self._table.update_item(
             Key=_build_keys(partition_key, sort_key),
             UpdateExpression=", ".join(update_expression_parts),
             ExpressionAttributeNames=expression_attribute_names,
@@ -716,7 +721,7 @@ class DynamoAdapter:
             }
         else:
             return None
-        return self.table.update_item(
+        return self._table.update_item(
             Key=_build_keys(partition_key, sort_key),
             UpdateExpression=update_expression,
             ExpressionAttributeNames={"#the_set": set_name},
@@ -744,12 +749,89 @@ class DynamoAdapter:
 
         update_expression = "REMOVE " + ", ".join(update_expression_parts)
 
-        return self.table.update_item(
+        return self._table.update_item(
             Key=_build_keys(partition_key, sort_key),
             UpdateExpression=update_expression,
             ExpressionAttributeNames=expression_attribute_names,
             ReturnValues="NONE",
         )
+
+    def transact(
+        self,
+        *,
+        put: Iterable[tuple[DynamoKey, Mapping[str, Any]]] | None = None,
+        update: Iterable[tuple[DynamoKeySet, Mapping[str, Any]]] | None = None,
+        delete: Iterable[DynamoKeySet] | None = None,
+    ):
+        put_items = (
+            [self._build_put_transaction_item(item) for item in put] if put else []
+        )
+        update_items = (
+            [self._build_update_transaction_item(item) for item in update]
+            if update
+            else []
+        )
+        delete_items = (
+            [self._build_delete_transaction_item(keys) for keys in delete]
+            if delete
+            else []
+        )
+        try:
+            self._client.transact_write_items(
+                TransactItems=[*put_items, *update_items, *delete_items]
+            )
+        except self._client.exceptions.TransactionCanceledException:
+            raise TransactionError
+
+    def _build_put_transaction_item(
+        self, item: tuple[DynamoKey, Mapping[str, Any]]
+    ) -> TransactWriteItemTypeDef:
+        partition_key, item_contents = item
+        return {
+            "Put": {
+                "TableName": self._table_name,
+                "ConditionExpression": f"attribute_not_exists({partition_key['name']})",
+                "Item": item_contents,
+            }
+        }
+
+    def _build_update_transaction_item(
+        self, item: tuple[DynamoKeySet, Mapping[str, Any]]
+    ) -> TransactWriteItemTypeDef:
+        keys, items_to_update = item
+        set_of_key_names = set([keys["partition_key"]["name"]])
+        if sort_key := keys["sort_key"]:
+            set_of_key_names.add(sort_key["name"])
+        components = _build_update_components(items_to_update, set_of_key_names)
+        return {
+            "Update": {
+                "TableName": self._table_name,
+                "Key": self._serialize_dynamo_types(
+                    _build_keys(keys["partition_key"], keys["sort_key"])
+                ),
+                "UpdateExpression": components.expression,
+                "ExpressionAttributeNames": components.attribute_names,
+                "ExpressionAttributeValues": self._serialize_dynamo_types(
+                    components.attribute_values
+                ),
+            }
+        }
+
+    def _build_delete_transaction_item(
+        self, key_set: DynamoKeySet
+    ) -> TransactWriteItemTypeDef:
+        return {
+            "Delete": {
+                "TableName": self._table_name,
+                "Key": self._serialize_dynamo_types(
+                    _build_keys(key_set["partition_key"], key_set["sort_key"])
+                ),
+                "ConditionExpression": f"attribute_exists({key_set['partition_key']['name']})",
+            }
+        }
+
+    def _serialize_dynamo_types(self, item: dict[str, Any]):
+        return {k: self._type_serializer.serialize(v) for k, v in item.items()}
 
 
 # TODO: A hyphen or dot in the key name will break this and other key/value building
@@ -762,7 +844,7 @@ def _build_keys(partition_key: DynamoKey, sort_key: DynamoKey | None = None):
     return key
 
 
-def _build_update_components(values_to_update: dict[str, Any], key_names: set[str]):
+def _build_update_components(values_to_update: Mapping[str, Any], key_names: set[str]):
     names, values = _build_expression_attributes(values_to_update)
     expression = ", ".join(
         f"#{key} = :{key}" for key in values_to_update if key not in key_names
@@ -770,7 +852,7 @@ def _build_update_components(values_to_update: dict[str, Any], key_names: set[st
     return UpdateComponents(f"SET {expression}", names, values)
 
 
-def _build_expression_attributes(attributes: dict[str, Any]):
+def _build_expression_attributes(attributes: Mapping[str, Any]):
     names = {f"#{key}": key for key in attributes}
     values = {f":{key}": value for key, value in attributes.items()}
     return names, values
@@ -781,6 +863,10 @@ class InputError(Exception):
 
 
 class LogicError(Exception):
+    pass
+
+
+class TransactionError(Exception):
     pass
 
 
