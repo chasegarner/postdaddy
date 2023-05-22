@@ -9,10 +9,17 @@ import {
   IconButton,
   Stack,
   Text,
+  Tooltip,
 } from "@chakra-ui/react";
 import { NsfwAwareImage } from "../../components/NsfwAwareImage";
 import { formatBytes } from "../../utils";
-import { FaFileDownload, FaRegEdit, FaTrashAlt } from "react-icons/fa";
+import {
+  FaEdit,
+  FaFileDownload,
+  FaRegCopy,
+  FaRegEdit,
+  FaTrashAlt,
+} from "react-icons/fa";
 import { NsfwAwareVideo } from "../../components/NsfwAwareVideo";
 import { FileDeleteModal } from "./components/FileDeleteModal";
 import { useActionModal } from "../../components/ActionDialog";
@@ -21,6 +28,7 @@ import { useDatePreferences } from "../../context/UserInfoContext";
 import { FileContentClassificationInlineSelect } from "./components/FileContentClassificationInlineSelect";
 import { FileCommentEditable } from "./components/FileCommentEditable";
 import { FileTagSelectionMultiSelect } from "./components/FileTagSelectionMultiSelect";
+import { RenameFileModal } from "./RenameFileModal";
 
 interface Props {
   files: ContentFile[];
@@ -38,7 +46,7 @@ export function ContentPreviewSidebar(props: Props) {
     return null;
   }
 
-  const truncateAt = props.filenameTruncateLength ?? 32;
+  const truncateAt = props.filenameTruncateLength ?? 24;
 
   // TODO: Handle multiple files
 
@@ -73,28 +81,55 @@ export function ContentPreviewSidebar(props: Props) {
               boxProps={{ borderRadius: "lg" }}
             />
           )}
-          <HStack justify={"space-between"}>
-            <Box>
-              <Text
-                as="h2"
-                fontSize={"lg"}
-                fontWeight={"medium"}
-                color={"gray.900"}
-              >
-                {file.filename.length > truncateAt
-                  ? `${file.filename.substring(0, truncateAt)}...`
-                  : file.filename}
-              </Text>
+          <HStack justify={"space-between"} align={"center"}>
+            <Stack flex={1} spacing={0}>
+              <HStack align="center" justify={"space-between"}>
+                <Text
+                  as="h2"
+                  fontSize={"lg"}
+                  fontWeight={"medium"}
+                  color={"gray.900"}
+                >
+                  {file.filename.length > truncateAt
+                    ? `${file.filename.substring(0, truncateAt)}...`
+                    : file.filename}
+                </Text>
+                <HStack spacing={0}>
+                  <Tooltip hasArrow label="Rename" placement="left">
+                    <IconButton
+                      color="gray.400"
+                      aria-label={`Rename ${file.filename}`}
+                      icon={<FaEdit />}
+                      variant={"ghost"}
+                      onClick={() =>
+                        pushModal(RenameFileModal, {
+                          initialValue: file.filename,
+                          file: file,
+                          onUpdate: updateFile,
+                          setFileLoading: (value: boolean) => {},
+                        })
+                      }
+                      size="sm"
+                    />
+                  </Tooltip>
+                  <Tooltip hasArrow label="Copy filename" placement="left">
+                    <IconButton
+                      color="gray.400"
+                      aria-label={`Copy filename for ${file.filename}`}
+                      icon={<FaRegCopy />}
+                      variant={"ghost"}
+                      onClick={() =>
+                        navigator.clipboard.writeText(file.filename)
+                      }
+                      size="sm"
+                    />
+                  </Tooltip>
+                </HStack>
+              </HStack>
               <Text fontSize="sm" fontWeight={"medium"} color={"gray.500"}>
                 {formatBytes(file.size)}
               </Text>
-            </Box>
-            {/* <IconButton
-              color="gray.400"
-              aria-label={`Favorite ${file.filename}`}
-              icon={<FaRegHeart />}
-              variant={"ghost"}
-            /> */}
+            </Stack>
           </HStack>
         </Stack>
         <Stack>
