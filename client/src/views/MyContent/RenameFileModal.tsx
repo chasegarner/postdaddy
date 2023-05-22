@@ -38,7 +38,8 @@ export function RenameFileModal(props: RenameFileModalProps) {
   }
 
   const empty = newFilename.trim() === "";
-  const containsForwardSlash = newFilename.includes("/");
+  const containsForwardSlash =
+    newFilename.includes("/") || newFilename.includes("\\");
   const greaterThan255 = newFilename.trim().length > 255;
   const validFilename = !empty && !containsForwardSlash && !greaterThan255;
 
@@ -70,7 +71,7 @@ export function RenameFileModal(props: RenameFileModalProps) {
           readOnly={loading}
         ></Input>
         {containsForwardSlash && (
-          <Text>Filename cannot contain "/" characters.</Text>
+          <Text>Filename cannot contain "/" or "\" characters.</Text>
         )}
         {greaterThan255 && (
           <Text>Filename cannot be greater than 255 characters.</Text>

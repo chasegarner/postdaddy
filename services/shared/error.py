@@ -30,7 +30,9 @@ class DisallowedOperationError(Exception):
 
 
 class ConflictError(Exception):
-    pass
+    def __init__(self, reason: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason
 
 
 class PreconditionError(Exception):

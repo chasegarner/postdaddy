@@ -12,6 +12,7 @@ from shared.content.filesystem import (
     ContentClassification,
     ContentFilesystem,
     FileDoesNotExistError,
+    FilenameInUseError,
     FileSortBy,
     InvalidTagValueError,
     TagLimitExceededError,
@@ -22,6 +23,7 @@ from shared.content.uc import UcAuthorizer
 from shared.deletion import run_delete_all_scheduled_posts_event
 from shared.emails import EmailUpdater
 from shared.error import (
+    ConflictError,
     InvalidInputError,
     LimitError,
     PermissionsError,
@@ -829,6 +831,8 @@ class Controller(metaclass=abc.ABCMeta):
             )
         except FileDoesNotExistError as e:
             raise ResourceNotFoundError(f"File with id {e.file_id} does not exist")
+        except FilenameInUseError as e:
+            raise ConflictError(f'The name "{e.filename}" is in use by another file.')
 
     def add_tag_to_file(
         self,

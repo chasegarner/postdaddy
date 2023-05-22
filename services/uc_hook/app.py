@@ -8,6 +8,7 @@ from shared.content.filesystem import (
     ContentClassification,
     ContentFilesystem,
     ContentType,
+    FilenameInUseError,
     NewFileAttributes,
     NewFileAttributesBase,
 )
@@ -225,6 +226,12 @@ def handle_file_uploaded(message: Message):
         _uc_deleter.delete_file(file_uuid)
         _content_manager.record_file_upload_status(file_id, "invalid_filename")
         tracer.put_metadata("upload_status", "invalid_filename")
+        return True
+    except FilenameInUseError:
+        logger.exception("Filename conflict")
+        _uc_deleter.delete_file(file_uuid)
+        _content_manager.record_file_upload_status(file_id, "filename_taken")
+        tracer.put_metadata("upload_status", "filename_taken")
         return True
 
     _content_manager.record_file_upload_status(file_id, "success")

@@ -11,6 +11,7 @@ import traceback
 from typing import Any, Generic, NamedTuple, TypeVar, cast
 
 from shared.error import (
+    ConflictError,
     DisallowedOperationError,
     InvalidInputError,
     LimitError,
@@ -341,6 +342,13 @@ def handle_known_exceptions(func: Callable[[], Mapping[str, Any]], is_dev: bool)
     except PermissionsError as e:
         return _respond_with_basic_error(
             HTTPStatus.FORBIDDEN, e.reason, exception=e, show_exception=is_dev
+        )
+    except ConflictError as e:
+        return _respond_with_basic_error(
+            HTTPStatus.CONFLICT,
+            e.reason,
+            exception=e,
+            show_exception=is_dev,
         )
     except PreconditionError as e:
         # TODO: Alert/metric on this error

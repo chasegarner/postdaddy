@@ -240,6 +240,7 @@ type UploadStatusCode =
   | "infected"
   | "not_available"
   | "bad_metadata"
+  | "filename_taken"
   | "quota_exceeded";
 
 interface UploadStatus {

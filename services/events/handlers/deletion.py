@@ -1,6 +1,7 @@
 import logging
 
 from shared.content.uc import UcDeleter
+from shared.content.uc_types import UcKeys
 from shared.deletion import DeleteAccountEvent, DeleteAllScheduledPostsEventPayload
 from shared.events.content import DeleteFileEventPayload
 from shared.events.context import RunnerContext
@@ -41,12 +42,20 @@ def run_delete_account_event(
 def run_delete_file_event(
     context: RunnerContext, principal_id: str, event: DeleteFileEventPayload
 ):
-    file_id = event["deleted_file"]["sk"]
+    deleted_file = event["deleted_file"]
+    file_id = deleted_file["sk"]
     logger.info(
         "Received file deletion event for user %s, file_id %s", principal_id, file_id
     )
     object_type, destination_prefix, raw_id = file_id.split("_", maxsplit=2)
     if object_type == "file" and destination_prefix == "uc":
-        uc_deleter = UcDeleter(context.uc_secret)
-        uc_deleter.delete_file(raw_id)
+        _delete_file_from_uploadcare(context.uc_secret, raw_id)
+
+    context.content_filesystem.delete_all_file_data(deleted_file)
+
     return True
+
+
+def _delete_file_from_uploadcare(uploadcare_secret: UcKeys, raw_id: str):
+    uc_deleter = UcDeleter(uploadcare_secret)
+    uc_deleter.delete_file(raw_id)

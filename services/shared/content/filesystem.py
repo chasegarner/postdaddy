@@ -4,7 +4,13 @@ import time
 from typing import Any, Literal, TypedDict, cast
 
 from shared.content.tags import TagManager, normalize_tag_value, validate_tag_value
-from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
+from shared.dynamo import (
+    DynamoAdapter,
+    DynamoKey,
+    QueryArgsBuilder,
+    QueryOpArgs,
+    TransactionError,
+)
 from shared.dynamo_expression import (
     AndExpression,
     BeginsWithFunctionExpression,
@@ -196,6 +202,7 @@ UploadStatusCode = Literal[
     "bad_metadata",
     "quota_exceeded",
     "invalid_filename",
+    "filename_taken",
 ]
 
 
@@ -251,6 +258,21 @@ class ContentFilesystem:
         self._event_manager = event_manager
 
     def add_file(
+        self, principal_id: str, file_id: str, file_attributes: NewFileAttributes
+    ):
+        try:
+            self._attempt_add_file(principal_id, file_id, file_attributes)
+        except TransactionError:
+            original_filename = file_attributes["filename"]
+            try:
+                file_attributes[
+                    "filename"
+                ] = f"{original_filename}_{get_iso_time_string()}"
+                self._attempt_add_file(principal_id, file_id, file_attributes)
+            except TransactionError:
+                raise FilenameInUseError(original_filename)
+
+    def _attempt_add_file(
         self, principal_id: str, file_id: str, file_attributes: NewFileAttributes
     ):
         filename = _validate_filename(file_attributes["filename"])
@@ -392,24 +414,27 @@ class ContentFilesystem:
             "file_id": file_id,
         }
 
-        self._table_adapter.transact(
-            update=[
-                (
+        try:
+            self._table_adapter.transact(
+                update=[
+                    (
+                        {
+                            "partition_key": _make_pkey(principal_id),
+                            "sort_key": _make_skey(file_id),
+                        },
+                        update_payload,
+                    )
+                ],
+                delete=[
                     {
                         "partition_key": _make_pkey(principal_id),
-                        "sort_key": _make_skey(file_id),
-                    },
-                    update_payload,
-                )
-            ],
-            delete=[
-                {
-                    "partition_key": _make_pkey(principal_id),
-                    "sort_key": _make_unique_filename_skey(file["filename"]),
-                }
-            ],
-            put=[(_PARTITION_KEY_NAME, unique_filename_record)],
-        )
+                        "sort_key": _make_unique_filename_skey(file["filename"]),
+                    }
+                ],
+                put=[(_PARTITION_KEY_NAME, unique_filename_record)],
+            )
+        except TransactionError:
+            raise FilenameInUseError(new_filename)
 
         return self.get_file_info(principal_id, file_id)
 
@@ -573,7 +598,12 @@ class ContentFilesystem:
                 for file_id in file_ids
             ]
         )
-        # TODO: Delete the metadata, dependencies, and unique filename rows
+        # TODO: Delete the metadata, dependencies
+
+    def delete_all_file_data(self, file: RawFileRecord):
+        self._table_adapter.delete(
+            _make_pkey(file["pid"]), _make_unique_filename_skey(file["filename"])
+        )
 
     def check_if_file_can_be_deleted(self):
         pass
@@ -941,3 +971,9 @@ class InvalidTagValueError(Exception):
     def __init__(self, tag_value: str, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
         self.tag_value = tag_value
+
+
+class FilenameInUseError(Exception):
+    def __init__(self, filename: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.filename = filename
