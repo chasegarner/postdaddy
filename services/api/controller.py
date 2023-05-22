@@ -516,6 +516,29 @@ class Controller(metaclass=abc.ABCMeta):
             result = None
         return result
 
+    def resolve_import_filenames_to_file_ids(
+        self, principal: Principal, entries: list[CsvCreatePostRequest]
+    ):
+        # The controller probably isn't the best place to do this, but it'll do for now
+        # file_id is actually still a filename at this point, just a design limitation
+        all_filenames = [
+            entry["content"]["file_id"].lower()
+            for entry in entries
+            if entry["content"]["file_id"] is not None
+        ]
+        if not all_filenames:
+            return
+        all_file_ids = self._content_manager.get_file_ids_from_filenames(
+            principal.id, all_filenames
+        )
+
+        # In-place modification
+        for i in range(len(entries)):
+            filename = entries[i]["content"]["file_id"]
+            if not filename:
+                continue
+            entries[i]["content"]["file_id"] = all_file_ids[filename.lower()]
+
     @require(Permission.ACCESS_CSV_IMPORT)
     def import_posts(
         self,

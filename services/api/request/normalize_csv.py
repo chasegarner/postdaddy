@@ -4,7 +4,7 @@ from typing import Any
 from shared.error import PreconditionError
 
 REQUIRED_COLUMNS = frozenset(
-    ["title", "text", "link", "subreddit", "account", "post_at"]
+    ["title", "text", "link", "file", "subreddit", "account", "post_at"]
 )
 
 

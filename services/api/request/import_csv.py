@@ -63,6 +63,7 @@ class CsvEntry(_OptionalCsvEntryFields):
     account: str
     text: str
     link: str
+    file: str
     scheduled_date: str
 
 
@@ -149,6 +150,7 @@ class _CsvEntrySchema(Schema):
     title = shared_fields.title_field()
     text = shared_fields.text_content_field()
     link = shared_fields.link_field()
+    file = fields.String(required=False)
     subreddit = shared_fields.subreddit_field()
     account = shared_fields.reddit_account_field()
     comment = shared_fields.simple_comment_field(required=False)
@@ -172,6 +174,7 @@ class _CsvEntrySchema(Schema):
     ):
         if not isinstance(data, Mapping):
             raise MValidationError("Improper format")
+
         shared_fields.strip_strings_in_place(data)
 
         _delete_fields_if_empty_string(
@@ -179,6 +182,7 @@ class _CsvEntrySchema(Schema):
             [
                 "text",
                 "link",
+                "file",
                 "comment",
                 "delete_after",
                 "delete_if_below",
@@ -186,17 +190,22 @@ class _CsvEntrySchema(Schema):
             ],
         )
 
-        if data.get("link") is None and data.get("text") is None:
+        if (
+            data.get("link") is None
+            and data.get("text") is None
+            and data.get("file") is None
+        ):
             data["text"] = ""
 
         return shared_fields.clean_data(data)
 
     @validates_schema
     def validate_local_semantics(self, data: dict[str, Any], **kwargs: Any):
-        # Validate content or link but not both
-        if data.get("text") and data.get("link"):
+        # Validate one of: text content, link, or file
+        if data.get("text") and data.get("link") and data.get("file"):
             raise MValidationError(
-                "Post may contain text content or a link, but not both", "link"
+                "Post may contain text content, a link, or a file, but not more than one",
+                "link",
             )
         return data
 
@@ -338,6 +347,8 @@ def _build_stub(
             "title": row["title"],
             "text": row.get("text"),
             "link": row.get("link"),
+            # These are not actually file IDs, but file names. Just a limitation of the current data model
+            "file_id": row.get("file"),
             "subreddit": row["subreddit"],
             # TODO (PD-16): This value should have a global default in settings
             "send_replies_to_inbox": row.get("send_replies", False),
@@ -347,8 +358,6 @@ def _build_stub(
             "original_content": row.get("oc", False),
             "comments": [{"body": comment_body}] if comment_body else [],
             "flair": row.get("flair"),
-            # TODO (PD-5): Implement file support in scheduled posts
-            "file_id": None,
         },
         "csv_index": index,
         "errors": errors,

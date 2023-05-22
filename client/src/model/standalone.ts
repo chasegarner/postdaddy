@@ -301,7 +301,13 @@ export const createStandalonePostSchema = (
       }),
     fileId: Yup.string().when("type", {
       is: "media",
-      then: (schema) => schema.required(),
+      then: (schema) =>
+        schema
+          .isAllowed(
+            rules?.images_enabled ?? true,
+            "Media posts are not allowed on this subreddit."
+          )
+          .required(),
     }),
     subreddit: Yup.string()
       .trim()

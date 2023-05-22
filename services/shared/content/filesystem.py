@@ -1,7 +1,7 @@
 from decimal import Decimal
 import logging
 import time
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Iterable, Literal, TypedDict, cast
 
 from shared.content.tags import TagManager, normalize_tag_value, validate_tag_value
 from shared.dynamo import (
@@ -785,6 +785,28 @@ class ContentFilesystem:
         self, principal_id: str, file_records: list[RawFileRecord]
     ):
         return [_make_user_visible_file(file_record) for file_record in file_records]
+
+    def get_file_ids_from_filenames(self, principal_id: str, filenames: Iterable[str]):
+        filenames = set([filename.lower() for filename in filenames])
+
+        results: dict[str, str | None] = {filename: None for filename in filenames}
+
+        matches = self._table_adapter.batch_read(
+            [
+                {
+                    _PARTITION_KEY_NAME: principal_id,
+                    _SORT_KEY_NAME: _make_unique_filename_skey_value(filename),
+                }
+                for filename in filenames
+            ]
+        )
+
+        matches = cast(list[UniqueFilenameRow], matches)
+
+        for match in matches:
+            results[match["sk"].removeprefix("filename_")] = match["file_id"]
+
+        return results
 
 
 def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:

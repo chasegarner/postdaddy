@@ -1,6 +1,7 @@
 import {
   Button,
   FormControl,
+  FormErrorMessage,
   FormLabel,
   HStack,
   Spinner,
@@ -47,7 +48,12 @@ export function FormImageInput(props: Props) {
   }, []);
 
   return (
-    <FormControl>
+    <FormControl
+      isInvalid={
+        props.formik.touched.fileId === true &&
+        props.formik.errors.fileId !== undefined
+      }
+    >
       <FormLabel htmlFor="link">Media Upload</FormLabel>
       {props.formik.values.fileId !== "" && selectedFile === undefined && (
         <Spinner size="sm" />
@@ -101,6 +107,9 @@ export function FormImageInput(props: Props) {
           Upload or Select Media
         </Button>
       )}
+      <FormErrorMessage>
+        {props.formik.errors.fileId as string}
+      </FormErrorMessage>
     </FormControl>
   );
 }

@@ -29,6 +29,7 @@ import { FormTimeInput } from "./controls/FormTimeInput";
 import { FormTitleInput } from "./controls/FormTitleInput";
 import { useBasePostEditor } from "./hooks";
 import { buildCreatePostRequestFromFormState } from "./shared";
+import { FormImageInput } from "./controls/FormImageInput";
 
 export interface UpdatePostDialogContentsProps<
   T extends CreateStandalonePostSchema
@@ -84,7 +85,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
     setLoading(false);
   }
 
-  const managed = useBasePostEditor(props.initialValues, true, false);
+  const managed = useBasePostEditor(props.initialValues, false, true);
 
   const isBlocked = managed.formik.dirty;
   useBeforeUnload(
@@ -135,7 +136,6 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
           formik={managed.formik}
           validationRules={managed.validationRules}
           reactive={false}
-          hideMedia={true}
         />
         <FormTitleInput formik={managed.formik} />
         {managed.formik.values.type === "text" && (
@@ -147,6 +147,9 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
         )}
         {managed.formik.values.type === "link" && (
           <FormLinkInput formik={managed.formik} />
+        )}
+        {managed.formik.values.type === "media" && (
+          <FormImageInput formik={managed.formik} />
         )}
         <FormPostFlair
           formik={managed.formik}

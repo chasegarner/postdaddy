@@ -11,7 +11,6 @@ interface Props {
   formik: FormikType;
   validationRules: RedditPostValidationRules | undefined;
   reactive: boolean;
-  hideMedia?: boolean;
 }
 
 export function FormPostTypeRadio(props: Props) {
@@ -53,17 +52,15 @@ export function FormPostTypeRadio(props: Props) {
       >
         Link
       </RadioButton>
-      {props.hideMedia !== true && (
-        <RadioButton
-          isDisabled={
-            props.reactive && props.validationRules?.images_enabled === false
-          }
-          leftIcon={<FiImage />}
-          value="media"
-        >
-          Media
-        </RadioButton>
-      )}
+      <RadioButton
+        isDisabled={
+          props.reactive && props.validationRules?.images_enabled === false
+        }
+        leftIcon={<FiImage />}
+        value="media"
+      >
+        Media
+      </RadioButton>
     </RadioButtonGroup>
   );
 }
