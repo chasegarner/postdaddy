@@ -26,6 +26,7 @@ interface Props {
   popularTags: string[];
   size?: InputProps["size"];
   onAddTag?: (file: ContentFile, tag: string) => void;
+  onDeleteTag?: (file: ContentFile, tag: string) => void;
 }
 
 interface TagListItem {
@@ -43,7 +44,7 @@ interface ActionListItem {
 type SelectionItem = TagListItem | ActionListItem;
 
 export function FileTagSelectionMultiSelect(props: Props) {
-  const { file, allTags, popularTags, size, onAddTag } = props;
+  const { file, allTags, popularTags, size, onAddTag, onDeleteTag } = props;
 
   const [inputValue, setInputValue] = React.useState("");
   const [selectedItems, setSelectedItems] = React.useState<string[]>(file.tags);
@@ -54,6 +55,7 @@ export function FileTagSelectionMultiSelect(props: Props) {
 
   React.useEffect(() => {
     setSelectedItems(file.tags);
+    console.log(`Setting tags: ${file.tags}`);
   }, [file]);
 
   const controlSize = size ?? "md";
@@ -276,6 +278,7 @@ export function FileTagSelectionMultiSelect(props: Props) {
                 onClick={(e) => {
                   e.stopPropagation();
                   removeSelectedItem(selectedItemForRender);
+                  onDeleteTag?.(file, selectedItemForRender);
                 }}
               />
             </Tag>

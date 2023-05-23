@@ -20,12 +20,13 @@ interface OwnEditFileTagsModalProps {
   allTags?: string[];
   popularTags?: string[];
   onAddTag?: (file: ContentFile, tag: string) => void;
+  onDeleteTag?: (file: ContentFile, tag: string) => void;
 }
 
 type EditFileTagsModalProps = ManagableDialogProps & OwnEditFileTagsModalProps;
 
 export function EditFileTagsModal(props: EditFileTagsModalProps) {
-  const { file, allTags, popularTags, onAddTag } = props;
+  const { file, allTags, popularTags, onAddTag, onDeleteTag } = props;
 
   const initialFocusRef = React.useRef<any>();
 
@@ -48,6 +49,7 @@ export function EditFileTagsModal(props: EditFileTagsModalProps) {
               allTags={allTags ?? []}
               popularTags={popularTags ?? []}
               onAddTag={onAddTag}
+              onDeleteTag={onDeleteTag}
             />
           </Stack>
         </ModalBody>

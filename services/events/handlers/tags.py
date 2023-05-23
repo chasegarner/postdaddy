@@ -30,10 +30,12 @@ def _update_tag_counters(
     new_version_tags = set(event["current_version"]["tags"])
 
     added_tags = new_version_tags.difference(old_version_tags)
-    context.tag_manager.increment_tags(principal_id, added_tags)
+    if added_tags:
+        context.tag_manager.increment_tags(principal_id, added_tags)
 
     removed_tags = old_version_tags.difference(new_version_tags)
-    context.tag_manager.decrement_tags(principal_id, removed_tags)
+    if removed_tags:
+        context.tag_manager.decrement_tags(principal_id, removed_tags)
 
     return True
 

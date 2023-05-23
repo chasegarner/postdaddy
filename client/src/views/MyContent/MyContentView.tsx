@@ -1,7 +1,12 @@
 import { HStack, Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import { ApiErrorType } from "../../api/base";
-import { getAllTags, ContentFile, addTagToContent } from "../../api/content";
+import {
+  getAllTags,
+  ContentFile,
+  addTagToContent,
+  deleteTagFromContent,
+} from "../../api/content";
 import { FileStats, getFileStats } from "../../api/context";
 import { useActionModal } from "../../components/ActionDialog";
 import { FilesTableView } from "../../components/content/FilesTableView";
@@ -53,13 +58,33 @@ export function MyContentView() {
 
     if (success) {
       const addedTag = response.added;
+      console.log(`File tags before update are: ${file.tags}`);
       updateFile({
         ...file,
         tags: [...file.tags, addedTag],
       });
+      console.log(`File tags after update are: ${[...file.tags, addedTag]}`);
       if (!fileTags.includes(addedTag)) {
         setFileTags([...fileTags, addedTag].sort());
       }
+    } else {
+      updateFile({ ...file });
+    }
+  }
+
+  async function deleteFileTag(file: ContentFile, tag: string) {
+    if (fileTags === undefined) {
+      return;
+    }
+
+    const [success, response] = await deleteTagFromContent(file.id, tag);
+
+    if (success) {
+      const deletedTag = response.deleted;
+      updateFile({
+        ...file,
+        tags: [...file.tags.filter((value) => value !== deletedTag)],
+      });
     } else {
       updateFile({ ...file });
     }
@@ -156,6 +181,8 @@ export function MyContentView() {
                   setFileLoading={() => {}}
                   allTags={fileTags}
                   popularTags={popularTags}
+                  onAddTag={addFileTag}
+                  onDeleteTag={deleteFileTag}
                 />
               )}
             />
@@ -167,6 +194,7 @@ export function MyContentView() {
                 allTags={fileTags}
                 popularTags={popularTags}
                 onAddTag={addFileTag}
+                onDeleteTag={deleteFileTag}
               />
             )}
           </HStack>

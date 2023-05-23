@@ -29,6 +29,7 @@ interface Props {
   allTags?: string[];
   popularTags?: string[];
   onAddTag?: (file: ContentFile, tag: string) => void;
+  onDeleteTag?: (file: ContentFile, tag: string) => void;
 }
 
 export function FileActionsMenu(props: Props) {
@@ -40,6 +41,7 @@ export function FileActionsMenu(props: Props) {
     onDeleteFile,
     setFileLoading,
     onAddTag,
+    onDeleteTag,
   } = props;
   const toast = useToast();
   const navigate = useNavigate();
@@ -86,6 +88,7 @@ export function FileActionsMenu(props: Props) {
                 allTags: allTags,
                 popularTags: popularTags,
                 onAddTag: onAddTag,
+                onDeleteTag: onDeleteTag,
               });
             }}
           >

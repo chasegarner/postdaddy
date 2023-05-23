@@ -32,11 +32,19 @@ interface Props {
   updateFile: (file: ContentFile) => void;
   onDeleteFile: (file: ContentFile) => void;
   onAddTag?: (file: ContentFile, tag: string) => void;
+  onDeleteTag?: (file: ContentFile, tag: string) => void;
 }
 
 export function ContentPreviewSidebar(props: Props) {
-  const { files, allTags, popularTags, onDeleteFile, onAddTag, updateFile } =
-    props;
+  const {
+    files,
+    allTags,
+    popularTags,
+    onDeleteFile,
+    onAddTag,
+    onDeleteTag,
+    updateFile,
+  } = props;
   const { pushModal } = useActionModal();
   const { timezone, use24HourTime } = useDatePreferences();
 
@@ -198,6 +206,7 @@ export function ContentPreviewSidebar(props: Props) {
             allTags={allTags ?? []}
             popularTags={popularTags ?? []}
             onAddTag={onAddTag}
+            onDeleteTag={onDeleteTag}
           />
         </Stack>
         <Stack>

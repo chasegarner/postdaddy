@@ -1,5 +1,6 @@
 from collections.abc import Generator, Iterable, Mapping
 from concurrent import futures
+import contextlib
 from dataclasses import dataclass
 from decimal import Decimal
 import itertools
@@ -414,9 +415,12 @@ class DynamoAdapter:
         condition_expression = (
             f"attribute_not_exists({partition_key['name']}){sort_key_eq}"
         )
-        self._table.put_item(
-            Item=formatted_item, ConditionExpression=condition_expression
-        )
+        with contextlib.suppress(
+            self._client.exceptions.ConditionalCheckFailedException
+        ):
+            self._table.put_item(
+                Item=formatted_item, ConditionExpression=condition_expression
+            )
 
     def batch_write(self, items: Iterable[Mapping[str, Any]]):
         with self._table.batch_writer() as writer:

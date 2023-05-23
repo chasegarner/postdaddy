@@ -580,7 +580,7 @@ class ContentFilesystem:
             _make_skey(file_id),
             "tags",
             None,
-            set(tag_to_remove),
+            set([tag_to_remove]),
         )
 
         return tag_to_remove
