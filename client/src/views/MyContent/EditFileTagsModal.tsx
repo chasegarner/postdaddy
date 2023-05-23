@@ -16,13 +16,17 @@ import { ManagableDialogProps } from "../../components/ActionDialog";
 import { FileTagSelectionMultiSelect } from "./components/FileTagSelectionMultiSelect";
 
 interface OwnEditFileTagsModalProps {
-  targetFile: ContentFile;
-  allTags: string[] | undefined;
+  file: ContentFile;
+  allTags?: string[];
+  popularTags?: string[];
+  onAddTag?: (file: ContentFile, tag: string) => void;
 }
 
 type EditFileTagsModalProps = ManagableDialogProps & OwnEditFileTagsModalProps;
 
 export function EditFileTagsModal(props: EditFileTagsModalProps) {
+  const { file, allTags, popularTags, onAddTag } = props;
+
   const initialFocusRef = React.useRef<any>();
 
   return (
@@ -35,11 +39,16 @@ export function EditFileTagsModal(props: EditFileTagsModalProps) {
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader>Tags for {props.targetFile.filename}</ModalHeader>
+        <ModalHeader>Tags for {file.filename}</ModalHeader>
         <ModalCloseButton />
         <ModalBody>
           <Stack>
-            <FileTagSelectionMultiSelect allTags={props.allTags ?? []} />
+            <FileTagSelectionMultiSelect
+              file={file}
+              allTags={allTags ?? []}
+              popularTags={popularTags ?? []}
+              onAddTag={onAddTag}
+            />
           </Stack>
         </ModalBody>
       </ModalContent>

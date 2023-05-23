@@ -202,7 +202,7 @@ export async function addTagToContent(
   id: string,
   tag: string
 ): AsyncApiResponse<AddTagToContentResponse> {
-  const response = await runPostRequest("content/update/tags", {
+  const response = await runPostRequest(getApiEndpoint("content/update/tags"), {
     id,
     tag,
   });
@@ -217,15 +217,19 @@ export async function deleteTagFromContent(
   id: string,
   tag: string
 ): AsyncApiResponse<DeleteTagFromContentResponse> {
-  const response = await runDeleteRequest("content/update/tags", {
-    id,
-    tag,
-  });
+  const response = await runDeleteRequest(
+    getApiEndpoint("content/update/tags"),
+    {
+      id,
+      tag,
+    }
+  );
   return makeApiResponse(response);
 }
 
 interface GetAllTagsResponse extends GenericSuccessResponse {
   tags: string[];
+  popular: string[];
 }
 
 export async function getAllTags(): AsyncApiResponse<GetAllTagsResponse> {

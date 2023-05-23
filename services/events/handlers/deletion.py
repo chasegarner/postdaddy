@@ -51,7 +51,9 @@ def run_delete_file_event(
     if object_type == "file" and destination_prefix == "uc":
         _delete_file_from_uploadcare(context.uc_secret, raw_id)
 
-    context.content_filesystem.delete_all_file_data(deleted_file)
+    context.content_filesystem.delete_all_file_data(
+        deleted_file["pid"], deleted_file["filename"]
+    )
 
     return True
 

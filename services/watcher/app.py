@@ -12,7 +12,12 @@ from shared.dynamo_stream import (
     get_old_image,
 )
 from shared.event_manager import EventManager
-from shared.events.content import CreateFileEvent, DeleteFileEvent, UpdateFileEvent
+from shared.events.content import (
+    CreateFileEvent,
+    DeleteFileEvent,
+    FileRecordData,
+    UpdateFileEvent,
+)
 from shared.events.model import EventType
 from shared.events.reddit import (
     RedditPostCreatedEvent,
@@ -128,7 +133,7 @@ class FileHandler(TableEventHandler):
         new_item = self._cast(get_new_image(record))
         payload: CreateFileEvent = {
             "event_type": EventType.CREATE_FILE,
-            "payload": {"created_file": new_item},
+            "payload": {"created_file": _make_abbreviated_file_record(new_item)},
         }
         self._event_manager.run_event(new_item["pid"], payload)
 
@@ -137,7 +142,10 @@ class FileHandler(TableEventHandler):
         new_item = self._cast(get_new_image(record))
         payload: UpdateFileEvent = {
             "event_type": EventType.UPDATE_FILE,
-            "payload": {"previous_version": old_item, "current_version": new_item},
+            "payload": {
+                "previous_version": _make_abbreviated_file_record(old_item),
+                "current_version": _make_abbreviated_file_record(new_item),
+            },
         }
         self._event_manager.run_event(new_item["pid"], payload)
 
@@ -145,12 +153,25 @@ class FileHandler(TableEventHandler):
         old_item = self._cast(get_old_image(record))
         payload: DeleteFileEvent = {
             "event_type": EventType.DELETE_FILE,
-            "payload": {"deleted_file": old_item},
+            "payload": {"deleted_file": _make_abbreviated_file_record(old_item)},
         }
         self._event_manager.run_event(old_item["pid"], payload)
 
     def _cast(self, item: dict[str, Any]):
         return cast(RawFileRecord, item)
+
+
+def _make_abbreviated_file_record(original_record: RawFileRecord) -> FileRecordData:
+    if tags := original_record.get("tags"):
+        tags = list(tags)
+    else:
+        tags = []
+    return {
+        "pid": original_record["pid"],
+        "sk": original_record["sk"],
+        "filename": original_record["filename"],
+        "tags": tags,
+    }
 
 
 def handler(event: StreamEvent, _context: LambdaContext):

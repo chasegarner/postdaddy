@@ -1,7 +1,7 @@
 import { HStack, Stack, useToast } from "@chakra-ui/react";
 import React from "react";
 import { ApiErrorType } from "../../api/base";
-import { getAllTags, ContentFile } from "../../api/content";
+import { getAllTags, ContentFile, addTagToContent } from "../../api/content";
 import { FileStats, getFileStats } from "../../api/context";
 import { useActionModal } from "../../components/ActionDialog";
 import { FilesTableView } from "../../components/content/FilesTableView";
@@ -22,6 +22,7 @@ export function MyContentView() {
   const { pushModal } = useActionModal();
 
   const [fileTags, setFileTags] = React.useState<string[] | undefined>();
+  const [popularTags, setPopularTags] = React.useState<string[] | undefined>();
   const [fileStats, setFileStats] = React.useState<
     FileStats | "error" | undefined
   >();
@@ -37,8 +38,30 @@ export function MyContentView() {
 
     if (success) {
       setFileTags(response.tags);
+      setPopularTags(response.popular);
     } else {
       showApiError(toast, "Failed to load file tags", response);
+    }
+  }
+
+  async function addFileTag(file: ContentFile, tag: string) {
+    if (fileTags === undefined) {
+      return;
+    }
+
+    const [success, response] = await addTagToContent(file.id, tag);
+
+    if (success) {
+      const addedTag = response.added;
+      updateFile({
+        ...file,
+        tags: [...file.tags, addedTag],
+      });
+      if (!fileTags.includes(addedTag)) {
+        setFileTags([...fileTags, addedTag].sort());
+      }
+    } else {
+      updateFile({ ...file });
     }
   }
 
@@ -131,7 +154,8 @@ export function MyContentView() {
                   }
                   onDeleteFile={onDeleteFile}
                   setFileLoading={() => {}}
-                  tags={fileTags}
+                  allTags={fileTags}
+                  popularTags={popularTags}
                 />
               )}
             />
@@ -140,6 +164,9 @@ export function MyContentView() {
                 files={selectedFiles}
                 onDeleteFile={onDeleteFile}
                 updateFile={updateFile}
+                allTags={fileTags}
+                popularTags={popularTags}
+                onAddTag={addFileTag}
               />
             )}
           </HStack>

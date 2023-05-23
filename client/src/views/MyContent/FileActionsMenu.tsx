@@ -26,11 +26,21 @@ interface Props {
   onUpdateFile: (updatedFile: ContentFile) => void;
   onDeleteFile: (file: ContentFile) => void;
   setFileLoading: (loading: boolean) => void;
-  tags: string[] | undefined;
+  allTags?: string[];
+  popularTags?: string[];
+  onAddTag?: (file: ContentFile, tag: string) => void;
 }
 
 export function FileActionsMenu(props: Props) {
-  const { file, onUpdateFile, onDeleteFile, setFileLoading } = props;
+  const {
+    file,
+    allTags,
+    popularTags,
+    onUpdateFile,
+    onDeleteFile,
+    setFileLoading,
+    onAddTag,
+  } = props;
   const toast = useToast();
   const navigate = useNavigate();
   const { pushModal } = useActionModal();
@@ -72,8 +82,10 @@ export function FileActionsMenu(props: Props) {
             onClick={(e) => {
               e.stopPropagation();
               pushModal(EditFileTagsModal, {
-                targetFile: file,
-                allTags: props.tags,
+                file: file,
+                allTags: allTags,
+                popularTags: popularTags,
+                onAddTag: onAddTag,
               });
             }}
           >

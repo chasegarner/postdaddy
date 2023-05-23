@@ -18,7 +18,7 @@ def _increment_tag_counters(
     if not tag_values:
         return True
 
-    context.tag_manager.increment_tags(principal_id, tag_values)
+    context.tag_manager.increment_tags(principal_id, set(tag_values))
 
     return True
 
@@ -26,8 +26,8 @@ def _increment_tag_counters(
 def _update_tag_counters(
     context: RunnerContext, principal_id: str, event: UpdateFileEventPayload
 ):
-    old_version_tags = event["previous_version"]["tags"] or set()
-    new_version_tags = event["current_version"]["tags"] or set()
+    old_version_tags = set(event["previous_version"]["tags"])
+    new_version_tags = set(event["current_version"]["tags"])
 
     added_tags = new_version_tags.difference(old_version_tags)
     context.tag_manager.increment_tags(principal_id, added_tags)
@@ -50,7 +50,7 @@ def _decrement_tag_counters(
     if not tag_values:
         return True
 
-    context.tag_manager.decrement_tags(principal_id, tag_values)
+    context.tag_manager.decrement_tags(principal_id, set(tag_values))
 
     return True
 

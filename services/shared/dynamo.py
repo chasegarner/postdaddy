@@ -14,6 +14,7 @@ from mypy_boto3_dynamodb.type_defs import TransactWriteItemTypeDef
 from shared.dynamo_expression import DynamoDbBaseTypes, Expression, build_expression
 from shared.metrics import use_metrics
 from shared.tc import trycast
+from shared.util import make_short_uuid
 
 logger = logging.getLogger(__name__)
 
@@ -501,8 +502,8 @@ class DynamoAdapter:
     ):
         # TODO: If partition or sort key name appears in "values_to_update", do an invisible
         # get/delete/recreate.
-        if len(values_to_update) == 0:
-            raise ValueError("Update statement should contain values to update")
+        # if len(values_to_update) == 0:
+        #     raise ValueError("Update statement should contain values to update")
         sort_key_name = sort_key["name"] if sort_key is not None else ""
         components = _build_update_components(
             values_to_update, {partition_key["name"], sort_key_name}
@@ -614,17 +615,18 @@ class DynamoAdapter:
 
         attribute_values = {}
         update_expression_parts: list[str] = []
-        expression_attribute_names = {}
+        expression_attribute_names: dict[str, str] = {}
 
         for i, (field, delta) in enumerate(values_to_update.items()):
-            field_placeholder = f"#field{i}"
+            new_fields, field_placeholder = _build_expression_attribute_name(field)
+            expression_attribute_names.update(new_fields)
+
             delta_placeholder = f":delta{i}"
             initial_value_placeholder = f":initial_value{i}"
 
             update_expression_parts.append(
                 f"SET {field_placeholder} = if_not_exists({field_placeholder}, {initial_value_placeholder}) + {delta_placeholder}"
             )
-            expression_attribute_names[field_placeholder] = field
             attribute_values[delta_placeholder] = delta
             attribute_values[initial_value_placeholder] = (
                 initial_values.get(field, 0) if initial_values else 0
@@ -776,9 +778,7 @@ class DynamoAdapter:
             if delete
             else []
         )
-        logger.warn(put_items)
-        logger.warn(update_items)
-        logger.warn(delete_items)
+
         try:
             self._client.transact_write_items(
                 TransactItems=[*put_items, *update_items, *delete_items]
@@ -863,6 +863,13 @@ def _build_expression_attributes(attributes: Mapping[str, Any]):
     names = {f"#{key}": key for key in attributes}
     values = {f":{key}": value for key, value in attributes.items()}
     return names, values
+
+
+def _build_expression_attribute_name(field_name: str):
+    field_and_subfields = field_name.split(".")
+    names = {f"#{field}_{make_short_uuid()}": field for field in field_and_subfields}
+    placeholder = ".".join(names)
+    return names, placeholder
 
 
 class InputError(Exception):

@@ -60,13 +60,16 @@ class _ContentRowKeys(TypedDict):
     last_modified: str
 
 
-class _BaseRawFileRecord(_ContentRowKeys):
+class _BaseRawFileRecordOptional(_ContentRowKeys, total=False):
+    tags: set[str]
+
+
+class _BaseRawFileRecord(_BaseRawFileRecordOptional):
     v: Literal["v1"]
     filename: str
     mime: str
     classification: ContentClassification
     last_posted: str | None
-    tags: set[str] | None
     times_posted: int
     size: int
     uploaded_by: str
@@ -292,14 +295,12 @@ class ContentFilesystem:
             "uploaded_by": file_attributes["uploaded_by"],
             "comment": file_attributes["comment"][:_MAXIMUM_COMMENT_CHARACTERS],
             "size": file_attributes["size"],
-            "tags": self._resolve_initial_tags_for_file(
-                principal_id, set(file_attributes["tags"])
-            )
-            if file_attributes["tags"] != []
-            else None,
             "mime": file_attributes["mime"],
             "source": file_attributes["source"],
         }
+
+        if file_attributes["tags"]:
+            base_record["tags"] = set(file_attributes["tags"])
 
         if file_attributes["type"] == "image":
             record: RawFileRecord = {
@@ -543,7 +544,7 @@ class ContentFilesystem:
         except InvalidInputError:
             raise InvalidTagValueError(tag_to_add)
 
-        existing_file_tags = file_to_update["tags"] or set()
+        existing_file_tags = file_to_update.get("tags") or set()
 
         if tag_to_add in existing_file_tags:
             return tag_to_add
@@ -558,7 +559,7 @@ class ContentFilesystem:
                 _make_pkey(principal_id),
                 _make_skey(file_id),
                 "tags",
-                set(tag_to_add),
+                set([tag_to_add]),
                 None,
             )
         else:
@@ -600,9 +601,9 @@ class ContentFilesystem:
         )
         # TODO: Delete the metadata, dependencies
 
-    def delete_all_file_data(self, file: RawFileRecord):
+    def delete_all_file_data(self, principal_id: str, filename: str):
         self._table_adapter.delete(
-            _make_pkey(file["pid"]), _make_unique_filename_skey(file["filename"])
+            _make_pkey(principal_id), _make_unique_filename_skey(filename)
         )
 
     def check_if_file_can_be_deleted(self):
@@ -812,6 +813,12 @@ class ContentFilesystem:
 def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
     url_maker = _UploadcareFileGetter()
     _file_prefix, file_id = file_record[_SORT_KEY_NAME].split("_", maxsplit=1)
+
+    if tags := file_record.get("tags"):
+        tags = sorted(tags)
+    else:
+        tags = []
+
     user_visible_file_base: _FileRecordBase = {
         "id": file_id,
         "upload_date": file_record["upload_date"],
@@ -823,7 +830,7 @@ def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
         "preview_url": url_maker.get_preview_url(file_record),
         "size": file_record["size"],
         "last_posted": file_record["last_posted"],
-        "tags": sorted(file_record["tags"]) if file_record["tags"] else [],
+        "tags": tags,
         "comment": file_record["comment"],
         "mime": file_record["mime"],
     }

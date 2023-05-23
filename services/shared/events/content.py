@@ -2,12 +2,19 @@ from typing import Literal
 
 from typing_extensions import TypedDict
 
-from shared.content.filesystem import RawFileRecord
 from shared.events.model import EventCore, EventType
 
 
+# This is used instead of the entire file record since sets cannot be serialized (tags field)
+class FileRecordData(TypedDict):
+    pid: str
+    sk: str
+    tags: list[str]
+    filename: str
+
+
 class CreateFileEventPayload(TypedDict):
-    created_file: RawFileRecord
+    created_file: FileRecordData
 
 
 class CreateFileEvent(
@@ -17,7 +24,7 @@ class CreateFileEvent(
 
 
 class DeleteFileEventPayload(TypedDict):
-    deleted_file: RawFileRecord
+    deleted_file: FileRecordData
 
 
 class DeleteFileEvent(
@@ -27,8 +34,8 @@ class DeleteFileEvent(
 
 
 class UpdateFileEventPayload(TypedDict):
-    previous_version: RawFileRecord
-    current_version: RawFileRecord
+    previous_version: FileRecordData
+    current_version: FileRecordData
 
 
 class UpdateFileEvent(

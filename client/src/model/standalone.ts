@@ -307,7 +307,10 @@ export const createStandalonePostSchema = (
             rules?.images_enabled ?? true,
             "Media posts are not allowed on this subreddit."
           )
-          .required(),
+          .requiredConditionally(
+            rules?.images_enabled ?? true,
+            "Content must be selected for a media post."
+          ),
     }),
     subreddit: Yup.string()
       .trim()

@@ -150,6 +150,7 @@ export class EventRunnerServiceStack extends Stack {
       lambda,
       "dynamodb:DeleteItem",
       "dynamodb:GetItem",
+      "dynamodb:PutItem",
       "dynamodb:UpdateItem"
     );
 

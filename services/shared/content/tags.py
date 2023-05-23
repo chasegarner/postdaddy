@@ -19,6 +19,19 @@ class TagManager:
     def __init__(self, table_adapter: DynamoAdapter):
         self._table_adapter = table_adapter
 
+    def get_all_tags_and_popular_tags(
+        self, principal_id: str
+    ) -> tuple[list[str], list[str]]:
+        tags = self._get_tags(principal_id)
+        if tags is None:
+            return [], []
+
+        tag_data = tags["data"]
+
+        top_5_keys = sorted(tag_data, key=lambda k: tag_data[k], reverse=True)[:5]
+
+        return sorted(_build_user_facing_tags(tags)), top_5_keys
+
     def get_tags_list(self, principal_id: str) -> list[str]:
         tags = self._get_tags(principal_id)
         if tags is None:
@@ -46,6 +59,16 @@ class TagManager:
         for tag_value in tag_values:
             tag_value = normalize_tag_value(tag_value)
             tags_to_increment.append(f"data.{tag_value}")
+
+        self._table_adapter.write_strict(
+            _make_pkey(principal_id),
+            _make_sk(),
+            {
+                _PARTITION_KEY_NAME: principal_id,
+                _SORT_KEY_NAME: _make_sk_string(),
+                "data": {},
+            },
+        )
 
         if tags_to_increment:
             self._table_adapter.increment_many(

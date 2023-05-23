@@ -13,13 +13,7 @@ import {
 } from "@chakra-ui/react";
 import { NsfwAwareImage } from "../../components/NsfwAwareImage";
 import { formatBytes } from "../../utils";
-import {
-  FaEdit,
-  FaFileDownload,
-  FaRegCopy,
-  FaRegEdit,
-  FaTrashAlt,
-} from "react-icons/fa";
+import { FaEdit, FaFileDownload, FaRegCopy, FaTrashAlt } from "react-icons/fa";
 import { NsfwAwareVideo } from "../../components/NsfwAwareVideo";
 import { FileDeleteModal } from "./components/FileDeleteModal";
 import { useActionModal } from "../../components/ActionDialog";
@@ -32,13 +26,17 @@ import { RenameFileModal } from "./RenameFileModal";
 
 interface Props {
   files: ContentFile[];
+  allTags?: string[];
+  popularTags?: string[];
   filenameTruncateLength?: number;
   updateFile: (file: ContentFile) => void;
   onDeleteFile: (file: ContentFile) => void;
+  onAddTag?: (file: ContentFile, tag: string) => void;
 }
 
 export function ContentPreviewSidebar(props: Props) {
-  const { files, onDeleteFile, updateFile } = props;
+  const { files, allTags, popularTags, onDeleteFile, onAddTag, updateFile } =
+    props;
   const { pushModal } = useActionModal();
   const { timezone, use24HourTime } = useDatePreferences();
 
@@ -195,7 +193,12 @@ export function ContentPreviewSidebar(props: Props) {
           <Text fontWeight={"medium"} color="gray.900">
             Tags
           </Text>
-          <FileTagSelectionMultiSelect allTags={[]} />
+          <FileTagSelectionMultiSelect
+            file={file}
+            allTags={allTags ?? []}
+            popularTags={popularTags ?? []}
+            onAddTag={onAddTag}
+          />
         </Stack>
         <Stack>
           <Text fontWeight={"medium"} color="gray.900">
