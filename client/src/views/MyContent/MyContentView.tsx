@@ -54,21 +54,29 @@ export function MyContentView() {
       return;
     }
 
-    const [success, response] = await addTagToContent(file.id, tag);
+    const latestFile = paginator.getLatestItem(file);
+
+    if (latestFile === undefined) {
+      return;
+    }
+
+    if (latestFile.tags.includes(tag)) {
+      return;
+    }
+
+    const [success, response] = await addTagToContent(latestFile.id, tag);
 
     if (success) {
       const addedTag = response.added;
-      console.log(`File tags before update are: ${file.tags}`);
       updateFile({
-        ...file,
-        tags: [...file.tags, addedTag],
+        ...latestFile,
+        tags: [...latestFile.tags, addedTag],
       });
-      console.log(`File tags after update are: ${[...file.tags, addedTag]}`);
       if (!fileTags.includes(addedTag)) {
         setFileTags([...fileTags, addedTag].sort());
       }
     } else {
-      updateFile({ ...file });
+      updateFile({ ...latestFile });
     }
   }
 
@@ -77,16 +85,22 @@ export function MyContentView() {
       return;
     }
 
-    const [success, response] = await deleteTagFromContent(file.id, tag);
+    const latestFile = paginator.getLatestItem(file);
+
+    if (latestFile === undefined) {
+      return;
+    }
+
+    const [success, response] = await deleteTagFromContent(latestFile.id, tag);
 
     if (success) {
       const deletedTag = response.deleted;
       updateFile({
-        ...file,
-        tags: [...file.tags.filter((value) => value !== deletedTag)],
+        ...latestFile,
+        tags: [...latestFile.tags.filter((value) => value !== deletedTag)],
       });
     } else {
-      updateFile({ ...file });
+      updateFile({ ...latestFile });
     }
   }
 
@@ -142,11 +156,11 @@ export function MyContentView() {
 
   const onDeleteFile = (file: ContentFile) => {
     setSelectedFiles([]);
-    paginator.deleteItemById(file.id);
+    paginator.deleteItem(file);
   };
 
   const updateFile = (file: ContentFile) => {
-    paginator.updateItemById(file);
+    paginator.updateItemUsingId(file);
   };
 
   return (
@@ -175,7 +189,7 @@ export function MyContentView() {
                 <FileActionsMenu
                   file={file}
                   onUpdateFile={(file: ContentFile) =>
-                    paginator.updateItem(index, file)
+                    paginator.updateItemUsingId(file)
                   }
                   onDeleteFile={onDeleteFile}
                   setFileLoading={() => {}}

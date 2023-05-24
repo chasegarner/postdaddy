@@ -1,5 +1,6 @@
 import {
   Box,
+  Icon,
   Input,
   InputGroup,
   InputLeftElement,
@@ -21,7 +22,6 @@ import { ContentFile } from "../../../api/content";
 
 interface Props {
   file: ContentFile;
-  // updateFile: (file: ContentFile) => void;
   allTags: string[];
   popularTags: string[];
   size?: InputProps["size"];
@@ -55,7 +55,6 @@ export function FileTagSelectionMultiSelect(props: Props) {
 
   React.useEffect(() => {
     setSelectedItems(file.tags);
-    console.log(`Setting tags: ${file.tags}`);
   }, [file]);
 
   const controlSize = size ?? "md";
@@ -73,7 +72,11 @@ export function FileTagSelectionMultiSelect(props: Props) {
 
   // If the input value.trim() === ""
   function generateInitialMenuItems(selectedTags: string[]) {
-    return [];
+    return popularTags
+      .filter((tag) => !selectedTags.includes(tag))
+      .map((tag) => {
+        return { type: "tag" as any, tag };
+      });
   }
 
   function generateAutoCompleteMenuItems(
@@ -88,26 +91,33 @@ export function FileTagSelectionMultiSelect(props: Props) {
       actionListItems.push({
         type: "action",
         action: async () => {
-          setSelectedItems([...selectedItems, inputValue]);
-          onAddTag?.(file, inputValue);
+          setSelectedItems([...selectedItems, inputValue.toLowerCase()]);
+          onAddTag?.(file, inputValue.toLowerCase());
         },
         key: "create-tag",
-        renderer: () => `Create tag "${inputValue}"`,
+        renderer: () => `Create tag "${inputValue.toLowerCase()}"`,
       });
     }
 
-    return [
-      ...allTags
-        .filter((tag) => !selectedTags.includes(tag))
-        .filter((item) =>
-          item.toLowerCase().startsWith(inputValue.toLowerCase())
-        )
-        .sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1))
-        .map((tag) => {
-          return { type: "tag" as any, tag };
-        }),
-      ...actionListItems,
-    ];
+    const tagItems: TagListItem[] = [];
+
+    allTags.forEach((tag) => {
+      // Only add tag items that aren't already selected
+      // and that start with the input value
+      if (
+        !selectedTags.includes(tag) &&
+        tag.toLowerCase().startsWith(inputValue.toLowerCase())
+      ) {
+        tagItems.push({ type: "tag", tag: tag });
+      }
+    });
+
+    // Sort the tagItems array once after it has been filled
+    tagItems.sort((a, b) =>
+      a.tag.toLowerCase() < b.tag.toLowerCase() ? -1 : 1
+    );
+
+    return [...tagItems, ...actionListItems];
   }
 
   const {
@@ -144,11 +154,14 @@ export function FileTagSelectionMultiSelect(props: Props) {
     itemToString(item) {
       return item ? (item.type === "tag" ? item.tag : item.renderer()) : "";
     },
-    defaultHighlightedIndex: 0, // after selection, highlight the first item.
+    inputValue, // Control the input value
+    onInputValueChange({ inputValue: newInputValue }) {
+      setInputValue(newInputValue || ""); // Update your state when Downshift wants to update its state
+    },
+    defaultHighlightedIndex: 0,
     selectedItem: null,
     stateReducer(state, actionAndChanges) {
       const { changes, type } = actionAndChanges;
-
       switch (type) {
         case useCombobox.stateChangeTypes.InputKeyDownEnter:
         case useCombobox.stateChangeTypes.ItemClick:
@@ -161,29 +174,20 @@ export function FileTagSelectionMultiSelect(props: Props) {
           return changes;
       }
     },
-    onStateChange({
-      inputValue: newInputValue,
-      type,
-      selectedItem: newSelectedItem,
-    }) {
+    onStateChange({ type, selectedItem: newSelectedItem }) {
       switch (type) {
         case useCombobox.stateChangeTypes.InputKeyDownEnter:
         case useCombobox.stateChangeTypes.ItemClick:
           if (newSelectedItem) {
             if (newSelectedItem.type === "tag") {
-              setSelectedItems([...selectedItems, newSelectedItem.tag]);
-              onAddTag?.(file, newSelectedItem.tag);
+              const newTag = newSelectedItem.tag.toLowerCase();
+              setSelectedItems([...selectedItems, newTag]);
+              onAddTag?.(file, newTag);
             } else {
               newSelectedItem.action();
             }
           }
-          break;
-
-        case useCombobox.stateChangeTypes.InputChange:
-          if (newInputValue !== undefined) {
-            setInputValue(newInputValue);
-          }
-
+          setInputValue(""); // Reset the input value
           break;
         default:
           break;
@@ -222,13 +226,12 @@ export function FileTagSelectionMultiSelect(props: Props) {
 
   return (
     <Stack>
-      <InputGroup>
+      <InputGroup size={controlSize}>
         <InputLeftElement
           pointerEvents="none"
-          children={<FiTag color="gray.300" />}
+          children={<Icon as={FiTag} color="gray.300" />}
         />
         <Input
-          size={controlSize}
           placeholder="Add a tag"
           {...getInputProps(getDropdownProps({ preventKeyAction: isOpen }))}
         />
@@ -256,7 +259,7 @@ export function FileTagSelectionMultiSelect(props: Props) {
           {isOpen && menuItems.map((item, index) => makeListItem(item, index))}
         </UnorderedList>
       </Box>
-      <Box minH={"5vh"}>
+      <Box display={"inline-block"}>
         {selectedItems.map(function renderSelectedItem(
           selectedItemForRender,
           index
@@ -266,7 +269,9 @@ export function FileTagSelectionMultiSelect(props: Props) {
               size={controlSize}
               borderRadius="full"
               variant="solid"
-              colorScheme="green"
+              colorScheme="blue"
+              marginRight={"1"}
+              marginBottom={"2"}
               key={`selected-item-${index}`}
               {...getSelectedItemProps({
                 selectedItem: selectedItemForRender,

@@ -198,7 +198,7 @@ export function _BaseView(props: InnerProps) {
             toast
           );
           close();
-          paginator.deleteItem(index);
+          paginator.deleteItem(row);
         } else {
           showApiError(toast, "Failed to delete post.", response);
         }

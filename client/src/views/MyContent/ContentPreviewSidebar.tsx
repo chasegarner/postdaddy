@@ -207,6 +207,7 @@ export function ContentPreviewSidebar(props: Props) {
             popularTags={popularTags ?? []}
             onAddTag={onAddTag}
             onDeleteTag={onDeleteTag}
+            size={"sm"}
           />
         </Stack>
         <Stack>

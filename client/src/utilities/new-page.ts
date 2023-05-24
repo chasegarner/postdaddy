@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useMemo } from "react";
 
 type PaginatorState =
   | "uninitialized"
@@ -95,7 +95,7 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
     }
   }
 
-  updateItem(index: number, data: DataType) {
+  updateItemAtIndex(index: number, data: DataType) {
     const itemPosition = this.findItemPositionForFlattenedIndex(index);
 
     if (itemPosition !== undefined) {
@@ -108,7 +108,7 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
     return this.getData();
   }
 
-  deleteItem(index: number) {
+  deleteItemAtIndex(index: number) {
     const itemPosition = this.findItemPositionForFlattenedIndex(index);
 
     if (itemPosition !== undefined) {
@@ -172,17 +172,12 @@ export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
     this.idGetter = idGetter;
   }
 
-  updateItem = (index: number, data: DataType) => {
-    const newData = this.paginator.updateItem(index, data);
-    this.stateSetter(newData);
+  getLatestItem = (data: DataType) => {
+    const id = this.idGetter(data);
+    return this.paginator.getData().find((item) => this.idGetter(item) === id);
   };
 
-  deleteItem = (index: number) => {
-    const newData = this.paginator.deleteItem(index);
-    this.stateSetter(newData);
-  };
-
-  updateItemById = (newData: DataType) => {
+  updateItemUsingId = (newData: DataType) => {
     const id = this.idGetter(newData);
     const matchingIndex = this.paginator
       .getData()
@@ -190,18 +185,19 @@ export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
     if (matchingIndex === -1) {
       return;
     }
-    const data = this.paginator.updateItem(matchingIndex, newData);
+    const data = this.paginator.updateItemAtIndex(matchingIndex, newData);
     this.stateSetter(data);
   };
 
-  deleteItemById = (id: string) => {
+  deleteItem = (data: DataType) => {
+    const id = this.idGetter(data);
     const matchingIndex = this.paginator
       .getData()
       .findIndex((item) => this.idGetter(item) === id);
     if (matchingIndex === -1) {
       return;
     }
-    const newData = this.paginator.deleteItem(matchingIndex);
+    const newData = this.paginator.deleteItemAtIndex(matchingIndex);
     this.stateSetter(newData);
   };
 
