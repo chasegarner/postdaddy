@@ -1,16 +1,17 @@
 import {
-  Box,
   Drawer,
   DrawerContent,
   DrawerOverlay,
   Flex,
+  HStack,
   Heading,
-  Text,
   useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { ToggleButton } from "../components/NavBarToggleButton";
 import { Sidebar } from "./Sidebar";
+import { UserMenu } from "../components/UserMenu";
+import { NavbarUserButton } from "../components/NavbarUserButton";
 
 interface Props {
   openSpooferWindow: () => void;
@@ -20,24 +21,32 @@ interface Props {
 export const Navbar = (props: Props) => {
   const { isOpen, onToggle, onClose } = useDisclosure();
   return (
-    <Box
+    <Flex
       zIndex={1000}
       position={"sticky"}
       top={0}
       width="full"
-      py="4"
       px={{ base: "4", md: "8" }}
       bg="bg-accent"
+      height={"64px"}
     >
-      <Flex justify="space-between" align={"center"}>
-        <Heading size="xs" color={"white"}>
-          PostDaddy
-        </Heading>
+      <Flex flex={1} justify="space-between" align={"center"}>
         <ToggleButton
           isOpen={isOpen}
           aria-label="Open Menu"
           onClick={onToggle}
         />
+        <Heading size="xs" color={"white"}>
+          PostDaddy
+        </Heading>
+        <HStack>
+          <UserMenu
+            openSpooferWindow={props.openSpooferWindow}
+            position="navbar"
+          >
+            <NavbarUserButton />
+          </UserMenu>
+        </HStack>
         <Drawer
           isOpen={isOpen}
           placement="left"
@@ -57,6 +66,6 @@ export const Navbar = (props: Props) => {
           </DrawerContent>
         </Drawer>
       </Flex>
-    </Box>
+    </Flex>
   );
 };

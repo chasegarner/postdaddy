@@ -15,21 +15,24 @@ import {
   hasUserMaxxedRedditConnections,
   useApplicationContext,
   useContextDispatch,
+  useLoggedIn,
 } from "../context/UserInfoContext";
 import { Team } from "../model/app-context";
 import { Paths } from "../routes";
 import { attemptSwitchTeam, getActiveTeam } from "../team";
-import { CondensedAccountSwitcherButton } from "./CondensedAccountSwitcherButton";
+import { logout } from "../api/logout";
 
 interface Props {
-  closeSidebar: () => void;
   openSpooferWindow: () => void;
+  position: "sidebar" | "navbar";
+  children: React.ReactNode;
 }
 
-export const CondensedAccountSwitcher = (props: Props) => {
+export const UserMenu = (props: Props) => {
   const appContext = useApplicationContext();
   const contextDispatch = useContextDispatch();
   const { accountsMaxed } = hasUserMaxxedRedditConnections(appContext);
+  const { logoutUi } = useLoggedIn();
 
   const currentTeam = getActiveTeam(appContext);
   const currentTeamName =
@@ -87,19 +90,17 @@ export const CondensedAccountSwitcher = (props: Props) => {
 
   return (
     <>
-      <Menu placement="top">
-        <CondensedAccountSwitcherButton
-          selectedTeam={currentTeam}
-          hasTeams={
-            appContext.user.teams !== undefined &&
-            appContext.user.teams.length > 0
-          }
-        />
+      <Menu
+        placement={props.position === "navbar" ? "bottom-start" : "right-end"}
+        size={"sm"}
+      >
+        {props.children}
         <MenuList
           shadow="lg"
           py="4"
           color={useColorModeValue("gray.600", "gray.200")}
           px="3"
+          zIndex={"4000"}
         >
           {generateTeamButtons(
             attemptSwitchTeam,
@@ -125,7 +126,6 @@ export const CondensedAccountSwitcher = (props: Props) => {
                 command="⇧⌃P"
                 onClick={() => {
                   props.openSpooferWindow();
-                  props.closeSidebar();
                 }}
               >
                 Spoof account...
@@ -133,13 +133,16 @@ export const CondensedAccountSwitcher = (props: Props) => {
               <MenuDivider />
             </>
           )}
-          <MenuItem isDisabled={true}>{`Build Version: ${
-            process.env["GIT_VERSION"] as string
-          }`}</MenuItem>
-          {/* <MenuDivider />
-        <MenuItem onClick={() => logout()} rounded="md">
-          Logout
-        </MenuItem> */}
+          <MenuDivider />
+          <MenuItem
+            onClick={() => {
+              logoutUi();
+              logout();
+            }}
+            rounded="md"
+          >
+            Logout
+          </MenuItem>
         </MenuList>
       </Menu>
     </>

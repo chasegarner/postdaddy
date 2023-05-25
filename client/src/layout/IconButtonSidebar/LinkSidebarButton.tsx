@@ -34,9 +34,7 @@ export function LinkSidebarButton(props: LinkSidebarButtonProps) {
             {...buttonProps}
           />
         )}
-        {!activeLink && (
-          <SidebarButton active={active} as={"a"} {...buttonProps} />
-        )}
+        {!activeLink && <SidebarButton active={active} {...buttonProps} />}
       </span>
     </Tooltip>
   );

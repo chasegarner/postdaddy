@@ -20,6 +20,8 @@ import { SidebarItem } from "./SidebarItem";
 import { SidebarGroup } from "./SidebarGroup";
 import { useActionModal } from "../components/ActionDialog";
 import { SwitchColorModeModal } from "../components/SwitchColorModeModal";
+import { UserMenu } from "../components/UserMenu";
+import { AccountMenuButton } from "./IconButtonSidebar/AccountMenuButton";
 
 interface Props {
   clickAction?: () => void;
@@ -125,16 +127,9 @@ export function Sidebar(props: Props) {
           isDesktop={props.isDesktop}
         />
       )} */}
-      <SidebarItem
-        onClick={() => {
-          logoutUi();
-          logout();
-        }}
-        icon={<FiLogOut />}
-        asIcon={FiLogOut}
-        label="Logout"
-        isDesktop={props.isDesktop}
-      />
+      <UserMenu openSpooferWindow={props.openSpooferWindow} position="sidebar">
+        <AccountMenuButton />
+      </UserMenu>
     </>
   );
 
@@ -146,19 +141,14 @@ export function Sidebar(props: Props) {
           bottomContent={bottomSidebarContent}
         />
       )}
-      {!props.isDesktop && (
-        <MobileLayout
-          topContent={topSidebarContent}
-          bottomContent={bottomSidebarContent}
-        />
-      )}
+      {!props.isDesktop && <MobileLayout topContent={topSidebarContent} />}
     </>
   );
 }
 
 interface LayoutProps {
   topContent: React.ReactNode;
-  bottomContent: React.ReactNode;
+  bottomContent?: React.ReactNode;
 }
 
 function DesktopLayout(props: LayoutProps) {

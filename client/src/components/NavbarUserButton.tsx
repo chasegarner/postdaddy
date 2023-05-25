@@ -1,20 +1,16 @@
 import { Avatar, Flex, useMenuButton } from "@chakra-ui/react";
 import * as React from "react";
 import { useApplicationContext } from "../context/UserInfoContext";
-import { Team } from "../model/app-context";
 
-interface Props {
-  hasTeams: boolean;
-  selectedTeam?: Team;
-}
+interface Props {}
 
-export const CondensedAccountSwitcherButton = (props: Props) => {
+export const NavbarUserButton = (props: Props) => {
   const { user } = useApplicationContext();
   const buttonProps = useMenuButton();
   return (
     <Flex
       align={"center"}
-      width="100%"
+      flex={1}
       as="button"
       {...buttonProps}
       display="flex"
@@ -29,7 +25,7 @@ export const CondensedAccountSwitcherButton = (props: Props) => {
       _active={{ bg: "gray.600" }}
       _focus={{ shadow: "outline" }}
     >
-      <Avatar src={user.profile_picture} size={"md"} name={user.email}></Avatar>
+      <Avatar src={user.profile_picture} size={"sm"} name={user.email}></Avatar>
     </Flex>
   );
 };
