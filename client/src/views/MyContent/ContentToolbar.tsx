@@ -1,10 +1,50 @@
-import { Button, Collapse, Divider, HStack, Stack } from "@chakra-ui/react";
+import {
+  Button,
+  Collapse,
+  Divider,
+  HStack,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
 import React from "react";
-import { FaFilter, FaTags } from "react-icons/fa";
+import {
+  FaExclamationTriangle,
+  FaFileAlt,
+  FaFilter,
+  FaTags,
+} from "react-icons/fa";
 import { FiUpload } from "react-icons/fi";
-import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
 import { ToggleButton } from "../../components/ToggleButton";
 import { ContentSortBy, ContentSortOrder, SortMenu } from "./SortMenu";
+import { RadioPopover } from "../../components/RadioPopover";
+import { ContentClassification } from "../../api/content";
+import { SingleSelectFilterButton } from "./components/SingleSelectFilterButton";
+
+const typeOptions = [
+  {
+    label: "Images",
+    value: "image",
+  },
+  {
+    label: "Videos",
+    value: "video",
+  },
+];
+
+const contentClassifications = [
+  {
+    label: "Not Sensitive (SFW)",
+    value: "sfw" satisfies ContentClassification,
+  },
+  {
+    label: "Non-Adult NSFW",
+    value: "nsfw" satisfies ContentClassification,
+  },
+  {
+    label: "Adult NSFW",
+    value: "adult" satisfies ContentClassification,
+  },
+];
 
 interface Props {
   onUploadClick: () => void;
@@ -27,10 +67,7 @@ export function ContentToolbar(props: Props) {
             colorScheme={"blue"}
             onClick={props.onUploadClick}
           >
-            Upload
-          </Button>
-          <Button leftIcon={<FaTags />} onClick={props.onManageTagsClick}>
-            Manage Tags
+            Upload Files
           </Button>
         </HStack>
         <HStack>
@@ -61,32 +98,36 @@ export function ContentToolbar(props: Props) {
 }
 
 function FilterToolbar() {
+  const [selectedOption, setSelectedOption] = React.useState<
+    string | undefined
+  >();
+  const [selectedClassification, setSelectedClassification] = React.useState<
+    ContentClassification | undefined
+  >();
+
   return (
-    <HStack
-      width={"100%"}
-      spacing={6}
-      borderTop={"1px"}
-      borderColor={"chakra-border-color"}
-      justify="space-between"
-    >
-      <HStack spacing={0} flex={1}>
-        <MultiSelectDropdown
-          flex={1}
-          title="Tags"
-          options={[]}
-          selectedOptions={[]}
-          onOptionsChange={() => {}}
-        />
-      </HStack>
-      <HStack pr="6">
+    <HStack flex={1} mx={6} mb={6} spacing={6} justify="space-between">
+      <HStack spacing={3} flex={1}>
         <Button
-          fontWeight={"semibold"}
-          size={"sm"}
-          colorScheme={"blue"}
-          variant="link"
+          backgroundColor={"transparent"}
+          onClick={() => {}}
+          leftIcon={<FaTags />}
+          borderColor={"chakra-border-color"}
+          borderWidth="1px"
+          size={"md"}
         >
-          Clear all
+          {selectedOption === undefined ? "All Tags" : selectedOption}
         </Button>
+        <SingleSelectFilterButton
+          unselectedLabel="File type"
+          options={typeOptions}
+          onSelect={(option) => {}}
+        />
+        <SingleSelectFilterButton
+          unselectedLabel="Content classification"
+          options={contentClassifications}
+          onSelect={(option) => {}}
+        />
       </HStack>
     </HStack>
   );

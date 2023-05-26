@@ -2,32 +2,40 @@ import {
   HStack,
   Popover,
   PopoverBody,
+  PopoverBodyProps,
   PopoverContent,
   PopoverHeader,
   PopoverTrigger,
   Portal,
   Radio,
   RadioGroup,
+  RadioProps,
   Stack,
   Text,
   useDisclosure,
 } from "@chakra-ui/react";
 import React from "react";
 
-export interface MultiSelectOption {
-  displayName: string;
-  value: string | undefined;
+export interface RadioOption {
+  label: string;
+  value: string;
+}
+
+interface NullRadioOption {
+  label: string;
+  value: undefined;
 }
 
 interface Props {
-  title: string;
-  options: MultiSelectOption[];
-  defaultOptionTitle: string;
+  title?: string;
+  options: RadioOption[];
+  defaultOptionTitle?: string;
   selectedOption: string | undefined;
   children: React.ReactNode;
-  onOptionChange: (selectedOption: string | undefined) => void;
+  onOptionChange: (selectedOption: RadioOption | undefined) => void;
   matchWidth?: boolean;
   closeOnSelect?: boolean;
+  size?: RadioProps["size"];
 }
 
 export function RadioPopover(props: Props) {
@@ -40,9 +48,18 @@ export function RadioPopover(props: Props) {
     onOptionChange,
     matchWidth,
     closeOnSelect,
+    size,
   } = props;
 
   const { onOpen, onClose, isOpen } = useDisclosure();
+
+  const popoverStyles: PopoverBodyProps = {
+    mb: 2,
+  };
+
+  if (title === undefined) {
+    popoverStyles.mt = 2;
+  }
 
   return (
     <Popover
@@ -55,31 +72,37 @@ export function RadioPopover(props: Props) {
       <PopoverTrigger>{children}</PopoverTrigger>
       <Portal>
         <PopoverContent width={"inherit"}>
-          <PopoverHeader>
-            <HStack px={2} my={2} align={"center"} justify="space-between">
-              <Text fontSize={"sm"} fontWeight={"semibold"}>
-                {title}
-              </Text>
-            </HStack>
-          </PopoverHeader>
-          <PopoverBody mb={2}>
+          {title !== undefined && (
+            <PopoverHeader>
+              <HStack px={2} my={2} align={"center"} justify="space-between">
+                <Text fontSize={"sm"} fontWeight={"semibold"}>
+                  {title}
+                </Text>
+              </HStack>
+            </PopoverHeader>
+          )}
+          <PopoverBody {...popoverStyles}>
             {
               <RadioGroup>
                 <Stack>
-                  <RadioButton
-                    key={"_all"}
-                    option={{
-                      displayName: defaultOptionTitle,
-                      value: undefined,
-                    }}
-                    checked={selectedOption === undefined}
-                    onSelect={(value) => {
-                      onOptionChange(value);
-                      if (closeOnSelect) {
-                        onClose();
-                      }
-                    }}
-                  />
+                  {defaultOptionTitle !== undefined && (
+                    <RadioButton
+                      key={"_all"}
+                      option={{
+                        label: defaultOptionTitle,
+                        value: undefined,
+                      }}
+                      checked={selectedOption === undefined}
+                      onSelect={(value) => {
+                        onOptionChange(
+                          value?.value === undefined ? undefined : value
+                        );
+                        if (closeOnSelect) {
+                          onClose();
+                        }
+                      }}
+                    />
+                  )}
                   {options.map((option) => (
                     <RadioButton
                       key={option.value}
@@ -91,6 +114,7 @@ export function RadioPopover(props: Props) {
                           onClose();
                         }
                       }}
+                      size={size}
                     />
                   ))}
                 </Stack>
@@ -104,13 +128,14 @@ export function RadioPopover(props: Props) {
 }
 
 interface RadioButtonProps {
-  option: MultiSelectOption;
+  option: RadioOption | NullRadioOption;
   checked: boolean;
-  onSelect: (value: string | undefined) => void;
+  onSelect: (value: RadioOption | undefined) => void;
+  size?: RadioProps["size"];
 }
 
 function RadioButton(props: RadioButtonProps) {
-  const { option, checked, onSelect } = props;
+  const { option, checked, onSelect, size } = props;
 
   return (
     <HStack
@@ -123,12 +148,15 @@ function RadioButton(props: RadioButtonProps) {
       width={"100%"}
     >
       <Radio
-        onChange={(e) => onSelect(option.value)}
+        onChange={(e) =>
+          onSelect(option.value === undefined ? undefined : option)
+        }
         py={1}
         flex={1}
         isChecked={checked}
+        size={size}
       >
-        {option.displayName}
+        {option.label}
       </Radio>
     </HStack>
   );

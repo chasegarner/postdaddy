@@ -20,6 +20,7 @@ import { ManageTagsModal } from "./ManageTagsModal";
 import { useFilePaginator } from "./paging";
 import { ContentSortBy, ContentSortOrder } from "./SortMenu";
 import { ContentPreviewSidebar } from "./ContentPreviewSidebar";
+import { HeadingGroup } from "../UserSettings/HeadingGroup";
 
 export function MyContentView() {
   const toast = useToast();

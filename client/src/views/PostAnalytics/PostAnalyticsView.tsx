@@ -127,13 +127,13 @@ export function PostAnalyticsView() {
                   accountFilters == undefined
                     ? []
                     : accountFilters.map((filter) => {
-                        return { displayName: filter, value: filter };
+                        return { label: filter, value: filter };
                       })
                 }
                 defaultOptionTitle="All Accounts"
                 selectedOption={selectedAccount}
                 onOptionChange={(option) => {
-                  setSelectedAccount(option);
+                  setSelectedAccount(option?.value);
                 }}
                 closeOnSelect={true}
                 matchWidth={false}
