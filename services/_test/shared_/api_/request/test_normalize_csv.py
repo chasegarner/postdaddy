@@ -6,7 +6,7 @@ from shared.error import PreconditionError
 
 def test_alias_replace():
     normalizer = normalize_csv.HeaderNormalizer(
-        headers=["t", "text", "link", "subreddit", "account", "post_at"],
+        headers=["t", "text", "link", "file", "subreddit", "account", "post_at"],
         alias_list=[(["t", "ti"], "title")],
         internal_transforms=[],
     )
@@ -17,7 +17,16 @@ def test_alias_replace():
 
 def test_alias_conflicts_with_other_header():
     normalizer = normalize_csv.HeaderNormalizer(
-        headers=["t", "title", "text", "link", "subreddit", "account", "post_at"],
+        headers=[
+            "t",
+            "title",
+            "text",
+            "link",
+            "file",
+            "subreddit",
+            "account",
+            "post_at",
+        ],
         alias_list=[(["t", "ti"], "title")],
         internal_transforms=[],
     )
@@ -30,7 +39,7 @@ def test_alias_conflicts_with_other_header():
 
 def test_two_aliases_conflict():
     normalizer = normalize_csv.HeaderNormalizer(
-        headers=["t", "ti", "text", "link", "subreddit", "account", "post_at"],
+        headers=["t", "ti", "text", "link", "file", "subreddit", "account", "post_at"],
         alias_list=[(["t", "ti"], "title")],
         internal_transforms=[],
     )
@@ -43,18 +52,18 @@ def test_two_aliases_conflict():
 
 def test_internal_replace():
     normalizer = normalize_csv.HeaderNormalizer(
-        headers=["title", "text", "link", "subreddit", "account", "post_at"],
+        headers=["title", "text", "link", "file", "subreddit", "account", "post_at"],
         alias_list=[],
         internal_transforms=[("post_at", "scheduled_date")],
     )
     headers = normalizer.normalize()
 
-    assert headers[5] == "scheduled_date"
+    assert headers[6] == "scheduled_date"
 
 
 def test_internal_replace_conflict():
     normalizer = normalize_csv.HeaderNormalizer(
-        headers=["title", "text", "link", "subreddit", "account", "post_at"],
+        headers=["title", "text", "link", "file", "subreddit", "account", "post_at"],
         alias_list=[],
         internal_transforms=[("post_at", "account")],
     )
@@ -74,7 +83,7 @@ def test_no_columns_found():
 
 def test_missing_required_field():
     normalizer = normalize_csv.HeaderNormalizer(
-        headers=["title", "text", "link", "post_at"],
+        headers=["title", "text", "link", "file", "post_at"],
         alias_list=[],
         internal_transforms=[],
     )
@@ -91,6 +100,7 @@ def test_optional_fields():
             "title",
             "text",
             "link",
+            "file",
             "subreddit",
             "account",
             "post_at",
@@ -115,6 +125,7 @@ def test_extra_field():
             "title",
             "text",
             "link",
+            "file",
             "subreddit",
             "account",
             "post_at",
@@ -136,6 +147,7 @@ def test_fail_on_duplicate():
             "title",
             "text",
             "link",
+            "file",
             "subreddit",
             "account",
             "post_at",
