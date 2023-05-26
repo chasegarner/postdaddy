@@ -1,11 +1,9 @@
 import { RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import {
   BuildEnvironmentVariableType,
-  BuildSpec,
   ComputeType,
   LinuxArmBuildImage,
 } from "aws-cdk-lib/aws-codebuild";
-import { Repository } from "aws-cdk-lib/aws-ecr";
 import { Effect, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import {
   AddStageOpts,
@@ -19,7 +17,7 @@ import { ApplicationStage } from "./application-stage";
 import { getGlobalConfig, getStageConfig } from "./stage-config";
 import { Topic } from "aws-cdk-lib/aws-sns";
 import { Rule } from "aws-cdk-lib/aws-events";
-import { LambdaFunction, SnsTopic } from "aws-cdk-lib/aws-events-targets";
+import { LambdaFunction } from "aws-cdk-lib/aws-events-targets";
 import { Alarm, Metric, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import {
@@ -33,12 +31,6 @@ import path = require("path");
 export class PipelineStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
-
-    const repo = Repository.fromRepositoryName(
-      this,
-      "BuildRepoRep",
-      "postdaddy-custom-images"
-    );
 
     const globalConfig = getGlobalConfig();
     const betaConfig = getStageConfig("beta");
@@ -79,18 +71,9 @@ export class PipelineStack extends Stack {
       }),
       codeBuildDefaults: {
         buildEnvironment: {
-          buildImage: LinuxArmBuildImage.AMAZON_LINUX_2_STANDARD_2_0,
+          buildImage: LinuxArmBuildImage.AMAZON_LINUX_2_STANDARD_3_0,
           computeType: ComputeType.LARGE,
         },
-        // This is a temporary workaround because AZLX 2.0 ARM doesn't use Node.js 16 by default.
-        // It can be removed someday.
-        partialBuildSpec: BuildSpec.fromObject({
-          phases: {
-            install: {
-              commands: ["n 16.15.1"],
-            },
-          },
-        }),
       },
       synthCodeBuildDefaults: {
         rolePolicy: [
@@ -111,7 +94,7 @@ export class PipelineStack extends Stack {
           }),
         ],
         buildEnvironment: {
-          buildImage: LinuxArmBuildImage.fromEcrRepository(repo),
+          buildImage: LinuxArmBuildImage.AMAZON_LINUX_2_STANDARD_3_0,
           computeType: ComputeType.LARGE,
           environmentVariables: {
             POSTDADDY_FACEBOOK_APP_ID: {
@@ -132,24 +115,16 @@ export class PipelineStack extends Stack {
             },
           },
         },
-        partialBuildSpec: BuildSpec.fromObject({
-          phases: {
-            install: {
-              commands: ["n 18.12.1"],
-            },
-          },
-        }),
       },
       useChangeSets: false,
     });
 
-    // Disabled cause Python 3.10 isn't in the codebuild images by default...
-    // const unitTestStep = new ShellStep("BackendUnitTestStep", {
-    //   commands: ["pip install tox", "cd services", "tox"],
-    // });
+    const unitTestStep = new ShellStep("BackendUnitTestStep", {
+      commands: ["pip install tox", "cd services", "tox"],
+    });
 
     const stageOptions: AddStageOpts = {
-      pre: [new ManualApprovalStep("ManualApproval")], // unitTestStep],
+      pre: [new ManualApprovalStep("ManualApproval"), unitTestStep],
       // Integ tests will go here.
       post: [],
     };
@@ -161,7 +136,7 @@ export class PipelineStack extends Stack {
       publishWebsites: true,
     });
     const betaStage = pipeline.addStage(beta, {
-      // pre: [unitTestStep],
+      pre: [unitTestStep],
     });
 
     const prodConfig = getStageConfig("prod");
