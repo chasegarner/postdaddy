@@ -11,7 +11,7 @@ import { FaReddit, FaUser } from "react-icons/fa";
 import { AllPostAnalytics, getAllPostAnalytics } from "../../api/analytics";
 import { Card } from "../../components/Card";
 import DateRangePickerButton from "../../components/DateRangePickerButton";
-import { RadioPopover } from "../../components/RadioPopover";
+import { RadioPopover } from "../../components/filter/popover/RadioPopover";
 import {
   useApplicationContext,
   useDatePreferences,

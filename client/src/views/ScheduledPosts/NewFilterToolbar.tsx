@@ -1,8 +1,8 @@
 import { Button, HStack } from "@chakra-ui/react";
 import React from "react";
-import { MultiSelectOption } from "../../components/MultiSelectPopover";
+import { MultiSelectOption } from "../../components/filter/popover/MultiSelectPopover";
 import { PostRow } from "../../model/posts";
-import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
+import { MultiSelectDropdown } from "../../components/filter/button/MultiSelectDropdown";
 
 interface Props {
   rows?: PostRow[];

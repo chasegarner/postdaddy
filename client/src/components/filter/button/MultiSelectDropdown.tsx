@@ -1,7 +1,10 @@
 import { Box, BoxProps, HStack, Icon, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { FaChevronDown } from "react-icons/fa";
-import { MultiSelectOption, MultiSelectPopover } from "./MultiSelectPopover";
+import {
+  MultiSelectOption,
+  MultiSelectPopover,
+} from "../popover/MultiSelectPopover";
 
 interface Props extends BoxProps {
   title: string;

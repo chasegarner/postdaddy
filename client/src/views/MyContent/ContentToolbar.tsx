@@ -1,24 +1,12 @@
-import {
-  Button,
-  Collapse,
-  Divider,
-  HStack,
-  Stack,
-  Text,
-} from "@chakra-ui/react";
+import { Button, Collapse, Divider, HStack, Stack } from "@chakra-ui/react";
 import React from "react";
-import {
-  FaExclamationTriangle,
-  FaFileAlt,
-  FaFilter,
-  FaTags,
-} from "react-icons/fa";
+import { FaFilter } from "react-icons/fa";
 import { FiUpload } from "react-icons/fi";
 import { ToggleButton } from "../../components/ToggleButton";
 import { ContentSortBy, ContentSortOrder, SortMenu } from "./SortMenu";
-import { RadioPopover } from "../../components/RadioPopover";
 import { ContentClassification } from "../../api/content";
-import { SingleSelectFilterButton } from "./components/SingleSelectFilterButton";
+import { SingleSelectFilterButton } from "../../components/filter/button/SingleSelectFilterButton";
+import { SearchableSingleSelectFilterButton } from "../../components/filter/button/SearchableSingleSelectFilterButton";
 
 const typeOptions = [
   {
@@ -108,16 +96,11 @@ function FilterToolbar() {
   return (
     <HStack flex={1} mx={6} mb={6} spacing={6} justify="space-between">
       <HStack spacing={3} flex={1}>
-        <Button
-          backgroundColor={"transparent"}
-          onClick={() => {}}
-          leftIcon={<FaTags />}
-          borderColor={"chakra-border-color"}
-          borderWidth="1px"
-          size={"md"}
-        >
-          {selectedOption === undefined ? "All Tags" : selectedOption}
-        </Button>
+        <SearchableSingleSelectFilterButton
+          unselectedLabel="Tag"
+          getOptions={() => []}
+          onSelect={() => {}}
+        />
         <SingleSelectFilterButton
           unselectedLabel="File type"
           options={typeOptions}

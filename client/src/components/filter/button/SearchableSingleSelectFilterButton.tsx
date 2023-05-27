@@ -1,8 +1,8 @@
 import { ChevronDownIcon } from "@chakra-ui/icons";
 import { Button, ButtonProps, HStack, IconButton } from "@chakra-ui/react";
 import React from "react";
-import { RadioPopover } from "../../../components/RadioPopover";
 import { FiX } from "react-icons/fi";
+import { SearchableRadioPopover } from "../popover/SearchableRadioPopover";
 
 interface SelectionOption {
   label: string;
@@ -11,13 +11,13 @@ interface SelectionOption {
 
 interface Props {
   unselectedLabel: string;
-  options: SelectionOption[];
+  getOptions: (query: string) => SelectionOption[];
   onSelect: (option: SelectionOption) => void;
   size?: ButtonProps["size"];
 }
 
-export function SingleSelectFilterButton(props: Props) {
-  const { unselectedLabel, options, onSelect, size } = props;
+export function SearchableSingleSelectFilterButton(props: Props) {
+  const { unselectedLabel, getOptions, onSelect, size } = props;
 
   const [selectedFilter, setSelectedFilter] = React.useState<
     SelectionOption | undefined
@@ -26,8 +26,8 @@ export function SingleSelectFilterButton(props: Props) {
   if (selectedFilter !== undefined) {
     return (
       <HStack spacing={0}>
-        <RadioPopover
-          options={options}
+        <SearchableRadioPopover
+          getOptions={getOptions}
           selectedOption={selectedFilter?.value}
           onOptionChange={(option) => {
             setSelectedFilter(option);
@@ -39,7 +39,7 @@ export function SingleSelectFilterButton(props: Props) {
           <Button colorScheme="blue" size={size} borderRightRadius={0}>
             {selectedFilter.label}
           </Button>
-        </RadioPopover>
+        </SearchableRadioPopover>
         <IconButton
           aria-label="Clear selection"
           colorScheme="blue"
@@ -54,8 +54,8 @@ export function SingleSelectFilterButton(props: Props) {
     );
   }
   return (
-    <RadioPopover
-      options={options}
+    <SearchableRadioPopover
+      getOptions={getOptions}
       selectedOption={undefined}
       onOptionChange={(option) => {
         setSelectedFilter(option);
@@ -74,6 +74,6 @@ export function SingleSelectFilterButton(props: Props) {
       >
         {unselectedLabel}
       </Button>
-    </RadioPopover>
+    </SearchableRadioPopover>
   );
 }
