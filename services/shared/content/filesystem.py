@@ -17,6 +17,7 @@ from shared.dynamo_expression import (
     EqExpression,
     Expression,
     InExpression,
+    OrExpression,
 )
 from shared.error import InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
@@ -237,12 +238,12 @@ _MAXIMUM_TAGS_PER_FILE = 20
 _MAXIMUM_TAGS_PER_PRINCIPAL = 1000
 
 
-class _Filters(TypedDict, total=False):
+class ContentFilters(TypedDict, total=False):
     filename_starts_with: str
-    classification: list[ContentClassification]
+    classifications: list[ContentClassification]
     tags: list[str]
     mime_types: list[str]
-    types: ContentType
+    types: list[ContentType]
     # TODO: Future filters
     # uploaded_date_range: list[str]
     # last_posted_range: list[str]
@@ -680,7 +681,7 @@ class ContentFilesystem:
         principal_id: str,
         sort_by: FileSortBy,
         ascending: bool,
-        filters: _Filters,
+        filters: ContentFilters,
     ):
         index_info = _SORT_TO_INDEX_NAME[sort_by]
 
@@ -697,8 +698,15 @@ class ContentFilesystem:
                 BeginsWithFunctionExpression("sk2", filename_starts_with.lower())
             )
 
-        if (nsfw_value := filters.get("nsfw")) is not None:
-            filter_contents.append(EqExpression("nsfw", nsfw_value))
+        if (classification_values := filters.get("classifications")) is not None:
+            filter_contents.append(
+                OrExpression(
+                    [
+                        EqExpression("classification", classification.lower())
+                        for classification in classification_values
+                    ]
+                )
+            )
 
         if (mime_types := filters.get("mime_types")) is not None:
             filter_contents.append(
@@ -708,7 +716,7 @@ class ContentFilesystem:
         if (content_types := filters.get("types")) is not None:
             filter_contents.append(
                 InExpression(
-                    "mime", [content_type.lower() for content_type in content_types]
+                    "type", [content_type.lower() for content_type in content_types]
                 )
             )
 

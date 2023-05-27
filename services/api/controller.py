@@ -11,6 +11,8 @@ from shared.config import LimitsModel
 from shared.content.filesystem import (
     ContentClassification,
     ContentFilesystem,
+    ContentFilters,
+    ContentType,
     FileDoesNotExistError,
     FilenameInUseError,
     FileSortBy,
@@ -835,8 +837,23 @@ class Controller(metaclass=abc.ABCMeta):
             return None
         return self._uc_authorizer.get_signed_upload_parameters(principal)
 
-    def get_all_files(self, principal: Principal, sort_by: FileSortBy, ascending: bool):
-        return self._content_manager.get_files(principal.id, sort_by, ascending, {})
+    def get_all_files(
+        self,
+        principal: Principal,
+        *,
+        sort_by: FileSortBy,
+        ascending: bool,
+        content_type: ContentType | None,
+        content_classification: ContentClassification | None,
+    ):
+        filters: ContentFilters = {}
+        if content_type:
+            filters["types"] = [content_type]
+        if content_classification:
+            filters["classifications"] = [content_classification]
+        return self._content_manager.get_files(
+            principal.id, sort_by, ascending, filters
+        )
 
     def get_single_file(self, principal: Principal, file_id: str):
         return self._content_manager.get_file_info(principal.id, file_id)

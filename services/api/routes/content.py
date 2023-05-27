@@ -129,7 +129,11 @@ def get_all_content(context: RequestContext, principal: Principal):
 
     controller = get_controller(principal)
     all_files_and_cursor = controller.get_all_files(
-        principal, request["by"], request["order"] == "ascending"
+        principal,
+        sort_by=request["by"],
+        ascending=request["order"] == "ascending",
+        content_type=request.get("type"),
+        content_classification=request.get("classification"),
     )
     return success(
         {
