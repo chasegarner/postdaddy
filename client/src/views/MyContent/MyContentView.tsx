@@ -21,6 +21,7 @@ import { useFilePaginator } from "./paging";
 import { ContentSortBy, ContentSortOrder } from "./SortMenu";
 import { ContentPreviewSidebar } from "./ContentPreviewSidebar";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
+import { ContentClassification } from "../../api/content";
 
 export function MyContentView() {
   const toast = useToast();
@@ -38,6 +39,12 @@ export function MyContentView() {
   const [sortOrder, setSortOrder] =
     React.useState<ContentSortOrder>("ascending");
   const [sortBy, setSortBy] = React.useState<ContentSortBy>("name");
+
+  const [fileTypeFilter, setFileTypeFilter] = React.useState<
+    ContentFile["type"] | undefined
+  >();
+  const [contentClassificationFilter, setContentClassificationFilter] =
+    React.useState<ContentClassification | undefined>();
 
   async function loadFileTags() {
     const [success, response] = await getAllTags();
@@ -139,9 +146,11 @@ export function MyContentView() {
     paginator.reload({
       sortBy,
       sortOrder,
+      fileTypeFilter,
+      contentClassificationFilter,
     });
     loadFileStats();
-  }, [sortBy, sortOrder]);
+  }, [sortBy, sortOrder, fileTypeFilter, contentClassificationFilter]);
 
   function onUploadClick() {
     pushModal(FileUploadModal, {
@@ -149,6 +158,8 @@ export function MyContentView() {
         paginator.reload({
           sortBy,
           sortOrder,
+          fileTypeFilter,
+          contentClassificationFilter,
         });
         loadFileStats();
       },
@@ -178,6 +189,10 @@ export function MyContentView() {
           sortOrder={sortOrder}
           onChangeSortBy={(value) => setSortBy(value)}
           onChangeSortOrder={(value) => setSortOrder(value)}
+          contentClassificationFilter={contentClassificationFilter}
+          onChangeContentClassificationFilter={setContentClassificationFilter}
+          fileTypeFilter={fileTypeFilter}
+          onChangeFileTypeFilter={setFileTypeFilter}
         />
         <Stack overflowY={"scroll"} flex="1" bg={"bg-surface"}>
           <HStack height={"100%"} spacing={0}>

@@ -2,7 +2,7 @@ from http import HTTPStatus
 from typing import Literal, TypedDict
 
 from api.router import get_app_config, get_controller, router
-from shared.content.filesystem import ContentClassification
+from shared.content.filesystem import ContentClassification, ContentType
 from shared.principal import Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.tc import trycast
@@ -110,7 +110,12 @@ def update_content_classification(context: RequestContext, principal: Principal)
 #     pass
 
 
-class _GetAllContentRequest(TypedDict):
+class _GetAllContentRequestBase(TypedDict, total=False):
+    classification: ContentClassification
+    type: ContentType
+
+
+class _GetAllContentRequest(_GetAllContentRequestBase):
     by: Literal["name", "upload_date", "last_posted"]
     order: Literal["ascending", "descending"]
 

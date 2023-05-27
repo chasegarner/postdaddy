@@ -1,17 +1,26 @@
 import { ApiErrorType } from "../../api/base";
-import { getAllContent, GetAllContentResponse } from "../../api/content";
+import {
+  ContentClassification,
+  ContentFile,
+  getAllContent,
+  GetAllContentResponse,
+} from "../../api/content";
 import { usePaginator } from "../../utilities/new-page";
 import { ContentSortBy, ContentSortOrder } from "./SortMenu";
 
 export interface FileCursor {
   sortBy: ContentSortBy;
   sortOrder: ContentSortOrder;
+  fileTypeFilter: ContentFile["type"] | undefined;
+  contentClassificationFilter: ContentClassification | undefined;
   cursor?: string;
 }
 
 const initialCursor: FileCursor = {
   sortBy: "name",
   sortOrder: "ascending",
+  fileTypeFilter: undefined,
+  contentClassificationFilter: undefined,
 } as const;
 
 async function requestMaker(
@@ -20,6 +29,8 @@ async function requestMaker(
   const [success, response] = await getAllContent(
     cursor.sortBy,
     cursor.sortOrder,
+    cursor.contentClassificationFilter,
+    cursor.fileTypeFilter,
     cursor.cursor
   );
   if (success) {
@@ -42,6 +53,8 @@ function cursorBuilder(
   return {
     sortBy: lastCursor.sortBy,
     sortOrder: lastCursor.sortOrder,
+    fileTypeFilter: lastCursor.fileTypeFilter,
+    contentClassificationFilter: lastCursor.contentClassificationFilter,
     cursor: response.cursor,
   };
 }
