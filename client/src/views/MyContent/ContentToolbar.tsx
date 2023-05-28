@@ -127,11 +127,20 @@ function FilterToolbar(props: FilterToolbarProps) {
               ? undefined
               : { label: props.tagFilter, value: props.tagFilter }
           }
-          getOptions={() =>
-            props.allTags.map((tag) => {
-              return { label: tag, value: tag };
-            })
-          }
+          getOptions={(query) => {
+            if (query.trim() === "") {
+              return props.allTags.slice(0, 5).map((tag) => {
+                return { label: tag, value: tag };
+              });
+            }
+            const resolvedQuery = query.toLowerCase().trim();
+            return props.allTags
+              .filter((value) => value.startsWith(resolvedQuery))
+              .slice(0, 10)
+              .map((tag) => {
+                return { label: tag, value: tag };
+              });
+          }}
           onSelect={(option) => props.onChangeTagFilter(option?.value)}
         />
         <SingleSelectFilterButton
