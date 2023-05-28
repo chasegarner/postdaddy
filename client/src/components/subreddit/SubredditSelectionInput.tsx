@@ -5,9 +5,12 @@ import {
   FormControl,
   FormErrorMessage,
   HStack,
+  IconButton,
   ResponsiveValue,
+  useBreakpointValue,
 } from "@chakra-ui/react";
 import { SubredditAutoCompleteInput } from "../SubredditAutoCompleteDropdown";
+import { FaArrowRight } from "react-icons/fa";
 
 interface Props {
   value: string;
@@ -60,18 +63,34 @@ interface FieldWrapperProps {
 }
 
 function FieldWrapper(props: FieldWrapperProps) {
+  const isDesktop = useBreakpointValue(
+    { base: false, lg: true },
+    { fallback: "lg" }
+  );
   return (
     <FormControl isInvalid={props.isInvalid}>
-      <HStack spacing={5}>
+      <HStack spacing={isDesktop ? 5 : 2}>
         {props.children}
-        <Button
-          isLoading={props.isLoading}
-          onClick={() => props.onSubmit()}
-          size={props.size}
-          colorScheme="blue"
-        >
-          {props.label}
-        </Button>
+        {isDesktop && (
+          <Button
+            isLoading={props.isLoading}
+            onClick={() => props.onSubmit()}
+            size={props.size}
+            colorScheme="blue"
+          >
+            {props.label}
+          </Button>
+        )}
+        {!isDesktop && (
+          <IconButton
+            icon={<FaArrowRight />}
+            aria-label={props.label}
+            size={props.size}
+            isLoading={props.isLoading}
+            colorScheme="blue"
+            onClick={() => props.onSubmit()}
+          />
+        )}
       </HStack>
       <FormErrorMessage>
         {props.isInvalid && props.errorMessage}

@@ -1,29 +1,45 @@
 import React from "react";
 import RPTable, { Column } from "../../../components/RPTable";
 import { PhraseData } from "../../../api/subreddits";
-import { Text } from "@chakra-ui/react";
+import { Stack, Text } from "@chakra-ui/react";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
   data: PhraseData[];
 }
 
 export function NGramTable(props: Props) {
-  const columns: Column<PhraseData>[] = [
-    // {
-    //   header: "#",
-    //   transformer: (row, index) => `${index}`,
-    //   maxWidth: "md",
-    //   whiteSpace: "normal",
-    // },
-    {
-      header: "Phrase",
-      transformer: (row) => row.phrase,
-    },
-    {
-      header: "Count",
-      transformer: (row) => (row.count !== 0 ? `${row.count}` : <Text> </Text>),
-    },
-  ];
+  const isDesktop = useIsDesktop();
+
+  const columns: Column<PhraseData>[] = isDesktop
+    ? [
+        // {
+        //   header: "#",
+        //   transformer: (row, index) => `${index}`,
+        //   maxWidth: "md",
+        //   whiteSpace: "normal",
+        // },
+        {
+          header: "Phrase",
+          transformer: (row) => row.phrase,
+        },
+        {
+          header: "Count",
+          transformer: (row) =>
+            row.count !== 0 ? `${row.count.toLocaleString()}` : <Text> </Text>,
+        },
+      ]
+    : [
+        {
+          header: "Phrase (Count)",
+          transformer: (row) => (
+            <Stack>
+              <Text>{row.phrase}</Text>
+              <Text fontSize={"xs"}>{row.count.toLocaleString()}</Text>
+            </Stack>
+          ),
+        },
+      ];
 
   const emptyData: PhraseData = {
     phrase: "",

@@ -1,4 +1,11 @@
-import { Badge, HStack, Image, Stack, Text } from "@chakra-ui/react";
+import {
+  Badge,
+  HStack,
+  Image,
+  Stack,
+  Text,
+  useBreakpointValue,
+} from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
 import { SubredditAttributes } from "../../../api/subreddits";
@@ -11,9 +18,19 @@ interface Props {
 
 export function BasicSubredditInfoCard(props: Props) {
   const { attributes } = props;
+
+  const isDesktop = useBreakpointValue(
+    { base: false, lg: true },
+    { fallback: "lg" }
+  );
+
   return (
     <Card>
-      <HStack spacing={6}>
+      <Stack
+        direction={isDesktop ? "row" : "column"}
+        spacing={6}
+        align={"center"}
+      >
         <NsfwAwareImage
           src={attributes.icon_url}
           nsfw={attributes.nsfw}
@@ -44,7 +61,7 @@ export function BasicSubredditInfoCard(props: Props) {
             </HStack>
           </Stack>
         </Stack>
-      </HStack>
+      </Stack>
     </Card>
   );
 }

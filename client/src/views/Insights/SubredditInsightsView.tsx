@@ -114,7 +114,7 @@ function _SubredditInsightsView(props: InnerProps) {
         position={"sticky"}
         boxShadow={shadow}
       >
-        <Box px={6} py={6}>
+        <Box px={0} py={6}>
           <Container maxW={"8xl"}>
             <HStack justify={"space-between"}>
               <HStack flex={1} spacing={"4"}>
@@ -254,7 +254,11 @@ function InsightsView(props: InsightsViewProps) {
           Overall best times to post on r/{subredditName}:
         </Heading>
         <Grid
-          templateColumns={{ base: "1fr 1fr 1fr", lg: "1fr 1fr 1fr 1fr 1fr" }}
+          templateColumns={{
+            base: "1fr",
+            md: "1fr 1fr 1fr",
+            lg: "1fr 1fr 1fr 1fr 1fr",
+          }}
           gap={5}
         >
           {series.bestTimesSeries?.splice(5).map((bestTime, index) => {
