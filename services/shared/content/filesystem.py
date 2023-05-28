@@ -14,6 +14,7 @@ from shared.dynamo import (
 from shared.dynamo_expression import (
     AndExpression,
     BeginsWithFunctionExpression,
+    ContainsFunctionExpression,
     EqExpression,
     Expression,
     InExpression,
@@ -722,7 +723,7 @@ class ContentFilesystem:
 
         if (tags := filters.get("tags")) is not None:
             filter_contents.append(
-                AndExpression([InExpression("tags", [tag]) for tag in tags])
+                AndExpression([ContainsFunctionExpression("tags", tag) for tag in tags])
             )
 
         args_builder = QueryArgsBuilder(

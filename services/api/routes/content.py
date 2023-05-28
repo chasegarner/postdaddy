@@ -111,6 +111,7 @@ def update_content_classification(context: RequestContext, principal: Principal)
 
 
 class _GetAllContentRequestBase(TypedDict, total=False):
+    tag: str
     classification: ContentClassification
     type: ContentType
 
@@ -132,6 +133,7 @@ def get_all_content(context: RequestContext, principal: Principal):
         principal,
         sort_by=request["by"],
         ascending=request["order"] == "ascending",
+        tag=request.get("tag"),
         content_type=request.get("type"),
         content_classification=request.get("classification"),
     )

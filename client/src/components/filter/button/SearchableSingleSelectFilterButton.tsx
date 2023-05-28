@@ -11,33 +11,30 @@ interface SelectionOption {
 
 interface Props {
   unselectedLabel: string;
+  selectedOption: SelectionOption | undefined;
   getOptions: (query: string) => SelectionOption[];
-  onSelect: (option: SelectionOption) => void;
+  onSelect: (option: SelectionOption | undefined) => void;
   size?: ButtonProps["size"];
 }
 
 export function SearchableSingleSelectFilterButton(props: Props) {
-  const { unselectedLabel, getOptions, onSelect, size } = props;
+  const { unselectedLabel, selectedOption, getOptions, onSelect, size } = props;
 
-  const [selectedFilter, setSelectedFilter] = React.useState<
-    SelectionOption | undefined
-  >();
-
-  if (selectedFilter !== undefined) {
+  if (selectedOption !== undefined) {
     return (
       <HStack spacing={0}>
         <SearchableRadioPopover
           getOptions={getOptions}
-          selectedOption={selectedFilter?.value}
+          selectedOption={selectedOption?.value}
           onOptionChange={(option) => {
-            setSelectedFilter(option);
+            onSelect(option);
           }}
           closeOnSelect={true}
           matchWidth={false}
           size={size}
         >
           <Button colorScheme="blue" size={size} borderRightRadius={0}>
-            {selectedFilter.label}
+            {selectedOption.label}
           </Button>
         </SearchableRadioPopover>
         <IconButton
@@ -48,7 +45,7 @@ export function SearchableSingleSelectFilterButton(props: Props) {
           borderColor={"whiteAlpha.200"}
           borderLeftRadius={0}
           icon={<FiX />}
-          onClick={() => setSelectedFilter(undefined)}
+          onClick={() => onSelect(undefined)}
         />
       </HStack>
     );
@@ -58,7 +55,7 @@ export function SearchableSingleSelectFilterButton(props: Props) {
       getOptions={getOptions}
       selectedOption={undefined}
       onOptionChange={(option) => {
-        setSelectedFilter(option);
+        onSelect(option);
       }}
       closeOnSelect={true}
       matchWidth={false}

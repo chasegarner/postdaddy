@@ -843,10 +843,13 @@ class Controller(metaclass=abc.ABCMeta):
         *,
         sort_by: FileSortBy,
         ascending: bool,
+        tag: str | None,
         content_type: ContentType | None,
         content_classification: ContentClassification | None,
     ):
         filters: ContentFilters = {}
+        if tag:
+            filters["tags"] = [tag]
         if content_type:
             filters["types"] = [content_type]
         if content_classification:

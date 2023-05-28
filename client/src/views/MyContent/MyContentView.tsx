@@ -20,7 +20,6 @@ import { ManageTagsModal } from "./ManageTagsModal";
 import { useFilePaginator } from "./paging";
 import { ContentSortBy, ContentSortOrder } from "./SortMenu";
 import { ContentPreviewSidebar } from "./ContentPreviewSidebar";
-import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { ContentClassification } from "../../api/content";
 
 export function MyContentView() {
@@ -45,6 +44,7 @@ export function MyContentView() {
   >();
   const [contentClassificationFilter, setContentClassificationFilter] =
     React.useState<ContentClassification | undefined>();
+  const [tagFilter, setTagFilter] = React.useState<string | undefined>();
 
   async function loadFileTags() {
     const [success, response] = await getAllTags();
@@ -146,11 +146,18 @@ export function MyContentView() {
     paginator.reload({
       sortBy,
       sortOrder,
+      tagFilter,
       fileTypeFilter,
       contentClassificationFilter,
     });
     loadFileStats();
-  }, [sortBy, sortOrder, fileTypeFilter, contentClassificationFilter]);
+  }, [
+    sortBy,
+    sortOrder,
+    tagFilter,
+    fileTypeFilter,
+    contentClassificationFilter,
+  ]);
 
   function onUploadClick() {
     pushModal(FileUploadModal, {
@@ -158,6 +165,7 @@ export function MyContentView() {
         paginator.reload({
           sortBy,
           sortOrder,
+          tagFilter,
           fileTypeFilter,
           contentClassificationFilter,
         });
@@ -179,6 +187,7 @@ export function MyContentView() {
     <>
       <Stack height={"100vh"} flex="1" spacing={0}>
         <ContentToolbar
+          allTags={fileTags ?? []}
           onUploadClick={onUploadClick}
           onManageTagsClick={() =>
             pushModal(ManageTagsModal, {
@@ -189,10 +198,12 @@ export function MyContentView() {
           sortOrder={sortOrder}
           onChangeSortBy={(value) => setSortBy(value)}
           onChangeSortOrder={(value) => setSortOrder(value)}
+          tagFilter={tagFilter}
           contentClassificationFilter={contentClassificationFilter}
           onChangeContentClassificationFilter={setContentClassificationFilter}
           fileTypeFilter={fileTypeFilter}
           onChangeFileTypeFilter={setFileTypeFilter}
+          onChangeTagFilter={setTagFilter}
         />
         <Stack overflowY={"scroll"} flex="1" bg={"bg-surface"}>
           <HStack height={"100%"} spacing={0}>

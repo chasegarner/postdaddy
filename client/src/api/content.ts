@@ -94,6 +94,7 @@ export interface GetAllContentResponse {
 export async function getAllContent(
   by: "name" | "upload_date" | "last_posted",
   order: "ascending" | "descending",
+  tag?: string,
   classification?: ContentClassification,
   type?: ContentFile["type"],
   cursor?: string
@@ -101,6 +102,7 @@ export async function getAllContent(
   const response = await runGetRequest(getApiEndpoint("content/all"), {
     by,
     order,
+    tag,
     classification,
     type,
   });

@@ -11,6 +11,7 @@ import { ContentSortBy, ContentSortOrder } from "./SortMenu";
 export interface FileCursor {
   sortBy: ContentSortBy;
   sortOrder: ContentSortOrder;
+  tagFilter: string | undefined;
   fileTypeFilter: ContentFile["type"] | undefined;
   contentClassificationFilter: ContentClassification | undefined;
   cursor?: string;
@@ -19,6 +20,7 @@ export interface FileCursor {
 const initialCursor: FileCursor = {
   sortBy: "name",
   sortOrder: "ascending",
+  tagFilter: undefined,
   fileTypeFilter: undefined,
   contentClassificationFilter: undefined,
 } as const;
@@ -29,6 +31,7 @@ async function requestMaker(
   const [success, response] = await getAllContent(
     cursor.sortBy,
     cursor.sortOrder,
+    cursor.tagFilter,
     cursor.contentClassificationFilter,
     cursor.fileTypeFilter,
     cursor.cursor
@@ -53,6 +56,7 @@ function cursorBuilder(
   return {
     sortBy: lastCursor.sortBy,
     sortOrder: lastCursor.sortOrder,
+    tagFilter: lastCursor.tagFilter,
     fileTypeFilter: lastCursor.fileTypeFilter,
     contentClassificationFilter: lastCursor.contentClassificationFilter,
     cursor: response.cursor,

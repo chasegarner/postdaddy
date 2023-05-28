@@ -37,16 +37,19 @@ const contentClassifications = [
 interface Props {
   onUploadClick: () => void;
   onManageTagsClick: () => void;
+  allTags: string[];
   sortBy: ContentSortBy;
   sortOrder: ContentSortOrder;
   contentClassificationFilter: ContentClassification | undefined;
   fileTypeFilter: ContentFile["type"] | undefined;
+  tagFilter: string | undefined;
   onChangeSortBy: (value: ContentSortBy) => void;
   onChangeSortOrder: (value: ContentSortOrder) => void;
   onChangeContentClassificationFilter: (
     value: ContentClassification | undefined
   ) => void;
   onChangeFileTypeFilter: (value: ContentFile["type"] | undefined) => void;
+  onChangeTagFilter: (value: string | undefined) => void;
 }
 
 export function ContentToolbar(props: Props) {
@@ -84,12 +87,15 @@ export function ContentToolbar(props: Props) {
       <Stack spacing={0}>
         <Collapse in={filterToolbarOpen} animateOpacity>
           <FilterToolbar
+            allTags={props.allTags}
             contentClassificationFilter={props.contentClassificationFilter}
             fileTypeFilter={props.fileTypeFilter}
+            tagFilter={props.tagFilter}
             onChangeContentClassificationFilter={
               props.onChangeContentClassificationFilter
             }
             onChangeFileTypeFilter={props.onChangeFileTypeFilter}
+            onChangeTagFilter={props.onChangeTagFilter}
           />
           <Divider />
         </Collapse>
@@ -99,12 +105,15 @@ export function ContentToolbar(props: Props) {
 }
 
 interface FilterToolbarProps {
+  allTags: string[];
   contentClassificationFilter: ContentClassification | undefined;
   fileTypeFilter: ContentFile["type"] | undefined;
+  tagFilter: string | undefined;
   onChangeContentClassificationFilter: (
     value: ContentClassification | undefined
   ) => void;
   onChangeFileTypeFilter: (value: ContentFile["type"] | undefined) => void;
+  onChangeTagFilter: (value: string | undefined) => void;
 }
 
 function FilterToolbar(props: FilterToolbarProps) {
@@ -113,8 +122,17 @@ function FilterToolbar(props: FilterToolbarProps) {
       <HStack spacing={3} flex={1}>
         <SearchableSingleSelectFilterButton
           unselectedLabel="Tag"
-          getOptions={() => []}
-          onSelect={() => {}}
+          selectedOption={
+            props.tagFilter === undefined
+              ? undefined
+              : { label: props.tagFilter, value: props.tagFilter }
+          }
+          getOptions={() =>
+            props.allTags.map((tag) => {
+              return { label: tag, value: tag };
+            })
+          }
+          onSelect={(option) => props.onChangeTagFilter(option?.value)}
         />
         <SingleSelectFilterButton
           unselectedLabel="File type"
