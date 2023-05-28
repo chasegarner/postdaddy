@@ -27,6 +27,7 @@ import { LoadingView } from "../LoadingView";
 import { EnagagementChart } from "./components/EngagementChart";
 import { StatsSummaryStack } from "./components/StatsSummaryStack";
 import { DateRangePresetSelectionButtons } from "../../components/DateRangePresetSelectionButtons";
+import { SearchableSingleSelectFilterButton } from "../../components/filter/button/SearchableSingleSelectFilterButton";
 
 export function PostAnalyticsView() {
   const { timezone } = useDatePreferences();
@@ -37,6 +38,10 @@ export function PostAnalyticsView() {
   >();
 
   const [accountFilters, setAccountFilters] = React.useState<
+    string[] | undefined
+  >();
+
+  const [subredditFilters, setSubredditFilters] = React.useState<
     string[] | undefined
   >();
 
@@ -51,6 +56,8 @@ export function PostAnalyticsView() {
         endDate: dateRange.end,
       },
       accounts: selectedAccount !== undefined ? [selectedAccount] : undefined,
+      subreddits:
+        selectedSubreddit !== undefined ? [selectedSubreddit] : undefined,
     });
     if (success) {
       setAllAnalytics(response.analytics);
@@ -61,9 +68,11 @@ export function PostAnalyticsView() {
           )
         ),
       ]);
+      setSubredditFilters(response.filters.subreddit);
     } else {
       setAllAnalytics("error");
       setAccountFilters([]);
+      setSubredditFilters([]);
     }
   }
 
@@ -71,15 +80,19 @@ export function PostAnalyticsView() {
     string | undefined
   >();
 
+  const [selectedSubreddit, setSelectedSubreddit] = React.useState<
+    string | undefined
+  >();
+
   React.useEffect(() => {
     loadAnalytics();
-  }, [dateRange, selectedAccount]);
+  }, [dateRange, selectedAccount, selectedSubreddit]);
 
   React.useEffect(() => {
     setPageTitle("Post Analytics");
   }, []);
 
-  if (!allAnalytics || !accountFilters) {
+  if (!allAnalytics || !accountFilters || !subredditFilters) {
     return <LoadingView />;
   }
 
@@ -152,16 +165,34 @@ export function PostAnalyticsView() {
                 </Button>
               </RadioPopover>
             )}
-            <Button
-              backgroundColor={"transparent"}
-              onClick={() => {}}
-              leftIcon={<FaReddit />}
-              borderColor={"chakra-border-color"}
-              borderWidth="1px"
-              size={"md"}
-            >
-              All Subreddits
-            </Button>
+            <SearchableSingleSelectFilterButton
+              unselectedLabel="All Subreddits"
+              selectedOption={
+                selectedSubreddit === undefined
+                  ? undefined
+                  : {
+                      label: selectedSubreddit,
+                      value: selectedSubreddit,
+                    }
+              }
+              onSelect={(option) => setSelectedSubreddit(option?.value)}
+              getOptions={(query) => {
+                if (query.trim() === "") {
+                  return subredditFilters.slice(0, 5).map((tag) => {
+                    return { label: tag, value: tag };
+                  });
+                }
+                const resolvedQuery = query.toLowerCase().trim();
+                return subredditFilters
+                  .filter((value) =>
+                    value.toLowerCase().startsWith(resolvedQuery)
+                  )
+                  .slice(0, 10)
+                  .map((tag) => {
+                    return { label: tag, value: tag };
+                  });
+              }}
+            />
           </HStack>
         </HStack>
         <StatsSummaryStack summary={allAnalytics.summary} />
