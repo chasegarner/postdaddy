@@ -4,7 +4,13 @@ from decimal import Decimal
 from typing import Literal, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
-from shared.dynamo_expression import Expression, GtExpression, OrExpression
+from shared.dynamo_expression import (
+    AndExpression,
+    BeginsWithFunctionExpression,
+    Expression,
+    GtExpression,
+    OrExpression,
+)
 from shared.post_model import LifecycleStatus
 from shared.principal import SimplePrincipal
 from shared.util import get_iso_time_string
@@ -175,7 +181,14 @@ class CategoryFilterTracker:
     ):
         args = QueryArgsBuilder(
             _make_partition_key(principal),
-            filter=filter_expression,
+            filter=AndExpression(
+                [
+                    filter_expression,
+                    BeginsWithFunctionExpression(
+                        _SORT_KEY_NAME, _get_sort_key_prefix(self._category_type)
+                    ),
+                ]
+            ),
             index_name="Recents",
             ascending=False,
             limit=limit,
