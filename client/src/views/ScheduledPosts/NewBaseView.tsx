@@ -230,10 +230,11 @@ export function _BaseView(props: InnerProps) {
           </HStack>
           <HStack>
             <ToggleButton
-              leftIcon={<FaFilter />}
+              icon={<FaFilter />}
               onOn={() => setFilterToolbarOpen(true)}
               onOff={() => setFilterToolbarOpen(false)}
               initialState={filterToolbarOpen}
+              aria-label="Show filters"
             >
               Filters
             </ToggleButton>

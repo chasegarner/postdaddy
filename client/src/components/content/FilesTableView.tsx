@@ -4,6 +4,7 @@ import {
   Flex,
   HStack,
   Spinner,
+  Stack,
   Text,
   Tooltip,
 } from "@chakra-ui/react";
@@ -21,6 +22,7 @@ import { ContentPreview, ContentType } from "../ContentPreview";
 import { TanChakraTable } from "../TanChakraTable";
 import { NoFilesView } from "./NoFilesView";
 import { makeShortFormatDate } from "../../utilities/date";
+import { useIsDesktop } from "../../hooks/desktop";
 
 interface HideColumns {
   size?: boolean;
@@ -39,6 +41,7 @@ interface Props {
 export function FilesTableView(props: Props) {
   const { files, lastColumnControls, selectedFiles, setSelectedFiles } = props;
   const { timezone, use24HourTime } = useDatePreferences();
+  const isDesktop = useIsDesktop();
 
   const selectedRowIds = new Set(selectedFiles.map((file) => file.id));
   const selectedRowIndices =
@@ -54,90 +57,131 @@ export function FilesTableView(props: Props) {
 
   const tableColumns: ColumnDef<any, any>[] = [];
 
-  if (props.setSelectedFiles) {
-    tableColumns.push({
-      id: "select",
-      cell: ({ row }) => {
-        return (
-          <Checkbox
-            size={"lg"}
-            isChecked={row.getIsSelected()}
-            isDisabled={!row.getCanSelect()}
-            isIndeterminate={row.getIsSomeSelected()}
-            onChange={row.getToggleSelectedHandler()}
-          />
-        );
-      },
-    });
-  }
-
-  tableColumns.push(
-    columnHelper.accessor("filename", {
-      header: () => "Filename",
-      cell: (info) => {
-        const filename = info.getValue();
-        const innerContent =
-          filename.length > truncateAt ? (
-            <Tooltip label={filename}>
-              <Text>{filename.substring(0, truncateAt)}...</Text>
-            </Tooltip>
-          ) : (
-            <Text>{filename}</Text>
-          );
-        return (
-          <HStack spacing={5}>
-            <ContentPreview
-              initialContentType={
-                info.row.original.type === "image"
-                  ? ContentType.Image
-                  : ContentType.Video
-              }
-              content={info.row.original.preview_url}
-              nsfw={info.row.original.classification !== "sfw"}
+  if (isDesktop) {
+    if (props.setSelectedFiles) {
+      tableColumns.push({
+        id: "select",
+        cell: ({ row }) => {
+          return (
+            <Checkbox
+              size={"lg"}
+              isChecked={row.getIsSelected()}
+              isDisabled={!row.getCanSelect()}
+              isIndeterminate={row.getIsSomeSelected()}
+              onChange={row.getToggleSelectedHandler()}
             />
-            {innerContent}
-          </HStack>
-        );
-      },
-    })
-  );
+          );
+        },
+      });
+    }
 
-  const hideSize = props.hideColumns?.size === true;
-
-  if (!hideSize) {
     tableColumns.push(
-      columnHelper.accessor("size", {
-        header: () => "Size",
-        cell: (info) => formatBytes(info.getValue()),
+      columnHelper.accessor("filename", {
+        header: () => "Filename",
+        cell: (info) => {
+          const filename = info.getValue();
+          const innerContent =
+            filename.length > truncateAt ? (
+              <Tooltip label={filename}>
+                <Text>{filename.substring(0, truncateAt)}...</Text>
+              </Tooltip>
+            ) : (
+              <Text>{filename}</Text>
+            );
+          return (
+            <HStack spacing={5}>
+              <ContentPreview
+                initialContentType={
+                  info.row.original.type === "image"
+                    ? ContentType.Image
+                    : ContentType.Video
+                }
+                content={info.row.original.preview_url}
+                nsfw={info.row.original.classification !== "sfw"}
+              />
+              {innerContent}
+            </HStack>
+          );
+        },
       })
     );
-  }
-  tableColumns.push(
-    columnHelper.accessor("upload_date", {
-      header: () => "Upload Date",
-      cell: (info) =>
-        makeShortFormatDate(info.getValue(), timezone, use24HourTime),
-    }),
-    columnHelper.accessor("last_posted", {
-      header: () => "Last Posted",
-      cell: (info) => {
-        if (info.getValue() === "never") {
-          return "never";
-        }
-        return makeShortFormatDate(info.getValue(), timezone, use24HourTime);
-      },
-    })
-  );
 
-  if (lastColumnControls) {
+    const hideSize = props.hideColumns?.size === true;
+
+    if (!hideSize) {
+      tableColumns.push(
+        columnHelper.accessor("size", {
+          header: () => "Size",
+          cell: (info) => formatBytes(info.getValue()),
+        })
+      );
+    }
     tableColumns.push(
-      columnHelper.display({
-        id: "lastColumnControls",
-        cell: (props) => (
-          <HStack>
-            {lastColumnControls(props.row.original, props.row.index)}
-          </HStack>
-        ),
+      columnHelper.accessor("upload_date", {
+        header: () => "Upload Date",
+        cell: (info) =>
+          makeShortFormatDate(info.getValue(), timezone, use24HourTime),
+      }),
+      columnHelper.accessor("last_posted", {
+        header: () => "Last Posted",
+        cell: (info) => {
+          if (info.getValue() === "never") {
+            return "never";
+          }
+          return makeShortFormatDate(info.getValue(), timezone, use24HourTime);
+        },
+      })
+    );
+
+    if (lastColumnControls) {
+      tableColumns.push(
+        columnHelper.display({
+          id: "lastColumnControls",
+          cell: (props) => (
+            <HStack>
+              {lastColumnControls(props.row.original, props.row.index)}
+            </HStack>
+          ),
+        })
+      );
+    }
+  } else {
+    tableColumns.push(
+      columnHelper.accessor("filename", {
+        header: () => "",
+        cell: (info) => {
+          const filename = info.getValue();
+          const innerContent =
+            filename.length > truncateAt ? (
+              <Tooltip label={filename}>
+                <Text>{filename.substring(0, truncateAt)}...</Text>
+              </Tooltip>
+            ) : (
+              <Text>{filename}</Text>
+            );
+          return (
+            <HStack justify={"space-between"}>
+              <HStack spacing={5}>
+                <ContentPreview
+                  initialContentType={
+                    info.row.original.type === "image"
+                      ? ContentType.Image
+                      : ContentType.Video
+                  }
+                  content={info.row.original.preview_url}
+                  nsfw={info.row.original.classification !== "sfw"}
+                />
+                <Stack>
+                  {innerContent}
+                  <Text fontSize={"xs"}>
+                    {formatBytes(info.row.original.size)}
+                  </Text>
+                </Stack>
+              </HStack>
+              {lastColumnControls?.(info.row.original, info.row.index)}
+            </HStack>
+          );
+        },
       })
     );
   }

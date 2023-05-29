@@ -33,7 +33,7 @@ export function SingleSelectFilterButton(props: Props) {
           matchWidth={false}
           size={size}
         >
-          <Button colorScheme="blue" size={size} borderRightRadius={0}>
+          <Button flex={1} colorScheme="blue" size={size} borderRightRadius={0}>
             {selectedOption.label}
           </Button>
         </RadioPopover>

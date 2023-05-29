@@ -15,10 +15,10 @@ import { useApplicationContext } from "../context/UserInfoContext";
 import { Navbar } from "./Navbar";
 import { Sidebar } from "./Sidebar";
 import { Crisp } from "crisp-sdk-web";
+import { useIsDesktop } from "../hooks/desktop";
 
 export const CondensedSidebarLayout = () => {
-  const isDesktop =
-    useBreakpointValue({ base: false, md: true }, { ssr: false }) ?? true;
+  const isDesktop = useIsDesktop();
   const { user, subscription } = useApplicationContext();
   const spoofDisclosure = useDisclosure();
 
@@ -37,7 +37,7 @@ export const CondensedSidebarLayout = () => {
       <Flex
         as="section"
         direction={{ base: "column", md: "row" }}
-        height="100vh"
+        height={"100vh"}
         bg="bg-canvas"
       >
         {isDesktop ? (

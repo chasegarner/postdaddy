@@ -7,6 +7,7 @@ import { ContentSortBy, ContentSortOrder, SortMenu } from "./SortMenu";
 import { ContentClassification, ContentFile } from "../../api/content";
 import { SingleSelectFilterButton } from "../../components/filter/button/SingleSelectFilterButton";
 import { SearchableSingleSelectFilterButton } from "../../components/filter/button/SearchableSingleSelectFilterButton";
+import { useIsDesktop } from "../../hooks/desktop";
 
 const typeOptions = [
   {
@@ -54,33 +55,43 @@ interface Props {
 
 export function ContentToolbar(props: Props) {
   const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(false);
+  const isDesktop = useIsDesktop();
 
   return (
     <Stack>
-      <HStack m={6} justify={"space-between"}>
+      <HStack
+        mx={isDesktop ? 6 : 4}
+        mt={6}
+        mb={isDesktop ? 6 : 3}
+        justify={"space-between"}
+      >
         <HStack>
           <Button
+            size={isDesktop ? "md" : "sm"}
             leftIcon={<FiUpload />}
             colorScheme={"blue"}
             onClick={props.onUploadClick}
           >
-            Upload Files
+            {isDesktop ? "Upload Files" : "Upload"}
           </Button>
         </HStack>
         <HStack>
           <SortMenu
+            size={isDesktop ? "md" : "sm"}
             sortByValue={props.sortBy}
             sortOrderValue={props.sortOrder}
             onChangeSortBy={props.onChangeSortBy}
             onChangeSortOrder={props.onChangeSortOrder}
           />
           <ToggleButton
+            size={isDesktop ? "md" : "sm"}
             initialState={filterToolbarOpen}
-            leftIcon={<FaFilter />}
+            icon={<FaFilter />}
             onOn={() => setFilterToolbarOpen(true)}
             onOff={() => setFilterToolbarOpen(false)}
+            aria-label="Filters"
           >
-            Filters
+            {isDesktop ? "Filters" : undefined}
           </ToggleButton>
         </HStack>
       </HStack>
@@ -117,10 +128,13 @@ interface FilterToolbarProps {
 }
 
 function FilterToolbar(props: FilterToolbarProps) {
+  const isDesktop = useIsDesktop();
+
   return (
     <HStack flex={1} mx={6} mb={6} spacing={6} justify="space-between">
-      <HStack spacing={3} flex={1}>
+      <Stack direction={isDesktop ? "row" : "column"} spacing={3} flex={1}>
         <SearchableSingleSelectFilterButton
+          size={isDesktop ? "md" : "sm"}
           unselectedLabel="Tag"
           selectedOption={
             props.tagFilter === undefined
@@ -144,6 +158,7 @@ function FilterToolbar(props: FilterToolbarProps) {
           onSelect={(option) => props.onChangeTagFilter(option?.value)}
         />
         <SingleSelectFilterButton
+          size={isDesktop ? "md" : "sm"}
           unselectedLabel="File type"
           options={typeOptions}
           selectedOption={typeOptions.find(
@@ -154,6 +169,7 @@ function FilterToolbar(props: FilterToolbarProps) {
           }
         />
         <SingleSelectFilterButton
+          size={isDesktop ? "md" : "sm"}
           unselectedLabel="Content classification"
           options={contentClassifications}
           selectedOption={contentClassifications.find(
@@ -165,7 +181,7 @@ function FilterToolbar(props: FilterToolbarProps) {
             )
           }
         />
-      </HStack>
+      </Stack>
     </HStack>
   );
 }

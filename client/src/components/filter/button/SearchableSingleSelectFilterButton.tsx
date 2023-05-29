@@ -33,7 +33,7 @@ export function SearchableSingleSelectFilterButton(props: Props) {
           matchWidth={false}
           size={size}
         >
-          <Button colorScheme="blue" size={size} borderRightRadius={0}>
+          <Button colorScheme="blue" size={size} borderRightRadius={0} flex={1}>
             {selectedOption.label}
           </Button>
         </SearchableRadioPopover>

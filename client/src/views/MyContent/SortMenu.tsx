@@ -1,5 +1,7 @@
 import {
   Button,
+  ButtonProps,
+  IconButton,
   Menu,
   MenuButton,
   MenuItem,
@@ -9,6 +11,7 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FaSortAmountDown } from "react-icons/fa";
+import { useIsDesktop } from "../../hooks/desktop";
 
 export type ContentSortBy = "name" | "upload_date" | "last_posted";
 export type ContentSortOrder = "ascending" | "descending";
@@ -18,14 +21,30 @@ interface Props {
   onChangeSortBy: (sort: ContentSortBy) => void;
   sortOrderValue: ContentSortOrder;
   onChangeSortOrder: (order: ContentSortOrder) => void;
+  size?: ButtonProps["size"];
 }
 
 export function SortMenu(props: Props) {
+  const isDesktop = useIsDesktop();
   return (
     <Menu>
-      <MenuButton as={Button} leftIcon={<FaSortAmountDown />}>
-        Sort
-      </MenuButton>
+      {isDesktop && (
+        <MenuButton
+          as={Button}
+          leftIcon={<FaSortAmountDown />}
+          size={props.size}
+        >
+          Sort
+        </MenuButton>
+      )}
+      {!isDesktop && (
+        <MenuButton
+          aria-label="Sort"
+          as={IconButton}
+          icon={<FaSortAmountDown />}
+          size={props.size}
+        />
+      )}
       <MenuList>
         <MenuOptionGroup
           defaultValue={props.sortByValue}
