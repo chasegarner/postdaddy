@@ -34,17 +34,3 @@ def get_post_analytics(context: RequestContext, principal: Principal):
             "filters": {"account": user_filters, "subreddit": subreddit_filters},
         }
     )
-
-
-@router.authorized_route(
-    "/reddit/posts/analytics/subreddits/autocomplete", method=HttpMethod.GET
-)
-def get_subreddit_autocompletions(context: RequestContext, principal: Principal):
-    request = analytics_request.validate_subreddit_autocomplete_request(context)
-
-    controller = get_controller(principal)
-    subreddits = controller.get_subreddit_filter_autocompletions(
-        principal, request["query"], status=LifecycleStatus.COMPLETED, limit=15
-    )
-
-    return success({"subreddit": subreddits})

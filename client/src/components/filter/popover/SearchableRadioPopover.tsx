@@ -10,6 +10,7 @@ import {
   Portal,
   RadioGroup,
   RadioProps,
+  Spinner,
   Stack,
   useDisclosure,
 } from "@chakra-ui/react";
@@ -23,7 +24,7 @@ export interface RadioOption {
 }
 
 interface Props {
-  getOptions: (query: string) => RadioOption[] | undefined;
+  getOptions: (query: string) => Promise<RadioOption[] | undefined>;
   selectedOption: string | undefined;
   children: React.ReactNode;
   onOptionChange: (selectedOption: RadioOption | undefined) => void;
@@ -49,7 +50,21 @@ export function SearchableRadioPopover(props: Props) {
 
   const inputRef = React.useRef<HTMLInputElement>(null);
 
-  const options = getOptions(query.toLowerCase());
+  // Also include "loading" and "error"
+  const [options, setOptions] = React.useState<RadioOption[] | undefined>();
+
+  const [loading, setLoading] = React.useState(false);
+
+  async function loadOptions() {
+    setLoading(true);
+    const loadedOptions = await getOptions(query.trim().toLowerCase());
+    setLoading(false);
+    setOptions(loadedOptions);
+  }
+
+  React.useEffect(() => {
+    loadOptions();
+  }, [query]);
 
   return (
     <Popover
@@ -79,7 +94,9 @@ export function SearchableRadioPopover(props: Props) {
             {
               <RadioGroup>
                 <Stack>
-                  {options !== undefined &&
+                  {loading === true && <Spinner />}
+                  {loading === false &&
+                    options !== undefined &&
                     options.length > 0 &&
                     options.map((option) => (
                       <RadioPopoverButton

@@ -3,6 +3,7 @@ import {
   TopTitleDataWithAuthor,
   WordFrequency,
 } from "../model/insights";
+import { LifecycleStatus } from "../model/posts";
 import {
   RedditPostValidationRules,
   SubredditAccessError,
@@ -364,6 +365,24 @@ export async function unfavoriteSubreddit(
   const response = await runPutRequest(
     getApiEndpoint("reddit/subreddits/unfavorite"),
     { name: subreddit }
+  );
+  return makeApiResponse(response);
+}
+
+interface AutocompleteSubredditsResponse extends GenericSuccessResponse {
+  subreddit: string[];
+}
+
+export async function autocompleteSubreddits(
+  query: string,
+  status: LifecycleStatus
+): AsyncApiResponse<AutocompleteSubredditsResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("reddit/subreddits/autocomplete"),
+    {
+      query,
+      status,
+    }
   );
   return makeApiResponse(response);
 }

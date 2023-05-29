@@ -28,6 +28,7 @@ import { EnagagementChart } from "./components/EngagementChart";
 import { StatsSummaryStack } from "./components/StatsSummaryStack";
 import { DateRangePresetSelectionButtons } from "../../components/DateRangePresetSelectionButtons";
 import { SearchableSingleSelectFilterButton } from "../../components/filter/button/SearchableSingleSelectFilterButton";
+import { autocompleteSubreddits } from "../../api/subreddits";
 
 export function PostAnalyticsView() {
   const { timezone } = useDatePreferences();
@@ -41,7 +42,7 @@ export function PostAnalyticsView() {
     string[] | undefined
   >();
 
-  const [subredditFilters, setSubredditFilters] = React.useState<
+  const [defaultSubredditFilters, setDefaultSubredditFilters] = React.useState<
     string[] | undefined
   >();
 
@@ -68,11 +69,24 @@ export function PostAnalyticsView() {
           )
         ),
       ]);
-      setSubredditFilters(response.filters.subreddit);
+      setDefaultSubredditFilters(response.filters.subreddit);
     } else {
       setAllAnalytics("error");
       setAccountFilters([]);
-      setSubredditFilters([]);
+      setDefaultSubredditFilters([]);
+    }
+  }
+
+  async function loadSubredditAutocompletions(query: string) {
+    const [success, response] = await autocompleteSubreddits(
+      query,
+      "completed"
+    );
+
+    if (success) {
+      return response.subreddit;
+    } else {
+      return [];
     }
   }
 
@@ -92,7 +106,7 @@ export function PostAnalyticsView() {
     setPageTitle("Post Analytics");
   }, []);
 
-  if (!allAnalytics || !accountFilters || !subredditFilters) {
+  if (!allAnalytics || !accountFilters || !defaultSubredditFilters) {
     return <LoadingView />;
   }
 
@@ -176,21 +190,18 @@ export function PostAnalyticsView() {
                     }
               }
               onSelect={(option) => setSelectedSubreddit(option?.value)}
-              getOptions={(query) => {
+              getOptions={async (query) => {
                 if (query.trim() === "") {
-                  return subredditFilters.slice(0, 5).map((tag) => {
+                  return defaultSubredditFilters.slice(0, 5).map((tag) => {
                     return { label: tag, value: tag };
                   });
                 }
                 const resolvedQuery = query.toLowerCase().trim();
-                return subredditFilters
-                  .filter((value) =>
-                    value.toLowerCase().startsWith(resolvedQuery)
-                  )
-                  .slice(0, 10)
-                  .map((tag) => {
-                    return { label: tag, value: tag };
-                  });
+                const autocompleteSubredditFilters =
+                  await loadSubredditAutocompletions(resolvedQuery);
+                return autocompleteSubredditFilters.map((tag) => {
+                  return { label: tag, value: tag };
+                });
               }}
             />
           </HStack>

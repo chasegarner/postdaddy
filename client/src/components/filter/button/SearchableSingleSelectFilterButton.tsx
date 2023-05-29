@@ -12,7 +12,7 @@ interface SelectionOption {
 interface Props {
   unselectedLabel: string;
   selectedOption: SelectionOption | undefined;
-  getOptions: (query: string) => SelectionOption[];
+  getOptions: (query: string) => Promise<SelectionOption[]>;
   onSelect: (option: SelectionOption | undefined) => void;
   size?: ButtonProps["size"];
 }

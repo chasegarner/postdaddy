@@ -35,21 +35,3 @@ def validate_get_all_analytics_request(context: RequestContext):
         )
     except MValidationError as e:
         raise ValidationError(e.messages)  # type: ignore
-
-
-class _GetSubredditAutocompleteRequest(TypedDict):
-    query: str
-
-
-class _GetSubredditAutocompleteSchema(Schema):
-    query = fields.String(required=True)
-
-
-def validate_subreddit_autocomplete_request(context: RequestContext):
-    try:
-        return cast(
-            _GetSubredditAutocompleteRequest,
-            _GetSubredditAutocompleteSchema().load(context.query_params),
-        )
-    except MValidationError as e:
-        raise ValidationError(e.messages)  # type: ignore
