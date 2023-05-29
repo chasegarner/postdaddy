@@ -23,30 +23,23 @@ export function BestDaysPieChart(props: Props) {
     mode: colorMode === "dark" ? "dark" : "light",
   };
 
-  const series = [
-    props.series.Monday,
-    props.series.Tuesday,
-    props.series.Wednesday,
-    props.series.Thursday,
-    props.series.Friday,
-    props.series.Saturday,
-    props.series.Sunday,
+  const labelToSeries = [
+    { label: "Monday", value: props.series.Monday },
+    { label: "Tuesday", value: props.series.Tuesday },
+    { label: "Wednesday", value: props.series.Wednesday },
+    { label: "Thursday", value: props.series.Thursday },
+    { label: "Friday", value: props.series.Friday },
+    { label: "Saturday", value: props.series.Saturday },
+    { label: "Sunday", value: props.series.Sunday },
   ];
+  labelToSeries.sort((a, b) => a.value - b.value);
   const options: ApexOptions = {
     chart: {
       width: "100%",
       type: "pie",
       background: "rgba(0, 0, 0, 0.0)",
     },
-    labels: [
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-      "Sunday",
-    ],
+    labels: labelToSeries.map((item) => item.label),
     plotOptions: {
       pie: {
         dataLabels: {
@@ -67,6 +60,11 @@ export function BestDaysPieChart(props: Props) {
     },
   };
   return (
-    <ReactApexChart options={options} series={series} type="pie" height={350} />
+    <ReactApexChart
+      options={options}
+      series={labelToSeries.map((item) => item.value)}
+      type="pie"
+      height={350}
+    />
   );
 }

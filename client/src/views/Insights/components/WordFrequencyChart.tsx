@@ -3,6 +3,7 @@ import { ApexOptions } from "apexcharts";
 import { WordFrequency } from "../../../model/insights";
 import ReactApexChart from "react-apexcharts";
 import { useColorMode } from "@chakra-ui/react";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
   data: WordFrequency[];
@@ -12,14 +13,18 @@ interface Props {
 export function WordFrequencyChart(props: Props) {
   const { colorMode, toggleColorMode } = useColorMode();
 
+  const isDesktop = useIsDesktop();
+
+  const slicedData = props.data.slice(0, 20);
+
   const theme: ApexTheme = {
     mode: colorMode === "dark" ? "dark" : "light",
   };
   const series = [
     {
-      data: props.data
-        .slice(0, 20)
-        .map((item) => Math.round((item.frequency / props.total) * 100)),
+      data: slicedData.map((item) =>
+        Math.round((item.frequency / props.total) * 100)
+      ),
     },
   ];
   const options: ApexOptions = {
@@ -42,7 +47,7 @@ export function WordFrequencyChart(props: Props) {
     },
     theme,
     xaxis: {
-      categories: props.data.slice(0, 20).map((item) => item.word),
+      categories: slicedData.map((item) => item.word),
     },
     tooltip: {
       y: {
@@ -60,7 +65,7 @@ export function WordFrequencyChart(props: Props) {
       options={options}
       series={series}
       type="bar"
-      height="100%"
+      height={isDesktop ? "100%" : slicedData.length * 25}
     />
   );
 }

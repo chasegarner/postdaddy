@@ -59,7 +59,7 @@ export function BestHoursBarChart(props: Props) {
         options={options}
         series={series}
         type="bar"
-        height={600}
+        height={25 * props.series.length}
       />
     </>
   );
