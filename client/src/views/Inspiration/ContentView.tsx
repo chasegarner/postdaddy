@@ -21,6 +21,7 @@ import { QuarantinedView } from "../Access/QuarantinedView";
 import { FlexLoadingView } from "../LoadingView";
 import { ContentGallery } from "./ContentGallery";
 import { NoContentView } from "./NoContentView";
+import { TimedOutView } from "../Access/TimedOutView";
 
 interface Props {
   subreddit: string;
@@ -45,6 +46,9 @@ export function ContentView(props: Props) {
   const [subredditUnavailableReason, setSubredditUnavailableReason] =
     React.useState<SubredditAccessError | undefined>();
   const [loadingMore, setLoadingMore] = React.useState(false);
+  const [loadAttempts, setLoadAttempts] = React.useState(0);
+
+  const timedOut = loadAttempts > 20;
 
   const defaultCursor = {
     subreddit: props.subreddit,
@@ -154,6 +158,7 @@ export function ContentView(props: Props) {
     setContent(undefined);
     contentPaginator.reset(defaultCursor);
     contentPaginator.loadData();
+    setLoadAttempts(0);
   }, [props.period, props.subreddit]);
 
   return (
@@ -161,61 +166,68 @@ export function ContentView(props: Props) {
       {content === undefined && !indexing && !subredditUnavailableReason && (
         <FlexLoadingView />
       )}
-      {indexing && (
+      {!timedOut && !subredditUnavailableReason && indexing && (
         <IndexLoader
           reload={async () => {
             contentPaginator.reset(defaultCursor);
             await contentPaginator.loadData();
+            setLoadAttempts(loadAttempts + 1);
           }}
           subredditName={props.subreddit}
           firstTime={true}
         />
       )}
-      {!indexing && !subredditUnavailableReason && content !== undefined && (
-        <>
-          {content.length > 0 && (
-            <>
-              <ContentGallery data={content} />
-              {hasNext && (
-                <Button
-                  mt="6"
-                  width={"100%"}
-                  colorScheme={"blue"}
-                  size="lg"
-                  isLoading={loadingMore}
-                  loadingText="Loading more..."
-                  onClick={async () => {
-                    setLoadingMore(true);
-                    await contentPaginator.loadData();
-                    setLoadingMore(false);
-                  }}
-                >
-                  Load More
-                </Button>
-              )}
-            </>
-          )}
-          {content.length === 0 && (
-            <NoContentView subreddit={props.subreddit} />
-          )}
-        </>
+      {!timedOut &&
+        !indexing &&
+        !subredditUnavailableReason &&
+        content !== undefined && (
+          <>
+            {content.length > 0 && (
+              <>
+                <ContentGallery data={content} />
+                {hasNext && (
+                  <Button
+                    mt="6"
+                    width={"100%"}
+                    colorScheme={"blue"}
+                    size="lg"
+                    isLoading={loadingMore}
+                    loadingText="Loading more..."
+                    onClick={async () => {
+                      setLoadingMore(true);
+                      await contentPaginator.loadData();
+                      setLoadingMore(false);
+                    }}
+                  >
+                    Load More
+                  </Button>
+                )}
+              </>
+            )}
+            {content.length === 0 && (
+              <NoContentView subreddit={props.subreddit} />
+            )}
+          </>
+        )}
+      {timedOut && content === undefined && (
+        <TimedOutView subredditName={props.subreddit} />
       )}
-      {subredditUnavailableReason === "banned" && (
+      {!indexing && subredditUnavailableReason === "banned" && (
         <BannedView subredditName={props.subreddit} />
       )}
-      {subredditUnavailableReason === "no_exist" && (
+      {!indexing && subredditUnavailableReason === "no_exist" && (
         <NoExistView subredditName={props.subreddit} />
       )}
-      {subredditUnavailableReason === "other" && (
+      {!indexing && subredditUnavailableReason === "other" && (
         <OtherErrorView subredditName={props.subreddit} />
       )}
-      {subredditUnavailableReason === "private" && (
+      {!indexing && subredditUnavailableReason === "private" && (
         <PrivateView subredditName={props.subreddit} />
       )}
-      {subredditUnavailableReason === "quarantined" && (
+      {!indexing && subredditUnavailableReason === "quarantined" && (
         <QuarantinedView subredditName={props.subreddit} />
       )}
-      {subredditUnavailableReason === "reddit_error" && (
+      {!indexing && subredditUnavailableReason === "reddit_error" && (
         <Text>Reddit is down</Text>
       )}
     </>

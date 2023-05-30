@@ -30,10 +30,15 @@ interface SubredditInsightsDataFailed {
   reason: SubredditAccessError;
 }
 
+interface SubredditInsightsDataTimedOut {
+  status: "timed-out";
+}
+
 type SubredditInsightsData =
   | SubredditInsightsDataReady
   | SubredditInsightsDataPending
-  | SubredditInsightsDataFailed;
+  | SubredditInsightsDataFailed
+  | SubredditInsightsDataTimedOut;
 
 export function useSubredditInsightsData(
   subredditName: string
@@ -43,6 +48,7 @@ export function useSubredditInsightsData(
     setContentResponse(undefined);
     setAttributesResponse(undefined);
     loadSubredditData();
+    setLoadAttempts(0);
   }, [subredditName]);
 
   const [insightsResponse, setInsightsResponse] = React.useState<
@@ -54,6 +60,9 @@ export function useSubredditInsightsData(
   const [attributesResponse, setAttributesResponse] = React.useState<
     GetSubredditAttributesResponse | undefined
   >();
+  const [loadAttempts, setLoadAttempts] = React.useState(0);
+
+  const timedOut = loadAttempts > 20;
 
   async function loadSubredditData() {
     const subredditData = getSubredditData(subredditName);
@@ -110,11 +119,20 @@ export function useSubredditInsightsData(
     };
   }
 
+  if (timedOut) {
+    return {
+      status: "timed-out",
+    };
+  }
+
   return {
     status: "pending",
     firstTime:
       insightsResponse?.status === "pending" ||
       contentResponse?.status === "pending",
-    reload: () => loadSubredditData(),
+    reload: () => {
+      loadSubredditData();
+      setLoadAttempts(loadAttempts + 1);
+    },
   };
 }

@@ -45,6 +45,7 @@ import { OtherErrorView } from "../Access/OtherErrorView";
 import { PrivateView } from "../Access/PrivateView";
 import { QuarantinedView } from "../Access/QuarantinedView";
 import { BasicSubredditInfoCard } from "./components/BasicSubredditInfoCard";
+import { TimedOutView } from "../Access/TimedOutView";
 
 function getLastSubreddit() {
   return localStorage.getItem("last-analyzed-subreddit") ?? "mildlyinteresting";
@@ -174,6 +175,9 @@ function _SubredditInsightsView(props: InnerProps) {
               <Text>Reddit is down.</Text>
             )}
           </>
+        )}
+        {insightsData.status === "timed-out" && (
+          <TimedOutView subredditName={subredditName} />
         )}
       </Container>
     </>
