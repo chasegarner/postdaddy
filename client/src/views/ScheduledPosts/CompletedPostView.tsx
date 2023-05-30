@@ -147,13 +147,13 @@ export function CompletedPostView() {
                       )
                     }
                   />
-                  {row.upload !== null && (
+                  {/* {row.upload !== null && (
                     <IconButton
                       variant={"ghost"}
                       aria-label="Delete post"
                       icon={<FiTrash2 />}
                     />
-                  )}
+                  )} */}
                   <CompletedPostMenu post={row} updatePost={() => {}} />
                 </HStack>
                 // </Tooltip>

@@ -109,8 +109,6 @@ export function CustomSelect<T>(props: Props<T>) {
         aria-invalid={props.isInvalid}
         position={"relative"}
         borderColor={"chakra-border-color"}
-        // border="1px"
-        // borderRadius={"md"}
         width={"100%"}
         height="fit-content"
         {...getToggleButtonProps({
