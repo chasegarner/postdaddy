@@ -91,6 +91,9 @@ def get_flair_for_subreddit(
         make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2")
     ) as response:
         if response.status_code != HTTPStatus.OK:
+            if response.status_code == HTTPStatus.FORBIDDEN:
+                # No flair in subreddit
+                return []
             logger.error(
                 "Failed to get flair from subreddit %s; error code is %s, error is %s",
                 subreddit,

@@ -38,7 +38,8 @@ export function buildImportTableColumns(
       errors: (stub) =>
         stub.data.errors?.title ||
         stub.data.errors?.text ||
-        stub.data.errors?.link,
+        stub.data.errors?.link ||
+        stub.data.errors?.file_id,
       transformer: (stub) => {
         const title =
           stub.data.content.title.trim() === ""
@@ -54,7 +55,8 @@ export function buildImportTableColumns(
             titleError={stub.data.errors?.title?.join("; ")}
             contentError={
               stub.data.errors?.text?.join("; ") ||
-              stub.data.errors?.link?.join("; ")
+              stub.data.errors?.link?.join("; ") ||
+              stub.data.errors?.file_id?.join("; ")
             }
           />
         );

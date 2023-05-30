@@ -435,7 +435,10 @@ export const createStandalonePostSchema = (
         is: true,
         then: (schema) => schema.required(),
       }),
-    flairId: Yup.string().optional(),
+    flairId: Yup.string().requiredConditionally(
+      rules?.flair_required ?? false,
+      "Flair is required on this subreddit."
+    ),
   });
 };
 

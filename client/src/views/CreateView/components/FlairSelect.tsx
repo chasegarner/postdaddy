@@ -7,6 +7,7 @@ interface Props {
   flair: LinkFlair[] | undefined;
   selectedFlair: LinkFlair | undefined;
   onSelect: (flair: LinkFlair | undefined) => void;
+  isInvalid?: boolean;
 }
 
 const placeholder: LinkFlair = {
@@ -41,6 +42,7 @@ export function FlairSelect(props: Props) {
         );
       }}
       isDisabled={props.flair === undefined || props.flair.length === 0}
+      isInvalid={props.isInvalid}
       placeholder={placeholder}
     />
   );

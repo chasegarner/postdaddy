@@ -177,7 +177,10 @@ class ContentValidator:
             if link_errors:
                 errors["link"] = link_errors
 
-        # TODO: Validate image errors
+        if post["content"]["file_id"]:
+            media_errors = list(_validate_media(subreddit_name, subreddit_rules))
+            if media_errors:
+                errors["file_id"] = media_errors
 
         return {**_validate_metadata(post, subreddit_name, subreddit_rules), **errors}
 
@@ -388,6 +391,11 @@ def _validate_link(link: str, subreddit_name: str, rules: SubredditSpecificRules
         yield f"Link is a blacklisted domain for subreddit r/{subreddit_name}"
 
 
+def _validate_media(subreddit_name: str, rules: SubredditSpecificRules):
+    if not rules["images_enabled"]:
+        yield f"Subreddit r/{subreddit_name} does not allow media submissions"
+
+
 def _validate_metadata(
     post: CreatePostRequest,
     subreddit_name: str,
@@ -406,6 +414,8 @@ def _validate_metadata(
         errors["flair"] = [
             f"User-selected flair is not allowed in subreddit r/{subreddit_name}"
         ]
+    if rules["flair_required"] and post["content"].get("flair") is None:
+        errors["flair"] = [f"Flair is required for posts in r/{subreddit_name}"]
     if not rules["spoilers_enabled"] and post["content"]["spoilers"]:
         errors["spoiler"] = [
             f"Spoilers flag is not allowed in subreddit r/{subreddit_name}"

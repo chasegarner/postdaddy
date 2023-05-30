@@ -8,18 +8,15 @@ interface Props {
 }
 
 export function InvalidFieldDisplay(props: Props) {
-  if (
-    props.content === undefined ||
-    props.errors === undefined ||
-    props.content === null
-  ) {
+  if (props.errors === undefined) {
     return null;
   }
   return (
     <HStack spacing={3}>
       <Text fontWeight={"bold"} color={"red.500"}>
-        {typeof props.content === "string" &&
-          substituteEmptyStringIfNecessary(props.content)}
+        {typeof props.content === "string" ||
+          (props.content == null &&
+            substituteEmptyStringIfNecessary(props.content))}
         {typeof props.content !== "string" && props.content}
       </Text>
       <HelpCircle helpContent={props.errors.join("; ")} />
@@ -27,8 +24,8 @@ export function InvalidFieldDisplay(props: Props) {
   );
 }
 
-function substituteEmptyStringIfNecessary(value: string) {
-  if (value.trim() === "") {
+function substituteEmptyStringIfNecessary(value: string | undefined | null) {
+  if (value == null || value.trim() === "") {
     return <Text as="i">{"(empty)"}</Text>;
   }
   return value;

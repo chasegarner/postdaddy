@@ -115,7 +115,7 @@ class RedditValidationPipeline:
     ):
         errors: dict[str, list[str]] = {}
 
-        media_info = self._validate_file(principal, post_request, errors)
+        media_info, errors = self._validate_file(principal, post_request, errors)
 
         post_info: ComputedPostRequestInfo = {
             "subreddit_display_name": post_request["content"]["subreddit"]
@@ -268,7 +268,9 @@ class RedditValidationPipeline:
             else:
                 errors = _append_error(errors, "flair", "Flair does not not exist")
 
-        media_info = self._validate_file(principal, post_request, errors, file_cache)
+        media_info, errors = self._validate_file(
+            principal, post_request, errors, file_cache
+        )
 
         post_info: ComputedPostRequestInfo = {
             "subreddit_display_name": post_errors.subreddit_name
@@ -313,9 +315,9 @@ class RedditValidationPipeline:
             )
             if not media_info:
                 errors = _append_error(
-                    errors, "file_id", "Selected file does not exist."
+                    errors, "file_id", "Selected file does not exist"
                 )
-        return media_info
+        return media_info, errors
 
     def validate_csv_posts(
         self,

@@ -317,14 +317,14 @@ def _validate_csv_row(
         )
     except MValidationError as e:
         try:
-            messages = e.messages_dict
+            errors = e.messages_dict
         except TypeError:
             logger.exception("Expected messages to be a dict, got %s", e.messages)  # type: ignore
             raise PreconditionError("Errors should be in a dict format")
         valid_data = cast(Any, e.valid_data)
         # Apply the validated data, keeping raw fields only of bad data
         raw_row = cast(CsvEntry, {**row, **valid_data})
-        return _build_stub(raw_row, index, messages)
+        return _build_stub(raw_row, index, errors)
     else:
         return _build_stub(casted_row, index)
 

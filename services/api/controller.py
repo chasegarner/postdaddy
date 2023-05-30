@@ -539,7 +539,9 @@ class Controller(metaclass=abc.ABCMeta):
             filename = entries[i]["content"]["file_id"]
             if not filename:
                 continue
-            entries[i]["content"]["file_id"] = all_file_ids[filename.lower()]
+            matching_file_id = all_file_ids[filename.lower()]
+            if matching_file_id is not None:
+                entries[i]["content"]["file_id"] = matching_file_id
 
     @require(Permission.ACCESS_CSV_IMPORT)
     def import_posts(

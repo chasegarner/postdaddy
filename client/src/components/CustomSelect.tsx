@@ -19,6 +19,7 @@ interface Props<T> {
   keyGetter: (item: T) => string;
   onChange?: (newItem: T | undefined) => void;
   isDisabled?: boolean;
+  isInvalid?: boolean;
 }
 
 export function CustomSelect<T>(props: Props<T>) {
@@ -42,6 +43,7 @@ export function CustomSelect<T>(props: Props<T>) {
     backgroundColor: "bg-surface",
     borderRadius: "md",
     borderWidth: "1px",
+    borderColor: "chakra-border-color",
     fontSize: "md",
     height: "10",
     lineHeight: "9",
@@ -63,6 +65,10 @@ export function CustomSelect<T>(props: Props<T>) {
     _focus: {
       borderColor: "brand.500",
       boxShadow: "0px 0px 0px 1px rgb(49, 130, 206)",
+    },
+    _invalid: {
+      borderColor: "red",
+      boxShadow: "0 0 0 1px #E53",
     },
   };
 
@@ -100,8 +106,11 @@ export function CustomSelect<T>(props: Props<T>) {
     <Box>
       <Box
         aria-disabled={props.isDisabled}
+        aria-invalid={props.isInvalid}
         position={"relative"}
         borderColor={"chakra-border-color"}
+        // border="1px"
+        // borderRadius={"md"}
         width={"100%"}
         height="fit-content"
         {...getToggleButtonProps({
@@ -115,6 +124,7 @@ export function CustomSelect<T>(props: Props<T>) {
       >
         <Box
           ref={selectRef}
+          aria-invalid={props.isInvalid}
           {...selectionBoxContentProps}
           {...additionalSelectionBoxProps}
         >

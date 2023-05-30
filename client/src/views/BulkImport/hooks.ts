@@ -289,8 +289,11 @@ export function usePendingPostsSuccess(
     },
     display: {
       flair:
-        importSession.posts.find((post) => post.data.content.flair !== null) !==
-        undefined,
+        importSession.posts.find(
+          (post) =>
+            post.data.content.flair !== null ||
+            post.data.errors?.flair !== undefined
+        ) !== undefined,
       deletion:
         importSession.posts.find(
           (post) => post.data.deletion_options != null

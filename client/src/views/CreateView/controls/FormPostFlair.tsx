@@ -1,4 +1,10 @@
-import { FormControl, FormLabel, Select, Tooltip } from "@chakra-ui/react";
+import {
+  FormControl,
+  FormErrorMessage,
+  FormLabel,
+  Select,
+  Tooltip,
+} from "@chakra-ui/react";
 import React from "react";
 import { LinkFlair } from "../../../api/subreddits";
 import { FlairSelect } from "../components/FlairSelect";
@@ -28,7 +34,7 @@ export function FormPostFlair(props: Props) {
   }
 
   return (
-    <FormControl>
+    <FormControl isInvalid={props.formik.errors.flairId !== undefined}>
       <FormLabel>Flair</FormLabel>
       {props.linkFlair !== "error" && (
         <FlairSelect
@@ -42,6 +48,7 @@ export function FormPostFlair(props: Props) {
             props.formik.setFieldValue("flairId", flair?.id);
             props.onSelect?.(flair);
           }}
+          isInvalid={props.formik.errors.flairId !== undefined}
         />
       )}
       {props.linkFlair === "error" && (
@@ -58,6 +65,7 @@ export function FormPostFlair(props: Props) {
           </span>
         </Tooltip>
       )}
+      <FormErrorMessage>{props.formik.errors.flairId}</FormErrorMessage>
     </FormControl>
   );
 }

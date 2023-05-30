@@ -181,6 +181,7 @@ export interface PostStub {
     deletion_threshold?: string[];
     scheduled_date?: string[];
     comment?: string[];
+    file_id?: string[];
   };
 }
 
