@@ -70,7 +70,16 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   const managed = useBasePostEditor(props.initialValues, true);
 
   const isBlocked = managed.formik.dirty && submitting === false;
-  const blocker = useBlocker(isBlocked);
+  const blocker = useBlocker((routerData) => {
+    if (
+      routerData.currentLocation.pathname ===
+        routerData.nextLocation.pathname &&
+      routerData.currentLocation.search === routerData.nextLocation.search
+    ) {
+      return false;
+    }
+    return isBlocked;
+  });
   useBeforeUnload(
     "Are you sure you want to quit editing? This post will not be saved.",
     isBlocked
@@ -175,10 +184,6 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       managed.formik.resetForm();
     }
     setSubmitting(false);
-  };
-
-  const clearForm = () => {
-    managed.formik.resetForm();
   };
 
   const secondaryButton = (
@@ -325,15 +330,6 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
                 {"Cancel"}
               </Button>
             )}
-            <Button
-              colorScheme={"red"}
-              isLoading={submitting}
-              onClick={() => {
-                clearForm();
-              }}
-            >
-              {"Clear Form"}
-            </Button>
           </Stack>
         </Stack>
       </form>
