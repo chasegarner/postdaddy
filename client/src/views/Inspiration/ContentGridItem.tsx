@@ -19,6 +19,7 @@ import {
   FaExclamationTriangle,
   FaPlay,
   FaThumbsUp,
+  FaUnlink,
   FaYoutube,
 } from "react-icons/fa";
 import { TbLetterR } from "react-icons/tb";
@@ -38,7 +39,7 @@ export function ContentGridItem(props: Props) {
   const [hasError, setHasError] = React.useState(false);
 
   if (hasError) {
-    content = <>Error</>;
+    content = <BrokenLinkBox />;
   } else if (props.transformedSrc.includes("redgifs.com/")) {
     content = (
       <RedgifsEmbedWrapper>
@@ -273,4 +274,19 @@ function RedgifsEmbedWrapper(props: RedgifsEmbedWrapperProps) {
       </LinkBox>
     );
   }
+}
+
+function BrokenLinkBox() {
+  const backgroundColor = useColorModeValue("blackAlpha.800", "blackAlpha.500");
+  const textColor = useColorModeValue("white", "inherit");
+
+  return (
+    <Box bgColor={backgroundColor} py={"20"} textAlign={"center"}>
+      <Icon color={textColor} boxSize={8} as={FaUnlink} />
+      <Text color={textColor} fontWeight={"semibold"} fontSize={"2xl"}>
+        Unavailable
+      </Text>
+      <Text color="gray.500">Content deleted by its owner.</Text>
+    </Box>
+  );
 }
