@@ -10,6 +10,7 @@ import {
   InputGroup,
   InputLeftElement,
   InputProps,
+  Portal,
   Stack,
   useBreakpointValue,
   useColorModeValue,
@@ -152,40 +153,41 @@ export default function DatePickerInput(props: Props) {
         </InputGroup>
       </Stack>
       {isPopperOpen && (
-        <FocusTrap
-          active
-          focusTrapOptions={{
-            initialFocus: inputRef.current ?? false,
-            allowOutsideClick: true,
-            clickOutsideDeactivates: true,
-            returnFocusOnDeactivate: false,
-            onDeactivate: closePopper,
-          }}
-        >
-          <Box
-            tabIndex={-1}
-            backgroundColor={backgroundColor}
-            style={{
-              ...popper.styles["popper"],
-              zIndex: "1000",
+        <Portal>
+          <FocusTrap
+            active
+            focusTrapOptions={{
+              initialFocus: inputRef.current ?? false,
+              allowOutsideClick: true,
+              clickOutsideDeactivates: true,
+              returnFocusOnDeactivate: false,
+              onDeactivate: closePopper,
             }}
-            className="dialog-sheet"
-            {...popper.attributes["popper"]}
-            ref={setPopperElement}
-            role="dialog"
-            boxShadow={boxShadow}
           >
-            <DayPicker
-              numberOfMonths={numberOfMonths}
-              mode="single"
-              defaultMonth={value}
-              selected={value}
-              onSelect={handleDaySelect}
-              fromDate={fromDate}
-              toDate={toDate}
-            />
-          </Box>
-        </FocusTrap>
+            <Box
+              tabIndex={-1}
+              backgroundColor={backgroundColor}
+              style={{
+                ...popper.styles["popper"],
+              }}
+              className="dialog-sheet"
+              {...popper.attributes["popper"]}
+              ref={setPopperElement}
+              role="dialog"
+              boxShadow={boxShadow}
+            >
+              <DayPicker
+                numberOfMonths={numberOfMonths}
+                mode="single"
+                defaultMonth={value}
+                selected={value}
+                onSelect={handleDaySelect}
+                fromDate={fromDate}
+                toDate={toDate}
+              />
+            </Box>
+          </FocusTrap>
+        </Portal>
       )}
     </Box>
   );

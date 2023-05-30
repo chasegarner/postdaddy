@@ -97,7 +97,6 @@ export function ContentGridItem(props: Props) {
 
   return (
     <Box position={"relative"}>
-      {/* {props.nsfw && <Flex position={"absolute"} backgroundColor={"blue.900"} zIndex={100} width={"100%"} height={"100%"}></Flex>} */}
       <Stack
         backgroundColor={"bg-surface"}
         borderRadius={"lg"}
@@ -134,9 +133,6 @@ export function ContentGridItem(props: Props) {
           </HStack>
         </HStack>
       </Stack>
-      {/* <ButtonGroup py={4} px={3} borderBottomRadius={"xl"} width={"100%"} backgroundColor="blackAlpha.800" position={"absolute"} bottom="3" left={"0px"} zIndex={10}>
-    <IconButton aria-label="download"></IconButton>
-    </ButtonGroup> */}
     </Box>
   );
 }

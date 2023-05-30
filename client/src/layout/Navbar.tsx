@@ -22,7 +22,7 @@ export const Navbar = (props: Props) => {
   const { isOpen, onToggle, onClose } = useDisclosure();
   return (
     <Flex
-      zIndex={1000}
+      zIndex={1250}
       position={"sticky"}
       top={0}
       width="full"

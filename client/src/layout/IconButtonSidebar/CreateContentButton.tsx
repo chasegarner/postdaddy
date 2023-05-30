@@ -6,6 +6,7 @@ import {
   PopoverBody,
   PopoverContent,
   PopoverTrigger,
+  Portal,
   Stack,
   useColorModeValue,
 } from "@chakra-ui/react";
@@ -80,7 +81,7 @@ export function CreateContentButton(props: Props) {
   return (
     <Popover trigger="hover" placement="right" gutter={16}>
       <PopoverTrigger>{button}</PopoverTrigger>
-      <Box position={"absolute"} zIndex={5000}>
+      <Portal>
         <PopoverContent>
           <PopoverBody
             backgroundColor={useColorModeValue("bg-accent", "blue.900")}
@@ -88,7 +89,7 @@ export function CreateContentButton(props: Props) {
             <Stack>{links}</Stack>
           </PopoverBody>
         </PopoverContent>
-      </Box>
+      </Portal>
     </Popover>
   );
 }

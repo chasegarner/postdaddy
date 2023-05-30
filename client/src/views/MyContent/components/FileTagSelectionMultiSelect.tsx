@@ -249,7 +249,6 @@ export function FileTagSelectionMultiSelect(props: Props) {
           borderRadius="lg"
           backgroundColor={"bg-surface"}
           width="100%"
-          zIndex={1000}
           boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
           maxH={"48"}
           overflowY="scroll"

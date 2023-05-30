@@ -34,7 +34,10 @@ export function FormPostFlair(props: Props) {
   }
 
   return (
-    <FormControl isInvalid={props.formik.errors.flairId !== undefined}>
+    <FormControl
+      zIndex={1}
+      isInvalid={props.formik.errors.flairId !== undefined}
+    >
       <FormLabel>Flair</FormLabel>
       {props.linkFlair !== "error" && (
         <FlairSelect

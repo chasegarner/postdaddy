@@ -110,7 +110,7 @@ function _SubredditInsightsView(props: InnerProps) {
     <>
       <Box
         backgroundColor={"bg-canvas"}
-        zIndex={1000}
+        zIndex={1}
         top={0}
         position={"sticky"}
         boxShadow={shadow}

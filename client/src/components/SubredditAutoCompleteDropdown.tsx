@@ -1,4 +1,10 @@
-import { InputProps, Spinner, Text, useInterval } from "@chakra-ui/react";
+import {
+  BoxProps,
+  InputProps,
+  Spinner,
+  Text,
+  useInterval,
+} from "@chakra-ui/react";
 import React from "react";
 import { getSubredditAutoCompletions, SubredditItem } from "../api/subreddits";
 import { AutoCompleteInput } from "./AutoCompleteInput";
@@ -11,6 +17,7 @@ interface Props {
   submitOnBlur: boolean;
   size?: InputProps["size"];
   showNsfw: boolean;
+  boxProps?: BoxProps;
 }
 
 export function SubredditAutoCompleteInput(props: Props) {
@@ -52,6 +59,7 @@ export function SubredditAutoCompleteInput(props: Props) {
 
   return (
     <AutoCompleteInput
+      boxProps={props.boxProps}
       leftAddonText={"r/"}
       loadingView={
         <ReloadWaitingComponent

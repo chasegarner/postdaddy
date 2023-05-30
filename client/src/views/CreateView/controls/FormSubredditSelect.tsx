@@ -28,6 +28,7 @@ export function FormSubredditSelect(props: Props) {
         (props.formik.errors.subreddit !== undefined ||
           props.subredditError !== undefined)
       }
+      zIndex={2}
     >
       <FormLabel htmlFor="subreddit">Subreddit</FormLabel>
       <SubredditAutoCompleteInput

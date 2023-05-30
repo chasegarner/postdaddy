@@ -83,7 +83,7 @@ export const RPTable = <RowType, ErrorType = void>(
                 left={0}
                 top={props.stickyHeaders ? "0" : "inherit"}
                 bgColor={"inherit"}
-                zIndex="1000"
+                zIndex="1"
                 boxShadow={
                   props.stickyHeaders
                     ? `inset 0 1px 0 ${gray400}, inset 0 -1px 0 ${gray400}`
@@ -103,7 +103,7 @@ export const RPTable = <RowType, ErrorType = void>(
                 minW={column.minWidth}
                 position={props.stickyHeaders ? "sticky" : "inherit"}
                 top={props.stickyHeaders ? "0" : "inherit"}
-                zIndex="1000"
+                zIndex="1"
                 boxShadow={
                   props.stickyHeaders
                     ? `inset 0 1px 0 ${gray400}, inset 0 -1px 0 ${gray400}`
@@ -120,7 +120,7 @@ export const RPTable = <RowType, ErrorType = void>(
                 top={props.stickyHeaders ? "0" : "inherit"}
                 right={0}
                 bgColor={"inherit"}
-                zIndex="1000"
+                zIndex="1"
                 boxShadow={
                   props.stickyHeaders
                     ? `inset 0 1px 0 ${gray400}, inset 0 -1px 0 ${gray400}`

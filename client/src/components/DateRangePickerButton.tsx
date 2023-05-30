@@ -7,6 +7,7 @@ import {
   Box,
   Button,
   ButtonProps,
+  Portal,
   Stack,
   useBreakpointValue,
   useColorModeValue,
@@ -116,49 +117,50 @@ export default function DateRangePickerButton(props: Props) {
         </Button>
       </Stack>
       {isPopperOpen && (
-        <FocusTrap
-          active
-          focusTrapOptions={{
-            initialFocus: false,
-            allowOutsideClick: true,
-            clickOutsideDeactivates: true,
-            onDeactivate: closePopper,
-          }}
-        >
-          <Box
-            tabIndex={-1}
-            backgroundColor={backgroundColor}
-            style={{
-              ...popper.styles["popper"],
-              zIndex: "1000",
+        <Portal>
+          <FocusTrap
+            active
+            focusTrapOptions={{
+              initialFocus: false,
+              allowOutsideClick: true,
+              clickOutsideDeactivates: true,
+              onDeactivate: closePopper,
             }}
-            className="dialog-sheet"
-            {...popper.attributes["popper"]}
-            ref={setPopperElement}
-            role="dialog"
-            boxShadow={boxShadow}
-            borderRadius={"lg"}
           >
-            <DayPicker
-              numberOfMonths={numberOfMonths}
-              pagedNavigation={true}
-              initialFocus={isPopperOpen}
-              mode="range"
-              selected={internalRange}
-              onSelect={onRangeChanged}
-              captionLayout="dropdown"
-              fromDate={fromDate}
-              toDate={toDate}
-              defaultMonth={defaultMonth}
-              max={props.maxDays}
-            />
-            {props.footer && (
-              <Box pb="6" px="6">
-                {props.footer(closePopper)}
-              </Box>
-            )}
-          </Box>
-        </FocusTrap>
+            <Box
+              tabIndex={-1}
+              backgroundColor={backgroundColor}
+              style={{
+                ...popper.styles["popper"],
+              }}
+              className="dialog-sheet"
+              {...popper.attributes["popper"]}
+              ref={setPopperElement}
+              role="dialog"
+              boxShadow={boxShadow}
+              borderRadius={"lg"}
+            >
+              <DayPicker
+                numberOfMonths={numberOfMonths}
+                pagedNavigation={true}
+                initialFocus={isPopperOpen}
+                mode="range"
+                selected={internalRange}
+                onSelect={onRangeChanged}
+                captionLayout="dropdown"
+                fromDate={fromDate}
+                toDate={toDate}
+                defaultMonth={defaultMonth}
+                max={props.maxDays}
+              />
+              {props.footer && (
+                <Box pb="6" px="6">
+                  {props.footer(closePopper)}
+                </Box>
+              )}
+            </Box>
+          </FocusTrap>
+        </Portal>
       )}
     </Box>
   );

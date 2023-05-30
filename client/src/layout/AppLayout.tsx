@@ -39,6 +39,7 @@ export const CondensedSidebarLayout = () => {
         direction={{ base: "column", md: "row" }}
         height={"100vh"}
         bg="bg-canvas"
+        position={"relative"}
       >
         {isDesktop ? (
           <Sidebar

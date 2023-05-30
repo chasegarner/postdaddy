@@ -100,7 +100,6 @@ export const UserMenu = (props: Props) => {
           py="4"
           color={useColorModeValue("gray.600", "gray.200")}
           px="3"
-          zIndex={"4000"}
         >
           {generateTeamButtons(
             attemptSwitchTeam,

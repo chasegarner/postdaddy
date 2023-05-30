@@ -44,7 +44,7 @@ export const SpooferBanner = (props: Props) => {
 
   return (
     <Box
-      zIndex={2000}
+      zIndex={1249}
       bg="yellow.500"
       color="on-accent"
       width={"100%"}

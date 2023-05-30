@@ -2,6 +2,7 @@ import React from "react";
 import Downshift from "downshift";
 import {
   Box,
+  BoxProps,
   Input,
   InputGroup,
   InputLeftAddon,
@@ -29,6 +30,7 @@ interface Props<T> {
   isReadOnly: InputProps["isReadOnly"];
   leftAddonText?: string;
   size?: InputProps["size"];
+  boxProps?: BoxProps;
 }
 
 export function AutoCompleteInput<T>(props: Props<T>) {
@@ -58,8 +60,8 @@ export function AutoCompleteInput<T>(props: Props<T>) {
         clearSelection,
       }) => {
         return (
-          <Box {...getRootProps()} flex={1}>
-            <InputGroup zIndex={1000} size={props.size ?? "md"}>
+          <Box {...props.boxProps} {...getRootProps()} flex={1}>
+            <InputGroup size={props.size ?? "md"}>
               {props.leftAddonText !== undefined && (
                 <InputLeftAddon>{props.leftAddonText}</InputLeftAddon>
               )}
