@@ -17,7 +17,6 @@ import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { CreateStandalonePostSchema } from "../../model/standalone";
 import * as Yup from "yup";
 import { Paths } from "../../routes";
-import { Banner } from "../../components/Banner";
 import { RedditPostValidationRules } from "../../model/validation";
 import { FormRedditAccountSelect } from "./controls/FormRedditAccountSelect";
 import { FormSubredditSelect } from "./controls/FormSubredditSelect";
@@ -39,8 +38,6 @@ import DialogBox from "../../components/DialogBox";
 import { useBeforeUnload } from "../../hooks/unload";
 import { PostingWarnings } from "../../components/PostingWarnings";
 import { useActionModal } from "../../components/ActionDialog";
-
-type PostType = "text" | "link" | "media";
 
 interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   initialValues: Yup.InferType<T>;
@@ -85,15 +82,9 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     isBlocked
   );
 
-  const postLimitExceeded =
-    props.newPost &&
-    appContext.context.reddit.post_stats.scheduled >=
-      (appContext.subscription.limits.reddit.posts ?? Number.MAX_SAFE_INTEGER);
-
   const actionButtonDisabled =
     !managed.formik.isValid ||
     !managed.formik.dirty ||
-    postLimitExceeded ||
     (managed.validationRules === undefined && managed.guardrailsOff === false);
   let actionButtonDisabledReason: string | undefined;
 
@@ -101,8 +92,6 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     actionButtonDisabledReason = "Post is incomplete or has errors";
   } else if (!managed.formik.dirty && !props.newPost) {
     actionButtonDisabledReason = "Post not updated";
-  } else if (postLimitExceeded) {
-    actionButtonDisabledReason = "Scheduled post limit reached";
   }
 
   const submitPost = async () => {
