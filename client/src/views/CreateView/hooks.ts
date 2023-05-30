@@ -133,7 +133,10 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
     if (rulesSuccess) {
       if (!rulesResponse.available) {
         setValidationRules(undefined);
-        setGuardrailsOff(true);
+        setGuardrailsOff(
+          rulesResponse.code === "reddit_error" ||
+            rulesResponse.code === "other"
+        );
         setSubredditError(rulesResponse.code);
       } else {
         setValidationRules(rulesResponse.rules);

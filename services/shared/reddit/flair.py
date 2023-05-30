@@ -94,6 +94,8 @@ def get_flair_for_subreddit(
             if response.status_code == HTTPStatus.FORBIDDEN:
                 # No flair in subreddit
                 return []
+            elif response.status_code == HTTPStatus.NOT_FOUND:
+                raise SubredditDoesNotExistError(subreddit)
             logger.error(
                 "Failed to get flair from subreddit %s; error code is %s, error is %s",
                 subreddit,
