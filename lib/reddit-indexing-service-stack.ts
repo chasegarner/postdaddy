@@ -23,13 +23,15 @@ import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import path = require("path");
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
+import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { IUserPool } from "aws-cdk-lib/aws-cognito";
 
 interface Props extends StackProps {
   stage: string;
   domainName: string;
   hostedZone: IHostedZone;
   authorizerServiceStack: AuthorizerServiceStack;
-  userPoolId: string;
+  userPool: IUserPool;
   mainApi: HttpApi;
   redditIndexTable: Table;
   redditIndexingQueue: Queue;
@@ -62,7 +64,7 @@ export class RedditIndexingServiceStack extends Stack {
           STAGE: props.stage,
           INDEX_TABLE_NAME: props.redditIndexTable.tableName,
           EVENT_QUEUE_URL: props.redditIndexingQueue.queueUrl,
-          USER_POOL_ID: props.userPoolId,
+          USER_POOL_ID: props.userPool.userPoolId,
           INDEX_BOT_SECRET_NAME: props.indexBotSecret.secretName,
           SETTINGS_TABLE_NAME: props.settingsTable.tableName,
         },
@@ -88,6 +90,18 @@ export class RedditIndexingServiceStack extends Stack {
         utilizationTarget: 0.7,
       });
     }
+
+    apiLambda.role?.attachInlinePolicy(
+      new Policy(this, "IndexingApiServiceInlinePolicy", {
+        statements: [
+          new PolicyStatement({
+            actions: ["cognito-idp:AdminGetUser"],
+            resources: [props.userPool.userPoolArn],
+            effect: Effect.ALLOW,
+          }),
+        ],
+      })
+    );
 
     const lambdaIntegration = new HttpLambdaIntegration(
       "IndexingServiceApiLambdaIntegration",

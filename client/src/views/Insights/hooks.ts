@@ -27,7 +27,7 @@ interface SubredditInsightsDataPending {
 
 interface SubredditInsightsDataFailed {
   status: "failed";
-  reason: SubredditAccessError;
+  reason: SubredditAccessError | "application";
 }
 
 interface SubredditInsightsDataTimedOut {
@@ -49,6 +49,7 @@ export function useSubredditInsightsData(
     setAttributesResponse(undefined);
     loadSubredditData();
     setLoadAttempts(0);
+    setApplicationError(false);
   }, [subredditName]);
 
   const [insightsResponse, setInsightsResponse] = React.useState<
@@ -61,6 +62,7 @@ export function useSubredditInsightsData(
     GetSubredditAttributesResponse | undefined
   >();
   const [loadAttempts, setLoadAttempts] = React.useState(0);
+  const [applicationError, setApplicationError] = React.useState(false);
 
   const timedOut = loadAttempts > 20;
 
@@ -78,18 +80,31 @@ export function useSubredditInsightsData(
     const [success, response] = subredditDataResults;
     if (success) {
       setInsightsResponse(response);
+    } else {
+      setApplicationError(true);
     }
 
     const [mediaSuccess, mediaResponse] = subredditMediaResults;
     if (mediaSuccess) {
       setContentResponse(mediaResponse);
+    } else {
+      setApplicationError(true);
     }
 
     const [attributesSuccess, attributesResponse] = subredditAttributesResults;
 
     if (attributesSuccess) {
       setAttributesResponse(attributesResponse);
+    } else {
+      setApplicationError(true);
     }
+  }
+
+  if (applicationError) {
+    return {
+      status: "failed",
+      reason: "application",
+    };
   }
 
   if (

@@ -46,6 +46,7 @@ import { PrivateView } from "../Access/PrivateView";
 import { QuarantinedView } from "../Access/QuarantinedView";
 import { BasicSubredditInfoCard } from "./components/BasicSubredditInfoCard";
 import { TimedOutView } from "../Access/TimedOutView";
+import { ApiErrorView } from "../Access/ApiErrorView";
 
 function getLastSubreddit() {
   return localStorage.getItem("last-analyzed-subreddit") ?? "mildlyinteresting";
@@ -173,6 +174,9 @@ function _SubredditInsightsView(props: InnerProps) {
             )}
             {insightsData.reason === "reddit_error" && (
               <Text>Reddit is down.</Text>
+            )}
+            {insightsData.reason === "application" && (
+              <ApiErrorView subredditName={subredditName} />
             )}
           </>
         )}

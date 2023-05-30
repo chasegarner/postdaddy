@@ -22,6 +22,7 @@ import { FlexLoadingView } from "../LoadingView";
 import { ContentGallery } from "./ContentGallery";
 import { NoContentView } from "./NoContentView";
 import { TimedOutView } from "../Access/TimedOutView";
+import { ApiErrorView } from "../Access/ApiErrorView";
 
 interface Props {
   subreddit: string;
@@ -44,7 +45,7 @@ export function ContentView(props: Props) {
   const [hasNext, setHasNext] = React.useState(false);
   const [indexing, setIndexing] = React.useState(false);
   const [subredditUnavailableReason, setSubredditUnavailableReason] =
-    React.useState<SubredditAccessError | undefined>();
+    React.useState<SubredditAccessError | "application" | undefined>();
   const [loadingMore, setLoadingMore] = React.useState(false);
   const [loadAttempts, setLoadAttempts] = React.useState(0);
 
@@ -117,10 +118,16 @@ export function ContentView(props: Props) {
       } else if (error.status === "failed") {
         setIndexing(false);
         setSubredditUnavailableReason(error.reason as SubredditAccessError);
+        props.onComplete();
+      } else if (error.status === "error") {
+        setIndexing(false);
+        setSubredditUnavailableReason("application");
+        props.onComplete();
       }
       return false;
     } else {
       showApiError(toast, "Failed to load inspiration content", error);
+      props.onComplete();
       return true;
     }
   }
@@ -211,6 +218,9 @@ export function ContentView(props: Props) {
         )}
       {timedOut && content === undefined && (
         <TimedOutView subredditName={props.subreddit} />
+      )}
+      {!indexing && subredditUnavailableReason === "application" && (
+        <ApiErrorView subredditName={props.subreddit} />
       )}
       {!indexing && subredditUnavailableReason === "banned" && (
         <BannedView subredditName={props.subreddit} />

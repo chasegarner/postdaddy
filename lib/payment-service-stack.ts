@@ -1,6 +1,7 @@
 import { HttpApi } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
+import { IUserPool } from "aws-cdk-lib/aws-cognito";
 import { AttributeType, BillingMode, Table } from "aws-cdk-lib/aws-dynamodb";
 import { HttpMethod } from "aws-cdk-lib/aws-events";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
@@ -21,7 +22,7 @@ interface PaymentServiceStackProps extends StackProps {
   stage: string;
   webDomainName: string;
   subscriptionsTable: Table;
-  userPoolId: string;
+  userPool: IUserPool;
   stripeSecret: ISecret;
   mainApi: HttpApi;
   hooksApi: HttpApi;
@@ -58,7 +59,7 @@ export class PaymentServiceStack extends Stack {
         DOMAIN_NAME: props.webDomainName,
         TEMP_PAYMENT_TABLE_NAME: paymentIdTableName,
         STRIPE_EVENT_QUEUE_URL: stripeEventsQueue.queueUrl,
-        USER_POOL_ID: props.userPoolId,
+        USER_POOL_ID: props.userPool.userPoolId,
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionsTable.tableName,
       },
@@ -102,6 +103,11 @@ export class PaymentServiceStack extends Stack {
               "appconfig:GetLatestConfiguration",
             ],
             resources: ["*"],
+            effect: Effect.ALLOW,
+          }),
+          new PolicyStatement({
+            actions: ["cognito-idp:AdminGetUser"],
+            resources: [props.userPool.userPoolArn],
             effect: Effect.ALLOW,
           }),
         ],
