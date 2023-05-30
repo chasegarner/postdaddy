@@ -310,10 +310,9 @@ def _exact_match_flair(
 def _best_match_flair(
     known_flair: list[UserVisibleLinkFlair], search: str
 ) -> _MatchedFlair | None:
-    search = search.lower()
     for flair in known_flair:
         if flair["t"] == "t":
-            flair_text = flair["v"].lower()
+            flair_text = flair["v"]
             if flair_text.startswith(search):
                 return {"id": flair["id"], "flair": flair}
         else:

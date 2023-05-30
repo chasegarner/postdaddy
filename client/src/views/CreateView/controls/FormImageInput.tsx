@@ -42,7 +42,7 @@ export function FormImageInput(props: Props) {
 
   React.useEffect(() => {
     const selectedFileId = props.formik.values.fileId;
-    if (selectedFileId !== undefined) {
+    if (selectedFileId !== undefined && selectedFileId.trim() !== "") {
       loadFile(selectedFileId);
     }
   }, []);

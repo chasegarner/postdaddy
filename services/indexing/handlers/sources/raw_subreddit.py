@@ -50,13 +50,18 @@ def _get_request(
             f"https://www.reddit.com/r/{subreddit}/{category}/.json?t={timeframe}&limit={limit}{after_param}",
             headers={"User-Agent": INDEXER_APP_USER_AGENT},
             allow_redirects=False,
-            timeout=5,
+            timeout=20,
         ) as response:
             if response.status_code >= 500:
                 raise StopIndexing
             return response
     except requests.Timeout:
-        logger.error("Request timed out while retrieving subreddit data")
+        logger.error(
+            "Request timed out while retrieving subreddit data for r/%s (%s, %s)",
+            subreddit,
+            category,
+            timeframe,
+        )
         raise StopIndexing
 
 
