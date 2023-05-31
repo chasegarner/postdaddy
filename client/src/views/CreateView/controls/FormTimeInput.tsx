@@ -3,12 +3,13 @@ import {
   FormErrorMessage,
   FormHelperText,
   FormLabel,
-  HStack,
+  Stack,
 } from "@chakra-ui/react";
 import React from "react";
 import { Minute, TimeSelect } from "../../../components/TimeSelect";
 import { FormikType } from "../shared";
 import { OptimalTimesPicker } from "./OptimalTimesPicker";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
   formik: FormikType;
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function FormTimeInput(props: Props) {
+  const isDesktop = useIsDesktop();
   const [bestTimeSelected, setBestTimeSelected] = React.useState(false);
 
   React.useEffect(() => {
@@ -42,8 +44,8 @@ export function FormTimeInput(props: Props) {
           props.formik.errors.minute !== undefined)
       }
     >
-      <FormLabel>Time</FormLabel>
-      <HStack>
+      {isDesktop && <FormLabel>&nbsp;</FormLabel>}
+      <Stack direction={isDesktop ? "row" : "column"} justify={"center"}>
         <TimeSelect
           flex={1}
           twentyFourHour={props.use24HourTime}
@@ -65,11 +67,7 @@ export function FormTimeInput(props: Props) {
             setBestTimeSelected(true);
           }}
         />
-      </HStack>
-      <FormHelperText>
-        Using timezone{" "}
-        {props.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
-      </FormHelperText>
+      </Stack>
       <FormErrorMessage>
         {(props.formik.errors.hour ?? props.formik.errors.minute) as string}
       </FormErrorMessage>

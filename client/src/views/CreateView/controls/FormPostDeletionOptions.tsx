@@ -12,12 +12,14 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FormikType } from "../shared";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
   formik: FormikType;
 }
 
 export function FormPostDeletionOptions(props: Props) {
+  const isDesktop = useIsDesktop();
   return (
     <Flex direction={"column"}>
       <FormLabel>Auto-Deletion Options</FormLabel>
@@ -27,7 +29,7 @@ export function FormPostDeletionOptions(props: Props) {
         padding={4}
         spacing={"5"}
         borderRadius="lg"
-        direction={{ base: "row" }}
+        direction={isDesktop ? "row" : "column"}
       >
         Hours Until Deletion
         <FormControl display="flex" alignItems="center">

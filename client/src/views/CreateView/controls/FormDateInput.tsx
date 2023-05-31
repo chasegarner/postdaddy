@@ -20,7 +20,10 @@ export function FormDateInput(props: Props) {
         props.formik.errors.day !== undefined
       }
     >
-      <FormLabel>Post Date</FormLabel>
+      <FormLabel>
+        Post Date (
+        {props.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone})
+      </FormLabel>
       {/* <Stack dir="row"> */}
       <DatePickerInput
         id="day"

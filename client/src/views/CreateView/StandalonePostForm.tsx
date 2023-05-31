@@ -38,6 +38,7 @@ import DialogBox from "../../components/DialogBox";
 import { useBeforeUnload } from "../../hooks/unload";
 import { PostingWarnings } from "../../components/PostingWarnings";
 import { useActionModal } from "../../components/ActionDialog";
+import { useIsDesktop } from "../../hooks/desktop";
 
 interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   initialValues: Yup.InferType<T>;
@@ -60,6 +61,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 ) {
   const navigate = useNavigate();
   const appContext = useApplicationContext();
+  const isDesktop = useIsDesktop();
   const [submitting, setSubmitting] = React.useState(false);
 
   const { showModal } = useActionModal();
@@ -256,8 +258,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             <FormImageInput formik={managed.formik} />
           </Flex>
           <Stack
-            direction={{ base: "column", md: "row" }}
-            spacing={{ base: "4", md: "8" }}
+            direction={isDesktop ? "row" : "column"}
+            spacing={isDesktop ? 8 : 4}
           >
             <FormDateInput
               formik={managed.formik}

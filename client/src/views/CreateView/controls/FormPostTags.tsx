@@ -9,6 +9,7 @@ import {
 import React from "react";
 import { RedditPostValidationRules } from "../../../model/validation";
 import { FormikType } from "../shared";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
   formik: FormikType;
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export function FormPostTags(props: Props) {
+  const isDesktop = useIsDesktop();
   return (
     <FormControl>
       <FormLabel>Post Tags</FormLabel>
@@ -27,7 +29,7 @@ export function FormPostTags(props: Props) {
           padding={4}
           spacing={"5"}
           borderRadius="lg"
-          direction={{ base: "row" }}
+          direction={isDesktop ? "row" : "column"}
         >
           <Stack spacing={"5"} direction={{ base: "column", md: "row" }}>
             <Tooltip hasArrow isDisabled>
@@ -101,7 +103,7 @@ export function FormPostTags(props: Props) {
                     )
                   }
                 >
-                  OC
+                  Original Content (OC)
                 </Checkbox>
               </span>
             </Tooltip>
