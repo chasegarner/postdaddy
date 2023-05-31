@@ -19,6 +19,7 @@ import {
   unlinkRedgifsAccountFromRedditAccount,
 } from "../../api/reddit";
 import { showApiError } from "../../context/NotificationContext";
+import { useIsDesktop } from "../../hooks/desktop";
 
 interface OwnProps {
   account: RedditAccount;
@@ -30,6 +31,8 @@ export function UpdateRedditAccountSettingsModal(props: Props) {
   const appContext = useApplicationContext();
   const toast = useToast();
   const { account, isOpen, onClose, onCloseComplete } = props;
+
+  const isDesktop = useIsDesktop();
 
   const [accountSettings, setAccountSettings] = React.useState<
     RedditAccountSettings | "error" | undefined
@@ -112,7 +115,11 @@ export function UpdateRedditAccountSettingsModal(props: Props) {
       )}
       {accountSettings !== undefined && accountSettings !== "error" && (
         <Stack>
-          <HStack spacing={"6"}>
+          <Stack
+            align={isDesktop ? "center" : "flex-start"}
+            direction={isDesktop ? "row" : "column"}
+            spacing={isDesktop ? "6" : "2"}
+          >
             <Text whiteSpace={"nowrap"}>Linked RedGIFs Account:</Text>
             <Select
               isDisabled={settingsSaving}
@@ -131,7 +138,7 @@ export function UpdateRedditAccountSettingsModal(props: Props) {
                 </option>
               ))}
             </Select>
-          </HStack>
+          </Stack>
         </Stack>
       )}
     </DialogBox>

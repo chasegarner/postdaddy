@@ -6,6 +6,11 @@ import {
   HStack,
   Icon,
   IconButton,
+  Menu,
+  MenuButton,
+  MenuDivider,
+  MenuItem,
+  MenuList,
   Skeleton,
   Stack,
   StackProps,
@@ -32,12 +37,18 @@ import { isTeamSelected } from "../../team";
 import { connectRedditAccount, removeRedditAccount } from "../../api/reddit";
 import { RedditAccount, RedgifsAccount } from "../../model/app-context";
 import { useActionModal } from "../../components/ActionDialog";
-import { FaExclamationTriangle, FaHammer, FaLink } from "react-icons/fa";
+import {
+  FaEllipsisH,
+  FaExclamationTriangle,
+  FaHammer,
+  FaLink,
+} from "react-icons/fa";
 import { DeleteRedditAccountModal } from "./DeleteRedditAccountModal";
 import { connectRedgifsAccount } from "../../api/redgifs";
 import { DeleteRedgifsAccountModal } from "./DeleteRedgifsAccountModal";
 import { UpdateRedditAccountSettingsModal } from "./UpdateRedditAccountSettingsModal";
 import { formatBillingDate } from "../../utilities/date";
+import { useIsDesktop } from "../../hooks/desktop";
 
 export const ConnectedAccountSettings = (props: StackProps) => {
   const appContext = useApplicationContext();
@@ -84,10 +95,7 @@ interface Props {
 }
 
 export const RedditAccountsTable = (props: Props) => {
-  const isMobile = useBreakpointValue(
-    { base: true, md: false },
-    { ssr: false }
-  );
+  const isDesktop = useIsDesktop();
 
   const [connectAccountLoading, setConnectAccountLoading] =
     React.useState(false);
@@ -111,58 +119,125 @@ export const RedditAccountsTable = (props: Props) => {
       : ` (${numberOfConnectedRedditAccounts}/${redditAccountConnectionLimit})`;
 
   function buildColumns(): Column<RedditAccount>[] {
-    const columns: Column<RedditAccount>[] = [
-      {
-        header: "Name",
-        transformer: (account) => {
-          return (
-            <HStack spacing="3">
-              <Avatar
-                src={account.avatar}
-                name={account.username}
-                boxSize="10"
-              />
-              <Box>
-                <Text fontWeight="medium">{account.username}</Text>
-                <Text color="muted">{"u/" + account.username}</Text>
-                {account.linked === false && <AuthorizationError />}
-              </Box>
-            </HStack>
-          );
-        },
-      },
-      {
-        header: "Account Created",
-        transformer: (account) => {
-          const date = DateTime.fromISO(account.date_created)
-            .setZone(timezone)
-            .setLocale(navigator.language);
-          const durationAgo = date.toRelative();
-          return durationAgo !== null
-            ? durationAgo
-            : date.toLocaleString(DateTime.DATE_FULL);
-        },
-      },
-      {
-        header: "Total Karma",
-        transformer: (account) => {
-          return `${(
-            account.comment_karma + account.link_karma
-          ).toLocaleString()}`;
-        },
-      },
-      // {
-      //   header: "Rating",
-      //   transformer: (account) => {
-      //     return (
-      //       <Badge size="sm" colorScheme={account.score}>
-      //         {account.score}
-      //       </Badge>
-      //     );
-      //   },
-      // },
-    ];
-    if (!props.readOnly) {
+    const columns: Column<RedditAccount>[] = isDesktop
+      ? [
+          {
+            header: "Name",
+            transformer: (account) => {
+              return (
+                <HStack spacing="3">
+                  <Avatar
+                    src={account.avatar}
+                    name={account.username}
+                    boxSize="10"
+                  />
+                  <Stack spacing={0}>
+                    <Text fontWeight="medium">{account.username}</Text>
+                    <Text color="muted">{"u/" + account.username}</Text>
+                    {account.linked === false && <AuthorizationError />}
+                  </Stack>
+                </HStack>
+              );
+            },
+          },
+          {
+            header: "Account Created",
+            transformer: (account) => {
+              const date = DateTime.fromISO(account.date_created)
+                .setZone(timezone)
+                .setLocale(navigator.language);
+              const durationAgo = date.toRelative();
+              return durationAgo !== null
+                ? durationAgo
+                : date.toLocaleString(DateTime.DATE_FULL);
+            },
+          },
+          {
+            header: "Total Karma",
+            transformer: (account) => {
+              return `${(
+                account.comment_karma + account.link_karma
+              ).toLocaleString()}`;
+            },
+          },
+          // {
+          //   header: "Rating",
+          //   transformer: (account) => {
+          //     return (
+          //       <Badge size="sm" colorScheme={account.score}>
+          //         {account.score}
+          //       </Badge>
+          //     );
+          //   },
+          // },
+        ]
+      : [
+          {
+            header: "Account",
+            transformer: (account) => {
+              return (
+                <HStack justify={"space-between"}>
+                  <HStack spacing="3">
+                    <Avatar
+                      src={account.avatar}
+                      name={account.username}
+                      boxSize="10"
+                    />
+                    <Stack spacing={0}>
+                      <Text fontWeight="medium">{account.username}</Text>
+                      <Text color="muted">
+                        {"Karma: " +
+                          (
+                            account.comment_karma + account.link_karma
+                          ).toLocaleString()}
+                      </Text>
+                      {account.linked === false && <AuthorizationError />}
+                    </Stack>
+                  </HStack>
+                  {!props.readOnly && (
+                    <Menu>
+                      <MenuButton
+                        as={IconButton}
+                        aria-label={`Options for u/${account.username}`}
+                        icon={<FaEllipsisH fontSize="1.25rem" />}
+                        variant={"ghost"}
+                      />
+                      <MenuList>
+                        <MenuItem
+                          onClick={() =>
+                            pushModal(UpdateRedditAccountSettingsModal, {
+                              account,
+                            })
+                          }
+                        >
+                          Account settings...
+                        </MenuItem>
+                        {account.linked === false && (
+                          <MenuItem
+                            onClick={() =>
+                              addRedditAccount(setConnectAccountLoading, toast)
+                            }
+                          >
+                            Relink account...
+                          </MenuItem>
+                        )}
+                        <MenuDivider />
+                        <MenuItem
+                          onClick={() => {
+                            pushModal(DeleteRedditAccountModal, { account });
+                          }}
+                        >
+                          Disconnect account...
+                        </MenuItem>
+                      </MenuList>
+                    </Menu>
+                  )}
+                </HStack>
+              );
+            },
+          },
+        ];
+    if (isDesktop && !props.readOnly) {
       columns.push({
         header: "",
         transformer: (account) => {
@@ -277,12 +352,7 @@ interface RedgifsProps {
 }
 
 export const RedgifsAccountsTable = (props: RedgifsProps) => {
-  const isMobile = useBreakpointValue(
-    { base: true, md: false },
-    { ssr: false }
-  );
-
-  const { timezone, use24HourTime } = useDatePreferences();
+  const isDesktop = useIsDesktop();
 
   const [connectAccountLoading, setConnectAccountLoading] =
     React.useState(false);
@@ -305,40 +375,78 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
       : ` (${numberOfConnectedRedgifsAccounts}/${redgifsAccountConnectionLimit})`;
 
   function buildColumns(): Column<RedgifsAccount>[] {
-    const columns: Column<RedgifsAccount>[] = [
-      {
-        header: "Name",
-        transformer: (account) => {
-          return (
-            <HStack spacing="3">
-              <Avatar
-                src={account.avatar}
-                name={account.username}
-                boxSize="10"
-              />
-              <Box>
-                <Text fontWeight="medium">{account.username}</Text>
-                {account.expired === true ||
-                  (account.authorized === false && <AuthorizationError />)}
-              </Box>
-            </HStack>
-          );
-        },
-      },
-      {
-        header: "Verified",
-        transformer: (account) => {
-          return account.verified ? "Yes" : "No";
-        },
-      },
-    ];
-    if (!props.readOnly) {
+    const columns: Column<RedgifsAccount>[] = isDesktop
+      ? [
+          {
+            header: "Name",
+            transformer: (account) => {
+              return (
+                <HStack spacing="3">
+                  <Avatar
+                    src={account.avatar}
+                    name={account.username}
+                    boxSize="10"
+                  />
+                  <Box>
+                    <Text fontWeight="medium">{account.username}</Text>
+                    {account.expired === true ||
+                      (account.authorized === false && <AuthorizationError />)}
+                  </Box>
+                </HStack>
+              );
+            },
+          },
+          {
+            header: "Verified",
+            transformer: (account) => {
+              return account.verified ? "Yes" : "No";
+            },
+          },
+        ]
+      : [
+          {
+            header: "Account",
+            transformer: (account) => {
+              return (
+                <HStack justify={"space-between"}>
+                  <HStack spacing="3">
+                    <Avatar
+                      src={account.avatar}
+                      name={account.username}
+                      boxSize="10"
+                    />
+                    <Stack spacing={0}>
+                      <Text fontWeight="medium">{account.username}</Text>
+                      <Text color="muted">
+                        Verified: {account.verified ? "Yes" : "No"}
+                      </Text>
+                      {account.expired === true ||
+                        (account.authorized === false && (
+                          <AuthorizationError />
+                        ))}
+                    </Stack>
+                  </HStack>
+                  {!props.readOnly && (
+                    <IconButton
+                      aria-label={`Options for u/${account.username}`}
+                      icon={<FiTrash2 fontSize="1.25rem" />}
+                      variant={"ghost"}
+                      onClick={() => {
+                        pushModal(DeleteRedgifsAccountModal, { account });
+                      }}
+                    />
+                  )}
+                </HStack>
+              );
+            },
+          },
+        ];
+    if (isDesktop && !props.readOnly) {
       columns.push({
         header: "",
         transformer: (account) => {
           return (
             <HStack spacing="1">
-              {/* {account.linked === false && <RelinkButton />} */}
               {account.expired === true ||
                 (account.authorized === false && (
                   <RefreshConnectionButton account={account} />

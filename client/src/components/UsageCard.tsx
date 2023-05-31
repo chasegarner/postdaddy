@@ -15,9 +15,11 @@ import { useApplicationContext } from "../context/UserInfoContext";
 import { getMonthFormat } from "../utilities/date";
 import { formatBytes } from "../utils";
 import { Card } from "./Card";
+import { useIsDesktop } from "../hooks/desktop";
 
 export function LimitsCard() {
   const appContext = useApplicationContext();
+  const isDesktop = useIsDesktop();
   const scheduledPostCount = appContext.context.reddit.post_stats.scheduled;
   const postLimit = appContext.subscription.limits.reddit.posts;
   const linkedAccountCount = appContext.context.reddit.accounts.length;
@@ -49,9 +51,19 @@ export function LimitsCard() {
       <Center mb={"8"}>
         <Heading size={"xs"}>{getMonthFormat(DateTime.utc())}</Heading>
       </Center>
-      <Grid templateColumns={"1fr 4fr"} gap={"5"} alignItems={"center"}>
+      <Grid
+        templateColumns={isDesktop ? "1fr 4fr" : "1fr"}
+        gap={"5"}
+        alignItems={"center"}
+      >
         <GridItem>
-          <Stack align={"center"} direction="row" spacing="2" fontSize="sm">
+          <Stack
+            align={"center"}
+            direction="row"
+            spacing="2"
+            fontSize="sm"
+            justify={isDesktop ? "flex-start" : "space-between"}
+          >
             <Text fontSize={"sm"} color="emphasized" fontWeight="medium">
               Posts
             </Text>
@@ -72,7 +84,13 @@ export function LimitsCard() {
           )}
         </GridItem>
         <GridItem>
-          <Stack align={"center"} direction="row" spacing="2" fontSize="sm">
+          <Stack
+            align={"center"}
+            direction="row"
+            spacing="2"
+            fontSize="sm"
+            justify={isDesktop ? "flex-start" : "space-between"}
+          >
             <Text
               whiteSpace={"nowrap"}
               fontSize={"sm"}
@@ -98,7 +116,13 @@ export function LimitsCard() {
           )}
         </GridItem>
         <GridItem>
-          <Stack align={"center"} direction="row" spacing="2" fontSize="sm">
+          <Stack
+            align={"center"}
+            direction="row"
+            spacing="2"
+            fontSize="sm"
+            justify={isDesktop ? "flex-start" : "space-between"}
+          >
             <Text
               whiteSpace={"nowrap"}
               fontSize={"sm"}

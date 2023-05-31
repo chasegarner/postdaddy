@@ -1,6 +1,7 @@
 import {
   BoxProps,
   Button,
+  Flex,
   HStack,
   Skeleton,
   Stack,
@@ -33,6 +34,7 @@ import { Paths } from "../../../routes";
 import { formatBillingDate } from "../../../utilities/date";
 import { formatCurrency } from "../../../utils";
 import { getPlanTypeString, getPricingTierString } from "./common";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props extends BoxProps {}
 
@@ -40,6 +42,7 @@ export function EditSubscriptionCard(props: Props) {
   const { showModal } = useActionModal();
   const navigate = useNavigate();
   const toast = useToast();
+  const isDesktop = useIsDesktop();
 
   const { timezone, use24HourTime } = useDatePreferences();
   const { subscription } = useApplicationContext();
@@ -84,6 +87,56 @@ export function EditSubscriptionCard(props: Props) {
     use24HourTime
   );
 
+  const subscriptionChangeButton = !subscriptionIsEnding ? (
+    <Button
+      colorScheme={"blue"}
+      onClick={() => navigate(Paths.ChangeSubscription)}
+    >
+      Update Subscription
+    </Button>
+  ) : (
+    <Button
+      colorScheme={"green"}
+      onClick={() =>
+        showModal({
+          title: "Resume Subscription?",
+          children: (
+            <Text>
+              If resumed, your subscription will be auto-renewed on{" "}
+              {nextSubDate}.
+            </Text>
+          ),
+          action: async (close, setLoading) => {
+            setLoading(true);
+            const [success, response] = await undoCancelSubscription();
+            if (success) {
+              await reloadUserInfo(contextDispatch);
+              generateNotification(
+                {
+                  title: "Subscription resumed",
+                  description: `Your subscription has been resumed and will bill on ${nextSubDate}.`,
+                  type: NotificationType.Success,
+                  hasClose: true,
+                },
+                toast
+              );
+              close();
+            } else {
+              showApiError(toast, "Unable to resume subscription", response);
+            }
+            setLoading(false);
+          },
+          actionButtonText: "Resume Subscription",
+          actionButtonProps: {
+            colorScheme: "green",
+          },
+        })
+      }
+    >
+      Resume Subscription
+    </Button>
+  );
+
   return (
     <Card {...props}>
       <Stack>
@@ -96,60 +149,7 @@ export function EditSubscriptionCard(props: Props) {
               Pricing: {getPricingTierString(subscription.current.pricing_tier)}
             </Text>
           </Stack>
-          {!subscriptionIsEnding && (
-            <Button
-              colorScheme={"blue"}
-              onClick={() => navigate(Paths.ChangeSubscription)}
-            >
-              Update Subscription
-            </Button>
-          )}
-          {subscriptionIsEnding && (
-            <Button
-              colorScheme={"green"}
-              onClick={() =>
-                showModal({
-                  title: "Resume Subscription?",
-                  children: (
-                    <Text>
-                      If resumed, your subscription will be auto-renewed on{" "}
-                      {nextSubDate}.
-                    </Text>
-                  ),
-                  action: async (close, setLoading) => {
-                    setLoading(true);
-                    const [success, response] = await undoCancelSubscription();
-                    if (success) {
-                      await reloadUserInfo(contextDispatch);
-                      generateNotification(
-                        {
-                          title: "Subscription resumed",
-                          description: `Your subscription has been resumed and will bill on ${nextSubDate}.`,
-                          type: NotificationType.Success,
-                          hasClose: true,
-                        },
-                        toast
-                      );
-                      close();
-                    } else {
-                      showApiError(
-                        toast,
-                        "Unable to resume subscription",
-                        response
-                      );
-                    }
-                    setLoading(false);
-                  },
-                  actionButtonText: "Resume Subscription",
-                  actionButtonProps: {
-                    colorScheme: "green",
-                  },
-                })
-              }
-            >
-              Resume Subscription
-            </Button>
-          )}
+          {isDesktop && subscriptionChangeButton}
         </HStack>
         <Stack>
           <Text>The current billing period ends on {nextSubDate}.</Text>
@@ -212,6 +212,7 @@ export function EditSubscriptionCard(props: Props) {
               <Text>...</Text>
             </Skeleton>
           )}
+          {!isDesktop && <Stack pt="3">{subscriptionChangeButton}</Stack>}
         </Stack>
       </Stack>
     </Card>

@@ -28,6 +28,7 @@ import {
 } from "../../model/app-context";
 import { HeadingGroup } from "./HeadingGroup";
 import { getLoadStateReducer, Setting, State } from "./model";
+import { useIsDesktop } from "../../hooks/desktop";
 
 function generateTimezones() {
   // @ts-ignore
@@ -199,6 +200,7 @@ function PreferencesCard(props: PreferencesCardProps) {
   );
   const appContext = useApplicationContext();
   const contextDispatch = useContextDispatch();
+  const isDesktop = useIsDesktop();
   const toast = useToast();
 
   return (
@@ -208,9 +210,9 @@ function PreferencesCard(props: PreferencesCardProps) {
           <Stack
             key={id}
             justify="space-between"
-            alignItems={"center"}
-            direction="row"
-            spacing={{ base: "10", md: "16" }}
+            alignItems={isDesktop ? "center" : "flex-start"}
+            direction={isDesktop ? "row" : "column"}
+            spacing={{ base: "4", md: "16" }}
           >
             <Stack spacing="0.5" fontSize="sm">
               <HStack spacing={2}>
@@ -224,7 +226,11 @@ function PreferencesCard(props: PreferencesCardProps) {
               <Text color="muted">{setting.description}</Text>
             </Stack>
             {setting.type === "switch" && (
-              <HStack spacing={5}>
+              <Stack
+                spacing={5}
+                direction={isDesktop ? "row" : "row-reverse"}
+                align={"center"}
+              >
                 {state[setting.internalName].loading && <Spinner />}
                 <Switch
                   isDisabled={state[setting.internalName].loading}
@@ -255,10 +261,15 @@ function PreferencesCard(props: PreferencesCardProps) {
                   }
                   size={"lg"}
                 />
-              </HStack>
+              </Stack>
             )}
             {setting.type === "select" && (
-              <HStack width={"40%"} spacing={5}>
+              <Stack
+                width={isDesktop ? "40%" : "100%"}
+                spacing={5}
+                direction={isDesktop ? "row" : "row-reverse"}
+                align={"center"}
+              >
                 {state[setting.internalName].loading && <Spinner />}
                 <Select
                   isDisabled={state[setting.internalName].loading}
@@ -297,7 +308,7 @@ function PreferencesCard(props: PreferencesCardProps) {
                     </option>
                   ))}
                 </Select>
-              </HStack>
+              </Stack>
             )}
           </Stack>
         ))}
