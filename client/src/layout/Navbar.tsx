@@ -5,6 +5,7 @@ import {
   Flex,
   HStack,
   Heading,
+  useColorModeValue,
   useDisclosure,
 } from "@chakra-ui/react";
 import * as React from "react";
@@ -29,6 +30,7 @@ export const Navbar = (props: Props) => {
       px={{ base: "4", md: "8" }}
       bg="bg-accent"
       height={"64px"}
+      boxShadow={useColorModeValue("sm", "sm-dark")}
     >
       <Flex flex={1} justify="space-between" align={"center"}>
         <ToggleButton

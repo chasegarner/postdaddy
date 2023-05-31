@@ -47,6 +47,7 @@ import { QuarantinedView } from "../Access/QuarantinedView";
 import { BasicSubredditInfoCard } from "./components/BasicSubredditInfoCard";
 import { TimedOutView } from "../Access/TimedOutView";
 import { ApiErrorView } from "../Access/ApiErrorView";
+import { useIsDesktop } from "../../hooks/desktop";
 
 function getLastSubreddit() {
   return localStorage.getItem("last-analyzed-subreddit") ?? "mildlyinteresting";
@@ -90,6 +91,7 @@ interface InnerProps {
 function _SubredditInsightsView(props: InnerProps) {
   const appContext = useApplicationContext();
   const settings = appContext.user.settings;
+  const isDesktop = useIsDesktop();
 
   const { subredditName, setSubredditName } = props;
 
@@ -112,7 +114,7 @@ function _SubredditInsightsView(props: InnerProps) {
       <Box
         backgroundColor={"bg-canvas"}
         zIndex={1}
-        top={0}
+        top={isDesktop ? 0 : "64px"}
         position={"sticky"}
         boxShadow={shadow}
       >

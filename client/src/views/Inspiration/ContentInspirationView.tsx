@@ -31,6 +31,7 @@ import {
   TimePeriodSelectMenu,
 } from "./components/TimePeriodSelectMenu";
 import { FlexLoadingView } from "../LoadingView";
+import { useIsDesktop } from "../../hooks/desktop";
 
 interface Props {
   subreddit: string;
@@ -92,6 +93,7 @@ function _ContentInspirationView(props: Props) {
   const [viewLoading, setViewLoading] = React.useState(false);
 
   const toast = useToast();
+  const isDesktop = useIsDesktop();
 
   const shadow = useColorModeValue("md", "md-dark");
 
@@ -158,7 +160,7 @@ function _ContentInspirationView(props: Props) {
       <Box
         backgroundColor={"bg-canvas"}
         zIndex={1}
-        top={0}
+        top={isDesktop ? 0 : "64px"}
         position={"sticky"}
         boxShadow={shadow}
       >

@@ -1,10 +1,4 @@
-import {
-  Flex,
-  Portal,
-  Stack,
-  useBreakpointValue,
-  useDisclosure,
-} from "@chakra-ui/react";
+import { Flex, Portal, useDisclosure } from "@chakra-ui/react";
 import * as React from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { Outlet } from "react-router-dom";
@@ -37,7 +31,8 @@ export const CondensedSidebarLayout = () => {
       <Flex
         as="section"
         direction={{ base: "column", md: "row" }}
-        height={"100vh"}
+        height={isDesktop ? "100vh" : undefined}
+        minHeight={isDesktop ? undefined : "100vh"}
         bg="bg-canvas"
         position={"relative"}
       >
@@ -52,18 +47,18 @@ export const CondensedSidebarLayout = () => {
             isDesktop={isDesktop}
           />
         )}
-        <Stack overflowY={"scroll"} flex="1">
+        <Flex
+          overflowY={isDesktop ? "auto" : "visible"}
+          flex="1"
+          direction="column"
+          align="stretch"
+        >
           {user.spoofed && <SpooferBanner />}
-          <Flex direction={"column"} flex="1">
-            <Stack flex="1">
-              <Flex flex="1" direction="column" align="stretch">
-                {user.email_verified === false &&
-                  subscription.current === null && <VerifyEmailBanner mb="6" />}
-                <Outlet />
-              </Flex>
-            </Stack>
-          </Flex>
-        </Stack>
+          {user.email_verified === false && subscription.current === null && (
+            <VerifyEmailBanner mb="6" />
+          )}
+          <Outlet />
+        </Flex>
       </Flex>
       {user.spoofer && (
         <Portal>

@@ -1,6 +1,6 @@
 import React from "react";
 import { theme } from "@chakra-ui/pro-theme";
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter, Navigate, useLocation } from "react-router-dom";
 import { CreatePostView } from "./views/CreateView/CreatePostView";
 import { ScheduledPostView } from "./views/ScheduledPosts/ScheduledPostView";
 import UserView from "./views/UserSettings/Settings";
@@ -46,6 +46,7 @@ export const router = createBrowserRouter([
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
+            <ScrollToTop />
             <CondensedSidebarLayout />
           </motion.div>
         ),
@@ -209,4 +210,14 @@ function TopLevelLayout() {
       </ErrorBoundary>
     </ChakraProvider>
   );
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  React.useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
 }
