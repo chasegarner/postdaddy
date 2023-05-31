@@ -77,6 +77,15 @@ export class HomepageAppStack extends Stack {
       sources = [Source.asset("home/public-beta")];
     }
 
+    sources.push(
+      Source.data(
+        "robots.txt",
+        props.stage === "prod"
+          ? "User-agent: *\nDisallow:\n"
+          : "User-agent: *\nDisallow: /\n"
+      )
+    );
+
     new BucketDeployment(this, "HomepageSiteDeployment", {
       sources: sources,
       destinationBucket: deploymentBucket,

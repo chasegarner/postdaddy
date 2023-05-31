@@ -75,6 +75,12 @@ export class WebClientAppStack extends Stack {
           domain: props.webDomainName,
           rum: props.rum,
         }),
+        Source.data(
+          "robots.txt",
+          props.stage === "prod"
+            ? "User-agent: *\nDisallow:\n"
+            : "User-agent: *\nDisallow: /\n"
+        ),
       ],
       destinationBucket: deploymentBucket,
       distribution,
