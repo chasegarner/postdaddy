@@ -16,7 +16,12 @@ import {
   RecordTarget,
 } from "aws-cdk-lib/aws-route53";
 import { CloudFrontTarget } from "aws-cdk-lib/aws-route53-targets";
-import { Bucket, RedirectProtocol } from "aws-cdk-lib/aws-s3";
+import {
+  BlockPublicAccess,
+  Bucket,
+  BucketAccessControl,
+  RedirectProtocol,
+} from "aws-cdk-lib/aws-s3";
 import {
   BucketDeployment,
   ISource,
@@ -41,12 +46,8 @@ export class HomepageAppStack extends Stack {
     const deploymentBucket = new Bucket(this, "RpHomepageDeploymentBucket", {
       websiteIndexDocument: "index.html",
       publicReadAccess: true,
-      blockPublicAccess: {
-        blockPublicAcls: false,
-        blockPublicPolicy: false,
-        ignorePublicAcls: false,
-        restrictPublicBuckets: false,
-      },
+      accessControl: BucketAccessControl.BUCKET_OWNER_FULL_CONTROL,
+      blockPublicAccess: BlockPublicAccess.BLOCK_ACLS,
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
