@@ -121,6 +121,8 @@ function createWwwRedirect(
     bucketName: `www.${baseDomainName}`,
     publicReadAccess: true,
     removalPolicy: RemovalPolicy.DESTROY,
+    accessControl: BucketAccessControl.BUCKET_OWNER_FULL_CONTROL,
+    blockPublicAccess: BlockPublicAccess.BLOCK_ACLS,
     websiteRedirect: {
       hostName: baseDomainName,
       protocol: RedirectProtocol.HTTPS,
