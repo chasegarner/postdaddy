@@ -36,6 +36,12 @@ export class WebClientAppStack extends Stack {
     const deploymentBucket = new Bucket(this, "RpFrontendDeploymentBucket", {
       websiteIndexDocument: "index.html",
       publicReadAccess: true,
+      blockPublicAccess: {
+        blockPublicAcls: false,
+        blockPublicPolicy: false,
+        ignorePublicAcls: false,
+        restrictPublicBuckets: false,
+      },
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });

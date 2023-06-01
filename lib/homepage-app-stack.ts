@@ -41,6 +41,12 @@ export class HomepageAppStack extends Stack {
     const deploymentBucket = new Bucket(this, "RpHomepageDeploymentBucket", {
       websiteIndexDocument: "index.html",
       publicReadAccess: true,
+      blockPublicAccess: {
+        blockPublicAcls: false,
+        blockPublicPolicy: false,
+        ignorePublicAcls: false,
+        restrictPublicBuckets: false,
+      },
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
