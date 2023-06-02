@@ -30,6 +30,10 @@ interface SubredditInsightsDataFailed {
   reason: SubredditAccessError | "application";
 }
 
+interface SubredditInsightsDataUnavailable {
+  status: "unavailable";
+}
+
 interface SubredditInsightsDataTimedOut {
   status: "timed-out";
 }
@@ -38,6 +42,7 @@ type SubredditInsightsData =
   | SubredditInsightsDataReady
   | SubredditInsightsDataPending
   | SubredditInsightsDataFailed
+  | SubredditInsightsDataUnavailable
   | SubredditInsightsDataTimedOut;
 
 export function useSubredditInsightsData(
@@ -131,6 +136,16 @@ export function useSubredditInsightsData(
         insightsResponse?.status === "failed"
           ? insightsResponse.reason
           : ("other" as SubredditAccessError),
+    };
+  }
+
+  if (
+    insightsResponse?.status === "unavailable" ||
+    contentResponse?.status === "unavailable" ||
+    attributesResponse?.status === "unavailable"
+  ) {
+    return {
+      status: "unavailable",
     };
   }
 

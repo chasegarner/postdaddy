@@ -44,10 +44,15 @@ interface GetCreatorInsightsFailedResponse {
   reason: string;
 }
 
+interface GetCreatorInsightsUnavailableResponse {
+  status: "unavailable";
+}
+
 export type GetCreatorInsightsResponse =
   | GetCreatorInsightsSuccessResponse
   | GetCreatorInsightsPendingResponse
-  | GetCreatorInsightsFailedResponse;
+  | GetCreatorInsightsFailedResponse
+  | GetCreatorInsightsUnavailableResponse;
 
 export async function getCreatorData(
   username: string

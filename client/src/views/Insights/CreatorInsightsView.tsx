@@ -8,6 +8,7 @@ import {
   TabPanel,
   TabPanels,
   Tabs,
+  Text,
   useInterval,
 } from "@chakra-ui/react";
 import React from "react";
@@ -195,6 +196,12 @@ export function CreatorInsightsView() {
         </Card>
       </>
     );
+  } else if (
+    creatorInsightsResponse !== undefined &&
+    creatorInsightsResponse.status === "unavailable"
+  ) {
+    commentAnalysis = <Text>Indexing is disabled</Text>;
+    postAnalysis = <Text>Indexing is disabled</Text>;
   } else {
     // charts = null;
     // topCreators = null;

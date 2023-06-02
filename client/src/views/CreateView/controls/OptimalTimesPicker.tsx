@@ -38,7 +38,8 @@ type ComponentState =
   | "waiting"
   | "error"
   | "unavailable"
-  | "loaded";
+  | "loaded"
+  | "indexing_disabled";
 
 export function OptimalTimesPicker(props: Props) {
   const [bestTimes, setBestTimes] = React.useState<
@@ -77,6 +78,8 @@ export function OptimalTimesPicker(props: Props) {
     } else if (response.status === "failed") {
       setState("unavailable");
       setFailedReason(response.reason);
+    } else if (response.status === "unavailable") {
+      setState("indexing_disabled");
     } else {
       setState("waiting");
     }
@@ -120,6 +123,8 @@ export function OptimalTimesPicker(props: Props) {
       case "waiting":
         statusMessage = "Loading...";
         break;
+      case "indexing_disabled":
+        statusMessage = "Indexing is disabled";
       default:
         statusMessage =
           "Select a subreddit and a date to select from best times";

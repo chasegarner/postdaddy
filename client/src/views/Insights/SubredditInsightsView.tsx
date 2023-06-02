@@ -185,6 +185,9 @@ function _SubredditInsightsView(props: InnerProps) {
         {insightsData.status === "timed-out" && (
           <TimedOutView subredditName={subredditName} />
         )}
+        {insightsData.status === "unavailable" && (
+          <Text>Indexing is unavailable</Text>
+        )}
       </Container>
     </>
   );

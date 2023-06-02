@@ -137,7 +137,7 @@ _email_updater = EmailUpdater(
 _indexing_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
 _indexing_sqs_adapter = SqsAdapter(_INDEXING_QUEUE_URL)
 _subreddit_rules_handler = SubredditMetadataHandler(
-    _indexing_table_adapter, _indexing_sqs_adapter
+    _indexing_table_adapter, _indexing_sqs_adapter, allow_new_indexing=True
 )
 _analytics_manager = AnalyticsManager(DynamoAdapter(_POST_TABLE_NAME))
 _subreddit_table_adapter = DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME)
@@ -156,7 +156,7 @@ _content_manager = ContentFilesystem(
 )
 _content_validator = ContentValidator(_subreddit_rules_handler)
 _subreddit_posts_handler = SubredditPostsHandler(
-    _indexing_table_adapter, _indexing_sqs_adapter
+    _indexing_table_adapter, _indexing_sqs_adapter, allow_new_indexing=True
 )
 _validation_pipeline = RedditValidationPipeline(
     _content_validator,

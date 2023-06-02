@@ -63,10 +63,15 @@ interface GetSubredditTimesFailedResponse {
   reason: SubredditAccessError;
 }
 
+interface GetSubredditTimesUnavailableResponse {
+  status: "unavailable";
+}
+
 export type GetSubredditTimesResponse =
   | GetSubredditTimesSuccessResponse
   | GetSubredditTimesPendingResponse
-  | GetSubredditTimesFailedResponse;
+  | GetSubredditTimesFailedResponse
+  | GetSubredditTimesUnavailableResponse;
 
 export async function getSubredditBestTimes(
   subreddit_name: string
@@ -137,10 +142,15 @@ interface GetSubredditInsightsFailedResponse {
   reason: SubredditAccessError;
 }
 
+interface GetSubredditInsightsUnavailableResponse {
+  status: "unavailable";
+}
+
 export type GetSubredditInsightsResponse =
   | GetSubredditInsightsSuccessResponse
   | GetSubredditInsightsPendingResponse
-  | GetSubredditInsightsFailedResponse;
+  | GetSubredditInsightsFailedResponse
+  | GetSubredditInsightsUnavailableResponse;
 
 export async function getSubredditData(
   subreddit_name: string
@@ -170,10 +180,15 @@ export interface GetSubredditMediaFailedResponse {
   reason: SubredditAccessError;
 }
 
+export interface GetSubredditMediaUnavailableResponse {
+  status: "unavailable";
+}
+
 export type GetSubredditMediaResponse =
   | GetSubredditMediaSuccessResponse
   | GetSubredditMediaPendingResponse
-  | GetSubredditMediaFailedResponse;
+  | GetSubredditMediaFailedResponse
+  | GetSubredditMediaUnavailableResponse;
 
 type SubredditPeriod = "month" | "year" | "all";
 
@@ -219,10 +234,15 @@ interface GetSubredditAtrributesFailedResponse {
   reason: SubredditAccessError;
 }
 
+interface GetSubredditAttributesUnavailableResponse {
+  status: "unavailable";
+}
+
 export type GetSubredditAttributesResponse =
   | GetSubredditAttributesSuccessResponse
   | GetSubredditAttributesPendingResponse
-  | GetSubredditAtrributesFailedResponse;
+  | GetSubredditAtrributesFailedResponse
+  | GetSubredditAttributesUnavailableResponse;
 
 export async function getSubredditAttributes(
   subredditName: string

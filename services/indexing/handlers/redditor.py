@@ -61,9 +61,15 @@ def _make_redditor_partition_key(username: str):
 
 
 class RedditorHandler:
-    def __init__(self, table_adapter: DynamoAdapter, queue_adapter: SqsAdapter):
+    def __init__(
+        self,
+        table_adapter: DynamoAdapter,
+        queue_adapter: SqsAdapter,
+        allow_new_indexing: bool,
+    ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
+        self._allow_new_indexing = allow_new_indexing
 
     def get_all_data(self, username: str):
         (
@@ -119,6 +125,8 @@ class RedditorHandler:
         metadata_row: RedditorMetadataRow | None,
     ):
         if not metadata_row:
+            if not self._allow_new_indexing:
+                return {"status": "unavailable"}
             status = raw_redditor.get_redditor_status(username)
             if status == raw_redditor.AccountStatus.NOEXIST_OR_SHADOWBANNED:
                 return {"status": "failed", "reason": "no_exist"}
@@ -128,6 +136,9 @@ class RedditorHandler:
             # A queue with a de-dup ID would fix that easily
             self._request_indexing(username, first_index=True)
             return {"status": "pending"}
+
+        if not self._allow_new_indexing:
+            return None
 
         if last_updated := metadata_row["last_updated"]:
             last_updated = get_datetime_from_iso_string(last_updated)

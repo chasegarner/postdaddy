@@ -54,13 +54,17 @@ _index_bot_secret = get_optional_typed_secret(
 )
 _index_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
 _event_queue_adapter = SqsAdapter(_EVENT_QUEUE_URL)
-_redditor_handler = RedditorHandler(_index_table_adapter, _event_queue_adapter)
-_subreddit_handler = SubredditPostsHandler(_index_table_adapter, _event_queue_adapter)
+_redditor_handler = RedditorHandler(
+    _index_table_adapter, _event_queue_adapter, allow_new_indexing=True
+)
+_subreddit_handler = SubredditPostsHandler(
+    _index_table_adapter, _event_queue_adapter, allow_new_indexing=True
+)
 _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
     _index_table_adapter, _event_queue_adapter, _index_bot_secret
 )
 _subreddit_rules_handler = SubredditMetadataHandler(
-    _index_table_adapter, _event_queue_adapter
+    _index_table_adapter, _event_queue_adapter, allow_new_indexing=True
 )
 _settings_accessor = SettingsAccessor(DynamoAdapter(_SETTINGS_TABLE_NAME))
 

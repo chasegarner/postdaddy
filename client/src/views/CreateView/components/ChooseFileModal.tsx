@@ -149,6 +149,9 @@ function FileView(props: FileViewProps) {
     paginator.reload({
       sortBy,
       sortOrder,
+      tagFilter: undefined,
+      fileTypeFilter: undefined,
+      contentClassificationFilter: undefined,
     });
   }, [sortBy, sortOrder]);
 

@@ -7,6 +7,7 @@ import {
   GetSubredditMediaPendingResponse,
   GetSubredditMediaResponse,
   GetSubredditMediaSuccessResponse,
+  GetSubredditMediaUnavailableResponse,
 } from "../../api/subreddits";
 import { IndexLoader } from "../../components/IndexLoader";
 import { showApiError } from "../../context/NotificationContext";
@@ -45,7 +46,9 @@ export function ContentView(props: Props) {
   const [hasNext, setHasNext] = React.useState(false);
   const [indexing, setIndexing] = React.useState(false);
   const [subredditUnavailableReason, setSubredditUnavailableReason] =
-    React.useState<SubredditAccessError | "application" | undefined>();
+    React.useState<
+      SubredditAccessError | "application" | "unavailable" | undefined
+    >();
   const [loadingMore, setLoadingMore] = React.useState(false);
   const [loadAttempts, setLoadAttempts] = React.useState(0);
 
@@ -67,6 +70,7 @@ export function ContentView(props: Props) {
           | ApiErrorType
           | GetSubredditMediaPendingResponse
           | GetSubredditMediaFailedResponse
+          | GetSubredditMediaUnavailableResponse
         )
       ]
   > {
@@ -111,6 +115,7 @@ export function ContentView(props: Props) {
       | ApiErrorType
       | GetSubredditMediaPendingResponse
       | GetSubredditMediaFailedResponse
+      | GetSubredditMediaUnavailableResponse
   ) {
     if (typeof error === "object" && "status" in error) {
       if (error.status === "pending") {
@@ -122,6 +127,10 @@ export function ContentView(props: Props) {
       } else if (error.status === "error") {
         setIndexing(false);
         setSubredditUnavailableReason("application");
+        props.onComplete();
+      } else if (error.status === "unavailable") {
+        setIndexing(false);
+        setSubredditUnavailableReason("unavailable");
         props.onComplete();
       }
       return false;
@@ -239,6 +248,9 @@ export function ContentView(props: Props) {
       )}
       {!indexing && subredditUnavailableReason === "reddit_error" && (
         <Text>Reddit is down</Text>
+      )}
+      {!indexing && subredditUnavailableReason === "unavailable" && (
+        <Text>Indexing is disabled</Text>
       )}
     </>
   );

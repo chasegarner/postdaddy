@@ -155,10 +155,12 @@ class SubredditAutocompleteHandler:
         table_adapter: DynamoAdapter,
         queue_adapter: SqsAdapter,
         secret: ScriptAppRedditSecret | None,
+        allow_new_indexing: bool = False,
     ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
         self._has_secret = secret is not None
+        self._allow_new_indexing = allow_new_indexing
 
     def get_all_data(self, query: str, nsfw: bool):
         sanitized_query = _sanitize_subreddit_query(query)
@@ -170,6 +172,7 @@ class SubredditAutocompleteHandler:
         ):
             return incomplete_status
 
+        # Redundant, but makes type-checking work
         if data_row is None:
             return {"status": "pending"}
 
@@ -184,21 +187,24 @@ class SubredditAutocompleteHandler:
         if not data_row:
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
-            if self._has_secret:
+            if self._has_secret and self._allow_new_indexing:
                 self._request_indexing(query, nsfw, first_index=True)
                 return {"status": "pending"}
             else:
                 return {"status": "unavailable"}
 
-        indexing_allowed = True
+        if not self._allow_new_indexing:
+            return None
+
+        indexing_allowed_by_time = True
         if last_attempt := data_row["last_attempt"]:
             last_attempt_dt = get_datetime_from_iso_string(last_attempt)
             if now() < (last_attempt_dt + timedelta(minutes=5)):
-                indexing_allowed = False
+                indexing_allowed_by_time = False
                 if data_row["last_updated"] is None:
                     return {"status": "pending"}
 
-        if indexing_allowed and self._has_secret:
+        if indexing_allowed_by_time and self._has_secret:
             if data_row["last_updated"] is None:
                 self._request_indexing(query, nsfw)
             else:

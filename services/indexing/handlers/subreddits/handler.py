@@ -69,14 +69,19 @@ class SubredditMetadataHandler:
         self,
         table_adapter: DynamoAdapter,
         queue_adapter: SqsAdapter,
+        allow_new_indexing: bool,
     ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
+        self._allow_new_indexing = allow_new_indexing
 
     def get_attributes_with_status(self, subreddit_name: str):
         raw_metadata = self.get_raw_metadata(subreddit_name)
         if not raw_metadata or not raw_metadata["metadata"]:
-            return {"status": "pending"}
+            if self._allow_new_indexing:
+                return {"status": "pending"}
+            else:
+                return {"status": "unavailable"}
         if (error_code := raw_metadata["metadata"]["code"]) is not None:
             return {"status": "failed", "reason": error_code}
         return {"status": "ready", "attributes": raw_metadata["metadata"]["attributes"]}
@@ -171,7 +176,7 @@ class SubredditMetadataHandler:
         if not data_row:
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
-            return True
+            return self._allow_new_indexing
 
         if last_attempt := data_row["last_attempt"]:
             last_attempt_dt = get_datetime_from_iso_string(last_attempt)
@@ -242,6 +247,10 @@ class _FailureResponse(TypedDict):
     reason: SubredditErrorCode
 
 
+class _UnavailableResponse(TypedDict):
+    status: Literal["unavailable"]
+
+
 class _ReadyGetAllDataResponse(TypedDict):
     status: Literal["ready"]
     time: dict[str, Any]
@@ -249,7 +258,12 @@ class _ReadyGetAllDataResponse(TypedDict):
     title: dict[str, Any]
 
 
-_GetAllDataResponse = _ReadyGetAllDataResponse | _PendingResponse | _FailureResponse
+_GetAllDataResponse = (
+    _ReadyGetAllDataResponse
+    | _PendingResponse
+    | _FailureResponse
+    | _UnavailableResponse
+)
 
 
 class _ReadyGetBestTimeForDateAndSubredditResponse(TypedDict):
@@ -258,14 +272,23 @@ class _ReadyGetBestTimeForDateAndSubredditResponse(TypedDict):
 
 
 _GetBestTimeForDateAndSubredditResponse = (
-    _ReadyGetBestTimeForDateAndSubredditResponse | _PendingResponse | _FailureResponse
+    _ReadyGetBestTimeForDateAndSubredditResponse
+    | _PendingResponse
+    | _FailureResponse
+    | _UnavailableResponse
 )
 
 
 class SubredditPostsHandler:
-    def __init__(self, table_adapter: DynamoAdapter, queue_adapter: SqsAdapter):
+    def __init__(
+        self,
+        table_adapter: DynamoAdapter,
+        queue_adapter: SqsAdapter,
+        allow_new_indexing: bool,
+    ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
+        self._allow_new_indexing = allow_new_indexing
 
     def get_all_data(self, subreddit_name: str, period: Period) -> _GetAllDataResponse:
         (
@@ -450,8 +473,10 @@ class SubredditPostsHandler:
         subreddit_name: str,
         period: Period,
         aggregate_status_row: SubredditAggregateStatusRow | None,
-    ) -> _FailureResponse | _PendingResponse | None:
+    ) -> _FailureResponse | _PendingResponse | _UnavailableResponse | None:
         if not aggregate_status_row:
+            if not self._allow_new_indexing:
+                return {"status": "unavailable"}
             try:
                 if not raw_subreddit.does_subreddit_exist(subreddit_name):
                     return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}
@@ -464,18 +489,21 @@ class SubredditPostsHandler:
             self._request_indexing(subreddit_name, period, first_index=True)
             return {"status": "pending"}
 
-        indexing_allowed = True
+        if not self._allow_new_indexing:
+            return None
+
+        indexing_allowed_by_time = True
         if last_attempt := aggregate_status_row["last_attempt"]:
             last_attempt_dt = get_datetime_from_iso_string(last_attempt)
             if now() < (last_attempt_dt + timedelta(minutes=5)):
-                indexing_allowed = False
+                indexing_allowed_by_time = False
                 if aggregate_status_row["last_updated"] is None:
                     return {"status": "pending"}
 
         if aggregate_status_row["banned"]:
             return {"status": "failed", "reason": SubredditErrorCode.BANNED}
 
-        if indexing_allowed:
+        if indexing_allowed_by_time:
             if aggregate_status_row["last_updated"] is None:
                 self._request_indexing(subreddit_name, period)
             else:

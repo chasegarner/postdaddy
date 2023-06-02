@@ -194,6 +194,12 @@ class RedditValidationPipeline:
                         post_request["scheduled_date"] = best_time_info["date"]
                     elif best_time_info["status"] == "pending":
                         loading_best_time = True
+                    elif best_time_info["status"] == "unavailable":
+                        errors = _append_error(
+                            errors,
+                            "scheduled_date",
+                            f"Best times are unavailable (indexing is disabled)",
+                        )
                     else:
                         errors = _append_error(
                             errors,
