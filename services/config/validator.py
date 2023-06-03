@@ -2,10 +2,13 @@ import base64
 import itertools
 import json
 import logging
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
+import jsonschema
+import jsonschema.exceptions
 import pytz
 
+from config.schema import CONFIGURATION_SCHEMA
 from shared.config import (
     PriceLookupKeys,
     PricingCategories,
@@ -17,7 +20,6 @@ from shared.config import (
 from shared.dynamo import DynamoAdapter
 from shared.secret import get_typed_secret
 from shared.stripe import StripeKeys, StripeManager
-from shared.tc import trycast
 from shared.util import convert_simple_date_to_datetime, require
 
 _STRIPE_SECRET_NAME = require("STRIPE_SECRET_NAME")
@@ -48,10 +50,11 @@ def handler(event: ConfigValidationEvent, _context: Any):
 
 
 def _validate_config(raw_data: dict[str, Any]):
-    # TODO (PD-11): trycast validation is too agressive for configuration additions, json schema would be better but more time-consuming
-    instance = trycast(RootConfig, raw_data)
-    if not instance:
+    try:
+        jsonschema.validate(raw_data, CONFIGURATION_SCHEMA)
+    except jsonschema.exceptions.ValidationError:
         raise RuntimeError("Config doesn't match the schema")
+    instance = cast(RootConfig, raw_data)
     _validate_pricing_config(instance["pricing"])
 
 

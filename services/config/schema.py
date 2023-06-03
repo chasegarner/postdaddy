@@ -1,0 +1,231 @@
+CONFIGURATION_SCHEMA = {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "definitions": {
+        "planDetails": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "monthly_posts": {"type": ["integer", "null"]},
+                    "reddit_accounts": {"type": ["integer", "null"]},
+                    "storage_bytes": {"type": ["integer", "null"]},
+                    "team_members": {"type": ["integer", "null"]},
+                    "support": {"type": "string"},
+                },
+                "required": [
+                    "monthly_posts",
+                    "reddit_accounts",
+                    "storage_bytes",
+                    "support",
+                ],
+            },
+        },
+        "priceDetails": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "monthly": {
+                    "type": "object",
+                    "additionalProperties": {"type": "string"},
+                },
+                "annual": {
+                    "type": "object",
+                    "additionalProperties": {"type": "string"},
+                },
+            },
+            "required": ["monthly", "annual"],
+        },
+    },
+    "properties": {
+        "limits": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "business": {"$ref": "#/definitions/planDetails"},
+                "personal": {"$ref": "#/definitions/planDetails"},
+            },
+            "required": ["business", "personal"],
+        },
+        "indexing": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "autocomplete": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {"subreddit": {"type": "string"}},
+                    "required": ["subreddit"],
+                },
+                "subreddit": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {
+                        "all_time": {"type": "string"},
+                        "year": {"type": "string"},
+                        "month": {"type": "string"},
+                    },
+                    "required": ["all_time", "year", "month"],
+                },
+            },
+            "required": ["autocomplete", "subreddit"],
+        },
+        "access": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "blacklist": {
+                    "type": "object",
+                    "additionalProperties": {"type": "null"},
+                },
+                "whitelist": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": ["array", "null"],
+                        "items": {"type": "string"},
+                    },
+                },
+                "reddit_blacklist": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["blacklist", "whitelist", "reddit_blacklist"],
+        },
+        "pricing": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "business": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {
+                        "plans": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": False,
+                                "properties": {
+                                    "name": {"type": "string"},
+                                    "complimentary": {"type": "boolean"},
+                                    "buyable": {"type": "boolean"},
+                                },
+                                "required": ["name", "complimentary", "buyable"],
+                            },
+                        },
+                        "prices": {
+                            "type": "object",
+                            "additionalProperties": False,
+                            "properties": {
+                                "default": {"$ref": "#/definitions/priceDetails"},
+                                "tiers": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "additionalProperties": False,
+                                        "properties": {
+                                            "name": {"type": "string"},
+                                            "recurring": {"type": "boolean"},
+                                            "prices": {
+                                                "$ref": "#/definitions/priceDetails"
+                                            },
+                                        },
+                                        "required": ["name", "recurring", "prices"],
+                                    },
+                                },
+                            },
+                            "required": ["default", "tiers"],
+                        },
+                        "sales": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": False,
+                                "properties": {
+                                    "title": {"type": "string"},
+                                    "description": {"type": "string"},
+                                    "start_date": {"type": "string", "format": "date"},
+                                    "end_date": {"type": "string", "format": "date"},
+                                    "tier": {"type": "string"},
+                                },
+                                "required": [
+                                    "title",
+                                    "description",
+                                    "start_date",
+                                    "end_date",
+                                    "tier",
+                                ],
+                            },
+                        },
+                    },
+                    "required": ["plans", "prices", "sales"],
+                },
+                "personal": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {
+                        "plans": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": False,
+                                "properties": {
+                                    "name": {"type": "string"},
+                                    "complimentary": {"type": "boolean"},
+                                    "buyable": {"type": "boolean"},
+                                },
+                                "required": ["name", "complimentary", "buyable"],
+                            },
+                        },
+                        "prices": {
+                            "type": "object",
+                            "additionalProperties": False,
+                            "properties": {
+                                "default": {"$ref": "#/definitions/priceDetails"},
+                                "tiers": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "additionalProperties": False,
+                                        "properties": {
+                                            "name": {"type": "string"},
+                                            "recurring": {"type": "boolean"},
+                                            "prices": {
+                                                "$ref": "#/definitions/priceDetails"
+                                            },
+                                        },
+                                        "required": ["name", "recurring", "prices"],
+                                    },
+                                },
+                            },
+                            "required": ["default", "tiers"],
+                        },
+                        "sales": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": False,
+                                "properties": {
+                                    "title": {"type": "string"},
+                                    "description": {"type": "string"},
+                                    "start_date": {"type": "string", "format": "date"},
+                                    "end_date": {"type": "string", "format": "date"},
+                                    "tier": {"type": "string"},
+                                },
+                                "required": [
+                                    "title",
+                                    "description",
+                                    "start_date",
+                                    "end_date",
+                                    "tier",
+                                ],
+                            },
+                        },
+                    },
+                    "required": ["plans", "prices", "sales"],
+                },
+                "sale_timezone": {"type": "string"},
+            },
+            "required": ["business", "personal", "sale_timezone"],
+        },
+    },
+    "required": ["limits", "indexing", "access", "pricing"],
+}

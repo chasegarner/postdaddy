@@ -6,6 +6,7 @@ cachetools
 codeguru_profiler_agent
 cryptography
 httpx
+jsonschema
 marshmallow
 mypy_boto3_cognito_idp
 mypy_boto3_dynamodb
