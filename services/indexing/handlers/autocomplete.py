@@ -35,7 +35,7 @@ class _AutoCompleteResult(TypedDict):
 
 
 class AutocompleteDataRow(TypedDict):
-    id: str  # "ac_<subreddit_name>"
+    id: str  # "ac_sr_<subreddit_name>"
     sort_key: Literal["sfw", "nsfw"]
     last_updated: str | None
     last_attempt: str | None
@@ -52,7 +52,7 @@ class AutocompleteInfo(RunInfoProtocol):
 
 
 def _make_autocomplete_partition_key(subreddit_name: str):
-    return f"ac_{subreddit_name}"
+    return f"ac_sr_{subreddit_name}"
 
 
 class AutocompleteDataBuilderTask(

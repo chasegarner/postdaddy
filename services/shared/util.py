@@ -178,3 +178,19 @@ def make_gramatical_list(
             result += f'{quote_mark if quote_items else ""}{item}{quote_mark if quote_items else ""}'
 
     return result
+
+
+def convert_friendly_interval_to_hours(interval_str: str):
+    cleaned_interval = interval_str.replace(" ", "").strip().lower()
+
+    if cleaned_interval[-1].isdigit():
+        return int(cleaned_interval)
+
+    number = int(cleaned_interval[:-1])
+
+    if cleaned_interval.endswith("h"):
+        return number
+    elif cleaned_interval.endswith("d"):
+        return 24 * number
+
+    raise ValueError

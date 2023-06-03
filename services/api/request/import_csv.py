@@ -17,7 +17,7 @@ from api.date_query import resolve_date_from_query
 from shared.error import PreconditionError, ValidationError
 from shared.post_model import CsvCreatePostRequest, DeletionOptions
 from shared.routing import RequestContext
-from shared.util import get_iso_time_string
+from shared.util import convert_friendly_interval_to_hours, get_iso_time_string
 
 from . import normalize_csv, shared as shared_fields
 
@@ -111,7 +111,7 @@ class DeleteAfterField(fields.Integer):
             raise MValidationError("Bad time interval")
 
         try:
-            int_value = _convert_friendly_interval_to_hours(value)
+            int_value = convert_friendly_interval_to_hours(value)
         except ValueError:
             raise MValidationError(
                 f'Unknown time interval {value}; must use suffix "h" for hours or "d" for days'
@@ -374,22 +374,6 @@ def _build_stub(
         request["deletion_options"] = deletion_options
 
     return request
-
-
-def _convert_friendly_interval_to_hours(interval_str: str):
-    cleaned_interval = interval_str.replace(" ", "").strip().lower()
-
-    if cleaned_interval[-1].isdigit():
-        return int(cleaned_interval)
-
-    number = int(cleaned_interval[:-1])
-
-    if cleaned_interval.endswith("h"):
-        return number
-    elif cleaned_interval.endswith("d"):
-        return 24 * number
-
-    raise ValueError
 
 
 def _delete_fields_if_empty_string(data: dict[str, Any], csv_fields: list[str]):

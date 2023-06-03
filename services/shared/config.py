@@ -84,10 +84,26 @@ class LimitsModel(TypedDict):
     ]
 
 
+class _AutocompleteIndexingConfig(TypedDict):
+    subreddit: str
+
+
+class _SubredditPostIndexingConfig(TypedDict):
+    all_time: str
+    year: str
+    month: str
+
+
+class IndexingModel(TypedDict):
+    autocomplete: _AutocompleteIndexingConfig
+    subreddit: _SubredditPostIndexingConfig
+
+
 class RootConfig(TypedDict):
     pricing: PricingModel
     access: AccessModel
     limits: LimitsModel
+    indexing: IndexingModel
 
 
 def get_configuration(config: str) -> RootConfig:
