@@ -4,7 +4,7 @@ from typing import Literal, cast
 
 import requests
 
-from shared.reddit import MAIN_APP_USER_AGENT, error
+from shared.reddit import MAIN_APP_USER_AGENT, error, reddit_request
 from shared.reddit.about import get_info_for_subreddit
 from shared.reddit.validator_model import (
     PostRequirements,
@@ -16,6 +16,8 @@ from shared.util import get_iso_time_string_from_epoch
 logger = logging.getLogger(__name__)
 
 
+# This one is deceptive, because _get_about_subreddit_or_error makes another request from a public function
+@reddit_request("/api/v1/<subreddit>/post_requirements")
 def provide_rules_using_subreddit(
     session: requests.Session, subreddit_name: str, username: str | None = None
 ) -> SubredditMetadata:

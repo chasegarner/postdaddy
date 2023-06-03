@@ -4,15 +4,17 @@ import logging
 import requests
 
 from indexing.handlers.sources.error import StopIndexing
-from shared.reddit import INDEXER_APP_USER_AGENT
+from shared.reddit import INDEXER_APP_USER_AGENT, reddit_request
 
 logger = logging.getLogger(__name__)
 
 
+@reddit_request("/user/<username>/submitted")
 def get_posts(username: str, category: str, timeframe: str):
     return _get(username, "submitted", category, timeframe)
 
 
+@reddit_request("/user/<username>/comments")
 def get_comments(username: str, category: str, timeframe: str):
     return _get(username, "comments", category, timeframe)
 
@@ -90,11 +92,13 @@ class AccountStatus(Enum):
 
 
 # This can also mean banned or shadowbanned.
+@reddit_request("/user/<username>/submitted")
 def get_redditor_status(username: str):
     response = _get_request(username, "submitted", "top", "year", limit=1, after=None)
     try:
         data = response.json()
     except requests.exceptions.JSONDecodeError:
+        # TODO: Why is the return type False | AccountStatus?
         return False
     does_not_exist_or_shadowbanned = (
         response.status_code == 404

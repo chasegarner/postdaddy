@@ -4,7 +4,7 @@ from typing import Any, Literal, TypedDict, cast
 
 import requests
 
-from shared.reddit import make_reddit_api_url
+from shared.reddit import make_reddit_api_url, reddit_request
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +84,7 @@ class _UserVisibleRichTextFlair(BaseUserVisibleFlair):
 UserVisibleLinkFlair = _UserVisibleTextOnlyFlair | _UserVisibleRichTextFlair
 
 
+@reddit_request("/api/link_flair_v2")
 def get_flair_for_subreddit(
     session: requests.Session, subreddit: str
 ) -> list[UserVisibleLinkFlair]:

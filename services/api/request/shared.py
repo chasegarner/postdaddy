@@ -7,6 +7,7 @@ from typing import Any
 
 from marshmallow import Schema, ValidationError as MValidationError, fields, validate
 
+from shared.reddit import SUBREDDIT_NAME_REGEX
 from shared.util import is_in_future_with_minute_offset
 
 _TRUTHY = {True, "true", 1, "1", "yes"}
@@ -17,7 +18,6 @@ _CONTENT_SIZE_LIMIT = 40_000
 
 # https://github.com/reddit-archive/reddit/blob/753b17407e9a9dca09558526805922de24133d53/r2/r2/lib/validator/validator.py#L1570
 _USERNAME_REGEX = re.compile(r"\A[\w-]{3,20}\Z")
-_SUBREDDIT_NAME_REGEX = re.compile(r"\A(?!_)[A-Za-z0-9_]{3,21}\Z")
 
 
 logger = logging.getLogger(__name__)
@@ -98,7 +98,7 @@ def subreddit_field():
     return SubredditField(
         required=True,
         validate=validate.Regexp(
-            _SUBREDDIT_NAME_REGEX, error="Subreddit name is invalid"
+            SUBREDDIT_NAME_REGEX, error="Subreddit name is invalid"
         ),
     )
 

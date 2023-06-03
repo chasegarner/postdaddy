@@ -6,7 +6,12 @@ from typing import TypedDict
 import requests
 
 from indexing.handlers.sources.error import StopIndexing
-from shared.reddit import MAIN_APP_USER_AGENT, flair as flair_lib, make_reddit_api_url
+from shared.reddit import (
+    MAIN_APP_USER_AGENT,
+    flair as flair_lib,
+    make_reddit_api_url,
+    reddit_request,
+)
 from shared.reddit.authorization import (
     RedditPermissionsError,
     RedditServiceUnavaliableError,
@@ -48,6 +53,7 @@ class RedditAutocompleteV1Response(TypedDict):
     subreddits: list[SubredditAutocompleteV1Entry]
 
 
+@reddit_request("/api/subreddit_autocomplete")
 def get_subreddit_autocomplete_data(
     query: str, nsfw: bool, secret: ScriptAppRedditSecret
 ) -> Iterator[SubredditAutocompleteV1Entry]:

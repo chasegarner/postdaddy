@@ -3,11 +3,12 @@ import logging
 import requests
 
 from indexing.handlers.sources.error import StopIndexing
-from shared.reddit import INDEXER_APP_USER_AGENT, error
+from shared.reddit import INDEXER_APP_USER_AGENT, error, reddit_request
 
 logger = logging.getLogger(__name__)
 
 
+@reddit_request("/r/<subreddit>/<category>")
 def get_listings(subreddit: str, category: str, timeframe: str):
     after: str | None = None
     current_id: str | None = None
@@ -65,6 +66,7 @@ def _get_request(
         raise StopIndexing
 
 
+@reddit_request("/r/<subreddit>/<category>")
 def does_subreddit_exist(subreddit_name: str):
     response = _get_request(subreddit_name, "top", "year", limit=1, after=None)
 

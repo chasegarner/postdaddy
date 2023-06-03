@@ -156,7 +156,7 @@ def convert_simple_date_to_datetime(date_string: str, zone: tzinfo | None = None
 
 def make_short_uuid() -> str:
     long_uuid = uuid.uuid4()
-    return shortuuid.encode(long_uuid)  # type: ignore
+    return shortuuid.encode(long_uuid)
 
 
 def make_gramatical_list(

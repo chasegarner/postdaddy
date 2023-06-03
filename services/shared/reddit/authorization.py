@@ -11,7 +11,7 @@ import requests
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal
-from shared.reddit import MAIN_APP_USER_AGENT
+from shared.reddit import MAIN_APP_USER_AGENT, reddit_request
 from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 _PARTITION_KEY_NAME = "id"
@@ -144,6 +144,7 @@ class ScriptAppRedditSecret(RedditSecret):
 _AccountConnectionError = Literal["banned", "denied", "quota", "unknown"]
 
 
+@reddit_request("/api/v1/me")
 def _get_reddit_account_info(auth_token: str) -> _RedditIdentityResponse | None:
     try:
         with requests.get(
