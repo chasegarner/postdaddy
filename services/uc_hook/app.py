@@ -52,7 +52,9 @@ _content_dynamo_adapter = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
 _tag_manager = TagManager(_content_dynamo_adapter)
 _content_manager = ContentFilesystem(_content_dynamo_adapter, _tag_manager, None)
 _uc_deleter = UcDeleter(_uc_keys)
-_allowed_content_types: frozenset[ContentType] = frozenset(["image", "video"])
+_allowed_content_types: frozenset[ContentType] = frozenset(
+    ["image", "animation", "video"]
+)
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
 _subscription_manager = SubscriptionManager(DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
 _user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
@@ -305,9 +307,10 @@ def _get_file_attributes_from_uc_file(
 
     if content_type == "image":
         image_properties = payload["data"]["content_info"]["image"]  # type: ignore
+        is_animated = image_properties["sequence"]
         attributes: NewFileAttributes = {
             **attributes_base,
-            "type": "image",
+            "type": "animation" if is_animated else "image",
             "image": {
                 "resolution": {
                     "x": image_properties["width"],
@@ -315,7 +318,7 @@ def _get_file_attributes_from_uc_file(
                 },
                 "transforms": None,
             },
-        }
+        }  # type: ignore
     elif content_type == "video":
         video_properties = payload["data"]["content_info"]["video"]  # type: ignore
         # TODO: Add duration as a property

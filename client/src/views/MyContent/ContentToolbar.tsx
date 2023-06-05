@@ -15,6 +15,10 @@ const typeOptions = [
     value: "image",
   },
   {
+    label: "Animated Images",
+    value: "animation",
+  },
+  {
     label: "Videos",
     value: "video",
   },

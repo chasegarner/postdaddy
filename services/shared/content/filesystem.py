@@ -30,7 +30,7 @@ _SORT_KEY_NAME = "sk"
 logger = logging.getLogger(__name__)
 
 
-ContentType = Literal["image", "video", "audio", "other"]
+ContentType = Literal["image", "animation", "video", "audio", "other"]
 ContentSource = Literal["uploadcare"]
 
 
@@ -79,6 +79,11 @@ class _BaseRawFileRecord(_BaseRawFileRecordOptional):
     comment: str
 
 
+class _AnimationImageRawFileRecord(_BaseRawFileRecord):
+    image: _ImageProperties
+    type: Literal["animation"]
+
+
 class _ImageRawFileRecord(_BaseRawFileRecord):
     image: _ImageProperties
     type: Literal["image"]
@@ -99,6 +104,7 @@ class _OtherRawFileRecord(_BaseRawFileRecord):
 
 RawFileRecord = (
     _ImageRawFileRecord
+    | _AnimationImageRawFileRecord
     | _VideoRawFileRecord
     | _AudioRawFileRecord
     | _OtherRawFileRecord
@@ -126,6 +132,11 @@ class _ImageFileRecord(_FileRecordBase):
     image: _ImageProperties
 
 
+class _AnimatedImageFileRecord(_FileRecordBase):
+    type: Literal["animation"]
+    image: _ImageProperties
+
+
 class _VideoFileRecord(_FileRecordBase):
     type: Literal["video"]
     video: _VideoProperties
@@ -139,7 +150,13 @@ class _OtherFileRecord(_FileRecordBase):
     type: Literal["other"]
 
 
-FileRecord = _ImageFileRecord | _VideoFileRecord | _AudioFileRecord | _OtherFileRecord
+FileRecord = (
+    _ImageFileRecord
+    | _AnimatedImageFileRecord
+    | _VideoFileRecord
+    | _AudioFileRecord
+    | _OtherFileRecord
+)
 
 
 class UniqueFilenameRow(TypedDict):
@@ -170,6 +187,11 @@ class _ImageFileAttributes(NewFileAttributesBase):
     image: _ImageProperties
 
 
+class _AnimatedImageFileAttributes(NewFileAttributesBase):
+    type: Literal["animation"]
+    image: _ImageProperties
+
+
 class _VideoFileAttributes(NewFileAttributesBase):
     type: Literal["video"]
     video: _VideoProperties
@@ -185,6 +207,7 @@ class _OtherFileAttributes(NewFileAttributesBase):
 
 NewFileAttributes = (
     _ImageFileAttributes
+    | _AnimatedImageFileAttributes
     | _VideoFileAttributes
     | _AudioFileAttributes
     | _OtherFileAttributes
@@ -308,6 +331,12 @@ class ContentFilesystem:
             record: RawFileRecord = {
                 **base_record,
                 "type": "image",
+                "image": file_attributes["image"],
+            }
+        elif file_attributes["type"] == "animation":
+            record: RawFileRecord = {
+                **base_record,
+                "type": "animation",
                 "image": file_attributes["image"],
             }
         elif file_attributes["type"] == "video":
@@ -850,6 +879,12 @@ def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
             "type": "image",
             "image": file_record["image"],
         }
+    elif file_record["type"] == "animation":
+        user_visible_file: FileRecord = {
+            **user_visible_file_base,
+            "type": "animation",
+            "image": file_record["image"],
+        }
     elif file_record["type"] == "video":
         user_visible_file: FileRecord = {
             **user_visible_file_base,
@@ -877,7 +912,7 @@ class _UploadcareFileGetter:
 
     def get_transformed_url(self, file_record: RawFileRecord):
         file_id = self._get_file_id(file_record)
-        if file_record["type"] == "image":
+        if file_record["type"] == "image" or file_record["type"] == "animation":
             return self._uc_getter.get_transformed_url(
                 file_id, file_record["image"]["transforms"]
             )
@@ -889,7 +924,7 @@ class _UploadcareFileGetter:
 
     def get_preview_url(self, file_record: RawFileRecord):
         file_id = self._get_file_id(file_record)
-        if file_record["type"] == "image":
+        if file_record["type"] == "image" or file_record["type"] == "animation":
             return self._uc_getter.get_preview_url(
                 file_id, file_record["image"]["transforms"], file_record["mime"]
             )

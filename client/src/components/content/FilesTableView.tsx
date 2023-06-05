@@ -91,11 +91,7 @@ export function FilesTableView(props: Props) {
           return (
             <HStack spacing={5}>
               <ContentPreview
-                initialContentType={
-                  info.row.original.type === "image"
-                    ? ContentType.Image
-                    : ContentType.Video
-                }
+                initialContentType={typeToContentType[info.row.original.type]}
                 content={info.row.original.preview_url}
                 nsfw={info.row.original.classification !== "sfw"}
               />
@@ -163,11 +159,7 @@ export function FilesTableView(props: Props) {
             <HStack justify={"space-between"}>
               <HStack spacing={5}>
                 <ContentPreview
-                  initialContentType={
-                    info.row.original.type === "image"
-                      ? ContentType.Image
-                      : ContentType.Video
-                  }
+                  initialContentType={typeToContentType[info.row.original.type]}
                   content={info.row.original.preview_url}
                   nsfw={info.row.original.classification !== "sfw"}
                 />
@@ -238,3 +230,10 @@ export function FilesTableView(props: Props) {
     </Flex>
   );
 }
+
+const typeToContentType: Record<"image" | "video" | "animation", ContentType> =
+  {
+    animation: ContentType.Animation,
+    video: ContentType.Video,
+    image: ContentType.Image,
+  };

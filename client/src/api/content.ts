@@ -71,6 +71,17 @@ interface ImageContentFile extends BaseContentFile {
   };
 }
 
+interface AnimatedImageContentFile extends BaseContentFile {
+  type: "animation";
+  image: {
+    resolution: {
+      x: number;
+      y: number;
+    };
+    transforms: string | null;
+  };
+}
+
 interface VideoContentFile extends BaseContentFile {
   type: "video";
   video: {
@@ -84,7 +95,10 @@ interface VideoContentFile extends BaseContentFile {
   };
 }
 
-export type ContentFile = ImageContentFile | VideoContentFile;
+export type ContentFile =
+  | ImageContentFile
+  | AnimatedImageContentFile
+  | VideoContentFile;
 
 export interface GetAllContentResponse {
   files: ContentFile[];

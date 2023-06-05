@@ -11,13 +11,14 @@ import {
   PopoverTrigger,
 } from "@chakra-ui/react";
 import React from "react";
-import { FaUnlink, FaVideo } from "react-icons/fa";
+import { FaRegImages, FaUnlink, FaVideo } from "react-icons/fa";
 import { FiFileText, FiLink } from "react-icons/fi";
 import { NsfwAwareImage } from "./NsfwAwareImage";
 
 export enum ContentType {
   Image,
   Video,
+  Animation,
   Text,
   Link,
   BrokenMedia,
@@ -82,6 +83,19 @@ export function ContentPreview(props: Props) {
           boxSize={"10"}
         >
           <Icon color="gray.400" boxSize={5} as={FaVideo} />
+        </Flex>
+      );
+    case ContentType.Animation:
+      return (
+        <Flex
+          borderWidth="1px"
+          borderColor={"gray.400"}
+          borderRadius={"lg"}
+          align={"center"}
+          justify={"center"}
+          boxSize={"10"}
+        >
+          <Icon color="gray.400" boxSize={5} as={FaRegImages} />
         </Flex>
       );
     case ContentType.Text:

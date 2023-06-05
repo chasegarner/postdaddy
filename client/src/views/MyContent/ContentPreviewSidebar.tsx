@@ -70,7 +70,7 @@ export function ContentPreviewSidebar(props: Props) {
     >
       <Stack spacing="6" pb="16">
         <Stack spacing={"4"}>
-          {file.type === "image" && (
+          {(file.type === "image" || file.type === "animation") && (
             <AspectRatio ratio={10 / 7}>
               <NsfwAwareImage
                 src={file.preview_url}
@@ -164,7 +164,7 @@ export function ContentPreviewSidebar(props: Props) {
                     )
               }
             />
-            {file.type === "image" && (
+            {(file.type === "image" || file.type === "animation") && (
               <InfoLabel
                 label="Dimensions"
                 value={formatResolution(file.image.resolution)}
