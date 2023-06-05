@@ -3,6 +3,8 @@ from typing import Literal, Mapping, TypedDict, cast
 
 import requests
 
+from shared.util import convert_friendly_interval_to_hours
+
 logger = logging.getLogger(__name__)
 
 
@@ -84,19 +86,20 @@ class LimitsModel(TypedDict):
     ]
 
 
-class _AutocompleteIndexingConfig(TypedDict):
-    subreddit: str
-
-
-class _SubredditPostIndexingConfig(TypedDict):
+class _PostIndexingConfig(TypedDict):
     all_time: str
     year: str
     month: str
 
 
+class _SubredditIndexingConfig(TypedDict):
+    autocomplete: str
+    metadata: str
+    posts: _PostIndexingConfig
+
+
 class IndexingModel(TypedDict):
-    autocomplete: _AutocompleteIndexingConfig
-    subreddit: _SubredditPostIndexingConfig
+    subreddit: _SubredditIndexingConfig
 
 
 class RootConfig(TypedDict):
@@ -212,10 +215,6 @@ def _get_access_blacklist(config: AccessModel, stage: str) -> list[str] | None:
 
 def get_access_checker(stage: str):
     return AccessChecker.from_config(get_main_configuration(), stage)
-
-
-def get_reddit_blacklist(config: RootConfig):
-    return {account.lower() for account in config["access"]["reddit_blacklist"]}
 
 
 def get_plan_types(config: PricingModel, category: PricingCategories):

@@ -6,7 +6,6 @@ CONFIGURATION_SCHEMA = {
             "type": "object",
             "additionalProperties": {
                 "type": "object",
-                "additionalProperties": False,
                 "properties": {
                     "monthly_posts": {"type": ["integer", "null"]},
                     "reddit_accounts": {"type": ["integer", "null"]},
@@ -50,30 +49,30 @@ CONFIGURATION_SCHEMA = {
         },
         "indexing": {
             "type": "object",
-            "additionalProperties": False,
             "properties": {
-                "autocomplete": {
-                    "type": "object",
-                    "additionalProperties": False,
-                    "properties": {"subreddit": {"type": "string"}},
-                    "required": ["subreddit"],
-                },
                 "subreddit": {
                     "type": "object",
-                    "additionalProperties": False,
                     "properties": {
-                        "all_time": {"type": "string"},
-                        "year": {"type": "string"},
-                        "month": {"type": "string"},
+                        "autocomplete": {"type": "string"},
+                        "metadata": {"type": "string"},
+                        "posts": {
+                            "type": "object",
+                            "additionalProperties": False,
+                            "properties": {
+                                "all_time": {"type": "string"},
+                                "year": {"type": "string"},
+                                "month": {"type": "string"},
+                            },
+                            "required": ["all_time", "year", "month"],
+                        },
                     },
-                    "required": ["all_time", "year", "month"],
+                    "required": ["autocomplete", "metadata", "posts"],
                 },
             },
-            "required": ["autocomplete", "subreddit"],
+            "required": ["subreddit"],
         },
         "access": {
             "type": "object",
-            "additionalProperties": False,
             "properties": {
                 "blacklist": {
                     "type": "object",
