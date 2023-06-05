@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import Any, Literal, TypedDict, TypeVar, cast
+from typing import Any, Callable, Literal, TypedDict, TypeVar, cast
 
 from indexing.best import (
     BestTimeCondensed,
@@ -19,7 +19,6 @@ from indexing.handlers.subreddits.aggregate.model import (
     TITLE_ANALYSIS_SORT_KEY,
     TITLE_NGRAMS_SORT_KEY,
     TOP_LISTINGS_SORT_KEY,
-    Period,
     SubredditAggregateStatusRow,
     make_subreddit_partition_key,
 )
@@ -36,21 +35,13 @@ from indexing.handlers.tasks.top_listings import TopListingsDataRow, TopListings
 from indexing.handlers.tasks.word_analysis import WordAnalysisRow
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import InvalidInputError
+from shared.reddit import ContentPeriod
 from shared.reddit.about import get_info_for_subreddit
 from shared.reddit.error import SubredditException
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator_model import SubredditErrorCode, SubredditMetadata
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
-
-# TODO (PD-9): This is really great data for dynamic configuration
-_SUBREDDIT_METADATA_REINDEXING_TIME_PERIOD = timedelta(hours=4)
-_POST_PERIOD_TO_REINDEXING_TIME_PERIOD: dict[Period, timedelta] = {
-    Period.ALL_TIME: timedelta(days=30),
-    Period.YEAR: timedelta(days=14),
-    Period.MONTH: timedelta(days=3),
-}
-
 
 logger = logging.getLogger(__name__)
 
@@ -69,11 +60,14 @@ class SubredditMetadataHandler:
         self,
         table_adapter: DynamoAdapter,
         queue_adapter: SqsAdapter,
+        *,
         allow_new_indexing: bool,
+        get_indexing_period: Callable[[], timedelta],
     ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
         self._allow_new_indexing = allow_new_indexing
+        self._get_indexing_period = get_indexing_period
 
     def get_attributes_with_status(self, subreddit_name: str):
         raw_metadata = self.get_raw_metadata(subreddit_name)
@@ -191,7 +185,7 @@ class SubredditMetadataHandler:
         if last_updated is not None and (
             last_updated_dt := get_datetime_from_iso_string(last_updated)
         ):
-            if now() < (last_updated_dt + _SUBREDDIT_METADATA_REINDEXING_TIME_PERIOD):
+            if now() < (last_updated_dt + self._get_indexing_period()):
                 return False
 
         return True
@@ -284,13 +278,18 @@ class SubredditPostsHandler:
         self,
         table_adapter: DynamoAdapter,
         queue_adapter: SqsAdapter,
+        *,
+        get_indexing_periods: Callable[[], dict[ContentPeriod, timedelta]],
         allow_new_indexing: bool,
     ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
         self._allow_new_indexing = allow_new_indexing
+        self._get_indexing_periods = get_indexing_periods
 
-    def get_all_data(self, subreddit_name: str, period: Period) -> _GetAllDataResponse:
+    def get_all_data(
+        self, subreddit_name: str, period: ContentPeriod
+    ) -> _GetAllDataResponse:
         (
             aggregate_status_row,
             time_row,
@@ -345,7 +344,7 @@ class SubredditPostsHandler:
     def get_paginated_media_posts(
         self,
         subreddit_name: str,
-        period: Period,
+        period: ContentPeriod,
         page_size: int,
         page_number: int,
     ):
@@ -412,7 +411,7 @@ class SubredditPostsHandler:
         return ret
 
     def get_all_best_time_data(
-        self, subreddit_name: str, period: Period, timezone: str
+        self, subreddit_name: str, period: ContentPeriod, timezone: str
     ):
         aggregate_status_row, time_row = self._get_public_data_rows(
             subreddit_name.lower(), period
@@ -440,11 +439,11 @@ class SubredditPostsHandler:
         self, subreddit_name: str, iso_date: str, timezone: str
     ) -> _GetBestTimeForDateAndSubredditResponse:
         aggregate_status_row, time_row = self._get_public_data_rows(
-            subreddit_name.lower(), Period.YEAR
+            subreddit_name.lower(), ContentPeriod.YEAR
         )
 
         if incomplete_status := self._index_if_necessary(
-            subreddit_name, Period.YEAR, aggregate_status_row
+            subreddit_name, ContentPeriod.YEAR, aggregate_status_row
         ):
             return incomplete_status
 
@@ -459,7 +458,7 @@ class SubredditPostsHandler:
 
         return {"status": "ready", "date": _replace_with_best_time(iso_date, data)}
 
-    def force_request_indexing(self, subreddit_name: str, period: Period):
+    def force_request_indexing(self, subreddit_name: str, period: ContentPeriod):
         aggregate_status_row = self._get_aggregate_status_row(subreddit_name, period)
         result = self._index_if_necessary(
             subreddit_name.lower(), period, aggregate_status_row
@@ -471,7 +470,7 @@ class SubredditPostsHandler:
     def _index_if_necessary(
         self,
         subreddit_name: str,
-        period: Period,
+        period: ContentPeriod,
         aggregate_status_row: SubredditAggregateStatusRow | None,
     ) -> _FailureResponse | _PendingResponse | _UnavailableResponse | None:
         if not aggregate_status_row:
@@ -510,9 +509,7 @@ class SubredditPostsHandler:
                 last_updated = get_datetime_from_iso_string(
                     aggregate_status_row["last_updated"]
                 )
-                if now() > (
-                    last_updated + _POST_PERIOD_TO_REINDEXING_TIME_PERIOD[period]
-                ):
+                if now() > (last_updated + self._get_indexing_periods()[period]):
                     self._request_indexing(subreddit_name, period)
 
         if aggregate_status_row["private"]:
@@ -522,7 +519,7 @@ class SubredditPostsHandler:
         if aggregate_status_row["other_error"]:
             return {"status": "failed", "reason": SubredditErrorCode.OTHER}
 
-    def _get_all_data_rows(self, subreddit_name: str, period: Period):
+    def _get_all_data_rows(self, subreddit_name: str, period: ContentPeriod):
         results = self._table_adapter.batch_read(
             [
                 {
@@ -576,7 +573,7 @@ class SubredditPostsHandler:
             title_ngrams_row,
         )
 
-    def _get_top_listings_index_row(self, subreddit_name: str, period: Period):
+    def _get_top_listings_index_row(self, subreddit_name: str, period: ContentPeriod):
         results = self._table_adapter.batch_read(
             [
                 {
@@ -597,7 +594,7 @@ class SubredditPostsHandler:
         )
         return aggregate_status_row, top_listings_index_row
 
-    def _get_public_data_rows(self, subreddit_name: str, period: Period):
+    def _get_public_data_rows(self, subreddit_name: str, period: ContentPeriod):
         results = self._table_adapter.batch_read(
             [
                 {
@@ -617,7 +614,7 @@ class SubredditPostsHandler:
 
         return aggregate_status_row, raw_time_row
 
-    def _get_aggregate_status_row(self, subreddit_name: str, period: Period):
+    def _get_aggregate_status_row(self, subreddit_name: str, period: ContentPeriod):
         row = self._table_adapter.read(
             {
                 "name": "id",
@@ -628,7 +625,7 @@ class SubredditPostsHandler:
         return cast(SubredditAggregateStatusRow | None, row)
 
     def _request_indexing(
-        self, subreddit_name: str, period: Period, *, first_index: bool = False
+        self, subreddit_name: str, period: ContentPeriod, *, first_index: bool = False
     ):
         self._queue_adapter.enqueue(
             {

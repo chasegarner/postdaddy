@@ -6,14 +6,21 @@ from aws_lambda_powertools import Tracer
 
 from indexing.handlers.autocomplete import SubredditAutocompleteHandler
 from indexing.handlers.redditor import RedditorHandler
-from indexing.handlers.subreddits.aggregate.model import Period
 from indexing.handlers.subreddits.handler import (
     SubredditMetadataHandler,
     SubredditPostsHandler,
 )
 from shared.common_routing import make_user_principal_builder, resolve_timezone
+from shared.config import (
+    RootConfig,
+    get_main_configuration,
+    get_subreddit_autocomplete_indexing_period,
+    get_subreddit_metadata_indexing_period,
+    get_subreddit_posts_indexing_period,
+)
 from shared.dynamo import DynamoAdapter
 from shared.principal import Principal
+from shared.reddit import ContentPeriod
 from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.routing import (
     ErrorResponse,
@@ -46,6 +53,7 @@ tracer = Tracer(service="IndexingService")
 _user_pool = UserPool(_USER_POOL_ID)
 
 
+_app_config: RootConfig = get_main_configuration()
 router = PrincipalRouter[Principal](
     make_user_principal_builder(_user_pool), development=_IS_DEV
 )
@@ -58,15 +66,36 @@ _redditor_handler = RedditorHandler(
     _index_table_adapter, _event_queue_adapter, allow_new_indexing=True
 )
 _subreddit_handler = SubredditPostsHandler(
-    _index_table_adapter, _event_queue_adapter, allow_new_indexing=True
+    _index_table_adapter,
+    _event_queue_adapter,
+    allow_new_indexing=True,
+    get_indexing_periods=(
+        lambda: get_subreddit_posts_indexing_period(get_app_config())
+    ),
 )
 _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
-    _index_table_adapter, _event_queue_adapter, _index_bot_secret
+    _index_table_adapter,
+    _event_queue_adapter,
+    _index_bot_secret,
+    get_indexing_period=(
+        lambda: get_subreddit_autocomplete_indexing_period(get_app_config())
+    ),
 )
 _subreddit_rules_handler = SubredditMetadataHandler(
-    _index_table_adapter, _event_queue_adapter, allow_new_indexing=True
+    _index_table_adapter,
+    _event_queue_adapter,
+    allow_new_indexing=True,
+    get_indexing_period=(
+        lambda: get_subreddit_metadata_indexing_period(get_app_config())
+    ),
 )
 _settings_accessor = SettingsAccessor(DynamoAdapter(_SETTINGS_TABLE_NAME))
+
+
+def get_app_config():
+    global _app_config
+    _app_config = get_main_configuration()
+    return _app_config
 
 
 @tracer.capture_lambda_handler  # type: ignore
@@ -83,7 +112,7 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
 
 class SubredditDataRequest(TypedDict):
     name: str
-    period: Period | str
+    period: ContentPeriod | str
 
 
 @router.authorized_route("/reddit/data/subreddit/all", method=HttpMethod.GET)
@@ -92,7 +121,7 @@ def get_subreddit_data(context: RequestContext, _principal: Principal):
     if request is None:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Must specify subreddit name")
     return _subreddit_handler.get_all_data(
-        request["name"].lower(), Period(request["period"])
+        request["name"].lower(), ContentPeriod(request["period"])
     )
 
 
@@ -111,7 +140,7 @@ def get_subreddit_attributes(context: RequestContext, _principal: Principal):
 class _InspirationPageBase(TypedDict, total=False):
     size: str
     page: str
-    period: Period | str
+    period: ContentPeriod | str
 
 
 class InspirationPage(_InspirationPageBase):
@@ -141,7 +170,7 @@ def get_subreddit_inspiration_data(context: RequestContext, _principal: Principa
     try:
         results = _subreddit_handler.get_paginated_media_posts(
             request["name"].lower(),
-            Period(request.get("period", Period.YEAR)),
+            ContentPeriod(request.get("period", ContentPeriod.YEAR)),
             page_size=size,
             page_number=page,
         )
@@ -179,7 +208,7 @@ def get_subreddit_times(context: RequestContext, principal: Principal):
     settings = _settings_accessor.get_settings(principal.user_id)
     timezone = resolve_timezone(request["localzone"], settings)
     return _subreddit_handler.get_all_best_time_data(
-        request["name"], Period("year"), timezone
+        request["name"], ContentPeriod("year"), timezone
     )
 
 
@@ -213,7 +242,7 @@ def backfill_subreddit_insights(context: RequestContext):
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Incorrect format")
     result = _subreddit_handler.force_request_indexing(
-        request["name"].lower(), Period(request["period"])
+        request["name"].lower(), ContentPeriod(request["period"])
     )
     return {"status": result}
 

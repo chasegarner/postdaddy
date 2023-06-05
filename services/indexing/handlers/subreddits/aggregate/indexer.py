@@ -12,7 +12,6 @@ from indexing.handlers.subreddits.aggregate.model import (
     TITLE_ANALYSIS_SORT_KEY,
     TITLE_NGRAMS_SORT_KEY,
     TOP_LISTINGS_SORT_KEY,
-    Period,
     SubredditAggregateStatusRow,
     make_subreddit_partition_key,
 )
@@ -24,7 +23,7 @@ from indexing.handlers.tasks.word_analysis import BaseWordAnalysisTask
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
 from shared.dynamo import DynamoAdapter
-from shared.reddit import error
+from shared.reddit import ContentPeriod, error
 from shared.util import get_iso_time_string
 
 
@@ -40,7 +39,7 @@ class SubredditInfo(RunInfoProtocol):
 
 
 class MetadataBuilderTask(IndexingTask[DynamoAdapter, dict[str, Any], SubredditInfo]):
-    def __init__(self, subreddit_name: str, period: Period):
+    def __init__(self, subreddit_name: str, period: ContentPeriod):
         self._subreddit_name = subreddit_name
         self._period = period
         self._failed = False
@@ -140,7 +139,9 @@ class SubredditTitleNGramTask(BaseNGramTask[dict[str, Any], SubredditInfo]):
 
 
 class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]):
-    def __init__(self, subreddit: str, period: Period, table_adapter: DynamoAdapter):
+    def __init__(
+        self, subreddit: str, period: ContentPeriod, table_adapter: DynamoAdapter
+    ):
         self._subreddit = subreddit.lower()
         self._period = period
         self._writer = table_adapter

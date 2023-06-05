@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import Literal, TypedDict, TypeVar, cast
+from typing import Callable, Literal, TypedDict, TypeVar, cast
 
 from indexing.handlers.sources.indexing_bot import (
     SubredditAutocompleteV1Entry,
@@ -14,9 +14,6 @@ from shared.dynamo import DynamoAdapter
 from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
-
-# TODO (PD-9): This is really great data for dynamic configuration
-_SUBREDDIT_AUTOCOMPLETE_REINDEXING_TIME_PERIOD = timedelta(days=2)
 
 logger = logging.getLogger(__name__)
 
@@ -155,12 +152,15 @@ class SubredditAutocompleteHandler:
         table_adapter: DynamoAdapter,
         queue_adapter: SqsAdapter,
         secret: ScriptAppRedditSecret | None,
+        *,
         allow_new_indexing: bool = False,
+        get_indexing_period: Callable[[], timedelta],
     ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
         self._has_secret = secret is not None
         self._allow_new_indexing = allow_new_indexing
+        self._get_indexing_period = get_indexing_period
 
     def get_all_data(self, query: str, nsfw: bool):
         sanitized_query = _sanitize_subreddit_query(query)
@@ -210,9 +210,7 @@ class SubredditAutocompleteHandler:
             else:
                 last_updated = get_datetime_from_iso_string(data_row["last_updated"])
                 # TODO: Three days is excessive because new subreddits can be created any time
-                if now() > (
-                    last_updated + _SUBREDDIT_AUTOCOMPLETE_REINDEXING_TIME_PERIOD
-                ):
+                if now() > (last_updated + self._get_indexing_period()):
                     self._request_indexing(query, nsfw)
 
         return None

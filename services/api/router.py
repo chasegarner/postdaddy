@@ -9,7 +9,12 @@ from indexing.handlers.subreddits.handler import (
 )
 from shared.analytics import AnalyticsManager
 from shared.common_routing import make_principal_builder
-from shared.config import RootConfig, get_main_configuration
+from shared.config import (
+    RootConfig,
+    get_main_configuration,
+    get_subreddit_metadata_indexing_period,
+    get_subreddit_posts_indexing_period,
+)
 from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
@@ -137,7 +142,12 @@ _email_updater = EmailUpdater(
 _indexing_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
 _indexing_sqs_adapter = SqsAdapter(_INDEXING_QUEUE_URL)
 _subreddit_rules_handler = SubredditMetadataHandler(
-    _indexing_table_adapter, _indexing_sqs_adapter, allow_new_indexing=True
+    _indexing_table_adapter,
+    _indexing_sqs_adapter,
+    allow_new_indexing=True,
+    get_indexing_period=(
+        lambda: get_subreddit_metadata_indexing_period(get_app_config())
+    ),
 )
 _analytics_manager = AnalyticsManager(DynamoAdapter(_POST_TABLE_NAME))
 _subreddit_table_adapter = DynamoAdapter(_SUBREDDIT_MANAGEMENT_TABLE_NAME)
@@ -156,7 +166,12 @@ _content_manager = ContentFilesystem(
 )
 _content_validator = ContentValidator(_subreddit_rules_handler)
 _subreddit_posts_handler = SubredditPostsHandler(
-    _indexing_table_adapter, _indexing_sqs_adapter, allow_new_indexing=True
+    _indexing_table_adapter,
+    _indexing_sqs_adapter,
+    allow_new_indexing=True,
+    get_indexing_periods=(
+        lambda: get_subreddit_posts_indexing_period(get_app_config())
+    ),
 )
 _validation_pipeline = RedditValidationPipeline(
     _content_validator,

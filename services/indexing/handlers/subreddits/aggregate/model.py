@@ -1,5 +1,6 @@
-from enum import Enum
 from typing import Literal, TypedDict
+
+from shared.reddit import ContentPeriod
 
 BEST_TIMES_SORT_KEY = "best-times"
 CREATOR_STATS_SORT_KEY = "creator-stats"
@@ -8,12 +9,6 @@ TITLE_ANALYSIS_SORT_KEY = "title-analysis"
 TITLE_NGRAMS_SORT_KEY = "ngrams"
 TOP_LISTINGS_SORT_KEY = "top-listings"
 SUBREDDIT_QUEUE_EVENT_TYPE = "subreddit"
-
-
-class Period(str, Enum):
-    YEAR = "year"
-    MONTH = "month"
-    ALL_TIME = "all"
 
 
 class SubredditAggregateStatusRow(TypedDict):
@@ -28,5 +23,5 @@ class SubredditAggregateStatusRow(TypedDict):
     other_error: bool
 
 
-def make_subreddit_partition_key(subreddit_name: str, period: Period):
+def make_subreddit_partition_key(subreddit_name: str, period: ContentPeriod):
     return f"sr_{subreddit_name}_{period}"

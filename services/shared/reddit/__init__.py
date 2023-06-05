@@ -1,3 +1,4 @@
+from enum import Enum
 import functools
 import re
 from typing import Callable, ParamSpec, TypeVar
@@ -11,6 +12,12 @@ INDEXER_APP_USER_AGENT = f"web:postdaddy-insights:v{_version} (by /u/{_author})"
 _REDDIT_API_URL_BASE = "https://oauth.reddit.com"
 
 SUBREDDIT_NAME_REGEX = re.compile(r"\A(?!_)[A-Za-z0-9_]{3,21}\Z")
+
+
+class ContentPeriod(str, Enum):
+    YEAR = "year"
+    MONTH = "month"
+    ALL_TIME = "all_time"
 
 
 def make_reddit_api_url(path: str):

@@ -1,8 +1,10 @@
+from datetime import timedelta
 import logging
 from typing import Literal, Mapping, TypedDict, cast
 
 import requests
 
+from shared.reddit import ContentPeriod
 from shared.util import convert_friendly_interval_to_hours
 
 logger = logging.getLogger(__name__)
@@ -217,6 +219,10 @@ def get_access_checker(stage: str):
     return AccessChecker.from_config(get_main_configuration(), stage)
 
 
+def get_reddit_blacklist(config: RootConfig):
+    return {account.lower() for account in config["access"]["reddit_blacklist"]}
+
+
 def get_plan_types(config: PricingModel, category: PricingCategories):
     return [plan["name"] for plan in config[category]["plans"]]
 
@@ -237,6 +243,30 @@ def is_personal_subscription_downgrade(
         if item == new_subscription:
             return True
     return False
+
+
+def get_subreddit_autocomplete_indexing_period(config: RootConfig):
+    return _get_indexing_hours(config["indexing"]["subreddit"]["autocomplete"])
+
+
+def get_subreddit_metadata_indexing_period(config: RootConfig):
+    return _get_indexing_hours(config["indexing"]["subreddit"]["metadata"])
+
+
+def get_subreddit_posts_indexing_period(
+    config: RootConfig,
+) -> dict[ContentPeriod, timedelta]:
+    post_index_periods = config["indexing"]["subreddit"]["posts"]
+    return {
+        ContentPeriod.ALL_TIME: _get_indexing_hours(post_index_periods["all_time"]),
+        ContentPeriod.MONTH: _get_indexing_hours(post_index_periods["month"]),
+        ContentPeriod.YEAR: _get_indexing_hours(post_index_periods["year"]),
+    }
+
+
+def _get_indexing_hours(friendly_period: str):
+    hours_int = convert_friendly_interval_to_hours(friendly_period)
+    return timedelta(hours=hours_int)
 
 
 class ConfigurationLoadError(Exception):
