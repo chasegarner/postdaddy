@@ -23,6 +23,10 @@ export function FormLinkInput(props: Props) {
       <FormLabel htmlFor="link">Post Link</FormLabel>
       <InputGroup>
         <Input
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck="false"
           id="link"
           isRequired={true}
           {...props.formik.getFieldProps("link")}

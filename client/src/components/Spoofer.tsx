@@ -81,6 +81,7 @@ export function Spoofer(props: Props) {
             autoComplete="off"
             autoCapitalize="off"
             autoCorrect="off"
+            spellCheck="false"
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 spoofUser();

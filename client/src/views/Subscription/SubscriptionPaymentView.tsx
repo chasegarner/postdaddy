@@ -221,6 +221,9 @@ export function PaymentInfoColumn(props: Props2) {
               <FormControl isInvalid={touched && cardholderName.trim() === ""}>
                 <FormLabel>Cardholder Name</FormLabel>
                 <Input
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck="false"
                   placeholder="John Smith"
                   value={cardholderName}
                   onChange={(e) => {

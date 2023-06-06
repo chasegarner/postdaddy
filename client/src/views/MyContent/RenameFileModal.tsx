@@ -59,6 +59,10 @@ export function RenameFileModal(props: RenameFileModalProps) {
     >
       <Stack>
         <Input
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck="false"
           isInvalid={!validFilename}
           ref={initialFocusRef}
           value={newFilename}

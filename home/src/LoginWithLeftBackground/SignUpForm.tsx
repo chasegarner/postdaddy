@@ -99,6 +99,9 @@ export const SignUpForm = (props: StackProps) => {
         <FormControl>
           <FormLabel htmlFor="email">{"Email"}</FormLabel>
           <Input
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck="false"
             borderColor={borderColor}
             isDisabled={signUpLoading}
             id="email"

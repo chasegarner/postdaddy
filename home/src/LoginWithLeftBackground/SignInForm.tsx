@@ -86,6 +86,9 @@ export const SignInForm = () => {
         <FormControl>
           <FormLabel htmlFor="email">{"Email Address"}</FormLabel>
           <Input
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck="false"
             borderColor={borderColor}
             isDisabled={signUpLoading}
             id="email"

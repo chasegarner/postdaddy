@@ -233,6 +233,8 @@ export function FileTagSelectionMultiSelect(props: Props) {
         />
         <Input
           placeholder="Add a tag"
+          autoCapitalize="off"
+          autoComplete="off"
           {...getInputProps(getDropdownProps({ preventKeyAction: isOpen }))}
         />
       </InputGroup>

@@ -1,5 +1,4 @@
 import {
-  Input,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -8,7 +7,6 @@ import {
   ModalHeader,
   ModalOverlay,
   Stack,
-  Text,
 } from "@chakra-ui/react";
 import React from "react";
 import { ContentFile } from "../../api/content";

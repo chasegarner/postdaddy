@@ -24,6 +24,7 @@ export function FormTitleInput(props: Props) {
       <FormLabel htmlFor="title">Post Title</FormLabel>
       <InputGroup>
         <Input
+          autoComplete="off"
           id="title"
           isRequired={true}
           {...props.formik.getFieldProps("title")}

@@ -84,6 +84,10 @@ export function SearchableRadioPopover(props: Props) {
                 <FaSearch />
               </InputLeftElement>
               <Input
+                autoCapitalize="off"
+                autoCorrect="off"
+                autoComplete="off"
+                spellCheck="false"
                 ref={inputRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}

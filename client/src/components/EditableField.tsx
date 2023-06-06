@@ -72,7 +72,14 @@ export function EditableField(props: Props) {
     >
       <HStack justify={"space-between"} align="center">
         <EditablePreview />
-        <Input type={props.type} as={EditableInput} />
+        <Input
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck="false"
+          type={props.type}
+          as={EditableInput}
+        />
         <EditableControls />
       </HStack>
     </Editable>

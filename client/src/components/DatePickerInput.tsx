@@ -149,6 +149,10 @@ export default function DatePickerInput(props: Props) {
               handleInputBlur(event);
             }}
             className="input-reset pa2 ma2 bg-white black ba"
+            autoCapitalize="off"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck="false"
           />
         </InputGroup>
       </Stack>

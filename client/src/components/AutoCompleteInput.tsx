@@ -72,10 +72,6 @@ export function AutoCompleteInput<T>(props: Props<T>) {
                 flexDirection="column"
               >
                 <Input
-                  autoCorrect="false"
-                  spellCheck="false"
-                  autoCapitalize="false"
-                  autoComplete="false"
                   flexGrow={1}
                   {...getInputProps({ onFocus: openMenu })}
                   value={props.value}
@@ -101,6 +97,10 @@ export function AutoCompleteInput<T>(props: Props<T>) {
                   }}
                   isReadOnly={props.isReadOnly}
                   {...props.inputProps}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  autoComplete="off"
+                  spellCheck="false"
                 />
                 {isOpen && props.items !== undefined && (
                   <Box flexGrow={1}>
