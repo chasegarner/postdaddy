@@ -93,7 +93,7 @@ function NsfwWrapper(props: NsfwWrapperProps) {
             <Text color={textColor} fontWeight={"semibold"} fontSize={"2xl"}>
               NSFW Video
             </Text>
-            <LinkOverlay href="#">
+            <LinkOverlay>
               <Text color="gray.500">Click to load.</Text>
             </LinkOverlay>
           </LinkBox>

@@ -26,7 +26,7 @@ export function IndexLoader(props: LoaderProps) {
         )}
         {props.firstTime && (
           <Stack align={"center"} spacing={2}>
-            <Text fontWeight={"medium"}>
+            <Text textAlign={"center"} fontWeight={"medium"}>
               PostDaddy is analyzing{" "}
               <Text as="span" fontWeight={"bold"}>
                 r/{props.subredditName}

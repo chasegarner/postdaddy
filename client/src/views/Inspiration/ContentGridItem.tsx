@@ -202,7 +202,7 @@ function NsfwWrapper(props: NsfwWrapperProps) {
         <Text color={textColor} fontWeight={"semibold"} fontSize={"2xl"}>
           Adult Content
         </Text>
-        <LinkOverlay href="#">
+        <LinkOverlay>
           <Text color="gray.500">Click to show.</Text>
         </LinkOverlay>
       </LinkBox>
@@ -233,7 +233,7 @@ function YouTubeEmbedWrapper(props: YouTubeEmbedWrapperProps) {
         <Text color={textColor} fontWeight={"semibold"} fontSize={"2xl"}>
           YouTube Content
         </Text>
-        <LinkOverlay href="#">
+        <LinkOverlay>
           <Text color="gray.500">Click to play.</Text>
         </LinkOverlay>
       </LinkBox>
@@ -264,7 +264,7 @@ function RedgifsEmbedWrapper(props: RedgifsEmbedWrapperProps) {
         <Text color={textColor} fontWeight={"semibold"} fontSize={"2xl"}>
           Redgifs Video
         </Text>
-        <LinkOverlay href="#">
+        <LinkOverlay>
           <Text color="gray.500">Click to play</Text>
         </LinkOverlay>
       </LinkBox>

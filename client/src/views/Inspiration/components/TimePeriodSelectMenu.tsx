@@ -1,6 +1,7 @@
 import {
   Button,
   ButtonProps,
+  IconButton,
   Menu,
   MenuButton,
   MenuItemOption,
@@ -9,6 +10,7 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { FaRegCalendarAlt } from "react-icons/fa";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 export type Period = "year" | "month" | "all";
 
@@ -19,20 +21,34 @@ interface Props {
 }
 
 export function TimePeriodSelectMenu(props: Props) {
+  const isDesktop = useIsDesktop();
   return (
     <Menu>
-      <MenuButton
-        size={props.size}
-        borderColor={"chakra-border-color"}
-        borderWidth="1px"
-        backgroundColor={"transparent"}
-        as={Button}
-        leftIcon={<FaRegCalendarAlt />}
-      >
-        {periodToLabel[props.selectedPeriod] ?? "Invalid Period"}
-      </MenuButton>
+      {isDesktop && (
+        <MenuButton
+          size={props.size}
+          borderColor={"chakra-border-color"}
+          borderWidth="1px"
+          backgroundColor={"transparent"}
+          as={Button}
+          leftIcon={<FaRegCalendarAlt />}
+        >
+          {periodToLabel[props.selectedPeriod] ?? "Invalid Period"}
+        </MenuButton>
+      )}
+      {!isDesktop && (
+        <MenuButton
+          size={props.size}
+          borderColor={"chakra-border-color"}
+          borderWidth="1px"
+          backgroundColor={"transparent"}
+          as={IconButton}
+          icon={<FaRegCalendarAlt />}
+        ></MenuButton>
+      )}
       <MenuList>
         <MenuOptionGroup
+          title="Time Period"
           defaultValue={props.selectedPeriod}
           type="radio"
           onChange={(value) => props.onPeriodSelect(value as Period)}

@@ -165,7 +165,12 @@ function _ContentInspirationView(props: Props) {
         boxShadow={shadow}
       >
         <Box px={6} py={6}>
-          <HStack justify={"space-between"}>
+          <Stack
+            spacing={4}
+            align={"center"}
+            direction={isDesktop ? "row" : "row-reverse"}
+            justify={"space-between"}
+          >
             <HStack spacing={"4"}>
               {/* <CategorySwitcherButton /> */}
               <LocalStateSubredditSelectionInput
@@ -219,7 +224,7 @@ function _ContentInspirationView(props: Props) {
                 />
               </HStack>
             )}
-          </HStack>
+          </Stack>
         </Box>
         <Divider />
       </Box>

@@ -12,7 +12,7 @@ export function ApiErrorView(props: Props) {
       <Stack spacing={4} mt={8} align={"center"}>
         <Icon boxSize={"10"} as={FaExclamationTriangle} />
         <Stack align={"center"} spacing={2}>
-          <Text fontWeight={"medium"}>
+          <Text textAlign={"center"} fontWeight={"medium"}>
             PostDaddy encountered an error loading data for{" "}
             <Text as="span" fontWeight={"bold"}>
               r/{props.subredditName}
