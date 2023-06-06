@@ -5,6 +5,7 @@ import {
   Grid,
   GridItem,
   Heading,
+  HeadingProps,
   HStack,
   Stack,
   Tab,
@@ -203,8 +204,10 @@ interface InsightsViewProps {
 
 function InsightsView(props: InsightsViewProps) {
   const navigate = useNavigate();
+  const isDesktop = useIsDesktop();
   const settings = useApplicationContext().user.settings;
   const firstDay = settings.first_day;
+  const [tabIndex, setTabIndex] = React.useState(0);
   const {
     subredditName,
     series,
@@ -213,39 +216,45 @@ function InsightsView(props: InsightsViewProps) {
     subredditAttributes,
   } = props;
 
+  React.useEffect(() => {
+    setTabIndex(0);
+  }, [isDesktop]);
+
   return (
     <Stack spacing={"6"}>
       <BasicSubredditInfoCard attributes={subredditAttributes.attributes} />
       <Stack spacing={0}>
-        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+        <SectionHeading fontWeight={"medium"} fontSize={"2xl"}>
           Best times to post on r/{subredditName}:
-        </Heading>
+        </SectionHeading>
 
         <Card>
-          <Tabs>
+          <Tabs index={tabIndex} onChange={(index) => setTabIndex(index)}>
             <TabList>
-              <Tab>By Day and Hour</Tab>
+              {isDesktop && <Tab>By Day and Hour</Tab>}
               <Tab>By Hour</Tab>
               <Tab>By Day</Tab>
             </TabList>
             <TabPanels>
-              <TabPanel px="0">
-                <BestTimesHeatmap
-                  series={series.heatmapSeries}
-                  onSquareClick={(seriesIndex, dataPointIndex) =>
-                    navigate(
-                      makeCreatePostPath(
-                        subredditName,
-                        firstDay === "monday"
-                          ? dayOfWeekMappingToSeriesMonday[seriesIndex]!
-                          : dayOfWeekMappingToSeriesSunday[seriesIndex]!,
-                        dataPointIndex,
-                        0
+              {isDesktop && (
+                <TabPanel px="0">
+                  <BestTimesHeatmap
+                    series={series.heatmapSeries}
+                    onSquareClick={(seriesIndex, dataPointIndex) =>
+                      navigate(
+                        makeCreatePostPath(
+                          subredditName,
+                          firstDay === "monday"
+                            ? dayOfWeekMappingToSeriesMonday[seriesIndex]!
+                            : dayOfWeekMappingToSeriesSunday[seriesIndex]!,
+                          dataPointIndex,
+                          0
+                        )
                       )
-                    )
-                  }
-                />
-              </TabPanel>
+                    }
+                  />
+                </TabPanel>
+              )}
               <TabPanel px="0">
                 <BestHoursBarChart
                   series={series.hourlyColumnSeries}
@@ -263,9 +272,9 @@ function InsightsView(props: InsightsViewProps) {
         </Card>
       </Stack>
       <Stack spacing={0}>
-        <Heading fontWeight={"medium"} fontSize={"2xl"}>
+        <SectionHeading fontWeight={"medium"} fontSize={"2xl"}>
           Overall best times to post on r/{subredditName}:
-        </Heading>
+        </SectionHeading>
         <Grid
           templateColumns={{
             base: "1fr",
@@ -274,7 +283,7 @@ function InsightsView(props: InsightsViewProps) {
           }}
           gap={5}
         >
-          {series.bestTimesSeries?.splice(5).map((bestTime, index) => {
+          {series.bestTimesSeries?.slice(0, 5).map((bestTime, index) => {
             return (
               <GridItem key={index}>
                 <BestDateCard
@@ -300,9 +309,9 @@ function InsightsView(props: InsightsViewProps) {
       </Stack>
       <Stack spacing={6} direction={{ base: "column", xl: "row" }}>
         <Stack spacing={0} flex={2}>
-          <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          <SectionHeading fontWeight={"medium"} fontSize={"2xl"}>
             Most frequent title words in top posts for r/{subredditName}:
-          </Heading>
+          </SectionHeading>
           <Card flex={1}>
             <WordFrequencyChart
               data={subredditStats.title.words}
@@ -311,9 +320,9 @@ function InsightsView(props: InsightsViewProps) {
           </Card>
         </Stack>
         <Stack spacing={0} flex={1}>
-          <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          <SectionHeading fontWeight={"medium"} fontSize={"2xl"}>
             Top phrases on r/{subredditName}:
-          </Heading>
+          </SectionHeading>
           <Card flex={1}>
             <Tabs>
               <TabList>
@@ -342,9 +351,9 @@ function InsightsView(props: InsightsViewProps) {
       </Stack>
       <Stack spacing={6} direction={{ base: "column", xl: "row" }}>
         <Stack spacing={0} flex={1}>
-          <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          <SectionHeading fontWeight={"medium"} fontSize={"2xl"}>
             Top creators on r/{subredditName}:
-          </Heading>
+          </SectionHeading>
           <Card flex={1}>
             <Tabs>
               <TabList>
@@ -367,9 +376,9 @@ function InsightsView(props: InsightsViewProps) {
           </Card>
         </Stack>
         <Stack spacing={0} flex={1}>
-          <Heading fontWeight={"medium"} fontSize={"2xl"}>
+          <SectionHeading fontWeight={"medium"} fontSize={"2xl"}>
             Top post titles on r/{subredditName}:
-          </Heading>
+          </SectionHeading>
           <Card p="8" flex={1}>
             <TopTitlesTable
               variant="subreddit"
@@ -445,4 +454,8 @@ function LocalStateSubredditSelectionInput(
       showNsfw={settings.show_nsfw_in_autocomplete}
     />
   );
+}
+
+function SectionHeading(props: HeadingProps) {
+  return <Heading lineHeight={"normal"} mb="5" {...props} />;
 }

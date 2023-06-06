@@ -73,7 +73,7 @@ export function FileTagSelectionMultiSelect(props: Props) {
   function generateInitialMenuItems(selectedTags: string[]) {
     return allTags
       .filter((tag) => !selectedTags.includes(tag))
-      .splice(0, 5)
+      .slice(0, 5)
       .map((tag) => {
         return { type: "tag" as any, tag };
       });

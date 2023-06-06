@@ -8,7 +8,6 @@ import {
 } from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
-import { useNavigate } from "react-router-dom";
 import { Card } from "../../../components/Card";
 
 interface Props {
@@ -24,7 +23,6 @@ interface Props {
 }
 
 export function BestDateCard(props: Props) {
-  const navigate = useNavigate();
   const { rank, bestTime, subreddit, use24HourTime, onClick } = props;
 
   const date = DateTime.now().startOf("week").plus({ days: bestTime.day }).set({
