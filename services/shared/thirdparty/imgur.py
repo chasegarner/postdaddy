@@ -1,4 +1,5 @@
 from http import HTTPStatus
+import logging
 from pathlib import Path
 from typing import Any, Literal, TypedDict, cast
 
@@ -8,6 +9,9 @@ from shared.thirdparty.uploader import Uploader, UploadInformation
 
 # TODO (Launch): videos cannot be > 200MB for Imgur
 # TODO (Launch): images cannot be > 10MB for Imgur
+
+
+logger = logging.getLogger(__name__)
 
 
 class _Processing(TypedDict):
@@ -106,6 +110,7 @@ class ImgurClient(Uploader[None, str]):
             return UploadInformation(
                 response_data["data"]["link"], response_data["data"]["deletehash"]
             )
+        logger.error("Failed to upload image to Imgur; response is %s", response_data)
         return None
 
     async def upload_video_async(
@@ -126,12 +131,13 @@ class ImgurClient(Uploader[None, str]):
                 data=form_data,
                 headers=headers,
             )
-            response_data = cast(ImgurUploadResponse, response.json())
-            if response_data["success"] is True:
-                return UploadInformation(
-                    response_data["data"]["link"], response_data["data"]["deletehash"]
-                )
-            return None
+        response_data = cast(ImgurUploadResponse, response.json())
+        if response_data["success"] is True:
+            return UploadInformation(
+                response_data["data"]["link"], response_data["data"]["deletehash"]
+            )
+        logger.error("Failed to upload video to Imgur; response is %s", response_data)
+        return None
 
     def delete_media(self, authorization: None, info: str | None):
         headers = {"Authorization": f"Client-ID {self._client_id}"}
@@ -142,7 +148,12 @@ class ImgurClient(Uploader[None, str]):
                 timeout=5.0,
             )
             response_data = cast(ImgurDeleteResponse, response.json())
-            return response_data["success"] is True
+            if response_data["success"] is True:
+                return True
+            logger.error(
+                "Failed to delete media from Imgur; response is %s", response_data
+            )
+            return False
         except httpx.TimeoutException:
             return False
 

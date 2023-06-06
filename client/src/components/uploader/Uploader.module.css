@@ -21,6 +21,7 @@
     --cfg-camera-mirror: 0;
     --cfg-source-list: "file, camera, url, facebook, gdrive, gphotos, dropbox, instagram, onedrive, box";
     --cfg-max-files: 10;
+    --cfg-max-local-file-size-bytes: 1000000000;
     --cfg-use-local-image-editor: 0;
     --cfg-use-cloud-image-editor: 0;
   }
