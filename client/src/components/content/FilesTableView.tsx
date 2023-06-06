@@ -1,4 +1,5 @@
 import {
+  Box,
   Center,
   Checkbox,
   Flex,
@@ -159,13 +160,20 @@ export function FilesTableView(props: Props) {
               <Text>{filename}</Text>
             );
           return (
-            <HStack justify={"space-between"}>
-              <HStack spacing={5}>
-                <ContentPreview
-                  initialContentType={typeToContentType[info.row.original.type]}
-                  content={info.row.original.preview_url}
-                  nsfw={info.row.original.classification !== "sfw"}
-                />
+            <HStack pl="4" spacing={5} align={"center"}>
+              <ContentPreview
+                initialContentType={typeToContentType[info.row.original.type]}
+                content={info.row.original.preview_url}
+                nsfw={info.row.original.classification !== "sfw"}
+              />
+              <HStack
+                flex={1}
+                justify={"space-between"}
+                borderBottom={"1px"}
+                borderColor={"gray.100"}
+                pt="3"
+                pb="3"
+              >
                 <Stack>
                   {innerContent}
                   <HStack spacing={1} align={"center"}>
@@ -184,8 +192,10 @@ export function FilesTableView(props: Props) {
                     </Text>
                   </HStack>
                 </Stack>
+                <Box pr="4">
+                  {lastColumnControls?.(info.row.original, info.row.index)}
+                </Box>
               </HStack>
-              {lastColumnControls?.(info.row.original, info.row.index)}
             </HStack>
           );
         },

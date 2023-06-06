@@ -1,6 +1,7 @@
 import { Table, Tbody, Td, Tfoot, Th, Thead, Tr } from "@chakra-ui/react";
 import { flexRender, useReactTable } from "@tanstack/react-table";
 import React from "react";
+import { useIsDesktop } from "../hooks/desktop";
 
 interface Props<T> {
   table: ReturnType<typeof useReactTable<T>>;
@@ -8,6 +9,7 @@ interface Props<T> {
 
 export function TanChakraTable<T>(props: Props<T>) {
   const { table } = props;
+  const isDesktop = useIsDesktop();
   return (
     <Table
       cursor={"default"}
@@ -19,7 +21,7 @@ export function TanChakraTable<T>(props: Props<T>) {
         {table.getHeaderGroups().map((headerGroup) => (
           <Tr key={headerGroup.id}>
             {headerGroup.headers.map((header) => (
-              <Th key={header.id}>
+              <Th px={isDesktop ? 4 : 0} py={isDesktop ? 2 : 0} key={header.id}>
                 {header.isPlaceholder
                   ? null
                   : flexRender(
@@ -50,7 +52,7 @@ export function TanChakraTable<T>(props: Props<T>) {
             }}
           >
             {row.getVisibleCells().map((cell) => (
-              <Td key={cell.id}>
+              <Td px={isDesktop ? 4 : 0} py={isDesktop ? 2 : 0} key={cell.id}>
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
               </Td>
             ))}
@@ -61,7 +63,7 @@ export function TanChakraTable<T>(props: Props<T>) {
         {table.getFooterGroups().map((footerGroup) => (
           <Tr key={footerGroup.id}>
             {footerGroup.headers.map((header) => (
-              <Th key={header.id}>
+              <Th px={isDesktop ? 4 : 0} py={isDesktop ? 2 : 0} key={header.id}>
                 {header.isPlaceholder
                   ? null
                   : flexRender(
