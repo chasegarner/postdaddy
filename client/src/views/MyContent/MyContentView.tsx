@@ -1,4 +1,16 @@
-import { HStack, Stack, useToast } from "@chakra-ui/react";
+import {
+  Box,
+  Drawer,
+  DrawerBody,
+  DrawerCloseButton,
+  DrawerContent,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerOverlay,
+  HStack,
+  Stack,
+  useToast,
+} from "@chakra-ui/react";
 import React from "react";
 import { ApiErrorType } from "../../api/base";
 import {
@@ -21,9 +33,11 @@ import { useFilePaginator } from "./paging";
 import { ContentSortBy, ContentSortOrder } from "./SortMenu";
 import { ContentPreviewSidebar } from "./ContentPreviewSidebar";
 import { ContentClassification } from "../../api/content";
+import { useIsDesktop } from "../../hooks/desktop";
 
 export function MyContentView() {
   const toast = useToast();
+  const isDesktop = useIsDesktop();
 
   const { pushModal } = useActionModal();
 
@@ -227,16 +241,52 @@ export function MyContentView() {
                 />
               )}
             />
-            {files && (
-              <ContentPreviewSidebar
-                files={selectedFiles}
-                onDeleteFile={onDeleteFile}
-                updateFile={updateFile}
-                allTags={fileTags}
-                popularTags={popularTags}
-                onAddTag={addFileTag}
-                onDeleteTag={deleteFileTag}
-              />
+            {isDesktop && selectedFiles.length > 0 && (
+              <Box
+                overflowY={"scroll"}
+                height={"100%"}
+                as="aside"
+                w="sm"
+                p="8"
+                borderLeft={"1px"}
+                borderColor={"gray.200"}
+              >
+                <ContentPreviewSidebar
+                  files={selectedFiles}
+                  onDeleteFile={onDeleteFile}
+                  updateFile={updateFile}
+                  allTags={fileTags}
+                  popularTags={popularTags}
+                  onAddTag={addFileTag}
+                  onDeleteTag={deleteFileTag}
+                />
+              </Box>
+            )}
+            {!isDesktop && files && (
+              <Drawer
+                isOpen={selectedFiles.length > 0}
+                placement="right"
+                size={"full"}
+                onClose={() => setSelectedFiles([])}
+              >
+                <DrawerOverlay />
+                <DrawerContent>
+                  <DrawerCloseButton />
+                  <DrawerHeader></DrawerHeader>
+                  <DrawerBody mt="6" mb="10">
+                    <ContentPreviewSidebar
+                      files={selectedFiles}
+                      onDeleteFile={onDeleteFile}
+                      updateFile={updateFile}
+                      allTags={fileTags}
+                      popularTags={popularTags}
+                      onAddTag={addFileTag}
+                      onDeleteTag={deleteFileTag}
+                    />
+                  </DrawerBody>
+                </DrawerContent>
+                <DrawerFooter />
+              </Drawer>
             )}
           </HStack>
         </Stack>

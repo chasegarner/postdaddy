@@ -23,6 +23,7 @@ import { FileContentClassificationInlineSelect } from "./components/FileContentC
 import { FileCommentEditable } from "./components/FileCommentEditable";
 import { FileTagSelectionMultiSelect } from "./components/FileTagSelectionMultiSelect";
 import { RenameFileModal } from "./RenameFileModal";
+import { useIsDesktop } from "../../hooks/desktop";
 
 interface Props {
   files: ContentFile[];
@@ -47,6 +48,7 @@ export function ContentPreviewSidebar(props: Props) {
   } = props;
   const { pushModal } = useActionModal();
   const { timezone, use24HourTime } = useDatePreferences();
+  const isDesktop = useIsDesktop();
 
   if (files.length === 0) {
     return null;
@@ -59,48 +61,40 @@ export function ContentPreviewSidebar(props: Props) {
   const file = files[0]!;
 
   return (
-    <Box
-      overflowY={"scroll"}
-      height={"100%"}
-      as="aside"
-      w="md"
-      p="8"
-      borderLeft={"1px"}
-      borderColor={"gray.200"}
-    >
-      <Stack spacing="6" pb="16">
-        <Stack spacing={"4"}>
-          {(file.type === "image" || file.type === "animation") && (
-            <AspectRatio ratio={10 / 7}>
-              <NsfwAwareImage
-                src={file.preview_url}
-                nsfw={file.classification !== "sfw"}
-                boxProps={{ borderRadius: "lg" }}
-                imageProps={{ borderRadius: "lg" }}
-              />
-            </AspectRatio>
-          )}
-          {file.type === "video" && (
-            <NsfwAwareVideo
+    <Stack spacing="6" pb="16">
+      <Stack spacing={"4"}>
+        {(file.type === "image" || file.type === "animation") && (
+          <AspectRatio ratio={10 / 7}>
+            <NsfwAwareImage
               src={file.preview_url}
               nsfw={file.classification !== "sfw"}
               boxProps={{ borderRadius: "lg" }}
+              imageProps={{ borderRadius: "lg" }}
             />
-          )}
-          <HStack justify={"space-between"} align={"center"}>
-            <Stack flex={1} spacing={0}>
-              <HStack align="center" justify={"space-between"}>
-                <Text
-                  as="h2"
-                  fontSize={"lg"}
-                  fontWeight={"medium"}
-                  color={"gray.900"}
-                >
-                  {file.filename.length > truncateAt
-                    ? `${file.filename.substring(0, truncateAt)}...`
-                    : file.filename}
-                </Text>
-                <HStack spacing={0}>
+          </AspectRatio>
+        )}
+        {file.type === "video" && (
+          <NsfwAwareVideo
+            src={file.preview_url}
+            nsfw={file.classification !== "sfw"}
+            boxProps={{ borderRadius: "lg" }}
+          />
+        )}
+        <HStack justify={"space-between"} align={"center"}>
+          <Stack flex={1} spacing={0}>
+            <HStack align="center" justify={"space-between"}>
+              <Text
+                as="h2"
+                fontSize={"lg"}
+                fontWeight={"medium"}
+                color={"gray.900"}
+              >
+                {file.filename.length > truncateAt
+                  ? `${file.filename.substring(0, truncateAt)}...`
+                  : file.filename}
+              </Text>
+              <HStack spacing={0}>
+                {isDesktop && (
                   <Tooltip hasArrow label="Rename" placement="left">
                     <IconButton
                       color="gray.400"
@@ -118,133 +112,129 @@ export function ContentPreviewSidebar(props: Props) {
                       size="sm"
                     />
                   </Tooltip>
-                  <Tooltip hasArrow label="Copy filename" placement="left">
-                    <IconButton
-                      color="gray.400"
-                      aria-label={`Copy filename for ${file.filename}`}
-                      icon={<FaRegCopy />}
-                      variant={"ghost"}
-                      onClick={() =>
-                        navigator.clipboard.writeText(file.filename)
-                      }
-                      size="sm"
-                    />
-                  </Tooltip>
-                </HStack>
+                )}
+                <Tooltip hasArrow label="Copy filename" placement="left">
+                  <IconButton
+                    color="gray.400"
+                    aria-label={`Copy filename for ${file.filename}`}
+                    icon={<FaRegCopy />}
+                    variant={"ghost"}
+                    onClick={() => navigator.clipboard.writeText(file.filename)}
+                    size="sm"
+                  />
+                </Tooltip>
               </HStack>
-              <Text fontSize="sm" fontWeight={"medium"} color={"gray.500"}>
-                {formatBytes(file.size)}
-              </Text>
-            </Stack>
-          </HStack>
-        </Stack>
-        <Stack>
-          <Text fontWeight={"medium"} color="gray.900">
-            File Info
-          </Text>
-          <Divider color={"gray.200"} />
-          <Stack pt="1" spacing={"3"}>
+            </HStack>
+            <Text fontSize="sm" fontWeight={"medium"} color={"gray.500"}>
+              {formatBytes(file.size)}
+            </Text>
+          </Stack>
+        </HStack>
+      </Stack>
+      <Stack>
+        <Text fontWeight={"medium"} color="gray.900">
+          File Info
+        </Text>
+        <Divider color={"gray.200"} />
+        <Stack pt="1" spacing={"3"}>
+          <InfoLabel
+            label="Uploaded at"
+            value={makeShortFormatDate(
+              file.upload_date,
+              timezone,
+              use24HourTime
+            )}
+          />
+          <InfoLabel
+            label="Last posted"
+            value={
+              file.last_posted === "never"
+                ? file.last_posted
+                : makeShortFormatDate(file.last_posted, timezone, use24HourTime)
+            }
+          />
+          {(file.type === "image" || file.type === "animation") && (
             <InfoLabel
-              label="Uploaded at"
-              value={makeShortFormatDate(
-                file.upload_date,
-                timezone,
-                use24HourTime
-              )}
+              label="Dimensions"
+              value={formatResolution(file.image.resolution)}
             />
-            <InfoLabel
-              label="Last posted"
-              value={
-                file.last_posted === "never"
-                  ? file.last_posted
-                  : makeShortFormatDate(
-                      file.last_posted,
-                      timezone,
-                      use24HourTime
-                    )
-              }
-            />
-            {(file.type === "image" || file.type === "animation") && (
+          )}
+          {file.type === "video" && (
+            <>
               <InfoLabel
                 label="Dimensions"
-                value={formatResolution(file.image.resolution)}
+                value={formatResolution(file.video.resolution)}
               />
-            )}
-            {file.type === "video" && (
-              <>
-                <InfoLabel
-                  label="Dimensions"
-                  value={formatResolution(file.video.resolution)}
-                />
-                <InfoLabel
-                  label="Duration"
-                  value={formatDuration(file.video.duration)}
-                />
-                <InfoLabel
-                  label="Codec"
-                  value={file.video.codec.toUpperCase()}
-                />
-              </>
-            )}
-          </Stack>
-        </Stack>
-        <Stack spacing={3}>
-          <Text fontWeight={"medium"} color="gray.900">
-            Classification
-          </Text>
-          <FileContentClassificationInlineSelect
-            file={file}
-            updateFile={updateFile}
-          />
-        </Stack>
-        <Stack>
-          <Text fontWeight={"medium"} color="gray.900">
-            Tags
-          </Text>
-          <FileTagSelectionMultiSelect
-            file={file}
-            allTags={allTags ?? []}
-            popularTags={popularTags ?? []}
-            onAddTag={onAddTag}
-            onDeleteTag={onDeleteTag}
-            size={"sm"}
-          />
-        </Stack>
-        <Stack>
-          <Text fontWeight={"medium"} color="gray.900">
-            Comment
-          </Text>
-          <HStack mt="2" justify={"space-between"} align={"center"}>
-            <FileCommentEditable file={file} updateFile={updateFile} />
-          </HStack>
-        </Stack>
-        <Stack spacing={3}>
-          <Button
-            size="md"
-            leftIcon={<FaFileDownload />}
-            onClick={(e) => {
-              e.stopPropagation();
-              window.open(file.original_url);
-            }}
-          >
-            Download
-          </Button>
-          <Button
-            size="md"
-            leftIcon={<FaTrashAlt />}
-            colorScheme="red"
-            onClick={() => {
-              pushModal(FileDeleteModal, {
-                file: file,
-                onDelete: () => onDeleteFile(file),
-              });
-            }}
-          >
-            Delete
-          </Button>
+              <InfoLabel
+                label="Duration"
+                value={formatDuration(file.video.duration)}
+              />
+              <InfoLabel label="Codec" value={file.video.codec.toUpperCase()} />
+            </>
+          )}
         </Stack>
       </Stack>
-    </Box>
+      <Stack spacing={3}>
+        <Text fontWeight={"medium"} color="gray.900">
+          Classification
+        </Text>
+        <FileContentClassificationInlineSelect
+          file={file}
+          updateFile={updateFile}
+          size={isDesktop ? "sm" : "md"}
+        />
+      </Stack>
+      <Stack>
+        <Text fontWeight={"medium"} color="gray.900">
+          Tags
+        </Text>
+        <FileTagSelectionMultiSelect
+          file={file}
+          allTags={allTags ?? []}
+          popularTags={popularTags ?? []}
+          onAddTag={onAddTag}
+          onDeleteTag={onDeleteTag}
+          size={isDesktop ? "sm" : "md"}
+        />
+      </Stack>
+      <Stack>
+        <Text fontWeight={"medium"} color="gray.900">
+          Comment
+        </Text>
+        <HStack mt="2" justify={"space-between"} align={"center"}>
+          <FileCommentEditable
+            file={file}
+            updateFile={updateFile}
+            size={isDesktop ? "sm" : "md"}
+          />
+        </HStack>
+      </Stack>
+      <Stack spacing={3}>
+        <Button
+          size="md"
+          leftIcon={<FaFileDownload />}
+          onClick={(e) => {
+            e.stopPropagation();
+            window.open(file.original_url);
+          }}
+        >
+          Download
+        </Button>
+        <Button
+          size="md"
+          leftIcon={<FaTrashAlt />}
+          colorScheme="red"
+          onClick={() => {
+            pushModal(FileDeleteModal, {
+              file: file,
+              onDelete: () => onDeleteFile(file),
+            });
+          }}
+        >
+          Delete
+        </Button>
+      </Stack>
+    </Stack>
   );
 }
 

@@ -7,6 +7,7 @@ import {
   IconButton,
   Spinner,
   Stack,
+  TextareaProps,
   useToast,
 } from "@chakra-ui/react";
 import { PDEditable } from "../../../components/PDEditable";
@@ -16,10 +17,11 @@ import { FaRegEdit } from "react-icons/fa";
 interface Props {
   file: ContentFile;
   updateFile: (file: ContentFile) => void;
+  size?: TextareaProps["size"];
 }
 
 export function FileCommentEditable(props: Props) {
-  const { file, updateFile } = props;
+  const { file, updateFile, size } = props;
   const toast = useToast();
 
   const [value, setValue] = React.useState(file.comment);
@@ -70,13 +72,13 @@ export function FileCommentEditable(props: Props) {
     >
       <PDEditable
         editable={editable}
-        size={"sm"}
+        size={size ?? "sm"}
         placeholder="(none)"
         placeholderColor="gray.500"
         textareaProps={{ maxLength: 255 }}
       />
       {editable.editing && (
-        <ButtonGroup size="sm">
+        <ButtonGroup size={size ?? "sm"}>
           <Button onClick={editable.resetEditor}>Cancel</Button>
           <Button onClick={editable.acceptChanges} colorScheme="blue">
             Save
@@ -90,6 +92,7 @@ export function FileCommentEditable(props: Props) {
           variant={"ghost"}
           color={"gray.400"}
           onClick={editable.startEditing}
+          size={size ?? "sm"}
         />
       )}
       {!editable.editing && editable.isDisabled && <Spinner size="sm" />}

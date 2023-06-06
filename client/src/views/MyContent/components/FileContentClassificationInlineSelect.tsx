@@ -1,4 +1,4 @@
-import { useToast } from "@chakra-ui/react";
+import { SelectProps, useToast } from "@chakra-ui/react";
 import React from "react";
 import {
   ContentClassification,
@@ -11,10 +11,11 @@ import { FileContentClassificationSelect } from "./FileContentClassificationSele
 interface Props {
   file: ContentFile;
   updateFile: (file: ContentFile) => void;
+  size?: SelectProps["size"];
 }
 
 export function FileContentClassificationInlineSelect(props: Props) {
-  const { file, updateFile } = props;
+  const { file, updateFile, size } = props;
   const toast = useToast();
 
   const [loading, setLoading] = React.useState(false);
@@ -47,7 +48,7 @@ export function FileContentClassificationInlineSelect(props: Props) {
   return (
     <FileContentClassificationSelect
       value={visibleClassification}
-      size={"sm"}
+      size={size ?? "sm"}
       isReadOnly={loading}
       onChange={async (classification) => {
         await onUpdate(classification);

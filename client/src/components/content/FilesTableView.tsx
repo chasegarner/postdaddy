@@ -21,7 +21,10 @@ import { formatBytes } from "../../utils";
 import { ContentPreview, ContentType } from "../ContentPreview";
 import { TanChakraTable } from "../TanChakraTable";
 import { NoFilesView } from "./NoFilesView";
-import { makeShortFormatDate } from "../../utilities/date";
+import {
+  makeShortFormatDate,
+  makeVeryShortFormatDate,
+} from "../../utilities/date";
 import { useIsDesktop } from "../../hooks/desktop";
 
 interface HideColumns {
@@ -148,9 +151,9 @@ export function FilesTableView(props: Props) {
         cell: (info) => {
           const filename = info.getValue();
           const innerContent =
-            filename.length > truncateAt ? (
+            filename.length > 24 ? (
               <Tooltip label={filename}>
-                <Text>{filename.substring(0, truncateAt)}...</Text>
+                <Text>{filename.substring(0, 24)}...</Text>
               </Tooltip>
             ) : (
               <Text>{filename}</Text>
@@ -165,9 +168,21 @@ export function FilesTableView(props: Props) {
                 />
                 <Stack>
                   {innerContent}
-                  <Text fontSize={"xs"}>
-                    {formatBytes(info.row.original.size)}
-                  </Text>
+                  <HStack spacing={1} align={"center"}>
+                    <Text color="muted" fontSize={"xs"}>
+                      {makeVeryShortFormatDate(
+                        info.row.original.upload_date,
+                        timezone,
+                        use24HourTime
+                      )}
+                    </Text>
+                    <Text color="muted" fontSize="6px">
+                      •
+                    </Text>
+                    <Text color="muted" fontSize={"xs"}>
+                      {formatBytes(info.row.original.size)}
+                    </Text>
+                  </HStack>
                 </Stack>
               </HStack>
               {lastColumnControls?.(info.row.original, info.row.index)}

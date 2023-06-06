@@ -223,3 +223,19 @@ export function makeShortFormatDate(
       hour12: !use24HourTime,
     });
 }
+
+export function makeVeryShortFormatDate(
+  iso_date: string,
+  timezone: string | undefined,
+  use24HourTime: boolean
+) {
+  const userLang = navigator.language;
+  return DateTime.fromISO(iso_date)
+    .setZone(timezone)
+    .setLocale(userLang)
+    .toLocaleString({
+      year: "numeric",
+      day: "numeric",
+      month: "short",
+    });
+}

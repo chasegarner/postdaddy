@@ -20,6 +20,7 @@ import { RenameFileModal } from "./RenameFileModal";
 import { FileDeleteModal } from "./components/FileDeleteModal";
 import { FileContentClassificationModal } from "./components/FileContentClassificationModal";
 import { FileCommentModal } from "./components/FileCommentModal";
+import { useIsDesktop } from "../../hooks/desktop";
 
 interface Props {
   file: ContentFile;
@@ -43,7 +44,7 @@ export function FileActionsMenu(props: Props) {
     onAddTag,
     onDeleteTag,
   } = props;
-  const toast = useToast();
+  const isDesktop = useIsDesktop();
   const navigate = useNavigate();
   const { pushModal } = useActionModal();
 
@@ -54,6 +55,7 @@ export function FileActionsMenu(props: Props) {
         icon={<FaEllipsisH />}
         aria-label={`See more for ${props.file.filename}`}
         onClick={(e) => e.stopPropagation()}
+        variant={isDesktop ? "solid" : "ghost"}
       />
       <Portal>
         <MenuList>
