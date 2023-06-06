@@ -62,9 +62,10 @@ export function SearchableRadioPopover(props: Props) {
     setOptions(loadedOptions);
   }
 
+  // TODO: getOptions should be memoized in parent components
   React.useEffect(() => {
     loadOptions();
-  }, [query]);
+  }, [query, getOptions]);
 
   return (
     <Popover

@@ -49,7 +49,7 @@ export function FileActionsMenu(props: Props) {
   const { pushModal } = useActionModal();
 
   return (
-    <Menu>
+    <Menu placement="bottom-end">
       <MenuButton
         as={IconButton}
         icon={<FaEllipsisH />}

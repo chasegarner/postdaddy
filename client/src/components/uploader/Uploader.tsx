@@ -25,6 +25,7 @@ import { useNavigate } from "react-router-dom";
 import { FaArrowUp } from "react-icons/fa";
 import { sleep } from "../../utils";
 import { FiX } from "react-icons/fi";
+import { useIsDesktop } from "../../hooks/desktop";
 
 interface BaseEvent {
   bubbles: boolean;
@@ -129,6 +130,7 @@ type UploaderState =
   | CompletedUploaderState;
 
 export function Uploader(props: Props) {
+  const isDesktop = useIsDesktop();
   const [uploaderState, setUploaderState] = React.useState<UploaderState>({
     status: "initial",
   });
@@ -272,7 +274,10 @@ export function Uploader(props: Props) {
             </Stack>
           )}
           {uploaderState.status === "initial" && (
-            <Stack spacing={"6"}>
+            <Stack
+              spacing={"6"}
+              direction={isDesktop ? "column" : "column-reverse"}
+            >
               <Box display={"flex"} flexDir={"row"} minHeight={"30vh"}>
                 <lr-file-uploader-inline
                   css-src="https://unpkg.com/@uploadcare/blocks@0.20.1/web/file-uploader-inline.min.css"
@@ -293,7 +298,11 @@ export function Uploader(props: Props) {
                   ></lr-upload-ctx-provider>
                 </lr-file-uploader-inline>
               </Box>
-              <HStack spacing={"6"}>
+              <Stack
+                align={isDesktop ? "center" : "flex-start"}
+                direction={isDesktop ? "row" : "column"}
+                spacing={isDesktop ? "6" : "4"}
+              >
                 <Text whiteSpace={"nowrap"} flex={1} fontWeight={"medium"}>
                   Media Classification:
                 </Text>
@@ -313,7 +322,7 @@ export function Uploader(props: Props) {
                     Adult NSFW
                   </option>
                 </Select>
-              </HStack>
+              </Stack>
             </Stack>
           )}
         </>
