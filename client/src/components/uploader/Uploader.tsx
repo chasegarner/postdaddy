@@ -301,7 +301,7 @@ export function Uploader(props: Props) {
               <Stack
                 align={isDesktop ? "center" : "flex-start"}
                 direction={isDesktop ? "row" : "column"}
-                spacing={isDesktop ? "6" : "4"}
+                spacing={isDesktop ? "6" : "3"}
               >
                 <Text whiteSpace={"nowrap"} flex={1} fontWeight={"medium"}>
                   Media Classification:

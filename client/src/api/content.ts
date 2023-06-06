@@ -249,7 +249,6 @@ export async function deleteTagFromContent(
 
 interface GetAllTagsResponse extends GenericSuccessResponse {
   tags: string[];
-  popular: string[];
 }
 
 export async function getAllTags(): AsyncApiResponse<GetAllTagsResponse> {

@@ -1,8 +1,10 @@
 from decimal import Decimal
-from typing import TypedDict, cast
+from typing import Literal, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.error import InvalidInputError
+
+_SortOrder = Literal["popularity", "alphabetically"]
 
 
 class _TagsRecord(TypedDict):
@@ -19,23 +21,17 @@ class TagManager:
     def __init__(self, table_adapter: DynamoAdapter):
         self._table_adapter = table_adapter
 
-    def get_all_tags_and_popular_tags(
-        self, principal_id: str
-    ) -> tuple[list[str], list[str]]:
-        tags = self._get_tags(principal_id)
-        if tags is None:
-            return [], []
-
-        tag_data = tags["data"]
-
-        top_5_keys = sorted(tag_data, key=lambda k: tag_data[k], reverse=True)[:5]
-
-        return sorted(_build_user_facing_tags(tags)), top_5_keys
-
-    def get_tags_list(self, principal_id: str) -> list[str]:
+    def get_tags_list(
+        self, principal_id: str, sort_order: _SortOrder = "popularity"
+    ) -> list[str]:
         tags = self._get_tags(principal_id)
         if tags is None:
             return []
+
+        if sort_order == "popularity":
+            tag_data = tags["data"]
+            return sorted(tag_data, key=lambda k: tag_data[k], reverse=True)
+
         return sorted(_build_user_facing_tags(tags))
 
     def get_tags_set(self, principal_id: str) -> set[str]:

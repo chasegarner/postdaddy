@@ -28,7 +28,6 @@ import { useIsDesktop } from "../../hooks/desktop";
 interface Props {
   files: ContentFile[];
   allTags?: string[];
-  popularTags?: string[];
   filenameTruncateLength?: number;
   updateFile: (file: ContentFile) => void;
   onDeleteFile: (file: ContentFile) => void;
@@ -37,15 +36,8 @@ interface Props {
 }
 
 export function ContentPreviewSidebar(props: Props) {
-  const {
-    files,
-    allTags,
-    popularTags,
-    onDeleteFile,
-    onAddTag,
-    onDeleteTag,
-    updateFile,
-  } = props;
+  const { files, allTags, onDeleteFile, onAddTag, onDeleteTag, updateFile } =
+    props;
   const { pushModal } = useActionModal();
   const { timezone, use24HourTime } = useDatePreferences();
   const isDesktop = useIsDesktop();
@@ -61,7 +53,7 @@ export function ContentPreviewSidebar(props: Props) {
   const file = files[0]!;
 
   return (
-    <Stack spacing="6" pb="16">
+    <Stack position={"relative"} spacing="6" pb="16">
       <Stack spacing={"4"}>
         {(file.type === "image" || file.type === "animation") && (
           <AspectRatio ratio={10 / 7}>
@@ -184,14 +176,13 @@ export function ContentPreviewSidebar(props: Props) {
           size={isDesktop ? "sm" : "md"}
         />
       </Stack>
-      <Stack>
+      <Stack zIndex={"2"}>
         <Text fontWeight={"medium"} color="gray.900">
           Tags
         </Text>
         <FileTagSelectionMultiSelect
           file={file}
           allTags={allTags ?? []}
-          popularTags={popularTags ?? []}
           onAddTag={onAddTag}
           onDeleteTag={onDeleteTag}
           size={isDesktop ? "sm" : "md"}

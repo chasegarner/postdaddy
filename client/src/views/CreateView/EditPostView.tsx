@@ -73,7 +73,9 @@ export function EditPostView() {
           >
             <Icon color={"gray.600"} boxSize={"16"} as={FiAlertTriangle}></Icon>
             <Heading size={"md"}>404'd.</Heading>
-            <Text pb={2}>The post you've requested does not exist.</Text>
+            <Text textAlign={"center"} pb={2}>
+              The post you've requested does not exist.
+            </Text>
             <Button
               as={Link}
               to={Paths.ScheduledPosts}

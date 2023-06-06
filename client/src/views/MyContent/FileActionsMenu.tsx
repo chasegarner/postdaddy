@@ -28,7 +28,6 @@ interface Props {
   onDeleteFile: (file: ContentFile) => void;
   setFileLoading: (loading: boolean) => void;
   allTags?: string[];
-  popularTags?: string[];
   onAddTag?: (file: ContentFile, tag: string) => void;
   onDeleteTag?: (file: ContentFile, tag: string) => void;
 }
@@ -37,7 +36,6 @@ export function FileActionsMenu(props: Props) {
   const {
     file,
     allTags,
-    popularTags,
     onUpdateFile,
     onDeleteFile,
     setFileLoading,
@@ -88,7 +86,6 @@ export function FileActionsMenu(props: Props) {
               pushModal(EditFileTagsModal, {
                 file: file,
                 allTags: allTags,
-                popularTags: popularTags,
                 onAddTag: onAddTag,
                 onDeleteTag: onDeleteTag,
               });

@@ -42,7 +42,6 @@ export function MyContentView() {
   const { pushModal } = useActionModal();
 
   const [fileTags, setFileTags] = React.useState<string[] | undefined>();
-  const [popularTags, setPopularTags] = React.useState<string[] | undefined>();
   const [fileStats, setFileStats] = React.useState<
     FileStats | "error" | undefined
   >();
@@ -65,7 +64,6 @@ export function MyContentView() {
 
     if (success) {
       setFileTags(response.tags);
-      setPopularTags(response.popular);
     } else {
       showApiError(toast, "Failed to load file tags", response);
     }
@@ -235,7 +233,6 @@ export function MyContentView() {
                   onDeleteFile={onDeleteFile}
                   setFileLoading={() => {}}
                   allTags={fileTags}
-                  popularTags={popularTags}
                   onAddTag={addFileTag}
                   onDeleteTag={deleteFileTag}
                 />
@@ -256,7 +253,6 @@ export function MyContentView() {
                   onDeleteFile={onDeleteFile}
                   updateFile={updateFile}
                   allTags={fileTags}
-                  popularTags={popularTags}
                   onAddTag={addFileTag}
                   onDeleteTag={deleteFileTag}
                 />
@@ -279,7 +275,6 @@ export function MyContentView() {
                       onDeleteFile={onDeleteFile}
                       updateFile={updateFile}
                       allTags={fileTags}
-                      popularTags={popularTags}
                       onAddTag={addFileTag}
                       onDeleteTag={deleteFileTag}
                     />

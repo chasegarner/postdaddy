@@ -13,7 +13,7 @@ export function NotFoundView() {
       height={"85vh"}
     >
       <Heading size={"lg"}>404'd.</Heading>
-      <Text fontSize={"xl"} pb={4}>
+      <Text textAlign={"center"} fontSize={"xl"} pb={4}>
         The page you've requested does not exist.
       </Text>
       <Button

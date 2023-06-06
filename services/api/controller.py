@@ -864,7 +864,7 @@ class Controller(metaclass=abc.ABCMeta):
         return self._content_manager.get_file_info(principal.id, file_id)
 
     def get_all_content_tags(self, principal: Principal):
-        return self._tag_manager.get_all_tags_and_popular_tags(principal.id)
+        return self._tag_manager.get_tags_list(principal.id)
 
     @require(Permission.EDIT_CONTENT)
     def update_content_filename(

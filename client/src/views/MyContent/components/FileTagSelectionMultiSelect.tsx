@@ -23,7 +23,6 @@ import { ContentFile } from "../../../api/content";
 interface Props {
   file: ContentFile;
   allTags: string[];
-  popularTags: string[];
   size?: InputProps["size"];
   onAddTag?: (file: ContentFile, tag: string) => void;
   onDeleteTag?: (file: ContentFile, tag: string) => void;
@@ -44,7 +43,7 @@ interface ActionListItem {
 type SelectionItem = TagListItem | ActionListItem;
 
 export function FileTagSelectionMultiSelect(props: Props) {
-  const { file, allTags, popularTags, size, onAddTag, onDeleteTag } = props;
+  const { file, allTags, size, onAddTag, onDeleteTag } = props;
 
   const [inputValue, setInputValue] = React.useState("");
   const [selectedItems, setSelectedItems] = React.useState<string[]>(file.tags);
@@ -72,8 +71,9 @@ export function FileTagSelectionMultiSelect(props: Props) {
 
   // If the input value.trim() === ""
   function generateInitialMenuItems(selectedTags: string[]) {
-    return popularTags
+    return allTags
       .filter((tag) => !selectedTags.includes(tag))
+      .splice(0, 5)
       .map((tag) => {
         return { type: "tag" as any, tag };
       });
@@ -244,6 +244,7 @@ export function FileTagSelectionMultiSelect(props: Props) {
         display={"flex"}
         flexDirection="column"
         flexGrow={1}
+        zIndex={"2"}
       >
         <UnorderedList
           mt={2}
@@ -260,7 +261,7 @@ export function FileTagSelectionMultiSelect(props: Props) {
           {isOpen && menuItems.map((item, index) => makeListItem(item, index))}
         </UnorderedList>
       </Box>
-      <Box display={"inline-block"}>
+      <Box display={"inline-block"} zIndex={"1"}>
         {selectedItems.map(function renderSelectedItem(
           selectedItemForRender,
           index

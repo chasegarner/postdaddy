@@ -172,7 +172,7 @@ export function FilesTableView(props: Props) {
                 borderBottom={"1px"}
                 borderColor={"gray.100"}
                 pt="3"
-                pb="3"
+                pb="11px"
               >
                 <Stack>
                   {innerContent}

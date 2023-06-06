@@ -221,9 +221,9 @@ def delete_files(context: RequestContext, principal: Principal):
 @router.authorized_route("/content/tags", method=HttpMethod.GET)
 def get_all_tags(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
-    tags, popular_tags = controller.get_all_content_tags(principal)
+    tags = controller.get_all_content_tags(principal)
 
-    return success({"tags": tags, "popular": popular_tags})
+    return success({"tags": tags})
 
 
 class _GetUploadStatusRequest(TypedDict):

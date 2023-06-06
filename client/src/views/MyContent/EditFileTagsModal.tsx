@@ -16,7 +16,6 @@ import { FileTagSelectionMultiSelect } from "./components/FileTagSelectionMultiS
 interface OwnEditFileTagsModalProps {
   file: ContentFile;
   allTags?: string[];
-  popularTags?: string[];
   onAddTag?: (file: ContentFile, tag: string) => void;
   onDeleteTag?: (file: ContentFile, tag: string) => void;
 }
@@ -24,7 +23,7 @@ interface OwnEditFileTagsModalProps {
 type EditFileTagsModalProps = ManagableDialogProps & OwnEditFileTagsModalProps;
 
 export function EditFileTagsModal(props: EditFileTagsModalProps) {
-  const { file, allTags, popularTags, onAddTag, onDeleteTag } = props;
+  const { file, allTags, onAddTag, onDeleteTag } = props;
 
   const initialFocusRef = React.useRef<any>();
 
@@ -45,7 +44,6 @@ export function EditFileTagsModal(props: EditFileTagsModalProps) {
             <FileTagSelectionMultiSelect
               file={file}
               allTags={allTags ?? []}
-              popularTags={popularTags ?? []}
               onAddTag={onAddTag}
               onDeleteTag={onDeleteTag}
             />
