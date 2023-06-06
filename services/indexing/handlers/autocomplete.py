@@ -153,7 +153,7 @@ class SubredditAutocompleteHandler:
         queue_adapter: SqsAdapter,
         secret: ScriptAppRedditSecret | None,
         *,
-        allow_new_indexing: bool = False,
+        allow_new_indexing: bool,
         get_indexing_period: Callable[[], timedelta],
     ):
         self._table_adapter = table_adapter

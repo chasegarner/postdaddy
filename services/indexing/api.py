@@ -77,6 +77,7 @@ _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
     _index_table_adapter,
     _event_queue_adapter,
     _index_bot_secret,
+    allow_new_indexing=True,
     get_indexing_period=(
         lambda: get_subreddit_autocomplete_indexing_period(get_app_config())
     ),
