@@ -132,3 +132,12 @@ function ContentPopover(props: ContentPopoverProps) {
     </Popover>
   );
 }
+
+export const typeToContentType: Record<
+  "image" | "video" | "animation",
+  ContentType
+> = {
+  animation: ContentType.Animation,
+  video: ContentType.Video,
+  image: ContentType.Image,
+};

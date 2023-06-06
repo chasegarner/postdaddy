@@ -1,6 +1,10 @@
 import { Box, HStack, Img, Stack, Text } from "@chakra-ui/react";
 import * as React from "react";
-import { ContentPreview, ContentType } from "../../components/ContentPreview";
+import {
+  ContentPreview,
+  ContentType,
+  typeToContentType,
+} from "../../components/ContentPreview";
 import { HelpCircle } from "../../components/HelpCircle";
 import { PostBodyContentsUiLayer } from "../../model/posts";
 
@@ -36,7 +40,7 @@ export const PostPreview = (props: Props) => {
         <Box flexShrink={0} h="10" w="10">
           {media &&
             ContentPreview({
-              initialContentType: ContentType.Image,
+              initialContentType: typeToContentType[contents.info.file_type],
               content: contents.info.url,
               // If the image is NSFW, but the post isn't, NSFW blurring doesn't work
               nsfw,

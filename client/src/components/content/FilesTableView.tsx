@@ -19,7 +19,11 @@ import React from "react";
 import { ContentFile } from "../../api/content";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import { formatBytes } from "../../utils";
-import { ContentPreview, ContentType } from "../ContentPreview";
+import {
+  ContentPreview,
+  ContentType,
+  typeToContentType,
+} from "../ContentPreview";
 import { TanChakraTable } from "../TanChakraTable";
 import { NoFilesView } from "./NoFilesView";
 import {
@@ -255,10 +259,3 @@ export function FilesTableView(props: Props) {
     </Flex>
   );
 }
-
-const typeToContentType: Record<"image" | "video" | "animation", ContentType> =
-  {
-    animation: ContentType.Animation,
-    video: ContentType.Video,
-    image: ContentType.Image,
-  };

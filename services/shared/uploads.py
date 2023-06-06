@@ -48,7 +48,7 @@ class UploadHandler(Generic[AuthorizationInfo, DeletionInfo]):
     async def upload_media(
         self, principal: SimplePrincipal, file_record: FileRecord, file_path: Path
     ):
-        if file_record["mime"] == "image/gif":
+        if file_record["type"] == "animation":
             result = await self._uploader.upload_video_async(
                 self._authorization, file_path, True
             )

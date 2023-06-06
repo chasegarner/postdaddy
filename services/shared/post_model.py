@@ -3,6 +3,7 @@ from enum import Enum
 from typing import Literal, TypedDict
 
 from shared.analytics import DeletionCause
+from shared.content.filesystem import ContentType
 from shared.reddit.flair import UserVisibleLinkFlair
 
 
@@ -48,7 +49,7 @@ class CreatePostRequest(_CreatePostRequestOptional):
 class MediaFileInfo(TypedDict):
     file_id: str
     transforms: str | None
-    mime_type: str
+    file_type: ContentType
 
 
 class DisplayMediaFileInfo(TypedDict):

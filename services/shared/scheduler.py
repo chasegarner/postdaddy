@@ -826,7 +826,7 @@ def _make_user_visible_post_content(post: DynamoStandalonePost):
         url = _media_url_resolver.get_preview_url(
             post_content["body"]["info"]["file_id"],
             post_content["body"]["info"]["transforms"],
-            post_content["body"]["info"]["mime_type"],
+            post_content["body"]["info"]["file_type"],
         )
         user_visible_post_content = {
             **post_content,
@@ -835,6 +835,7 @@ def _make_user_visible_post_content(post: DynamoStandalonePost):
                 "info": {
                     "url": url,
                     "file_id": post_content["body"]["info"]["file_id"],
+                    "file_type": post_content["body"]["info"]["file_type"],
                 },
             },
         }

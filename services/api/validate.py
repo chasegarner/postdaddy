@@ -74,7 +74,7 @@ class FileValidator:
 def _make_media_info(file_record: FileRecord) -> MediaFileInfo:
     return {
         "file_id": file_record["id"],
-        "mime_type": file_record["mime"],
+        "file_type": file_record["type"],
         # TODO (PD-5): There's potential for a bug here. If a user loads a CSV session, leaves it,
         # edits the media, and returns to the CSV session, there's a chance that the
         # old transforms will be used in the scheduled post. A TTL cache would reduce
@@ -352,7 +352,7 @@ class RedditValidationPipeline:
                 )
                 new_info: DisplayMediaFileInfo = {
                     "url": _media_url_resolver.get_preview_url(
-                        info["file_id"], info["transforms"], info["mime_type"]
+                        info["file_id"], info["transforms"], info["file_type"]
                     ),
                     "file_id": info["file_id"],
                 }

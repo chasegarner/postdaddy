@@ -408,7 +408,7 @@ async def _prepare_post_for_praw(
             file_path = await _get_file_path_or_download(
                 inner_content["info"]["file_id"], file_record["url"]
             )
-            if file_record["mime"] == "image/gif":
+            if file_record["type"] == "animation":
                 post_content = {
                     **base_post_content,
                     "video_path": str(file_path),

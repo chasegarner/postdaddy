@@ -14,6 +14,7 @@ import { useActionModal } from "../../../components/ActionDialog";
 import {
   ContentPreview,
   ContentType,
+  typeToContentType,
 } from "../../../components/ContentPreview";
 import { showApiError } from "../../../context/NotificationContext";
 import { ChooseFileModal } from "../components/ChooseFileModal";
@@ -63,7 +64,7 @@ export function FormImageInput(props: Props) {
         selectedFile !== "unknown" && (
           <HStack>
             <ContentPreview
-              initialContentType={ContentType.Image}
+              initialContentType={typeToContentType[selectedFile.type]}
               content={selectedFile.url}
               nsfw={selectedFile.classification !== "sfw"}
             />

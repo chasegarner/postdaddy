@@ -926,13 +926,13 @@ class _UploadcareFileGetter:
         file_id = self._get_file_id(file_record)
         if file_record["type"] == "image" or file_record["type"] == "animation":
             return self._uc_getter.get_preview_url(
-                file_id, file_record["image"]["transforms"], file_record["mime"]
+                file_id, file_record["image"]["transforms"], file_record["type"]
             )
         elif file_record["type"] == "video":
             return self._uc_getter.get_preview_url(
-                file_id, file_record["video"]["transforms"], file_record["mime"]
+                file_id, file_record["video"]["transforms"], file_record["type"]
             )
-        return self._uc_getter.get_preview_url(file_id, "", file_record["mime"])
+        return self._uc_getter.get_preview_url(file_id, "", file_record["type"])
 
     def _get_file_id(self, file_record: RawFileRecord):
         _file_prefix, file_id = file_record[_SORT_KEY_NAME].split("_", maxsplit=1)
@@ -949,8 +949,10 @@ class UploadcareUrlGetter:
             return self.get_original_url(file_id) + transforms
         return self.get_original_url(file_id)
 
-    def get_preview_url(self, file_id: str, transforms: str | None, mime_type: str):
-        if mime_type.startswith("image/") and mime_type != "image/gif":
+    def get_preview_url(
+        self, file_id: str, transforms: str | None, file_type: ContentType
+    ):
+        if file_type == "image":
             return (
                 self.get_transformed_url(file_id, transforms)
                 + "-/preview/-/quality/smart_retina/-/format/auto/"

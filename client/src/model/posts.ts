@@ -16,6 +16,7 @@ interface LinkContent {
 interface MediaFileInfo {
   file_id: string;
   url: string;
+  file_type: "animation" | "image" | "video";
 }
 
 interface MediaContent {
