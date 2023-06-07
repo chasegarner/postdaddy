@@ -145,6 +145,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
   const actionButton = (
     <Button
+      width={isDesktop ? undefined : "100%"}
       isDisabled={actionButtonDisabled}
       colorScheme={managed.guardrailsOff ? "yellow" : "blue"}
       isLoading={submitting}
@@ -179,6 +180,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
   const secondaryButton = (
     <Button
+      width={isDesktop ? undefined : "100%"}
       isDisabled={actionButtonDisabled}
       colorScheme={"gray"}
       isLoading={submitting}
@@ -195,7 +197,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   );
 
   return (
-    <Container py="8" maxW={"7xl"}>
+    <Container py={isDesktop ? 8 : 0} maxW={"7xl"}>
       <DialogBox
         title="Cancel Post?"
         okButtonTitle="Discard Post"
@@ -213,6 +215,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
         alignItems={{ base: "stretch", md: "flex-end" }}
         direction={{ base: "column", md: "row" }}
         justifyContent={"space-between"}
+        mb={isDesktop ? undefined : 4}
+        spacing={isDesktop ? undefined : 3}
       >
         <HeadingGroup title={props.title} description={props.description} />
         {props.showPostType && (
@@ -223,7 +227,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
           />
         )}
       </Stack>
-      <Divider mt={4} mb={6}></Divider>
+      {isDesktop && <Divider mt={4} mb={6}></Divider>}
       <form onSubmit={managed.formik.handleSubmit}>
         <Stack spacing={"4"} direction={"column"}>
           <FormRedditAccountSelect
@@ -295,7 +299,12 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
           {managed.formik.values.postDeletionEnabled && (
             <FormPostDeletionOptions formik={managed.formik} />
           )}
-          <Stack pt={4} direction={{ base: "column", md: "row-reverse" }}>
+          <Stack
+            pt={4}
+            pb={4}
+            spacing={isDesktop ? undefined : 4}
+            direction={isDesktop ? "row-reverse" : "column"}
+          >
             <Tooltip
               label={actionButtonDisabledReason}
               isDisabled={!actionButtonDisabled}
@@ -312,6 +321,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
             )}
             {props.showCancelButton && (
               <Button
+                width={isDesktop ? undefined : "100%"}
                 colorScheme={"gray"}
                 isDisabled={submitting}
                 onClick={() =>

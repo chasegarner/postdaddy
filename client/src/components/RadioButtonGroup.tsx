@@ -19,12 +19,14 @@ interface RadioButtonGroupProps<T>
   value?: T;
   defaultValue?: string;
   onChange?: (value: T) => void;
+  fullWidth?: boolean;
 }
 
 export const RadioButtonGroup = <T extends string>(
   props: RadioButtonGroupProps<T>
 ) => {
-  const { children, name, defaultValue, value, onChange, ...rest } = props;
+  const { children, name, defaultValue, value, onChange, fullWidth, ...rest } =
+    props;
   const { getRootProps, getRadioProps } = useRadioGroup({
     name,
     defaultValue,
@@ -49,6 +51,7 @@ export const RadioButtonGroup = <T extends string>(
 
           return React.cloneElement(button, {
             ...styleProps,
+            fullWidth: fullWidth,
             radioProps: getRadioProps({
               value: button.props.value,
               disabled: props.isDisabled || button.props.isDisabled,
@@ -68,10 +71,11 @@ interface RadioButtonProps extends ButtonProps {
   value: string;
   radioProps?: UseRadioProps;
   leftIcon?: ButtonOptions["leftIcon"];
+  fullWidth?: boolean;
 }
 
 export const RadioButton = (props: RadioButtonProps) => {
-  const { radioProps, ...rest } = props;
+  const { radioProps, fullWidth, ...rest } = props;
   const { getInputProps, getCheckboxProps, getLabelProps } =
     useRadio(radioProps);
   const id = useId(undefined, "radio-button");
@@ -85,6 +89,7 @@ export const RadioButton = (props: RadioButtonProps) => {
       as="label"
       cursor="pointer"
       {...labelProps}
+      flex={fullWidth ? "1" : undefined}
       sx={{
         ".focus-visible + [data-focus]": {
           boxShadow: "outline",
@@ -94,6 +99,7 @@ export const RadioButton = (props: RadioButtonProps) => {
     >
       <input {...inputProps} aria-labelledby={id} />
       <Button
+        width={"100%"}
         id={id}
         as="div"
         leftIcon={props.leftIcon}

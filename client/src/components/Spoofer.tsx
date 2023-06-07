@@ -77,7 +77,6 @@ export function Spoofer(props: Props) {
           <Input
             isDisabled={isLoading}
             ref={initialFocusRef}
-            type="search"
             autoComplete="off"
             autoCapitalize="off"
             autoCorrect="off"

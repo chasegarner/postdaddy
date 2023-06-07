@@ -7,6 +7,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import * as React from "react";
+import { useIsDesktop } from "../../hooks/desktop";
 
 interface HeadingGroupProps extends StackProps {
   title: string;
@@ -15,7 +16,17 @@ interface HeadingGroupProps extends StackProps {
 }
 
 export const HeadingGroup = (props: HeadingGroupProps) => {
+  const isDesktop = useIsDesktop();
   const { title, description, size, ...stackProps } = props;
+
+  if (!isDesktop) {
+    return (
+      <Heading size={size ?? "xs"} fontWeight="semibold">
+        {title}
+      </Heading>
+    );
+  }
+
   return (
     <Stack spacing="1" {...stackProps}>
       <Heading size={size ?? "md"} fontWeight="semibold">

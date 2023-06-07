@@ -6,6 +6,7 @@ import {
 } from "../../../components/RadioButtonGroup";
 import { RedditPostValidationRules } from "../../../model/validation";
 import { FormikType } from "../shared";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
   formik: FormikType;
@@ -14,11 +15,13 @@ interface Props {
 }
 
 export function FormPostTypeRadio(props: Props) {
+  const isDesktop = useIsDesktop();
   return (
     <RadioButtonGroup
       id="type"
       defaultValue="link"
       size={"md"}
+      fullWidth={isDesktop ? false : true}
       {...props.formik.getFieldProps("type")}
       onChange={(updatedValue) => {
         if (
