@@ -13,6 +13,7 @@ import {
   ModalProps,
 } from "@chakra-ui/react";
 import React from "react";
+import { useIsDesktop } from "../hooks/desktop";
 
 interface Props {
   title: string;
@@ -35,6 +36,7 @@ interface Props {
 }
 
 export function DialogBox(props: Props) {
+  const isDesktop = useIsDesktop();
   const okButtonText = props.okButtonTitle ?? "OK";
   return (
     <Modal
@@ -62,6 +64,7 @@ export function DialogBox(props: Props) {
               <Button
                 variant="outline"
                 isDisabled={props.awaiting}
+                size={isDesktop ? "md" : "sm"}
                 onClick={props.cancelButtonAction ?? props.onClose}
                 {...props.cancelButtonProps}
               >
@@ -72,6 +75,7 @@ export function DialogBox(props: Props) {
               colorScheme="blue"
               isLoading={props.awaiting}
               loadingText={okButtonText}
+              size={isDesktop ? "md" : "sm"}
               onClick={props.okButtonAction ?? props.onClose}
               {...props.okButtonProps}
             >

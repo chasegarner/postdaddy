@@ -36,6 +36,7 @@ import {
   buildImportTableFloatingRightColumn,
 } from "./import-table";
 import { PaginationButtonGroup } from "./components/PaginationButtonGroup";
+import { useIsDesktop } from "../../hooks/desktop";
 
 export function BulkImportConfirmView() {
   const navigate = useNavigate();
@@ -118,6 +119,8 @@ interface InnerProps {
 function InnerView(props: InnerProps) {
   const { pendingPostsManager, normalizedTimezone, use24HourTime, returnHome } =
     props;
+
+  const isDesktop = useIsDesktop();
 
   React.useEffect(() => {
     if (pendingPostsManager.posts.pending.count === 0) {
@@ -262,7 +265,7 @@ function InnerView(props: InnerProps) {
     <ProcessLayout
       title={truncateStringWithEllipsis(
         pendingPostsManager.session.sourceFilename,
-        30
+        isDesktop ? 30 : 20
       )}
       backButtonText="Finish later"
       backButtonAction={returnHome}
@@ -271,20 +274,21 @@ function InnerView(props: InnerProps) {
         minH={"0"}
         flex="1 1 auto"
         justify={"space-between"}
-        spacing={"20"}
+        spacing={isDesktop ? "20" : "6"}
       >
-        <Container flex={0} mt={8}>
+        <Container flex={0} mt={isDesktop ? 8 : 0}>
           <Stack align={"center"}>
             <Heading size="xs">
               Uploaded {pendingPostsManager.posts.pending.count} post
               {pendingPostsManager.posts.pending.count !== 1 ? "s" : ""}
               {invalidCount > 0 ? `, ${validCount} valid` : ""}
             </Heading>
-            <Text>
-              You can import all valid posts or make corrections below.
+            <Text textAlign={"center"}>
+              You can import all valid posts or make{" "}
+              {invalidCount > 0 ? "corrections" : "changes"} below.
             </Text>
             <HStack pt={4} justify={"space-between"}>
-              <Stack direction={{ base: "column", md: "row-reverse" }}>
+              <Stack direction={"row-reverse"}>
                 <Tooltip
                   isDisabled={!hasPostsWithBestTimesLoading}
                   label="Can't submit until best times for all posts are loaded."
@@ -296,6 +300,7 @@ function InnerView(props: InnerProps) {
                       isDisabled={
                         !hasValidPosts || hasPostsWithBestTimesLoading
                       }
+                      size={isDesktop ? "md" : "sm"}
                       onClick={async () =>
                         await showConfirmImportDialog(
                           pendingPostsManager.session.id
@@ -311,6 +316,7 @@ function InnerView(props: InnerProps) {
                 <Button
                   colorScheme="red"
                   leftIcon={<FiTrash2 />}
+                  size={isDesktop ? "md" : "sm"}
                   onClick={async () =>
                     await showCancelImportDialog(
                       pendingPostsManager.session.sourceFilename
@@ -324,9 +330,14 @@ function InnerView(props: InnerProps) {
           </Stack>
         </Container>
         <Stack spacing={0} minH={"0"} flex={1}>
-          <HStack mx={6} justify={"flex-end"} flex={0}>
+          <HStack
+            mx={6}
+            justify={isDesktop ? "flex-end" : "space-between"}
+            flex={0}
+          >
             <Text mr={4} fontSize={"sm"} color={"gray.500"}>
-              Showing rows {pendingPostsManager.paging.firstRow}-
+              {isDesktop ? "Showing rows" : "Rows"}{" "}
+              {pendingPostsManager.paging.firstRow}-
               {pendingPostsManager.paging.lastRow} of{" "}
               {pendingPostsManager.posts.pending.count}
             </Text>

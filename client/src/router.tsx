@@ -131,6 +131,7 @@ export const router = createBrowserRouter([
             exit={{ opacity: 0 }}
           >
             <BulkImportConfirmView />
+            <ScrollToTop />
           </motion.div>
         ),
       },
@@ -144,6 +145,7 @@ export const router = createBrowserRouter([
             exit={{ opacity: 0 }}
           >
             <HighLevelSubscriptionPaymentView />
+            <ScrollToTop />
           </motion.div>
         ),
       },
@@ -156,7 +158,8 @@ export const router = createBrowserRouter([
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <ChangeSubscriptionView />{" "}
+            <ChangeSubscriptionView />
+            <ScrollToTop />
           </motion.div>
         ),
       },

@@ -24,6 +24,7 @@ import { Paths } from "../../routes";
 import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
 import { ConfirmSubscriptionChangeModal } from "./components/ConfirmSubscriptionChangeModal";
 import { formatBillingDate } from "../../utilities/date";
+import { useIsDesktop } from "../../hooks/desktop";
 
 export function ChangeSubscriptionView() {
   const { subscription } = useApplicationContext();
@@ -34,6 +35,7 @@ export function ChangeSubscriptionView() {
   const { pushModal, showModal } = useActionModal();
 
   const { timezone, use24HourTime } = useDatePreferences();
+  const isDesktop = useIsDesktop();
 
   if (subscription.current === null) {
     return <Navigate to={Paths.Subscription} />;
@@ -65,13 +67,14 @@ export function ChangeSubscriptionView() {
 
   return (
     <ProcessLayout
-      backButtonText="Return to Settings"
+      backButtonText={isDesktop ? "Return to Settings" : "Back"}
       backButtonAction={returnToSubscriptionSettings}
       rightButton={
         <Button
           colorScheme={"red"}
           variant="ghost"
           leftIcon={<FaRegTimesCircle />}
+          size={isDesktop ? "md" : "sm"}
           onClick={() =>
             showModal({
               title: "Cancel Subscription?",
@@ -116,7 +119,7 @@ export function ChangeSubscriptionView() {
       }
     >
       <Stack>
-        <Heading fontSize={"5xl"} textAlign={"center"}>
+        <Heading size={isDesktop ? "lg" : "sm"} textAlign={"center"}>
           Change Subscription
         </Heading>
         {/* TODO: If the user's current plan is no longer purchasable, let them know with the caveat flag */}

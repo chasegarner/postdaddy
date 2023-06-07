@@ -1,9 +1,18 @@
-import { Box, Button, Flex, Heading, HStack, Stack } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  Flex,
+  Heading,
+  HStack,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
 import * as React from "react";
 import { FaArrowLeft } from "react-icons/fa";
 import { SpooferBanner } from "../components/SpooferBanner";
 import { useApplicationContext } from "../context/UserInfoContext";
 import { Crisp } from "crisp-sdk-web";
+import { useIsDesktop } from "../hooks/desktop";
 
 interface Props {
   title?: string;
@@ -15,6 +24,7 @@ interface Props {
 
 export const ProcessLayout = (props: Props) => {
   const { user } = useApplicationContext();
+  const isDesktop = useIsDesktop();
 
   React.useEffect(() => {
     if (!user.spoofed) {
@@ -29,32 +39,38 @@ export const ProcessLayout = (props: Props) => {
       height={"100vh"}
       bg="bg-canvas"
     >
-      <Stack minW={0} height="100%" flex="1">
+      <Stack minW={0} flex="1">
         {user.spoofed && <SpooferBanner />}
-        <Box flex="0 1 auto">
-          <Flex direction="column" align="center" px={4}>
-            <Stack spacing={6} mt="6" width={"100%"} mb={6}>
-              <HStack justify={"space-between"}>
-                <HStack flex={1} justifySelf={"flex-start"}>
-                  <Button
-                    leftIcon={<FaArrowLeft />}
-                    variant="ghost"
-                    onClick={() => props.backButtonAction()}
-                  >
-                    {props.backButtonText}
-                  </Button>
-                </HStack>
-                {props.title !== undefined && (
-                  <Stack>
-                    <Heading size={"sm"}>{props.title}</Heading>
-                  </Stack>
-                )}
-                <HStack flex={1} justifySelf={"flex-end"}></HStack>
-                {props.rightButton !== undefined && props.rightButton}
-              </HStack>
-            </Stack>
-          </Flex>
-        </Box>
+        <HStack
+          spacing={6}
+          mt={isDesktop ? 6 : 5}
+          width={"100%"}
+          px={isDesktop ? 4 : 2}
+          mb={6}
+          justify={"space-between"}
+          align={"center"}
+        >
+          <HStack flex={1} justifySelf={"flex-start"}>
+            <Button
+              leftIcon={<FaArrowLeft />}
+              variant="ghost"
+              onClick={() => props.backButtonAction()}
+              size={isDesktop ? "md" : "sm"}
+            >
+              {props.backButtonText}
+            </Button>
+          </HStack>
+          {props.title !== undefined && isDesktop && (
+            <Heading size={"sm"}>{props.title}</Heading>
+          )}
+          {props.title !== undefined && !isDesktop && (
+            <Text fontWeight={"medium"} fontSize={"md"}>
+              {props.title}
+            </Text>
+          )}
+          <HStack flex={1} justifySelf={"flex-end"}></HStack>
+          {props.rightButton !== undefined && props.rightButton}
+        </HStack>
         {props.children}
       </Stack>
     </Flex>
