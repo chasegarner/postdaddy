@@ -21,7 +21,13 @@ export function FilterToolbar(props: Props) {
   const isDesktop = useIsDesktop();
 
   return (
-    <HStack flex={1} mx={6} mb={6} spacing={6} justify="space-between">
+    <HStack
+      flex={1}
+      mx={isDesktop ? 6 : 4}
+      mb={isDesktop ? 6 : 3}
+      spacing={6}
+      justify="space-between"
+    >
       <Stack direction={isDesktop ? "row" : "column"} spacing={3} flex={1}>
         <SingleSelectFilterButton
           size={isDesktop ? "md" : "sm"}

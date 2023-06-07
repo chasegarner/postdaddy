@@ -32,8 +32,12 @@ import {
   useApplicationContext,
   useDatePreferences,
 } from "../../context/UserInfoContext";
-import { SwitchViewDropdown } from "./components/SwitchViewDropdown";
+import {
+  SwitchViewDropdown,
+  SwitchViewLabel,
+} from "./components/SwitchViewDropdown";
 import { usePostsPaginator } from "./paging";
+import { useIsDesktop } from "../../hooks/desktop";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -122,6 +126,7 @@ export function BaseView(props: Props) {
 
 export function _BaseView(props: InnerProps) {
   const location = useLocation();
+  const isDesktop = useIsDesktop();
 
   const { showModal } = useActionModal();
   const appContext = useApplicationContext();
@@ -180,7 +185,11 @@ export function _BaseView(props: InnerProps) {
       title: "Delete this post?",
       children: (
         <Text>
-          {`The post titled "${row.content.title}" will be deleted from the queue. This action cannot be undone.`}
+          The post titled{" "}
+          <Text fontWeight={"semibold"} as="span">
+            "{row.content.title}"
+          </Text>{" "}
+          will be deleted from the queue. This action cannot be undone.
         </Text>
       ),
       action: async (close, setLoading) => {
@@ -213,11 +222,17 @@ export function _BaseView(props: InnerProps) {
   return (
     <>
       <Stack>
-        <HStack mx={6} my={6} justify={"space-between"}>
+        {!isDesktop && <SwitchViewLabel />}
+        <HStack
+          px={isDesktop ? 6 : 4}
+          py={isDesktop ? 6 : 2}
+          justify={"space-between"}
+        >
           <HStack>
-            <SwitchViewDropdown />
+            {isDesktop && <SwitchViewDropdown />}
             {dateRange && props.dateRangeOptions?.managed === false && (
               <DateRangePickerButton
+                size={isDesktop ? "md" : "sm"}
                 fromDate={getSimpleDateFromString(dateRange.start)}
                 toDate={getSimpleDateFromString(dateRange.end)}
                 onRangeChanged={(range) => {
@@ -230,13 +245,14 @@ export function _BaseView(props: InnerProps) {
           </HStack>
           <HStack>
             <ToggleButton
+              size={isDesktop ? "md" : "sm"}
+              initialState={filterToolbarOpen}
               icon={<FaFilter />}
               onOn={() => setFilterToolbarOpen(true)}
               onOff={() => setFilterToolbarOpen(false)}
-              initialState={filterToolbarOpen}
-              aria-label="Show filters"
+              aria-label={filterToolbarOpen ? "Hide filters" : "Show filters"}
             >
-              Filters
+              {isDesktop ? "Filters" : undefined}
             </ToggleButton>
           </HStack>
         </HStack>
@@ -257,8 +273,7 @@ export function _BaseView(props: InnerProps) {
           />
         </Collapse>
       </Stack>
-      <Divider mb={6} />
-      <Box as="section" py="4">
+      <Box as="section" py={isDesktop ? 4 : 0}>
         <Box mx="auto">
           <Box overflowX="auto">
             {props.children &&

@@ -1,6 +1,8 @@
 import { ChevronDownIcon } from "@chakra-ui/icons";
 import {
+  Box,
   Button,
+  Flex,
   Menu,
   MenuButton,
   MenuItem,
@@ -74,6 +76,51 @@ export function SwitchViewDropdown() {
         </MenuList>
       </Portal>
     </Menu>
+  );
+}
+
+export function SwitchViewLabel() {
+  const currentLocation = useLocation();
+  const activeButton = buttonData.find(
+    (button) => currentLocation.pathname === button.path
+  );
+
+  return (
+    <Flex flex={1}>
+      <Menu placement="bottom">
+        <MenuButton
+          as={Button}
+          flex={1}
+          pt="6"
+          pb="6"
+          leftIcon={activeButton?.icon ?? <FaListUl />}
+          rightIcon={<ChevronDownIcon />}
+          backgroundColor={"transparent"}
+          borderColor={"chakra-border-color"}
+          borderTopWidth={"0px"}
+          borderLeftWidth={"0px"}
+          borderRightWidth={"0px"}
+          borderBottomWidth={"1px"}
+          borderRadius={"none"}
+        >
+          {activeButton?.label ?? "(empty)"}
+        </MenuButton>
+        <Portal>
+          <MenuList>
+            {buttonData.map((button) => (
+              <NavItem
+                key={button.label}
+                icon={button.icon}
+                path={button.path}
+                active={currentLocation.pathname === button.path}
+              >
+                {button.label}
+              </NavItem>
+            ))}
+          </MenuList>
+        </Portal>
+      </Menu>
+    </Flex>
   );
 }
 

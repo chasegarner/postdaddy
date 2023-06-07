@@ -17,6 +17,7 @@ interface Props {
   nsfw: boolean;
   titleError?: string;
   contentError?: string;
+  additionalText?: string;
 }
 
 export const PostPreview = (props: Props) => {
@@ -29,6 +30,7 @@ export const PostPreview = (props: Props) => {
     nsfw,
     titleError,
     contentError,
+    additionalText,
   } = props;
   const media = contents.type === "media" && contents.info !== null;
   const brokenMedia = contents.type === "media" && contents.info === null;
@@ -89,7 +91,7 @@ export const PostPreview = (props: Props) => {
             fontWeight={contentError ? "medium" : "normal"}
           >
             {subreddit && accountName
-              ? `r/${subreddit} as ${accountName}`
+              ? `${accountName} → r/${subreddit}`
               : link ??
                 (excerpt === "" || excerpt === undefined
                   ? "(title only)"
@@ -97,6 +99,18 @@ export const PostPreview = (props: Props) => {
           </Text>
           {contentError && <HelpCircle helpContent={contentError} />}
         </HStack>
+        {additionalText && (
+          <Text
+            fontSize="sm"
+            color={contentError ? "red.500" : "gray.500"}
+            maxW={"xs"}
+            overflow={"hidden"}
+            textOverflow={"ellipsis"}
+            fontWeight={contentError ? "medium" : "normal"}
+          >
+            {additionalText}
+          </Text>
+        )}
       </Box>
     </Stack>
   );
