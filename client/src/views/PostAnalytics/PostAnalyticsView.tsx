@@ -7,7 +7,7 @@ import {
   Text,
 } from "@chakra-ui/react";
 import React from "react";
-import { FaReddit, FaUser } from "react-icons/fa";
+import { FaUser } from "react-icons/fa";
 import { AllPostAnalytics, getAllPostAnalytics } from "../../api/analytics";
 import { Card } from "../../components/Card";
 import DateRangePickerButton from "../../components/DateRangePickerButton";
@@ -27,8 +27,7 @@ import { LoadingView } from "../LoadingView";
 import { EnagagementChart } from "./components/EngagementChart";
 import { StatsSummaryStack } from "./components/StatsSummaryStack";
 import { DateRangePresetSelectionButtons } from "../../components/DateRangePresetSelectionButtons";
-import { SearchableSingleSelectFilterButton } from "../../components/filter/button/SearchableSingleSelectFilterButton";
-import { autocompleteSubreddits } from "../../api/subreddits";
+import { SubredditSearchableSingleSelectFilterButton } from "../../components/subreddit/SubredditSearchableSingleSelectFilterButton";
 
 export function PostAnalyticsView() {
   const { timezone } = useDatePreferences();
@@ -74,19 +73,6 @@ export function PostAnalyticsView() {
       setAllAnalytics("error");
       setAccountFilters([]);
       setDefaultSubredditFilters([]);
-    }
-  }
-
-  async function loadSubredditAutocompletions(query: string) {
-    const [success, response] = await autocompleteSubreddits(
-      query,
-      "completed"
-    );
-
-    if (success) {
-      return response.subreddit;
-    } else {
-      return [];
     }
   }
 
@@ -179,30 +165,12 @@ export function PostAnalyticsView() {
                 </Button>
               </RadioPopover>
             )}
-            <SearchableSingleSelectFilterButton
-              unselectedLabel="All Subreddits"
-              selectedOption={
-                selectedSubreddit === undefined
-                  ? undefined
-                  : {
-                      label: selectedSubreddit,
-                      value: selectedSubreddit,
-                    }
-              }
-              onSelect={(option) => setSelectedSubreddit(option?.value)}
-              getOptions={async (query) => {
-                if (query.trim() === "") {
-                  return defaultSubredditFilters.slice(0, 5).map((tag) => {
-                    return { label: tag, value: tag };
-                  });
-                }
-                const resolvedQuery = query.toLowerCase().trim();
-                const autocompleteSubredditFilters =
-                  await loadSubredditAutocompletions(resolvedQuery);
-                return autocompleteSubredditFilters.map((tag) => {
-                  return { label: tag, value: tag };
-                });
-              }}
+            <SubredditSearchableSingleSelectFilterButton
+              label="All Subreddits"
+              lifecycleStatus="completed"
+              defaultSubreddits={defaultSubredditFilters}
+              selectedSubreddit={selectedSubreddit}
+              setSelectedSubreddit={setSelectedSubreddit}
             />
           </HStack>
         </HStack>

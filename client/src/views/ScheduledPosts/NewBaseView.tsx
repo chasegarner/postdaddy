@@ -253,6 +253,7 @@ export function _BaseView(props: InnerProps) {
             selectedSubreddits={props.selectedSubreddits}
             updateSelectedSubreddits={props.setSelectedSubreddits}
             rows={posts}
+            lifecycleStatus={props.status}
           />
         </Collapse>
       </Stack>

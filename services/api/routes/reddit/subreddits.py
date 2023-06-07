@@ -108,9 +108,12 @@ def set_subreddit_as_unfavorited(context: RequestContext, principal: Principal):
     return success({"unfavorited": normalized_subreddit_name})
 
 
-class _GetSubredditAutocompletionsRequest(TypedDict):
-    query: str
+class _GetSubredditAutocompletionsRequestBase(TypedDict, total=False):
     status: str
+
+
+class _GetSubredditAutocompletionsRequest(_GetSubredditAutocompletionsRequestBase):
+    query: str
 
 
 @router.authorized_route("/reddit/subreddits/autocomplete", method=HttpMethod.GET)
@@ -120,10 +123,13 @@ def get_subreddit_autocompletions(context: RequestContext, principal: Principal)
     if not request:
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad query or status")
 
-    try:
-        status = LifecycleStatus(request["status"])
-    except ValueError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid status")
+    if raw_status := request.get("status"):
+        try:
+            status = LifecycleStatus(raw_status)
+        except ValueError:
+            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid status")
+    else:
+        status = None
 
     controller = get_controller(principal)
     subreddits = controller.get_subreddit_filter_autocompletions(

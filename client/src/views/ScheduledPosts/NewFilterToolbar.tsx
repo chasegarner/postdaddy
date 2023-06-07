@@ -1,8 +1,10 @@
-import { Button, HStack } from "@chakra-ui/react";
+import { HStack, Stack } from "@chakra-ui/react";
 import React from "react";
-import { MultiSelectOption } from "../../components/filter/popover/MultiSelectPopover";
-import { PostRow } from "../../model/posts";
-import { MultiSelectDropdown } from "../../components/filter/button/MultiSelectDropdown";
+import { LifecycleStatus, PostRow } from "../../model/posts";
+import { useIsDesktop } from "../../hooks/desktop";
+import { SearchableSingleSelectFilterButton } from "../../components/filter/button/SearchableSingleSelectFilterButton";
+import { SingleSelectFilterButton } from "../../components/filter/button/SingleSelectFilterButton";
+import { SubredditSearchableSingleSelectFilterButton } from "../../components/subreddit/SubredditSearchableSingleSelectFilterButton";
 
 interface Props {
   rows?: PostRow[];
@@ -12,81 +14,51 @@ interface Props {
   subreddits: string[];
   selectedSubreddits: string[];
   updateSelectedSubreddits: (s: string[]) => void;
+  lifecycleStatus: LifecycleStatus | undefined;
 }
 
 export function FilterToolbar(props: Props) {
-  const [allSeenSubreddits] = React.useState<Set<string>>(new Set());
-  props.rows?.forEach((value) =>
-    allSeenSubreddits.add(value.content.subreddit)
-  );
-
-  const availableSubreddits = Array.from(allSeenSubreddits).sort();
-  const options: MultiSelectOption[] = availableSubreddits.map((sr) => {
-    return {
-      displayName: sr,
-      value: sr.toLowerCase(),
-    };
-  });
-
-  const filterFields = [props.selectedAccounts, props.selectedSubreddits];
-
-  function areFiltersEnabled() {
-    return filterFields.some((filterValues) => filterValues.length > 0);
-  }
-
-  function clearFilters() {
-    props.updateSelectedAccounts([]);
-    props.updateSelectedSubreddits([]);
-  }
+  const isDesktop = useIsDesktop();
 
   return (
-    <HStack
-      width={"100%"}
-      spacing={6}
-      borderTop={"1px"}
-      borderColor={"chakra-border-color"}
-      justify="space-between"
-    >
-      <HStack spacing={0} flex={1}>
-        <MultiSelectDropdown
-          flex={1}
-          title="Reddit Account"
-          options={props.accounts.map((accountName) => {
-            return {
-              displayName: accountName,
-              value: accountName,
-            };
+    <HStack flex={1} mx={6} mb={6} spacing={6} justify="space-between">
+      <Stack direction={isDesktop ? "row" : "column"} spacing={3} flex={1}>
+        <SingleSelectFilterButton
+          size={isDesktop ? "md" : "sm"}
+          unselectedLabel="Reddit account"
+          selectedOption={
+            props.selectedAccounts.length === 0
+              ? undefined
+              : {
+                  label: props.selectedAccounts[0]!,
+                  value: props.selectedAccounts[0]!,
+                }
+          }
+          options={props.accounts.map((account) => {
+            return { label: account, value: account };
           })}
-          selectedOptions={props.selectedAccounts}
-          onOptionsChange={props.updateSelectedAccounts}
+          onSelect={(option) =>
+            props.updateSelectedAccounts(
+              option === undefined ? [] : [option.value]
+            )
+          }
         />
-        <MultiSelectDropdown
-          flex={1}
-          title="Subreddit"
-          options={options}
-          selectedOptions={props.selectedSubreddits}
-          onOptionsChange={props.updateSelectedSubreddits}
+        <SubredditSearchableSingleSelectFilterButton
+          label="Subreddit"
+          lifecycleStatus={props.lifecycleStatus}
+          defaultSubreddits={[]}
+          selectedSubreddit={
+            props.selectedSubreddits.length > 0
+              ? props.selectedSubreddits[0]!
+              : undefined
+          }
+          setSelectedSubreddit={(subreddit) =>
+            subreddit === undefined
+              ? props.updateSelectedSubreddits([])
+              : props.updateSelectedSubreddits([subreddit])
+          }
         />
-        {/* <MultiSelectDropdown
-          flex={1}
-          title="Post Types"
-          options={[]}
-          selectedOptions={[]}
-          onOptionsChange={() => {}}
-        /> */}
-      </HStack>
-      <HStack pr="6">
-        <Button
-          fontWeight={"semibold"}
-          size={"sm"}
-          colorScheme={"blue"}
-          variant="link"
-          isDisabled={!areFiltersEnabled()}
-          onClick={clearFilters}
-        >
-          Clear all
-        </Button>
-      </HStack>
+      </Stack>
     </HStack>
   );
 }

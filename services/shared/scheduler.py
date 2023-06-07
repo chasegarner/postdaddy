@@ -221,7 +221,7 @@ class PostScheduler:
                     dynamo_expression.OrExpression(
                         [
                             dynamo_expression.EqExpression(
-                                "contents.normalized_subreddit", subreddit.lower()
+                                "content.normalized_subreddit", subreddit.lower()
                             )
                             for subreddit in subreddits
                         ]
@@ -241,7 +241,7 @@ class PostScheduler:
             filter_ = dynamo_expression.OrExpression(
                 [
                     dynamo_expression.EqExpression(
-                        "contents.normalized_subreddit", subreddit.lower()
+                        "content.normalized_subreddit", subreddit.lower()
                     )
                     for subreddit in subreddits
                 ]

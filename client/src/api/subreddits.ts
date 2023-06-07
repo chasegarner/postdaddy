@@ -395,7 +395,7 @@ interface AutocompleteSubredditsResponse extends GenericSuccessResponse {
 
 export async function autocompleteSubreddits(
   query: string,
-  status: LifecycleStatus
+  status: LifecycleStatus | undefined
 ): AsyncApiResponse<AutocompleteSubredditsResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/subreddits/autocomplete"),
