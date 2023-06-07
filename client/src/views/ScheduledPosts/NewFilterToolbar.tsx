@@ -52,7 +52,7 @@ export function FilterToolbar(props: Props) {
         <SubredditSearchableSingleSelectFilterButton
           label="Subreddit"
           lifecycleStatus={props.lifecycleStatus}
-          defaultSubreddits={[]}
+          defaultSubreddits={undefined}
           selectedSubreddit={
             props.selectedSubreddits.length > 0
               ? props.selectedSubreddits[0]!

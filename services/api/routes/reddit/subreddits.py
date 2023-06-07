@@ -132,8 +132,14 @@ def get_subreddit_autocompletions(context: RequestContext, principal: Principal)
         status = None
 
     controller = get_controller(principal)
-    subreddits = controller.get_subreddit_filter_autocompletions(
-        principal, request["query"], status=status, limit=5
-    )
+
+    if request["query"].strip() == "":
+        subreddits = controller.get_recent_subreddit_filter_autocompletions(
+            principal, status=status, limit=5
+        )
+    else:
+        subreddits = controller.get_subreddit_filter_autocompletions(
+            principal, request["query"], status=status, limit=5
+        )
 
     return success({"subreddit": subreddits})

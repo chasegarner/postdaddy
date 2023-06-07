@@ -7,7 +7,7 @@ import { useIsDesktop } from "../../hooks/desktop";
 interface Props {
   label: string;
   lifecycleStatus: LifecycleStatus | undefined;
-  defaultSubreddits: string[];
+  defaultSubreddits: string[] | undefined;
   selectedSubreddit: string | undefined;
   setSelectedSubreddit: (subreddit: string | undefined) => void;
 }
@@ -35,6 +35,24 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
     }
   }
 
+  const getOptions = React.useCallback(
+    async (query: string) => {
+      if (query.trim() === "" && defaultSubreddits !== undefined) {
+        return defaultSubreddits.slice(0, 5).map((subreddit) => {
+          return { label: subreddit, value: subreddit };
+        });
+      }
+      const resolvedQuery = query.toLowerCase().trim();
+      const autocompleteSubredditFilters = await loadSubredditAutocompletions(
+        resolvedQuery
+      );
+      return autocompleteSubredditFilters.map((subreddit) => {
+        return { label: subreddit, value: subreddit };
+      });
+    },
+    [defaultSubreddits]
+  );
+
   return (
     <SearchableSingleSelectFilterButton
       size={isDesktop ? "md" : "sm"}
@@ -48,20 +66,7 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
             }
       }
       onSelect={(option) => setSelectedSubreddit(option?.value)}
-      getOptions={async (query) => {
-        if (query.trim() === "") {
-          return defaultSubreddits.slice(0, 5).map((subreddit) => {
-            return { label: subreddit, value: subreddit };
-          });
-        }
-        const resolvedQuery = query.toLowerCase().trim();
-        const autocompleteSubredditFilters = await loadSubredditAutocompletions(
-          resolvedQuery
-        );
-        return autocompleteSubredditFilters.map((subreddit) => {
-          return { label: subreddit, value: subreddit };
-        });
-      }}
+      getOptions={getOptions}
     />
   );
 }
