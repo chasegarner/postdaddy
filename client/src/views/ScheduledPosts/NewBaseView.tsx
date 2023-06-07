@@ -38,6 +38,7 @@ import {
 } from "./components/SwitchViewDropdown";
 import { usePostsPaginator } from "./paging";
 import { useIsDesktop } from "../../hooks/desktop";
+import { SortMenu } from "./components/SortMenu";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -57,6 +58,7 @@ interface Props {
   paginate: boolean;
   dateRangeOptions: DateRangeOptions | undefined;
   initialSortOrder: SortOrder;
+  hideFilters?: boolean;
   children?: (
     rows: PostRow[] | undefined,
     sortOrder: SortOrder,
@@ -138,7 +140,9 @@ export function _BaseView(props: InnerProps) {
     props.dateRangeOptions?.initialRange
   );
 
-  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(true);
+  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(
+    props.selectedAccounts.length > 1 || props.selectedSubreddits.length > 1
+  );
   const toast = useToast();
 
   function onError(error: ApiErrorType) {
@@ -219,6 +223,18 @@ export function _BaseView(props: InnerProps) {
     });
   }
 
+  const dateRangePicker =
+    dateRange && props.dateRangeOptions?.managed === false ? (
+      <DateRangePickerButton
+        size={isDesktop ? "md" : "sm"}
+        fromDate={getSimpleDateFromString(dateRange.start)}
+        toDate={getSimpleDateFromString(dateRange.end)}
+        onRangeChanged={(range) => {
+          setDateRange(makeIsoStringDateRange(range.from, range.to, timezone));
+        }}
+      />
+    ) : null;
+
   return (
     <>
       <Stack>
@@ -228,33 +244,34 @@ export function _BaseView(props: InnerProps) {
           py={isDesktop ? 6 : 2}
           justify={"space-between"}
         >
-          <HStack>
-            {isDesktop && <SwitchViewDropdown />}
-            {dateRange && props.dateRangeOptions?.managed === false && (
-              <DateRangePickerButton
+          {isDesktop && (
+            <HStack>
+              <SwitchViewDropdown />
+              {dateRangePicker}
+            </HStack>
+          )}
+          {!isDesktop && dateRangePicker}
+          {props.hideFilters !== true && (
+            <HStack>
+              {!isDesktop && (
+                <SortMenu
+                  size="sm"
+                  sortOrder={props.sortOrder}
+                  onChangeSortOrder={props.setSortOrder}
+                />
+              )}
+              <ToggleButton
                 size={isDesktop ? "md" : "sm"}
-                fromDate={getSimpleDateFromString(dateRange.start)}
-                toDate={getSimpleDateFromString(dateRange.end)}
-                onRangeChanged={(range) => {
-                  setDateRange(
-                    makeIsoStringDateRange(range.from, range.to, timezone)
-                  );
-                }}
-              />
-            )}
-          </HStack>
-          <HStack>
-            <ToggleButton
-              size={isDesktop ? "md" : "sm"}
-              initialState={filterToolbarOpen}
-              icon={<FaFilter />}
-              onOn={() => setFilterToolbarOpen(true)}
-              onOff={() => setFilterToolbarOpen(false)}
-              aria-label={filterToolbarOpen ? "Hide filters" : "Show filters"}
-            >
-              {isDesktop ? "Filters" : undefined}
-            </ToggleButton>
-          </HStack>
+                initialState={filterToolbarOpen}
+                icon={<FaFilter />}
+                onOn={() => setFilterToolbarOpen(true)}
+                onOff={() => setFilterToolbarOpen(false)}
+                aria-label={filterToolbarOpen ? "Hide filters" : "Show filters"}
+              >
+                {isDesktop ? "Filters" : undefined}
+              </ToggleButton>
+            </HStack>
+          )}
         </HStack>
         <Collapse in={filterToolbarOpen} animateOpacity>
           <FilterToolbar
@@ -265,7 +282,6 @@ export function _BaseView(props: InnerProps) {
             }
             selectedAccounts={props.selectedAccounts}
             updateSelectedAccounts={props.setSelectedAccounts}
-            subreddits={[]}
             selectedSubreddits={props.selectedSubreddits}
             updateSelectedSubreddits={props.setSelectedSubreddits}
             rows={posts}

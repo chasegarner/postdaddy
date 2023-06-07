@@ -10,7 +10,6 @@ interface Props {
   accounts: string[];
   selectedAccounts: string[];
   updateSelectedAccounts: (s: string[]) => void;
-  subreddits: string[];
   selectedSubreddits: string[];
   updateSelectedSubreddits: (s: string[]) => void;
   lifecycleStatus: LifecycleStatus | undefined;
