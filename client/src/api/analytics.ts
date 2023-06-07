@@ -31,7 +31,6 @@ interface GetAllPostAnalyticsResponse extends GenericSuccessResponse {
   analytics: AllPostAnalytics;
   filters: {
     account: string[];
-    subreddit: string[];
   };
 }
 

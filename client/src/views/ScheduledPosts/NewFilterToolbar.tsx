@@ -2,7 +2,6 @@ import { HStack, Stack } from "@chakra-ui/react";
 import React from "react";
 import { LifecycleStatus, PostRow } from "../../model/posts";
 import { useIsDesktop } from "../../hooks/desktop";
-import { SearchableSingleSelectFilterButton } from "../../components/filter/button/SearchableSingleSelectFilterButton";
 import { SingleSelectFilterButton } from "../../components/filter/button/SingleSelectFilterButton";
 import { SubredditSearchableSingleSelectFilterButton } from "../../components/subreddit/SubredditSearchableSingleSelectFilterButton";
 
@@ -52,7 +51,6 @@ export function FilterToolbar(props: Props) {
         <SubredditSearchableSingleSelectFilterButton
           label="Subreddit"
           lifecycleStatus={props.lifecycleStatus}
-          defaultSubreddits={undefined}
           selectedSubreddit={
             props.selectedSubreddits.length > 0
               ? props.selectedSubreddits[0]!

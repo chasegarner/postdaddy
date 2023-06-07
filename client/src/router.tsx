@@ -32,6 +32,7 @@ import "@fontsource/georama/variable.css";
 import "@fontsource/inter/variable.css";
 import { Crisp } from "crisp-sdk-web";
 import { ConfirmSubscriptionView } from "./views/Subscription/ConfirmSubscriptionView";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 export const router = createBrowserRouter([
   {
@@ -197,21 +198,27 @@ function TopLevelLayout() {
     autoload: false,
   });
 
+  const queryClient = new QueryClient();
+
   return (
-    <ChakraProvider theme={theTheme}>
-      <ErrorBoundary fallback={<ApplicationErrorView />}>
-        <UserInfoProvider>
-          <StripeProvider>
-            <ActionStackProvider>
-              <ColorModeScript initialColorMode={storedColorMode ?? "system"} />
-              <AnimatePresence mode="wait">
-                <App />
-              </AnimatePresence>
-            </ActionStackProvider>
-          </StripeProvider>
-        </UserInfoProvider>
-      </ErrorBoundary>
-    </ChakraProvider>
+    <QueryClientProvider client={queryClient}>
+      <ChakraProvider theme={theTheme}>
+        <ErrorBoundary fallback={<ApplicationErrorView />}>
+          <UserInfoProvider>
+            <StripeProvider>
+              <ActionStackProvider>
+                <ColorModeScript
+                  initialColorMode={storedColorMode ?? "system"}
+                />
+                <AnimatePresence mode="wait">
+                  <App />
+                </AnimatePresence>
+              </ActionStackProvider>
+            </StripeProvider>
+          </UserInfoProvider>
+        </ErrorBoundary>
+      </ChakraProvider>
+    </QueryClientProvider>
   );
 }
 

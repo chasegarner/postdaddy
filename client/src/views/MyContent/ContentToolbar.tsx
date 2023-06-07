@@ -145,7 +145,7 @@ function FilterToolbar(props: FilterToolbarProps) {
               ? undefined
               : { label: props.tagFilter, value: props.tagFilter }
           }
-          getOptions={async (query) => {
+          getOptions={(query) => {
             if (query.trim() === "") {
               return props.allTags.slice(0, 5).map((tag) => {
                 return { label: tag, value: tag };

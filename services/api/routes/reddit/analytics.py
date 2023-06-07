@@ -1,7 +1,6 @@
 from api.request import analytics_request
 from api.router import get_controller, router
 from shared.common_routing import resolve_timezone
-from shared.post_model import LifecycleStatus
 from shared.principal import Principal
 from shared.routing import HttpMethod, RequestContext, success
 
@@ -24,13 +23,10 @@ def get_post_analytics(context: RequestContext, principal: Principal):
         request.get("subreddits"),
     )
     user_filters = controller.get_account_filters(principal, None)
-    subreddit_filters = controller.get_recent_subreddit_filter_autocompletions(
-        principal, status=LifecycleStatus.COMPLETED, limit=15
-    )
 
     return success(
         {
             "analytics": results,
-            "filters": {"account": user_filters, "subreddit": subreddit_filters},
+            "filters": {"account": user_filters},
         }
     )

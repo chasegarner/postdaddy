@@ -3,55 +3,63 @@ import { SearchableSingleSelectFilterButton } from "../filter/button/SearchableS
 import { autocompleteSubreddits } from "../../api/subreddits";
 import { LifecycleStatus } from "../../model/posts";
 import { useIsDesktop } from "../../hooks/desktop";
+import { useQuery } from "@tanstack/react-query";
 
 interface Props {
   label: string;
   lifecycleStatus: LifecycleStatus | undefined;
-  defaultSubreddits: string[] | undefined;
   selectedSubreddit: string | undefined;
   setSelectedSubreddit: (subreddit: string | undefined) => void;
 }
 
 export function SubredditSearchableSingleSelectFilterButton(props: Props) {
-  const {
-    label,
-    lifecycleStatus,
-    defaultSubreddits,
-    selectedSubreddit,
-    setSelectedSubreddit,
-  } = props;
+  const { label, lifecycleStatus, selectedSubreddit, setSelectedSubreddit } =
+    props;
   const isDesktop = useIsDesktop();
 
-  async function loadSubredditAutocompletions(query: string) {
-    const [success, response] = await autocompleteSubreddits(
-      query,
-      lifecycleStatus
-    );
+  const [query, setQuery] = React.useState("");
 
-    if (success) {
-      return response.subreddit;
-    } else {
+  const {
+    data: autocompleteSubredditFilters,
+    isLoading,
+    error,
+  } = useQuery(
+    ["autocompletePostSubreddits", query, lifecycleStatus],
+    async () => {
+      const [success, response] = await autocompleteSubreddits(
+        query,
+        lifecycleStatus
+      );
+
+      if (success) {
+        return response.subreddit;
+      } else {
+        throw new Error("Failed to fetch subreddits");
+      }
+    },
+    {
+      staleTime: 300_000, // 5 minutes
+    }
+  );
+
+  const getOptions = (query: string) => {
+    setQuery(query.toLowerCase().trim());
+
+    if (isLoading) {
+      return undefined;
+    }
+
+    if (error) {
+      return "error";
+    }
+
+    if (autocompleteSubredditFilters === undefined) {
       return [];
     }
-  }
-
-  const getOptions = React.useCallback(
-    async (query: string) => {
-      if (query.trim() === "" && defaultSubreddits !== undefined) {
-        return defaultSubreddits.slice(0, 5).map((subreddit) => {
-          return { label: subreddit, value: subreddit };
-        });
-      }
-      const resolvedQuery = query.toLowerCase().trim();
-      const autocompleteSubredditFilters = await loadSubredditAutocompletions(
-        resolvedQuery
-      );
-      return autocompleteSubredditFilters.map((subreddit) => {
-        return { label: subreddit, value: subreddit };
-      });
-    },
-    [defaultSubreddits]
-  );
+    return autocompleteSubredditFilters.map((subreddit) => {
+      return { label: subreddit, value: subreddit };
+    });
+  };
 
   return (
     <SearchableSingleSelectFilterButton

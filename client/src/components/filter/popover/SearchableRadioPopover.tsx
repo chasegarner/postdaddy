@@ -24,7 +24,7 @@ export interface RadioOption {
 }
 
 interface Props {
-  getOptions: (query: string) => Promise<RadioOption[] | undefined>;
+  getOptions: (query: string) => RadioOption[] | "error" | undefined;
   selectedOption: string | undefined;
   children: React.ReactNode;
   onOptionChange: (selectedOption: RadioOption | undefined) => void;
@@ -50,22 +50,7 @@ export function SearchableRadioPopover(props: Props) {
 
   const inputRef = React.useRef<HTMLInputElement>(null);
 
-  // Also include "loading" and "error"
-  const [options, setOptions] = React.useState<RadioOption[] | undefined>();
-
-  const [loading, setLoading] = React.useState(false);
-
-  async function loadOptions() {
-    setLoading(true);
-    const loadedOptions = await getOptions(query.trim().toLowerCase());
-    setLoading(false);
-    setOptions(loadedOptions);
-  }
-
-  // TODO: getOptions should be memoized in parent components
-  React.useEffect(() => {
-    loadOptions();
-  }, [query, getOptions]);
+  const options = getOptions(query.toLowerCase());
 
   return (
     <Popover
@@ -99,8 +84,9 @@ export function SearchableRadioPopover(props: Props) {
             {
               <RadioGroup>
                 <Stack>
-                  {loading === true && <Spinner />}
-                  {loading === false &&
+                  {options === undefined && <Spinner />}
+                  {options !== undefined &&
+                    options !== "error" &&
                     options !== undefined &&
                     options.length > 0 &&
                     options.map((option) => (

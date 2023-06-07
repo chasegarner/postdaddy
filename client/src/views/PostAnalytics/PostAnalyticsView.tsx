@@ -41,10 +41,6 @@ export function PostAnalyticsView() {
     string[] | undefined
   >();
 
-  const [defaultSubredditFilters, setDefaultSubredditFilters] = React.useState<
-    string[] | undefined
-  >();
-
   const [dateRange, setDateRange] = React.useState<DateRange>(
     getOffsetDateRangeFromToday(-6, timezone)
   );
@@ -68,11 +64,9 @@ export function PostAnalyticsView() {
           )
         ),
       ]);
-      setDefaultSubredditFilters(response.filters.subreddit);
     } else {
       setAllAnalytics("error");
       setAccountFilters([]);
-      setDefaultSubredditFilters([]);
     }
   }
 
@@ -92,7 +86,7 @@ export function PostAnalyticsView() {
     setPageTitle("Post Analytics");
   }, []);
 
-  if (!allAnalytics || !accountFilters || !defaultSubredditFilters) {
+  if (!allAnalytics || !accountFilters) {
     return <LoadingView />;
   }
 
@@ -168,7 +162,6 @@ export function PostAnalyticsView() {
             <SubredditSearchableSingleSelectFilterButton
               label="All Subreddits"
               lifecycleStatus="completed"
-              defaultSubreddits={defaultSubredditFilters}
               selectedSubreddit={selectedSubreddit}
               setSelectedSubreddit={setSelectedSubreddit}
             />
