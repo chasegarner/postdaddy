@@ -34,13 +34,21 @@ class _AttributeHelper:
         return attribute_name, attribute_values
 
     def _get_attribute_name(self, attribute_name: str):
-        if namespaced_attribute_key := self._reverse_name.get(attribute_name):
-            return namespaced_attribute_key
-        namespaced_attribute_key = f"#a{self._current_name}"
-        self.attribute_names[namespaced_attribute_key] = attribute_name
-        self._reverse_name[attribute_name] = namespaced_attribute_key
-        self._current_name += 1
-        return namespaced_attribute_key
+        attribute_parts = attribute_name.split(".")
+
+        namespaced_attribute_keys: list[str] = []
+
+        for part in attribute_parts:
+            if namespaced_attribute_key := self._reverse_name.get(part):
+                namespaced_attribute_keys.append(namespaced_attribute_key)
+            else:
+                namespaced_attribute_key = f"#a{self._current_name}"
+                self.attribute_names[namespaced_attribute_key] = part
+                self._reverse_name[part] = namespaced_attribute_key
+                self._current_name += 1
+                namespaced_attribute_keys.append(namespaced_attribute_key)
+
+        return ".".join(namespaced_attribute_keys)
 
     def _get_attribute_value(self, value: DynamoDbBaseTypes):
         unique_attribute_key = f":v{self._current_value}"
