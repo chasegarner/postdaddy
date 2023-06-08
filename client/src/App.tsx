@@ -67,7 +67,7 @@ export const App = () => {
         userInfo.state.context.user.chat.signature
       );
       Crisp.load();
-      Crisp.setZIndex(2000);
+      Crisp.setZIndex(1300);
     } else {
       Crisp.chat.hide();
     }

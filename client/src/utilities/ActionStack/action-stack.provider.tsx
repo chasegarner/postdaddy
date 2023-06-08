@@ -1,4 +1,3 @@
-import { Portal } from "@chakra-ui/react";
 import React from "react";
 import { actionStackStore } from "./action-stack.store";
 
@@ -19,7 +18,7 @@ export const ActionStackProvider = (props: ActionStackProviderProps) => {
   return (
     <>
       {props.children}
-      <Portal>{currentDialog?.element}</Portal>
+      {currentDialog?.element}
     </>
   );
 };
