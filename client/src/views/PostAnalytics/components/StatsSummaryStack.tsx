@@ -2,17 +2,19 @@ import { Grid, GridItem, Stat, StatLabel, StatNumber } from "@chakra-ui/react";
 import React from "react";
 import { BaseAnalytics } from "../../../api/analytics";
 import { Card } from "../../../components/Card";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
   summary: BaseAnalytics;
 }
 
 export function StatsSummaryStack(props: Props) {
+  const isDesktop = useIsDesktop();
   const { summary } = props;
   return (
     <Grid
       gap={6}
-      templateColumns={{ base: "1fr 1fr 1fr", lg: "1fr 1fr 1fr 1fr 1fr" }}
+      templateColumns={isDesktop ? "1fr 1fr 1fr 1fr 1fr" : "1fr 1fr"}
       gridAutoRows="1fr"
     >
       <GridItem>

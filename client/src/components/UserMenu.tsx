@@ -61,9 +61,9 @@ export const UserMenu = (props: Props) => {
             >
               Spoof account...
             </MenuItem>
+            <MenuDivider />
           </>
         )}
-        <MenuDivider />
         <MenuItem
           onClick={() => {
             logoutUi();

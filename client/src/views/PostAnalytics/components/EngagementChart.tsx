@@ -1,9 +1,10 @@
-import { useColorMode } from "@chakra-ui/react";
+import { Box, Flex, useColorMode } from "@chakra-ui/react";
 import { ApexOptions } from "apexcharts";
 import React from "react";
 import ReactApexChart from "react-apexcharts";
 import { BaseAnalytics } from "../../../api/analytics";
 import { DateRange, getSimpleDatesInRange } from "../../../utilities/date";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
   dateRange: DateRange;
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function EnagagementChart(props: Props) {
+  const isDesktop = useIsDesktop();
   const { colorMode } = useColorMode();
   const { dateRange, timezone, dailyData } = props;
 
@@ -49,6 +51,9 @@ export function EnagagementChart(props: Props) {
         show: false,
       },
       background: "rgba(0, 0, 0, 0.0)",
+      zoom: {
+        enabled: false,
+      },
     },
     dataLabels: {
       enabled: false,
@@ -91,12 +96,19 @@ export function EnagagementChart(props: Props) {
   };
 
   return (
-    <ReactApexChart
-      options={options}
-      series={series}
-      type="line"
-      height={400}
-    />
+    <Box overflowX={isDesktop ? undefined : "scroll"}>
+      <ReactApexChart
+        options={options}
+        series={series}
+        type="line"
+        height={400}
+        width={
+          isDesktop
+            ? "100%"
+            : Math.max(window.innerWidth - 80, seriesData.posts.length * 50)
+        }
+      />
+    </Box>
   );
 }
 

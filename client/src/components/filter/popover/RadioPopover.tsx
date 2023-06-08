@@ -96,6 +96,7 @@ export function RadioPopover(props: Props) {
                           onClose();
                         }
                       }}
+                      size={size}
                     />
                   )}
                   {options.map((option) => (
