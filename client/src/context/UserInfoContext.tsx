@@ -212,6 +212,10 @@ export function hasUserMaxxedRedgifsConnections(context: ApplicationContext) {
   };
 }
 
+export function hasSubscription(context: ApplicationContext) {
+  return context.subscription.current !== null;
+}
+
 export function hasBestSubscription(context: ApplicationContext) {
   return context.subscription.current?.capped === true;
 }
