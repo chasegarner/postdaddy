@@ -1,6 +1,5 @@
 import { Stack, StackProps } from "@chakra-ui/react";
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
 import { LimitsCard } from "../../components/UsageCard";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { ManageSubscriptionsView } from "../Subscription/ManageSubscriptionsView";
@@ -9,7 +8,6 @@ import { HeadingGroup } from "./HeadingGroup";
 
 export const SubscriptionSettings = (props: StackProps) => {
   const appContext = useApplicationContext();
-  const navigate = useNavigate();
 
   if (appContext.subscription.current === null) {
     return <PickSubscriptionView />;
@@ -18,7 +16,7 @@ export const SubscriptionSettings = (props: StackProps) => {
     <Stack spacing={10}>
       <Stack as="section" spacing="6" {...props}>
         <HeadingGroup
-          title="Subscription"
+          title="Active Subscription"
           size="xs"
           description="Manage your subscription to PostDaddy."
         />

@@ -113,10 +113,6 @@ export const router = createBrowserRouter([
             element: <UserView />,
           },
           {
-            path: Paths.Privacy,
-            element: <UserView />,
-          },
-          {
             path: "*",
             element: <NotFoundView />,
           },

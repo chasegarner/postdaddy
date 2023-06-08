@@ -141,7 +141,7 @@ export function _BaseView(props: InnerProps) {
   );
 
   const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(
-    props.selectedAccounts.length > 1 || props.selectedSubreddits.length > 1
+    props.selectedAccounts.length > 0 || props.selectedSubreddits.length > 0
   );
   const toast = useToast();
 
