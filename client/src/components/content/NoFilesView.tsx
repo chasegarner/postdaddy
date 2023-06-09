@@ -1,12 +1,14 @@
 import { Button, Heading, HStack, Stack, Text } from "@chakra-ui/react";
 import React from "react";
 import { FiUpload } from "react-icons/fi";
+import { useIsDesktop } from "../../hooks/desktop";
 
 interface Props {
   onUploadClick: () => void;
 }
 
 export function NoFilesView(props: Props) {
+  const isDesktop = useIsDesktop();
   const { onUploadClick } = props;
   return (
     <Stack
@@ -17,11 +19,17 @@ export function NoFilesView(props: Props) {
       justify="center"
       align="center"
     >
-      <Heading size={"sm"}>No Files Uploaded</Heading>
-      <Text fontSize={"lg"}>Upload files to use them in posts.</Text>
+      <Stack spacing={1}>
+        <Heading size={isDesktop ? "sm" : "xs"} textAlign={"center"}>
+          No Files
+        </Heading>
+        <Text fontSize={isDesktop ? "lg" : "md"} textAlign={"center"}>
+          Upload files to use them in posts.
+        </Text>
+      </Stack>
       <HStack pt="2">
         <Button
-          size={"sm"}
+          size={isDesktop ? "md" : "sm"}
           leftIcon={<FiUpload />}
           onClick={onUploadClick}
           colorScheme="blue"

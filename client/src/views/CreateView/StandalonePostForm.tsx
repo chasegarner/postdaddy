@@ -197,7 +197,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   );
 
   return (
-    <Container py={isDesktop ? 8 : 0} maxW={"7xl"}>
+    <Container maxW={"7xl"} my={8}>
       <DialogBox
         title="Cancel Post?"
         okButtonTitle="Discard Post"
@@ -301,8 +301,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
           )}
           <Stack
             pt={4}
-            pb={4}
-            spacing={isDesktop ? undefined : 4}
+            spacing={4}
             direction={isDesktop ? "row-reverse" : "column"}
           >
             <Tooltip

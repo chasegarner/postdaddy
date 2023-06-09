@@ -1,6 +1,8 @@
 import {
   Box,
+  BoxProps,
   Button,
+  ButtonProps,
   Popover,
   PopoverArrow,
   PopoverBody,
@@ -30,6 +32,8 @@ interface Props {
   currentMinute?: number;
   bestTimeUsed: boolean;
   onTimeChange: (hour: number, minute: number) => void;
+  boxProps?: BoxProps;
+  buttonProps?: ButtonProps;
 }
 
 type ComponentState =
@@ -96,6 +100,7 @@ export function OptimalTimesPicker(props: Props) {
       isLoading={state === "loading" || state === "waiting"}
       loadingText={"Best times"}
       onClick={onToggle}
+      {...props.buttonProps}
     >
       Best times
     </Button>
@@ -143,7 +148,7 @@ export function OptimalTimesPicker(props: Props) {
   const dayOfWeek = (props.date.getDay() + 6) % 7;
 
   return (
-    <Box>
+    <Box {...props.boxProps}>
       <Popover
         returnFocusOnClose={false}
         isOpen={isOpen}

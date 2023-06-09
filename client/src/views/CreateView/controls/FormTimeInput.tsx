@@ -45,7 +45,11 @@ export function FormTimeInput(props: Props) {
       }
     >
       {isDesktop && <FormLabel>&nbsp;</FormLabel>}
-      <Stack direction={isDesktop ? "row" : "column"} justify={"center"}>
+      <Stack
+        spacing={isDesktop ? undefined : 4}
+        direction={isDesktop ? "row" : "column"}
+        justify={"center"}
+      >
         <TimeSelect
           flex={1}
           twentyFourHour={props.use24HourTime}
@@ -65,6 +69,9 @@ export function FormTimeInput(props: Props) {
           onTimeChange={(hour, minute) => {
             onTimeChange(hour, minute);
             setBestTimeSelected(true);
+          }}
+          buttonProps={{
+            width: "100%",
           }}
         />
       </Stack>
