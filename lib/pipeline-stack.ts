@@ -139,14 +139,14 @@ export class PipelineStack extends Stack {
       pre: [unitTestStep],
     });
 
-    // const prodConfig = getStageConfig("prod");
-    // const prod = new ApplicationStage(this, "Prod", {
-    //   stage: "prod",
-    //   stageConfig: prodConfig,
-    //   env: { account: prodConfig.account, region: prodConfig.region },
-    //   publishWebsites: true,
-    // });
-    // const prodStage = pipeline.addStage(prod, stageOptions);
+    const prodConfig = getStageConfig("prod");
+    const prod = new ApplicationStage(this, "Prod", {
+      stage: "prod",
+      stageConfig: prodConfig,
+      env: { account: prodConfig.account, region: prodConfig.region },
+      publishWebsites: true,
+    });
+    const prodStage = pipeline.addStage(prod, stageOptions);
 
     const pipelineFailureTopic = new Topic(this, "PipelineFailureTopic");
     const alarmAction = new SnsAction(pipelineFailureTopic);
