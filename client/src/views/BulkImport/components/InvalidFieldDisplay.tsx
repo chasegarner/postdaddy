@@ -14,9 +14,8 @@ export function InvalidFieldDisplay(props: Props) {
   return (
     <HStack spacing={3}>
       <Text fontWeight={"bold"} color={"red.500"}>
-        {typeof props.content === "string" ||
-          (props.content == null &&
-            substituteEmptyStringIfNecessary(props.content))}
+        {(typeof props.content === "string" || props.content == null) &&
+          substituteEmptyStringIfNecessary(props.content)}
         {typeof props.content !== "string" && props.content}
       </Text>
       <HelpCircle helpContent={props.errors.join("; ")} />

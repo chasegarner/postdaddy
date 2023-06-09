@@ -31,6 +31,7 @@ import { useStripePayment } from "./hooks";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { PricingCard } from "./components/PricingCard";
 import { generateFeaturesList } from "./components/common";
+import { useIsDesktop } from "../../hooks/desktop";
 
 export function HighLevelSubscriptionPaymentView() {
   const [queryParams] = useSearchParams();
@@ -119,6 +120,8 @@ interface Props {
 }
 
 function SubscriptionPaymentView(props: Props) {
+  const isDesktop = useIsDesktop();
+
   return (
     <StripeElementsWrapper
       stripe={props.stripe}
@@ -132,7 +135,9 @@ function SubscriptionPaymentView(props: Props) {
         justify={"center"}
         align={"center"}
         width={"100%"}
-        pt={{ base: "6", xl: "16" }}
+        px={isDesktop ? 6 : 3}
+        pt={6}
+        pb={12}
         spacing={"10"}
       >
         <PriceSummaryView

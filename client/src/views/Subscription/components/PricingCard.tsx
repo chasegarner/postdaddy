@@ -92,7 +92,6 @@ const PricingWrapper = (props: BoxProps & { highlight?: boolean }) => {
 
   return (
     <Box
-      w="full"
       maxW="md"
       bg={mode("white", "gray.700")}
       px="10"

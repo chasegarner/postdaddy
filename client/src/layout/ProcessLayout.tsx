@@ -64,7 +64,7 @@ export const ProcessLayout = (props: Props) => {
             <Heading size={"sm"}>{props.title}</Heading>
           )}
           {props.title !== undefined && !isDesktop && (
-            <Text fontWeight={"medium"} fontSize={"md"}>
+            <Text fontWeight={"semibold"} fontSize={"md"}>
               {props.title}
             </Text>
           )}

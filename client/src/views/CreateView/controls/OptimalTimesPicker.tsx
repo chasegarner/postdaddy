@@ -68,7 +68,6 @@ export function OptimalTimesPicker(props: Props) {
 
     if (!success) {
       setState("error");
-      console.error("Failed to load best time suggestions: %s", response);
       return;
     }
 

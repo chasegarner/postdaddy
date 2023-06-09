@@ -17,8 +17,11 @@ import { SubscriptionPrices } from "../../model/subscriptions";
 import { Paths } from "../../routes";
 import { SubscriptionSelectGrid } from "./components/SubscriptionSelectGrid";
 import { CommonFeaturesView } from "./components/CommonFeaturesView";
+import { useIsDesktop } from "../../hooks/desktop";
 
 export function PickSubscriptionView() {
+  const isDesktop = useIsDesktop();
+
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -53,16 +56,21 @@ export function PickSubscriptionView() {
           {prices.sale.info.description}
         </NiceBanner>
       )}
-      <Heading as="h1" size="xl" fontWeight="bold" textAlign={{ sm: "center" }}>
+      <Heading
+        as="h1"
+        size={isDesktop ? "xl" : "md"}
+        fontWeight="bold"
+        textAlign={"center"}
+      >
         Save time with PostDaddy!
       </Heading>
       <Text
         mt="4"
         mx="auto"
-        fontSize="xl"
+        fontSize={isDesktop ? "xl" : "lg"}
         fontWeight={"medium"}
         color={useColorModeValue("gray.600", "gray.400")}
-        textAlign={{ sm: "center" }}
+        textAlign={"center"}
       >
         Subscribe to PostDaddy today to optimize and accelerate your Reddit
         workflow!
