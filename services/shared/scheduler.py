@@ -836,6 +836,7 @@ def _make_user_visible_post_content(post: DynamoStandalonePost):
                     "url": url,
                     "file_id": post_content["body"]["info"]["file_id"],
                     "file_type": post_content["body"]["info"]["file_type"],
+                    "mime_type": post_content["body"]["info"]["mime_type"],
                 },
             },
         }

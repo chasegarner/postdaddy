@@ -1,5 +1,6 @@
 import contextlib
 import logging
+import mimetypes
 import pathlib
 from typing import Any, Literal, TypedDict, cast
 
@@ -382,7 +383,9 @@ async def _prepare_post_for_praw(
                 or await uploader.was_previous_upload_deleted(previous_upload_url)
             ):
                 file_path = await _get_file_path_or_download(
-                    inner_content["info"]["file_id"], file_record["url"]
+                    inner_content["info"]["file_id"],
+                    file_record["url"],
+                    inner_content["info"]["mime_type"],
                 )
                 media_url = await uploader.upload_media(
                     principal, file_record, file_path
@@ -406,7 +409,9 @@ async def _prepare_post_for_praw(
                     third_party_post_info["username"] = account_to_use
         else:
             file_path = await _get_file_path_or_download(
-                inner_content["info"]["file_id"], file_record["url"]
+                inner_content["info"]["file_id"],
+                file_record["url"],
+                file_record["mime"],
             )
             if file_record["type"] == "animation":
                 post_content = {
@@ -450,11 +455,17 @@ async def _does_flair_exist(flair_id: str, subreddit: praw_models.Subreddit):
     return any(x["flair_template_id"] == flair_id for x in choices)
 
 
-async def _get_file_path_or_download(file_id: str, file_url: str):
-    local_file_match = pathlib.Path(f"/tmp/{file_id}")
+async def _get_file_path_or_download(file_id: str, file_url: str, file_mime_type: str):
+    local_filename = f"{file_id}{_get_extension_for_mime_type(file_mime_type)}"
+    local_file_match = pathlib.Path(f"/tmp/{local_filename}")
     if not local_file_match.exists():
         await _download_file(file_url, local_file_match)
     return local_file_match
+
+
+def _get_extension_for_mime_type(mime_type: str):
+    extension = mimetypes.guess_extension(mime_type)
+    return extension if extension is not None else ""
 
 
 async def _download_file(url: str, save_to_path: pathlib.Path):

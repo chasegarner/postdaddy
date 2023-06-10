@@ -50,6 +50,7 @@ class MediaFileInfo(TypedDict):
     file_id: str
     transforms: str | None
     file_type: ContentType
+    mime_type: str
 
 
 class DisplayMediaFileInfo(TypedDict):
