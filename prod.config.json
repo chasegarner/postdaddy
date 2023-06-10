@@ -6,11 +6,25 @@
   "authApiEndpoint": "https://auth.postdaddy.com",
   "hostedZoneId": "Z0343986QHBK1WAZWZJL",
   "applicationSubdomain": "app",
-  "alarmTopicArn": "arn:aws:sns:us-west-2:127965374081:PostDaddyProdDefaultAlarmsTopic",
+  "alarmTopicArn": "arn:aws:sns:us-west-2:127965374081:PostDaddy-Alarm-Topic",
   "stripePublishableKey": "pk_live_51M798IJoq1GE9I9EmPIcT5J6XPs5JxwtV8WOgmlbwUeu6R1Ls5wW3oT6HW4lyG1uPUpPp3kC4Ia8uwe9JrY5Z5yx00Ly4BcJjq",
   "codestarRoleArn": "arn:aws:codestar-connections:us-west-2:127965374081:connection/ff374e53-c224-47b0-a0f7-a79f47ea13a4",
   "rum": {
-    "enabled": false
+    "enabled": true,
+    "config": {
+      "applicationId": "72bf89eb-7914-4be4-841a-6f4dc9ed6d4a",
+      "applicationVersion": "1.0.0",
+      "applicationRegion": "us-west-2",
+      "innerConfig": {
+        "sessionSampleRate": 1,
+        "guestRoleArn": "arn:aws:iam::127965374081:role/Prod-RumMonitorStack-RumIdentityPoolUnauthenticate-1RALCP02GS0UM",
+        "identityPoolId": "us-west-2:17b15f88-c00d-4fa5-bc02-cbda7595d8c4",
+        "endpoint": "https://dataplane.rum.us-west-2.amazonaws.com",
+        "telemetries": ["errors", "performance", "http"],
+        "allowCookies": true,
+        "enableXRay": true
+      }
+    }
   },
   "countryWhitelistPerCapita": [
     "LI",

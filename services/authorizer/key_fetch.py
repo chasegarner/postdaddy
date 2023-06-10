@@ -40,6 +40,23 @@ KNOWN_KEYS = {
         "n": "zn34faYjXMT_hyb6zZrkIallsIw3NziucSECsFvcstIKYwB5F3jM75QavXOVZYRoe-EN9QCyR37sIAyUXMIOyRjQX2Dk094Dfc6-3HMxUDVai79WneMn7vULk75-2mnowVmV9f_b7SL9sIV_Uc9rLUVc-U_xak9l_tq_sovKk4Vi1TL1yGPU3Be1-X50TVVgSdiO5_sJfJWWTQT_zVV3ytaYKP7Gi5cv35S7KdcPQo6x_0jc5DmOUPSRT4Ha2sJGsms9tCnP_RHHDPlY3gKlyLv5XKZIqzIsHc8GxRJjeE89rKEXpf50P1gir_Y9ZTVaHRhOYqrv6yg-I796YmRplw",
         "use": "sig",
     },
+    # Prod Keys
+    "Rh3fF8+Z8dqbqiR8DBgjShCvOcl1J4XqjtZ2kSHAwZM=": {
+        "alg": "RS256",
+        "e": "AQAB",
+        "kid": "Rh3fF8+Z8dqbqiR8DBgjShCvOcl1J4XqjtZ2kSHAwZM=",
+        "kty": "RSA",
+        "n": "unkZHFZt9IfEJslvYOWCnVugrAEi1tWlfgSWPKHPAyA9UBF7Ig2Q9lxzKjSVZllBIMgdlI4zmY7ktT_2w7p1WZF27SdU9BwJHNtd_u9xNsWLGkH2wkTtQU6rm1CT9av8oy38lXTcO0zK8LlBIolV4EfwWzOfNxGlZ0_OpyTqfG4pNVOcPwNqVYmJfsK5Pi601vG1yDfBjjtFBuqZdDtSOCQ3EN9kE9xZIHSnzEe2YaI_JbUvU4GVTMtix0eAQP3AerDhquBxdZwE4g7CWSdD0FflJuJBrrQ0-it4-hPVW0qzSXK8Zcm82iwC-SxFnbjxN4ghrMQmfxJjuhkva3ibSQ",
+        "use": "sig",
+    },
+    "QczePGtgodqIiKyxLF0+VrKaMkZF8R/hELjrwYrhOf4=": {
+        "alg": "RS256",
+        "e": "AQAB",
+        "kid": "QczePGtgodqIiKyxLF0+VrKaMkZF8R/hELjrwYrhOf4=",
+        "kty": "RSA",
+        "n": "tglvRtwP-vL_oTqj9ibpCp9LH0xhcxrC5KbMHABvN8-fdNZVDdfrvwOAPpSLZD_4r7gRsf_VzTdTnUB5evB-xqaBBzbFFMykRXXMKNa5vfaux9uYkQ2Oy0FJdJMOnyRb8Nwq8V8C_WaT7jTrHLhdAMg0hoRDQjfV4jRieXtc9X6EqU4JllL5KhGcPoW22QiX6JrodITBwuYA-hIHopCB4y3Nl81SaDL6XEpdvGOudZ5kTq48nWSsAN84c4OsgMUQFhgAANona6qpXrtFEu9XMtxDKKYitxTDD8NvPHlOPlhDFLggFwzMLOruNsNXXa2SVx_wwabzecDQXCMPI4WnHw",
+        "use": "sig",
+    },
 }
 
 
