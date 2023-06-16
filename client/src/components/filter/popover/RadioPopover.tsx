@@ -80,6 +80,17 @@ export function RadioPopover(props: Props) {
             {
               <RadioGroup>
                 <Stack>
+                  {defaultOptionTitle === undefined && options.length < 1 && (
+                    <Text
+                      cursor={"default"}
+                      userSelect={"none"}
+                      color={"gray.500"}
+                      fontSize={"sm"}
+                      px={2}
+                    >
+                      No options
+                    </Text>
+                  )}
                   {defaultOptionTitle !== undefined && (
                     <RadioPopoverButton
                       key={"_all"}

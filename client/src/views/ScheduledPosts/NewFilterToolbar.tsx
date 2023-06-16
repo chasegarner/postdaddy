@@ -27,6 +27,7 @@ export function FilterToolbar(props: Props) {
       justify="space-between"
     >
       <Stack direction={isDesktop ? "row" : "column"} spacing={3} flex={1}>
+        {/* TODO: Past a certain number of accounts, this should become a search field */}
         <SingleSelectFilterButton
           size={isDesktop ? "md" : "sm"}
           unselectedLabel="Reddit account"

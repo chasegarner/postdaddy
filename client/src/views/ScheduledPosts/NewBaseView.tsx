@@ -39,6 +39,7 @@ import {
 import { usePostsPaginator } from "./paging";
 import { useIsDesktop } from "../../hooks/desktop";
 import { SortMenu } from "./components/SortMenu";
+import { getRedditAccountFilters } from "../../api/reddit";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -167,11 +168,33 @@ export function _BaseView(props: InnerProps) {
     onError
   );
 
+  const [redditAccountFilters, setRedditAccountFilters] = React.useState<
+    string[] | "error" | undefined
+  >();
+
+  async function loadAccountFilters() {
+    if (props.status === "attention") {
+      setRedditAccountFilters([]);
+      return;
+    }
+    const [success, response] = await getRedditAccountFilters(props.status);
+
+    if (success) {
+      setRedditAccountFilters(response.accounts);
+    } else {
+      setRedditAccountFilters("error");
+    }
+  }
+
   function toggleSortOrder() {
     props.setSortOrder(
       props.sortOrder === "ascending" ? "descending" : "ascending"
     );
   }
+
+  React.useEffect(() => {
+    loadAccountFilters();
+  }, [props.status]);
 
   React.useEffect(() => {
     paginator.reload(makeInitialCursor());
@@ -276,9 +299,7 @@ export function _BaseView(props: InnerProps) {
         <Collapse in={filterToolbarOpen} animateOpacity>
           <FilterToolbar
             accounts={
-              appContext.context.reddit.accounts.map(
-                (account) => account.username
-              ) ?? []
+              redditAccountFilters === "error" ? [] : redditAccountFilters ?? []
             }
             selectedAccounts={props.selectedAccounts}
             updateSelectedAccounts={props.setSelectedAccounts}

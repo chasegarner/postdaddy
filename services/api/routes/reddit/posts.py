@@ -1,14 +1,15 @@
-from collections.abc import Mapping
 from http import HTTPStatus
 import logging
-from typing import Any
+from typing import TypedDict
 
 from api.controller import Controller
 from api.request import create_standalone_post, get_posts_request
 from api.router import get_app_config, get_controller, router
 from shared.dynamo import LogicError
+from shared.post_model import LifecycleStatus
 from shared.principal import Principal
 from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
+from shared.tc import trycast
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,6 @@ def _get_all_posts(principal: Principal, entity: Controller, context: RequestCon
 
     if isinstance(request, get_posts_request.SubsequentGetPostsRequest):
         payload = entity.get_all_posts_subsequent(principal, request.cursor)
-        results: Mapping[str, Any] = payload
     else:
         payload = entity.get_all_posts(
             principal,
@@ -50,14 +50,28 @@ def _get_all_posts(principal: Principal, entity: Controller, context: RequestCon
             date_range=request.range,
             no_page=request.all,
         )
-        results = {
-            **payload,
-            "filters": {
-                "account": entity.get_account_filters(principal, request.status)
-            },
-        }
 
-    return success(results)
+    return success(payload)
+
+
+class _GetAccountFiltersRequest(TypedDict, total=False):
+    status: str
+
+
+@router.authorized_route("/reddit/accounts", method=HttpMethod.GET)
+def get_account_filters(context: RequestContext, principal: Principal):
+    request = trycast(_GetAccountFiltersRequest, context.query_params)
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad request")
+    if raw_status := request.get("status"):
+        try:
+            status = LifecycleStatus(raw_status)
+        except ValueError:
+            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Bad status")
+    else:
+        status = None
+    controller = get_controller(principal)
+    return success({"accounts": controller.get_account_filters(principal, status)})
 
 
 @router.authorized_route("/reddit/posts", method=HttpMethod.POST)

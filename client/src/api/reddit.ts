@@ -1,3 +1,4 @@
+import { LifecycleStatus } from "../model/posts";
 import {
   runDeleteRequest,
   runGetRequest,
@@ -105,5 +106,18 @@ export async function getRedditAccountSettings(
       reddit: redditUsername,
     }
   );
+  return makeApiResponse(response);
+}
+
+interface GetRedditAccountFiltersResponse extends GenericSuccessResponse {
+  accounts: string[];
+}
+
+export async function getRedditAccountFilters(
+  status?: LifecycleStatus
+): AsyncApiResponse<GetRedditAccountFiltersResponse> {
+  const response = await runGetRequest(getApiEndpoint("reddit/accounts"), {
+    status,
+  });
   return makeApiResponse(response);
 }

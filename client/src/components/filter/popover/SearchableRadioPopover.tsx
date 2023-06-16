@@ -12,6 +12,7 @@ import {
   RadioProps,
   Spinner,
   Stack,
+  Text,
   useDisclosure,
 } from "@chakra-ui/react";
 import React from "react";
@@ -85,6 +86,18 @@ export function SearchableRadioPopover(props: Props) {
               <RadioGroup>
                 <Stack>
                   {options === undefined && <Spinner />}
+                  {options !== undefined && options.length < 1 && (
+                    <Text
+                      cursor={"default"}
+                      userSelect={"none"}
+                      color={"gray.500"}
+                      fontSize={"sm"}
+                      px={2}
+                      pt={2}
+                    >
+                      No results
+                    </Text>
+                  )}
                   {options !== undefined &&
                     options !== "error" &&
                     options !== undefined &&
