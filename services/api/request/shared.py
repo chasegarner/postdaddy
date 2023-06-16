@@ -87,8 +87,12 @@ class SubredditField(fields.String):
         **kwargs: Any,
     ):
         if isinstance(value, str):
-            if value.startswith("r/"):
+            if value.startswith("/r/"):
+                value = value[3:]
+            elif value.startswith("r/"):
                 value = value[2:]
+            elif value.startswith("/u/"):
+                value = "u_" + value[3:]
             elif value.startswith("u/"):
                 value = "u_" + value[2:]
         return super()._deserialize(value, attr, data, **kwargs)  # type: ignore

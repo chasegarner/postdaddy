@@ -14,13 +14,12 @@ export function InstructionsList(props: Props) {
       <ListItem>Download the CSV template file.</ListItem>
       <ListItem>
         With Excel or another spreadsheet program, add posts to the template.
-        Each row represents one post. See the instructions below for how to use
-        and format each column.
+        Each row represents one post. See the instructions below for how to fill
+        each column.
       </ListItem>
-      <ListItem>Save or export the spreadsheet as a CSV file.</ListItem>
+      <ListItem>Export the spreadsheet as a CSV file.</ListItem>
       <ListItem>
-        Drag and drop or upload the completed CSV file below to begin the import
-        process.
+        Upload the completed CSV file to begin importing posts.
       </ListItem>
     </OrderedList>
   );

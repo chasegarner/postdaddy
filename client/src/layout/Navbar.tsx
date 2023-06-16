@@ -38,7 +38,12 @@ export const Navbar = (props: Props) => {
           aria-label="Open Menu"
           onClick={onToggle}
         />
-        <Heading size="xs" color={"white"}>
+        <Heading
+          userSelect={"none"}
+          cursor={"default"}
+          size="xs"
+          color={"white"}
+        >
           PostDaddy
         </Heading>
         <HStack>

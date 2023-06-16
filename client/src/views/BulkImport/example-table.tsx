@@ -88,7 +88,7 @@ const requiredRows: InstructionRow[] = [
     description: (
       <DocText>
         Name of the subreddit to submit the post to. Can be formatted as{" "}
-        <Code>SubredditName</Code> or <Code>r/SubredditName</Code>.
+        <Code>SubredditName</Code> or <Code>/r/SubredditName</Code>.
       </DocText>
     ),
   },
@@ -97,7 +97,7 @@ const requiredRows: InstructionRow[] = [
     description: (
       <DocText>
         Name of the linked Reddit account to post with. Can be formatted as{" "}
-        <Code>SampleAccount</Code> or <Code>u/SampleAccount</Code>.
+        <Code>SampleAccount</Code> or <Code>/u/SampleAccount</Code>.
       </DocText>
     ),
   },
@@ -202,8 +202,12 @@ const optionalRows: InstructionRow[] = [
   },
   {
     columnName: "comment",
-    description:
-      "Comment added to the post immediately after the post is published. Leave empty for no comment. Comments can be up to 10,000 characters long.",
+    description: (
+      <DocText>
+        Comment added to the post immediately after the post is published. Leave
+        empty for no comment. Comments can be up to 10,000 characters long.
+      </DocText>
+    ),
   },
 ];
 
@@ -277,10 +281,18 @@ export function OptionalFieldsTable() {
 export function RequiredFieldsList() {
   const { showDrawer } = useManagedDrawer();
   return (
-    <Stack spacing={6}>
+    <Stack spacing={0}>
       {requiredRows.map((row) => (
-        <HStack key={row.columnName} align={"center"} justify={"space-between"}>
-          <Text>{row.columnName}</Text>
+        <HStack
+          borderBottom={"1px"}
+          borderColor={"gray.100"}
+          pt="3"
+          pb="11px"
+          key={row.columnName}
+          align={"center"}
+          justify={"space-between"}
+        >
+          <Text fontWeight={"medium"}>{row.columnName}</Text>
           <IconButton
             aria-label={`Instructions for required column ${row.columnName}`}
             icon={<FaRegQuestionCircle />}
@@ -312,21 +324,22 @@ export function RequiredFieldsList() {
 export function OptionalFieldsList() {
   const { showDrawer } = useManagedDrawer();
   return (
-    <Stack spacing={6}>
+    <Stack spacing={0}>
       {optionalRows.map((row) => (
-        <HStack key={row.columnName} align={"center"} justify={"space-between"}>
+        <HStack
+          borderBottom={"1px"}
+          borderColor={"gray.100"}
+          pt="3"
+          pb="11px"
+          key={row.columnName}
+          align={"center"}
+          justify={"space-between"}
+        >
           <Stack spacing={0}>
-            <Text>{row.columnName}</Text>
-            <HStack>
-              <Text color="gray.500" fontSize={"xs"}>
-                Default:{" "}
-              </Text>
-              {row.default ? (
-                <Code fontSize={"xs"}>{row.default}</Code>
-              ) : (
-                <Icon as={FaMinus} />
-              )}
-            </HStack>
+            <Text fontWeight={"medium"}>{row.columnName}</Text>
+            <Text color="gray.500" fontSize={"xs"}>
+              Default: {row.default ? row.default : "(empty)"}
+            </Text>
           </Stack>
           <IconButton
             onClick={() =>

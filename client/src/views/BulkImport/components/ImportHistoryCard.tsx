@@ -30,6 +30,7 @@ import { useActionModal } from "../../../components/ActionDialog";
 import { DateTime } from "luxon";
 import { useDatePreferences } from "../../../context/UserInfoContext";
 import { truncateStringWithEllipsis } from "../../../utils";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 export function ImportHistoryCard() {
   const { showModal } = useActionModal();
@@ -39,6 +40,7 @@ export function ImportHistoryCard() {
   >();
 
   const { timezone, use24HourTime } = useDatePreferences();
+  const isDesktop = useIsDesktop();
 
   React.useEffect(() => {
     getSessions();
@@ -87,9 +89,18 @@ export function ImportHistoryCard() {
           )}
         {openImportSessions !== "failed" &&
           openImportSessions !== undefined && (
-            <UnorderedList spacing={3}>
+            <UnorderedList spacing={0}>
               {openImportSessions.map((session) => (
-                <ListItem key={session.import_id}>
+                <ListItem
+                  borderBottom={"1px"}
+                  borderColor={"gray.100"}
+                  pt="3"
+                  _first={{
+                    pt: "0",
+                  }}
+                  pb="11px"
+                  key={session.import_id}
+                >
                   <HStack
                     key={session.import_id}
                     justify={"space-between"}
@@ -106,7 +117,7 @@ export function ImportHistoryCard() {
                         <Text title={session.from_filename}>
                           {truncateStringWithEllipsis(
                             session.from_filename,
-                            30
+                            isDesktop ? 30 : 24
                           )}
                         </Text>
                         <Text fontSize={"xs"} color="chakra-placeholder-color">
@@ -119,7 +130,7 @@ export function ImportHistoryCard() {
                       </Stack>
                     </Link>
                     <IconButton
-                      variant={"ghost"}
+                      variant={isDesktop ? "ghost" : undefined}
                       icon={<FiTrash2 />}
                       size={"md"}
                       aria-label={`Delete import ${session.from_filename}`}
