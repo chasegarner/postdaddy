@@ -174,12 +174,17 @@ class SubredditMetadataHandler:
 
         if last_attempt := data_row["last_attempt"]:
             last_attempt_dt = get_datetime_from_iso_string(last_attempt)
-            if now() < (last_attempt_dt + timedelta(minutes=5)):
+            if now() < (last_attempt_dt + timedelta(minutes=30)):
                 return False
 
+        # If a subreddit is banned, assume it's never coming back
         metadata = data_row["metadata"]
         if metadata is not None and metadata["code"] == SubredditErrorCode.BANNED:
             return False
+
+        # Re-index private subreddits more quickly (for things like protests)
+        if metadata is not None and metadata["code"] == SubredditErrorCode.PRIVATE:
+            return True
 
         last_updated = data_row["last_updated"]
         if last_updated is not None and (
@@ -494,16 +499,20 @@ class SubredditPostsHandler:
         indexing_allowed_by_time = True
         if last_attempt := aggregate_status_row["last_attempt"]:
             last_attempt_dt = get_datetime_from_iso_string(last_attempt)
-            if now() < (last_attempt_dt + timedelta(minutes=5)):
+            if now() < (last_attempt_dt + timedelta(minutes=30)):
                 indexing_allowed_by_time = False
                 if aggregate_status_row["last_updated"] is None:
                     return {"status": "pending"}
 
+        # If a subreddit is banned, assume it's never coming back
         if aggregate_status_row["banned"]:
             return {"status": "failed", "reason": SubredditErrorCode.BANNED}
 
         if indexing_allowed_by_time:
             if aggregate_status_row["last_updated"] is None:
+                self._request_indexing(subreddit_name, period)
+            elif aggregate_status_row["private"]:
+                # Re-index private subreddits more quickly (for things like protests)
                 self._request_indexing(subreddit_name, period)
             else:
                 last_updated = get_datetime_from_iso_string(

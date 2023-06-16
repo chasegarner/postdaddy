@@ -130,12 +130,19 @@ export function useSubredditInsightsData(
     contentResponse?.status === "failed" ||
     attributesResponse?.status === "failed"
   ) {
+    let reason: SubredditAccessError;
+    if (insightsResponse?.status === "failed") {
+      reason = insightsResponse.reason;
+    } else if (contentResponse?.status === "failed") {
+      reason = contentResponse.reason;
+    } else if (attributesResponse?.status === "failed") {
+      reason = attributesResponse.reason;
+    } else {
+      reason = "other" as SubredditAccessError;
+    }
     return {
       status: "failed",
-      reason:
-        insightsResponse?.status === "failed"
-          ? insightsResponse.reason
-          : ("other" as SubredditAccessError),
+      reason,
     };
   }
 
