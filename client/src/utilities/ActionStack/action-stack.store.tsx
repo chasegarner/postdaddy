@@ -13,12 +13,15 @@ const initialState: ActionStackState = {
 
 type ActionStackStore = {
   getState: () => ActionStackState;
+  getNextKey: () => number;
   subscribe: (onStoreChange: () => void) => () => void;
   push: (newItem: Dialog) => void;
   removeItem: (id: number) => void;
 };
 
 export const actionStackStore = createStore(initialState);
+
+let key = 0;
 
 function createStore(initialState: ActionStackState): ActionStackStore {
   let state = initialState;
@@ -33,6 +36,12 @@ function createStore(initialState: ActionStackState): ActionStackStore {
 
   return {
     getState: () => state,
+
+    getNextKey: () => {
+      const currentKey = key;
+      key += 1;
+      return currentKey;
+    },
 
     subscribe: (listener) => {
       listeners.add(listener);

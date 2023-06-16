@@ -20,42 +20,50 @@ import {
 } from "../../../context/NotificationContext";
 import { Paths } from "../../../routes";
 import { makeGrammaticalList } from "../../../utils";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 export function UploadPostsCard() {
+  const isDesktop = useIsDesktop();
   const navigate = useNavigate();
   const toast = useToast();
+
+  const instructions = (
+    <>
+      <HStack justify={"space-between"}>
+        <Text fontWeight={"medium"} fontSize={"xl"}>
+          How to Use
+        </Text>
+        <Button
+          size={"sm"}
+          leftIcon={<FiDownload />}
+          as={Link}
+          href="/postdaddy-bulk-upload-template.csv"
+          isExternal
+          download
+        >
+          Download Template
+        </Button>
+      </HStack>
+      <OrderedList spacing={1.5} listStylePosition={"inside"}>
+        <ListItem>Download the CSV template file.</ListItem>
+        <ListItem>
+          With Excel or another spreadsheet program, add posts to the template.
+          Each row represents one post. See the instructions below for how to
+          use and format each column.
+        </ListItem>
+        <ListItem>Save or export the spreadsheet as a CSV file.</ListItem>
+        <ListItem>
+          Drag and drop or upload the completed CSV file below to begin the
+          import process.
+        </ListItem>
+      </OrderedList>
+    </>
+  );
 
   return (
     <Card height={"100%"}>
       <Stack spacing={6}>
-        <HStack justify={"space-between"}>
-          <Text fontWeight={"medium"} fontSize={"xl"}>
-            How to Use
-          </Text>
-          <Button
-            size={"sm"}
-            leftIcon={<FiDownload />}
-            as={Link}
-            href="/postdaddy-bulk-upload-template.csv"
-            isExternal
-            download
-          >
-            Download Template
-          </Button>
-        </HStack>
-        <OrderedList spacing={1.5} listStylePosition={"inside"}>
-          <ListItem>Download the CSV template file.</ListItem>
-          <ListItem>
-            With Excel or another spreadsheet program, add posts to the
-            template. Each row represents one post. See the instructions below
-            for how to use and format each column.
-          </ListItem>
-          <ListItem>Save or export the spreadsheet as a CSV file.</ListItem>
-          <ListItem>
-            Drag and drop or upload the completed CSV file below to begin the
-            import process.
-          </ListItem>
-        </OrderedList>
+        {isDesktop && instructions}
         <CsvDropzone
           onUploadComplete={(sessionId, truncated) => {
             if (truncated) {

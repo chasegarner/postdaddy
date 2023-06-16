@@ -1,4 +1,12 @@
-import { Box, Divider, Grid, GridItem, Heading, Stack } from "@chakra-ui/react";
+import {
+  Box,
+  Divider,
+  Grid,
+  GridItem,
+  Heading,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
 import React from "react";
 import { Card } from "../../components/Card";
 import { PostingWarnings } from "../../components/PostingWarnings";
@@ -6,9 +14,17 @@ import { setPageTitle } from "../../utils";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { ImportHistoryCard } from "./components/ImportHistoryCard";
 import { UploadPostsCard } from "./components/UploadPostsCard";
-import { OptionalFieldsTable, RequiredFieldsTable } from "./example-table";
+import {
+  OptionalFieldsList,
+  OptionalFieldsTable,
+  RequiredFieldsList,
+  RequiredFieldsTable,
+} from "./example-table";
+import { useIsDesktop } from "../../hooks/desktop";
 
 export function BulkImportHomeView() {
+  const isDesktop = useIsDesktop();
+
   React.useEffect(() => {
     setPageTitle("Import Posts");
   }, []);
@@ -41,30 +57,49 @@ export function BulkImportHomeView() {
           </GridItem>
         </Grid>
         <Stack spacing="4">
-          <HeadingGroup title="Instructions" size="xs" />
-          <Card>
-            {/* <Tabs variant={"line"}>
-              <TabList>
-                <Tab>Individual Posts</Tab>
-              </TabList>
-              <TabPanels>
-                <TabPanel> */}
-            <Heading size={"xs"} mt={4} mb={5}>
-              Required Columns
-            </Heading>
-            <Box mb={8} overflowX="auto">
-              <RequiredFieldsTable />
-            </Box>
-            <Heading size={"xs"} mt={3} mb={5}>
-              Optional Columns
-            </Heading>
-            <Box overflowX="auto">
-              <OptionalFieldsTable />
-            </Box>
-            {/* </TabPanel>
-              </TabPanels>
-            </Tabs> */}
-          </Card>
+          <HeadingGroup title="Column Information" size="xs" />
+          {isDesktop && (
+            <Card>
+              <Heading size={"xs"} mt={4} mb={5}>
+                Required Columns
+              </Heading>
+              <Box mb={8} overflowX="auto">
+                <RequiredFieldsTable />
+              </Box>
+              <Heading size={"xs"} mt={3} mb={5}>
+                Optional Columns
+              </Heading>
+              <Box overflowX="auto">
+                <OptionalFieldsTable />
+              </Box>
+            </Card>
+          )}
+          {!isDesktop && (
+            <>
+              <Card>
+                <Text
+                  fontSize={"lg"}
+                  textAlign={"center"}
+                  fontWeight={"semibold"}
+                  mb={6}
+                >
+                  Required Columns
+                </Text>
+                <RequiredFieldsList />
+              </Card>
+              <Card>
+                <Text
+                  fontSize={"lg"}
+                  textAlign={"center"}
+                  fontWeight={"semibold"}
+                  mb={6}
+                >
+                  Optional Columns
+                </Text>
+                <OptionalFieldsList />
+              </Card>
+            </>
+          )}
         </Stack>
       </Stack>
     </Box>

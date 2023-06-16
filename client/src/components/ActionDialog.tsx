@@ -18,11 +18,9 @@ interface Props extends ModalOptions {
   id: number;
 }
 
-let key = 0;
-
 export const useActionModal = () => {
   function showModal(options: ModalOptions) {
-    const thisKey = key;
+    const thisKey = actionStackStore.getNextKey();
     const modal = (
       <ManagedDialog {...options} key={thisKey} id={thisKey}>
         {options.children}
@@ -32,15 +30,13 @@ export const useActionModal = () => {
       element: modal,
       id: thisKey,
     });
-
-    key += 1;
   }
 
   function pushModal<OwnProps>(
     modal: (props: ManagableDialogProps & OwnProps) => JSX.Element,
     ownProps: OwnProps
   ) {
-    const thisKey = key;
+    const thisKey = actionStackStore.getNextKey();
     actionStackStore.push({
       element: (
         <ManagedDialogShim key={thisKey} id={thisKey}>
@@ -59,8 +55,6 @@ export const useActionModal = () => {
       ),
       id: thisKey,
     });
-
-    key += 1;
   }
 
   return {

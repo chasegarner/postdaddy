@@ -1,7 +1,18 @@
-import { Code, Icon, Stack, Text, TextProps } from "@chakra-ui/react";
+import {
+  Code,
+  HStack,
+  Icon,
+  IconButton,
+  LinkBox,
+  LinkOverlay,
+  Stack,
+  Text,
+  TextProps,
+} from "@chakra-ui/react";
 import React from "react";
-import { FaMinus } from "react-icons/fa";
+import { FaMinus, FaQuestionCircle, FaRegQuestionCircle } from "react-icons/fa";
 import RPTable, { Column } from "../../components/RPTable";
+import { useManagedDrawer } from "../../components/ManagedDrawer";
 
 interface InstructionRow {
   columnName: string;
@@ -121,29 +132,41 @@ const requiredRows: InstructionRow[] = [
 const optionalRows: InstructionRow[] = [
   {
     columnName: "flair",
-    description:
-      "Title of the flair to assign to the post. If the flair contains an emoji, will attempt to match the text best as possible.",
+    description: (
+      <DocText>
+        Title of the flair to assign to the post. If the flair contains an
+        emoji, will attempt to match the text best as possible.
+      </DocText>
+    ),
   },
   {
     columnName: "send_replies",
-    description: "Sends all post comments to the inbox.",
+    description: (
+      <DocText>Sends all comments on the post to direct message inbox.</DocText>
+    ),
     default: "yes",
   },
   {
     columnName: "nsfw",
-    description: "Marks a post as NSFW (Not Safe for Work).",
+    description: <DocText>Marks a post as NSFW (Not Safe for Work).</DocText>,
     default: "no",
   },
   {
     columnName: "spoiler",
-    description:
-      "Marks a post as containing a spoiler. Not available on all subreddits.",
+    description: (
+      <DocText>
+        Marks a post as containing a spoiler. Not available on all subreddits.
+      </DocText>
+    ),
     default: "no",
   },
   {
     columnName: "oc",
-    description:
-      "Marks a post as original content. Not available on all subreddits.",
+    description: (
+      <DocText>
+        Marks a post as original content. Not available on all subreddits.
+      </DocText>
+    ),
     default: "no",
   },
   {
@@ -248,5 +271,87 @@ export function OptionalFieldsTable() {
       rows={optionalRows}
       keyGetter={(row) => row.columnName}
     />
+  );
+}
+
+export function RequiredFieldsList() {
+  const { showDrawer } = useManagedDrawer();
+  return (
+    <Stack spacing={6}>
+      {requiredRows.map((row) => (
+        <HStack key={row.columnName} align={"center"} justify={"space-between"}>
+          <Text>{row.columnName}</Text>
+          <IconButton
+            aria-label={`Instructions for required column ${row.columnName}`}
+            icon={<FaRegQuestionCircle />}
+            onClick={() =>
+              showDrawer({
+                title: (
+                  <Stack spacing={"1"}>
+                    <Text>{row.columnName}</Text>
+                    <Text
+                      color="gray.500"
+                      fontWeight={"normal"}
+                      fontSize={"sm"}
+                    >
+                      Required Column
+                    </Text>
+                  </Stack>
+                ),
+                children: <Stack spacing={3}>{row.description}</Stack>,
+                action: (close) => close(),
+              })
+            }
+          />
+        </HStack>
+      ))}
+    </Stack>
+  );
+}
+
+export function OptionalFieldsList() {
+  const { showDrawer } = useManagedDrawer();
+  return (
+    <Stack spacing={6}>
+      {optionalRows.map((row) => (
+        <HStack key={row.columnName} align={"center"} justify={"space-between"}>
+          <Stack spacing={0}>
+            <Text>{row.columnName}</Text>
+            <HStack>
+              <Text color="gray.500" fontSize={"xs"}>
+                Default:{" "}
+              </Text>
+              {row.default ? (
+                <Code fontSize={"xs"}>{row.default}</Code>
+              ) : (
+                <Icon as={FaMinus} />
+              )}
+            </HStack>
+          </Stack>
+          <IconButton
+            onClick={() =>
+              showDrawer({
+                title: (
+                  <Stack spacing={"1"}>
+                    <Text>{row.columnName}</Text>
+                    <Text
+                      color="gray.500"
+                      fontWeight={"normal"}
+                      fontSize={"sm"}
+                    >
+                      Optional Column
+                    </Text>
+                  </Stack>
+                ),
+                children: <Stack spacing={3}>{row.description}</Stack>,
+                action: (close) => close(),
+              })
+            }
+            aria-label={`Instructions for optional column ${row.columnName}`}
+            icon={<FaRegQuestionCircle />}
+          />
+        </HStack>
+      ))}
+    </Stack>
   );
 }
