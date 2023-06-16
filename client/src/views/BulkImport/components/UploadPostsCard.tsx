@@ -1,13 +1,4 @@
-import {
-  Button,
-  HStack,
-  Link,
-  ListItem,
-  OrderedList,
-  Stack,
-  Text,
-  useToast,
-} from "@chakra-ui/react";
+import { Button, HStack, Link, Stack, Text, useToast } from "@chakra-ui/react";
 import React from "react";
 import { FiDownload } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
@@ -21,6 +12,8 @@ import {
 import { Paths } from "../../../routes";
 import { makeGrammaticalList } from "../../../utils";
 import { useIsDesktop } from "../../../hooks/desktop";
+import { InstructionsList } from "./InstructionsList";
+import { TemplateDownloadButton } from "./TemplateDownloadButton";
 
 export function UploadPostsCard() {
   const isDesktop = useIsDesktop();
@@ -33,30 +26,9 @@ export function UploadPostsCard() {
         <Text fontWeight={"medium"} fontSize={"xl"}>
           How to Use
         </Text>
-        <Button
-          size={"sm"}
-          leftIcon={<FiDownload />}
-          as={Link}
-          href="/postdaddy-bulk-upload-template.csv"
-          isExternal
-          download
-        >
-          Download Template
-        </Button>
+        <TemplateDownloadButton />
       </HStack>
-      <OrderedList spacing={1.5} listStylePosition={"inside"}>
-        <ListItem>Download the CSV template file.</ListItem>
-        <ListItem>
-          With Excel or another spreadsheet program, add posts to the template.
-          Each row represents one post. See the instructions below for how to
-          use and format each column.
-        </ListItem>
-        <ListItem>Save or export the spreadsheet as a CSV file.</ListItem>
-        <ListItem>
-          Drag and drop or upload the completed CSV file below to begin the
-          import process.
-        </ListItem>
-      </OrderedList>
+      <InstructionsList />
     </>
   );
 

@@ -1,8 +1,11 @@
 import {
   Box,
+  Button,
+  Container,
   Divider,
   Grid,
   GridItem,
+  HStack,
   Heading,
   Stack,
   Text,
@@ -21,16 +24,21 @@ import {
   RequiredFieldsTable,
 } from "./example-table";
 import { useIsDesktop } from "../../hooks/desktop";
+import { FaClipboardCheck } from "react-icons/fa";
+import { useManagedDrawer } from "../../components/ManagedDrawer";
+import { InstructionsList } from "./components/InstructionsList";
+import { TemplateDownloadButton } from "./components/TemplateDownloadButton";
 
 export function BulkImportHomeView() {
   const isDesktop = useIsDesktop();
+  const { showDrawer } = useManagedDrawer();
 
   React.useEffect(() => {
     setPageTitle("Import Posts");
   }, []);
 
   return (
-    <Box as="section" px={6} py="8" maxW={{ base: "xl", md: "7xl" }} mx="auto">
+    <Container maxW={"7xl"} my={8}>
       <PostingWarnings newPost={true} />
       <HeadingGroup
         title={"Import Posts"}
@@ -45,7 +53,33 @@ export function BulkImportHomeView() {
         >
           <GridItem>
             <Stack height={"100%"} spacing={4}>
-              <Heading size={"xs"}>Upload Posts</Heading>
+              <HStack justify={"space-between"} align={"center"}>
+                <Heading size={"xs"}>Upload Posts</Heading>
+                {!isDesktop && (
+                  <Button
+                    onClick={() =>
+                      showDrawer({
+                        title: "How to Use",
+                        children: (
+                          <Stack spacing={6}>
+                            <InstructionsList listStylePostition={"outside"} />
+                            <TemplateDownloadButton
+                              colorScheme="blue"
+                              size="md"
+                            />
+                          </Stack>
+                        ),
+                        action: (close) => close(),
+                      })
+                    }
+                    colorScheme="blue"
+                    size="xs"
+                    leftIcon={<FaClipboardCheck />}
+                  >
+                    Instructions
+                  </Button>
+                )}
+              </HStack>
               <UploadPostsCard />
             </Stack>
           </GridItem>
@@ -102,6 +136,6 @@ export function BulkImportHomeView() {
           )}
         </Stack>
       </Stack>
-    </Box>
+    </Container>
   );
 }
