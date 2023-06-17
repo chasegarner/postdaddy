@@ -137,12 +137,7 @@ def get_all_content(context: RequestContext, principal: Principal):
         content_type=request.get("type"),
         content_classification=request.get("classification"),
     )
-    return success(
-        {
-            "files": all_files_and_cursor["files"],
-            "cursor": all_files_and_cursor["next_args"],
-        }
-    )
+    return success(all_files_and_cursor)
 
 
 class _GetContentRequest(TypedDict):

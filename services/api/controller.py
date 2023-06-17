@@ -2,7 +2,7 @@ import abc
 from contextlib import contextmanager
 from datetime import datetime
 import logging
-from typing import Any, Callable, Literal, Mapping
+from typing import Any, Callable, Literal, Mapping, TypedDict
 from zoneinfo import ZoneInfo
 
 from api.validate import RedditValidationPipeline
@@ -15,6 +15,7 @@ from shared.content.filesystem import (
     ContentType,
     FileDoesNotExistError,
     FilenameInUseError,
+    FileRecord,
     FileSortBy,
     InvalidTagValueError,
     TagLimitExceededError,
@@ -36,6 +37,7 @@ from shared.error import (
 from shared.event_manager import EventManager
 from shared.flags import FlagAccessor, UserFlag
 from shared.importer import RedditPostImporter
+from shared.pagination import CursorManager
 from shared.post_model import (
     ComputedPostRequestInfo,
     CreatePostRequest,
@@ -71,6 +73,11 @@ from shared.util import get_datetime_from_iso_string, get_gravitar, get_iso_time
 logger = logging.getLogger(__name__)
 
 
+class _FilesCursor(TypedDict):
+    files: list[FileRecord]
+    cursor: str | None
+
+
 class Controller(metaclass=abc.ABCMeta):
     def __init__(
         self,
@@ -100,6 +107,7 @@ class Controller(metaclass=abc.ABCMeta):
         redgifs_connections_accessor: redgifs_authorizer.RedgifsConnectionsAccessor,
         imgur_uploader: UploadHandler[None, str],
         redgifs_uploader_builder: Callable[[str], UploadHandler[str, str]],
+        cursor_manager: CursorManager,
     ):
         self._reddit_accessor = connections_accessor
         self._settings_accessor = settings_accessor
@@ -126,6 +134,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._redgifs_connections_accessor = redgifs_connections_accessor
         self._imgur_uploader = imgur_uploader
         self._redgifs_uploader_builder = redgifs_uploader_builder
+        self._cursor_manager = cursor_manager
 
     # @functools.cached_property
     def subscription(self, principal: Principal):
@@ -848,7 +857,7 @@ class Controller(metaclass=abc.ABCMeta):
         tag: str | None,
         content_type: ContentType | None,
         content_classification: ContentClassification | None,
-    ):
+    ) -> _FilesCursor:
         filters: ContentFilters = {}
         if tag:
             filters["tags"] = [tag]
@@ -856,9 +865,17 @@ class Controller(metaclass=abc.ABCMeta):
             filters["types"] = [content_type]
         if content_classification:
             filters["classifications"] = [content_classification]
-        return self._content_manager.get_files(
+
+        file_data = self._content_manager.get_files(
             principal.id, sort_by, ascending, filters
         )
+
+        return {
+            "files": file_data["files"],
+            "cursor": self._cursor_manager.encrypt_cursor(file_data["next_args"])
+            if file_data["next_args"] is not None
+            else None,
+        }
 
     def get_single_file(self, principal: Principal, file_id: str):
         return self._content_manager.get_file_info(principal.id, file_id)

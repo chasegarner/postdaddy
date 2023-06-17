@@ -760,6 +760,7 @@ class ContentFilesystem:
             index_name=index_info["name"],
             ascending=ascending,
             filter=AndExpression(filter_contents) if filter_contents else None,
+            limit=25,
         )
 
         if sort_by == "name":

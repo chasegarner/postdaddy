@@ -154,7 +154,7 @@ export function MyContentView() {
     }
   }
 
-  React.useEffect(() => {
+  const reloadFileView = () => {
     paginator.reload({
       sortBy,
       sortOrder,
@@ -163,6 +163,10 @@ export function MyContentView() {
       contentClassificationFilter,
     });
     loadFileStats();
+  };
+
+  React.useEffect(() => {
+    reloadFileView();
   }, [
     sortBy,
     sortOrder,
@@ -174,14 +178,7 @@ export function MyContentView() {
   function onUploadClick() {
     pushModal(FileUploadModal, {
       onUploadComplete: () => {
-        paginator.reload({
-          sortBy,
-          sortOrder,
-          tagFilter,
-          fileTypeFilter,
-          contentClassificationFilter,
-        });
-        loadFileStats();
+        reloadFileView();
       },
     });
   }

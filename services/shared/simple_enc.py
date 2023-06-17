@@ -1,6 +1,6 @@
 import base64
 import json
-from typing import Any
+from typing import Any, Mapping
 
 from cryptography.fernet import Fernet
 
@@ -10,7 +10,7 @@ def encrypt_and_b64_str(payload: str, key: bytes):
     return base64.b64encode(encrypted).decode("utf-8")
 
 
-def encrypt_and_b64_json(payload: dict[str, Any], key: bytes):
+def encrypt_and_b64_json(payload: Mapping[str, Any], key: bytes):
     text = json.dumps(payload)
     return encrypt_and_b64_str(text, key)
 

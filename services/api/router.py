@@ -25,6 +25,7 @@ from shared.event_manager import EventManager
 from shared.flags import FlagAccessor
 from shared.importer import RedditPostImporter
 from shared.oauth import OauthAccountConnectionAdapter
+from shared.pagination import CursorManager
 from shared.principal import Principal
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
 from shared.reddit.filter_tracker import CategoryFilterTracker
@@ -86,7 +87,9 @@ _THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require(
 logger = logging.getLogger(__name__)
 
 user_pool = UserPool(_USER_POOL_ID)
-_enc_key = get_secret(_CURSOR_ENC_KEY_NAME)["key"].encode("ascii")
+_app_secrets = get_secret(_CURSOR_ENC_KEY_NAME)
+_enc_key = _app_secrets["key"].encode("ascii")
+_hmac_secret = _app_secrets["hmac"]
 crisp_key = get_secret(_CRISP_SECRET_NAME)["key"]
 _redgifs_secret = get_typed_secret(_REDGIFS_SECRET_NAME, RedgifsSecret)
 _event_queue = SqsAdapter(_EVENT_QUEUE_URL)
@@ -190,6 +193,7 @@ _imgur_uploader = UploadHandler(
     table_adapter=_third_party_upload_tracker_table_adapter,
 )
 _redgifs_uploader = RedgifsUploader()
+_cursor_manager = CursorManager(_enc_key, _hmac_secret)
 _app_config: RootConfig = get_main_configuration()
 
 
@@ -259,6 +263,7 @@ def _build_user_controller():
         redgifs_connections_accessor=_redgifs_connections_accessor,
         imgur_uploader=_imgur_uploader,
         redgifs_uploader_builder=_redgifs_uploader_builder,
+        cursor_manager=_cursor_manager,
     )
 
 
@@ -289,6 +294,7 @@ def _build_team_controller():
         redgifs_connections_accessor=_redgifs_connections_accessor,
         imgur_uploader=_imgur_uploader,
         redgifs_uploader_builder=_redgifs_uploader_builder,
+        cursor_manager=_cursor_manager,
     )
 
 
