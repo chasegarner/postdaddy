@@ -13,13 +13,6 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { ApiErrorType } from "../../api/base";
-import {
-  getAllTags,
-  ContentFile,
-  addTagToContent,
-  deleteTagFromContent,
-} from "../../api/content";
-import { FileStats, getFileStats } from "../../api/context";
 import { useActionModal } from "../../components/ActionDialog";
 import { FilesTableView } from "../../components/content/FilesTableView";
 import { showApiError } from "../../context/NotificationContext";
@@ -29,11 +22,10 @@ import { FileUploadModal } from "./components/FileUploadModal";
 import { ContentToolbar } from "./ContentToolbar";
 import { FileActionsMenu } from "./FileActionsMenu";
 import { ManageTagsModal } from "./ManageTagsModal";
-import { useFilePaginator } from "./paging";
-import { ContentSortBy, ContentSortOrder } from "./SortMenu";
 import { ContentPreviewSidebar } from "./ContentPreviewSidebar";
-import { ContentClassification } from "../../api/content";
 import { useIsDesktop } from "../../hooks/desktop";
+import { useFiles } from "../../hooks/files";
+import { ContentFile } from "../../api/content";
 
 export function MyContentView() {
   const toast = useToast();
@@ -41,138 +33,67 @@ export function MyContentView() {
 
   const { pushModal } = useActionModal();
 
-  const [fileTags, setFileTags] = React.useState<string[] | undefined>();
-  const [fileStats, setFileStats] = React.useState<
-    FileStats | "error" | undefined
-  >();
-
-  const [selectedFiles, setSelectedFiles] = React.useState<ContentFile[]>([]);
-
-  const [sortOrder, setSortOrder] =
-    React.useState<ContentSortOrder>("ascending");
-  const [sortBy, setSortBy] = React.useState<ContentSortBy>("name");
-
-  const [fileTypeFilter, setFileTypeFilter] = React.useState<
-    ContentFile["type"] | undefined
-  >();
-  const [contentClassificationFilter, setContentClassificationFilter] =
-    React.useState<ContentClassification | undefined>();
-  const [tagFilter, setTagFilter] = React.useState<string | undefined>();
-
-  async function loadFileTags() {
-    const [success, response] = await getAllTags();
-
-    if (success) {
-      setFileTags(response.tags);
-    } else {
-      showApiError(toast, "Failed to load file tags", response);
-    }
-  }
-
-  async function addFileTag(file: ContentFile, tag: string) {
-    if (fileTags === undefined) {
-      return;
-    }
-
-    const latestFile = paginator.getLatestItem(file);
-
-    if (latestFile === undefined) {
-      return;
-    }
-
-    if (latestFile.tags.includes(tag)) {
-      return;
-    }
-
-    const [success, response] = await addTagToContent(latestFile.id, tag);
-
-    if (success) {
-      const addedTag = response.added;
-      updateFile({
-        ...latestFile,
-        tags: [...latestFile.tags, addedTag],
-      });
-      if (!fileTags.includes(addedTag)) {
-        setFileTags([...fileTags, addedTag].sort());
-      }
-    } else {
-      updateFile({ ...latestFile });
-    }
-  }
-
-  async function deleteFileTag(file: ContentFile, tag: string) {
-    if (fileTags === undefined) {
-      return;
-    }
-
-    const latestFile = paginator.getLatestItem(file);
-
-    if (latestFile === undefined) {
-      return;
-    }
-
-    const [success, response] = await deleteTagFromContent(latestFile.id, tag);
-
-    if (success) {
-      const deletedTag = response.deleted;
-      updateFile({
-        ...latestFile,
-        tags: [...latestFile.tags.filter((value) => value !== deletedTag)],
-      });
-    } else {
-      updateFile({ ...latestFile });
-    }
-  }
-
   React.useEffect(() => {
-    loadFileTags();
     setPageTitle("My Content");
   }, []);
 
-  function onError(error: ApiErrorType) {
-    showApiError(toast, "Failed to load files", error);
-    return true;
-  }
+  const onLoadFilesError = React.useCallback(
+    (error: ApiErrorType) => {
+      showApiError(toast, "Failed to load files", error);
+      return true;
+    },
+    [toast]
+  );
 
-  const { files, paginator } = useFilePaginator(onError);
+  const onLoadTagsError = React.useCallback(
+    (error: ApiErrorType) => {
+      showApiError(toast, "Failed to load file tags", error);
+    },
+    [toast]
+  );
 
-  React.useEffect(() => {
-    // Should selected files be a computed property based on a stored set of file IDs instead?
-    const selectedFileIds = new Set(selectedFiles.map((file) => file.id));
-    setSelectedFiles(
-      files?.filter((file) => selectedFileIds.has(file.id)) ?? []
-    );
-  }, [files]);
+  const filesData = useFiles({
+    onLoadFilesError,
+    onLoadTagsError,
+  });
 
-  async function loadFileStats() {
-    const [success, response] = await getFileStats();
-
-    if (success) {
-      setFileStats(response.stats);
-    } else {
-      setFileStats("error");
-    }
-  }
-
-  const reloadFileView = () => {
-    paginator.reload({
-      sortBy,
-      sortOrder,
-      tagFilter,
-      fileTypeFilter,
-      contentClassificationFilter,
-    });
-    loadFileStats();
-  };
-
-  React.useEffect(() => {
-    reloadFileView();
-  }, [
+  const {
+    reloadFileView,
+    fileTags,
     sortBy,
     sortOrder,
-    tagFilter,
-    fileTypeFilter,
     contentClassificationFilter,
+    fileTypeFilter,
+    setSortBy,
+    setSortOrder,
+    setContentClassificationFilter,
+    setFileTypeFilter,
+    files,
+    selectedFiles,
+    setSelectedFiles,
+    addFileTag,
+    deleteFileTag,
+    onDeleteFile,
+    fileStats,
+    updateFile,
+    tagFilter,
+    setTagFilter,
+  } = filesData;
+
+  React.useEffect(() => {
+    console.log("One or more functions have been updated");
+  }, [
+    reloadFileView,
+    setSortBy,
+    setSortOrder,
+    setContentClassificationFilter,
+    setFileTypeFilter,
+    setSelectedFiles,
+    addFileTag,
+    deleteFileTag,
+    onDeleteFile,
+    updateFile,
+    setTagFilter,
   ]);
 
   function onUploadClick() {
@@ -183,14 +104,20 @@ export function MyContentView() {
     });
   }
 
-  const onDeleteFile = (file: ContentFile) => {
-    setSelectedFiles([]);
-    paginator.deleteItem(file);
-  };
-
-  const updateFile = (file: ContentFile) => {
-    paginator.updateItemUsingId(file);
-  };
+  const lastColumnControls = React.useCallback(
+    (file: ContentFile, index: number) => (
+      <FileActionsMenu
+        file={file}
+        onUpdateFile={updateFile}
+        onDeleteFile={onDeleteFile}
+        setFileLoading={() => {}}
+        allTags={fileTags}
+        onAddTag={addFileTag}
+        onDeleteTag={deleteFileTag}
+      />
+    ),
+    [updateFile, onDeleteFile, fileTags, addFileTag, deleteFileTag]
+  );
 
   return (
     <>
@@ -221,19 +148,7 @@ export function MyContentView() {
               selectedFiles={selectedFiles}
               setSelectedFiles={setSelectedFiles}
               onUploadClick={onUploadClick}
-              lastColumnControls={(file, index) => (
-                <FileActionsMenu
-                  file={file}
-                  onUpdateFile={(file: ContentFile) =>
-                    paginator.updateItemUsingId(file)
-                  }
-                  onDeleteFile={onDeleteFile}
-                  setFileLoading={() => {}}
-                  allTags={fileTags}
-                  onAddTag={addFileTag}
-                  onDeleteTag={deleteFileTag}
-                />
-              )}
+              lastColumnControls={lastColumnControls}
             />
             {isDesktop && selectedFiles.length > 0 && (
               <Box

@@ -12,9 +12,7 @@ import {
 import React from "react";
 import { FaSortAmountDown } from "react-icons/fa";
 import { useIsDesktop } from "../../hooks/desktop";
-
-export type ContentSortBy = "name" | "upload_date" | "last_posted";
-export type ContentSortOrder = "ascending" | "descending";
+import { ContentSortBy, ContentSortOrder } from "./paging";
 
 interface Props {
   sortByValue: ContentSortBy;

@@ -26,8 +26,11 @@ import {
 } from "../../../components/uploader/Uploader";
 import { showApiError } from "../../../context/NotificationContext";
 import { useContextDispatch } from "../../../context/UserInfoContext";
-import { useFilePaginator } from "../../MyContent/paging";
-import { ContentSortBy, ContentSortOrder } from "../../MyContent/SortMenu";
+import {
+  ContentSortBy,
+  ContentSortOrder,
+  useFilePaginator,
+} from "../../MyContent/paging";
 
 interface OwnProps {
   onSelect: (file: ContentFile, uuid: string) => void;

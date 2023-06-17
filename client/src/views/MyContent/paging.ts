@@ -6,7 +6,9 @@ import {
   GetAllContentResponse,
 } from "../../api/content";
 import { usePaginator } from "../../utilities/new-page";
-import { ContentSortBy, ContentSortOrder } from "./SortMenu";
+
+export type ContentSortBy = "name" | "upload_date" | "last_posted";
+export type ContentSortOrder = "ascending" | "descending";
 
 export interface FileCursor {
   sortBy: ContentSortBy;

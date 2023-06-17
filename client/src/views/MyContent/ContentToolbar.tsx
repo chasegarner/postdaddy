@@ -3,11 +3,12 @@ import React from "react";
 import { FaFilter } from "react-icons/fa";
 import { FiUpload } from "react-icons/fi";
 import { ToggleButton } from "../../components/ToggleButton";
-import { ContentSortBy, ContentSortOrder, SortMenu } from "./SortMenu";
+import { SortMenu } from "./SortMenu";
 import { ContentClassification, ContentFile } from "../../api/content";
 import { SingleSelectFilterButton } from "../../components/filter/button/SingleSelectFilterButton";
 import { SearchableSingleSelectFilterButton } from "../../components/filter/button/SearchableSingleSelectFilterButton";
 import { useIsDesktop } from "../../hooks/desktop";
+import { ContentSortBy, ContentSortOrder } from "./paging";
 
 const typeOptions = [
   {

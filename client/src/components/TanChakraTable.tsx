@@ -59,7 +59,7 @@ export function TanChakraTable<T>(props: Props<T>) {
           </Tr>
         ))}
       </Tbody>
-      <Tfoot>
+      {/* <Tfoot>
         {table.getFooterGroups().map((footerGroup) => (
           <Tr key={footerGroup.id}>
             {footerGroup.headers.map((header) => (
@@ -74,7 +74,7 @@ export function TanChakraTable<T>(props: Props<T>) {
             ))}
           </Tr>
         ))}
-      </Tfoot>
+      </Tfoot> */}
     </Table>
   );
 }
