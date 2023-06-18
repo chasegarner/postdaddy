@@ -1,6 +1,6 @@
 import abc
 from dataclasses import dataclass, field
-from typing import Generic, TypeVar
+from typing import Generic, TypedDict, TypeVar
 
 from shared.error import PreconditionError
 
@@ -8,8 +8,7 @@ DynamoDbBaseTypes = int | str | bool | None
 T = TypeVar("T", str, int)
 
 
-@dataclass
-class ExpressionData:
+class ExpressionData(TypedDict):
     attribute_names: dict[str, str]
     attribute_values: dict[str, DynamoDbBaseTypes]
     expression_string: str
@@ -219,9 +218,11 @@ Expression = (
 )
 
 
-def build_expression(filter_: Expression):
+def build_expression(filter_: Expression) -> ExpressionData:
     helper = _AttributeHelper()
     expression_string = filter_.build(helper)
-    return ExpressionData(
-        helper.attribute_names, helper.attribute_values, expression_string
-    )
+    return {
+        "attribute_names": helper.attribute_names,
+        "attribute_values": helper.attribute_values,
+        "expression_string": expression_string,
+    }

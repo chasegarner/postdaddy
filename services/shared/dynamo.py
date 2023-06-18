@@ -12,7 +12,12 @@ from boto3.dynamodb.types import TypeSerializer
 from botocore.exceptions import ClientError
 from mypy_boto3_dynamodb.type_defs import TransactWriteItemTypeDef
 
-from shared.dynamo_expression import DynamoDbBaseTypes, Expression, build_expression
+from shared.dynamo_expression import (
+    DynamoDbBaseTypes,
+    Expression,
+    ExpressionData,
+    build_expression,
+)
 from shared.metrics import use_metrics
 from shared.tc import trycast
 from shared.util import make_short_uuid
@@ -75,7 +80,7 @@ class QueryOpArgs(TypedDict):
     last_key: Any | None
     limit: int | None
     ascending: bool
-    filter: Expression | None
+    filter: ExpressionData | None
     additional_attribute_values: dict[str, DynamoDbBaseTypes]
     predicate_extension: str
 
@@ -85,7 +90,7 @@ class ParallelQueryOpArgs(TypedDict):
     index_name: str | None
     limit: int | None
     ascending: bool
-    filter: Expression | None
+    filter: ExpressionData | None
     additional_attribute_value_ranges: list[dict[str, DynamoDbBaseTypes]]
     predicate_extension: str
 
@@ -105,7 +110,9 @@ class QueryArgsBuilder:
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filter": self.filter,
+            "filter": build_expression(self.filter)
+            if self.filter is not None
+            else None,
             "ascending": self.ascending,
             "additional_attribute_values": {},
             "predicate_extension": "",
@@ -121,7 +128,9 @@ class QueryArgsBuilder:
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filter": self.filter,
+            "filter": build_expression(self.filter)
+            if self.filter is not None
+            else None,
             "ascending": self.ascending,
             "additional_attribute_values": additional_attribute_values,
             "predicate_extension": predicate_extension,
@@ -137,7 +146,9 @@ class QueryArgsBuilder:
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filter": self.filter,
+            "filter": build_expression(self.filter)
+            if self.filter is not None
+            else None,
             "ascending": self.ascending,
             "additional_attribute_values": additional_attribute_values,
             "predicate_extension": predicate_extension,
@@ -154,7 +165,9 @@ class QueryArgsBuilder:
             "partition_key": self.partition_key,
             "limit": self.limit,
             "index_name": self.index_name,
-            "filter": self.filter,
+            "filter": build_expression(self.filter)
+            if self.filter is not None
+            else None,
             "ascending": self.ascending,
             "additional_attribute_value_ranges": additional_attribute_values_list,
             "predicate_extension": predicate_extension,
@@ -171,7 +184,9 @@ class QueryArgsBuilder:
             "limit": self.limit,
             "last_key": self.last_key,
             "index_name": self.index_name,
-            "filter": self.filter,
+            "filter": build_expression(self.filter)
+            if self.filter is not None
+            else None,
             "ascending": self.ascending,
             "additional_attribute_values": additional_attribute_values,
             "predicate_extension": predicate_extension,
@@ -194,7 +209,9 @@ class QueryArgsBuilder:
             "partition_key": self.partition_key,
             "limit": self.limit,
             "index_name": self.index_name,
-            "filter": self.filter,
+            "filter": build_expression(self.filter)
+            if self.filter is not None
+            else None,
             "ascending": self.ascending,
             "additional_attribute_value_ranges": additional_attribute_value_ranges,
             "predicate_extension": predicate_extension,
@@ -304,13 +321,12 @@ class DynamoAdapter:
         if args["index_name"]:
             kwargs["IndexName"] = args["index_name"]
         if args["filter"]:
-            expression = build_expression(args["filter"])
-            kwargs["ExpressionAttributeNames"] = expression.attribute_names
+            kwargs["ExpressionAttributeNames"] = args["filter"]["attribute_names"]
             args["additional_attribute_values"] = {
                 **args["additional_attribute_values"],
-                **expression.attribute_values,
+                **args["filter"]["attribute_values"],
             }
-            kwargs["FilterExpression"] = expression.expression_string
+            kwargs["FilterExpression"] = args["filter"]["expression_string"]
         kwargs["ScanIndexForward"] = args["ascending"]
         kwargs["ConsistentRead"] = consistent
         return self._table.query(
@@ -367,13 +383,12 @@ class DynamoAdapter:
         if args["index_name"]:
             kwargs["IndexName"] = args["index_name"]
         if args["filter"]:
-            expression = build_expression(args["filter"])
-            kwargs["ExpressionAttributeNames"] = expression.attribute_names
+            kwargs["ExpressionAttributeNames"] = args["filter"]["attribute_names"]
             args["additional_attribute_values"] = {
                 **args["additional_attribute_values"],
-                **expression.attribute_values,
+                **args["filter"]["attribute_values"],
             }
-            kwargs["FilterExpression"] = expression.expression_string
+            kwargs["FilterExpression"] = args["filter"]["expression_string"]
         kwargs["ConsistentRead"] = consistent
         last_key: dict[str, str] | None = None
         while True:
@@ -557,14 +572,14 @@ class DynamoAdapter:
             self._table.update_item(
                 Key=_build_keys(partition_key, sort_key),
                 UpdateExpression=update_components.expression,
-                ConditionExpression=condition_components.expression_string,
+                ConditionExpression=condition_components["expression_string"],
                 ExpressionAttributeNames={
                     **update_components.attribute_names,
-                    **condition_components.attribute_names,
+                    **condition_components["attribute_names"],
                 },
                 ExpressionAttributeValues={
                     **update_components.attribute_values,
-                    **condition_components.attribute_values,
+                    **condition_components["attribute_values"],
                 },
                 ReturnValues="NONE",
             )
