@@ -169,6 +169,7 @@ export default function DatePickerInput(props: Props) {
             }}
           >
             <Box
+              zIndex={"popover"}
               tabIndex={-1}
               backgroundColor={backgroundColor}
               style={{
