@@ -215,7 +215,7 @@ export function ContentView(props: Props) {
                       setLoadingMore(false);
                     }}
                   >
-                    Load More
+                    Load more
                   </Button>
                 )}
               </>

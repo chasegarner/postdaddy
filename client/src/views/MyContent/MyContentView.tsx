@@ -78,23 +78,10 @@ export function MyContentView() {
     updateFile,
     tagFilter,
     setTagFilter,
+    hasNext,
+    loadNext,
+    isLoading,
   } = filesData;
-
-  React.useEffect(() => {
-    console.log("One or more functions have been updated");
-  }, [
-    reloadFileView,
-    setSortBy,
-    setSortOrder,
-    setContentClassificationFilter,
-    setFileTypeFilter,
-    setSelectedFiles,
-    addFileTag,
-    deleteFileTag,
-    onDeleteFile,
-    updateFile,
-    setTagFilter,
-  ]);
 
   function onUploadClick() {
     pushModal(FileUploadModal, {
@@ -149,6 +136,9 @@ export function MyContentView() {
               setSelectedFiles={setSelectedFiles}
               onUploadClick={onUploadClick}
               lastColumnControls={lastColumnControls}
+              hasNext={hasNext}
+              loadNext={loadNext}
+              isLoading={isLoading}
             />
             {isDesktop && selectedFiles.length > 0 && (
               <Box

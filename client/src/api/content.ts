@@ -110,8 +110,7 @@ export async function getAllContent(
   order: "ascending" | "descending",
   tag?: string,
   classification?: ContentClassification,
-  type?: ContentFile["type"],
-  cursor?: string
+  type?: ContentFile["type"]
 ): AsyncApiResponse<GetAllContentResponse> {
   const response = await runGetRequest(getApiEndpoint("content/all"), {
     by,
@@ -119,6 +118,15 @@ export async function getAllContent(
     tag,
     classification,
     type,
+  });
+  return makeApiResponse(response);
+}
+
+export async function getAllContentSubsequent(
+  cursor: string
+): AsyncApiResponse<GetAllContentResponse> {
+  const response = await runGetRequest(getApiEndpoint("content/all/more"), {
+    next: cursor,
   });
   return makeApiResponse(response);
 }

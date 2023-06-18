@@ -35,9 +35,9 @@ interface HideColumns {
 
 interface Props {
   files: ContentFile[] | undefined;
-  // hasNext: boolean;
-  // loadMore: () => void;
-  // loadingMore: boolean;
+  hasNext: boolean;
+  loadNext: () => void;
+  isLoading: boolean;
   lastColumnControls?: (file: ContentFile, index: number) => React.ReactNode;
   hideColumns?: HideColumns;
   filenameTruncateLength?: number;
@@ -52,9 +52,9 @@ export function FilesTableView(props: Props) {
     lastColumnControls,
     selectedFiles,
     setSelectedFiles,
-    // hasNext,
-    // loadMore,
-    // loadingMore,
+    hasNext,
+    loadNext,
+    isLoading,
   } = props;
   const { timezone, use24HourTime } = useDatePreferences();
   const isDesktop = useIsDesktop();
@@ -284,18 +284,19 @@ export function FilesTableView(props: Props) {
     <Flex height={"100%"} overflowY={"scroll"} direction={"column"} flex={1}>
       <Flex overflowX={"auto"} direction={"column"}>
         {files?.length !== 0 && <TanChakraTable table={table} />}
-        {/* {hasNext && (
+        {hasNext && (
           <Button
-            isLoading={loadingMore}
+            isLoading={isLoading}
+            loadingText={"Loading more..."}
             colorScheme="blue"
             mx="3"
             my="3"
             flexShrink={0}
-            onClick={loadMore}
+            onClick={loadNext}
           >
-            Load More
+            Load more
           </Button>
-        )} */}
+        )}
       </Flex>
       <Flex
         flex={1}

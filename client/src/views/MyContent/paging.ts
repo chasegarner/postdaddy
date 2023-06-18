@@ -1,9 +1,11 @@
+import React from "react";
 import { ApiErrorType } from "../../api/base";
 import {
   ContentClassification,
   ContentFile,
   getAllContent,
   GetAllContentResponse,
+  getAllContentSubsequent,
 } from "../../api/content";
 import { usePaginator } from "../../utilities/new-page";
 
@@ -30,14 +32,16 @@ const initialCursor: FileCursor = {
 async function requestMaker(
   cursor: FileCursor
 ): Promise<[true, GetAllContentResponse] | [false, ApiErrorType]> {
-  const [success, response] = await getAllContent(
-    cursor.sortBy,
-    cursor.sortOrder,
-    cursor.tagFilter,
-    cursor.contentClassificationFilter,
-    cursor.fileTypeFilter,
-    cursor.cursor
-  );
+  const [success, response] =
+    cursor.cursor !== undefined
+      ? await getAllContentSubsequent(cursor.cursor)
+      : await getAllContent(
+          cursor.sortBy,
+          cursor.sortOrder,
+          cursor.tagFilter,
+          cursor.contentClassificationFilter,
+          cursor.fileTypeFilter
+        );
   if (success) {
     return [true, response];
   }
@@ -52,7 +56,7 @@ function cursorBuilder(
   response: GetAllContentResponse,
   lastCursor: FileCursor
 ) {
-  if (response.cursor === undefined) {
+  if (response.cursor === null) {
     return false;
   }
   return {
@@ -66,9 +70,16 @@ function cursorBuilder(
 }
 
 export function useFilePaginator(onError: (error: ApiErrorType) => boolean) {
+  const [loading, setLoading] = React.useState(false);
+
   const paginator = usePaginator(
     {
-      requestMaker,
+      requestMaker: async (cursor) => {
+        setLoading(true);
+        const result = await requestMaker(cursor);
+        setLoading(false);
+        return result;
+      },
       dataLoader,
       cursorBuilder,
       onError,
@@ -80,6 +91,8 @@ export function useFilePaginator(onError: (error: ApiErrorType) => boolean) {
 
   return {
     files: paginator.data,
+    hasNext: paginator.hasNext,
+    isLoading: loading,
     paginator: paginator.paginator,
   };
 }

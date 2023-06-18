@@ -24,6 +24,7 @@ from shared.content.filesystem import (
 from shared.content.tags import TagManager
 from shared.content.uc import UcAuthorizer
 from shared.deletion import run_delete_all_scheduled_posts_event
+from shared.dynamo import QueryOpArgs
 from shared.emails import EmailUpdater
 from shared.error import (
     ConflictError,
@@ -866,14 +867,28 @@ class Controller(metaclass=abc.ABCMeta):
         if content_classification:
             filters["classifications"] = [content_classification]
 
-        file_data = self._content_manager.get_files(
+        files_data = self._content_manager.get_files(
             principal.id, sort_by, ascending, filters
         )
 
         return {
-            "files": file_data["files"],
-            "cursor": self._cursor_manager.encrypt_cursor(file_data["next_args"])
-            if file_data["next_args"] is not None
+            "files": files_data["files"],
+            "cursor": self._cursor_manager.encrypt_cursor(files_data["next_args"])
+            if files_data["next_args"] is not None
+            else None,
+        }
+
+    def get_all_files_subsequent(
+        self, principal: Principal, cursor: str
+    ) -> _FilesCursor:
+        files_data = self._content_manager.get_files_subsequent(
+            principal.id, self._cursor_manager.decrypt_cursor(cursor, QueryOpArgs)
+        )
+
+        return {
+            "files": files_data["files"],
+            "cursor": self._cursor_manager.encrypt_cursor(files_data["next_args"])
+            if files_data["next_args"] is not None
             else None,
         }
 

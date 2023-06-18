@@ -140,6 +140,24 @@ def get_all_content(context: RequestContext, principal: Principal):
     return success(all_files_and_cursor)
 
 
+class _GetAllContentSubsequent(TypedDict):
+    next: str
+
+
+@router.authorized_route("/content/all/more", method=HttpMethod.GET)
+def get_all_content_subsequent(context: RequestContext, principal: Principal):
+    request = trycast(_GetAllContentSubsequent, context.query_params)
+
+    if not request:
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid cursor")
+
+    controller = get_controller(principal)
+    all_files_and_cursor = controller.get_all_files_subsequent(
+        principal, request["next"]
+    )
+    return success(all_files_and_cursor)
+
+
 class _GetContentRequest(TypedDict):
     id: str
 

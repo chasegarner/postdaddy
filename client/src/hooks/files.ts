@@ -22,7 +22,8 @@ interface Props {
 export function useFiles(props: Props) {
   const { onLoadTagsError, onLoadFilesError } = props;
 
-  const { files, paginator } = useFilePaginator(onLoadFilesError);
+  const { files, paginator, hasNext, isLoading } =
+    useFilePaginator(onLoadFilesError);
 
   const updateFile = React.useCallback(
     (file: ContentFile) => {
@@ -169,6 +170,10 @@ export function useFiles(props: Props) {
     [paginator]
   );
 
+  const loadNext = React.useCallback(() => {
+    paginator.loadNext();
+  }, [paginator]);
+
   return {
     reloadFileView,
     fileTags,
@@ -190,5 +195,8 @@ export function useFiles(props: Props) {
     updateFile,
     tagFilter,
     setTagFilter,
+    hasNext,
+    loadNext,
+    isLoading,
   };
 }
