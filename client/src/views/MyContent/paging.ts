@@ -9,7 +9,12 @@ import {
 } from "../../api/content";
 import { usePaginator } from "../../utilities/new-page";
 
-export type ContentSortBy = "name" | "upload_date" | "last_posted";
+export const CONTENT_SORT_BY_VALUES = [
+  "name",
+  "upload_date",
+  "last_posted",
+] as const;
+export type ContentSortBy = (typeof CONTENT_SORT_BY_VALUES)[number];
 export type ContentSortOrder = "ascending" | "descending";
 
 export interface FileCursor {

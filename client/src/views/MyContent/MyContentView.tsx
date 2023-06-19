@@ -24,7 +24,7 @@ import { FileActionsMenu } from "./FileActionsMenu";
 import { ManageTagsModal } from "./ManageTagsModal";
 import { ContentPreviewSidebar } from "./ContentPreviewSidebar";
 import { useIsDesktop } from "../../hooks/desktop";
-import { useFiles } from "../../hooks/files";
+import { useFileSearchParams, useFiles } from "../../hooks/files";
 import { ContentFile } from "../../api/content";
 
 export function MyContentView() {
@@ -52,7 +52,25 @@ export function MyContentView() {
     [toast]
   );
 
+  const {
+    sortOrder,
+    setSortOrder,
+    sortBy,
+    setSortBy,
+    contentClassificationFilter,
+    setContentClassificationFilter,
+    tagFilter,
+    setTagFilter,
+    fileTypeFilter,
+    setFileTypeFilter,
+  } = useFileSearchParams();
+
   const filesData = useFiles({
+    sortBy,
+    sortOrder,
+    contentClassificationFilter,
+    tagFilter,
+    fileTypeFilter,
     onLoadFilesError,
     onLoadTagsError,
   });
@@ -60,14 +78,6 @@ export function MyContentView() {
   const {
     reloadFileView,
     fileTags,
-    sortBy,
-    sortOrder,
-    contentClassificationFilter,
-    fileTypeFilter,
-    setSortBy,
-    setSortOrder,
-    setContentClassificationFilter,
-    setFileTypeFilter,
     files,
     selectedFiles,
     setSelectedFiles,
@@ -76,8 +86,6 @@ export function MyContentView() {
     onDeleteFile,
     fileStats,
     updateFile,
-    tagFilter,
-    setTagFilter,
     hasNext,
     loadNext,
     isLoading,

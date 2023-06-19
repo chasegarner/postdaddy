@@ -37,7 +37,9 @@ export async function getContentUploadUrlParameters(): AsyncApiResponse<GetConte
   return makeApiResponse(response, new Set([200, 402]));
 }
 
-export type ContentClassification = "sfw" | "nsfw" | "adult";
+export const CONTENT_CLASSIFICATION_VALUES = ["sfw", "nsfw", "adult"] as const;
+export type ContentClassification =
+  (typeof CONTENT_CLASSIFICATION_VALUES)[number];
 
 interface BaseContentFile {
   id: string;

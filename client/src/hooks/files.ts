@@ -1,6 +1,7 @@
 import React from "react";
 import { FileStats, getFileStats } from "../api/context";
 import {
+  CONTENT_CLASSIFICATION_VALUES,
   ContentClassification,
   ContentFile,
   addTagToContent,
@@ -9,18 +10,33 @@ import {
 } from "../api/content";
 import { ApiErrorType } from "../api/base";
 import {
+  CONTENT_SORT_BY_VALUES,
   ContentSortBy,
   ContentSortOrder,
   useFilePaginator,
 } from "../views/MyContent/paging";
+import { useSearchParams } from "react-router-dom";
 
 interface Props {
+  sortOrder: ContentSortOrder;
+  sortBy: ContentSortBy;
+  contentClassificationFilter: ContentClassification | undefined;
+  tagFilter: string | undefined;
+  fileTypeFilter: ContentFile["type"] | undefined;
   onLoadFilesError: (error: ApiErrorType) => boolean;
   onLoadTagsError: (error: ApiErrorType) => void;
 }
 
 export function useFiles(props: Props) {
-  const { onLoadTagsError, onLoadFilesError } = props;
+  const {
+    sortOrder,
+    sortBy,
+    contentClassificationFilter,
+    tagFilter,
+    fileTypeFilter,
+    onLoadTagsError,
+    onLoadFilesError,
+  } = props;
 
   const { files, paginator, hasNext, isLoading } =
     useFilePaginator(onLoadFilesError);
@@ -38,17 +54,6 @@ export function useFiles(props: Props) {
   >();
 
   const [selectedFiles, setSelectedFiles] = React.useState<ContentFile[]>([]);
-
-  const [sortOrder, setSortOrder] =
-    React.useState<ContentSortOrder>("ascending");
-  const [sortBy, setSortBy] = React.useState<ContentSortBy>("name");
-
-  const [fileTypeFilter, setFileTypeFilter] = React.useState<
-    ContentFile["type"] | undefined
-  >();
-  const [contentClassificationFilter, setContentClassificationFilter] =
-    React.useState<ContentClassification | undefined>();
-  const [tagFilter, setTagFilter] = React.useState<string | undefined>();
 
   const loadFileTags = React.useCallback(async () => {
     const [success, response] = await getAllTags();
@@ -177,14 +182,7 @@ export function useFiles(props: Props) {
   return {
     reloadFileView,
     fileTags,
-    sortBy,
     sortOrder,
-    contentClassificationFilter,
-    fileTypeFilter,
-    setSortBy,
-    setSortOrder,
-    setContentClassificationFilter,
-    setFileTypeFilter,
     files,
     selectedFiles,
     setSelectedFiles,
@@ -193,10 +191,102 @@ export function useFiles(props: Props) {
     onDeleteFile,
     fileStats,
     updateFile,
-    tagFilter,
-    setTagFilter,
     hasNext,
     loadNext,
     isLoading,
+  };
+}
+
+const fileTypes = ["image", "animation", "video"] as const;
+
+export function useFileSearchParams() {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  let rawSortOrder = searchParams.get("order");
+  if (rawSortOrder !== "ascending" && rawSortOrder !== "descending") {
+    rawSortOrder = null;
+  }
+
+  const sortOrder = (rawSortOrder ?? "ascending") as ContentSortOrder;
+  const setSortOrder = (order: ContentSortOrder | undefined) => {
+    order === undefined
+      ? searchParams.delete("order")
+      : searchParams.set("order", order);
+    setSearchParams(searchParams);
+  };
+
+  let rawSortBy = searchParams.get("sort");
+  if (
+    rawSortBy !== null &&
+    !CONTENT_SORT_BY_VALUES.includes(rawSortBy as any)
+  ) {
+    rawSortBy = null;
+  }
+
+  const sortBy = (rawSortBy ?? "name") as ContentSortBy;
+  const setSortBy = (sort: ContentSortBy | undefined) => {
+    sort === undefined
+      ? searchParams.delete("sort")
+      : searchParams.set("sort", sort);
+    setSearchParams(searchParams);
+  };
+
+  let rawContentClassificationFilter = searchParams.get("classification");
+  if (
+    rawContentClassificationFilter !== null &&
+    !CONTENT_CLASSIFICATION_VALUES.includes(
+      rawContentClassificationFilter as any
+    )
+  ) {
+    rawContentClassificationFilter = null;
+  }
+
+  const contentClassificationFilter =
+    (rawContentClassificationFilter as ContentClassification) ?? undefined;
+  const setContentClassificationFilter = (
+    classification: ContentClassification | undefined
+  ) => {
+    classification === undefined
+      ? searchParams.delete("classification")
+      : searchParams.set("classification", classification);
+    setSearchParams(searchParams);
+  };
+
+  const tagFilter = searchParams.get("tag") ?? undefined;
+  const setTagFilter = (tag: string | undefined) => {
+    tag === undefined || tag.trim() === ""
+      ? searchParams.delete("tag")
+      : searchParams.set("tag", tag);
+    setSearchParams(searchParams);
+  };
+
+  let rawFileTypeFilter = searchParams.get("type");
+  if (
+    rawContentClassificationFilter !== null &&
+    !fileTypes.includes(rawContentClassificationFilter as any)
+  ) {
+    rawFileTypeFilter = null;
+  }
+
+  const fileTypeFilter =
+    (rawFileTypeFilter as ContentFile["type"]) ?? undefined;
+  const setFileTypeFilter = (fileType: string | undefined) => {
+    fileType === undefined || fileType.trim() === ""
+      ? searchParams.delete("type")
+      : searchParams.set("type", fileType);
+    setSearchParams(searchParams);
+  };
+
+  return {
+    sortOrder,
+    setSortOrder,
+    sortBy,
+    setSortBy,
+    contentClassificationFilter,
+    setContentClassificationFilter,
+    tagFilter,
+    setTagFilter,
+    fileTypeFilter,
+    setFileTypeFilter,
   };
 }

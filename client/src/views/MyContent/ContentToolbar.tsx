@@ -59,7 +59,11 @@ interface Props {
 }
 
 export function ContentToolbar(props: Props) {
-  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(false);
+  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(
+    props.contentClassificationFilter !== undefined ||
+      props.fileTypeFilter !== undefined ||
+      props.tagFilter !== undefined
+  );
   const isDesktop = useIsDesktop();
 
   return (
