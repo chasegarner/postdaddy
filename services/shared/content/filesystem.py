@@ -630,12 +630,16 @@ class ContentFilesystem:
                 for file_id in file_ids
             ]
         )
-        # TODO: Delete the metadata, dependencies
 
-    def delete_all_file_data(self, principal_id: str, filename: str):
+    def delete_all_file_data(self, principal_id: str, file_id: str, filename: str):
         self._table_adapter.delete(
             _make_pkey(principal_id), _make_unique_filename_skey(filename)
         )
+        self._table_adapter.delete(
+            _make_pkey(principal_id),
+            _make_dependencies_skey(file_id),
+        )
+        self._delete_all_file_metadata(principal_id, file_id)
 
     def check_if_file_can_be_deleted(self):
         pass
@@ -649,6 +653,12 @@ class ContentFilesystem:
         self._table_adapter.delete(
             _make_pkey(principal_id), _make_metadata_skey(file_id, metadata_key)
         )
+
+    def _delete_all_file_metadata(self, principal_id: str, file_id: str):
+        args = QueryArgsBuilder(_make_pkey(principal_id)).begins_with(
+            _SORT_KEY_NAME, f"md_{file_id}_"
+        )
+        self._table_adapter.query_batch_delete(args, _SORT_KEY_NAME)
 
     def get_file_info(self, principal_id: str, file_id: str):
         raw_file = self._get_raw_file(principal_id, file_id)

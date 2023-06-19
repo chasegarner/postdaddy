@@ -52,7 +52,7 @@ def run_delete_file_event(
         _delete_file_from_uploadcare(context.uc_secret, raw_id)
 
     context.content_filesystem.delete_all_file_data(
-        deleted_file["pid"], deleted_file["filename"]
+        deleted_file["pid"], file_id, deleted_file["filename"]
     )
 
     return True
