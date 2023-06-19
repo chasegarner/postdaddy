@@ -151,6 +151,7 @@ def handle_file_uploaded(message: Message):
 
     file_uuid = hook_data["data"]["uuid"]
     file_id = f"uc_{file_uuid}"
+    filename = hook_data["data"]["original_filename"]
 
     tracer.put_metadata("file_id", file_id)
 
@@ -160,7 +161,7 @@ def handle_file_uploaded(message: Message):
         if _STAGE == "prod":
             _uc_deleter.delete_file(file_uuid)
         tracer.put_metadata("upload_status", "invalid_token")
-        _content_manager.record_file_upload_status(file_id, "bad_metadata")
+        _content_manager.record_file_upload_status(file_id, filename, "bad_metadata")
         return True
 
     stage, principal_id, user_id = _uc_authorizer.get_id_key_and_uid_from_user_token(
@@ -171,7 +172,7 @@ def handle_file_uploaded(message: Message):
         logger.info("Bad token")
         if _STAGE == "prod":
             _uc_deleter.delete_file(file_uuid)
-        _content_manager.record_file_upload_status(file_id, "bad_token")
+        _content_manager.record_file_upload_status(file_id, filename, "bad_token")
         tracer.put_metadata("upload_status", "invalid_token")
         return True
 
@@ -184,7 +185,7 @@ def handle_file_uploaded(message: Message):
     except RuntimeError:
         _uc_deleter.delete_file(file_uuid)
         tracer.put_metadata("upload_status", "bad_metadata")
-        _content_manager.record_file_upload_status(file_id, "bad_metadata")
+        _content_manager.record_file_upload_status(file_id, filename, "bad_metadata")
         return True
 
     tracer.put_annotation("user", user_id)
@@ -204,7 +205,9 @@ def handle_file_uploaded(message: Message):
         if current_usage + file_attributes["size"] > allowed_limit:
             logger.info("Principal %s is over quota", principal_id)
             _uc_deleter.delete_file(file_uuid)
-            _content_manager.record_file_upload_status(file_id, "quota_exceeded")
+            _content_manager.record_file_upload_status(
+                file_id, filename, "quota_exceeded"
+            )
             tracer.put_metadata("upload_status", "quota_exceeded")
             return True
 
@@ -213,7 +216,7 @@ def handle_file_uploaded(message: Message):
             "Deleting file since it's not an image or video; payload %s", hook_data
         )
         _uc_deleter.delete_file(file_uuid)
-        _content_manager.record_file_upload_status(file_id, "bad_type")
+        _content_manager.record_file_upload_status(file_id, filename, "bad_type")
         tracer.put_metadata("upload_status", "invalid_type")
         return True
 
@@ -226,17 +229,19 @@ def handle_file_uploaded(message: Message):
     except InvalidInputError:
         logger.exception("Bad filename")
         _uc_deleter.delete_file(file_uuid)
-        _content_manager.record_file_upload_status(file_id, "invalid_filename")
+        _content_manager.record_file_upload_status(
+            file_id, filename, "invalid_filename"
+        )
         tracer.put_metadata("upload_status", "invalid_filename")
         return True
     except FilenameInUseError:
         logger.exception("Filename conflict")
         _uc_deleter.delete_file(file_uuid)
-        _content_manager.record_file_upload_status(file_id, "filename_taken")
+        _content_manager.record_file_upload_status(file_id, filename, "filename_taken")
         tracer.put_metadata("upload_status", "filename_taken")
         return True
 
-    _content_manager.record_file_upload_status(file_id, "success")
+    _content_manager.record_file_upload_status(file_id, filename, "success")
     tracer.put_metadata("upload_status", "approved")
 
     return True
@@ -252,8 +257,9 @@ def handle_file_infected(message: Message):
 
     file_uuid = hook_data["data"]["uuid"]
     file_id = f"uc_{file_uuid}"
+    filename = hook_data["data"]["original_filename"]
 
-    _content_manager.record_file_upload_status(file_id, "infected")
+    _content_manager.record_file_upload_status(file_id, filename, "infected")
 
     return True
 

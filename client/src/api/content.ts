@@ -266,23 +266,22 @@ export async function getAllTags(): AsyncApiResponse<GetAllTagsResponse> {
   return makeApiResponse(response);
 }
 
-type UploadStatusCode =
-  | "success"
+type UploadErrorCode =
   | "bad_token"
   | "bad_type"
   | "infected"
-  | "not_available"
   | "bad_metadata"
   | "filename_taken"
   | "quota_exceeded";
 
-interface UploadStatus {
+interface UploadError {
   id: string;
-  code: UploadStatusCode;
+  filename: string;
+  code: UploadErrorCode;
 }
 
 export interface GetUploadStatusResponse {
-  items: UploadStatus[];
+  items: (ContentFile | UploadError | null)[];
 }
 
 export async function getUploadStatus(

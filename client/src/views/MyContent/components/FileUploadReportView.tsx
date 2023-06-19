@@ -36,11 +36,17 @@ export function FileUploadReportView(props: Props) {
       {codes !== undefined &&
         codes !== "error" &&
         codes.items.map((item) => {
-          return (
-            <Text key={item.id}>
-              Upload {item.id} is {item.code}
-            </Text>
-          );
+          if (item === null) {
+            return <Text>Upload not processed/found</Text>;
+          }
+          if ("code" in item) {
+            return (
+              <Text key={item.id}>
+                Upload {item.id} is {item.code}
+              </Text>
+            );
+          }
+          return <Text>{item.filename}</Text>;
         })}
     </Stack>
   );

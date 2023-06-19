@@ -253,6 +253,6 @@ def get_upload_status(context: RequestContext, principal: Principal):
     ids = request["ids"].split(",")
 
     controller = get_controller(principal)
-    items = controller.get_file_upload_status_codes(ids)
+    items = controller.get_file_upload_status_codes(principal, ids)
 
     return success({"items": items})

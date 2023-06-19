@@ -239,6 +239,7 @@ class UploadStatusRow(TypedDict):
     sk: Literal["upload_status"]
     code: UploadStatusCode
     ttl: int
+    filename: str
 
 
 # class FileSortBy(str, Enum):
@@ -364,16 +365,19 @@ class ContentFilesystem:
             ]
         )
 
-    def record_file_upload_status(self, file_id: str, code: UploadStatusCode):
+    def record_file_upload_status(
+        self, file_id: str, filename: str, code: UploadStatusCode
+    ):
         upload_status_row: UploadStatusRow = {
             _PARTITION_KEY_NAME: f"file_{file_id}",
             _SORT_KEY_NAME: "upload_status",
             "code": code,
+            "filename": filename,
             "ttl": int(time.time()) + (60 * 5),
         }
         self._table_adapter.write(upload_status_row)
 
-    def get_upload_status_codes(self, file_ids: list[str]):
+    def get_upload_status_codes(self, principal_id: str, file_ids: list[str]):
         results = self._table_adapter.batch_read(
             [
                 {
@@ -384,16 +388,28 @@ class ContentFilesystem:
             ]
         )
         results = cast(list[UploadStatusRow], results)
-        populated_results: dict[str, UploadStatusCode] = {
-            result[_PARTITION_KEY_NAME].removeprefix("file_"): result["code"]
-            for result in results
-        }
+
+        errors_map: dict[str, Any] = {}
+        files_to_query: set[str] = set()
+
+        for result in results:
+            file_id = result[_PARTITION_KEY_NAME].removeprefix("file_")
+            if result["code"] != "success":
+                errors_map[file_id] = {
+                    "id": file_id,
+                    "code": result["code"],
+                    "filename": result["filename"],
+                }
+            else:
+                files_to_query.add(file_id)
+
+        successful_files = self.bulk_get_files(principal_id, list(files_to_query))
+
         for file_id in file_ids:
-            if file_id not in populated_results:
-                populated_results[file_id] = "not_available"
-        return [
-            {"id": file_id, "code": code} for file_id, code in populated_results.items()
-        ]
+            if file_id not in errors_map and file_id not in files_to_query:
+                errors_map[file_id] = None
+
+        return successful_files + list(errors_map.values())
 
     def update_file(self, principal_id: str, file_id: str, fields: _MutableFileFields):
         update_payload: dict[str, Any] = {}
@@ -501,6 +517,14 @@ class ContentFilesystem:
     def remove_post_dependency(
         self, principal_id: str, file_id: str, post_id: str, dependency_type: str
     ):
+        if self.get_file_info(principal_id, file_id) is None:
+            logger.warning(
+                "Attempted to remove a post dependency from a non-existent file; principal: %s, file: %s; post: %s",
+                principal_id,
+                file_id,
+                post_id,
+            )
+            return
         self._table_adapter.update_string_set(
             _make_pkey(principal_id),
             _make_dependencies_skey(file_id),
