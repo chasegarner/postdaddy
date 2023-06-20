@@ -242,7 +242,7 @@ class Controller(metaclass=abc.ABCMeta):
         date_range: DateRange | None,
         no_page: bool,
     ):
-        return self._post_scheduler.get_posts(
+        posts = self._post_scheduler.get_posts(
             principal,
             status,
             accounts,
@@ -253,8 +253,16 @@ class Controller(metaclass=abc.ABCMeta):
             no_page,
         )
 
+        return {
+            "posts": posts["posts"],
+            "cursor": self._cursor_manager.encrypt_cursor(posts["next_args"])
+            if posts["next_args"] is not None
+            else None,
+        }
+
     def get_all_posts_subsequent(self, principal: Principal, cursor: str):
-        return self._post_scheduler.get_posts_subsequent_page(principal, cursor)
+        args = self._cursor_manager.decrypt_cursor(cursor, QueryOpArgs)
+        return self._post_scheduler.get_posts_subsequent_page(principal, args)
 
     def get_failed_post_count(self, principal: Principal):
         return self._post_scheduler.get_failure_count(principal)

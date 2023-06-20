@@ -7,12 +7,7 @@ from shared import dynamo_expression
 from shared.analytics import PostAnalyticsRow, build_analytics_row_sort_key
 from shared.content.filesystem import UploadcareUrlGetter
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
-from shared.error import (
-    CursorError,
-    DisallowedOperationError,
-    InvalidInputError,
-    PreconditionError,
-)
+from shared.error import DisallowedOperationError, InvalidInputError, PreconditionError
 from shared.post_model import (
     CompletedUserVisiblePost,
     ComputedPostRequestInfo,
@@ -27,7 +22,6 @@ from shared.post_model import (
     UserVisiblePostContent,
 )
 from shared.principal import Principal, SimplePrincipal
-from shared.simple_enc import decrypt_and_ub64_json, encrypt_and_b64_json
 from shared.types import DateRange
 from shared.util import (
     compute_rounded_date_with_offset,
@@ -48,7 +42,7 @@ _media_url_resolver = UploadcareUrlGetter()
 
 class AllPosts(TypedDict):
     posts: list[UserVisiblePost]
-    cursor: str | None
+    next_args: QueryOpArgs | None
 
 
 class PostScheduler:
@@ -56,12 +50,9 @@ class PostScheduler:
         self,
         table_adapter: DynamoAdapter,
         date_index_name: str,
-        *,
-        enc_key: bytes | None = None,
     ):
         self._engine = table_adapter
         self._date_index_name = date_index_name
-        self._enc_key = enc_key if enc_key else None
 
     def schedule_posts(
         self,
@@ -285,20 +276,13 @@ class PostScheduler:
 
         return [post["date_scheduled"] for post in posts["posts"]]
 
-    def get_posts_subsequent_page(self, principal: SimplePrincipal, cursor: str):
-        if self._enc_key is None:
-            raise ValueError("Internal error. Cursor encryption key was not defined.")
-        try:
-            query = cast(QueryOpArgs, decrypt_and_ub64_json(cursor, self._enc_key))
-        except:
-            raise CursorError("Invalid cursor")
-
+    def get_posts_subsequent_page(self, principal: SimplePrincipal, args: QueryOpArgs):
         # Reset entity_id here to prevent a security flaw where a user could steal another's
         # cursor to access their records.
         key: DynamoKey = _make_standalone_post_partition_key(principal)
-        query["partition_key"] = key
+        args["partition_key"] = key
 
-        return self._make_get_post_query(principal, query, False)
+        return self._make_get_post_query(principal, args, False)
 
     def _make_get_post_query(
         self, principal: SimplePrincipal, query: QueryOpArgs, all_: bool
@@ -320,13 +304,9 @@ class PostScheduler:
             )
             rv = {
                 "posts": posts,
-                "cursor": None,
+                "next_args": None,
             }
         else:
-            if self._enc_key is None:
-                raise ValueError(
-                    "Internal error. Cursor encryption key was not defined."
-                )
             results = self._engine.query(query)
             posts = self._build_posts(
                 principal,
@@ -340,14 +320,12 @@ class PostScheduler:
             )
             query["last_key"] = results.get("LastEvaluatedKey")
             if results.get("LastEvaluatedKey") is not None:  # type: ignore
-                cursor = encrypt_and_b64_json(
-                    cast(dict[str, Any], query), self._enc_key
-                )
+                next_args = query
             else:
-                cursor = None
+                next_args = None
             rv: AllPosts = {
                 "posts": posts,
-                "cursor": cursor,
+                "next_args": next_args,
             }
         return rv
 

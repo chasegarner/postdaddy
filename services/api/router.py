@@ -98,7 +98,6 @@ _post_table_adapter = DynamoAdapter(_POST_TABLE_NAME)
 _post_scheduler = PostScheduler(
     _post_table_adapter,
     _DATE_INDEX_NAME,
-    enc_key=_enc_key,
 )
 _reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
 _reddit_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
