@@ -354,7 +354,7 @@ class PostScheduler:
 
         results = self._engine.query(query_args_builder.all())
 
-        return results["Items"], results["LastEvaluatedKey"]
+        return results["Items"], results.get("LastEvaluatedKey")
 
     # I hate this solution but it'll do for now
     def _build_posts(
