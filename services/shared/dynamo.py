@@ -48,6 +48,25 @@ _QueryReturnType = Generator[
 ]
 
 
+_DeserializedDynamoTypes = (
+    bytes
+    | bytearray
+    | str
+    | int
+    | Decimal
+    | bool
+    | set[int]
+    | set[Decimal]
+    | set[str]
+    | set[bytes]
+    | set[bytearray]
+    | Sequence[Any]
+    | Mapping[str, Any]
+    | None
+)
+
+_KeyType = dict[str, _DeserializedDynamoTypes]
+
 UpdateComponents = NamedTuple(
     "UpdateComponents",
     [
@@ -337,6 +356,60 @@ class DynamoAdapter:
             KeyConditionExpression=f"{args['partition_key']['name']} = :partition_key {args['predicate_extension']}",
             **kwargs,
         )
+
+    def query_paginated(
+        self,
+        args: QueryOpArgs,
+        page_size: int,
+        *,
+        key_names: set[str],
+        consistent: bool = False,
+    ):
+        items_generator = self._items_generator(args, page_size, consistent)
+        items: list[dict[str, _DeserializedDynamoTypes]] = []
+
+        while True:
+            try:
+                items.append(next(items_generator))
+            except StopIteration as e:
+                has_more = e.value
+                break
+
+        limited_items = items[: args["limit"]]
+
+        if has_more or len(items) > len(limited_items):
+            partition_key_name = args["partition_key"]["name"]
+            last_evaluated_key = {
+                partition_key_name: limited_items[-1][partition_key_name]
+            }
+            for name in key_names:
+                last_evaluated_key[name] = limited_items[-1][name]
+        else:
+            last_evaluated_key = None
+        next_args: QueryOpArgs | None = (
+            {**args, "last_key": last_evaluated_key} if last_evaluated_key else None
+        )
+        return limited_items, next_args
+
+    def _items_generator(
+        self, args: QueryOpArgs, page_size: int, consistent: bool
+    ) -> Generator[dict[str, _DeserializedDynamoTypes], None, bool]:
+        query_args = args.copy()
+        item_count = 0
+        query_args["limit"] = None
+        while True:
+            response = self.query(query_args, consistent=consistent)
+            for item in response["Items"]:
+                yield item
+                item_count += 1
+            if item_count > page_size:
+                return True
+            if item_count == page_size and "LastEvaluatedKey" in response:
+                return True
+            if item_count <= page_size and "LastEvaluatedKey" not in response:
+                return False
+            if item_count < page_size and "LastEvaluatedKey" in response:
+                query_args["last_key"] = response["LastEvaluatedKey"]
 
     def query_all_parallel(
         self, args: ParallelQueryOpArgs, *, consistent: bool = False, task_name: str

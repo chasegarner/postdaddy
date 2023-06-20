@@ -258,6 +258,12 @@ _SORT_TO_INDEX_NAME: dict[FileSortBy, _IndexInfo] = {
     "upload_date": {"name": "ByUploadDate", "sk_name": "upload_date"},
     "last_posted": {"name": "ByLastPostedDate", "sk_name": "last_posted"},
 }
+_INDEX_NAME_TO_SORT_KEY: dict[str | None, str | None] = {
+    None: None,
+    "ByFilename": "sk2",
+    "ByUploadDate": "upload_date",
+    "ByLastPostedDate": "last_posted",
+}
 _MAXIMUM_COMMENT_CHARACTERS = 255
 _MAXIMUM_TAGS_PER_FILE = 20
 _MAXIMUM_TAGS_PER_PRINCIPAL = 1000
@@ -804,11 +810,9 @@ class ContentFilesystem:
         else:
             args = args_builder.all()
 
-        return self._get_files_common(principal_id, args)
+        return self._get_files_common(principal_id, args, index_info["sk_name"])
 
     def get_files_subsequent(self, principal_id: str, query_args: QueryOpArgs):
-        # TODO: Probably should HMAC the cursor as well, have a common library for this
-        # Maybe a timestamp so that old cursors can't be used?
         query_owner = query_args["partition_key"]["value"]
         if query_owner != principal_id:
             logger.warning(
@@ -818,20 +822,26 @@ class ContentFilesystem:
             )
             raise InvalidInputError("Bad cursor")
 
-        return self._get_files_common(principal_id, query_args)
+        return self._get_files_common(
+            principal_id, query_args, _INDEX_NAME_TO_SORT_KEY[query_args["index_name"]]
+        )
 
-    def _get_files_common(self, principal_id: str, query_args: QueryOpArgs) -> Files:
-        raw_results = self._table_adapter.query(query_args)
-        results = cast(list[RawFileRecord], raw_results["Items"])
+    def _get_files_common(
+        self,
+        principal_id: str,
+        query_args: QueryOpArgs,
+        index_sort_key_name: str | None,
+    ) -> Files:
+        key_names = set([_SORT_KEY_NAME])
+        if index_sort_key_name is not None:
+            key_names.add(index_sort_key_name)
+        items, next_query_args = self._table_adapter.query_paginated(
+            query_args, 25, key_names=key_names
+        )
+        results = cast(list[RawFileRecord], items)
         results = self._make_user_visible_files(principal_id, results)
 
-        if (last_key := raw_results.get("LastEvaluatedKey")) is None:  # type: ignore
-            new_query_args = None
-        else:
-            new_query_args = query_args.copy()
-            new_query_args["last_key"] = last_key
-
-        return {"files": results, "next_args": new_query_args}
+        return {"files": results, "next_args": next_query_args}
 
     def bulk_get_files(self, principal_id: str, file_ids: list[str]):
         raw_results = self._table_adapter.batch_read(
