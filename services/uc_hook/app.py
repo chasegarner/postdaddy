@@ -44,6 +44,24 @@ _UC_SECRET_NAME = require("UC_SECRET_NAME")
 _USAGE_TABLE_NAME = require("USAGE_TABLE_NAME")
 _SUBSCRIPTION_TABLE_NAME = require("SUBSCRIPTION_TABLE_NAME")
 _USERS_TABLE_NAME = require("USERS_TABLE_NAME")
+_ALLOWED_CONTENT_TYPES: frozenset[ContentType] = frozenset(
+    ["image", "animation", "video"]
+)
+_ALLOWED_MIME_TYPES = frozenset(
+    [
+        "image/jpeg",
+        "image/gif",
+        "image/png",
+        "image/webp",
+        "image/heic",
+        "image/heif",
+        "image/bmp",
+        "image/tiff",
+        "video/webm",
+        "video/mp4",
+        "video/quicktime",
+    ]
+)
 
 _app_config: RootConfig = get_main_configuration()
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
@@ -52,9 +70,6 @@ _content_dynamo_adapter = DynamoAdapter(_CONTENT_FILESYSTEM_TABLE_NAME)
 _tag_manager = TagManager(_content_dynamo_adapter)
 _content_manager = ContentFilesystem(_content_dynamo_adapter, _tag_manager, None)
 _uc_deleter = UcDeleter(_uc_keys)
-_allowed_content_types: frozenset[ContentType] = frozenset(
-    ["image", "animation", "video"]
-)
 _usage_manager = UsageManager(DynamoAdapter(_USAGE_TABLE_NAME))
 _subscription_manager = SubscriptionManager(DynamoAdapter(_SUBSCRIPTION_TABLE_NAME))
 _user_manager = UserManager(DynamoAdapter(_USERS_TABLE_NAME))
@@ -211,12 +226,19 @@ def handle_file_uploaded(message: Message):
             tracer.put_metadata("upload_status", "quota_exceeded")
             return True
 
-    if file_attributes["type"] not in _allowed_content_types:
+    if file_attributes["type"] not in _ALLOWED_CONTENT_TYPES:
         logger.info(
             "Deleting file since it's not an image or video; payload %s", hook_data
         )
         _uc_deleter.delete_file(file_uuid)
         _content_manager.record_file_upload_status(file_id, filename, "bad_type")
+        tracer.put_metadata("upload_status", "invalid_type")
+        return True
+
+    if file_attributes["mime"] not in _ALLOWED_MIME_TYPES:
+        logger.info("Deleting file since it's not an allowed MIME type: %s", hook_data)
+        _uc_deleter.delete_file(file_uuid)
+        _content_manager.record_file_upload_status(file_id, filename, "disallowed_mime")
         tracer.put_metadata("upload_status", "invalid_type")
         return True
 

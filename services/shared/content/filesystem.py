@@ -225,6 +225,7 @@ UploadStatusCode = Literal[
     "success",
     "bad_token",
     "bad_type",
+    "disallowed_mime",
     "infected",
     "not_available",
     "bad_metadata",
