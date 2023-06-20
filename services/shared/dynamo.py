@@ -65,7 +65,7 @@ _DeserializedDynamoTypes = (
     | None
 )
 
-_KeyType = dict[str, _DeserializedDynamoTypes]
+LastEvaluatedKeyType = dict[str, _DeserializedDynamoTypes]
 
 UpdateComponents = NamedTuple(
     "UpdateComponents",

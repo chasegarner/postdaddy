@@ -6,7 +6,13 @@ from typing import Any, Literal, TypedDict, cast
 from shared import dynamo_expression
 from shared.analytics import PostAnalyticsRow, build_analytics_row_sort_key
 from shared.content.filesystem import UploadcareUrlGetter
-from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder, QueryOpArgs
+from shared.dynamo import (
+    DynamoAdapter,
+    DynamoKey,
+    LastEvaluatedKeyType,
+    QueryArgsBuilder,
+    QueryOpArgs,
+)
 from shared.error import DisallowedOperationError, InvalidInputError, PreconditionError
 from shared.post_model import (
     CompletedUserVisiblePost,
@@ -258,7 +264,10 @@ class PostScheduler:
                 "composite_key" if status else "calendar_key", base_key
             )
 
-        return self._make_get_post_query(principal, query_args, all_)
+        if all_:
+            return self._make_get_post_query_all(principal, query_args)
+        else:
+            return self._make_get_post_query(principal, query_args)
 
     def get_dates_for_scheduled_posts(
         self,
@@ -272,7 +281,7 @@ class PostScheduler:
         )
         query_args = query_args_builder.begins_with("composite_key", base_key)
 
-        posts = self._make_get_post_query(principal, query_args, True)
+        posts = self._make_get_post_query_all(principal, query_args)
 
         return [post["date_scheduled"] for post in posts["posts"]]
 
@@ -282,58 +291,60 @@ class PostScheduler:
         key: DynamoKey = _make_standalone_post_partition_key(principal)
         args["partition_key"] = key
 
-        return self._make_get_post_query(principal, args, False)
+        return self._make_get_post_query(principal, args)
 
-    def _make_get_post_query(
-        self, principal: SimplePrincipal, query: QueryOpArgs, all_: bool
-    ):
+    def _make_get_post_query(self, principal: SimplePrincipal, query: QueryOpArgs):
         index_name = query["index_name"]
         if not index_name:
             raise PreconditionError("Missing index")
         key_name = (
             "composite_key" if index_name == "GroupLookupIndex" else "calendar_key"
         )
-        if all_:
-            all_posts = list(self._engine.query_all(query))
-            posts = self._build_posts(
-                principal,
-                cast(list[DynamoStandalonePost | PostAnalyticsRow], all_posts),
-                index_name,
-                key_name,
-                query["ascending"],
-            )
-            rv = {
-                "posts": posts,
-                "next_args": None,
-            }
-        else:
-            results = self._engine.query(query)
-            posts = self._build_posts(
-                principal,
-                cast(
-                    list[DynamoStandalonePost | PostAnalyticsRow],
-                    results["Items"],
-                ),
-                index_name,
-                key_name,
-                query["ascending"],
-            )
-            query["last_key"] = results.get("LastEvaluatedKey")
-            if results.get("LastEvaluatedKey") is not None:  # type: ignore
-                next_args = query
-            else:
-                next_args = None
-            rv: AllPosts = {
-                "posts": posts,
-                "next_args": next_args,
-            }
+        key_names = set([key_name, _SORT_KEY_NAME])
+        results, next_args = self._engine.query_paginated(
+            query, query["limit"] or 25, key_names=key_names
+        )
+        posts = self._build_posts(
+            principal,
+            cast(
+                list[DynamoStandalonePost | PostAnalyticsRow],
+                results,
+            ),
+            index_name,
+            key_name,
+            query["ascending"],
+        )
+        rv: AllPosts = {
+            "posts": posts,
+            "next_args": next_args,
+        }
         return rv
 
-    # TODO: Make typings more specific, only return results.items and results.lastEvaluatedKey
+    def _make_get_post_query_all(self, principal: SimplePrincipal, query: QueryOpArgs):
+        index_name = query["index_name"]
+        if not index_name:
+            raise PreconditionError("Missing index")
+        key_name = (
+            "composite_key" if index_name == "GroupLookupIndex" else "calendar_key"
+        )
+        all_posts = list(self._engine.query_all(query))
+        posts = self._build_posts(
+            principal,
+            cast(list[DynamoStandalonePost | PostAnalyticsRow], all_posts),
+            index_name,
+            key_name,
+            query["ascending"],
+        )
+        rv: AllPosts = {
+            "posts": posts,
+            "next_args": None,
+        }
+        return rv
+
     def get_items_to_enqueue(
         self,
         iso_timestamp: str,
-        last_key: dict[str, Any] | None = None,
+        last_key: LastEvaluatedKeyType | None = None,
     ):
         query_args_builder = QueryArgsBuilder(
             partition_key={"name": "fire_date", "value": iso_timestamp},
@@ -343,7 +354,7 @@ class PostScheduler:
 
         results = self._engine.query(query_args_builder.all())
 
-        return results
+        return results["Items"], results["LastEvaluatedKey"]
 
     # I hate this solution but it'll do for now
     def _build_posts(

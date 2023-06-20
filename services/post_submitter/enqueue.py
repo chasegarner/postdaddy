@@ -7,6 +7,7 @@ from mypy_boto3_sqs import SQSClient
 
 from shared.analytics import PostAnalyticsRow
 from shared.config import LimitsModel
+from shared.dynamo import LastEvaluatedKeyType
 from shared.post_model import DynamoPostDeletion, DynamoStandalonePost
 from shared.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
@@ -47,11 +48,10 @@ class PostEnqueuer:
         self,
         iso_timestamp: str,
         limits_config: LimitsModel,
-        last_key: dict[str, Any] | None = None,
+        last_key: LastEvaluatedKeyType | None = None,
     ):
-        raw_items = self._scheduler.get_items_to_enqueue(iso_timestamp, last_key)
+        items, last_key = self._scheduler.get_items_to_enqueue(iso_timestamp, last_key)
 
-        items = raw_items.get("Items", [])
         logger.warning("%s item(s) found", len(items))
 
         for item in items:
@@ -68,7 +68,7 @@ class PostEnqueuer:
             else:
                 logger.error("Unrecognized event type")
 
-        return raw_items.get("LastEvaluatedKey")
+        return last_key
 
     def _enqueue_scheduled_post(
         self, item: DynamoStandalonePost, limits_config: LimitsModel

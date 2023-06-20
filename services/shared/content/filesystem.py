@@ -836,7 +836,7 @@ class ContentFilesystem:
         if index_sort_key_name is not None:
             key_names.add(index_sort_key_name)
         items, next_query_args = self._table_adapter.query_paginated(
-            query_args, 25, key_names=key_names
+            query_args, query_args["limit"] or 25, key_names=key_names
         )
         results = cast(list[RawFileRecord], items)
         results = self._make_user_visible_files(principal_id, results)
