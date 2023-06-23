@@ -255,9 +255,7 @@ class RedditValidationPipeline:
             # If we already have errors in a post, don't bother attempting to perform semantic validation
             return {"status": "failure", "computed_post_info": None, "errors": errors}
 
-        post_errors = self._content_validator.validate_post(
-            post_request, session, use_caches
-        )
+        post_errors = self._content_validator.validate_post(post_request, session)
         validation_errors = post_errors.errors
         if validation_errors:
             for field_name, field_errors in validation_errors.items():

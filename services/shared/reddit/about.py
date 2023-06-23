@@ -55,6 +55,7 @@ def get_info_for_subreddit(
 
 
 def _get_request(subreddit: str, session: requests.Session | None, user_agent: str):
+    # TODO: Remove non-OAuth version
     if not session:
         the_session = requests
         url = f"https://www.reddit.com/r/{subreddit}/about/.json?"

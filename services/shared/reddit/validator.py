@@ -60,26 +60,20 @@ class ContentValidator:
         self,
         post: CreatePostRequest,
         session: AuthorizedRedditSession,
-        use_cache: bool,
     ):
         subreddit_name = post["content"]["subreddit"]
 
-        if use_cache:
-            fetched_rules = self._get_cached_metadata(post, session)
-        else:
-            fetched_rules = self.provide_metadata(subreddit_name, session)
+        fetched_rules = self.provide_metadata(post["content"]["subreddit"], session)
 
         result = self._check_with_rules(post, subreddit_name, fetched_rules)
 
         return result
 
-    def _get_cached_metadata(
+    def provide_metadata(
         self,
-        post: CreatePostRequest,
+        subreddit_name: str,
         session: AuthorizedRedditSession,
     ):
-        subreddit_name = post["content"]["subreddit"]
-
         # First, look in the per-user rules cache
         per_user_rules_cache_key = f"{session.account_name}_{subreddit_name}"
         if per_user_cached_metadata := self._known_rules_per_user.get(
@@ -112,7 +106,11 @@ class ContentValidator:
                 return indexed_metadata.metadata
 
         # If the rules aren't cached or indexed, fetch them from Reddit directly
-        fetched_rules = self.provide_metadata(subreddit_name, session)
+        fetched_rules = provide_rules_using_subreddit(
+            session.session,
+            subreddit_name,
+            session.account_name,
+        )
 
         # Save the rules for the user and the subreddit
         if fetched_rules["code"] != SubredditErrorCode.REDDIT_ERROR:
@@ -183,17 +181,6 @@ class ContentValidator:
                 errors["file_id"] = media_errors
 
         return {**_validate_metadata(post, subreddit_name, subreddit_rules), **errors}
-
-    def provide_metadata(
-        self,
-        subreddit_name: str,
-        session: AuthorizedRedditSession,
-    ):
-        return provide_rules_using_subreddit(
-            session.session,
-            subreddit_name,
-            session.account_name,
-        )
 
     def validate_post_flair_id(self, flair_id: str, subreddit_name: str):
         # TODO: Validate post flair ID for posts being created/edited manually
