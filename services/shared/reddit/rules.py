@@ -7,17 +7,43 @@ import requests
 from shared.reddit import MAIN_APP_USER_AGENT, error, reddit_request
 from shared.reddit.about import get_info_for_subreddit
 from shared.reddit.validator_model import (
+    AboutSubreddit,
     PostRequirements,
+    SubredditAttributes,
     SubredditErrorCode,
     SubredditMetadata,
+    SubredditSpecificRules,
 )
 from shared.util import get_iso_time_string_from_epoch
+
+_USER_SUBREDDIT_SPECIFIC_RULES: SubredditSpecificRules = {
+    "title_blacklist": [],
+    "title_required_words": [],
+    "title_min_length": None,
+    "title_max_length": None,
+    "title_regex_requirements": [],
+    "text_enabled": True,
+    "text_body_mode": "optional",
+    "text_body_blacklist": [],
+    "text_body_required_words": [],
+    "text_body_min_length": None,
+    "text_body_max_length": None,
+    "text_regex_requirements": [],
+    "links_enabled": True,
+    "link_blacklist": [],
+    "link_whitelist": [],
+    "images_enabled": True,
+    "original_content_enabled": False,
+    "original_content_required": False,
+    "flair_enabled": False,
+    "flair_required": False,
+    "spoilers_enabled": True,
+}
+
 
 logger = logging.getLogger(__name__)
 
 
-# This one is deceptive, because _get_about_subreddit_or_error makes another request from a public function
-@reddit_request("/api/v1/<subreddit>/post_requirements")
 def provide_rules_using_subreddit(
     session: requests.Session, subreddit_name: str, username: str | None = None
 ) -> SubredditMetadata:
@@ -30,23 +56,22 @@ def provide_rules_using_subreddit(
             "attributes": None,
         }
 
+    if subreddit_name.lower().startswith("u_"):
+        if username and not subreddit_name.lower() == f"u_{username.lower()}":
+            return {"code": SubredditErrorCode.USER, "rules": None, "attributes": None}
+        return {
+            "code": None,
+            "rules": _USER_SUBREDDIT_SPECIFIC_RULES,
+            "attributes": _build_attributes(data),
+        }
+
     requirements = _get_post_requirements(session, subreddit_name)
 
     if not requirements:
         return {
             "code": SubredditErrorCode.REDDIT_ERROR,
             "rules": None,
-            "attributes": {
-                "display_name": data["display_name"],
-                "nsfw": data["over18"],
-                "title": data["title"],
-                "description": data["public_description"],
-                "icon_url": data["community_icon"].split("?", maxsplit=1)[0]
-                if data["community_icon"] != ""
-                else data["icon_img"],
-                "subscriber_count": data["subscribers"],
-                "created_date": get_iso_time_string_from_epoch(data["created"]),
-            },
+            "attributes": _build_attributes(data),
         }
 
     return {
@@ -76,17 +101,21 @@ def provide_rules_using_subreddit(
             "flair_required": requirements["is_flair_required"],
             "spoilers_enabled": data["spoilers_enabled"],
         },
-        "attributes": {
-            "display_name": data["display_name"],
-            "nsfw": data["over18"],
-            "title": data["title"],
-            "description": data["public_description"],
-            "icon_url": data["community_icon"].split("?", maxsplit=1)[0]
-            if data["community_icon"] != ""
-            else data["icon_img"],
-            "subscriber_count": data["subscribers"],
-            "created_date": get_iso_time_string_from_epoch(data["created"]),
-        },
+        "attributes": _build_attributes(data),
+    }
+
+
+def _build_attributes(data: AboutSubreddit) -> SubredditAttributes:
+    return {
+        "display_name": data["display_name"],
+        "nsfw": data["over18"],
+        "title": data["title"],
+        "description": data["public_description"],
+        "icon_url": data["community_icon"].split("?", maxsplit=1)[0]
+        if data["community_icon"] != ""
+        else data["icon_img"],
+        "subscriber_count": data["subscribers"],
+        "created_date": get_iso_time_string_from_epoch(data["created"]),
     }
 
 
@@ -113,6 +142,7 @@ def _get_about_subreddit_or_error(
     return about_subreddit
 
 
+@reddit_request("/api/v1/<subreddit>/post_requirements")
 def _get_post_requirements(session: requests.Session, subreddit_name: str):
     try:
         with session.get(

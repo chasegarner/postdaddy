@@ -48,7 +48,7 @@ class SubredditSpecificRules(TypedDict):
     spoilers_enabled: bool
 
 
-class _SubredditAttributes(TypedDict):
+class SubredditAttributes(TypedDict):
     display_name: str
     nsfw: bool
     title: str
@@ -61,7 +61,7 @@ class _SubredditAttributes(TypedDict):
 class _AccessibleSubredditMetadata(TypedDict):
     rules: SubredditSpecificRules
     code: None
-    attributes: _SubredditAttributes
+    attributes: SubredditAttributes
 
 
 class _InaccessibleSubredditMetadata(TypedDict):
@@ -73,7 +73,7 @@ class _InaccessibleSubredditMetadata(TypedDict):
 class _InaccessibleSubredditRules(TypedDict):
     rules: None
     code: Literal[SubredditErrorCode.REDDIT_ERROR]
-    attributes: _SubredditAttributes
+    attributes: SubredditAttributes
 
 
 SubredditMetadata = (
