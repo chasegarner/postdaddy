@@ -23,8 +23,9 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass
-class PostErrors:
+class PostData:
     subreddit_name: str
+    identified_flair: UserVisibleLinkFlair | None
     errors: dict[str, list[str]]
 
 
@@ -63,11 +64,34 @@ class ContentValidator:
     ):
         subreddit_name = post["content"]["subreddit"]
 
-        fetched_rules = self.provide_metadata(post["content"]["subreddit"], session)
+        fetched_metadata = self.provide_metadata(post["content"]["subreddit"], session)
+        fetched_flair = self.provide_flair(session, subreddit_name)
 
-        result = self._check_with_rules(post, subreddit_name, fetched_rules)
+        if (reason := fetched_metadata["code"]) is not None:
+            return PostData(subreddit_name, None, {"subreddit": [reason]})
 
-        return result
+        subreddit_rules = cast(SubredditSpecificRules, fetched_metadata["rules"])
+
+        if attributes := fetched_metadata.get("attributes"):
+            subreddit_display_name = attributes["display_name"]
+        else:
+            subreddit_display_name = subreddit_name
+        account_name = post["account"]
+
+        if (
+            subreddit_display_name.startswith("u_")
+            and account_name
+            and subreddit_display_name.lower() != f"u_{account_name}".lower()
+        ):
+            return PostData(
+                subreddit_display_name, None, {"subreddit": [SubredditErrorCode.USER]}
+            )
+
+        errors, flair = self._validate_post(
+            post, subreddit_display_name, subreddit_rules, fetched_flair
+        )
+
+        return PostData(subreddit_display_name, flair, errors)
 
     def provide_metadata(
         self,
@@ -118,42 +142,12 @@ class ContentValidator:
 
         return fetched_rules
 
-    def _check_with_rules(
-        self,
-        post: CreatePostRequest,
-        subreddit_name: str,
-        metadata: SubredditMetadata,
-    ):
-        if (reason := metadata["code"]) is not None:
-            return PostErrors(subreddit_name, {"subreddit": [reason]})
-
-        subreddit_rules = cast(SubredditSpecificRules, metadata["rules"])
-
-        if attributes := metadata.get("attributes"):
-            subreddit_display_name = attributes["display_name"]
-        else:
-            subreddit_display_name = subreddit_name
-        account_name = post["account"]
-
-        if (
-            subreddit_display_name.startswith("u_")
-            and account_name
-            and subreddit_display_name.lower() != f"u_{account_name}".lower()
-        ):
-            return PostErrors(
-                subreddit_display_name, {"subreddit": [SubredditErrorCode.USER]}
-            )
-
-        return PostErrors(
-            subreddit_display_name,
-            self._validate_post(post, subreddit_display_name, subreddit_rules),
-        )
-
     def _validate_post(
         self,
         post: CreatePostRequest,
         subreddit_name: str,
         subreddit_rules: SubredditSpecificRules,
+        subreddit_flair: list[UserVisibleLinkFlair] | None,
     ):
         errors: dict[str, list[str]] = {}
         title_errors = list(
@@ -180,29 +174,43 @@ class ContentValidator:
             if media_errors:
                 errors["file_id"] = media_errors
 
-        return {**_validate_metadata(post, subreddit_name, subreddit_rules), **errors}
+        flair: UserVisibleLinkFlair | None = None
+        if post["content"]["flair"]:
+            identified_flair = self._validate_post_flair(post, subreddit_flair)
+            if identified_flair is None:
+                errors["flair"] = ["Flair could not be loaded"]
+            elif identified_flair["id"] is not None:
+                flair = identified_flair["flair"]
+            else:
+                errors["flair"] = ["Flair does not not exist"]
+
+        return {
+            **_validate_metadata(
+                post, subreddit_name, subreddit_rules, subreddit_flair
+            ),
+            **errors,
+        }, flair
 
     def validate_post_flair_id(self, flair_id: str, subreddit_name: str):
         # TODO: Validate post flair ID for posts being created/edited manually
         pass
 
     # Used by the CSV upload validation process
-    def validate_post_flair(
+    def _validate_post_flair(
         self,
-        session: AuthorizedRedditSession,
         post: CreatePostRequest,
+        subreddit_flair: list[UserVisibleLinkFlair] | None,
     ) -> _MatchedFlair | None:
-        subreddit_name = post["content"]["subreddit"]
+
         flair_to_find = post["content"]["flair"]
 
         if flair_to_find is None:
             return {"id": "", "flair": None}
 
-        flair = self.provide_flair(session, subreddit_name)
-        if flair is None:
+        if subreddit_flair is None:
             return None
 
-        return _attempt_match_flair(flair, flair_to_find)
+        return _attempt_match_flair(subreddit_flair, flair_to_find)
 
     def provide_flair(
         self,
@@ -380,6 +388,7 @@ def _validate_metadata(
     post: CreatePostRequest,
     subreddit_name: str,
     rules: SubredditSpecificRules,
+    flair: list[UserVisibleLinkFlair] | None,
 ):
     errors: dict[str, list[str]] = {}
     if not rules["original_content_enabled"] and post["content"]["original_content"]:
@@ -394,7 +403,7 @@ def _validate_metadata(
         errors["flair"] = [
             f"User-selected flair is not allowed in subreddit r/{subreddit_name}"
         ]
-    if rules["flair_required"] and post["content"].get("flair") is None:
+    if rules["flair_required"] and flair and post["content"].get("flair") is None:
         errors["flair"] = [f"Flair is required for posts in r/{subreddit_name}"]
     if not rules["spoilers_enabled"] and post["content"]["spoilers"]:
         errors["spoiler"] = [

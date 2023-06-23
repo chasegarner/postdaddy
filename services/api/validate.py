@@ -18,7 +18,6 @@ from shared.post_model import (
 from shared.principal import Principal
 from shared.reddit import authorization as reddit_authorization
 from shared.reddit.accessor import RedditConnectionsAccessor
-from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator import ContentValidator
 from shared.util import is_in_future_with_minute_offset_iso_as_local
 
@@ -260,18 +259,6 @@ class RedditValidationPipeline:
             for field_name, field_errors in validation_errors.items():
                 errors = _extend_errors(errors, field_name, field_errors)
 
-        flair: UserVisibleLinkFlair | None = None
-        if post_request["content"]["flair"]:
-            identified_flair = self._content_validator.validate_post_flair(
-                session, post_request
-            )
-            if identified_flair is None:
-                errors = _append_error(errors, "flair", "Flair could not be loaded")
-            elif identified_flair["id"] is not None:
-                flair = identified_flair["flair"]
-            else:
-                errors = _append_error(errors, "flair", "Flair does not not exist")
-
         media_info, errors = self._validate_file(
             principal, post_request, errors, file_cache
         )
@@ -280,8 +267,8 @@ class RedditValidationPipeline:
             "subreddit_display_name": post_errors.subreddit_name
         }
 
-        if flair is not None:
-            post_info["flair"] = flair
+        if post_errors.identified_flair is not None:
+            post_info["flair"] = post_errors.identified_flair
 
         if media_info is not None:
             post_info["media_file_info"] = media_info

@@ -6,6 +6,7 @@ import {
   isToday,
 } from "../utilities/date";
 import { RedditPostValidationRules } from "./validation";
+import { LinkFlair } from "../api/subreddits";
 
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); // $& means the whole matched string
@@ -256,7 +257,8 @@ Yup.addMethod(
 export const createStandalonePostSchema = (
   accounts: string[],
   timezone: string | undefined,
-  rules: RedditPostValidationRules | undefined
+  rules: RedditPostValidationRules | undefined,
+  flair: LinkFlair[] | undefined
 ) => {
   const titleMinLength = rules?.title_min_length ?? 1;
   const titleMaxLength = rules?.title_max_length ?? 300;
@@ -436,7 +438,8 @@ export const createStandalonePostSchema = (
         then: (schema) => schema.required(),
       }),
     flairId: Yup.string().requiredConditionally(
-      rules?.flair_required ?? false,
+      (rules?.flair_required && flair !== undefined && flair.length > 0) ??
+        false,
       "Flair is required on this subreddit."
     ),
   });

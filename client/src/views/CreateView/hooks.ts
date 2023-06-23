@@ -72,7 +72,13 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   );
 
   const schema = React.useMemo(
-    () => createStandalonePostSchema(accounts, timezone, validationRules),
+    () =>
+      createStandalonePostSchema(
+        accounts,
+        timezone,
+        validationRules,
+        linkFlair === "error" ? undefined : linkFlair
+      ),
     [validationRules, timezone]
   );
 
