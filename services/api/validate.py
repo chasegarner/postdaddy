@@ -132,7 +132,6 @@ class RedditValidationPipeline:
         principal: Principal,
         post_request: CreatePostRequest,
         *,
-        use_caches: bool = False,
         use_best_time: bool = False,
         target_timezone: str | None = None,
         sessions: dict[str, reddit_authorization.AuthorizedRedditSession | None]
@@ -264,7 +263,7 @@ class RedditValidationPipeline:
         flair: UserVisibleLinkFlair | None = None
         if post_request["content"]["flair"]:
             identified_flair = self._content_validator.validate_post_flair(
-                session, post_request, use_caches
+                session, post_request
             )
             if identified_flair is None:
                 errors = _append_error(errors, "flair", "Flair could not be loaded")
@@ -397,7 +396,6 @@ class RedditValidationPipeline:
             validation_result = self._validate_common(
                 principal,
                 row,
-                use_caches=True,
                 target_timezone=target_timezone,
                 sessions=sessions,
                 file_cache=file_cache,

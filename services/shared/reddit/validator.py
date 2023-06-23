@@ -191,7 +191,6 @@ class ContentValidator:
         self,
         session: AuthorizedRedditSession,
         post: CreatePostRequest,
-        use_cache: bool,
     ) -> _MatchedFlair | None:
         subreddit_name = post["content"]["subreddit"]
         flair_to_find = post["content"]["flair"]
@@ -199,26 +198,19 @@ class ContentValidator:
         if flair_to_find is None:
             return {"id": "", "flair": None}
 
-        if use_cache:
-            flair = self._get_cached_flair(session, post)
-            if flair is None:
-                return None
-        else:
-            try:
-                flair = flair_lib.get_flair_for_subreddit(
-                    session.session, subreddit_name
-                )
-            except flair_lib.FlairRetrievalError:
-                return None
+        flair = self.provide_flair(session, subreddit_name)
+        if flair is None:
+            return None
 
         return _attempt_match_flair(flair, flair_to_find)
 
-    def _get_cached_flair(
+    def provide_flair(
         self,
         session: AuthorizedRedditSession,
-        post: CreatePostRequest,
-    ):
-        subreddit_name = post["content"]["subreddit"]
+        subreddit_name: str,
+    ) -> list[UserVisibleLinkFlair] | None:
+        if subreddit_name.lower().startswith("u_"):
+            return []
 
         # Check if there's a cached version of flair for the current account and search
         # for a match.
@@ -257,7 +249,9 @@ class ContentValidator:
             manually_loaded_flair = get_flair_for_subreddit(
                 session.session, subreddit_name
             )
-        except flair_lib.FlairRetrievalError:
+        except flair_lib.SubredditDoesNotExistError:
+            manually_loaded_flair = []
+        except flair_lib.FlairRedditError:
             manually_loaded_flair = None
 
         if manually_loaded_flair is not None:

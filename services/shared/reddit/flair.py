@@ -88,6 +88,9 @@ UserVisibleLinkFlair = _UserVisibleTextOnlyFlair | _UserVisibleRichTextFlair
 def get_flair_for_subreddit(
     session: requests.Session, subreddit: str
 ) -> list[UserVisibleLinkFlair]:
+    if subreddit.lower().startswith("u_"):
+        return []
+
     with session.get(
         make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2")
     ) as response:

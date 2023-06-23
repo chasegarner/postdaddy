@@ -47,7 +47,6 @@ from shared.post_model import (
     ThirdPartyUploadProvider,
 )
 from shared.principal import Principal
-from shared.reddit import flair as flair_lib
 from shared.reddit.authorization import (
     InitiateConnectionError,
     NonExistentConnectionError,
@@ -506,7 +505,7 @@ class Controller(metaclass=abc.ABCMeta):
                 )
         user_facing_metadata = self._content_validator.provide_metadata(
             subreddit_name, session
-        )
+        ).copy()
         del user_facing_metadata["attributes"]  # type: ignore
         return user_facing_metadata
 
@@ -528,13 +527,7 @@ class Controller(metaclass=abc.ABCMeta):
             raise PermissionsError(
                 f'Reddit account "{reddit_account_name}" has been disconnected from PostDaddy'
             )
-        try:
-            result = flair_lib.get_flair_for_subreddit(session.session, subreddit_name)
-        except flair_lib.SubredditDoesNotExistError:
-            result = []
-        except flair_lib.FlairRedditError:
-            result = None
-        return result
+        return self._content_validator.provide_flair(session, subreddit_name)
 
     def resolve_import_filenames_to_file_ids(
         self, principal: Principal, entries: list[CsvCreatePostRequest]
