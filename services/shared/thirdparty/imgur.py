@@ -104,7 +104,12 @@ class ImgurClient(Uploader[None, str]):
     async def _upload_image_async(self, file_path: Path, form_data: dict[str, Any]):
         headers = {"Authorization": f"Client-ID {self._client_id}"}
         with file_path.open(mode="rb") as file_handle:
-            response = await self._client.post("https://api.imgur.com/3/image", files=[("image", file_handle)], data=form_data, headers=headers)  # type: ignore
+            response = await self._client.post(
+                "https://api.imgur.com/3/image",
+                files=[("image", file_handle)],
+                data=form_data,
+                headers=headers,
+            )
         response_data = cast(ImgurUploadResponse, response.json())
         if response_data["success"] is True:
             return UploadInformation(
@@ -125,7 +130,7 @@ class ImgurClient(Uploader[None, str]):
     ):
         headers = {"Authorization": f"Client-ID {self._client_id}"}
         with file_path.open(mode="rb") as file_handle:
-            response = await self._client.post(  # type: ignore
+            response = await self._client.post(
                 "https://api.imgur.com/3/upload",
                 files=[("video", file_handle)],
                 data=form_data,
@@ -142,7 +147,7 @@ class ImgurClient(Uploader[None, str]):
     def delete_media(self, authorization: None, info: str | None):
         headers = {"Authorization": f"Client-ID {self._client_id}"}
         try:
-            response = self._sync_client.delete(  # type: ignore
+            response = self._sync_client.delete(
                 f"https://api.imgur.com/3/image/{info}",
                 headers=headers,
                 timeout=5.0,
@@ -158,7 +163,7 @@ class ImgurClient(Uploader[None, str]):
             return False
 
     async def was_media_deleted_async(self, authorization: None, link: str):
-        response = await self._client.get(  # type: ignore
+        response = await self._client.get(
             link,
         )
         return response.status_code != HTTPStatus.OK

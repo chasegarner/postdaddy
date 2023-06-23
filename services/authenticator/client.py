@@ -9,6 +9,7 @@ from typing import Any, TypedDict
 
 import boto3
 from botocore import exceptions
+import httpx
 import jwt
 from mypy_boto3_cognito_idp import CognitoIdentityProviderClient
 from mypy_boto3_cognito_idp.type_defs import (
@@ -16,7 +17,6 @@ from mypy_boto3_cognito_idp.type_defs import (
     AttributeTypeTypeDef,
     UserTypeTypeDef,
 )
-import requests
 
 from shared.alerts import send_notification
 from shared.id_builder import IdBuilder
@@ -136,25 +136,25 @@ class HighLevelCognitoClient:
             "redirect_uri": redirect_uri,
         }
         try:
-            with requests.post(
-                self.token_endpoint, headers=headers, data=data, timeout=5
-            ) as response:
-                if response.status_code >= 400:
-                    logger.error(
-                        "Got a %s status from the token endpoint, response %s",
-                        response.status_code,
-                        response.text,
-                    )
-                    raise RuntimeError("Failed to retrieve token for login")
-                try:
-                    token_data: TokenResponse = response.json()
-                except requests.JSONDecodeError:
-                    logger.error(
-                        "Failed to decode a response from the token endpoint as JSON, data %s",
-                        response.text,
-                    )
-                    raise RuntimeError("Failed to retrieve token for login")
-        except requests.Timeout:
+            response = httpx.post(
+                self.token_endpoint, headers=headers, json=data, timeout=5
+            )
+            if response.status_code >= 400:
+                logger.error(
+                    "Got a %s status from the token endpoint, response %s",
+                    response.status_code,
+                    response.text,
+                )
+                raise RuntimeError("Failed to retrieve token for login")
+            try:
+                token_data: TokenResponse = response.json()
+            except json.JSONDecodeError:
+                logger.error(
+                    "Failed to decode a response from the token endpoint as JSON, data %s",
+                    response.text,
+                )
+                raise RuntimeError("Failed to retrieve token for login")
+        except httpx.TimeoutException:
             logger.error(
                 "Request to the token endpoint (%s) timed out", self.token_endpoint
             )

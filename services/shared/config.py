@@ -1,8 +1,9 @@
 from datetime import timedelta
+import json
 import logging
 from typing import Literal, Mapping, TypedDict, cast
 
-import requests
+import httpx
 
 from shared.reddit import ContentPeriod
 from shared.util import convert_friendly_interval_to_hours
@@ -117,25 +118,25 @@ def get_configuration(config: str) -> RootConfig:
     env = "Main"
     url = f"http://localhost:2772/applications/{app}/environments/{env}/configurations/{config}"
     try:
-        with requests.get(url, timeout=10) as response:
-            if response.status_code < 200 or response.status_code > 299:
-                logger.error(
-                    "Failed to load configuration from AppConfig, code %s, response %s",
-                    response.status_code,
-                    response.text,
-                )
-                raise ConfigurationLoadError
-            logger.info("Configuration loaded")
-            try:
-                return response.json()
-            except requests.JSONDecodeError:
-                logger.error(
-                    "Failed to read JSON data from AppConfig, code %s, data %s",
-                    response.status_code,
-                    response.text,
-                )
-                raise ConfigurationLoadError
-    except requests.Timeout:
+        response = httpx.get(url, timeout=10)
+        if response.status_code < 200 or response.status_code > 299:
+            logger.error(
+                "Failed to load configuration from AppConfig, code %s, response %s",
+                response.status_code,
+                response.text,
+            )
+            raise ConfigurationLoadError
+        logger.info("Configuration loaded")
+        try:
+            return response.json()
+        except json.JSONDecodeError:
+            logger.error(
+                "Failed to read JSON data from AppConfig, code %s, data %s",
+                response.status_code,
+                response.text,
+            )
+            raise ConfigurationLoadError
+    except httpx.TimeoutException:
         logger.error("Failed to load dynamic configuration, timed out")
         raise ConfigurationLoadError
 

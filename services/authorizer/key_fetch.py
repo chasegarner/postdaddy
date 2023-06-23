@@ -1,4 +1,5 @@
 import functools
+import json
 import logging
 from typing import Any
 
@@ -79,33 +80,33 @@ def get_known_key(key_id: str, region: str, pool_id: str):
 
 @functools.cache
 def _fetch_known_keys(region: str, pool_id: str):
-    import requests
+    import httpx
 
     key_url = (
         f"https://cognito-idp.{region}.amazonaws.com/{pool_id}/.well-known/jwks.json"
     )
 
     try:
-        with requests.get(key_url, timeout=5) as response:
-            if response.status_code >= 400:
-                logger.error(
-                    "Failed to fetch keys from %s, status code %s, response %s",
-                    key_url,
-                    response.status_code,
-                    response.text,
-                )
-                raise KeyFetchError
-            try:
-                data = response.json()
-            except requests.JSONDecodeError:
-                logger.error(
-                    "Could not decode JSON from key fetch response from %s, status code %s, response %s",
-                    key_url,
-                    response.status_code,
-                    response.text,
-                )
-                raise KeyFetchError
-    except requests.Timeout:
+        response = httpx.get(key_url, timeout=5)
+        if response.status_code >= 400:
+            logger.error(
+                "Failed to fetch keys from %s, status code %s, response %s",
+                key_url,
+                response.status_code,
+                response.text,
+            )
+            raise KeyFetchError
+        try:
+            data = response.json()
+        except json.JSONDecodeError:
+            logger.error(
+                "Could not decode JSON from key fetch response from %s, status code %s, response %s",
+                key_url,
+                response.status_code,
+                response.text,
+            )
+            raise KeyFetchError
+    except httpx.TimeoutException:
         logger.error("Request to Cognito well-known keys timed out")
         raise KeyFetchError
 

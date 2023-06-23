@@ -470,7 +470,7 @@ def _get_extension_for_mime_type(mime_type: str):
 
 async def _download_file(url: str, save_to_path: pathlib.Path):
     async with httpx.AsyncClient() as client:
-        async with client.stream("GET", url) as r:  # type: ignore
+        async with client.stream("GET", url) as r:
             r.raise_for_status()
             with save_to_path.open("wb") as f:
                 async for chunk in r.aiter_bytes(chunk_size=8192):
