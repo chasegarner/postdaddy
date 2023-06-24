@@ -4,7 +4,6 @@ from typing import Any
 import requests
 
 from shared.reddit import (
-    INDEXER_APP_USER_AGENT,
     SUBREDDIT_NAME_REGEX,
     error,
     reddit_request,
@@ -17,14 +16,13 @@ logger = logging.getLogger(__name__)
 @reddit_request("/r/<subreddit>/about")
 def get_info_for_subreddit(
     subreddit: str,
-    session: requests.Session | None = None,
-    user_agent: str = INDEXER_APP_USER_AGENT,
+    session_headers: dict[str, str],
 ) -> AboutSubreddit:
     if not SUBREDDIT_NAME_REGEX.match(subreddit):
         raise error.SubredditNoExist
 
     try:
-        request = _get_request(subreddit, session, user_agent)
+        request = _get_request(subreddit, session_headers)
     except requests.RequestException:
         raise
 
@@ -54,17 +52,15 @@ def get_info_for_subreddit(
     return data["data"]
 
 
-def _get_request(subreddit: str, session: requests.Session | None, user_agent: str):
+def _get_request(subreddit: str, session_headers: dict[str, str]):
     # TODO: Remove non-OAuth version
-    if not session:
-        the_session = requests
+    if not session_headers:
         url = f"https://www.reddit.com/r/{subreddit}/about/.json?"
     else:
-        the_session = session
         url = f"https://oauth.reddit.com/r/{subreddit}/about"
     try:
-        with the_session.get(
-            url, headers={"User-Agent": user_agent}, allow_redirects=False, timeout=5
+        with requests.get(
+            url, headers=session_headers, allow_redirects=False, timeout=5
         ) as page:
             return page
     except requests.Timeout:

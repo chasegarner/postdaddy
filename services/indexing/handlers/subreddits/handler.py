@@ -35,7 +35,7 @@ from indexing.handlers.tasks.top_listings import TopListingsDataRow, TopListings
 from indexing.handlers.tasks.word_analysis import WordAnalysisRow
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import InvalidInputError
-from shared.reddit import ContentPeriod
+from shared.reddit import ContentPeriod, INDEXER_APP_USER_AGENT
 from shared.reddit.about import get_info_for_subreddit
 from shared.reddit.error import SubredditException
 from shared.reddit.flair import UserVisibleLinkFlair
@@ -89,7 +89,9 @@ class SubredditMetadataHandler:
 
         # Get the name directly from Reddit as a fallback
         try:
-            data = get_info_for_subreddit(subreddit_name)
+            data = get_info_for_subreddit(
+                subreddit_name, {"User-Agent": INDEXER_APP_USER_AGENT}
+            )
         except SubredditException:
             return None
         except Exception:

@@ -66,7 +66,7 @@ class _RefreshToken:
 
 @dataclass
 class AuthorizedRedditSession:
-    session: requests.Session
+    session_headers: dict[str, str]
     account_name: str
 
 
@@ -569,14 +569,11 @@ class RedditConnectionsAccessor:
         if access_token is None:
             return None
 
-        session = requests.Session()
-        session.headers.update(
-            {
-                "Authorization": f"bearer {access_token}",
-                "User-Agent": MAIN_APP_USER_AGENT,
-            }
-        )
-        return AuthorizedRedditSession(session, display_account_name)
+        headers = {
+            "Authorization": f"bearer {access_token}",
+            "User-Agent": MAIN_APP_USER_AGENT,
+        }
+        return AuthorizedRedditSession(headers, display_account_name)
 
     def get_non_specific_authorized_session(self, entity_id: str):
         """

@@ -86,13 +86,13 @@ UserVisibleLinkFlair = _UserVisibleTextOnlyFlair | _UserVisibleRichTextFlair
 
 @reddit_request("/api/link_flair_v2")
 def get_flair_for_subreddit(
-    session: requests.Session, subreddit: str
+    session_headers: dict[str, str], subreddit: str
 ) -> list[UserVisibleLinkFlair]:
     if subreddit.lower().startswith("u_"):
         return []
 
-    with session.get(
-        make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2")
+    with requests.get(
+        make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2"), headers=session_headers
     ) as response:
         if response.status_code != HTTPStatus.OK:
             if response.status_code == HTTPStatus.FORBIDDEN:

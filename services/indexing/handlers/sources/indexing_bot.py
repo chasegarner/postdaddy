@@ -64,12 +64,11 @@ def get_subreddit_autocomplete_data(
 
 def get_subreddit_about(subreddit: str, secret: ScriptAppRedditSecret):
     access_token = _get_token(secret)
-    session = requests.Session()
-    session.headers = {
+    headers = {
         "Authorization": f"bearer {access_token}",
         "User-Agent": MAIN_APP_USER_AGENT,
     }
-    about = provide_rules_using_subreddit(session, subreddit)
+    about = provide_rules_using_subreddit(headers, subreddit)
     if about["code"] == SubredditErrorCode.REDDIT_ERROR:
         raise StopIndexing
     return about
@@ -77,13 +76,12 @@ def get_subreddit_about(subreddit: str, secret: ScriptAppRedditSecret):
 
 def get_subreddit_flair(subreddit: str, secret: ScriptAppRedditSecret):
     access_token = _get_token(secret)
-    session = requests.Session()
-    session.headers = {
+    headers = {
         "Authorization": f"bearer {access_token}",
         "User-Agent": MAIN_APP_USER_AGENT,
     }
     try:
-        flair = flair_lib.get_flair_for_subreddit(session, subreddit)
+        flair = flair_lib.get_flair_for_subreddit(headers, subreddit)
     except flair_lib.FlairRetrievalError:
         raise StopIndexing
     return flair

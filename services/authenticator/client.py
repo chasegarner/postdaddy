@@ -137,7 +137,7 @@ class HighLevelCognitoClient:
         }
         try:
             response = httpx.post(
-                self.token_endpoint, headers=headers, json=data, timeout=5
+                self.token_endpoint, headers=headers, data=data, timeout=5
             )
             if response.status_code >= 400:
                 logger.error(

@@ -4,7 +4,7 @@ from typing import Literal, cast
 
 import requests
 
-from shared.reddit import MAIN_APP_USER_AGENT, error, reddit_request
+from shared.reddit import error, reddit_request
 from shared.reddit.about import get_info_for_subreddit
 from shared.reddit.validator_model import (
     AboutSubreddit,
@@ -45,10 +45,10 @@ logger = logging.getLogger(__name__)
 
 
 def provide_rules_using_subreddit(
-    session: requests.Session, subreddit_name: str, username: str | None = None
+    session_headers: dict[str, str], subreddit_name: str, username: str | None = None
 ) -> SubredditMetadata:
 
-    data = _get_about_subreddit_or_error(session, subreddit_name, username)
+    data = _get_about_subreddit_or_error(session_headers, subreddit_name, username)
     if isinstance(data, str):
         return {
             "code": data,
@@ -65,7 +65,7 @@ def provide_rules_using_subreddit(
             "attributes": _build_attributes(data),
         }
 
-    requirements = _get_post_requirements(session, subreddit_name)
+    requirements = _get_post_requirements(session_headers, subreddit_name)
 
     if not requirements:
         return {
@@ -120,12 +120,10 @@ def _build_attributes(data: AboutSubreddit) -> SubredditAttributes:
 
 
 def _get_about_subreddit_or_error(
-    session: requests.Session, subreddit_name: str, _username: str | None
+    session_headers: dict[str, str], subreddit_name: str, _username: str | None
 ):
     try:
-        about_subreddit = get_info_for_subreddit(
-            subreddit_name, session, MAIN_APP_USER_AGENT
-        )
+        about_subreddit = get_info_for_subreddit(subreddit_name, session_headers)
     except error.SubredditPrivate:
         return SubredditErrorCode.PRIVATE
     except error.SubredditBanned:
@@ -143,11 +141,11 @@ def _get_about_subreddit_or_error(
 
 
 @reddit_request("/api/v1/<subreddit>/post_requirements")
-def _get_post_requirements(session: requests.Session, subreddit_name: str):
+def _get_post_requirements(session_headers: dict[str, str], subreddit_name: str):
     try:
-        with session.get(
+        with requests.get(
             f"https://oauth.reddit.com/api/v1/{subreddit_name}/post_requirements",
-            headers={"User-Agent": MAIN_APP_USER_AGENT},
+            headers=session_headers,
             allow_redirects=False,
             timeout=5,
         ) as page:
