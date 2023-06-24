@@ -2,7 +2,7 @@ from http import HTTPStatus
 import logging
 from typing import Literal, cast
 
-import requests
+import httpx
 
 from shared.reddit import error, reddit_request
 from shared.reddit.about import get_info_for_subreddit
@@ -143,26 +143,27 @@ def _get_about_subreddit_or_error(
 @reddit_request("/api/v1/<subreddit>/post_requirements")
 def _get_post_requirements(session_headers: dict[str, str], subreddit_name: str):
     try:
-        with requests.get(
+        page = httpx.get(
             f"https://oauth.reddit.com/api/v1/{subreddit_name}/post_requirements",
             headers=session_headers,
-            allow_redirects=False,
             timeout=5,
-        ) as page:
-            if page.status_code != HTTPStatus.OK:
-                logger.error(
-                    "Failed to get post requirements from subreddit %s; error code is %s, error is %s",
-                    subreddit_name,
-                    page.status_code,
-                    page.text,
-                )
-                return None
-            return cast(PostRequirements, page.json())
-    except requests.Timeout:
+        )
+
+    except httpx.TimeoutException:
         logger.error(
             "Timed out while getting post requirements for r/%s", subreddit_name
         )
         return None
+
+    if page.status_code != HTTPStatus.OK:
+        logger.error(
+            "Failed to get post requirements from subreddit %s; error code is %s, error is %s",
+            subreddit_name,
+            page.status_code,
+            page.text,
+        )
+        return None
+    return cast(PostRequirements, page.json())
 
 
 def _get_text_body_mode(original: Literal["none", "notAllowed", "required"]):

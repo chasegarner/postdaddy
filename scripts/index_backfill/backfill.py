@@ -9,8 +9,9 @@ import os
 import sys
 from typing import Any, Generic, Iterable, Literal, TypeVar, TypedDict, cast, get_args
 
+import httpx
 from loguru import logger
-import requests
+from trycast import trycast
 
 
 InsightPeriod = Literal["all", "year", "month"]
@@ -61,8 +62,6 @@ def main():
             backfiller = RulesBackfiller(base_url)
         case "autocomplete":
             backfiller = AutocompleteBackfiller(base_url)
-        case _:
-            return
 
     success = backfiller.run(data)
 
@@ -79,11 +78,9 @@ def _load_file_source(source_data_path: pathlib.Path) -> list[str]:
 
     if source_data_path.suffix == ".json":
         json_data = json.loads(data)
-        if not isinstance(json_data, list):
-            raise RuntimeError("Source data is not a list")
-        for item in json_data:
-            if not isinstance(item, str):
-                raise RuntimeError("Not all source data has a string type")
+        json_data = trycast(list[str], json_data)
+        if json_data is None:
+            raise RuntimeError("Source data is not a list of strings")
         return json_data
 
     return [item for item in data.strip().splitlines() if item.strip() != ""]
@@ -226,19 +223,16 @@ class RulesBackfiller(Backfiller[str]):
 def _run_request(endpoint: str, data: dict[str, Any]):
     raw_body = json.dumps(data)
     signature = _generate_hmac(SECRET_KEY, raw_body)
-    with requests.put(
-        endpoint, params=data, headers={"Authorization": signature}
-    ) as response:
-        try:
-            return response
-        except requests.exceptions.ConnectionError:
-            error_string = f'Error connecting to endpoint "{endpoint}"'
-            logger.exception(error_string)
-            raise RetryableError(error_string, 20)
-        except requests.exceptions.RequestException:
-            error_string = f'Request to endpoint "{endpoint}" failed'
-            logger.exception(error_string)
-            raise RetryableError(error_string, 20)
+    try:
+        return httpx.put(endpoint, params=data, headers={"Authorization": signature})
+    except httpx.TransportError:
+        error_string = f'Error connecting to endpoint "{endpoint}"'
+        logger.exception(error_string)
+        raise RetryableError(error_string, 20)
+    except httpx.RequestError:
+        error_string = f'Request to endpoint "{endpoint}" failed'
+        logger.exception(error_string)
+        raise RetryableError(error_string, 20)
 
 
 def _generate_hmac(secret_key: str, message: str):

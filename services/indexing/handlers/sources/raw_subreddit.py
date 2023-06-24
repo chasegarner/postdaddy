@@ -1,6 +1,7 @@
+import json
 import logging
 
-import requests
+import httpx
 
 from indexing.handlers.sources.error import StopIndexing
 from shared.reddit import INDEXER_APP_USER_AGENT, error, reddit_request
@@ -47,16 +48,12 @@ def _get_request(
         after_param = ""
 
     try:
-        with requests.get(
+        response = httpx.get(
             f"https://www.reddit.com/r/{subreddit}/{category}/.json?t={timeframe}&limit={limit}{after_param}",
             headers={"User-Agent": INDEXER_APP_USER_AGENT},
-            allow_redirects=False,
             timeout=20,
-        ) as response:
-            if response.status_code >= 500:
-                raise StopIndexing
-            return response
-    except requests.Timeout:
+        )
+    except httpx.TimeoutException:
         logger.error(
             "Request timed out while retrieving subreddit data for r/%s (%s, %s)",
             subreddit,
@@ -64,6 +61,9 @@ def _get_request(
             timeframe,
         )
         raise StopIndexing
+    if response.status_code >= 500:
+        raise StopIndexing
+    return response
 
 
 @reddit_request("/r/<subreddit>/<category>")
@@ -75,7 +75,7 @@ def does_subreddit_exist(subreddit_name: str):
 
     try:
         data = response.json()
-    except requests.exceptions.JSONDecodeError:
+    except json.JSONDecodeError:
         return False
     does_not_exist = (
         response.status_code == 404

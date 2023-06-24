@@ -3,7 +3,7 @@ import logging
 from time import time
 from typing import TypedDict
 
-import requests
+import httpx
 
 from indexing.handlers.sources.error import StopIndexing
 from shared.reddit import (
@@ -125,15 +125,16 @@ def _get_autocomplete_subreddit_v1(
         "query": query[:24] if len(query) > 25 else query,
     }
     try:
-        with requests.get(
+        response = httpx.get(
             make_reddit_api_url("api/subreddit_autocomplete"),
             params=params,
             headers=headers,
             timeout=5,
-        ) as response:
-            if response.status_code >= 500:
-                raise StopIndexing
-            return response.json()
-    except requests.Timeout:
+        )
+    except httpx.TimeoutException:
         logger.error("Request timed out while retrieving autocomplete data")
         raise StopIndexing
+
+    if response.status_code >= 500:
+        raise StopIndexing
+    return response.json()

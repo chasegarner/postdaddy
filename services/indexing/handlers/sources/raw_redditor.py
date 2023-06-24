@@ -1,7 +1,8 @@
 from enum import Enum, auto
+import json
 import logging
 
-import requests
+import httpx
 
 from indexing.handlers.sources.error import StopIndexing
 from shared.reddit import INDEXER_APP_USER_AGENT, reddit_request
@@ -71,16 +72,15 @@ def _get_request(
         after_param = ""
 
     try:
-        with requests.get(
+        response = httpx.get(
             f"https://www.reddit.com/user/{username}/{content_type}/.json?t={timeframe}&limit={limit}&sort={category}{after_param}",
             headers={"User-Agent": INDEXER_APP_USER_AGENT},
-            allow_redirects=False,
             timeout=20,
-        ) as response:
-            if response.status_code >= 500:
-                raise StopIndexing
-            return response
-    except requests.Timeout:
+        )
+        if response.status_code >= 500:
+            raise StopIndexing
+        return response
+    except httpx.TimeoutException:
         logger.error("Request timed out while retrieving Redditor data")
         raise StopIndexing
 
@@ -97,7 +97,7 @@ def get_redditor_status(username: str):
     response = _get_request(username, "submitted", "top", "year", limit=1, after=None)
     try:
         data = response.json()
-    except requests.exceptions.JSONDecodeError:
+    except json.JSONDecodeError:
         # TODO: Why is the return type False | AccountStatus?
         return False
     does_not_exist_or_shadowbanned = (

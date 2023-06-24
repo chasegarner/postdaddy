@@ -259,7 +259,7 @@ class ContentValidator:
             )
         except flair_lib.SubredditDoesNotExistError:
             manually_loaded_flair = []
-        except flair_lib.FlairRedditError:
+        except flair_lib.FlairRetrievalError:
             manually_loaded_flair = None
 
         if manually_loaded_flair is not None:

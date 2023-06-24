@@ -1,4 +1,5 @@
+httpx
 loguru
-requests
 scrapy
 stripe
+trycast

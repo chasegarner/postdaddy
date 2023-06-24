@@ -1,12 +1,12 @@
 import base64
 import contextlib
 from dataclasses import dataclass
+import json
 import logging
 from time import time
 from typing import Any, Literal, TypedDict, cast
-from urllib.parse import quote_plus
 
-import requests
+import httpx
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
@@ -147,31 +147,31 @@ _AccountConnectionError = Literal["banned", "denied", "quota", "unknown"]
 @reddit_request("/api/v1/me")
 def _get_reddit_account_info(auth_token: str) -> _RedditIdentityResponse | None:
     try:
-        with requests.get(
+        response = httpx.get(
             "https://oauth.reddit.com/api/v1/me",
             headers={
                 "User-Agent": MAIN_APP_USER_AGENT,
                 "Authorization": f"bearer {auth_token}",
             },
             timeout=5,
-        ) as response:
-            if response.status_code >= 400:
-                logger.error(
-                    "Received a %s code from the /v1/me endpoint, response %s",
-                    response.status_code,
-                    response.text,
-                )
-                return None
-            try:
-                return response.json()
-            except requests.JSONDecodeError:
-                logger.error(
-                    "Response from the /v1/me endpoint is not valid JSON, code %s, response %s",
-                    response.status_code,
-                    response.text,
-                )
-                return None
-    except requests.Timeout:
+        )
+        if response.status_code >= 400:
+            logger.error(
+                "Received a %s code from the /v1/me endpoint, response %s",
+                response.status_code,
+                response.text,
+            )
+            return None
+        try:
+            return response.json()
+        except json.JSONDecodeError:
+            logger.error(
+                "Response from the /v1/me endpoint is not valid JSON, code %s, response %s",
+                response.status_code,
+                response.text,
+            )
+            return None
+    except httpx.TimeoutException:
         logger.error("Request to the /v1/me endpoint timed out")
         return None
 
@@ -235,36 +235,40 @@ def _make_account_token_record(
 def _get_initial_tokens(
     access_code: str, domain_name: str, reddit_secret: RedditSecret
 ) -> _AccessTokenPayload | None:
-    body = f"grant_type=authorization_code&code={access_code}&redirect_uri={_make_redirect_url(domain_name)}"
+    data = {
+        "grant_type": "authorization_code",
+        "code": access_code,
+        "redirect_uri": _make_redirect_url(domain_name),
+    }
     try:
-        with requests.post(
+        response = httpx.post(
             _REDDIT_ACCESS_TOKEN_ENDPOINT,
-            body,
+            data=data,
             headers={
                 "User-Agent": MAIN_APP_USER_AGENT,
                 "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
             },
             timeout=5,
-        ) as response:
-            if response.status_code >= 400:
-                logger.error(
-                    "Received a %s code from the %s endpoint, response %s",
-                    response.status_code,
-                    _REDDIT_ACCESS_TOKEN_ENDPOINT,
-                    response.text,
-                )
-                return None
-            try:
-                return response.json()
-            except requests.JSONDecodeError:
-                logger.error(
-                    "Response from the %s endpoint is not valid JSON, code %s, response %s",
-                    _REDDIT_ACCESS_TOKEN_ENDPOINT,
-                    response.status_code,
-                    response.text,
-                )
-                return None
-    except requests.Timeout:
+        )
+        if response.status_code >= 400:
+            logger.error(
+                "Received a %s code from the %s endpoint, response %s",
+                response.status_code,
+                _REDDIT_ACCESS_TOKEN_ENDPOINT,
+                response.text,
+            )
+            return None
+        try:
+            return response.json()
+        except json.JSONDecodeError:
+            logger.error(
+                "Response from the %s endpoint is not valid JSON, code %s, response %s",
+                _REDDIT_ACCESS_TOKEN_ENDPOINT,
+                response.status_code,
+                response.text,
+            )
+            return None
+    except httpx.TimeoutException:
         logger.error(
             "Request to the %s endpoint timed out", _REDDIT_ACCESS_TOKEN_ENDPOINT
         )
@@ -272,19 +276,18 @@ def _get_initial_tokens(
 
 
 def _revoke_token(token: str, reddit_secret: RedditSecret):
-    body = f"token={token}"
-    with contextlib.suppress(requests.Timeout):
-        with requests.post(
+    with contextlib.suppress(httpx.TimeoutException):
+        response = httpx.post(
             _REDDIT_REVOKE_TOKEN_ENDPOINT,
-            body,
+            data={"token": token},
             headers={
                 "User-Agent": MAIN_APP_USER_AGENT,
                 "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
             },
             timeout=5,
-        ) as response:
-            if response.status_code >= 400:
-                logger.error("Revoking a token failed, skipping")
+        )
+        if response.status_code >= 400:
+            logger.error("Revoking a token failed, skipping")
 
 
 def _get_new_access_token(
@@ -292,19 +295,18 @@ def _get_new_access_token(
 ) -> _AccessTokenPayload:
     if not user_agent:
         user_agent = MAIN_APP_USER_AGENT
-    body = f"grant_type=refresh_token&refresh_token={refresh_token}"
+    data = {"grant_type": "refresh_token", "refresh_token": refresh_token}
     try:
-        with requests.post(
+        response = httpx.post(
             _REDDIT_ACCESS_TOKEN_ENDPOINT,
-            body,
+            data=data,
             headers={
                 "User-Agent": user_agent,
                 "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
             },
             timeout=5,
-        ) as token_response:
-            response = token_response
-    except requests.Timeout:
+        )
+    except httpx.TimeoutException:
         logger.error(
             "Could not retrieve a new access token for user (endpoint %s)",
             _REDDIT_ACCESS_TOKEN_ENDPOINT,
@@ -331,7 +333,7 @@ def _get_new_access_token(
 
     try:
         response_data = response.json()
-    except requests.JSONDecodeError:
+    except json.JSONDecodeError:
         logger.error(
             "Could not deserialize a Reddit access token response, response: %s",
             response.text,
@@ -354,25 +356,24 @@ def get_new_access_token_with_password(
     :raises RedditPermissionsError: if there is a client error or unexpected response getting the access token
     :raises RedditServiceUnavaliableError: if Reddit is down
     """
-    encoded_username = quote_plus(reddit_secret["username"])
-    encoded_password = quote_plus(reddit_secret["password"])
     if not user_agent:
         user_agent = MAIN_APP_USER_AGENT
-    body = (
-        f"grant_type=password&username={encoded_username}&password={encoded_password}"
-    )
+    data = {
+        "grant_type": "password",
+        "username": reddit_secret["username"],
+        "password": reddit_secret["password"],
+    }
     try:
-        with requests.post(
+        response = httpx.post(
             _REDDIT_ACCESS_TOKEN_ENDPOINT,
-            body,
+            data=data,
             headers={
                 "User-Agent": user_agent,
                 "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
             },
             timeout=5,
-        ) as token_response:
-            response = token_response
-    except requests.Timeout:
+        )
+    except httpx.TimeoutException:
         logger.error(
             "Could not retrieve a new access token for user %s (endpoint %s)",
             reddit_secret["username"],
@@ -402,7 +403,7 @@ def get_new_access_token_with_password(
 
     try:
         response_data = response.json()
-    except requests.JSONDecodeError:
+    except json.JSONDecodeError:
         logger.error(
             "Could not deserialize a Reddit access token response for user %s, response: %s",
             reddit_secret["username"],

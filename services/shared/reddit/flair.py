@@ -2,7 +2,7 @@ from http import HTTPStatus
 import logging
 from typing import Any, Literal, TypedDict, cast
 
-import requests
+import httpx
 
 from shared.reddit import make_reddit_api_url, reddit_request
 
@@ -91,23 +91,28 @@ def get_flair_for_subreddit(
     if subreddit.lower().startswith("u_"):
         return []
 
-    with requests.get(
-        make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2"), headers=session_headers
-    ) as response:
-        if response.status_code != HTTPStatus.OK:
-            if response.status_code == HTTPStatus.FORBIDDEN:
-                # No flair in subreddit
-                return []
-            elif response.status_code == HTTPStatus.NOT_FOUND:
-                raise SubredditDoesNotExistError(subreddit)
-            logger.error(
-                "Failed to get flair from subreddit %s; error code is %s, error is %s",
-                subreddit,
-                response.status_code,
-                response.text,
-            )
-            raise FlairRedditError(subreddit)
-        data = response.json()
+    try:
+        response = httpx.get(
+            make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2"),
+            headers=session_headers,
+        )
+    except httpx.TimeoutException:
+        raise FlairTimeoutError
+
+    if response.status_code != HTTPStatus.OK:
+        if response.status_code == HTTPStatus.FORBIDDEN:
+            # No flair in subreddit
+            return []
+        elif response.status_code == HTTPStatus.NOT_FOUND:
+            raise SubredditDoesNotExistError(subreddit)
+        logger.error(
+            "Failed to get flair from subreddit %s; error code is %s, error is %s",
+            subreddit,
+            response.status_code,
+            response.text,
+        )
+        raise FlairRedditError(subreddit)
+    data = response.json()
 
     data = cast(LinkFlairV2ResponseData, data)
 
@@ -176,3 +181,7 @@ class SubredditDoesNotExistError(FlairRetrievalError):
         super().__init__(*args, **kwargs)
         self.reason = f"Could not load flair for Subreddit r/{subreddit_name}, "
         self.subreddit_name = subreddit_name
+
+
+class FlairTimeoutError(FlairRetrievalError):
+    pass

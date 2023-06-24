@@ -1,13 +1,10 @@
+import json
 import logging
 from typing import Any
 
-import requests
+import httpx
 
-from shared.reddit import (
-    SUBREDDIT_NAME_REGEX,
-    error,
-    reddit_request,
-)
+from shared.reddit import SUBREDDIT_NAME_REGEX, error, reddit_request
 from shared.reddit.validator_model import AboutSubreddit
 
 logger = logging.getLogger(__name__)
@@ -21,17 +18,14 @@ def get_info_for_subreddit(
     if not SUBREDDIT_NAME_REGEX.match(subreddit):
         raise error.SubredditNoExist
 
-    try:
-        request = _get_request(subreddit, session_headers)
-    except requests.RequestException:
-        raise
+    request = _get_request(subreddit, session_headers)
 
     if request is None or request.status_code >= 500:
         raise error.RedditError
 
     try:
         data = request.json()
-    except requests.JSONDecodeError:
+    except json.JSONDecodeError:
         raise error.SubredditNoExist
 
     if "error" in data:
@@ -59,11 +53,8 @@ def _get_request(subreddit: str, session_headers: dict[str, str]):
     else:
         url = f"https://oauth.reddit.com/r/{subreddit}/about"
     try:
-        with requests.get(
-            url, headers=session_headers, allow_redirects=False, timeout=5
-        ) as page:
-            return page
-    except requests.Timeout:
+        return httpx.get(url, headers=session_headers, timeout=5)
+    except httpx.TimeoutException:
         logging.error("Timed out getting the about info for r/{%s}", subreddit)
         return None
 
