@@ -109,6 +109,7 @@ export class ApiServiceStack extends Stack {
         DATE_INDEX_NAME: props.fireDateIndexName,
         THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME:
           props.thirdPartyUploadTrackerTable.tableName,
+        AWS_EMF_NAMESPACE: "PostDaddyMainApi",
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,
