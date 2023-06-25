@@ -111,7 +111,7 @@ _reddit_connections_accessor = RedditConnectionsAccessor(
     base_api_endpoint=_BASE_API_ENDPOINT,
     account_connection_adapter=_oauth_account_connection_adapter,
     reddit_secret=_reddit_secret,
-    reddit_client=RedditClient(),
+    reddit_client=RedditClient(_reddit_secret),
 )
 _redgifs_connections_accessor = RedgifsConnectionsAccessor(
     social_accounts_table_adapter=_reddit_table_adapter,

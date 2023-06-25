@@ -1,5 +1,4 @@
 import base64
-import contextlib
 from dataclasses import dataclass
 import json
 import logging
@@ -23,7 +22,6 @@ _ACCOUNT_TOKENS_SORT_KEY_PREFIX = "tokens_reddit_"
 
 _SCOPES = "submit identity flair read edit privatemessages mysubreddits"
 _REDDIT_ACCESS_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/access_token"
-_REDDIT_REVOKE_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/revoke_token"
 
 logger = logging.getLogger(__name__)
 
@@ -189,64 +187,6 @@ def _make_account_token_record(
         "scope": set(response_data["scope"].split()),
         "linked": True,
     }
-
-
-def _get_initial_tokens(
-    access_code: str, domain_name: str, reddit_secret: RedditSecret
-) -> _AccessTokenPayload | None:
-    data = {
-        "grant_type": "authorization_code",
-        "code": access_code,
-        "redirect_uri": _make_redirect_url(domain_name),
-    }
-    try:
-        response = httpx.post(
-            _REDDIT_ACCESS_TOKEN_ENDPOINT,
-            data=data,
-            headers={
-                "User-Agent": MAIN_APP_USER_AGENT,
-                "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
-            },
-            timeout=5,
-        )
-        if response.status_code >= 400:
-            logger.error(
-                "Received a %s code from the %s endpoint, response %s",
-                response.status_code,
-                _REDDIT_ACCESS_TOKEN_ENDPOINT,
-                response.text,
-            )
-            return None
-        try:
-            return response.json()
-        except json.JSONDecodeError:
-            logger.error(
-                "Response from the %s endpoint is not valid JSON, code %s, response %s",
-                _REDDIT_ACCESS_TOKEN_ENDPOINT,
-                response.status_code,
-                response.text,
-            )
-            return None
-    except httpx.TimeoutException:
-        logger.error(
-            "Request to the %s endpoint timed out", _REDDIT_ACCESS_TOKEN_ENDPOINT
-        )
-        return None
-
-
-def _revoke_token(token: str, reddit_secret: RedditSecret):
-    with contextlib.suppress(httpx.TimeoutException):
-        response = httpx.post(
-            _REDDIT_REVOKE_TOKEN_ENDPOINT,
-            data={"token": token},
-            headers={
-                "User-Agent": MAIN_APP_USER_AGENT,
-                "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
-            },
-            timeout=5,
-        )
-        if response.status_code >= 400:
-            logger.error("Revoking a token failed, skipping")
 
 
 def _get_new_access_token(
@@ -427,8 +367,8 @@ class RedditConnectionsAccessor:
         relink_only: bool = False,
     ):
         if code := authorization_response.get("code"):
-            access_token_payload = _get_initial_tokens(
-                code, self._base_api_endpoint, self._reddit_secret
+            access_token_payload = self._reddit_client.get_initial_tokens(
+                code, _make_redirect_url(self._base_api_endpoint)
             )
         else:
             authorization_response = cast(
@@ -463,8 +403,8 @@ class RedditConnectionsAccessor:
         if relink_only:
             if not existing_settings:
                 if access_token_payload["refresh_token"]:
-                    _revoke_token(
-                        access_token_payload["refresh_token"], self._reddit_secret
+                    self._reddit_client.revoke_refresh_token(
+                        access_token_payload["refresh_token"]
                     )
                 raise CreateRedditConnectionError("quota")
 
@@ -574,7 +514,7 @@ class RedditConnectionsAccessor:
     def delete_connection(self, entity_id: str, account_name: str):
         if tokens := self._get_account_token_record(entity_id, account_name):
             self._adapter.delete(**_make_token_keys(entity_id, account_name))
-            _revoke_token(tokens["refresh_token"], self._reddit_secret)
+            self._reddit_client.revoke_refresh_token(tokens["refresh_token"])
         self._adapter.delete(**_make_info_keys(entity_id, account_name))
         self._adapter.delete(**_make_settings_keys(entity_id, account_name))
 

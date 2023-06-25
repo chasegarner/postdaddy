@@ -65,7 +65,7 @@ _accessor = RedditConnectionsAccessor(
     reddit_table_adapter=_social_accounts_adapter,
     base_api_endpoint=BASE_API_ENDPOINT,
     reddit_secret=_reddit_secret,
-    reddit_client=RedditClient(),
+    reddit_client=RedditClient(_reddit_secret),
 )
 _imgur_upload_client = ImgurClient(IMGUR_CLIENT_ID)
 _post_table_adapter = DynamoAdapter(POST_TABLE_NAME)

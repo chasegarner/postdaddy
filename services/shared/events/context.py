@@ -46,7 +46,7 @@ class RunnerContext:
             reddit_table_adapter=self.social_accounts_adapter,
             base_api_endpoint=self.base_api_endpoint,
             reddit_secret=self.reddit_secret,
-            reddit_client=RedditClient(),
+            reddit_client=RedditClient(self.reddit_secret),
         )
 
     @cached_property
