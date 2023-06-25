@@ -8,6 +8,7 @@ from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
 from shared.event_manager import EventManager
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
+from shared.reddit.client import RedditClient
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.scheduler import PostScheduler
 from shared.teams import TeamManager
@@ -45,6 +46,7 @@ class RunnerContext:
             reddit_table_adapter=self.social_accounts_adapter,
             base_api_endpoint=self.base_api_endpoint,
             reddit_secret=self.reddit_secret,
+            reddit_client=RedditClient(),
         )
 
     @cached_property

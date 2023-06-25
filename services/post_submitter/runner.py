@@ -13,6 +13,7 @@ from shared.events.model import generate_batch_item_failures
 from shared.metrics import timeit, use_async_metrics
 from shared.reddit.accessor import get_async_praw_with_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
+from shared.reddit.client import RedditClient
 from shared.scheduler import PostScheduler
 from shared.secret import get_typed_secret
 from shared.subscription import SubscriptionManager
@@ -64,6 +65,7 @@ _accessor = RedditConnectionsAccessor(
     reddit_table_adapter=_social_accounts_adapter,
     base_api_endpoint=BASE_API_ENDPOINT,
     reddit_secret=_reddit_secret,
+    reddit_client=RedditClient(),
 )
 _imgur_upload_client = ImgurClient(IMGUR_CLIENT_ID)
 _post_table_adapter = DynamoAdapter(POST_TABLE_NAME)

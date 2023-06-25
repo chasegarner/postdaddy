@@ -11,7 +11,8 @@ import httpx
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal
-from shared.reddit import MAIN_APP_USER_AGENT, reddit_request
+from shared.reddit import MAIN_APP_USER_AGENT
+from shared.reddit.client import RedditClient, RedditIdentityResponse
 from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 _PARTITION_KEY_NAME = "id"
@@ -46,16 +47,6 @@ class _AuthorizationErrorResponse(TypedDict):
 RedditAuthorizationResponse = (
     _AuthorizationSuccessResponse | _AuthorizationErrorResponse
 )
-
-
-class _RedditIdentityResponse(TypedDict):
-    snoovatar_img: str
-    created_utc: float
-    comment_karma: int
-    link_karma: int
-    is_suspended: bool
-    verified: bool
-    name: str
 
 
 @dataclass
@@ -144,43 +135,11 @@ class ScriptAppRedditSecret(RedditSecret):
 _AccountConnectionError = Literal["banned", "denied", "quota", "unknown"]
 
 
-@reddit_request("/api/v1/me")
-def _get_reddit_account_info(auth_token: str) -> _RedditIdentityResponse | None:
-    try:
-        response = httpx.get(
-            "https://oauth.reddit.com/api/v1/me",
-            headers={
-                "User-Agent": MAIN_APP_USER_AGENT,
-                "Authorization": f"bearer {auth_token}",
-            },
-            timeout=5,
-        )
-        if response.status_code >= 400:
-            logger.error(
-                "Received a %s code from the /v1/me endpoint, response %s",
-                response.status_code,
-                response.text,
-            )
-            return None
-        try:
-            return response.json()
-        except json.JSONDecodeError:
-            logger.error(
-                "Response from the /v1/me endpoint is not valid JSON, code %s, response %s",
-                response.status_code,
-                response.text,
-            )
-            return None
-    except httpx.TimeoutException:
-        logger.error("Request to the /v1/me endpoint timed out")
-        return None
-
-
 def _make_account_information_record(
     entity_id: str,
     user_id: str,
     account_name: str,
-    account_info: _RedditIdentityResponse,
+    account_info: RedditIdentityResponse,
 ) -> RawRedditAccountInfoRow:
     return {
         "service": "reddit",
@@ -438,12 +397,14 @@ class RedditConnectionsAccessor:
         reddit_table_adapter: DynamoAdapter,
         base_api_endpoint: str,
         reddit_secret: RedditSecret,
+        reddit_client: RedditClient,
         account_connection_adapter: OauthAccountConnectionAdapter | None = None,
     ):
         self._adapter = reddit_table_adapter
         self._base_api_endpoint = base_api_endpoint
         self._account_connection_adapter = account_connection_adapter
         self._reddit_secret = reddit_secret
+        self._reddit_client = reddit_client
 
     def initiate_account_connection(self, principal: Principal):
         """
@@ -487,7 +448,9 @@ class RedditConnectionsAccessor:
         if access_token_payload is None:
             raise CreateRedditConnectionError("unknown")
 
-        account_info = _get_reddit_account_info(access_token_payload["access_token"])
+        account_info = self._reddit_client.get_reddit_account_info(
+            access_token_payload["access_token"]
+        )
 
         if account_info is None:
             raise CreateRedditConnectionError("unknown")

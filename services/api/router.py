@@ -28,6 +28,7 @@ from shared.oauth import OauthAccountConnectionAdapter
 from shared.pagination import CursorManager
 from shared.principal import Principal
 from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
+from shared.reddit.client import RedditClient
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
@@ -110,6 +111,7 @@ _reddit_connections_accessor = RedditConnectionsAccessor(
     base_api_endpoint=_BASE_API_ENDPOINT,
     account_connection_adapter=_oauth_account_connection_adapter,
     reddit_secret=_reddit_secret,
+    reddit_client=RedditClient(),
 )
 _redgifs_connections_accessor = RedgifsConnectionsAccessor(
     social_accounts_table_adapter=_reddit_table_adapter,
