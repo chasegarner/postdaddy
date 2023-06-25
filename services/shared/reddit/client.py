@@ -7,7 +7,7 @@ from typing import Any, TypedDict
 import httpx
 
 from shared.metrics import use_metrics
-from shared.reddit import MAIN_APP_USER_AGENT
+from shared.reddit import MAIN_APP_USER_AGENT, make_reddit_api_url
 
 _REDDIT_ACCESS_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/access_token"
 
@@ -37,6 +37,28 @@ class RedditSecret(TypedDict):
     client_secret: str
 
 
+class _AllowedPostTypes(TypedDict):
+    images: bool
+    text: bool
+    videos: bool
+    links: bool
+    spoilers: bool
+
+
+class RedditAutocompleteV1Entry(TypedDict):
+    numSubscribers: int
+    name: str
+    allowedPostTypes: _AllowedPostTypes
+    id: str
+    primaryColor: str
+    communityIcon: str
+    icon: str
+
+
+class RedditAutocompleteV1Response(TypedDict):
+    subreddits: list[RedditAutocompleteV1Entry]
+
+
 class RedditClient:
     def __init__(self, reddit_secret: RedditSecret):
         self._reddit_secret = reddit_secret
@@ -45,20 +67,36 @@ class RedditClient:
             "User-Agent": MAIN_APP_USER_AGENT,
         }
 
-    def get_initial_tokens(
-        self, access_code: str, redirect_url: str
-    ) -> RedditAccessTokenPayload | None:
-        data = {
-            "grant_type": "authorization_code",
-            "code": access_code,
-            "redirect_uri": redirect_url,
-        }
+    def get_initial_tokens(self, access_code: str, redirect_url: str):
+        return self._get_tokens(
+            {
+                "grant_type": "authorization_code",
+                "code": access_code,
+                "redirect_uri": redirect_url,
+            }
+        )
+
+    def get_new_tokens(self, refresh_token: str):
+        return self._get_tokens(
+            {"grant_type": "refresh_token", "refresh_token": refresh_token}
+        )
+
+    def get_tokens_using_password(self, username: str, password: str):
+        return self._get_tokens(
+            {
+                "grant_type": "password",
+                "username": username,
+                "password": password,
+            }
+        )
+
+    def _get_tokens(self, request_data: dict[str, str]) -> RedditAccessTokenPayload:
         try:
             response = self._run_reddit_request(
                 httpx.Request(
                     "POST",
                     _REDDIT_ACCESS_TOKEN_ENDPOINT,
-                    data=data,
+                    data=request_data,
                     headers={
                         **self._default_headers,
                         "Authorization": _get_encoded_http_auth_credentials(
@@ -69,26 +107,47 @@ class RedditClient:
                 "/api/v1/access_token",
             )
         except httpx.TransportError:
-            return None
+            logger.error(
+                "Could not retrieve a new access token (endpoint %s)",
+                _REDDIT_ACCESS_TOKEN_ENDPOINT,
+            )
+            raise RedditServiceUnavaliableError("Failed to connect to Reddit")
+
+        if response.status_code >= 500:
+            logger.error(
+                "Could not retrieve a new access token, Reddit is probably down; code: %s, response: %s",
+                response.status_code,
+                response.text,
+            )
+            raise RedditServiceUnavaliableError(
+                "Reddit account authentication failed. Reddit is probably down."
+            )
 
         if response.status_code >= 400:
             logger.error(
-                "Received a %s code from the %s endpoint, response %s",
+                "Could not retrieve a new access token, client error; code %s, response %s",
                 response.status_code,
-                _REDDIT_ACCESS_TOKEN_ENDPOINT,
                 response.text,
             )
-            return None
+            raise RedditPermissionsError("Error authenticating with Reddit")
+
         try:
-            return response.json()
+            response_data = response.json()
         except json.JSONDecodeError:
             logger.error(
-                "Response from the %s endpoint is not valid JSON, code %s, response %s",
-                _REDDIT_ACCESS_TOKEN_ENDPOINT,
-                response.status_code,
+                "Could not deserialize a Reddit access token response, response: %s",
                 response.text,
             )
-            return None
+            raise RedditPermissionsError("Error authenticating with Reddit")
+
+        if "error" in response_data:
+            logger.error(
+                "Error in Reddit access token response data, response JSON: %s",
+                response_data,
+            )
+            raise RedditPermissionsError("Error authenticating with Reddit")
+
+        return response_data
 
     def revoke_refresh_token(self, token: str):
         try:
@@ -114,7 +173,9 @@ class RedditClient:
                 "Failed to revoke a refresh token, response is %s", response.text
             )
 
-    def get_reddit_account_info(self, auth_token: str) -> RedditIdentityResponse | None:
+    def get_reddit_account_info(
+        self, access_token: str
+    ) -> RedditIdentityResponse | None:
         try:
             response = self._run_reddit_request(
                 httpx.Request(
@@ -122,7 +183,7 @@ class RedditClient:
                     "https://oauth.reddit.com/api/v1/me",
                     headers={
                         **self._default_headers,
-                        "Authorization": f"bearer {auth_token}",
+                        "Authorization": f"bearer {access_token}",
                     },
                 ),
                 "/api/v1/me",
@@ -145,6 +206,36 @@ class RedditClient:
                 response.text,
             )
             return None
+
+    def autocomplete_subreddit_names(
+        self, access_token: str, query: str, nsfw: bool
+    ) -> RedditAutocompleteV1Response:
+        params = {
+            "include_over_18": nsfw,
+            "include_profiles": False,
+            "query": query[:24] if len(query) > 25 else query,
+        }
+        try:
+            response = self._run_reddit_request(
+                httpx.Request(
+                    "GET",
+                    make_reddit_api_url("api/subreddit_autocomplete"),
+                    params=params,
+                    headers={
+                        **self._default_headers,
+                        "Authorization": f"bearer {access_token}",
+                    },
+                ),
+                "/api/subreddit_autocomplete",
+            )
+        except httpx.TransportError:
+            raise RedditServiceUnavaliableError("Could not reach Reddit")
+
+        if response.status_code >= 400:
+            logger.error("Autocomplete request failed")
+            raise RedditPermissionsError("Request was non-200")
+
+        return response.json()
 
     # def get_subreddit_info(self, access_token: str, subreddit_name: str):
     #     response = self._run_reddit_request(
@@ -238,3 +329,15 @@ class Timer:
     def __exit__(self, _type: Any, _value: Any, _traceback: Any):
         self.end_time = perf_counter_ns()
         self.elapsed_time = self.end_time - self._start_time
+
+
+class RedditPermissionsError(Exception):
+    def __init__(self, reason: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason
+
+
+class RedditServiceUnavaliableError(Exception):
+    def __init__(self, reason: str, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.reason = reason

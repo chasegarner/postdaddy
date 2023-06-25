@@ -40,6 +40,7 @@ interface Props extends StackProps {
   sfwIndexBotSecret: ISecret;
   settingsTable: Table;
   alarmTopic: ITopic;
+  redditSecret: ISecret;
 }
 
 export class RedditIndexingServiceStack extends Stack {
@@ -202,6 +203,7 @@ export class RedditIndexingServiceStack extends Stack {
         INDEX_TABLE_NAME: props.redditIndexTable.tableName,
         INDEX_BOT_SECRET_NAME: props.indexBotSecret.secretName,
         INDEX_BOT_SFW_SECRET_NAME: props.sfwIndexBotSecret.secretName,
+        REDDIT_SECRET_NAME: props.redditSecret.secretName,
       },
       timeout: Duration.seconds(90),
       reservedConcurrentExecutions: 10,
@@ -223,6 +225,7 @@ export class RedditIndexingServiceStack extends Stack {
     props.redditIndexingQueue.grantConsumeMessages(indexingLambda);
     props.indexBotSecret.grantRead(indexingLambda);
     props.sfwIndexBotSecret.grantRead(indexingLambda);
+    props.redditSecret.grantRead(indexingLambda);
 
     props.redditIndexTable.grant(
       indexingLambda,

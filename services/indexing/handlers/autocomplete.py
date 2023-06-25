@@ -1,17 +1,19 @@
-from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
 from typing import Callable, Literal, TypedDict, TypeVar, cast
 
-from indexing.handlers.sources.indexing_bot import (
-    SubredditAutocompleteV1Entry,
-    get_subreddit_autocomplete_data,
-)
+from indexing.handlers.sources.error import StopIndexing
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
 from shared.dynamo import DynamoAdapter
 from shared.reddit.authorization import ScriptAppRedditSecret
+from shared.reddit.client import (
+    RedditAutocompleteV1Entry,
+    RedditClient,
+    RedditPermissionsError,
+    RedditServiceUnavaliableError,
+)
 from shared.sqs import SqsAdapter
 from shared.util import get_datetime_from_iso_string, get_iso_time_string, now
 
@@ -53,7 +55,7 @@ def _make_autocomplete_partition_key(subreddit_name: str):
 
 
 class AutocompleteDataBuilderTask(
-    IndexingTask[DynamoAdapter, SubredditAutocompleteV1Entry, AutocompleteInfo]
+    IndexingTask[DynamoAdapter, RedditAutocompleteV1Entry, AutocompleteInfo]
 ):
     def __init__(self, _query: str, nsfw: bool):
         self._query = _query
@@ -94,7 +96,7 @@ class AutocompleteDataBuilderTask(
                 values_to_update={"last_attempt": get_iso_time_string()},
             )
 
-    def index(self, item: SubredditAutocompleteV1Entry, position: int):
+    def index(self, item: RedditAutocompleteV1Entry, position: int):
         autocomplete_item: _AutoCompleteResult = {
             "name": item["name"],
             "subs": item["numSubscribers"],
@@ -120,14 +122,15 @@ class AutocompleteDataBuilderTask(
 
 
 class SubredditAutocompleteIndexer(
-    IndexRunner[DynamoAdapter, SubredditAutocompleteV1Entry, AutocompleteInfo]
+    IndexRunner[DynamoAdapter, RedditAutocompleteV1Entry, AutocompleteInfo]
 ):
     def __init__(
         self,
         query: str,
         nsfw: bool,
         table_adapter: DynamoAdapter,
-        secret: ScriptAppRedditSecret,
+        client: RedditClient,
+        access_token: str,
     ):
         self._query = query.lower()
         self._nsfw = nsfw
@@ -135,15 +138,20 @@ class SubredditAutocompleteIndexer(
         self._steps = [
             AutocompleteDataBuilderTask(self._query, self._nsfw),
         ]
-        self._secret = secret
+        self._access_token = access_token
+        self._client = client
 
     def get_initial_run_info(self):
         return AutocompleteInfo(False)
 
-    def get_data_source(
-        self, run_info: AutocompleteInfo
-    ) -> Iterator[SubredditAutocompleteV1Entry] | None:
-        return get_subreddit_autocomplete_data(self._query, self._nsfw, self._secret)
+    def get_data_source(self, run_info: AutocompleteInfo):
+        try:
+            entries = self._client.autocomplete_subreddit_names(
+                self._access_token, self._query, self._nsfw
+            )
+        except (RedditPermissionsError, RedditServiceUnavaliableError):
+            raise StopIndexing
+        return iter(entries["subreddits"])
 
 
 class SubredditAutocompleteHandler:

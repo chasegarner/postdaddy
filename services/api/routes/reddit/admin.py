@@ -1,17 +1,9 @@
 from http import HTTPStatus
 from typing import Literal, TypedDict
 
-from api.router import (
-    get_controller,
-    router,
-)
+from api.router import get_controller, router
 from shared.principal import Principal
-from shared.routing import (
-    ErrorResponse,
-    HttpMethod,
-    RequestContext,
-    respond,
-)
+from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond
 from shared.tc import trycast
 
 

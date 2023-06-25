@@ -396,6 +396,7 @@ export class ApplicationStage extends Stage {
       redditIndexTable: sharedResourceStack.redditIndexTable,
       settingsTable: sharedResourceStack.settingsTable,
       alarmTopic: sharedResourceStack.alarmTopic,
+      redditSecret: sharedResourceStack.redditApplicationSecret,
     });
 
     const hooksApiStack = new HooksApiStack(this, "HooksApiStack", {

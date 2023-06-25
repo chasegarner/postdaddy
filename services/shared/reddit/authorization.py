@@ -1,17 +1,18 @@
-import base64
 from dataclasses import dataclass
-import json
 import logging
 from time import time
 from typing import Any, Literal, TypedDict, cast
-
-import httpx
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal
 from shared.reddit import MAIN_APP_USER_AGENT
-from shared.reddit.client import RedditClient, RedditIdentityResponse
+from shared.reddit.client import (
+    RedditClient,
+    RedditIdentityResponse,
+    RedditPermissionsError,
+    RedditServiceUnavaliableError,
+)
 from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
 
 _PARTITION_KEY_NAME = "id"
@@ -21,7 +22,6 @@ _ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "settings_reddit_"
 _ACCOUNT_TOKENS_SORT_KEY_PREFIX = "tokens_reddit_"
 
 _SCOPES = "submit identity flair read edit privatemessages mysubreddits"
-_REDDIT_ACCESS_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/access_token"
 
 logger = logging.getLogger(__name__)
 
@@ -189,147 +189,6 @@ def _make_account_token_record(
     }
 
 
-def _get_new_access_token(
-    refresh_token: str, reddit_secret: RedditSecret, user_agent: str | None = None
-) -> _AccessTokenPayload:
-    if not user_agent:
-        user_agent = MAIN_APP_USER_AGENT
-    data = {"grant_type": "refresh_token", "refresh_token": refresh_token}
-    try:
-        response = httpx.post(
-            _REDDIT_ACCESS_TOKEN_ENDPOINT,
-            data=data,
-            headers={
-                "User-Agent": user_agent,
-                "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
-            },
-            timeout=5,
-        )
-    except httpx.TimeoutException:
-        logger.error(
-            "Could not retrieve a new access token for user (endpoint %s)",
-            _REDDIT_ACCESS_TOKEN_ENDPOINT,
-        )
-        raise RedditServiceUnavaliableError("Failed to connect to Reddit")
-
-    if response.status_code >= 500:
-        logger.error(
-            "Could not retrieve a new access token for user, Reddit is probably down; code: %s, response: %s",
-            response.status_code,
-            response.text,
-        )
-        raise RedditServiceUnavaliableError(
-            "Reddit account authentication failed. Reddit is probably down."
-        )
-
-    if response.status_code >= 400:
-        logger.error(
-            "Could not retrieve a new access token for user, client error; code %s, response %s",
-            response.status_code,
-            response.text,
-        )
-        raise RedditPermissionsError("Error authenticating with Reddit")
-
-    try:
-        response_data = response.json()
-    except json.JSONDecodeError:
-        logger.error(
-            "Could not deserialize a Reddit access token response, response: %s",
-            response.text,
-        )
-        raise RedditPermissionsError("Error authenticating with Reddit")
-
-    if "error" in response_data:
-        logger.error(
-            "Error in Reddit access token response data, response JSON: %s",
-            response_data,
-        )
-        raise RedditPermissionsError("Error authenticating with Reddit")
-    return response_data
-
-
-def get_new_access_token_with_password(
-    reddit_secret: ScriptAppRedditSecret, user_agent: str | None = None
-) -> _AccessTokenPayload:
-    """
-    :raises RedditPermissionsError: if there is a client error or unexpected response getting the access token
-    :raises RedditServiceUnavaliableError: if Reddit is down
-    """
-    if not user_agent:
-        user_agent = MAIN_APP_USER_AGENT
-    data = {
-        "grant_type": "password",
-        "username": reddit_secret["username"],
-        "password": reddit_secret["password"],
-    }
-    try:
-        response = httpx.post(
-            _REDDIT_ACCESS_TOKEN_ENDPOINT,
-            data=data,
-            headers={
-                "User-Agent": user_agent,
-                "Authorization": _get_encoded_http_auth_credentials(reddit_secret),
-            },
-            timeout=5,
-        )
-    except httpx.TimeoutException:
-        logger.error(
-            "Could not retrieve a new access token for user %s (endpoint %s)",
-            reddit_secret["username"],
-            _REDDIT_ACCESS_TOKEN_ENDPOINT,
-        )
-        raise RedditServiceUnavaliableError("Failed to connect to Reddit")
-
-    if response.status_code >= 500:
-        logger.error(
-            "Could not retrieve a new access token for user %s, Reddit is probably down; code: %s, response: %s",
-            reddit_secret["username"],
-            response.status_code,
-            response.text,
-        )
-        raise RedditServiceUnavaliableError(
-            "Reddit account authentication failed. Reddit is probably down."
-        )
-
-    if response.status_code >= 400:
-        logger.error(
-            "Could not retrieve a new access token for user %s, client error; code %s, response %s",
-            reddit_secret["username"],
-            response.status_code,
-            response.text,
-        )
-        raise RedditPermissionsError("Error authenticating with Reddit")
-
-    try:
-        response_data = response.json()
-    except json.JSONDecodeError:
-        logger.error(
-            "Could not deserialize a Reddit access token response for user %s, response: %s",
-            reddit_secret["username"],
-            response.text,
-        )
-        raise RedditPermissionsError("Error authenticating with Reddit")
-
-    if "error" in response_data:
-        logger.error(
-            "Error in Reddit access token response data for user %s, response JSON: %s",
-            reddit_secret["username"],
-            response_data,
-        )
-        raise RedditPermissionsError("Error authenticating with Reddit")
-
-    return response_data
-
-
-def _get_encoded_http_auth_credentials(reddit_secret: RedditSecret):
-    client_id = reddit_secret["client_id"]
-    client_secret = reddit_secret["client_secret"]
-    credentials = base64.b64encode(
-        f"{client_id}:{client_secret}".encode("utf-8")
-    ).decode("ascii")
-    return f"Basic {credentials}"
-
-
 class RedditConnectionsAccessor:
     def __init__(
         self,
@@ -367,9 +226,12 @@ class RedditConnectionsAccessor:
         relink_only: bool = False,
     ):
         if code := authorization_response.get("code"):
-            access_token_payload = self._reddit_client.get_initial_tokens(
-                code, _make_redirect_url(self._base_api_endpoint)
-            )
+            try:
+                access_token_payload = self._reddit_client.get_initial_tokens(
+                    code, _make_redirect_url(self._base_api_endpoint)
+                )
+            except (RedditPermissionsError, RedditServiceUnavaliableError):
+                access_token_payload = None
         else:
             authorization_response = cast(
                 _AuthorizationErrorResponse, authorization_response
@@ -451,8 +313,8 @@ class RedditConnectionsAccessor:
             return current_record["access_token"], current_record["account_name"]
 
         try:
-            payload = _get_new_access_token(
-                current_record["refresh_token"], self._reddit_secret
+            payload = self._reddit_client.get_new_tokens(
+                current_record["refresh_token"]
             )
         except RedditPermissionsError:
             self._mark_as_unlinked(entity_id, account_name)
@@ -669,18 +531,6 @@ def _make_user_facing_reddit_account_info(
 
 class CreateRedditConnectionError(Exception):
     def __init__(self, reason: _AccountConnectionError, *args: Any, **kwargs: Any):
-        super().__init__(*args, **kwargs)
-        self.reason = reason
-
-
-class RedditPermissionsError(Exception):
-    def __init__(self, reason: str, *args: Any, **kwargs: Any):
-        super().__init__(*args, **kwargs)
-        self.reason = reason
-
-
-class RedditServiceUnavaliableError(Exception):
-    def __init__(self, reason: str, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
         self.reason = reason
 
