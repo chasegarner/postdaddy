@@ -47,6 +47,8 @@ export class AccountConnectionTokenRotationServiceStack extends Stack {
             props.socialAccountsTableTokenRotationIndexName,
           EVENTS_QUEUE_URL: props.eventsQueue.queueUrl,
           EVENTS_TABLE_NAME: props.eventsTable.tableName,
+          AWS_EMF_NAMESPACE: "PostDaddy",
+          AWS_EMF_SERVICE_NAME: "AccountConnectionTokenRotationEnqueuerService",
         },
         timeout: Duration.minutes(5),
       }

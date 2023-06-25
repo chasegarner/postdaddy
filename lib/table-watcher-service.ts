@@ -55,6 +55,8 @@ export class TableWatcherServiceStack extends Stack {
           EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
           EVENT_TABLE_NAME: props.eventTable.tableName,
           CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
+          AWS_EMF_NAMESPACE: "PostDaddy",
+          AWS_EMF_SERVICE_NAME: "TableWatcher",
         },
         timeout: Duration.seconds(20),
       }

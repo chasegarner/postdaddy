@@ -173,6 +173,10 @@ export class PipelineStack extends Stack {
           }
         ),
         architecture: Architecture.ARM_64,
+        environment: {
+          AWS_EMF_NAMESPACE: "PostDaddy",
+          AWS_EMF_SERVICE_NAME: "PipelineWatcher",
+        },
       }
     );
     new LogGroup(this, "PipelineWatcherLambdaLogGroup", {

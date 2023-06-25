@@ -91,6 +91,8 @@ export class EventRunnerServiceStack extends Stack {
         SUBREDDIT_MANAGER_TABLE_NAME: props.subredditManagerTable.tableName,
         FILTER_TRACKER_TABLE_NAME: props.filterTrackerTable.tableName,
         USAGE_TABLE_NAME: props.usageTable.tableName,
+        AWS_EMF_NAMESPACE: "PostDaddy",
+        AWS_EMF_SERVICE_NAME: "EventRunner",
       },
       timeout: Duration.minutes(5),
       tracing: Tracing.ACTIVE,

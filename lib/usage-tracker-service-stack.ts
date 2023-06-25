@@ -64,6 +64,8 @@ export class UsageTrackerServiceStack extends Stack {
           REDDIT_POST_IMPORT_TABLE_NAME: props.redditPostImportTable.tableName,
           EVENTS_QUEUE_URL: props.eventsQueue.queueUrl,
           EVENTS_TABLE_NAME: props.eventsTable.tableName,
+          AWS_EMF_NAMESPACE: "PostDaddy",
+          AWS_EMF_SERVICE_NAME: "UsageTracker",
         },
         timeout: Duration.seconds(20),
       }

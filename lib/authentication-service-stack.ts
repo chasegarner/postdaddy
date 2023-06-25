@@ -78,6 +78,8 @@ export class AuthenticationServiceStack extends Stack {
         MISC_AUTH_TABLE_NAME: props.miscAuthTable.tableName,
         APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
         USERS_TABLE_NAME: props.usersTable.tableName,
+        AWS_EMF_NAMESPACE: "PostDaddy",
+        AWS_EMF_SERVICE_NAME: "AuthenticationService",
       },
       timeout: Duration.seconds(20),
       tracing: Tracing.ACTIVE,

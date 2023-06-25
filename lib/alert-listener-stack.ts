@@ -47,6 +47,8 @@ export class AlertListenerStack extends Stack {
           NOTIFICATION_TOPIC_ARN: props.notificationTopic.topicArn,
           ALERT_TOPIC_ARN: props.alertTopic.topicArn,
           ALARM_TOPIC_ARN: props.alarmTopic.topicArn,
+          AWS_EMF_NAMESPACE: "PostDaddy",
+          AWS_EMF_SERVICE_NAME: "AlertListenerService",
         },
         timeout: Duration.seconds(5),
         tracing: Tracing.ACTIVE,

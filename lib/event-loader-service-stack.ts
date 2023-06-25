@@ -46,6 +46,8 @@ export class EventLoaderServiceStack extends Stack {
         EVENT_TABLE_NAME: props.eventTable.tableName,
         EVENT_QUEUE_URL: props.eventsQueue.queueUrl,
         FIRE_DATE_INDEX_NAME: props.eventTableFireIndexName,
+        AWS_EMF_NAMESPACE: "PostDaddy",
+        AWS_EMF_SERVICE_NAME: "EventLoader",
       },
       timeout: Duration.minutes(5),
     });

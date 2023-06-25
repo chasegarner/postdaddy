@@ -81,6 +81,8 @@ export class RedditPostSubmissionServiceStack extends Stack {
         SUBSCRIPTIONS_TABLE_NAME: props.subscriptionsTable.tableName,
         THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME:
           props.thirdPartyUploadTrackerTable.tableName,
+        AWS_EMF_NAMESPACE: "PostDaddy",
+        AWS_EMF_SERVICE_NAME: "RedditPostSubmitter",
       },
       // This timeout is ridiculous, but tries to account for the worst case scenario
       // (ie: 10 200MB videos to download/upload in one go). When I have usage data to go off of,

@@ -53,6 +53,8 @@ export class AuthorizerServiceStack extends Stack {
         USER_POOL_ID: props.userPoolId,
         APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
         ORIGIN_VERIFY_TOKEN: props.originVerifyToken,
+        AWS_EMF_NAMESPACE: "PostDaddy",
+        AWS_EMF_SERVICE_NAME: "Authorizer",
       },
       timeout: Duration.seconds(20),
     });
@@ -107,6 +109,8 @@ export class AuthorizerServiceStack extends Stack {
           STAGE: props.stage,
           APP_SECRET_KEY_NAME: props.appSecretKey.secretName,
           ORIGIN_VERIFY_TOKEN: props.originVerifyToken,
+          AWS_EMF_NAMESPACE: "PostDaddy",
+          AWS_EMF_SERVICE_NAME: "HmacAuthorizer",
         },
         timeout: Duration.seconds(5),
       }
@@ -135,6 +139,8 @@ export class AuthorizerServiceStack extends Stack {
         environment: {
           STAGE: props.stage,
           ORIGIN_VERIFY_TOKEN: props.originVerifyToken,
+          AWS_EMF_NAMESPACE: "PostDaddy",
+          AWS_EMF_SERVICE_NAME: "OriginAuthorizer",
         },
         timeout: Duration.seconds(5),
       }

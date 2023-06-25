@@ -183,6 +183,8 @@ export class EmailConfigStack extends Stack {
         environment: {
           STAGE: props.stage,
           BOUNCE_COMPLAINT_TABLE_NAME: bounceComplaintTable.tableName,
+          AWS_EMF_NAMESPACE: "PostDaddy",
+          AWS_EMF_SERVICE_NAME: "EmailBounceComplaintHandler",
         },
         timeout: Duration.seconds(5),
         tracing: Tracing.ACTIVE,

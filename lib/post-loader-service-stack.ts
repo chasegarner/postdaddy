@@ -52,6 +52,8 @@ export class PostLoaderServiceStack extends Stack {
         USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
         USERS_TABLE_NAME: props.usersTable.tableName,
+        AWS_EMF_NAMESPACE: "PostDaddy",
+        AWS_EMF_SERVICE_NAME: "PostLoader",
       },
       timeout: Duration.seconds(20),
     });

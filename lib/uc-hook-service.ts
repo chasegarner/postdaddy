@@ -53,6 +53,8 @@ export class UcHookServiceStack extends Stack {
         USAGE_TABLE_NAME: props.usageTrackingTable.tableName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
         USERS_TABLE_NAME: props.usersTable.tableName,
+        AWS_EMF_NAMESPACE: "PostDaddy",
+        AWS_EMF_SERVICE_NAME: "UploadcareListener",
       },
       // TODO (PD-14): Optimize this based on P95 runtime
       timeout: Duration.seconds(20),

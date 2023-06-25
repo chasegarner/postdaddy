@@ -64,6 +64,8 @@ export class ApplicationConfigStack extends Stack {
       environment: {
         STRIPE_SECRET_NAME: props.stripeSecret.secretName,
         SUBSCRIPTION_TABLE_NAME: props.subscriptionTable.tableName,
+        AWS_EMF_NAMESPACE: "PostDaddy",
+        AWS_EMF_SERVICE_NAME: "AppConfigValidator",
       },
     });
     new LogGroup(this, "AppConfigValidationLambdaLogGroup", {
