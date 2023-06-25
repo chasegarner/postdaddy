@@ -83,3 +83,6 @@ class ProxyPrincipal(Principal):
     @property
     def user_id(self):
         return self._user_id
+
+
+POSTDADDY_PRINCIPAL = ProxyPrincipal("postdaddy", "postdaddy", "postdaddy")

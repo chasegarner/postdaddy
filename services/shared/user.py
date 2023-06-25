@@ -17,6 +17,7 @@ from mypy_boto3_cognito_idp.type_defs import (
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.error import InvalidInputError, PreconditionError, RateLimitError
 
+ADMIN_ATTRIBUTE_NAME = "custom:admin"
 USER_ID_ATTRIBUTE_NAME = "custom:uid"
 SPOOFER_ATTRIBUTE_NAME = "custom:spoofer"
 
@@ -26,7 +27,7 @@ logger = logging.getLogger(__name__)
 class _KnownUserAttributesBase(
     TypedDict(
         "_DifficultAttributeNames",
-        {"custom:spoofer": str, "custom:uid": str},
+        {"custom:admin": str, "custom:spoofer": str, "custom:uid": str},
     ),
     total=False,
 ):
@@ -137,6 +138,7 @@ class UserPool:
                 email_verified=flattened_attributes.get("email_verified") == "true",
                 provider=_get_provider(flattened_attributes),
                 name=flattened_attributes.get("name"),
+                admin=flattened_attributes.get(ADMIN_ATTRIBUTE_NAME, "false") == "true",
                 spoofer=flattened_attributes.get(SPOOFER_ATTRIBUTE_NAME, "false")
                 == "true",
             )
@@ -198,6 +200,7 @@ class User:
     email_verified: bool
     provider: str
     name: str | None = None
+    admin: bool = False
     spoofer: bool = False
 
     def can_spoof(self):

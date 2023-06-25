@@ -33,6 +33,7 @@ import "@fontsource/inter/variable.css";
 import { Crisp } from "crisp-sdk-web";
 import { ConfirmSubscriptionView } from "./views/Subscription/ConfirmSubscriptionView";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AdminView } from "./views/AdminPortal/AdminView";
 
 export const router = createBrowserRouter([
   {
@@ -111,6 +112,10 @@ export const router = createBrowserRouter([
           {
             path: Paths.Subscription,
             element: <UserView />,
+          },
+          {
+            path: Paths.AdminPanel,
+            element: <AdminView />,
           },
           {
             path: "*",

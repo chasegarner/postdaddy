@@ -89,6 +89,8 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
         body["user"]["spoofer"] = True
     if principal.spoofed:
         body["user"]["spoofed"] = True
+    if user.admin:
+        body["user"]["admin"] = True
     return respond(
         HTTPStatus.OK,
         body=body,

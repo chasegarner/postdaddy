@@ -340,6 +340,9 @@ class Controller(metaclass=abc.ABCMeta):
             raise PreconditionError("Error initiating Reddit account connection")
         return url
 
+    def initiate_connect_service_reddit_account(self):
+        pass
+
     @require(Permission.ADD_REDDIT_ACCOUNTS)
     def connect_reddit_account(
         self,

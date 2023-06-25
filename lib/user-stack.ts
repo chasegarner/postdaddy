@@ -67,6 +67,7 @@ export class UserPoolStack extends Stack {
       accountRecovery: AccountRecovery.EMAIL_ONLY,
       email: userPoolEmail,
       customAttributes: {
+        admin: new BooleanAttribute({ mutable: true }),
         spoofer: new BooleanAttribute({ mutable: true }),
         uid: new StringAttribute({ mutable: true }),
       },

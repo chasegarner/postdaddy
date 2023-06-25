@@ -31,6 +31,7 @@ interface UserInformation {
   settings: AllSwitches;
   teams?: Team[];
   invites?: Invite[];
+  admin?: boolean;
   spoofer?: boolean;
   spoofed?: boolean;
 }

@@ -7,6 +7,7 @@ from shared.thirdparty.redgifs.authorizer import UserFacingRedgifAccountInfo
 
 
 class _UserBase(TypedDict, total=False):
+    admin: bool
     spoofer: bool
     spoofed: bool
 

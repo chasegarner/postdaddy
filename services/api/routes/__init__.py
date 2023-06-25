@@ -2,6 +2,7 @@
 
 from . import content, context, uploads, user  # type: ignore
 from .reddit import account  # type: ignore
+from .reddit import admin  # type: ignore
 from .reddit import analytics  # type: ignore
 from .reddit import dynamic  # type: ignore
 from .reddit import imports  # type: ignore

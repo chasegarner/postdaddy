@@ -6,7 +6,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import * as React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   hasSubscription,
   useApplicationContext,
@@ -25,6 +25,7 @@ interface Props {
 export const UserMenu = (props: Props) => {
   const appContext = useApplicationContext();
   const isDesktop = useIsDesktop();
+  const navigate = useNavigate();
   const { logoutUi } = useLoggedIn();
 
   return (
@@ -51,19 +52,22 @@ export const UserMenu = (props: Props) => {
           {hasSubscription(appContext) ? "Manage subscription" : "Upgrade plan"}
         </MenuItem>
         <MenuDivider />
-        {appContext.user.spoofer && (
-          <>
-            <MenuItem
-              command="⇧⌃P"
-              onClick={() => {
-                props.openSpooferWindow();
-              }}
-            >
-              Spoof account...
-            </MenuItem>
-            <MenuDivider />
-          </>
+        {appContext.user.admin && (
+          <MenuItem onClick={() => navigate(Paths.AdminPanel)}>
+            Admin panel
+          </MenuItem>
         )}
+        {appContext.user.spoofer && (
+          <MenuItem
+            command="⇧⌃P"
+            onClick={() => {
+              props.openSpooferWindow();
+            }}
+          >
+            Spoof account...
+          </MenuItem>
+        )}
+        {(appContext.user.admin || appContext.user.spoofer) && <MenuDivider />}
         <MenuItem
           onClick={() => {
             logoutUi();
