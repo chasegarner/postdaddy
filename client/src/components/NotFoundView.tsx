@@ -3,8 +3,13 @@ import React from "react";
 import { FiArrowLeft } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { Paths } from "../routes";
+import { setPageTitle } from "../utils";
 
 export function NotFoundView() {
+  React.useEffect(() => {
+    setPageTitle("Page Not Found");
+  }, []);
+
   return (
     <Stack
       padding={10}

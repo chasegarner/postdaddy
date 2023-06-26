@@ -378,6 +378,11 @@ class Controller(metaclass=abc.ABCMeta):
     def get_connected_reddit_accounts(self, principal: Principal):
         return self._reddit_accessor.get_accounts(principal.entity_id)
 
+    def get_service_reddit_account_names(self, names: list[str]):
+        return {
+            name: self._reddit_accessor.get_service_account_name(name) for name in names
+        }
+
     def get_reddit_account_settings(self, principal: Principal, username: str):
         try:
             return self._reddit_accessor.get_account_settings(
@@ -402,6 +407,9 @@ class Controller(metaclass=abc.ABCMeta):
         return self._reddit_accessor.delete_connection(
             principal.entity_id, account_username
         )
+
+    def delete_service_reddit_account_connection(self, account_identifier: str):
+        self._reddit_accessor.delete_service_connection(account_identifier)
 
     def initiate_connect_redgifs_account(self, principal: Principal):
         try:

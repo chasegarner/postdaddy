@@ -1,18 +1,9 @@
 from http import HTTPStatus
 from typing import Literal, TypedDict
 
-from api.router import (
-    get_controller,
-    router,
-)
+from api.router import get_controller, router
 from shared.principal import AuthenticatedPrincipal, Principal
-from shared.routing import (
-    ErrorResponse,
-    HttpMethod,
-    RequestContext,
-    respond,
-    success,
-)
+from shared.routing import ErrorResponse, HttpMethod, RequestContext, respond, success
 from shared.tc import trycast
 
 
@@ -51,5 +42,14 @@ def delete_service_reddit_account_connection(
         raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing username")
 
     controller = get_controller(principal)
-    controller.delete_reddit_account_connection(principal, request["type"])
+    controller.delete_service_reddit_account_connection(request["type"])
     return success({"deleted": request["type"]})
+
+
+@router.authorized_route(
+    "/admin/reddit/account", method=HttpMethod.GET, authorizer=_is_admin
+)
+def get_service_reddit_accounts(context: RequestContext, principal: Principal):
+    controller = get_controller(principal)
+    accounts = controller.get_service_reddit_account_names(["indexing", "indexing_sfw"])
+    return success({"accounts": accounts})

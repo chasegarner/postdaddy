@@ -450,6 +450,16 @@ class RedditConnectionsAccessor:
             cast(RawRedditAccountInfoRow, result)
         )
 
+    def get_service_account_name(self, account_identifier: str):
+        account_row = self._get_account_token_record(
+            _SERVICE_IDENTIFIER, account_identifier
+        )
+
+        if not account_row:
+            return None
+
+        return account_row["account_name"]
+
     def get_account_settings(
         self, entity_id: str, account_name: str
     ) -> RedditAccountSettings:
