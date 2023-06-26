@@ -5,7 +5,7 @@ from typing import Any, Literal, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
-from shared.principal import Principal
+from shared.principal import Principal, ProxyPrincipal
 from shared.reddit import MAIN_APP_USER_AGENT
 from shared.reddit.client import (
     RedditClient,
@@ -20,6 +20,7 @@ _SORT_KEY_NAME = "sk"
 _ACCOUNT_ATTRIBUTES_SORT_KEY_PREFIX = "account_reddit_"
 _ACCOUNT_SETTINGS_SORT_KEY_PREFIX = "settings_reddit_"
 _ACCOUNT_TOKENS_SORT_KEY_PREFIX = "tokens_reddit_"
+_SERVICE_IDENTIFIER = "PostDaddy"
 
 _SCOPES = "submit identity flair read edit privatemessages mysubreddits"
 
@@ -172,6 +173,7 @@ def _make_settings_record(
 
 def _make_account_token_record(
     entity_id: str,
+    sort_key: str,
     account_name: str,
     response_data: _AccessTokenPayload,
 ) -> _RawRedditAccountTokenRow:
@@ -179,7 +181,7 @@ def _make_account_token_record(
         raise RuntimeError("Did not retrieve refresh token from Reddit")
     return {
         _PARTITION_KEY_NAME: entity_id,
-        _SORT_KEY_NAME: f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{account_name.lower()}",
+        _SORT_KEY_NAME: f"{_ACCOUNT_TOKENS_SORT_KEY_PREFIX}{sort_key.lower()}",
         "account_name": account_name,
         "access_token": response_data["access_token"],
         "access_token_expiry": int(time()) + (3600 - 60),
@@ -216,6 +218,17 @@ class RedditConnectionsAccessor:
         )
         return f"https://www.reddit.com/api/v1/authorize?client_id={self._reddit_secret['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._base_api_endpoint)}&duration=permanent&scope={_SCOPES}"
 
+    def initiate_service_connection(self, account_identifier: str):
+        """
+        :raises InitiateConnectionError: if the instance is not authorized to initiate a new account connection
+        """
+        if not self._account_connection_adapter:
+            raise InitiateConnectionError
+        authorization_id = self._account_connection_adapter.write_auth_id_for_principal(
+            ProxyPrincipal(_SERVICE_IDENTIFIER, account_identifier, account_identifier)
+        )
+        return f"https://www.reddit.com/api/v1/authorize?client_id={self._reddit_secret['client_id']}&response_type=code&state={authorization_id}&redirect_uri={_make_redirect_url(self._base_api_endpoint)}&duration=permanent&scope={_SCOPES}"
+
     def create_connection(
         self,
         entity_id: str,
@@ -225,30 +238,7 @@ class RedditConnectionsAccessor:
         blacklist: set[str],
         relink_only: bool = False,
     ):
-        if code := authorization_response.get("code"):
-            try:
-                access_token_payload = self._reddit_client.get_initial_tokens(
-                    code, _make_redirect_url(self._base_api_endpoint)
-                )
-            except (RedditPermissionsError, RedditServiceUnavaliableError):
-                access_token_payload = None
-        else:
-            authorization_response = cast(
-                _AuthorizationErrorResponse, authorization_response
-            )
-            if authorization_response["error"] == "access_denied":
-                raise CreateRedditConnectionError("denied")
-            else:
-                logger.error(
-                    "An unexpected error was returned from Reddit during the OAuth flow: %s (reference state %s in Dynamo table); response: %s",
-                    authorization_response["error"],
-                    authorization_response["state"],
-                    authorization_response,
-                )
-                raise CreateRedditConnectionError("unknown")
-
-        if access_token_payload is None:
-            raise CreateRedditConnectionError("unknown")
+        access_token_payload = self._get_token_payload(authorization_response)
 
         account_info = self._reddit_client.get_reddit_account_info(
             access_token_payload["access_token"]
@@ -279,6 +269,7 @@ class RedditConnectionsAccessor:
         tokens = _make_account_token_record(
             entity_id,
             display_username,
+            display_username,
             access_token_payload,
         )
         self._adapter.write(tokens)
@@ -299,6 +290,61 @@ class RedditConnectionsAccessor:
             self._adapter.write(settings)
 
         return display_username
+
+    def _get_token_payload(
+        self,
+        authorization_response: RedditAuthorizationResponse,
+    ):
+        if code := authorization_response.get("code"):
+            try:
+                return self._reddit_client.get_initial_tokens(
+                    code, _make_redirect_url(self._base_api_endpoint)
+                )
+            except (RedditPermissionsError, RedditServiceUnavaliableError):
+                raise CreateRedditConnectionError("unknown")
+        else:
+            authorization_response = cast(
+                _AuthorizationErrorResponse, authorization_response
+            )
+            if authorization_response["error"] == "access_denied":
+                raise CreateRedditConnectionError("denied")
+            else:
+                logger.error(
+                    "An unexpected error was returned from Reddit during the OAuth flow: %s (reference state %s in Dynamo table); response: %s",
+                    authorization_response["error"],
+                    authorization_response["state"],
+                    authorization_response,
+                )
+                raise CreateRedditConnectionError("unknown")
+
+    def create_service_connection(
+        self,
+        account_identifier: str,
+        authorization_response: RedditAuthorizationResponse,
+    ):
+        access_token_payload = self._get_token_payload(authorization_response)
+
+        # This will revoke the existing access token, if one exists
+        self.delete_connection(_SERVICE_IDENTIFIER, account_identifier)
+
+        account_info = self._reddit_client.get_reddit_account_info(
+            access_token_payload["access_token"]
+        )
+
+        if account_info is None:
+            raise CreateRedditConnectionError("unknown")
+
+        display_username = account_info["name"]
+
+        tokens = _make_account_token_record(
+            _SERVICE_IDENTIFIER,
+            account_identifier,
+            display_username,
+            access_token_payload,
+        )
+        self._adapter.write(tokens)
+
+        return tokens["account_name"]
 
     def _get_access_token(self, entity_id: str, account_name: str):
         current_record = self._get_account_token_record(entity_id, account_name)
@@ -341,6 +387,9 @@ class RedditConnectionsAccessor:
         }
         return AuthorizedRedditSession(headers, display_account_name)
 
+    def get_service_session(self, account_identifier: str):
+        return self.get_authorized_session(_SERVICE_IDENTIFIER, account_identifier)
+
     def get_non_specific_authorized_session(self, entity_id: str):
         """
         :raises RedditServiceUnavaliableError: if Reddit is down when retrieving an access token
@@ -379,6 +428,15 @@ class RedditConnectionsAccessor:
             self._reddit_client.revoke_refresh_token(tokens["refresh_token"])
         self._adapter.delete(**_make_info_keys(entity_id, account_name))
         self._adapter.delete(**_make_settings_keys(entity_id, account_name))
+
+    def delete_service_connection(self, account_identifier: str):
+        if tokens := self._get_account_token_record(
+            _SERVICE_IDENTIFIER, account_identifier
+        ):
+            self._adapter.delete(
+                **_make_token_keys(_SERVICE_IDENTIFIER, account_identifier)
+            )
+            self._reddit_client.revoke_refresh_token(tokens["refresh_token"])
 
     def get_accounts(self, entity_id: str) -> list[RedditAccountInfo]:
         account_rows = self._get_account_info_records(entity_id)

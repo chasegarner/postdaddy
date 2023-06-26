@@ -207,13 +207,23 @@ export class ApiServiceStack extends Stack {
       methods: [HttpMethod.GET, HttpMethod.PUT, HttpMethod.DELETE],
     });
 
+    const redditResponseAuthorizer =
+      props.authorizerServiceStack.makeOriginAuthorizer(
+        "MainApiRedditResponseAuthorizer"
+      );
+
+    props.api.addRoutes({
+      path: "/admin/reddit/interactive/accept-connection",
+      methods: [HttpMethod.GET],
+      integration: lambdaIntegration,
+      authorizer: redditResponseAuthorizer,
+    });
+
     props.api.addRoutes({
       path: "/reddit/interactive/accept-connection",
       methods: [HttpMethod.GET],
       integration: lambdaIntegration,
-      authorizer: props.authorizerServiceStack.makeOriginAuthorizer(
-        "MainApiRedditResponseAuthorizer"
-      ),
+      authorizer: redditResponseAuthorizer,
     });
 
     props.api.addRoutes({

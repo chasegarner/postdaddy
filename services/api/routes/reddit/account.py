@@ -49,6 +49,17 @@ def stage_reddit_connection(_context: RequestContext, principal: Principal):
 def connect_reddit_account(context: RequestContext, principal: ProxyPrincipal):
     response = _validate_reddit_response(context)
     controller = get_controller(principal)
+
+    if principal.entity_id == "PostDaddy":
+        try:
+            controller.connect_service_reddit_account(principal.context_id, response)
+        except CreateRedditConnectionError as e:
+            return redirect_found(
+                f"https://app.{DOMAIN_NAME}/settings/accounts?reddit_error={quote_plus(e.reason)}"
+            )
+
+        return redirect_found(f"https://app.{DOMAIN_NAME}/admin")
+
     config = get_app_config()
     try:
         user = controller.connect_reddit_account(

@@ -1,12 +1,22 @@
-import { Button, Container, HStack, Stack, Text } from "@chakra-ui/react";
+import {
+  Button,
+  Container,
+  HStack,
+  Stack,
+  Text,
+  useToast,
+} from "@chakra-ui/react";
 import React from "react";
 import { HeadingGroup } from "../UserSettings/HeadingGroup";
 import { Card } from "../../components/Card";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { NotFoundView } from "../../components/NotFoundView";
+import { showApiError } from "../../context/NotificationContext";
+import { connectServiceRedditAccount } from "../../api/admin";
 
 export function AdminView() {
   const { user } = useApplicationContext();
+  const toast = useToast();
 
   if (!user.admin) {
     return <NotFoundView />;
@@ -33,7 +43,9 @@ export function AdminView() {
                     subreddit autocomplete.
                   </Text>
                 </Stack>
-                <Button>Connect</Button>
+                <Button onClick={() => addRedditAccount(() => {}, toast)}>
+                  Connect
+                </Button>
               </HStack>
               <HStack justify={"space-between"}>
                 <Stack spacing={"0.5"}>
@@ -51,4 +63,19 @@ export function AdminView() {
       </Stack>
     </Container>
   );
+}
+
+async function addRedditAccount(
+  setLoading: (loading: boolean) => void,
+  toast: ReturnType<typeof useToast>
+) {
+  setLoading(true);
+  const [success, response] = await connectServiceRedditAccount("indexing");
+
+  if (success) {
+    window.location = response.redirect_uri as unknown as Location;
+  } else {
+    setLoading(false);
+    showApiError(toast, "Could not connect Reddit account.", response);
+  }
 }

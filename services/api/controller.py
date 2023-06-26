@@ -340,8 +340,12 @@ class Controller(metaclass=abc.ABCMeta):
             raise PreconditionError("Error initiating Reddit account connection")
         return url
 
-    def initiate_connect_service_reddit_account(self):
-        pass
+    def initiate_connect_service_reddit_account(self, account_identifier: str):
+        try:
+            url = self._reddit_accessor.initiate_service_connection(account_identifier)
+        except InitiateConnectionError:
+            raise PreconditionError("Error initiating Reddit account connection")
+        return url
 
     @require(Permission.ADD_REDDIT_ACCOUNTS)
     def connect_reddit_account(
@@ -360,6 +364,15 @@ class Controller(metaclass=abc.ABCMeta):
             authorization_response,
             blacklist=blacklist,
             relink_only=relink_only,
+        )
+
+    def connect_service_reddit_account(
+        self,
+        account_identifier: str,
+        authorization_response: RedditAuthorizationResponse,
+    ):
+        return self._reddit_accessor.create_service_connection(
+            account_identifier, authorization_response
         )
 
     def get_connected_reddit_accounts(self, principal: Principal):

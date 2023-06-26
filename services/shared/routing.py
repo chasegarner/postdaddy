@@ -160,11 +160,12 @@ RouteOptions = NamedTuple(
     "RouteOptions",
     [
         ("entry", RouteHandler[PrincipalType]),
-        ("user_resolver", PrincipalBuilder[PrincipalType]),
+        ("user_resolver", PrincipalBuilder[PrincipalType] | None),
+        ("authorizer", Callable[[PrincipalType], bool] | None),
     ],
 )
 PublicRoutes = dict[str, dict[HttpMethod, PublicRouteHandler]]
-Routes = dict[str, dict[HttpMethod, RouteHandler[PrincipalType] | RouteOptions]]
+Routes = dict[str, dict[HttpMethod, RouteOptions]]
 RequestValidator = Callable[[RequestContext], tuple[bool, str]]
 
 
@@ -256,7 +257,7 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
         development: bool = False,
     ):
         super().__init__(request_validator=request_validator, development=development)
-        self._authenticated_routes: Routes[PrincipalType] = {}
+        self._authenticated_routes: Routes = {}
         self._principal_builder = default_principal_builder
 
     def _run_route(
@@ -269,22 +270,22 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
 
         logger.info("Handling route: %s %s", context.method, context.path)
 
-        if isinstance(handler_function, Callable):
-            if self._handle_exceptions:
-                response = handle_known_exceptions(
-                    lambda: handler_function(context, self._principal_builder(context)),
-                    self._is_dev,
-                )
-            else:
-                response = handler_function(context, self._principal_builder(context))
+        principal = (
+            handler_function.user_resolver(context)
+            if handler_function.user_resolver is not None
+            else self._principal_builder(context)
+        )
+
+        if handler_function.authorizer:
+            if not handler_function.authorizer(principal):
+                return super()._run_route(context, event=event)
+
+        if self._handle_exceptions:
+            response = handle_known_exceptions(
+                lambda: handler_function.entry(context, principal), self._is_dev
+            )
         else:
-            principal = handler_function.user_resolver(context)
-            if self._handle_exceptions:
-                response = handle_known_exceptions(
-                    lambda: handler_function.entry(context, principal), self._is_dev
-                )
-            else:
-                response = handler_function.entry(context, principal)
+            response = handler_function.entry(context, principal)
 
         return response
 
@@ -293,6 +294,7 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
         route: str,
         *,
         method: HttpMethod,
+        authorizer: Callable[[PrincipalType], bool] | None = None,
     ):
         def decorator(f: RouteHandler[PrincipalType]):
             if self._authenticated_routes.get(route) is None:
@@ -303,7 +305,9 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
                     raise PreconditionError(
                         f"Route {route} already exists for method {method}"
                     )
-            self._authenticated_routes[route][method] = f
+            self._authenticated_routes[route][method] = RouteOptions(
+                cast(Any, f), None, cast(Any, authorizer)
+            )
             return f
 
         return decorator
@@ -314,6 +318,7 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
         *,
         method: HttpMethod,
         principal_builder: PrincipalBuilder[OtherPrincipalType],
+        authorizer: Callable[[OtherPrincipalType], bool] | None = None,
     ):
         def decorator(f: RouteHandler[OtherPrincipalType]):
             if self._authenticated_routes.get(route) is None:
@@ -325,7 +330,7 @@ class PrincipalRouter(Router, Generic[PrincipalType]):
                         f"Route {route} already exists for method {method}"
                     )
             self._authenticated_routes[route][method] = RouteOptions(
-                cast(Any, f), principal_builder
+                cast(Any, f), principal_builder, cast(Any, authorizer)
             )
             return f
 
