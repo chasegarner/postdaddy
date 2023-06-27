@@ -131,7 +131,7 @@ class ContentValidator:
 
         # If the rules aren't cached or indexed, fetch them from Reddit directly
         fetched_rules = provide_rules_using_subreddit(
-            session.session_headers,
+            session.access_token,
             subreddit_name,
             session.account_name,
         )
@@ -255,7 +255,7 @@ class ContentValidator:
         # can be used again without an API lookup.
         try:
             manually_loaded_flair = get_flair_for_subreddit(
-                session.session_headers, subreddit_name
+                session.access_token, subreddit_name
             )
         except flair_lib.SubredditDoesNotExistError:
             manually_loaded_flair = []

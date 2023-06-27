@@ -27,8 +27,8 @@ from shared.importer import RedditPostImporter
 from shared.oauth import OauthAccountConnectionAdapter
 from shared.pagination import CursorManager
 from shared.principal import Principal
-from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
-from shared.reddit.client import RedditClient
+from shared.reddit.authorization import RedditConnectionsAccessor
+from shared.reddit.client import RedditClient, RedditSecret
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator

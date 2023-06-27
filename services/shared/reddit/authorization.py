@@ -6,11 +6,11 @@ from typing import Any, Literal, TypedDict, cast
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
 from shared.principal import Principal, ProxyPrincipal
-from shared.reddit import MAIN_APP_USER_AGENT
 from shared.reddit.client import (
     RedditClient,
     RedditIdentityResponse,
     RedditPermissionsError,
+    RedditSecret,
     RedditServiceUnavaliableError,
 )
 from shared.util import get_iso_time_string, get_iso_time_string_from_epoch
@@ -56,8 +56,9 @@ class _RefreshToken:
 
 @dataclass
 class AuthorizedRedditSession:
-    session_headers: dict[str, str]
+    access_token: str
     account_name: str
+    expiry_time: int
 
 
 class _AccessTokenPayload(TypedDict):
@@ -119,16 +120,6 @@ class _RawRedditAccountTokenRow(TypedDict):
     refresh_token: str
     scope: set[str]
     linked: bool
-
-
-class RedditSecret(TypedDict):
-    client_id: str
-    client_secret: str
-
-
-class ScriptAppRedditSecret(RedditSecret):
-    username: str
-    password: str
 
 
 _AccountConnectionError = Literal["banned", "denied", "quota", "unknown"]
@@ -346,17 +337,25 @@ class RedditConnectionsAccessor:
 
         return tokens["account_name"]
 
-    def _get_access_token(self, entity_id: str, account_name: str):
+    def get_authorized_session(self, entity_id: str, account_name: str):
+        """
+        :raises NonExistentConnectionError: if entity/account combination doesn't exist
+        :raises RedditServiceUnavaliableError: if Reddit is down when retrieving an access token
+        """
         current_record = self._get_account_token_record(entity_id, account_name)
 
         if not current_record:
             raise NonExistentConnectionError(account_name)
 
         if not current_record["linked"]:
-            return None, current_record["account_name"]
+            return None
 
         if int(time()) < current_record["access_token_expiry"]:
-            return current_record["access_token"], current_record["account_name"]
+            return AuthorizedRedditSession(
+                current_record["access_token"],
+                current_record["account_name"],
+                current_record["access_token_expiry"],
+            )
 
         try:
             payload = self._reddit_client.get_new_tokens(
@@ -364,31 +363,13 @@ class RedditConnectionsAccessor:
             )
         except RedditPermissionsError:
             self._mark_as_unlinked(entity_id, account_name)
-            return None, current_record["account_name"]
-
-        self._update_connection(entity_id, account_name, payload)
-        return payload["access_token"], current_record["account_name"]
-
-    def get_authorized_session(self, entity_id: str, account_name: str):
-        """
-        :raises NonExistentConnectionError: if entity/account combination doesn't exist
-        :raises RedditServiceUnavaliableError: if Reddit is down when retrieving an access token
-        """
-        access_token, display_account_name = self._get_access_token(
-            entity_id, account_name
-        )
-
-        if access_token is None:
             return None
 
-        headers = {
-            "Authorization": f"bearer {access_token}",
-            "User-Agent": MAIN_APP_USER_AGENT,
-        }
-        return AuthorizedRedditSession(headers, display_account_name)
+        new_expiry_time = self._update_connection(entity_id, account_name, payload)
 
-    def get_service_session(self, account_identifier: str):
-        return self.get_authorized_session(_SERVICE_IDENTIFIER, account_identifier)
+        return AuthorizedRedditSession(
+            payload["access_token"], current_record["account_name"], new_expiry_time
+        )
 
     def get_non_specific_authorized_session(self, entity_id: str):
         """
@@ -506,14 +487,16 @@ class RedditConnectionsAccessor:
     def _update_connection(
         self, entity_id: str, account_name: str, payload: _AccessTokenPayload
     ):
+        new_expiry_time = int(time()) + payload["expires_in"] - 60
         self._adapter.update(
             values_to_update={
                 "access_token": payload["access_token"],
-                "access_token_expiry": int(time()) + payload["expires_in"] - 60,
+                "access_token_expiry": new_expiry_time,
                 "scope": set(payload["scope"].split()),
             },
             **_make_token_keys(entity_id, account_name.lower()),
         )
+        return new_expiry_time
 
     def _mark_as_unlinked(
         self,
@@ -574,6 +557,18 @@ def _make_settings_keys(entity_id: str, account_name: str) -> dict[str, DynamoKe
             "value": f"{_ACCOUNT_SETTINGS_SORT_KEY_PREFIX}{account_name.lower()}",
         },
     }
+
+
+def has_service_tokens_for(
+    social_accounts_table_adapter: DynamoAdapter, account_identifier: str
+):
+    token_row = cast(
+        _RawRedditAccountTokenRow | None,
+        social_accounts_table_adapter.read(
+            **_make_token_keys(_SERVICE_IDENTIFIER, account_identifier)
+        ),
+    )
+    return token_row is not None
 
 
 # TODO (PD-3): Implement Redditor score for likelihood of being banned/suspended/etc.

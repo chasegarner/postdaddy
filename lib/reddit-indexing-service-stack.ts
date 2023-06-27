@@ -7,7 +7,7 @@ import {
   ComputePlatform,
   ProfilingGroup,
 } from "aws-cdk-lib/aws-codeguruprofiler";
-import { Table } from "aws-cdk-lib/aws-dynamodb";
+import { ITable, Table } from "aws-cdk-lib/aws-dynamodb";
 import {
   Architecture,
   DockerImageCode,
@@ -36,11 +36,10 @@ interface Props extends StackProps {
   redditIndexTable: Table;
   redditIndexingQueue: Queue;
   redditIndexingDlq: Queue;
-  indexBotSecret: ISecret;
-  sfwIndexBotSecret: ISecret;
   settingsTable: Table;
   alarmTopic: ITopic;
   redditSecret: ISecret;
+  socialAccountsTable: ITable;
 }
 
 export class RedditIndexingServiceStack extends Stack {
@@ -66,8 +65,8 @@ export class RedditIndexingServiceStack extends Stack {
           INDEX_TABLE_NAME: props.redditIndexTable.tableName,
           EVENT_QUEUE_URL: props.redditIndexingQueue.queueUrl,
           USER_POOL_ID: props.userPool.userPoolId,
-          INDEX_BOT_SECRET_NAME: props.indexBotSecret.secretName,
           SETTINGS_TABLE_NAME: props.settingsTable.tableName,
+          SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "IndexingApi",
         },
@@ -111,6 +110,18 @@ export class RedditIndexingServiceStack extends Stack {
             resources: ["*"],
             effect: Effect.ALLOW,
           }),
+          new PolicyStatement({
+            actions: ["dynamodb:GetItem"],
+            resources: [props.socialAccountsTable.tableArn],
+            effect: Effect.ALLOW,
+            conditions: {
+              "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                      "PostDaddy"
+                  ]
+              }
+          }
+          }),
         ],
       })
     );
@@ -152,9 +163,6 @@ export class RedditIndexingServiceStack extends Stack {
     );
 
     props.redditIndexingQueue.grantSendMessages(apiLambda);
-
-    props.indexBotSecret.grantRead(apiLambda);
-    props.sfwIndexBotSecret.grantRead(apiLambda);
 
     props.settingsTable.grant(apiLambda, "dynamodb:GetItem");
 
@@ -203,9 +211,8 @@ export class RedditIndexingServiceStack extends Stack {
       environment: {
         STAGE: props.stage,
         INDEX_TABLE_NAME: props.redditIndexTable.tableName,
-        INDEX_BOT_SECRET_NAME: props.indexBotSecret.secretName,
-        INDEX_BOT_SFW_SECRET_NAME: props.sfwIndexBotSecret.secretName,
         REDDIT_SECRET_NAME: props.redditSecret.secretName,
+        SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
         AWS_EMF_NAMESPACE: "PostDaddy",
         AWS_EMF_SERVICE_NAME: "IndexingService",
       },
@@ -221,14 +228,33 @@ export class RedditIndexingServiceStack extends Stack {
 
     indexProfilingGroup.grantPublish(indexingLambda);
 
+    indexingLambda.role?.attachInlinePolicy(
+      new Policy(this, "IndexingLambdaInlinePolicy", {
+        statements: [
+          new PolicyStatement({
+            actions: ["dynamodb:Query",
+            "dynamodb:GetItem",
+            "dynamodb:UpdateItem",],
+            resources: [props.socialAccountsTable.tableArn],
+            effect: Effect.ALLOW,
+            conditions: {
+              "ForAllValues:StringEquals": {
+                  "dynamodb:LeadingKeys": [
+                      "PostDaddy"
+                  ]
+              }
+          }
+          }),
+        ],
+      })
+    );
+
     const sqsEventSource = new SqsEventSource(props.redditIndexingQueue, {
       reportBatchItemFailures: true,
       batchSize: 1,
     });
     indexingLambda.addEventSource(sqsEventSource);
     props.redditIndexingQueue.grantConsumeMessages(indexingLambda);
-    props.indexBotSecret.grantRead(indexingLambda);
-    props.sfwIndexBotSecret.grantRead(indexingLambda);
     props.redditSecret.grantRead(indexingLambda);
 
     props.redditIndexTable.grant(

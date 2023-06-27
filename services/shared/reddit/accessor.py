@@ -2,12 +2,9 @@ import asyncpraw
 import praw
 
 from shared.error import ResourceNotFoundError
-from shared.reddit import INDEXER_APP_USER_AGENT, MAIN_APP_USER_AGENT
-from shared.reddit.authorization import (
-    RedditConnectionsAccessor,
-    RedditSecret,
-    ScriptAppRedditSecret,
-)
+from shared.reddit import MAIN_APP_USER_AGENT
+from shared.reddit.authorization import RedditConnectionsAccessor
+from shared.reddit.client import RedditSecret
 
 
 def get_praw(secret: RedditSecret, refresh_token: str):
@@ -25,16 +22,6 @@ def get_async_praw(secret: RedditSecret, refresh_token: str):
         client_secret=secret["client_secret"],
         user_agent=MAIN_APP_USER_AGENT,
         refresh_token=refresh_token,
-    )
-
-
-def get_praw_with_password(secret: ScriptAppRedditSecret):
-    return praw.Reddit(
-        client_id=secret["client_id"],
-        client_secret=secret["client_secret"],
-        user_agent=INDEXER_APP_USER_AGENT,
-        username=secret["username"],
-        password=secret["password"],
     )
 
 

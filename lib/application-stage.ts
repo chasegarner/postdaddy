@@ -389,14 +389,13 @@ export class ApplicationStage extends Stage {
       authorizerServiceStack,
       userPool: userPoolStack.userPool,
       mainApi: baseApiStack.api,
-      indexBotSecret: sharedResourceStack.indexBotSecret,
-      sfwIndexBotSecret: sharedResourceStack.sfwIndexBotSecret,
       redditIndexingQueue: sharedResourceStack.redditIndexingQueue,
       redditIndexingDlq: sharedResourceStack.redditIndexingDlq,
       redditIndexTable: sharedResourceStack.redditIndexTable,
       settingsTable: sharedResourceStack.settingsTable,
       alarmTopic: sharedResourceStack.alarmTopic,
       redditSecret: sharedResourceStack.redditApplicationSecret,
+      socialAccountsTable: sharedResourceStack.socialAccountsTable,
     });
 
     const hooksApiStack = new HooksApiStack(this, "HooksApiStack", {

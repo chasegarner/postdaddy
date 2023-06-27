@@ -7,7 +7,6 @@ from indexing.handlers.sources.error import StopIndexing
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
 from shared.dynamo import DynamoAdapter
-from shared.reddit.authorization import ScriptAppRedditSecret
 from shared.reddit.client import (
     RedditAutocompleteV1Entry,
     RedditClient,
@@ -159,14 +158,16 @@ class SubredditAutocompleteHandler:
         self,
         table_adapter: DynamoAdapter,
         queue_adapter: SqsAdapter,
-        secret: ScriptAppRedditSecret | None,
+        has_indexing_account: bool,
+        has_sfw_indexing_account: bool,
         *,
         allow_new_indexing: bool,
         get_indexing_period: Callable[[], timedelta],
     ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
-        self._has_secret = secret is not None
+        self._has_indexing_account = has_indexing_account
+        self._has_sfw_indexing_account = has_sfw_indexing_account
         self._allow_new_indexing = allow_new_indexing
         self._get_indexing_period = get_indexing_period
 
@@ -192,10 +193,13 @@ class SubredditAutocompleteHandler:
         nsfw: bool,
         data_row: AutocompleteDataRow | None,
     ):
+        has_account = (nsfw and self._has_indexing_account) or (
+            not nsfw and self._has_sfw_indexing_account
+        )
         if not data_row:
             # TODO: There is a small chance that an indexing job will get executed twice if it's run twice in the same small window
             # A queue with a de-dup ID would fix that easily
-            if self._has_secret and self._allow_new_indexing:
+            if has_account and self._allow_new_indexing:
                 self._request_indexing(query, nsfw, first_index=True)
                 return {"status": "pending"}
             else:
@@ -212,7 +216,7 @@ class SubredditAutocompleteHandler:
                 if data_row["last_updated"] is None:
                     return {"status": "pending"}
 
-        if indexing_allowed_by_time and self._has_secret:
+        if indexing_allowed_by_time and has_account:
             if data_row["last_updated"] is None:
                 self._request_indexing(query, nsfw)
             else:

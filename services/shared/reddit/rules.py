@@ -4,7 +4,7 @@ from typing import Literal, cast
 
 import httpx
 
-from shared.reddit import error, reddit_request
+from shared.reddit import MAIN_APP_USER_AGENT, error, reddit_request
 from shared.reddit.about import get_info_for_subreddit
 from shared.reddit.validator_model import (
     AboutSubreddit,
@@ -45,10 +45,10 @@ logger = logging.getLogger(__name__)
 
 
 def provide_rules_using_subreddit(
-    session_headers: dict[str, str], subreddit_name: str, username: str | None = None
+    access_token: str, subreddit_name: str, username: str | None = None
 ) -> SubredditMetadata:
 
-    data = _get_about_subreddit_or_error(session_headers, subreddit_name, username)
+    data = _get_about_subreddit_or_error(access_token, subreddit_name, username)
     if isinstance(data, str):
         return {
             "code": data,
@@ -65,7 +65,7 @@ def provide_rules_using_subreddit(
             "attributes": _build_attributes(data),
         }
 
-    requirements = _get_post_requirements(session_headers, subreddit_name)
+    requirements = _get_post_requirements(access_token, subreddit_name)
 
     if not requirements:
         return {
@@ -120,10 +120,10 @@ def _build_attributes(data: AboutSubreddit) -> SubredditAttributes:
 
 
 def _get_about_subreddit_or_error(
-    session_headers: dict[str, str], subreddit_name: str, _username: str | None
+    access_token: str, subreddit_name: str, _username: str | None
 ):
     try:
-        about_subreddit = get_info_for_subreddit(subreddit_name, session_headers)
+        about_subreddit = get_info_for_subreddit(subreddit_name, access_token)
     except error.SubredditPrivate:
         return SubredditErrorCode.PRIVATE
     except error.SubredditBanned:
@@ -141,11 +141,14 @@ def _get_about_subreddit_or_error(
 
 
 @reddit_request("/api/v1/<subreddit>/post_requirements")
-def _get_post_requirements(session_headers: dict[str, str], subreddit_name: str):
+def _get_post_requirements(access_token: str, subreddit_name: str):
     try:
         page = httpx.get(
             f"https://oauth.reddit.com/api/v1/{subreddit_name}/post_requirements",
-            headers=session_headers,
+            headers={
+                "User-Agent": MAIN_APP_USER_AGENT,
+                "Authorization": f"bearer {access_token}",
+            },
             timeout=5,
         )
 

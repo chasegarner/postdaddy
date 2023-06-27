@@ -12,8 +12,8 @@ from shared.dynamo import DynamoAdapter
 from shared.events.model import generate_batch_item_failures
 from shared.metrics import timeit, use_async_metrics
 from shared.reddit.accessor import get_async_praw_with_accessor
-from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
-from shared.reddit.client import RedditClient
+from shared.reddit.authorization import RedditConnectionsAccessor
+from shared.reddit.client import RedditClient, RedditSecret
 from shared.scheduler import PostScheduler
 from shared.secret import get_typed_secret
 from shared.subscription import SubscriptionManager

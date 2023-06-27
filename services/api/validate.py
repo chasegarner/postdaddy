@@ -18,6 +18,7 @@ from shared.post_model import (
 from shared.principal import Principal
 from shared.reddit import authorization as reddit_authorization
 from shared.reddit.accessor import RedditConnectionsAccessor
+from shared.reddit.client import RedditSecret
 from shared.reddit.validator import ContentValidator
 from shared.util import is_in_future_with_minute_offset_iso_as_local
 
@@ -88,7 +89,7 @@ class RedditValidationPipeline:
         self,
         content_validator: ContentValidator,
         file_validator: FileValidator,
-        reddit_secret: reddit_authorization.RedditSecret,
+        reddit_secret: RedditSecret,
         reddit_accessor: RedditConnectionsAccessor,
         subreddit_posts_handler: SubredditPostsHandler,
     ):

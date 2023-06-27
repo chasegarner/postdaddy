@@ -81,15 +81,6 @@ class RedditClient:
             {"grant_type": "refresh_token", "refresh_token": refresh_token}
         )
 
-    def get_tokens_using_password(self, username: str, password: str):
-        return self._get_tokens(
-            {
-                "grant_type": "password",
-                "username": username,
-                "password": password,
-            }
-        )
-
     def _get_tokens(self, request_data: dict[str, str]) -> RedditAccessTokenPayload:
         try:
             response = self._run_reddit_request(

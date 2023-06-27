@@ -36,6 +36,7 @@ export function SubredditAutoCompleteInput(props: Props) {
       if (response.status === "ready") {
         setSuggestions(response.autocomplete);
       } else if (response.status === "pending") {
+        // TODO: Stop after 10-20 calls in a row that return pending
         setSuggestions(undefined);
       } else if (response.status === "unavailable") {
         setSuggestions([]);

@@ -49,8 +49,6 @@ export class SharedResourceStack extends Stack {
 
   redditApplicationSecret: ISecret;
   stripeSecret: ISecret;
-  indexBotSecret: ISecret;
-  sfwIndexBotSecret: ISecret;
   ucSecret: ISecret;
   encKeySecret: ISecret;
   crispSecret: ISecret;
@@ -369,18 +367,6 @@ export class SharedResourceStack extends Stack {
       this,
       "StripeKeys",
       "StripeKeys"
-    );
-
-    this.indexBotSecret = Secret.fromSecretNameV2(
-      this,
-      "RedditIndexingUserNSFW",
-      "RedditIndexingUser_NSFW"
-    );
-
-    this.sfwIndexBotSecret = Secret.fromSecretNameV2(
-      this,
-      "RedditIndexingUserSFW",
-      "RedditIndexingUser_SFW"
     );
 
     this.ucSecret = Secret.fromSecretNameV2(

@@ -21,7 +21,7 @@ from shared.config import (
 from shared.dynamo import DynamoAdapter
 from shared.principal import Principal
 from shared.reddit import ContentPeriod
-from shared.reddit.authorization import ScriptAppRedditSecret
+from shared.reddit.authorization import has_service_tokens_for
 from shared.routing import (
     ErrorResponse,
     HttpMethod,
@@ -30,7 +30,6 @@ from shared.routing import (
     respond,
     success,
 )
-from shared.secret import get_optional_typed_secret
 from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
 from shared.tc import trycast
@@ -43,8 +42,8 @@ _IS_DEV = _STAGE != "prod"
 _USER_POOL_ID = require("USER_POOL_ID")
 _INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
-_INDEX_BOT_SECRET_NAME = require("INDEX_BOT_SECRET_NAME")
 _SETTINGS_TABLE_NAME = require("SETTINGS_TABLE_NAME")
+_SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
@@ -56,9 +55,6 @@ _user_pool = UserPool(_USER_POOL_ID)
 _app_config: RootConfig = get_main_configuration()
 router = PrincipalRouter[Principal](
     make_user_principal_builder(_user_pool), development=_IS_DEV
-)
-_index_bot_secret = get_optional_typed_secret(
-    _INDEX_BOT_SECRET_NAME, ScriptAppRedditSecret
 )
 _index_table_adapter = DynamoAdapter(_INDEX_TABLE_NAME)
 _event_queue_adapter = SqsAdapter(_EVENT_QUEUE_URL)
@@ -73,10 +69,13 @@ _subreddit_handler = SubredditPostsHandler(
         lambda: get_subreddit_posts_indexing_period(get_app_config())
     ),
 )
+_social_accounts_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
+
 _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
     _index_table_adapter,
     _event_queue_adapter,
-    _index_bot_secret,
+    has_service_tokens_for(_social_accounts_table_adapter, "indexing"),
+    has_service_tokens_for(_social_accounts_table_adapter, "indexing_sfw"),
     allow_new_indexing=True,
     get_indexing_period=(
         lambda: get_subreddit_autocomplete_indexing_period(get_app_config())

@@ -52,9 +52,9 @@ from shared.reddit.authorization import (
     NonExistentConnectionError,
     RedditAuthorizationResponse,
     RedditConnectionsAccessor,
-    RedditSecret,
     RedditServiceUnavaliableError,
 )
+from shared.reddit.client import RedditSecret
 from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.subreddits import SubredditManager

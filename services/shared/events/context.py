@@ -7,8 +7,8 @@ from shared.content.uc_types import UcKeys
 from shared.dynamo import DynamoAdapter
 from shared.emails import EmailSender
 from shared.event_manager import EventManager
-from shared.reddit.authorization import RedditConnectionsAccessor, RedditSecret
-from shared.reddit.client import RedditClient
+from shared.reddit.authorization import RedditConnectionsAccessor
+from shared.reddit.client import RedditClient, RedditSecret
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.scheduler import PostScheduler
 from shared.teams import TeamManager

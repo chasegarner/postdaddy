@@ -31,7 +31,7 @@ from shared.events.model import (
     generate_batch_item_failures,
 )
 from shared.metrics import timeit, use_metrics
-from shared.reddit.authorization import RedditSecret
+from shared.reddit.client import RedditSecret
 from shared.secret import get_typed_secret
 from shared.sqs import SqsAdapter
 from shared.thirdparty.redgifs.authorizer import RedgifsSecret
