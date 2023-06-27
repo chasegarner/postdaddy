@@ -1,3 +1,4 @@
+import functools
 from http import HTTPStatus
 import logging
 
@@ -27,7 +28,7 @@ from shared.importer import RedditPostImporter
 from shared.oauth import OauthAccountConnectionAdapter
 from shared.pagination import CursorManager
 from shared.principal import Principal
-from shared.reddit.authorization import RedditConnectionsAccessor
+from shared.reddit.authorization import RedditConnectionsAccessor, TokenGetter
 from shared.reddit.client import RedditClient, RedditSecret
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.subreddits import SubredditManager
@@ -106,12 +107,13 @@ _pending_authorizations_table_adapter = DynamoAdapter(PENDING_AUTHORIZATIONS_TAB
 _oauth_account_connection_adapter = OauthAccountConnectionAdapter(
     _pending_authorizations_table_adapter
 )
+_reddit_client = RedditClient(_reddit_secret)
 _reddit_connections_accessor = RedditConnectionsAccessor(
     reddit_table_adapter=_reddit_table_adapter,
     base_api_endpoint=_BASE_API_ENDPOINT,
     account_connection_adapter=_oauth_account_connection_adapter,
     reddit_secret=_reddit_secret,
-    reddit_client=RedditClient(_reddit_secret),
+    reddit_client=_reddit_client,
 )
 _redgifs_connections_accessor = RedgifsConnectionsAccessor(
     social_accounts_table_adapter=_reddit_table_adapter,
@@ -169,9 +171,12 @@ _content_manager = ContentFilesystem(
     _content_dynamo_adapter, _tag_manager, _event_manager
 )
 _content_validator = ContentValidator(_subreddit_rules_handler)
+_service_token_getter = TokenGetter(_reddit_connections_accessor)
 _subreddit_posts_handler = SubredditPostsHandler(
     _indexing_table_adapter,
     _indexing_sqs_adapter,
+    _reddit_client,
+    functools.partial(_service_token_getter.get_latest_token, "indexing"),
     allow_new_indexing=True,
     get_indexing_periods=(
         lambda: get_subreddit_posts_indexing_period(get_app_config())

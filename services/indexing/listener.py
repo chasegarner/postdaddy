@@ -1,7 +1,6 @@
 import json
 import logging
-from time import time
-from typing import Any, TypedDict
+from typing import Any
 
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
 
@@ -23,15 +22,8 @@ from indexing.handlers.subreddits.metadata.model import (
     SUBREDDIT_METADATA_QUEUE_EVENT_TYPE,
 )
 from shared.dynamo import DynamoAdapter
-from shared.reddit.authorization import (
-    NonExistentConnectionError,
-    RedditConnectionsAccessor,
-)
-from shared.reddit.client import (
-    RedditClient,
-    RedditSecret,
-    RedditServiceUnavaliableError,
-)
+from shared.reddit.authorization import RedditConnectionsAccessor, TokenGetter
+from shared.reddit.client import RedditClient, RedditSecret
 from shared.secret import get_typed_secret
 from shared.types import LambdaContext, LambdaSqsEvent
 from shared.util import require
@@ -55,14 +47,7 @@ _reddit_authorizer = RedditConnectionsAccessor(
     account_connection_adapter=None,
     base_api_endpoint="",
 )
-
-
-class _TempToken(TypedDict):
-    token: str | None
-    expiry: int | None
-
-
-_stored_tokens: dict[str, _TempToken] = {}
+_token_getter = TokenGetter(_reddit_authorizer)
 
 
 @with_lambda_profiler("IndexingLambda")
@@ -74,7 +59,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
     for record in records:
         body = json.loads(record["body"])
         try:
-            _handle_index_event(body, _reddit_authorizer)
+            _handle_index_event(body, _reddit_client, _token_getter)
         except StopIndexing:
             logger.error("Error encountered when retrieving data from Reddit")
         except Exception:
@@ -85,13 +70,20 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
 
 def _handle_index_event(
-    index_event: dict[str, Any], reddit_authorizer: RedditConnectionsAccessor
+    index_event: dict[str, Any], reddit_client: RedditClient, token_getter: TokenGetter
 ):  # RawIndexEvent):
     event_type = index_event["type"]
     first_index = index_event["first_index"]
     if event_type == SUBREDDIT_QUEUE_EVENT_TYPE:
+        token = token_getter.get_latest_token("indexing")
+        if not token:
+            raise StopIndexing
         SubredditIndexer(
-            index_event["name"], index_event["period"], _index_table_adapter
+            index_event["name"],
+            index_event["period"],
+            _index_table_adapter,
+            reddit_client,
+            token,
         ).run(is_first_index=first_index)
     elif event_type == COMMENTS_QUEUE_EVENT_TYPE:
         RedditorCommentIndexer(index_event["name"], _index_table_adapter).run(
@@ -102,52 +94,26 @@ def _handle_index_event(
             is_first_index=first_index
         )
     elif event_type == SUBREDDIT_AUTOCOMPLETE_QUEUE_EVENT_TYPE:
+        token = token_getter.get_latest_token(
+            "indexing" if index_event["nsfw"] else "indexing_sfw"
+        )
+        if not token:
+            raise StopIndexing
         SubredditAutocompleteIndexer(
             index_event["name"],
             index_event["nsfw"],
             _index_table_adapter,
             _reddit_client,
-            _get_token(
-                reddit_authorizer,
-                "indexing" if index_event["nsfw"] else "indexing_sfw",
-            ),
+            token,
         ).run(is_first_index=first_index)
     elif event_type == SUBREDDIT_METADATA_QUEUE_EVENT_TYPE:
-        SubredditMetadataIndexer(
-            index_event["name"],
-            _index_table_adapter,
-            _get_token(reddit_authorizer, "indexing"),
-        ).run(is_first_index=first_index)
+        token = token_getter.get_latest_token("indexing")
+        if not token:
+            raise StopIndexing
+        SubredditMetadataIndexer(index_event["name"], _index_table_adapter, token).run(
+            is_first_index=first_index
+        )
 
 
 def _generate_batch_item_failures(failed_ids: list[str]):
     return [{"itemIdentifier": id_} for id_ in failed_ids]
-
-
-def _get_token(reddit_accessor: RedditConnectionsAccessor, account_identifier: str):
-    global _stored_tokens
-
-    try:
-        last_access_token = _stored_tokens[account_identifier]
-    except KeyError:
-        last_access_token: _TempToken = {"token": None, "expiry": None}
-
-    token_valid = (
-        last_access_token["expiry"] is not None
-        and int(time()) < last_access_token["expiry"]
-    )
-    if last_access_token["token"] is None or not token_valid:
-        try:
-            session = reddit_accessor.get_authorized_session(
-                "PostDaddy", account_identifier
-            )
-        except (NonExistentConnectionError, RedditServiceUnavaliableError):
-            raise StopIndexing
-        if session is None:
-            raise StopIndexing
-        last_access_token["token"] = session.access_token
-        last_access_token["expiry"] = session.expiry_time
-
-    _stored_tokens[account_identifier] = last_access_token
-
-    return last_access_token["token"]

@@ -4,17 +4,25 @@ import logging
 import httpx
 
 from indexing.handlers.sources.error import StopIndexing
-from shared.reddit import INDEXER_APP_USER_AGENT, error, reddit_request
+from shared.reddit import error
+from shared.reddit.client import RedditClient
 
 logger = logging.getLogger(__name__)
 
 
-@reddit_request("/r/<subreddit>/<category>")
-def get_listings(subreddit: str, category: str, timeframe: str):
+def get_listings(
+    client: RedditClient,
+    access_token: str,
+    subreddit: str,
+    category: str,
+    timeframe: str,
+):
     after: str | None = None
     current_id: str | None = None
     for _ in range(10):
-        part = _get_request_part(subreddit, category, timeframe, 100, after)
+        part = _get_request_part(
+            client, access_token, subreddit, category, timeframe, 100, after
+        ).json()
         try:
             for item in part["data"]["children"]:
                 yield item["data"]
@@ -34,24 +42,17 @@ def get_listings(subreddit: str, category: str, timeframe: str):
 
 
 def _get_request_part(
-    subreddit: str, category: str, timeframe: str, limit: int, after: str | None
+    client: RedditClient,
+    access_token: str,
+    subreddit: str,
+    category: str,
+    timeframe: str,
+    limit: int,
+    after: str | None,
 ):
-    return _get_request(subreddit, category, timeframe, limit, after).json()
-
-
-def _get_request(
-    subreddit: str, category: str, timeframe: str, limit: int, after: str | None
-):
-    if after:
-        after_param = f"&after=t3_{after}"
-    else:
-        after_param = ""
-
     try:
-        response = httpx.get(
-            f"https://www.reddit.com/r/{subreddit}/{category}/.json?t={timeframe}&limit={limit}{after_param}",
-            headers={"User-Agent": INDEXER_APP_USER_AGENT},
-            timeout=20,
+        response = client.get_subreddit_listings(
+            access_token, subreddit, category, timeframe, limit, after
         )
     except httpx.TimeoutException:
         logger.error(
@@ -66,9 +67,10 @@ def _get_request(
     return response
 
 
-@reddit_request("/r/<subreddit>/<category>")
-def does_subreddit_exist(subreddit_name: str):
-    response = _get_request(subreddit_name, "top", "year", limit=1, after=None)
+def does_subreddit_exist(client: RedditClient, access_token: str, subreddit_name: str):
+    response = _get_request_part(
+        client, access_token, subreddit_name, "top", "year", limit=1, after=None
+    )
 
     if response.status_code >= 500:
         raise StopIndexing

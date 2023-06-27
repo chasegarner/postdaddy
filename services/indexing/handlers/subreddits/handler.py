@@ -37,6 +37,7 @@ from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.error import InvalidInputError
 from shared.reddit import ContentPeriod
 from shared.reddit.about import get_info_for_subreddit
+from shared.reddit.client import RedditClient
 from shared.reddit.error import SubredditException
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator_model import SubredditErrorCode, SubredditMetadata
@@ -287,6 +288,8 @@ class SubredditPostsHandler:
         self,
         table_adapter: DynamoAdapter,
         queue_adapter: SqsAdapter,
+        reddit_client: RedditClient,
+        get_access_token: Callable[[], str | None],
         *,
         get_indexing_periods: Callable[[], dict[ContentPeriod, timedelta]],
         allow_new_indexing: bool,
@@ -295,6 +298,8 @@ class SubredditPostsHandler:
         self._queue_adapter = queue_adapter
         self._allow_new_indexing = allow_new_indexing
         self._get_indexing_periods = get_indexing_periods
+        self._reddit_client = reddit_client
+        self._get_access_token = get_access_token
 
     def get_all_data(
         self, subreddit_name: str, period: ContentPeriod
@@ -482,11 +487,15 @@ class SubredditPostsHandler:
         period: ContentPeriod,
         aggregate_status_row: SubredditAggregateStatusRow | None,
     ) -> _FailureResponse | _PendingResponse | _UnavailableResponse | None:
+        access_token = self._get_access_token()
+
         if not aggregate_status_row:
-            if not self._allow_new_indexing:
+            if not access_token or not self._allow_new_indexing:
                 return {"status": "unavailable"}
             try:
-                if not raw_subreddit.does_subreddit_exist(subreddit_name):
+                if not raw_subreddit.does_subreddit_exist(
+                    self._reddit_client, access_token, subreddit_name
+                ):
                     return {"status": "failed", "reason": SubredditErrorCode.NO_EXIST}
             except StopIndexing:
                 return {"status": "failed", "reason": SubredditErrorCode.REDDIT_ERROR}
@@ -497,7 +506,7 @@ class SubredditPostsHandler:
             self._request_indexing(subreddit_name, period, first_index=True)
             return {"status": "pending"}
 
-        if not self._allow_new_indexing:
+        if not access_token or not self._allow_new_indexing:
             return None
 
         indexing_allowed_by_time = True

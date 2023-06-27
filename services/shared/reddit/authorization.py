@@ -606,3 +606,40 @@ class NonExistentConnectionError(Exception):
         )
         self.message = f"Reddit account {account_name} not found"
         self.account_name = account_name
+
+
+class _TempToken(TypedDict):
+    token: str | None
+    expiry: int | None
+
+
+class TokenGetter:
+    def __init__(self, reddit_accessor: RedditConnectionsAccessor):
+        self._reddit_accessor = reddit_accessor
+        self._stored_tokens: dict[str, _TempToken] = {}
+
+    def get_latest_token(self, account_identifier: str):
+        try:
+            last_access_token = self._stored_tokens[account_identifier]
+        except KeyError:
+            last_access_token: _TempToken = {"token": None, "expiry": None}
+
+        token_valid = (
+            last_access_token["expiry"] is not None
+            and int(time()) < last_access_token["expiry"]
+        )
+        if last_access_token["token"] is None or not token_valid:
+            try:
+                session = self._reddit_accessor.get_authorized_session(
+                    "PostDaddy", account_identifier
+                )
+            except (NonExistentConnectionError, RedditServiceUnavaliableError):
+                return None
+            if session is None:
+                return None
+            last_access_token["token"] = session.access_token
+            last_access_token["expiry"] = session.expiry_time
+
+        self._stored_tokens[account_identifier] = last_access_token
+
+        return last_access_token["token"]

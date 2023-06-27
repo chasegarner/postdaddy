@@ -24,6 +24,7 @@ from indexing.runner import IndexRunner
 from indexing.task import IndexingTask, RunInfoProtocol
 from shared.dynamo import DynamoAdapter
 from shared.reddit import ContentPeriod, error
+from shared.reddit.client import RedditClient
 from shared.util import get_iso_time_string
 
 
@@ -140,7 +141,12 @@ class SubredditTitleNGramTask(BaseNGramTask[dict[str, Any], SubredditInfo]):
 
 class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]):
     def __init__(
-        self, subreddit: str, period: ContentPeriod, table_adapter: DynamoAdapter
+        self,
+        subreddit: str,
+        period: ContentPeriod,
+        table_adapter: DynamoAdapter,
+        reddit_client: RedditClient,
+        access_token: str,
     ):
         self._subreddit = subreddit.lower()
         self._period = period
@@ -173,6 +179,8 @@ class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]
                 lambda x: x["title"],
             ),
         ]
+        self._reddit_client = reddit_client
+        self._access_token = access_token
 
     def get_initial_run_info(self):
         return SubredditInfo(False, False, False, False)
@@ -181,15 +189,27 @@ class SubredditIndexer(IndexRunner[DynamoAdapter, dict[str, Any], SubredditInfo]
         self, run_info: SubredditInfo
     ) -> Iterator[dict[str, Any]] | None:
         return _get_listings_wrapped(
-            run_info, self._subreddit, "top", str(self._period)
+            self._reddit_client,
+            self._access_token,
+            run_info,
+            self._subreddit,
+            "top",
+            str(self._period),
         )
 
 
 def _get_listings_wrapped(
-    run_info: SubredditInfo, subreddit: str, category: str, timeframe: str
+    reddit_client: RedditClient,
+    access_token: str,
+    run_info: SubredditInfo,
+    subreddit: str,
+    category: str,
+    timeframe: str,
 ) -> Generator[Any, Any, None]:
     try:
-        yield from raw_subreddit.get_listings(subreddit, category, timeframe)
+        yield from raw_subreddit.get_listings(
+            reddit_client, access_token, subreddit, category, timeframe
+        )
     except error.SubredditBanned:
         run_info.banned = True
     except error.SubredditPrivate:

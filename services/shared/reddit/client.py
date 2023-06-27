@@ -1,4 +1,5 @@
 import base64
+import contextlib
 import json
 import logging
 from time import perf_counter_ns
@@ -241,6 +242,37 @@ class RedditClient:
     #         "/r/<subreddit>/about"
     #     )
 
+    def get_subreddit_listings(
+        self,
+        access_token: str,
+        subreddit: str,
+        category: str,
+        timeframe: str,
+        limit: int,
+        after: str | None,
+    ):
+        if after:
+            after_param = f"&after=t3_{after}"
+        else:
+            after_param = ""
+
+        url = f"https://oauth.reddit.com/r/{subreddit}/{category}?t={timeframe}&limit={limit}{after_param}"
+
+        with self._use_long_timeout():
+            response = self._run_reddit_request(
+                httpx.Request(
+                    "GET",
+                    url,
+                    headers={
+                        **self._default_headers,
+                        "Authorization": f"bearer {access_token}",
+                    },
+                ),
+                "/r/<subreddit>/<category>",
+            )
+
+        return response
+
     def _run_reddit_request(self, request: httpx.Request, endpoint_for_metric: str):
         with use_metrics() as metrics:
             metrics.put_dimensions(
@@ -296,6 +328,15 @@ class RedditClient:
                 metrics.put_metric("RequestCount", 1)
 
         return response
+
+    @contextlib.contextmanager
+    def _use_long_timeout(self):
+        original_timeout = self._client.timeout
+        try:
+            self._client.timeout = 20
+            yield
+        finally:
+            self._client.timeout = original_timeout
 
 
 def _get_encoded_http_auth_credentials(reddit_secret: RedditSecret):

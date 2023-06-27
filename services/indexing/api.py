@@ -1,3 +1,4 @@
+import functools
 from http import HTTPStatus
 import logging
 from typing import TypedDict
@@ -21,7 +22,12 @@ from shared.config import (
 from shared.dynamo import DynamoAdapter
 from shared.principal import Principal
 from shared.reddit import ContentPeriod
-from shared.reddit.authorization import has_service_tokens_for
+from shared.reddit.authorization import (
+    RedditConnectionsAccessor,
+    TokenGetter,
+    has_service_tokens_for,
+)
+from shared.reddit.client import RedditClient, RedditSecret
 from shared.routing import (
     ErrorResponse,
     HttpMethod,
@@ -30,6 +36,7 @@ from shared.routing import (
     respond,
     success,
 )
+from shared.secret import get_typed_secret
 from shared.settings import SettingsAccessor
 from shared.sqs import SqsAdapter
 from shared.tc import trycast
@@ -44,6 +51,7 @@ _INDEX_TABLE_NAME = require("INDEX_TABLE_NAME")
 _EVENT_QUEUE_URL = require("EVENT_QUEUE_URL")
 _SETTINGS_TABLE_NAME = require("SETTINGS_TABLE_NAME")
 _SOCIAL_ACCOUNTS_TABLE_NAME = require("SOCIAL_ACCOUNTS_TABLE_NAME")
+_REDDIT_SECRET_NAME = require("REDDIT_SECRET_NAME")
 
 logger = logging.getLogger(__name__)
 logging.getLogger().setLevel(logging.INFO)
@@ -61,15 +69,27 @@ _event_queue_adapter = SqsAdapter(_EVENT_QUEUE_URL)
 _redditor_handler = RedditorHandler(
     _index_table_adapter, _event_queue_adapter, allow_new_indexing=True
 )
+_reddit_secret = get_typed_secret(_REDDIT_SECRET_NAME, RedditSecret)
+_reddit_client = RedditClient(_reddit_secret)
+_social_accounts_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
+_service_token_getter = TokenGetter(
+    RedditConnectionsAccessor(
+        reddit_table_adapter=_social_accounts_table_adapter,
+        base_api_endpoint="",
+        reddit_secret=_reddit_secret,
+        reddit_client=_reddit_client,
+    )
+)
 _subreddit_handler = SubredditPostsHandler(
     _index_table_adapter,
     _event_queue_adapter,
+    _reddit_client,
+    functools.partial(_service_token_getter.get_latest_token, "indexing"),
     allow_new_indexing=True,
     get_indexing_periods=(
         lambda: get_subreddit_posts_indexing_period(get_app_config())
     ),
 )
-_social_accounts_table_adapter = DynamoAdapter(_SOCIAL_ACCOUNTS_TABLE_NAME)
 
 _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
     _index_table_adapter,

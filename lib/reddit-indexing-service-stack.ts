@@ -67,6 +67,7 @@ export class RedditIndexingServiceStack extends Stack {
           USER_POOL_ID: props.userPool.userPoolId,
           SETTINGS_TABLE_NAME: props.settingsTable.tableName,
           SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
+          REDDIT_SECRET_NAME: props.redditSecret.secretName,
           AWS_EMF_NAMESPACE: "PostDaddy",
           AWS_EMF_SERVICE_NAME: "IndexingApi",
         },
@@ -111,16 +112,14 @@ export class RedditIndexingServiceStack extends Stack {
             effect: Effect.ALLOW,
           }),
           new PolicyStatement({
-            actions: ["dynamodb:GetItem"],
+            actions: ["dynamodb:GetItem", "dynamodb:UpdateItem"],
             resources: [props.socialAccountsTable.tableArn],
             effect: Effect.ALLOW,
             conditions: {
               "ForAllValues:StringEquals": {
-                  "dynamodb:LeadingKeys": [
-                      "PostDaddy"
-                  ]
-              }
-          }
+                "dynamodb:LeadingKeys": ["PostDaddy"],
+              },
+            },
           }),
         ],
       })
@@ -163,6 +162,7 @@ export class RedditIndexingServiceStack extends Stack {
     );
 
     props.redditIndexingQueue.grantSendMessages(apiLambda);
+    props.redditSecret.grantRead(apiLambda);
 
     props.settingsTable.grant(apiLambda, "dynamodb:GetItem");
 
@@ -232,18 +232,18 @@ export class RedditIndexingServiceStack extends Stack {
       new Policy(this, "IndexingLambdaInlinePolicy", {
         statements: [
           new PolicyStatement({
-            actions: ["dynamodb:Query",
-            "dynamodb:GetItem",
-            "dynamodb:UpdateItem",],
+            actions: [
+              "dynamodb:Query",
+              "dynamodb:GetItem",
+              "dynamodb:UpdateItem",
+            ],
             resources: [props.socialAccountsTable.tableArn],
             effect: Effect.ALLOW,
             conditions: {
               "ForAllValues:StringEquals": {
-                  "dynamodb:LeadingKeys": [
-                      "PostDaddy"
-                  ]
-              }
-          }
+                "dynamodb:LeadingKeys": ["PostDaddy"],
+              },
+            },
           }),
         ],
       })
