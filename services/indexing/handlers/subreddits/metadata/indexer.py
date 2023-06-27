@@ -10,6 +10,7 @@ from indexing.handlers.subreddits.metadata import model
 from indexing.runner import IndexRunner
 from indexing.task import IndexingTask
 from shared.dynamo import DynamoAdapter
+from shared.reddit.client import RedditClient
 from shared.reddit.flair import UserVisibleLinkFlair
 from shared.reddit.validator_model import SubredditMetadata
 from shared.util import get_iso_time_string
@@ -94,6 +95,7 @@ class SubredditMetadataIndexer(
         self,
         subreddit_name: str,
         table_adapter: DynamoAdapter,
+        reddit_client: RedditClient,
         access_token: str,
     ):
         self._subreddit_name = subreddit_name.lower()
@@ -101,6 +103,7 @@ class SubredditMetadataIndexer(
         self._steps = [
             _SubredditMetadataBuilderTask(self._subreddit_name),
         ]
+        self._reddit_client = reddit_client
         self._access_token = access_token
 
     def get_initial_run_info(self):
@@ -109,7 +112,9 @@ class SubredditMetadataIndexer(
     def get_data_source(
         self, run_info: model.SubredditMetadataInfo
     ) -> Iterator[_SubredditMetadataContents] | None:
-        result = get_subreddit_about(self._subreddit_name, self._access_token)
+        result = get_subreddit_about(
+            self._reddit_client, self._subreddit_name, self._access_token
+        )
         flair = get_subreddit_flair(self._subreddit_name, self._access_token)
         contents = _SubredditMetadataContents(result, flair)
         return iter([contents])

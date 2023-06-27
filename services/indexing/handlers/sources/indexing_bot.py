@@ -2,13 +2,14 @@ import logging
 
 from indexing.handlers.sources.error import StopIndexing
 from shared.reddit import flair as flair_lib
+from shared.reddit.client import RedditClient
 from shared.reddit.rules import SubredditErrorCode, provide_rules_using_subreddit
 
 logger = logging.getLogger(__name__)
 
 
-def get_subreddit_about(subreddit: str, access_token: str):
-    about = provide_rules_using_subreddit(access_token, subreddit)
+def get_subreddit_about(reddit_client: RedditClient, subreddit: str, access_token: str):
+    about = provide_rules_using_subreddit(reddit_client, access_token, subreddit)
     if about["code"] == SubredditErrorCode.REDDIT_ERROR:
         raise StopIndexing
     return about

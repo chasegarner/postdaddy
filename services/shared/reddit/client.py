@@ -1,9 +1,10 @@
 import base64
 import contextlib
+from http import HTTPStatus
 import json
 import logging
 from time import perf_counter_ns
-from typing import Any, TypedDict
+from typing import Any, Literal, TypedDict, cast
 
 import httpx
 
@@ -58,6 +59,31 @@ class RedditAutocompleteV1Entry(TypedDict):
 
 class RedditAutocompleteV1Response(TypedDict):
     subreddits: list[RedditAutocompleteV1Entry]
+
+
+class RedditPostRequirementsV1Response(TypedDict):
+    body_blacklisted_strings: list[str]
+    body_regexes: list[str]
+    body_required_strings: list[str]
+    body_restriction_policy: Literal["none", "notAllowed", "required"]
+    body_text_max_length: int | None
+    body_text_min_length: int | None
+    domain_blacklist: list[str]
+    domain_whitelist: list[str]
+    gallery_captions_requirement: Literal["none"]
+    gallery_max_items: int | None
+    gallery_min_items: int | None
+    gallery_urls_requirement: Literal["none"]
+    guidelines_display_policy: None
+    guidelines_text: str | None
+    is_flair_required: bool
+    link_repost_age: int | None
+    link_restriction_policy: Literal["none", "blacklist", "whitelist"]
+    title_blacklisted_strings: list[str]
+    title_regexes: list[str]
+    title_required_strings: list[str]
+    title_text_max_length: int | None
+    title_text_min_length: int | None
 
 
 class RedditClient:
@@ -272,6 +298,35 @@ class RedditClient:
             )
 
         return response
+
+    def get_post_requirements(self, access_token: str, subreddit_name: str):
+        try:
+            response = self._run_reddit_request(
+                httpx.Request(
+                    "GET",
+                    f"https://oauth.reddit.com/api/v1/{subreddit_name}/post_requirements",
+                    headers={
+                        **self._default_headers,
+                        "Authorization": f"bearer {access_token}",
+                    },
+                ),
+                "/api/v1/<subreddit>/post_requirements",
+            )
+        except httpx.TimeoutException:
+            logger.error(
+                "Timed out while getting post requirements for r/%s", subreddit_name
+            )
+            return None
+
+        if response.status_code != HTTPStatus.OK:
+            logger.error(
+                "Failed to get post requirements from subreddit %s; error code is %s, error is %s",
+                subreddit_name,
+                response.status_code,
+                response.text,
+            )
+            return None
+        return cast(RedditPostRequirementsV1Response, response.json())
 
     def _run_reddit_request(self, request: httpx.Request, endpoint_for_metric: str):
         with use_metrics() as metrics:

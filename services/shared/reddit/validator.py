@@ -11,6 +11,7 @@ from indexing.handlers.subreddits.handler import (
 from shared.post_model import CreatePostRequest
 from shared.reddit import flair as flair_lib
 from shared.reddit.authorization import AuthorizedRedditSession
+from shared.reddit.client import RedditClient
 from shared.reddit.flair import UserVisibleLinkFlair, get_flair_for_subreddit
 from shared.reddit.rules import provide_rules_using_subreddit
 from shared.reddit.validator_model import (
@@ -37,8 +38,10 @@ class _MatchedFlair(TypedDict):
 class ContentValidator:
     def __init__(
         self,
+        reddit_client: RedditClient,
         rules_handler: SubredditMetadataHandler,
     ):
+        self._reddit_client = reddit_client
         self._rules_handler = rules_handler
         self._known_rules_and_flair: dict[str, GroupedSubredditData] = {}
         self._known_rules_per_user: dict[str, SubredditMetadata] = {}
@@ -131,6 +134,7 @@ class ContentValidator:
 
         # If the rules aren't cached or indexed, fetch them from Reddit directly
         fetched_rules = provide_rules_using_subreddit(
+            self._reddit_client,
             session.access_token,
             subreddit_name,
             session.account_name,

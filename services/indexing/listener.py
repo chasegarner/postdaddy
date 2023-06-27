@@ -110,9 +110,9 @@ def _handle_index_event(
         token = token_getter.get_latest_token("indexing")
         if not token:
             raise StopIndexing
-        SubredditMetadataIndexer(index_event["name"], _index_table_adapter, token).run(
-            is_first_index=first_index
-        )
+        SubredditMetadataIndexer(
+            index_event["name"], _index_table_adapter, reddit_client, token
+        ).run(is_first_index=first_index)
 
 
 def _generate_batch_item_failures(failed_ids: list[str]):

@@ -1,14 +1,11 @@
-from http import HTTPStatus
 import logging
-from typing import Literal, cast
+from typing import Literal
 
-import httpx
-
-from shared.reddit import MAIN_APP_USER_AGENT, error, reddit_request
+from shared.reddit import error
 from shared.reddit.about import get_info_for_subreddit
+from shared.reddit.client import RedditClient
 from shared.reddit.validator_model import (
     AboutSubreddit,
-    PostRequirements,
     SubredditAttributes,
     SubredditErrorCode,
     SubredditMetadata,
@@ -45,7 +42,10 @@ logger = logging.getLogger(__name__)
 
 
 def provide_rules_using_subreddit(
-    access_token: str, subreddit_name: str, username: str | None = None
+    client: RedditClient,
+    access_token: str,
+    subreddit_name: str,
+    username: str | None = None,
 ) -> SubredditMetadata:
 
     data = _get_about_subreddit_or_error(access_token, subreddit_name, username)
@@ -65,7 +65,7 @@ def provide_rules_using_subreddit(
             "attributes": _build_attributes(data),
         }
 
-    requirements = _get_post_requirements(access_token, subreddit_name)
+    requirements = client.get_post_requirements(access_token, subreddit_name)
 
     if not requirements:
         return {
@@ -138,35 +138,6 @@ def _get_about_subreddit_or_error(
         return SubredditErrorCode.OTHER
 
     return about_subreddit
-
-
-@reddit_request("/api/v1/<subreddit>/post_requirements")
-def _get_post_requirements(access_token: str, subreddit_name: str):
-    try:
-        page = httpx.get(
-            f"https://oauth.reddit.com/api/v1/{subreddit_name}/post_requirements",
-            headers={
-                "User-Agent": MAIN_APP_USER_AGENT,
-                "Authorization": f"bearer {access_token}",
-            },
-            timeout=5,
-        )
-
-    except httpx.TimeoutException:
-        logger.error(
-            "Timed out while getting post requirements for r/%s", subreddit_name
-        )
-        return None
-
-    if page.status_code != HTTPStatus.OK:
-        logger.error(
-            "Failed to get post requirements from subreddit %s; error code is %s, error is %s",
-            subreddit_name,
-            page.status_code,
-            page.text,
-        )
-        return None
-    return cast(PostRequirements, page.json())
 
 
 def _get_text_body_mode(original: Literal["none", "notAllowed", "required"]):

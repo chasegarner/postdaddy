@@ -170,7 +170,7 @@ _tag_manager = TagManager(_content_dynamo_adapter)
 _content_manager = ContentFilesystem(
     _content_dynamo_adapter, _tag_manager, _event_manager
 )
-_content_validator = ContentValidator(_subreddit_rules_handler)
+_content_validator = ContentValidator(_reddit_client, _subreddit_rules_handler)
 _service_token_getter = TokenGetter(_reddit_connections_accessor)
 _subreddit_posts_handler = SubredditPostsHandler(
     _indexing_table_adapter,
