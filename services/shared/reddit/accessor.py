@@ -1,5 +1,4 @@
 import asyncpraw
-import praw
 
 from shared.error import ResourceNotFoundError
 from shared.reddit import MAIN_APP_USER_AGENT
@@ -7,34 +6,12 @@ from shared.reddit.authorization import RedditConnectionsAccessor
 from shared.reddit.client import RedditSecret
 
 
-def get_praw(secret: RedditSecret, refresh_token: str):
-    return praw.Reddit(
-        client_id=secret["client_id"],
-        client_secret=secret["client_secret"],
-        user_agent=MAIN_APP_USER_AGENT,
-        refresh_token=refresh_token,
-    )
-
-
-def get_async_praw(secret: RedditSecret, refresh_token: str):
+def _get_async_praw(secret: RedditSecret, refresh_token: str):
     return asyncpraw.Reddit(
         client_id=secret["client_id"],
         client_secret=secret["client_secret"],
         user_agent=MAIN_APP_USER_AGENT,
         refresh_token=refresh_token,
-    )
-
-
-def get_praw_with_accessor(
-    *,
-    reddit_secret: RedditSecret,
-    accessor: RedditConnectionsAccessor,
-    entity_id: str,
-    account_name: str,
-):
-    return get_praw(
-        reddit_secret,
-        _get_entity_refresh_token(accessor, entity_id, account_name),
     )
 
 
@@ -45,7 +22,7 @@ def get_async_praw_with_accessor(
     entity_id: str,
     account_name: str,
 ):
-    return get_async_praw(
+    return _get_async_praw(
         reddit_secret,
         _get_entity_refresh_token(accessor, entity_id, account_name),
     )

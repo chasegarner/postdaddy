@@ -4,7 +4,7 @@ from typing import Any, Literal, TypedDict, cast
 
 import httpx
 
-from shared.reddit import MAIN_APP_USER_AGENT, make_reddit_api_url, reddit_request
+from shared.reddit.client import RedditClient
 
 logger = logging.getLogger(__name__)
 
@@ -84,21 +84,14 @@ class _UserVisibleRichTextFlair(BaseUserVisibleFlair):
 UserVisibleLinkFlair = _UserVisibleTextOnlyFlair | _UserVisibleRichTextFlair
 
 
-@reddit_request("/api/link_flair_v2")
 def get_flair_for_subreddit(
-    access_token: str, subreddit: str
+    reddit_client: RedditClient, access_token: str, subreddit: str
 ) -> list[UserVisibleLinkFlair]:
     if subreddit.lower().startswith("u_"):
         return []
 
     try:
-        response = httpx.get(
-            make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2"),
-            headers={
-                "User-Agent": MAIN_APP_USER_AGENT,
-                "Authorization": f"bearer {access_token}",
-            },
-        )
+        response = reddit_client.get_subreddit_flair(access_token, subreddit)
     except httpx.TimeoutException:
         raise FlairTimeoutError
 

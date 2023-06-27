@@ -259,7 +259,7 @@ class ContentValidator:
         # can be used again without an API lookup.
         try:
             manually_loaded_flair = get_flair_for_subreddit(
-                session.access_token, subreddit_name
+                self._reddit_client, session.access_token, subreddit_name
             )
         except flair_lib.SubredditDoesNotExistError:
             manually_loaded_flair = []

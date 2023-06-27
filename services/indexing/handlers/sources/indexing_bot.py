@@ -15,9 +15,11 @@ def get_subreddit_about(reddit_client: RedditClient, subreddit: str, access_toke
     return about
 
 
-def get_subreddit_flair(subreddit: str, access_token: str):
+def get_subreddit_flair(reddit_client: RedditClient, subreddit: str, access_token: str):
     try:
-        flair = flair_lib.get_flair_for_subreddit(access_token, subreddit)
+        flair = flair_lib.get_flair_for_subreddit(
+            reddit_client, access_token, subreddit
+        )
     except flair_lib.FlairRetrievalError:
         raise StopIndexing
     return flair

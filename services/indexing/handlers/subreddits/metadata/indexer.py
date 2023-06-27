@@ -115,6 +115,8 @@ class SubredditMetadataIndexer(
         result = get_subreddit_about(
             self._reddit_client, self._subreddit_name, self._access_token
         )
-        flair = get_subreddit_flair(self._subreddit_name, self._access_token)
+        flair = get_subreddit_flair(
+            self._reddit_client, self._subreddit_name, self._access_token
+        )
         contents = _SubredditMetadataContents(result, flair)
         return iter([contents])

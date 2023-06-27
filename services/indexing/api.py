@@ -104,6 +104,7 @@ _subreddit_autocomplete_handler = SubredditAutocompleteHandler(
 _subreddit_rules_handler = SubredditMetadataHandler(
     _index_table_adapter,
     _event_queue_adapter,
+    _reddit_client,
     allow_new_indexing=True,
     get_indexing_period=(
         lambda: get_subreddit_metadata_indexing_period(get_app_config())

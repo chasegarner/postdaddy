@@ -9,8 +9,9 @@ from typing import Any, Literal, TypedDict, cast
 import httpx
 
 from shared.metrics import use_metrics
-from shared.reddit import MAIN_APP_USER_AGENT, make_reddit_api_url
+from shared.reddit import MAIN_APP_USER_AGENT
 
+_REDDIT_API_URL_BASE = "https://oauth.reddit.com"
 _REDDIT_ACCESS_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/access_token"
 
 logger = logging.getLogger(__name__)
@@ -237,7 +238,7 @@ class RedditClient:
             response = self._run_reddit_request(
                 httpx.Request(
                     "GET",
-                    make_reddit_api_url("api/subreddit_autocomplete"),
+                    _make_reddit_api_url("api/subreddit_autocomplete"),
                     params=params,
                     headers={
                         **self._default_headers,
@@ -255,18 +256,35 @@ class RedditClient:
 
         return response.json()
 
-    # def get_subreddit_info(self, access_token: str, subreddit_name: str):
-    #     response = self._run_reddit_request(
-    #         httpx.Request(
-    #             "GET",
-    #             f"https://oauth.reddit.com/r/{subreddit_name}/about",
-    #             headers={
-    #                 **self._default_headers,
-    #                 "Authorization": f"bearer {access_token}",
-    #             }
-    #         ),
-    #         "/r/<subreddit>/about"
-    #     )
+    def get_subreddit_info(self, access_token: str, subreddit: str):
+        try:
+            return self._run_reddit_request(
+                httpx.Request(
+                    "GET",
+                    f"https://oauth.reddit.com/r/{subreddit}/about",
+                    headers={
+                        **self._default_headers,
+                        "Authorization": f"bearer {access_token}",
+                    },
+                ),
+                "/r/<subreddit>/about",
+            )
+        except httpx.TransportError:
+            logging.error("Timed out getting the about info for r/{%s}", subreddit)
+            return None
+
+    def get_subreddit_flair(self, access_token: str, subreddit: str):
+        return self._run_reddit_request(
+            httpx.Request(
+                "GET",
+                _make_reddit_api_url(f"r/{subreddit}/api/link_flair_v2"),
+                headers={
+                    **self._default_headers,
+                    "Authorization": f"bearer {access_token}",
+                },
+            ),
+            "r/<subreddit>/api/link_flair_v2",
+        )
 
     def get_subreddit_listings(
         self,
@@ -428,3 +446,9 @@ class RedditServiceUnavaliableError(Exception):
     def __init__(self, reason: str, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
         self.reason = reason
+
+
+def _make_reddit_api_url(path: str):
+    if path.startswith("/"):
+        path = path[1:]
+    return f"{_REDDIT_API_URL_BASE}/{path}"

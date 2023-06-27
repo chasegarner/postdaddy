@@ -48,7 +48,7 @@ def provide_rules_using_subreddit(
     username: str | None = None,
 ) -> SubredditMetadata:
 
-    data = _get_about_subreddit_or_error(access_token, subreddit_name, username)
+    data = _get_about_subreddit_or_error(client, access_token, subreddit_name, username)
     if isinstance(data, str):
         return {
             "code": data,
@@ -120,10 +120,15 @@ def _build_attributes(data: AboutSubreddit) -> SubredditAttributes:
 
 
 def _get_about_subreddit_or_error(
-    access_token: str, subreddit_name: str, _username: str | None
+    reddit_client: RedditClient,
+    access_token: str,
+    subreddit_name: str,
+    _username: str | None,
 ):
     try:
-        about_subreddit = get_info_for_subreddit(subreddit_name, access_token)
+        about_subreddit = get_info_for_subreddit(
+            reddit_client, subreddit_name, access_token
+        )
     except error.SubredditPrivate:
         return SubredditErrorCode.PRIVATE
     except error.SubredditBanned:

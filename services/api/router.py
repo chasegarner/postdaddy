@@ -150,6 +150,7 @@ _indexing_sqs_adapter = SqsAdapter(_INDEXING_QUEUE_URL)
 _subreddit_rules_handler = SubredditMetadataHandler(
     _indexing_table_adapter,
     _indexing_sqs_adapter,
+    _reddit_client,
     allow_new_indexing=True,
     get_indexing_period=(
         lambda: get_subreddit_metadata_indexing_period(get_app_config())

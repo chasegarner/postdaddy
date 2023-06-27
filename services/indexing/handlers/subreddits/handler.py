@@ -61,12 +61,14 @@ class SubredditMetadataHandler:
         self,
         table_adapter: DynamoAdapter,
         queue_adapter: SqsAdapter,
+        reddit_client: RedditClient,
         *,
         allow_new_indexing: bool,
         get_indexing_period: Callable[[], timedelta],
     ):
         self._table_adapter = table_adapter
         self._queue_adapter = queue_adapter
+        self._reddit_client = reddit_client
         self._allow_new_indexing = allow_new_indexing
         self._get_indexing_period = get_indexing_period
 
@@ -92,6 +94,7 @@ class SubredditMetadataHandler:
         try:
             data = get_info_for_subreddit(
                 # TODO
+                self._reddit_client,
                 subreddit_name,
                 "",
             )

@@ -5,17 +5,15 @@ import logging
 import httpx
 
 from indexing.handlers.sources.error import StopIndexing
-from shared.reddit import INDEXER_APP_USER_AGENT, reddit_request
+from shared.reddit import MAIN_APP_USER_AGENT
 
 logger = logging.getLogger(__name__)
 
 
-@reddit_request("/user/<username>/submitted")
 def get_posts(username: str, category: str, timeframe: str):
     return _get(username, "submitted", category, timeframe)
 
 
-@reddit_request("/user/<username>/comments")
 def get_comments(username: str, category: str, timeframe: str):
     return _get(username, "comments", category, timeframe)
 
@@ -74,7 +72,7 @@ def _get_request(
     try:
         response = httpx.get(
             f"https://www.reddit.com/user/{username}/{content_type}/.json?t={timeframe}&limit={limit}&sort={category}{after_param}",
-            headers={"User-Agent": INDEXER_APP_USER_AGENT},
+            headers={"User-Agent": MAIN_APP_USER_AGENT},
             timeout=20,
         )
         if response.status_code >= 500:
@@ -92,7 +90,6 @@ class AccountStatus(Enum):
 
 
 # This can also mean banned or shadowbanned.
-@reddit_request("/user/<username>/submitted")
 def get_redditor_status(username: str):
     response = _get_request(username, "submitted", "top", "year", limit=1, after=None)
     try:
