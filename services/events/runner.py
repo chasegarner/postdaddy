@@ -30,7 +30,7 @@ from shared.events.model import (
     RawScheduledEvent,
     generate_batch_item_failures,
 )
-from shared.metrics import timeit, use_metrics
+from shared.metrics import Timer, use_metrics
 from shared.reddit.client import RedditSecret
 from shared.secret import get_typed_secret
 from shared.sqs import SqsAdapter
@@ -174,13 +174,15 @@ def _run_event(context: RunnerContext, event: RawEvent, handler: EventHandler):
 
         try:
             start_time = get_iso_time_string()
-            with timeit() as runtime:
-                try:
+            try:
+                with Timer() as timer:
                     success = handler(context, event["principal_id"], event["payload"])
-                except:
-                    raise
-                finally:
-                    metrics.put_metric("Runtime", runtime.time, "Seconds")
+            except:
+                raise
+            else:
+                metrics.put_metric(
+                    "Runtime", timer.elapsed_time_in_milliseconds, "Milliseconds"
+                )
         except Exception as e:
             metrics.put_metric("UnhandledFailure", 1)
             metrics.set_property("ExceptionType", e.__class__.__name__)
@@ -193,7 +195,10 @@ def _run_event(context: RunnerContext, event: RawEvent, handler: EventHandler):
                 metrics.put_metric("Failure", 1)
 
         return EventResult(
-            success, start_time=start_time, end_time=end_time, runtime=runtime.time
+            success,
+            start_time=start_time,
+            end_time=end_time,
+            runtime=timer.elapsed_time_in_milliseconds,
         )
 
 

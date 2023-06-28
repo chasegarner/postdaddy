@@ -3,12 +3,11 @@ import contextlib
 from http import HTTPStatus
 import json
 import logging
-from time import perf_counter_ns
 from typing import Any, Literal, TypedDict, cast
 
 import httpx
 
-from shared.metrics import use_metrics
+from shared.metrics import Timer, use_metrics
 from shared.reddit import MAIN_APP_USER_AGENT
 
 _REDDIT_API_URL_BASE = "https://oauth.reddit.com"
@@ -356,7 +355,7 @@ class RedditClient:
                 }
             )
             try:
-                with Timer() as t:
+                with Timer() as timer:
                     response = self._client.send(request)
             except httpx.TimeoutException as err:
                 metrics.put_metric("Timeout", 1)
@@ -396,7 +395,9 @@ class RedditClient:
                     metrics.put_metric("4xxError", 1)
                 elif response.status_code >= 500:
                     metrics.put_metric("5xxError", 1)
-                metrics.put_metric("Latency", t.elapsed_time * 1_000, "Microseconds")
+                metrics.put_metric(
+                    "Latency", timer.elapsed_time_in_milliseconds, "Milliseconds"
+                )
             finally:
                 metrics.put_metric("RequestCount", 1)
 
@@ -419,21 +420,6 @@ def _get_encoded_http_auth_credentials(reddit_secret: RedditSecret):
         f"{client_id}:{client_secret}".encode("utf-8")
     ).decode("ascii")
     return f"Basic {credentials}"
-
-
-class Timer:
-    """
-    Context manager for timing an operation.
-    """
-
-    def __enter__(self):
-        self._start_time = perf_counter_ns()
-        self.elapsed_time = 0
-        return self
-
-    def __exit__(self, _type: Any, _value: Any, _traceback: Any):
-        self.end_time = perf_counter_ns()
-        self.elapsed_time = self.end_time - self._start_time
 
 
 class RedditPermissionsError(Exception):

@@ -8,6 +8,7 @@ import requests
 
 from post_submitter.context import SubmissionContext
 from post_submitter.model import UpdateStatsPayload
+from post_submitter.prawwrap import run_praw_async_reddit_request
 from shared.analytics import DeletionCause, PostStats
 
 _KNOWN_ERROR_CODES = frozenset([503])
@@ -20,7 +21,8 @@ async def update_post_stats(
     body: UpdateStatsPayload,
     context: SubmissionContext,
 ):
-    submission: praw_models.Submission = cast(Any, await client.submission(id=body["reddit_post_id"]))  # type: ignore
+    async with run_praw_async_reddit_request("Reddit.submission"):
+        submission: praw_models.Submission = cast(Any, await client.submission(id=body["reddit_post_id"]))  # type: ignore
 
     try:
         post_details = PostStats(

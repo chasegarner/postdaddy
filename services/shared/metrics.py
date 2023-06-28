@@ -1,6 +1,6 @@
 import asyncio
 from contextlib import asynccontextmanager, contextmanager
-from time import perf_counter
+from time import perf_counter_ns
 from typing import Any
 
 from aws_embedded_metrics.logger.metrics_logger_factory import create_metrics_logger
@@ -29,10 +29,18 @@ async def use_async_metrics():
         await logger.flush()
 
 
-class timeit:
+class Timer:
+    """
+    Context manager for timing an operation.
+    """
+
     def __enter__(self):
-        self.time = perf_counter()
+        self._start_time = perf_counter_ns()
+        self.elapsed_time_in_milliseconds = 0
         return self
 
-    def __exit__(self, type_: Any, value: Any, traceback: Any):
-        self.time = perf_counter() - self.time
+    def __exit__(self, _type: Any, _value: Any, _traceback: Any):
+        self.end_time = perf_counter_ns()
+        self.elapsed_time_in_milliseconds = (
+            self.end_time - self._start_time
+        ) * 1_000_000

@@ -10,7 +10,7 @@ from shared.content.filesystem import ContentFilesystem
 from shared.content.tags import TagManager
 from shared.dynamo import DynamoAdapter
 from shared.events.model import generate_batch_item_failures
-from shared.metrics import timeit, use_async_metrics
+from shared.metrics import Timer, use_async_metrics
 from shared.reddit.accessor import get_async_praw_with_accessor
 from shared.reddit.authorization import RedditConnectionsAccessor
 from shared.reddit.client import RedditClient, RedditSecret
@@ -188,7 +188,7 @@ async def _run_event(
                     )
                     is not None
                 )
-                with timeit() as time_results:
+                with Timer() as timer:
                     await post_to_reddit(
                         client,
                         event_body,
@@ -196,23 +196,29 @@ async def _run_event(
                         _accessor.get_account_settings(entity_id, account_name),
                         is_user_paid,
                     )
-                metrics.put_metric("Duration", time_results.time, "Seconds")
+                metrics.put_metric(
+                    "Duration", timer.elapsed_time_in_milliseconds, "Milliseconds"
+                )
                 metrics.put_metric("Success", 1)
             elif event_body["event_type"] == "deletion":
                 metrics.put_dimensions(
                     {"Operation": "DeletePostFromRedditIfApplicable"}
                 )
                 metrics.put_metric("Count", 1)
-                with timeit() as time_results:
+                with Timer() as timer:
                     await delete_if_necessary(client, event_body, context)
-                metrics.put_metric("Duration", time_results.time, "Seconds")
+                metrics.put_metric(
+                    "Duration", timer.elapsed_time_in_milliseconds, "Milliseconds"
+                )
                 metrics.put_metric("Success", 1)
             elif event_body["event_type"] == "update-stats":
                 metrics.put_dimensions({"Operation": "UpdatePostStats"})
                 metrics.put_metric("Count", 1)
-                with timeit() as time_results:
+                with Timer() as timer:
                     result = await update_post_stats(client, event_body, context)
-                metrics.put_metric("Duration", time_results.time, "Seconds")
+                metrics.put_metric(
+                    "Duration", timer.elapsed_time_in_milliseconds, "Milliseconds"
+                )
                 metrics.put_metric("Success" if result else "Failure", 1)
             else:
                 metrics.put_dimensions({"Operation": "UnknownPostSubmitterOperation"})

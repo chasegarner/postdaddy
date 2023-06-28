@@ -17,6 +17,7 @@ import requests
 
 from post_submitter.context import SubmissionContext
 from post_submitter.model import NewPostPayload, NonRetryableError
+from post_submitter.prawwrap import run_praw_async_reddit_request
 from shared.analytics import PostDetails
 from shared.post_model import PostContentUploadInfo
 from shared.principal import ProxyPrincipal, SimplePrincipal
@@ -90,7 +91,6 @@ _KNOWN_REDDIT_ERRORS = _RETRYABLE_REDDIT_ERRORS.union(_NONRETRYABLE_REDDIT_ERROR
 logger = logging.getLogger(__name__)
 
 
-# TODO: Add metrics
 async def post_to_reddit(
     client: asyncpraw.Reddit,
     body: NewPostPayload,
@@ -98,10 +98,13 @@ async def post_to_reddit(
     reddit_account_settings: RedditAccountSettings,
     is_user_paid: bool,
 ):
-    subreddit: praw_models.Subreddit = cast(
-        Any, await client.subreddit(body["content"]["subreddit"])
-    )
-    await subreddit.load()
+    async with run_praw_async_reddit_request("Reddit.subreddit"):
+        subreddit: praw_models.Subreddit = cast(
+            Any, await client.subreddit(body["content"]["subreddit"])
+        )
+    async with run_praw_async_reddit_request("Subreddit.load"):
+        await subreddit.load()
+
     caveats: list[PostCaveats] = []
 
     principal = ProxyPrincipal(body["entity_id"], body["context_id"], body["user_id"])
@@ -142,11 +145,14 @@ async def post_to_reddit(
     logger.warning("Submitting post via PRAW: %s", submission_arguments)
     try:
         if "image_path" in submission_arguments:
-            submission = await subreddit.submit_image(**submission_arguments)  # type: ignore
+            async with run_praw_async_reddit_request("Subreddit.submit_image"):
+                submission = await subreddit.submit_image(**submission_arguments)  # type: ignore
         elif "video_path" in submission_arguments:
-            submission = await subreddit.submit_video(**submission_arguments)  # type: ignore
+            async with run_praw_async_reddit_request("Subreddit.submit_video"):
+                submission = await subreddit.submit_video(**submission_arguments)  # type: ignore
         else:
-            submission = await subreddit.submit(**submission_arguments)  # type: ignore
+            async with run_praw_async_reddit_request("Subreddit.submit"):
+                submission = await subreddit.submit(**submission_arguments)  # type: ignore
     except pc_exceptions.ServerError:
         logger.error(
             "Got a 500 back from Reddit, rescheduling to run in 5 minutes; id: %s",
@@ -222,13 +228,17 @@ async def post_to_reddit(
         raise NonRetryableError(str(e), send_to_dlq=True)
 
     submission = cast(praw_models.Submission, submission)
-    await submission.load()
+    async with run_praw_async_reddit_request("Submission.load"):
+        await submission.load()
     post_date = get_iso_time_string_from_epoch(submission.created_utc)
 
     try:
         if body["content"]["original_content"]:
             sub_moderation: SubmissionModeration = submission.mod
-            await sub_moderation.set_original_content()
+            async with run_praw_async_reddit_request(
+                "SubmissionModeration.set_original_content"
+            ):
+                await sub_moderation.set_original_content()
     except:
         # TODO: Check log files for this...
         logger.exception(
@@ -246,7 +256,8 @@ async def post_to_reddit(
                 logger.error("Posting comments as another account is not supported yet")
                 continue
             try:
-                await submission.reply(comment["body"])  # type: ignore
+                async with run_praw_async_reddit_request("Submission.reply"):
+                    await submission.reply(comment["body"])  # type: ignore
             except Exception:
                 logger.exception("Posting a comment failed")
                 caveats.append("comment_failed")
@@ -446,7 +457,12 @@ async def _does_flair_exist(flair_id: str, subreddit: praw_models.Subreddit):
     flair: SubredditFlair = subreddit.flair
     link_templates: SubredditLinkFlairTemplates = flair.link_templates
     try:
-        choices = [flair_obj async for flair_obj in link_templates.user_selectable()]
+        async with run_praw_async_reddit_request(
+            "SubredditLinkFlairTemplates.user_selectable"
+        ):
+            choices = [
+                flair_obj async for flair_obj in link_templates.user_selectable()
+            ]
     except (pc_exceptions.AsyncPrawcoreException, exceptions.PRAWException):
         logger.exception(
             "Could not resolve flair for subreddit %s", subreddit.display_name
