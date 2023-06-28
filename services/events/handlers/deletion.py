@@ -47,7 +47,7 @@ def run_delete_file_event(
     logger.info(
         "Received file deletion event for user %s, file_id %s", principal_id, file_id
     )
-    object_type, destination_prefix, raw_id = file_id.split("_", maxsplit=2)
+    object_type, destination_prefix, raw_id = file_id.split("_", maxsplit=3)
     if object_type == "file" and destination_prefix == "uc":
         _delete_file_from_uploadcare(context.uc_secret, raw_id)
 

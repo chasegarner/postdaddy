@@ -240,7 +240,8 @@ class UploadStatusRow(TypedDict):
     sk: Literal["upload_status"]
     code: UploadStatusCode
     ttl: int
-    filename: str
+    # This is not "filename" because that triggers the table watcher service event
+    original_filename: str
 
 
 # class FileSortBy(str, Enum):
@@ -379,7 +380,7 @@ class ContentFilesystem:
             _PARTITION_KEY_NAME: f"file_{file_id}",
             _SORT_KEY_NAME: "upload_status",
             "code": code,
-            "filename": filename,
+            "original_filename": filename,
             "ttl": int(time.time()) + (60 * 5),
         }
         self._table_adapter.write(upload_status_row)
@@ -405,7 +406,7 @@ class ContentFilesystem:
                 errors_map[file_id] = {
                     "id": file_id,
                     "code": result["code"],
-                    "filename": result["filename"],
+                    "filename": result["original_filename"],
                 }
             else:
                 files_to_query.add(file_id)
@@ -1002,6 +1003,11 @@ class UploadcareUrlGetter:
             return (
                 self.get_transformed_url(file_id, transforms)
                 + "-/preview/-/quality/smart_retina/-/format/auto/"
+            )
+        elif file_type == "animation":
+            return (
+                self.get_transformed_url(file_id, transforms)
+                + "gif2video/-/format/mp4/-/quality/normal/-/preview/500x300/"
             )
         return self.get_transformed_url(file_id, transforms)
 

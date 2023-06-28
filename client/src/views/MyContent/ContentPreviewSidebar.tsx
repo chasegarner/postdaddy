@@ -55,7 +55,7 @@ export function ContentPreviewSidebar(props: Props) {
   return (
     <Stack position={"relative"} spacing="6" pb="16">
       <Stack spacing={"4"}>
-        {(file.type === "image" || file.type === "animation") && (
+        {file.type === "image" && (
           <AspectRatio ratio={10 / 7}>
             <NsfwAwareImage
               src={file.preview_url}
@@ -65,7 +65,7 @@ export function ContentPreviewSidebar(props: Props) {
             />
           </AspectRatio>
         )}
-        {file.type === "video" && (
+        {(file.type === "video" || file.type === "animation") && (
           <NsfwAwareVideo
             src={file.preview_url}
             nsfw={file.classification !== "sfw"}

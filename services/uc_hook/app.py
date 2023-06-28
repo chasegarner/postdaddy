@@ -17,6 +17,7 @@ from shared.content.uc import UcAuthorizer, UcDeleter
 from shared.content.uc_types import UcKeys, UcWebhookPayloadV07
 from shared.dynamo import DynamoAdapter
 from shared.error import InvalidInputError
+from shared.principal import SimplePrincipal
 from shared.secret import get_typed_secret
 from shared.sqs_routing import Message, SqsRouter, StringDictionaryRouteResolver
 from shared.subscription import SubscriptionManager
@@ -195,6 +196,8 @@ def handle_file_uploaded(message: Message):
     if stage != _STAGE:
         return True
 
+    principal = SimplePrincipal.from_id(principal_id)
+
     try:
         metadata = _get_metadata_from_payload(hook_data)
     except RuntimeError:
@@ -208,7 +211,7 @@ def handle_file_uploaded(message: Message):
 
     file_attributes = _get_file_attributes_from_uc_file(user_id, hook_data, metadata)
 
-    subscription = _subscription_manager.get_subscription(principal_id)
+    subscription = _subscription_manager.get_subscription(principal.entity_id)
     is_user_email_verified = _user_manager.is_email_verified(user_id)
     limits = _subscription_manager.get_limits(
         subscription, _app_config["limits"], is_user_email_verified
