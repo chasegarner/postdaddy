@@ -237,7 +237,9 @@ function InnerView(props: InnerProps) {
             </Text> */}
           </Stack>
         ),
-        actionButtonText: "Delete Pending Imports",
+        actionButtonText: isDesktop
+          ? "Delete Pending Imports"
+          : "Delete Session",
         actionButtonProps: {
           colorScheme: "red",
           leftIcon: <FiTrash2 />,

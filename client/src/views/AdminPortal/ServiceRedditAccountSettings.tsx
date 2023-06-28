@@ -1,5 +1,6 @@
 import {
   Button,
+  Divider,
   HStack,
   Spinner,
   Stack,
@@ -20,9 +21,11 @@ import {
   generateNotification,
   showApiError,
 } from "../../context/NotificationContext";
+import { useIsDesktop } from "../../hooks/desktop";
 
 export function ServiceRedditAccountSettings() {
   const toast = useToast();
+  const isDesktop = useIsDesktop();
 
   const [serviceRedditAccounts, setServiceRedditAccounts] = React.useState<
     Record<ServiceRedditAccountType, string | null> | "error" | undefined
@@ -76,7 +79,11 @@ export function ServiceRedditAccountSettings() {
         {serviceRedditAccounts !== "error" &&
           serviceRedditAccounts !== undefined && (
             <Stack spacing={6}>
-              <HStack justify={"space-between"}>
+              <Stack
+                spacing={4}
+                direction={isDesktop ? "row" : "column"}
+                justify={"space-between"}
+              >
                 <Stack spacing={"0.5"}>
                   <Text color="emphasized" fontWeight="medium">
                     Main Account
@@ -91,8 +98,13 @@ export function ServiceRedditAccountSettings() {
                   valueName="indexing"
                   deleteAccount={deleteAccount}
                 />
-              </HStack>
-              <HStack justify={"space-between"}>
+              </Stack>
+              <Divider />
+              <Stack
+                spacing={"4"}
+                direction={isDesktop ? "row" : "column"}
+                justify={"space-between"}
+              >
                 <Stack spacing={"0.5"}>
                   <Text color="emphasized" fontWeight="medium">
                     SFW Account
@@ -106,7 +118,8 @@ export function ServiceRedditAccountSettings() {
                   valueName="indexing_sfw"
                   deleteAccount={deleteAccount}
                 />
-              </HStack>
+                D
+              </Stack>
             </Stack>
           )}
       </Card>
@@ -122,11 +135,12 @@ interface ConnectStackProps {
 
 function ConnectStack(props: ConnectStackProps) {
   const toast = useToast();
+  const isDesktop = useIsDesktop();
 
   const [loading, setLoading] = React.useState(false);
 
   return (
-    <HStack spacing={6}>
+    <HStack justify={"space-between"} spacing={6}>
       {props.value === null && (
         <Button
           isLoading={loading}
@@ -139,6 +153,7 @@ function ConnectStack(props: ConnectStackProps) {
         <>
           <Text fontWeight={"semibold"}>{props.value}</Text>
           <Button
+            size={isDesktop ? "md" : "sm"}
             isLoading={loading}
             colorScheme="red"
             onClick={async () => {
