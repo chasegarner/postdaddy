@@ -273,7 +273,9 @@ type UploadErrorCode =
   | "infected"
   | "bad_metadata"
   | "filename_taken"
-  | "quota_exceeded";
+  | "quota_exceeded"
+  | "max_duration_exceeded"
+  | "max_size_exceeded";
 
 interface UploadError {
   id: string;

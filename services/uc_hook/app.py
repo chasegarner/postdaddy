@@ -56,13 +56,17 @@ _ALLOWED_MIME_TYPES = frozenset(
         "image/webp",
         "image/heic",
         "image/heif",
+        "image/avif",
         "image/bmp",
         "image/tiff",
-        "video/webm",
+        # TODO (PD-24): Add WebM support (and other common formats)
+        # "video/webm",
         "video/mp4",
         "video/quicktime",
     ]
 )
+_FIFTEEN_MINUTES_IN_MILLISECONDS = 900000
+_TWENTY_MEGABYTES_IN_BYTES = int(2e7)
 
 _app_config: RootConfig = get_main_configuration()
 _uc_keys = get_typed_secret(_UC_SECRET_NAME, UcKeys)
@@ -243,6 +247,33 @@ def handle_file_uploaded(message: Message):
         _uc_deleter.delete_file(file_uuid)
         _content_manager.record_file_upload_status(file_id, filename, "disallowed_mime")
         tracer.put_metadata("upload_status", "invalid_type")
+        return True
+
+    if (
+        file_attributes["type"] == "image"
+        and file_attributes["size"] > _TWENTY_MEGABYTES_IN_BYTES
+    ):
+        logger.info("Deleting image file since it's larger than 20MB: %s", hook_data)
+        _uc_deleter.delete_file(file_uuid)
+        _content_manager.record_file_upload_status(
+            file_id, filename, "max_size_exceeded"
+        )
+        tracer.put_metadata("upload_status", "max_size_exceeded")
+        return True
+
+    # TODO (PD-25): Also validate this on the client side so we don't have to upload the entire video just to reject it
+    if (
+        file_attributes["type"] == "video"
+        and file_attributes["video"]["duration"] > _FIFTEEN_MINUTES_IN_MILLISECONDS
+    ):
+        logger.info(
+            "Deleting file since it's a video longer than 15 minutes: %s", hook_data
+        )
+        _uc_deleter.delete_file(file_uuid)
+        _content_manager.record_file_upload_status(
+            file_id, filename, "max_duration_exceeded"
+        )
+        tracer.put_metadata("upload_status", "max_duration_exceeded")
         return True
 
     try:

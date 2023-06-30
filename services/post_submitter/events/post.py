@@ -395,7 +395,7 @@ async def _prepare_post_for_praw(
             ):
                 file_path = await _get_file_path_or_download(
                     inner_content["info"]["file_id"],
-                    file_record["url"],
+                    context.filesystem.get_publishing_url_for_file(file_record),
                     inner_content["info"]["mime_type"],
                 )
                 media_url = await uploader.upload_media(
@@ -421,7 +421,7 @@ async def _prepare_post_for_praw(
         else:
             file_path = await _get_file_path_or_download(
                 inner_content["info"]["file_id"],
-                file_record["url"],
+                context.filesystem.get_publishing_url_for_file(file_record),
                 file_record["mime"],
             )
             if file_record["type"] == "animation":

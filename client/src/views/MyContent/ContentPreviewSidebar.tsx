@@ -6,6 +6,7 @@ import {
   Button,
   Divider,
   HStack,
+  Icon,
   IconButton,
   Stack,
   Text,
@@ -13,7 +14,13 @@ import {
 } from "@chakra-ui/react";
 import { NsfwAwareImage } from "../../components/NsfwAwareImage";
 import { formatBytes } from "../../utils";
-import { FaEdit, FaFileDownload, FaRegCopy, FaTrashAlt } from "react-icons/fa";
+import {
+  FaEdit,
+  FaExclamationTriangle,
+  FaFileDownload,
+  FaRegCopy,
+  FaTrashAlt,
+} from "react-icons/fa";
 import { NsfwAwareVideo } from "../../components/NsfwAwareVideo";
 import { FileDeleteModal } from "./components/FileDeleteModal";
 import { useActionModal } from "../../components/ActionDialog";
@@ -51,6 +58,15 @@ export function ContentPreviewSidebar(props: Props) {
   // TODO: Handle multiple files
 
   const file = files[0]!;
+
+  const showGifWarning =
+    file.type === "animation" &&
+    file.mime === "image/gif" &&
+    file.size > 100_000_000;
+  const showAdultVideoTruncationWarning =
+    file.type === "video" &&
+    file.classification === "adult" &&
+    file.video.duration > 60_000;
 
   return (
     <Stack position={"relative"} spacing="6" pb="16">
@@ -123,6 +139,23 @@ export function ContentPreviewSidebar(props: Props) {
           </Stack>
         </HStack>
       </Stack>
+      {showGifWarning && (
+        <HStack spacing={"4"}>
+          <Icon color="muted" as={FaExclamationTriangle}></Icon>
+          <Text fontSize={"sm"} color={"muted"}>
+            This GIF is larger than 100MB. It will be uploaded as a video.
+          </Text>
+        </HStack>
+      )}
+      {showAdultVideoTruncationWarning && (
+        <HStack spacing={"4"}>
+          <Icon color="muted" as={FaExclamationTriangle}></Icon>
+          <Text fontSize={"sm"} color={"muted"}>
+            This video is longer than 1 minute. Only the first minute will be
+            uploaded to RedGIFs.
+          </Text>
+        </HStack>
+      )}
       <Stack>
         <Text fontWeight={"medium"} color="gray.900">
           File Info

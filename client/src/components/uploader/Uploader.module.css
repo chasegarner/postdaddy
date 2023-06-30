@@ -16,7 +16,7 @@
 
     --cfg-pubkey: "6db2dd88de17c5a59049";
     --cfg-img-only: 0;
-    --cfg-accept: "image/jpeg, image/gif, image/png, image/webp, image/heic, image/heif, image/bmp, image/tiff, video/webm, video/mp4, video/quicktime";
+    --cfg-accept: "image/jpeg, image/gif, image/png, image/webp, image/heic, image/heif, image/avif, image/bmp, image/tiff, video/mp4, video/quicktime";
     --cfg-store: 1;
     --cfg-camera-mirror: 0;
     --cfg-source-list: "file, camera, url, facebook, gdrive, gphotos, dropbox, instagram, onedrive, box";

@@ -26,6 +26,7 @@ from shared.util import get_iso_time_string
 
 _PARTITION_KEY_NAME = "pid"
 _SORT_KEY_NAME = "sk"
+_ONE_HUNDRED_MEGABYTES_IN_BYTES = int(1e8)
 
 logger = logging.getLogger(__name__)
 
@@ -232,6 +233,8 @@ UploadStatusCode = Literal[
     "quota_exceeded",
     "invalid_filename",
     "filename_taken",
+    "max_duration_exceeded",
+    "max_size_exceeded",
 ]
 
 
@@ -716,6 +719,9 @@ class ContentFilesystem:
 
         return _unnamespace_metadata(metadata)
 
+    def get_publishing_url_for_file(self, record: FileRecord):
+        return _get_publishing_url(record)
+
     def query_file_metadata(
         self, principal_id: str, file_id: str, metadata_key_prefix: str
     ):
@@ -1010,6 +1016,35 @@ class UploadcareUrlGetter:
                 + "gif2video/-/format/mp4/-/quality/normal/-/preview/500x300/"
             )
         return self.get_transformed_url(file_id, transforms)
+
+
+def _get_publishing_url(
+    file_record: FileRecord,
+):
+    base_url = file_record["url"]
+    match file_record["type"]:
+        case "video":
+            return base_url
+        case "animation":
+            if (
+                file_record["mime"] == "image/gif"
+                and file_record["size"] <= _ONE_HUNDRED_MEGABYTES_IN_BYTES
+            ):
+                return base_url
+            else:
+                return base_url + "gif2video/-/format/mp4/-/quality/best/"
+        case "image":
+            match file_record["mime"]:
+                case "image/heic" | "image/heif" | "image/avif":
+                    return base_url + "-/quality/smart_retina/-/format/jpeg/"
+                case "image/bmp" | "image/tiff":
+                    return base_url + "-/format/png/"
+                case "image/webp":
+                    return base_url + "-/format/auto/"
+                case _:
+                    return base_url
+        case _:
+            return base_url
 
 
 def _compute_filename_sort_key(filename: str, upload_date: str):
