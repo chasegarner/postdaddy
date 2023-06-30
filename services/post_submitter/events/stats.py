@@ -21,7 +21,9 @@ async def update_post_stats(
     body: UpdateStatsPayload,
     context: SubmissionContext,
 ):
-    async with run_praw_async_reddit_request("Reddit.submission"):
+    async with run_praw_async_reddit_request(
+        "Reddit.submission", properties={"reddit_post_id": body["reddit_post_id"]}
+    ):
         submission: praw_models.Submission = cast(Any, await client.submission(id=body["reddit_post_id"]))  # type: ignore
 
     try:

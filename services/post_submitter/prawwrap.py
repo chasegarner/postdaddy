@@ -1,5 +1,6 @@
 import contextlib
 import logging
+from typing import Mapping
 
 from asyncpraw import exceptions as praw_exceptions
 from asyncprawcore import exceptions as prawcore_exceptions
@@ -11,7 +12,9 @@ logger = logging.getLogger(__name__)
 
 
 @contextlib.asynccontextmanager
-async def run_praw_async_reddit_request(operation_name: str):
+async def run_praw_async_reddit_request(
+    operation_name: str, *, properties: Mapping[str, str] | None = None
+):
 
     async with use_async_metrics() as metrics:
         metrics.put_dimensions(
@@ -86,4 +89,7 @@ async def run_praw_async_reddit_request(operation_name: str):
                 "Runtime", timer.elapsed_time_in_milliseconds, "Milliseconds"
             )
         finally:
+            if properties:
+                for key, value in properties.items():
+                    metrics.set_property(key, value)
             metrics.put_metric("OperationCount", 1)

@@ -395,14 +395,14 @@ def _get_next_fire_date(iso_post_date: str):
 
     time_since_posted = current_date - post_date
 
-    if time_since_posted < timedelta(hours=6):
-        return _get_nearest_five_minutes(current_date + timedelta(minutes=5))
-    elif time_since_posted < timedelta(hours=12):
-        return _get_nearest_five_minutes(current_date + timedelta(minutes=15))
+    if time_since_posted < timedelta(hours=1):
+        return _get_nearest_five_minutes(current_date + timedelta(minutes=15))  # 4
+    elif time_since_posted < timedelta(hours=6):
+        return _get_nearest_five_minutes(current_date + timedelta(hours=1))  # 5
     elif time_since_posted < timedelta(hours=24):
-        return _get_nearest_five_minutes(current_date + timedelta(hours=1))
-    elif time_since_posted < timedelta(days=7):
-        return _get_nearest_five_minutes(current_date + timedelta(days=1))
+        return _get_nearest_five_minutes(current_date + timedelta(hours=3))  # 5
+    elif time_since_posted < timedelta(days=4):
+        return _get_nearest_five_minutes(current_date + timedelta(days=1))  # 3
 
     return None
 
