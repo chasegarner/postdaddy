@@ -77,7 +77,7 @@ class SettingsAccessor:
         self._adapter = settings_table_adapter
 
     def get_settings(self, entity_id: str) -> UserSettings:
-        settings_data = self._adapter.read(**_make_keys(entity_id))
+        settings_data = self._adapter.read(**_make_keys(entity_id), consistent=False)
 
         if settings_data:
             with contextlib.suppress(KeyError):
@@ -105,6 +105,7 @@ class SettingsAccessor:
         self._adapter.update(
             **_make_keys(entity_id),
             values_to_update=values_to_update,
+            strict_update=False,
         )
 
 

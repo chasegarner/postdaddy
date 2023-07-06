@@ -17,7 +17,7 @@ def _update_entity_start_date(
     context: RunnerContext,
     _principal_id: str,
     update_entity_start_date_event_payload: UpdateEntityStartDateEventPayload,
-):
+) -> bool:
     # TODO: Need to increase event runner lambda timeout...
     context.usage_reaggregator.reaggregate_scheduled_post_counts(
         update_entity_start_date_event_payload["entity_id"],

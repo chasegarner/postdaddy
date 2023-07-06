@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 def _increment_tag_counters(
     context: RunnerContext, principal_id: str, event: CreateFileEventPayload
-):
+) -> bool:
     tag_values = event["created_file"]["tags"]
     if not tag_values:
         return True
@@ -25,7 +25,7 @@ def _increment_tag_counters(
 
 def _update_tag_counters(
     context: RunnerContext, principal_id: str, event: UpdateFileEventPayload
-):
+) -> bool:
     old_version_tags = set(event["previous_version"]["tags"])
     new_version_tags = set(event["current_version"]["tags"])
 
@@ -42,7 +42,7 @@ def _update_tag_counters(
 
 def _decrement_tag_counters(
     context: RunnerContext, principal_id: str, event: DeleteFileEventPayload
-):
+) -> bool:
     logger.info(
         "Received file deletion event for user %s, file_id %s",
         principal_id,

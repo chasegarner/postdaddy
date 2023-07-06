@@ -25,7 +25,7 @@ def run_delete_scheduled_posts_event(
     _context: RunnerContext,
     _principal_id: str,
     _event: DeleteAllScheduledPostsEventPayload,
-):
+) -> bool:
     logger.warning("Delete all scheduled post event received")
     # PostScheduler(context.post_table_name).delete_all_scheduled_posts(
     #     principal_id, event["context"]
@@ -35,19 +35,19 @@ def run_delete_scheduled_posts_event(
 
 def run_delete_account_event(
     _context: RunnerContext, _principal_id: str, _event: DeleteAccountEvent
-):
+) -> bool:
     return True
 
 
 def run_delete_file_event(
     context: RunnerContext, principal_id: str, event: DeleteFileEventPayload
-):
+) -> bool:
     deleted_file = event["deleted_file"]
     file_id = deleted_file["sk"]
     logger.info(
         "Received file deletion event for user %s, file_id %s", principal_id, file_id
     )
-    object_type, destination_prefix, raw_id = file_id.split("_", maxsplit=3)
+    object_type, destination_prefix, raw_id = file_id.split("_", maxsplit=2)
     if object_type == "file" and destination_prefix == "uc":
         _delete_file_from_uploadcare(context.uc_secret, raw_id)
 

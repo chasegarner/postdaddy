@@ -64,12 +64,14 @@ class FlagAccessor:
         return wrapper.flags
 
     def _get_flag_record(self, entity_id: str):
-        record = self._adapter.read(**_make_keys(entity_id))
+        record = self._adapter.read(**_make_keys(entity_id), consistent=False)
         return cast(_FlagRecord | None, record)
 
     def _write_flag_record(self, entity_id: str, flags: UserFlag):
         self._adapter.update(
-            **_make_keys(entity_id), values_to_update={"data": int(flags)}
+            **_make_keys(entity_id),
+            values_to_update={"data": int(flags)},
+            strict_update=False
         )
 
 

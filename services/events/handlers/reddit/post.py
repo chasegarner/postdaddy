@@ -19,7 +19,7 @@ def register_event_types():
 
 def handle_reddit_post_created(
     context: RunnerContext, principal_id: str, payload: RedditPostCreatedPayload
-):
+) -> bool:
     manager = RedditMetadataManager(context.content_filesystem)
     manager.handle_new_post(principal_id, payload["new_info"])
     principal = SimplePrincipal.from_id(principal_id)
@@ -38,7 +38,7 @@ def handle_reddit_post_created(
 
 def handle_reddit_post_updated(
     context: RunnerContext, principal_id: str, payload: RedditPostUpdatedPayload
-):
+) -> bool:
     manager = RedditMetadataManager(context.content_filesystem)
     manager.handle_update_post(principal_id, payload["old_info"], payload["new_info"])
     principal = SimplePrincipal.from_id(principal_id)
@@ -68,7 +68,7 @@ def handle_reddit_post_updated(
 
 def handle_reddit_post_deleted(
     context: RunnerContext, principal_id: str, payload: RedditPostDeletedPayload
-):
+) -> bool:
     manager = RedditMetadataManager(context.content_filesystem)
     manager.handle_deleted_post(principal_id, payload["old_info"])
     principal = SimplePrincipal.from_id(principal_id)

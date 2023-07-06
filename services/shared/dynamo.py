@@ -332,7 +332,7 @@ class DynamoAdapter:
             return list(itertools.chain.from_iterable(results))
 
     def query(self, args: QueryOpArgs, *, consistent: bool = False):
-        kwargs = {}
+        kwargs: dict[str, Any] = {}
         if args["limit"]:
             kwargs["Limit"] = args["limit"]
         if args["last_key"]:
@@ -450,7 +450,7 @@ class DynamoAdapter:
         self, args: QueryOpArgs, consistent: bool, is_parallel: bool, task_name: str
     ) -> _QueryReturnType:
         query_count = 0
-        kwargs = {}
+        kwargs: dict[str, Any] = {}
         if args["limit"]:
             kwargs["Limit"] = args["limit"]
         if args["index_name"]:
@@ -546,7 +546,7 @@ class DynamoAdapter:
         primary_key = {
             partition_key["name"]: partition_key["value"],
         }
-        kwargs = {"IndexName": index} if index else {}
+        kwargs: dict[str, Any] = {"IndexName": index} if index else {}
         self._table.delete_item(Key=primary_key, **kwargs)
 
     def delete_conditionally(
@@ -613,7 +613,7 @@ class DynamoAdapter:
             components.attribute_values[f":{partition_key['name']}"] = partition_key[
                 "value"
             ]
-            kwargs = {
+            kwargs: dict[str, Any] = {
                 "ConditionExpression": f"#{partition_key['name']} = :{partition_key['name']}{sort_key_eq}"
             }
         else:
@@ -682,7 +682,9 @@ class DynamoAdapter:
         }
         if min_value:
             attribute_values[":min_value"] = min_value
-            kwargs = {"ConditionExpression": "#field + :delta >= :min_value"}
+            kwargs: dict[str, Any] = {
+                "ConditionExpression": "#field + :delta >= :min_value"
+            }
         else:
             kwargs = {}
         return self._table.update_item(
@@ -735,7 +737,9 @@ class DynamoAdapter:
                 )
                 attribute_values[min_value_placeholder] = min_value
 
-            kwargs = {"ConditionExpression": " AND ".join(condition_expression_parts)}
+            kwargs: dict[str, Any] = {
+                "ConditionExpression": " AND ".join(condition_expression_parts)
+            }
         else:
             kwargs = {}
 

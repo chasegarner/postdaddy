@@ -284,3 +284,6 @@ class FailedUserVisiblePost(UserVisiblePostBase):
 UserVisiblePost = (
     ScheduledUserVisiblePost | CompletedUserVisiblePost | FailedUserVisiblePost
 )
+
+
+PostCaveats = Literal["missing_flair", "comment_failed", "oc_failed"]

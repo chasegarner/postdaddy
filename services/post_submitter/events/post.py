@@ -2,7 +2,7 @@ import contextlib
 import logging
 import mimetypes
 import pathlib
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, TypedDict, cast
 
 import asyncpraw
 from asyncpraw import exceptions, models as praw_models
@@ -19,12 +19,10 @@ from post_submitter.context import SubmissionContext
 from post_submitter.model import NewPostPayload, NonRetryableError
 from post_submitter.prawwrap import run_praw_async_reddit_request
 from shared.analytics import PostDetails
-from shared.post_model import PostContentUploadInfo
+from shared.post_model import PostCaveats, PostContentUploadInfo
 from shared.principal import ProxyPrincipal, SimplePrincipal
 from shared.reddit.authorization import RedditAccountSettings
 from shared.util import get_iso_time_string_from_epoch
-
-PostCaveats = Literal["missing_flair", "comment_failed", "oc_failed"]
 
 
 class _PrawSubmitArgumentsBaseOptional(TypedDict, total=False):

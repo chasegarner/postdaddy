@@ -17,7 +17,7 @@ def _delete_active_import_sessions_for_team(
     context: RunnerContext,
     principal_id: str,
     delete_team_payload: DeleteTeamEventPayload,
-):
+) -> bool:
     importer = RedditPostImporter(DynamoAdapter(context.import_reddit_post_table_name))
 
     for context_id in delete_team_payload["contexts"]:
@@ -33,7 +33,7 @@ def _delete_active_import_sessions_for_context(
     context: RunnerContext,
     principal_id: str,
     delete_context_payload: DeleteContextEventPayload,
-):
+) -> bool:
     principal = ProxyPrincipal(
         principal_id, delete_context_payload["context_id"], "events"
     )

@@ -8,7 +8,7 @@ from http import HTTPStatus
 import json
 import logging
 import traceback
-from typing import Any, Generic, NamedTuple, TypeVar, cast
+from typing import Any, Generic, NamedTuple, TypeVar, cast, overload
 
 from shared.error import (
     ConflictError,
@@ -94,10 +94,11 @@ class Cookie:
 
 
 _T = TypeVar("_T")
+_VT_co = TypeVar("_VT_co", covariant=True)
 
 
-class CaseInsensitiveStringMapping(Mapping[str, _T], Generic[_T]):
-    def __init__(self, raw_headers: dict[str, _T]):
+class CaseInsensitiveStringMapping(Mapping[str, _VT_co], Generic[_VT_co]):
+    def __init__(self, raw_headers: dict[str, _VT_co]):
         self._raw_headers = {key.lower(): value for key, value in raw_headers.items()}
 
     def __contains__(self, key: object):
@@ -117,11 +118,19 @@ class CaseInsensitiveStringMapping(Mapping[str, _T], Generic[_T]):
     def __str__(self):
         return str(self._raw_headers.items())
 
-    def get(self, key: str, default_value: _T | None = None) -> str | _T | None:
+    @overload
+    def get(self, __key: str) -> None | _VT_co:
+        ...
+
+    @overload
+    def get(self, __key: str, default: None | _T) -> _VT_co | _T:
+        ...
+
+    def get(self, key: str, default: _T | None = None) -> _VT_co | _T | None:
         try:
             return self[key]
         except KeyError:
-            return default_value
+            return default
 
     def items(self):
         return self._raw_headers.items()
@@ -159,9 +168,9 @@ RouteHandler = Callable[[RequestContext, PrincipalType], Mapping[str, Any]]
 RouteOptions = NamedTuple(
     "RouteOptions",
     [
-        ("entry", RouteHandler[PrincipalType]),
-        ("user_resolver", PrincipalBuilder[PrincipalType] | None),
-        ("authorizer", Callable[[PrincipalType], bool] | None),
+        ("entry", RouteHandler[Any]),
+        ("user_resolver", PrincipalBuilder[Any] | None),
+        ("authorizer", Callable[[Any], bool] | None),
     ],
 )
 PublicRoutes = dict[str, dict[HttpMethod, PublicRouteHandler]]

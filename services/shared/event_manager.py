@@ -136,6 +136,7 @@ class EventManager:
     def mark_event_as_succeeded(self, event: RawScheduledEvent, result: EventResult):
         self._table_adapter.update(
             **_make_keys(event["principal_id"], event["sort_key"]),
+            strict_update=False,
             values_to_update={
                 "ttl": get_epoch_with_offset(timedelta(days=30)),
                 "started_date": result.start_time,
@@ -152,7 +153,7 @@ class EventManager:
         *,
         exception: Exception | None = None,
     ):
-        keys = _make_keys(event["principal_id"], event["sort_key"])
+        keys: dict[str, Any] = _make_keys(event["principal_id"], event["sort_key"])
         logger.error("Event failed; reference keys [%s]", keys)
         if exception:
             self._table_adapter.update(
@@ -178,6 +179,7 @@ class EventManager:
     def mark_event_as_skipped(self, event: RawScheduledEvent):
         self._table_adapter.update(
             **_make_keys(event["principal_id"], event["sort_key"]),
+            strict_update=False,
             values_to_update={
                 "ttl": get_epoch_with_offset(timedelta(days=30)),
                 "status": ScheduledEventStatus.SKIPPED,

@@ -21,6 +21,7 @@ from shared.post_model import (
     DynamoPostDeletion,
     DynamoStandalonePost,
     LifecycleStatus,
+    PostCaveats,
     PostContentUploadInfo,
     PostStatus,
     RawPostContent,
@@ -552,7 +553,7 @@ class PostScheduler:
         sort_key: str,
         posted_date: str,
         url: str,
-        caveats: list[str],
+        caveats: list[PostCaveats],
         upload: PostContentUploadInfo | None,
     ):
         return self._get_and_update_post_status(

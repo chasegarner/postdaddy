@@ -23,7 +23,7 @@ class SqsAdapter:
         deduplication_id: str | None = None,
     ):
         if deduplication_id:
-            args = {
+            args: dict[str, Any] = {
                 "MessageDeduplicationId": deduplication_id,
                 "MessageGroupId": "default",
             }

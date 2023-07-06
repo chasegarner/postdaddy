@@ -424,7 +424,9 @@ class RedditConnectionsAccessor:
         return [_make_user_facing_reddit_account_info(row) for row in account_rows]
 
     def get_account_info(self, entity_id: str, account_name: str):
-        result = self._adapter.read(**_make_info_keys(entity_id, account_name))
+        result = self._adapter.read(
+            **_make_info_keys(entity_id, account_name), consistent=False
+        )
         if not result:
             raise NonExistentConnectionError(account_name)
         return _make_user_facing_reddit_account_info(
@@ -455,17 +457,23 @@ class RedditConnectionsAccessor:
     def _get_account_info_record(self, entity_id: str, account_name: str):
         return cast(
             RawRedditAccountInfoRow | None,
-            self._adapter.read(**_make_info_keys(entity_id, account_name.lower())),
+            self._adapter.read(
+                **_make_info_keys(entity_id, account_name.lower()), consistent=False
+            ),
         )
 
     def _get_account_token_record(self, entity_id: str, account_name: str):
         return cast(
             _RawRedditAccountTokenRow | None,
-            self._adapter.read(**_make_token_keys(entity_id, account_name.lower())),
+            self._adapter.read(
+                **_make_token_keys(entity_id, account_name.lower()), consistent=False
+            ),
         )
 
     def _get_account_settings_record(self, entity_id: str, account_name: str):
-        settings = self._adapter.read(**_make_settings_keys(entity_id, account_name))
+        settings = self._adapter.read(
+            **_make_settings_keys(entity_id, account_name), consistent=False
+        )
         return cast(_RawRedditAccountSettingsRow | None, settings)
 
     def _get_account_info_records(self, entity_id: str):
@@ -495,6 +503,7 @@ class RedditConnectionsAccessor:
                 "scope": set(payload["scope"].split()),
             },
             **_make_token_keys(entity_id, account_name.lower()),
+            strict_update=False,
         )
         return new_expiry_time
 
@@ -506,10 +515,12 @@ class RedditConnectionsAccessor:
         self._adapter.update(
             values_to_update={"linked": False},
             **_make_token_keys(entity_id, account_name.lower()),
+            strict_update=False,
         )
         self._adapter.update(
             values_to_update={"linked": False},
             **_make_info_keys(entity_id, account_name.lower()),
+            strict_update=False,
         )
 
     def set_linked_redgifs_account(
@@ -517,6 +528,7 @@ class RedditConnectionsAccessor:
     ):
         self._adapter.update(
             **_make_settings_keys(entity_id, reddit_username),
+            strict_update=False,
             values_to_update={
                 "redgifs_account": redgifs_username,
             },
@@ -525,6 +537,7 @@ class RedditConnectionsAccessor:
     def clear_linked_redgifs_account(self, entity_id: str, reddit_username: str):
         self._adapter.update(
             **_make_settings_keys(entity_id, reddit_username),
+            strict_update=False,
             values_to_update={"redgifs_account": None},
         )
 
@@ -565,7 +578,8 @@ def has_service_tokens_for(
     token_row = cast(
         _RawRedditAccountTokenRow | None,
         social_accounts_table_adapter.read(
-            **_make_token_keys(_SERVICE_IDENTIFIER, account_identifier)
+            **_make_token_keys(_SERVICE_IDENTIFIER, account_identifier),
+            consistent=False,
         ),
     )
     return token_row is not None
