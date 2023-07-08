@@ -9,7 +9,7 @@ from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.principal import SimplePrincipal
 from shared.thirdparty.uploader import AuthorizationInfo, DeletionInfo, Uploader
 
-KnownProvider = Literal["imgur", "redgifs"]
+KnownProvider = Literal["imgur", "redgifs", "imgvault"]
 
 
 class _PreviousUploadRecord(TypedDict):

@@ -25,6 +25,7 @@ interface Props extends StackProps {
   socialAccountsTable: Table;
   redditApplicationSecret: ISecret;
   redgifsSecret: ISecret;
+  imgvaultSecret: ISecret;
   baseApiEndpoint: string;
   postTable: Table;
   alarmTopic: ITopic;
@@ -73,6 +74,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
         SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
         REDDIT_SECRET_NAME: props.redditApplicationSecret.secretName,
         REDGIFS_SECRET_NAME: props.redgifsSecret.secretName,
+        IMGVAULT_SECRET_NAME: props.imgvaultSecret.secretName,
         BASE_API_ENDPOINT: props.baseApiEndpoint,
         POST_TABLE_NAME: props.postTable.tableName,
         CONTENT_FILESYSTEM_TABLE_NAME: props.contentFilesystemTable.tableName,
@@ -137,6 +139,7 @@ export class RedditPostSubmissionServiceStack extends Stack {
 
     props.redditApplicationSecret.grantRead(lambda);
     props.redgifsSecret.grantRead(lambda);
+    props.imgvaultSecret.grantRead(lambda);
 
     const alarmAction = new SnsAction(props.alarmTopic);
 

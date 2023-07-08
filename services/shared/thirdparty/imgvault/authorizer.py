@@ -9,6 +9,11 @@ _SORT_KEY_NAME = "sk"
 _ACCOUNT_TOKENS_SORT_KEY = "tokens_imgvault"
 
 
+class ImgvaultSecret(TypedDict):
+    id: str
+    secret: str
+
+
 class _ImgvaultTokenRecord(TypedDict):
     id: str  # aka entity_id
     sk: str  # Should be in format f"tokens_{service}_{username}
@@ -17,7 +22,7 @@ class _ImgvaultTokenRecord(TypedDict):
     secret: str
 
 
-class ImgvaultAuthorizer:
+class ImgvaultConnectionsAccessor:
     def __init__(
         self, *, broker_key: ImgvaultKey, social_accounts_table_adapter: DynamoAdapter
     ):

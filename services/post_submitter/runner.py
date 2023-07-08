@@ -18,6 +18,11 @@ from shared.scheduler import PostScheduler
 from shared.secret import get_typed_secret
 from shared.subscription import SubscriptionManager
 from shared.thirdparty.imgur import ImgurClient
+from shared.thirdparty.imgvault.api import ImgvaultKey
+from shared.thirdparty.imgvault.authorizer import (
+    ImgvaultConnectionsAccessor,
+    ImgvaultSecret,
+)
 from shared.thirdparty.redgifs.authorizer import (
     RedgifsAuthorizer,
     RedgifsConnectionsAccessor,
@@ -51,6 +56,7 @@ IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
 DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require("THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME")
 REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
+IMGVAULT_SECRET_NAME = require("IMGVAULT_SECRET_NAME")
 
 
 logger = logging.getLogger(__name__)
@@ -61,6 +67,7 @@ tracer = Tracer(service="PostSubmitterService")
 _social_accounts_adapter = DynamoAdapter(SOCIAL_ACCOUNTS_TABLE_NAME)
 _reddit_secret = get_typed_secret(REDDIT_SECRET_NAME, RedditSecret)
 _redgifs_secret = get_typed_secret(REDGIFS_SECRET_NAME, RedgifsSecret)
+_imgvault_secret = get_typed_secret(IMGVAULT_SECRET_NAME, ImgvaultSecret)
 _accessor = RedditConnectionsAccessor(
     reddit_table_adapter=_social_accounts_adapter,
     base_api_endpoint=BASE_API_ENDPOINT,
@@ -90,6 +97,10 @@ _redgifs_account_accessor = RedgifsConnectionsAccessor(
         redgifs_secret=_redgifs_secret, own_base_api_endpoint=BASE_API_ENDPOINT
     ),
 )
+_imgvault_account_accessor = ImgvaultConnectionsAccessor(
+    broker_key=ImgvaultKey(_imgvault_secret["id"], _imgvault_secret["secret"]),
+    social_accounts_table_adapter=_social_accounts_adapter,
+)
 
 
 # TODO: If an event fails with an unhandled exception, it should be delated and noted as such.
@@ -114,6 +125,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
         _analytics_manager,
         _subscription_manager,
         _redgifs_account_accessor,
+        _imgvault_account_accessor,
         _third_party_upload_tracker_table_adapter,
     )
 
