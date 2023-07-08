@@ -8,8 +8,6 @@ from typing import Literal, TypedDict, TypeVar, cast
 
 import httpx
 
-from shared.thirdparty import uploader
-
 _USER_ENDPOINT = "https://api.imgvau.lt/v1/broker/user"
 _FILE_ENDPOINT = "https://api.imgvau.lt/v1/file"
 
@@ -18,6 +16,16 @@ logger = logging.getLogger(__name__)
 
 
 _T = TypeVar("_T")
+
+
+class _NewUser(TypedDict):
+    id: str
+    secret: str
+
+
+class _CreateUserResponse(TypedDict):
+    status: Literal["success"]
+    user: _NewUser
 
 
 class _InnerUploadRequest(TypedDict):
@@ -68,20 +76,13 @@ class ImgvaultUploadData:
 
 
 @dataclass(frozen=True)
-class UserKey:
-    user_id: str
-    user_secret: str
+class ImgvaultKey:
+    id: str
+    secret: str
 
     def build_authorization_header(self):
-        credentials = base64.b64encode(
-            f"{self.user_id}:{self.user_secret}".encode()
-        ).decode()
+        credentials = base64.b64encode(f"{self.id}:{self.secret}".encode()).decode()
         return f"Basic {credentials}"
-
-
-@dataclass(frozen=True)
-class DeletionInfo:
-    file_id: str
 
 
 class Imgvault:
@@ -113,7 +114,12 @@ class Imgvault:
     ):
         await self._async_client.aclose()
 
-    async def upload_media(self, user_key: UserKey, file_path: Path, keep_audio: bool):
+    def create_user(self, broker_key: ImgvaultKey):
+        return _create_user(self._client, broker_key)
+
+    async def upload_media(
+        self, user_key: ImgvaultKey, file_path: Path, keep_audio: bool
+    ):
         token_response = await _get_signed_post_request(self._async_client, user_key)
         if token_response is None:
             return None
@@ -149,7 +155,7 @@ class Imgvault:
 
         return None
 
-    def delete_media(self, user_key: UserKey, file_id: str):
+    def delete_media(self, user_key: ImgvaultKey, file_id: str):
         response = _delete_media(self._client, user_key, file_id)
 
         if response is None:
@@ -157,7 +163,7 @@ class Imgvault:
 
         return True
 
-    async def was_media_deleted(self, user_key: UserKey, file_id: str):
+    async def was_media_deleted(self, user_key: ImgvaultKey, file_id: str):
         upload_status_response = await _get_file_info(
             self._async_client, file_id, user_key
         )
@@ -170,41 +176,21 @@ class Imgvault:
         return file["status"] == "deleted"
 
 
-class ImgvaultUploader(uploader.Uploader[UserKey, DeletionInfo]):
-    async def upload_image_async(
-        self, authorization: UserKey, path: Path
-    ) -> uploader.UploadInformation[DeletionInfo] | None:
-        async with Imgvault() as iv:
-            result = await iv.upload_media(authorization, path, False)
-
-        if result is None:
-            return None
-
-        return uploader.UploadInformation(result.url, DeletionInfo(result.id))
-
-    async def upload_video_async(
-        self, authorization: UserKey, path: Path, disable_audio: bool
-    ) -> uploader.UploadInformation[DeletionInfo] | None:
-        async with Imgvault() as iv:
-            result = await iv.upload_media(authorization, path, disable_audio)
-
-        if result is None:
-            return None
-
-        return uploader.UploadInformation(result.url, DeletionInfo(result.id))
-
-    def delete_media(self, authorization: UserKey, info: DeletionInfo):
-        with Imgvault() as iv:
-            return iv.delete_media(authorization, info.file_id)
-
-    async def was_media_deleted_async(self, authorization: UserKey, link: str) -> bool:
-        async with Imgvault() as iv:
-            id = link.rsplit("/", maxsplit=1)
-            file_components = id[-1].split(".")
-            return await iv.was_media_deleted(authorization, file_components[0])
+def _create_user(client: httpx.Client, broker_key: ImgvaultKey):
+    return _run_request(
+        client,
+        httpx.Request(
+            "POST",
+            _USER_ENDPOINT,
+            headers={
+                "Authorization": broker_key.build_authorization_header(),
+            },
+        ),
+        _CreateUserResponse,
+    )
 
 
-async def _get_signed_post_request(client: httpx.AsyncClient, user_key: UserKey):
+async def _get_signed_post_request(client: httpx.AsyncClient, user_key: ImgvaultKey):
     return await _run_async_request(
         client,
         httpx.Request(
@@ -235,7 +221,9 @@ async def _upload_file(
     return response.status_code == 204
 
 
-async def _get_file_info(client: httpx.AsyncClient, file_id: str, user_key: UserKey):
+async def _get_file_info(
+    client: httpx.AsyncClient, file_id: str, user_key: ImgvaultKey
+):
     return await _run_async_request(
         client,
         httpx.Request(
@@ -249,7 +237,7 @@ async def _get_file_info(client: httpx.AsyncClient, file_id: str, user_key: User
     )
 
 
-def _delete_media(client: httpx.Client, user_key: UserKey, file_id: str):
+def _delete_media(client: httpx.Client, user_key: ImgvaultKey, file_id: str):
     return _run_request(
         client,
         httpx.Request(
