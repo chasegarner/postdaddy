@@ -33,7 +33,7 @@ class ImgvaultConnectionsAccessor:
         record = self._get_token_for_user(principal)
 
         if not record:
-            key = self._get_initial_key()
+            key = self._get_initial_key(principal)
             self._write_token(principal, key)
             return key
 
@@ -45,9 +45,11 @@ class ImgvaultConnectionsAccessor:
         )
         return cast(_ImgvaultTokenRecord | None, record)
 
-    def _get_initial_key(self):
+    def _get_initial_key(self, principal: SimplePrincipal):
         with Imgvault() as imgvault:
-            response = imgvault.create_user(self._broker_key)
+            response = imgvault.create_user(
+                self._broker_key, principal.entity_id, "contact@postdaddy.com"
+            )
 
         if response is None:
             raise AuthorizationError("Could not generate credentials for user")

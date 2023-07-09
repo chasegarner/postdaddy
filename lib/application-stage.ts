@@ -310,6 +310,7 @@ export class ApplicationStage extends Stage {
       authorizerServiceStack,
       fireDateIndexName: sharedResourceStack.fireDateIndexName,
       redgifsSecret: sharedResourceStack.redgifsSecret,
+      imgvaultSecret: sharedResourceStack.imgvaultSecret,
       thirdPartyUploadTrackerTable:
         sharedResourceStack.thirdPartyUploadTrackerTable,
     });
@@ -340,6 +341,7 @@ export class ApplicationStage extends Stage {
           socialAccountsTable: sharedResourceStack.socialAccountsTable,
           redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
           redgifsSecret: sharedResourceStack.redgifsSecret,
+          imgvaultSecret: sharedResourceStack.imgvaultSecret,
           baseApiEndpoint,
           postTable: sharedResourceStack.postTable,
           alarmTopic: sharedResourceStack.alarmTopic,

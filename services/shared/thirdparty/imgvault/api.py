@@ -114,8 +114,8 @@ class Imgvault:
     ):
         await self._async_client.aclose()
 
-    def create_user(self, broker_key: ImgvaultKey):
-        return _create_user(self._client, broker_key)
+    def create_user(self, broker_key: ImgvaultKey, label: str, contact: str):
+        return _create_user(self._client, broker_key, label, contact)
 
     async def upload_media(
         self, user_key: ImgvaultKey, file_path: Path, keep_audio: bool
@@ -176,7 +176,9 @@ class Imgvault:
         return file["status"] == "deleted"
 
 
-def _create_user(client: httpx.Client, broker_key: ImgvaultKey):
+def _create_user(
+    client: httpx.Client, broker_key: ImgvaultKey, label: str, contact: str
+):
     return _run_request(
         client,
         httpx.Request(
@@ -185,6 +187,7 @@ def _create_user(client: httpx.Client, broker_key: ImgvaultKey):
             headers={
                 "Authorization": broker_key.build_authorization_header(),
             },
+            json={"label": label, "contact": contact},
         ),
         _CreateUserResponse,
     )

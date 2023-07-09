@@ -17,7 +17,7 @@ def get_info_for_subreddit(
     if not SUBREDDIT_NAME_REGEX.match(subreddit):
         raise error.SubredditNoExist
 
-    request = reddit_client.get_subreddit_info(subreddit, access_token)
+    request = reddit_client.get_subreddit_info(access_token, subreddit)
 
     if request is None or request.status_code >= 500:
         raise error.RedditError
