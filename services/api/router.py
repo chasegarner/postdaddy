@@ -41,6 +41,12 @@ from shared.sqs import SqsAdapter
 from shared.subscription import SubscriptionManager
 from shared.teams import TeamManager
 from shared.thirdparty.imgur import ImgurClient
+from shared.thirdparty.imgvault.api import ImgvaultKey
+from shared.thirdparty.imgvault.authorizer import (
+    ImgvaultConnectionsAccessor,
+    ImgvaultSecret,
+)
+from shared.thirdparty.imgvault.uploader import DeletionInfo, ImgvaultUploader
 from shared.thirdparty.redgifs.authorizer import (
     RedgifsAuthorizer,
     RedgifsConnectionsAccessor,
@@ -81,6 +87,7 @@ _FILTER_TRACKER_TABLE_NAME = require("FILTER_TRACKER_TABLE_NAME")
 _CRISP_SECRET_NAME = require("CRISP_SECRET_NAME")
 _DATE_INDEX_NAME = require("DATE_INDEX_NAME")
 _REDGIFS_SECRET_NAME = require("REDGIFS_SECRET_NAME")
+_IMGVAULT_SECRET_NAME = require("IMGVAULT_SECRET_NAME")
 _IMGUR_CLIENT_ID = require("IMGUR_CLIENT_ID")
 _THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME = require(
     "THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME"
@@ -121,6 +128,11 @@ _redgifs_connections_accessor = RedgifsConnectionsAccessor(
     authorizer=RedgifsAuthorizer(
         redgifs_secret=_redgifs_secret, own_base_api_endpoint=_BASE_API_ENDPOINT
     ),
+)
+_imgvault_secret = get_typed_secret(_IMGVAULT_SECRET_NAME, ImgvaultSecret)
+_imgvault_connecitons_accessor = ImgvaultConnectionsAccessor(
+    broker_key=ImgvaultKey(_imgvault_secret["id"], _imgvault_secret["secret"]),
+    social_accounts_table_adapter=_reddit_table_adapter,
 )
 _reddit_post_importer = RedditPostImporter(
     DynamoAdapter(_IMPORT_REDDIT_POST_TABLE_NAME)
@@ -243,6 +255,15 @@ def _redgifs_uploader_builder(access_token: str):
     )
 
 
+def _imgvault_uploader_builder(user_key: ImgvaultKey):
+    return UploadHandler[ImgvaultKey, DeletionInfo](
+        authorization=user_key,
+        inner_uploader=ImgvaultUploader(),
+        provider_name="imgvault",
+        table_adapter=_third_party_upload_tracker_table_adapter,
+    )
+
+
 def _build_user_controller():
     return UserController(
         connections_accessor=_reddit_connections_accessor,
@@ -270,6 +291,8 @@ def _build_user_controller():
         redgifs_connections_accessor=_redgifs_connections_accessor,
         imgur_uploader=_imgur_uploader,
         redgifs_uploader_builder=_redgifs_uploader_builder,
+        imgvault_connections_accessor=_imgvault_connecitons_accessor,
+        imgvault_uploader_builder=_imgvault_uploader_builder,
         cursor_manager=_cursor_manager,
     )
 
@@ -301,6 +324,8 @@ def _build_team_controller():
         redgifs_connections_accessor=_redgifs_connections_accessor,
         imgur_uploader=_imgur_uploader,
         redgifs_uploader_builder=_redgifs_uploader_builder,
+        imgvault_connections_accessor=_imgvault_connecitons_accessor,
+        imgvault_uploader_builder=_imgvault_uploader_builder,
         cursor_manager=_cursor_manager,
     )
 

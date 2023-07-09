@@ -63,6 +63,9 @@ from shared.scheduler import PostScheduler
 from shared.settings import SettingsAccessor
 from shared.subscription import Subscription, SubscriptionManager
 from shared.teams import Permission, TeamManager, TeamMetadata, require
+from shared.thirdparty.imgvault import authorizer as imgvault_authorizer
+from shared.thirdparty.imgvault.api import ImgvaultKey
+from shared.thirdparty.imgvault.uploader import DeletionInfo
 from shared.thirdparty.redgifs import authorizer as redgifs_authorizer
 from shared.types import DateRange
 from shared.uploads import UploadHandler
@@ -107,6 +110,10 @@ class Controller(metaclass=abc.ABCMeta):
         redgifs_connections_accessor: redgifs_authorizer.RedgifsConnectionsAccessor,
         imgur_uploader: UploadHandler[None, str],
         redgifs_uploader_builder: Callable[[str], UploadHandler[str, str]],
+        imgvault_connections_accessor: imgvault_authorizer.ImgvaultConnectionsAccessor,
+        imgvault_uploader_builder: Callable[
+            [ImgvaultKey], UploadHandler[ImgvaultKey, DeletionInfo]
+        ],
         cursor_manager: CursorManager,
     ):
         self._reddit_accessor = connections_accessor
@@ -133,7 +140,9 @@ class Controller(metaclass=abc.ABCMeta):
         self._flag_accessor = flag_accessor
         self._redgifs_connections_accessor = redgifs_connections_accessor
         self._imgur_uploader = imgur_uploader
+        self._imgvault_connections_accessor = imgvault_connections_accessor
         self._redgifs_uploader_builder = redgifs_uploader_builder
+        self._imgvault_uploader_builder = imgvault_uploader_builder
         self._cursor_manager = cursor_manager
 
     # @functools.cached_property
@@ -765,6 +774,13 @@ class Controller(metaclass=abc.ABCMeta):
         match service:
             case "imgur":
                 data = self._imgur_uploader.get_content_data(principal, url)
+            case "imgvault":
+                imgvault_key = self._imgvault_connections_accessor.get_user_key(
+                    principal
+                )
+                data = self._imgvault_uploader_builder(imgvault_key).get_content_data(
+                    principal, url
+                )
             case "redgifs":
                 access_token = self._get_redgifs_access_token(principal, username)
                 data = self._redgifs_uploader_builder(access_token).get_content_data(
@@ -790,6 +806,13 @@ class Controller(metaclass=abc.ABCMeta):
         match service:
             case "imgur":
                 self._imgur_uploader.delete_content(principal, url)
+            case "imgvault":
+                imgvault_key = self._imgvault_connections_accessor.get_user_key(
+                    principal
+                )
+                self._imgvault_uploader_builder(imgvault_key).delete_content(
+                    principal, url
+                )
             case "redgifs":
                 access_token = self._get_redgifs_access_token(principal, username)
                 self._redgifs_uploader_builder(access_token).delete_content(

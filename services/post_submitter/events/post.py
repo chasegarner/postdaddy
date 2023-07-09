@@ -358,14 +358,14 @@ async def _prepare_post_for_praw(
 
         # TODO: over18 applies to stuff like r/cigars but also r/ass...need another way to disambiguate the image host
         # Or just force the user to select a tag with a combo box with no default...
-        use_imgur = (
+        use_imgvault = (
             file_record["classification"] == "nsfw" or subreddit.over18
         ) and file_record["type"] == "video"
         use_redgifs = (
             file_record["classification"] == "adult" and file_record["type"] == "video"
         )
 
-        if use_imgur or use_redgifs:
+        if use_imgvault or use_redgifs:
 
             if use_redgifs:
                 service_name = "redgifs"
@@ -379,8 +379,9 @@ async def _prepare_post_for_praw(
                 )
                 uploader = context.make_redgifs_uploader(access_token)
             else:
-                service_name = "imgur"
-                uploader = context.imgur_uploader
+                service_name = "imgvault"
+                user_key = context.imgvault_connections_accessor.get_user_key(principal)
+                uploader = context.make_imgvault_uploader(user_key)
                 account_to_use = None
 
             previous_upload_url = uploader.get_previous_upload_url(

@@ -56,6 +56,7 @@ interface Props extends StackProps {
   fireDateIndexName: string;
   redgifsSecret: ISecret;
   thirdPartyUploadTrackerTable: ITable;
+  imgvaultSecret: ISecret;
 }
 
 export class ApiServiceStack extends Stack {
@@ -105,6 +106,7 @@ export class ApiServiceStack extends Stack {
         USERS_TABLE_NAME: props.usersTable.tableName,
         FILTER_TRACKER_TABLE_NAME: props.filterTrackerTable.tableName,
         CRISP_SECRET_NAME: props.crispSecret.secretName,
+        IMGVAULT_SECRET_NAME: props.imgvaultSecret.secretName,
         REDGIFS_SECRET_NAME: props.redgifsSecret.secretName,
         DATE_INDEX_NAME: props.fireDateIndexName,
         THIRD_PARTY_UPLOAD_TRACKER_TABLE_NAME:
@@ -300,6 +302,7 @@ export class ApiServiceStack extends Stack {
     props.ucSecret.grantRead(lambda);
     props.crispSecret.grantRead(lambda);
     props.redgifsSecret.grantRead(lambda);
+    props.imgvaultSecret.grantRead(lambda);
 
     props.usersTable.grant(lambda, "dynamodb:GetItem", "dynamodb:UpdateItem");
 

@@ -205,4 +205,5 @@ export const thirdPartyUploadserviceNameToUserVisibleName: Record<
 > = {
   imgur: "Imgur",
   redgifs: "RedGIFs",
+  imgvault: "imgvau.lt",
 } as const;
