@@ -1,12 +1,11 @@
-from dataclasses import dataclass
 from pathlib import Path
+from typing import TypedDict
 
 from shared.thirdparty import uploader
 from shared.thirdparty.imgvault.api import Imgvault, ImgvaultKey
 
 
-@dataclass(frozen=True)
-class DeletionInfo:
+class DeletionInfo(TypedDict):
     file_id: str
 
 
@@ -20,7 +19,7 @@ class ImgvaultUploader(uploader.Uploader[ImgvaultKey, DeletionInfo]):
         if result is None:
             return None
 
-        return uploader.UploadInformation(result.url, DeletionInfo(result.id))
+        return uploader.UploadInformation(result.url, {"file_id": result.id})
 
     async def upload_video_async(
         self, authorization: ImgvaultKey, path: Path, disable_audio: bool
@@ -31,11 +30,11 @@ class ImgvaultUploader(uploader.Uploader[ImgvaultKey, DeletionInfo]):
         if result is None:
             return None
 
-        return uploader.UploadInformation(result.url, DeletionInfo(result.id))
+        return uploader.UploadInformation(result.url, {"file_id": result.id})
 
     def delete_media(self, authorization: ImgvaultKey, info: DeletionInfo):
         with Imgvault() as iv:
-            return iv.delete_media(authorization, info.file_id)
+            return iv.delete_media(authorization, info["file_id"])
 
     async def was_media_deleted_async(
         self, authorization: ImgvaultKey, link: str

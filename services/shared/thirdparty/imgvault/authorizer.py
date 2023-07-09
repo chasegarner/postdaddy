@@ -37,7 +37,7 @@ class ImgvaultConnectionsAccessor:
             self._write_token(principal, key)
             return key
 
-        return ImgvaultKey(record["id"], record["secret"])
+        return ImgvaultKey(record["username"], record["secret"])
 
     def _get_token_for_user(self, principal: SimplePrincipal):
         record = self._accounts_table_adapter.read(

@@ -147,7 +147,7 @@ class Imgvault:
             if file_info["status"] == "complete":
                 return ImgvaultUploadData(
                     token_response["request"]["id"],
-                    f"{_FILE_ENDPOINT}/{file_info['filename']}",
+                    f"https://i.imgvau.lt/{file_info['filename']}",
                 )
             else:
                 attempts += 1
