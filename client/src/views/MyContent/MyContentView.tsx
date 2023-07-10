@@ -21,7 +21,6 @@ import { AppContextFileStatusBar } from "./components/FileStatusBar";
 import { FileUploadModal } from "./components/FileUploadModal";
 import { ContentToolbar } from "./ContentToolbar";
 import { FileActionsMenu } from "./FileActionsMenu";
-import { ManageTagsModal } from "./ManageTagsModal";
 import { ContentPreviewSidebar } from "./ContentPreviewSidebar";
 import { useIsDesktop } from "../../hooks/desktop";
 import { useFileSearchParams, useFiles } from "../../hooks/files";
@@ -120,11 +119,6 @@ export function MyContentView() {
         <ContentToolbar
           allTags={fileTags ?? []}
           onUploadClick={onUploadClick}
-          onManageTagsClick={() =>
-            pushModal(ManageTagsModal, {
-              tags: fileTags,
-            })
-          }
           sortBy={sortBy}
           sortOrder={sortOrder}
           onChangeSortBy={(value) => setSortBy(value)}

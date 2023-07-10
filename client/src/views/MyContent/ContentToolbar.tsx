@@ -41,8 +41,7 @@ const contentClassifications = [
 ];
 
 interface Props {
-  onUploadClick: () => void;
-  onManageTagsClick: () => void;
+  onUploadClick?: () => void;
   allTags: string[];
   sortBy: ContentSortBy;
   sortOrder: ContentSortOrder;
@@ -75,14 +74,16 @@ export function ContentToolbar(props: Props) {
         justify={"space-between"}
       >
         <HStack>
-          <Button
-            size={isDesktop ? "md" : "sm"}
-            leftIcon={<FiUpload />}
-            colorScheme={"blue"}
-            onClick={props.onUploadClick}
-          >
-            {isDesktop ? "Upload Files" : "Upload"}
-          </Button>
+          {props.onUploadClick !== undefined && (
+            <Button
+              size={isDesktop ? "md" : "sm"}
+              leftIcon={<FiUpload />}
+              colorScheme={"blue"}
+              onClick={props.onUploadClick}
+            >
+              {isDesktop ? "Upload Files" : "Upload"}
+            </Button>
+          )}
         </HStack>
         <HStack>
           <SortMenu
@@ -189,6 +190,80 @@ function FilterToolbar(props: FilterToolbarProps) {
               option?.value as ContentClassification
             )
           }
+        />
+      </Stack>
+    </HStack>
+  );
+}
+
+export function SmallSortFilter(props: Props) {
+  return (
+    <HStack flex={1} mb={6} spacing={6} justify="space-between" align={"top"}>
+      <Stack
+        rowGap={"10px"}
+        wrap={"wrap"}
+        direction={"row"}
+        spacing={3}
+        flex={1}
+      >
+        <SearchableSingleSelectFilterButton
+          size={"sm"}
+          unselectedLabel="Tag"
+          selectedOption={
+            props.tagFilter === undefined
+              ? undefined
+              : { label: props.tagFilter, value: props.tagFilter }
+          }
+          getOptions={(query) => {
+            if (query.trim() === "") {
+              return props.allTags.slice(0, 5).map((tag) => {
+                return { label: tag, value: tag };
+              });
+            }
+            const resolvedQuery = query.toLowerCase().trim();
+            return props.allTags
+              .filter((value) => value.startsWith(resolvedQuery))
+              .slice(0, 10)
+              .map((tag) => {
+                return { label: tag, value: tag };
+              });
+          }}
+          onSelect={(option) => props.onChangeTagFilter(option?.value)}
+        />
+        <SingleSelectFilterButton
+          size={"sm"}
+          unselectedLabel="File type"
+          options={typeOptions}
+          selectedOption={typeOptions.find(
+            (option) => option.value === props.fileTypeFilter
+          )}
+          onSelect={(option) =>
+            props.onChangeFileTypeFilter(option?.value as ContentFile["type"])
+          }
+        />
+        <SingleSelectFilterButton
+          size={"sm"}
+          unselectedLabel="Content classification"
+          options={contentClassifications}
+          selectedOption={contentClassifications.find(
+            (option) => option.value === props.contentClassificationFilter
+          )}
+          onSelect={(option) =>
+            props.onChangeContentClassificationFilter(
+              option?.value as ContentClassification
+            )
+          }
+        />
+      </Stack>
+      <Stack>
+        <SortMenu
+          size={"sm"}
+          sortByValue={props.sortBy}
+          sortOrderValue={props.sortOrder}
+          onChangeSortBy={props.onChangeSortBy}
+          onChangeSortOrder={props.onChangeSortOrder}
+          noLabel={true}
+          placement={"bottom-end"}
         />
       </Stack>
     </HStack>

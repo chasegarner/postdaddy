@@ -124,6 +124,30 @@ export class AuthorizerServiceStack extends Stack {
 
     props.appSecretKey.grantRead(this.hmacAuthorizerLambda);
 
+    // TODO (PD-8): Add a high latency alarm.
+
+    new Alarm(this, "HmacAuthorizerLambdaErrorAlarm", {
+      metric: this.hmacAuthorizerLambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The HMAC authorizer lambda is erroring out.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "HmacAuthorizerLambdaThrottleAlarm", {
+      metric: this.hmacAuthorizerLambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The HMAC authorizer lambda is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
     this.originAuthorizerLambda = new DockerImageFunction(
       this,
       "OriginAuthorizerLambda",
@@ -151,6 +175,30 @@ export class AuthorizerServiceStack extends Stack {
       removalPolicy:
         props.stage === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
+
+    // TODO (PD-8): Add a high latency alarm.
+
+    new Alarm(this, "OriginAuthorizerLambdaErrorAlarm", {
+      metric: this.originAuthorizerLambda.metricErrors({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The origin authorizer lambda is erroring out.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
+
+    new Alarm(this, "OriginAuthorizerLambdaThrottleAlarm", {
+      metric: this.originAuthorizerLambda.metricThrottles({
+        period: Duration.minutes(5),
+        statistic: "sum",
+      }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      alarmDescription: "The origin authorizer lambda is getting throttled.",
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(alarmAction);
   }
 
   makeAuthorizer(id: string) {

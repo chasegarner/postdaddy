@@ -27,10 +27,14 @@ import {
 import { showApiError } from "../../../context/NotificationContext";
 import { useContextDispatch } from "../../../context/UserInfoContext";
 import {
-  ContentSortBy,
-  ContentSortOrder,
-  useFilePaginator,
-} from "../../MyContent/paging";
+  useFileSearchParams,
+  useFileSearchState,
+  useFiles,
+} from "../../../hooks/files";
+import {
+  ContentToolbar,
+  SmallSortFilter,
+} from "../../MyContent/ContentToolbar";
 
 interface OwnProps {
   onSelect: (file: ContentFile, uuid: string) => void;
@@ -120,49 +124,67 @@ function FileView(props: FileViewProps) {
   const toast = useToast();
   const dispatch = useContextDispatch();
 
-  // const [fileTags, setFileTags] = React.useState<ContentTag[] | undefined>();
+  const onLoadFilesError = React.useCallback(
+    (error: ApiErrorType) => {
+      showApiError(toast, "Failed to load files", error);
+      return true;
+    },
+    [toast]
+  );
 
-  const [sortOrder, setSortOrder] =
-    React.useState<ContentSortOrder>("ascending");
-  const [sortBy, setSortBy] = React.useState<ContentSortBy>("name");
+  const onLoadTagsError = React.useCallback(
+    (error: ApiErrorType) => {
+      showApiError(toast, "Failed to load file tags", error);
+    },
+    [toast]
+  );
 
-  // async function loadFileTags() {
-  //   const [success, response] = await getAllTags();
+  const {
+    sortOrder,
+    setSortOrder,
+    sortBy,
+    setSortBy,
+    contentClassificationFilter,
+    setContentClassificationFilter,
+    tagFilter,
+    setTagFilter,
+    fileTypeFilter,
+    setFileTypeFilter,
+  } = useFileSearchState({ initialSortOrder: "descending" });
 
-  //   if (success) {
-  //     setFileTags(response.tags);
-  //   } else {
-  //     showApiError(toast, "Failed to load file tags", response);
-  //   }
-  // }
+  const filesData = useFiles({
+    sortBy,
+    sortOrder,
+    contentClassificationFilter,
+    tagFilter,
+    fileTypeFilter,
+    onLoadFilesError,
+    onLoadTagsError,
+  });
 
-  // React.useEffect(() => {
-  //   loadFileTags();
-  //   setPageTitle("My Content");
-  // }, []);
-
-  function onError(error: ApiErrorType) {
-    showApiError(toast, "Failed to load files", error);
-    return true;
-  }
-
-  const { files, paginator } = useFilePaginator(onError);
-
-  React.useEffect(() => {
-    paginator.reload({
-      sortBy,
-      sortOrder,
-      tagFilter: undefined,
-      fileTypeFilter: undefined,
-      contentClassificationFilter: undefined,
-    });
-  }, [sortBy, sortOrder]);
+  const { fileTags, files, hasNext, loadNext, isLoading } = filesData;
 
   return (
-    <Flex maxH={"50vh"} overflowY={"scroll"}>
+    <Flex maxH={"50vh"} overflowY={"scroll"} direction={"column"}>
+      <SmallSortFilter
+        allTags={fileTags ?? []}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onChangeSortBy={(value) => setSortBy(value)}
+        onChangeSortOrder={(value) => setSortOrder(value)}
+        tagFilter={tagFilter}
+        contentClassificationFilter={contentClassificationFilter}
+        onChangeContentClassificationFilter={setContentClassificationFilter}
+        fileTypeFilter={fileTypeFilter}
+        onChangeFileTypeFilter={setFileTypeFilter}
+        onChangeTagFilter={setTagFilter}
+      />
       <FilesTableView
         files={files}
         selectedFiles={[]}
+        hasNext={hasNext}
+        loadNext={loadNext}
+        isLoading={isLoading}
         onUploadClick={props.onUploadClick}
         hideColumns={{ size: true }}
         lastColumnControls={(file, index) => (

@@ -290,3 +290,43 @@ export function useFileSearchParams() {
     setFileTypeFilter,
   };
 }
+
+interface UseFileSearchStateProps {
+  initialSortOrder?: ContentSortOrder;
+  initialSortBy?: ContentSortBy;
+  initialContentClassificationFilter?: ContentClassification;
+  initialTagFilter?: string;
+  initialFileTypeFilter?: ContentFile["type"];
+}
+
+export function useFileSearchState(props: UseFileSearchStateProps) {
+  const [sortOrder, setSortOrder] = React.useState<ContentSortOrder>(
+    props.initialSortOrder ?? "ascending"
+  );
+  const [sortBy, setSortBy] = React.useState<ContentSortBy>(
+    props.initialSortBy ?? "upload_date"
+  );
+  const [contentClassificationFilter, setContentClassificationFilter] =
+    React.useState<ContentClassification | undefined>(
+      props.initialContentClassificationFilter
+    );
+  const [tagFilter, setTagFilter] = React.useState<string | undefined>(
+    props.initialTagFilter
+  );
+  const [fileTypeFilter, setFileTypeFilter] = React.useState<
+    ContentFile["type"] | undefined
+  >(props.initialFileTypeFilter);
+
+  return {
+    sortOrder,
+    setSortOrder,
+    sortBy,
+    setSortBy,
+    contentClassificationFilter,
+    setContentClassificationFilter,
+    tagFilter,
+    setTagFilter,
+    fileTypeFilter,
+    setFileTypeFilter,
+  };
+}

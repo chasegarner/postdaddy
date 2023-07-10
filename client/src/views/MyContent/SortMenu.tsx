@@ -8,6 +8,7 @@ import {
   MenuItemOption,
   MenuList,
   MenuOptionGroup,
+  MenuProps,
 } from "@chakra-ui/react";
 import React from "react";
 import { FaSortAmountDown } from "react-icons/fa";
@@ -20,13 +21,18 @@ interface Props {
   sortOrderValue: ContentSortOrder;
   onChangeSortOrder: (order: ContentSortOrder) => void;
   size?: ButtonProps["size"];
+  noLabel?: boolean;
+  placement?: MenuProps["placement"];
 }
 
 export function SortMenu(props: Props) {
   const isDesktop = useIsDesktop();
+
+  const useLabel = props.noLabel !== true && isDesktop;
+
   return (
-    <Menu>
-      {isDesktop && (
+    <Menu placement={props.placement}>
+      {useLabel && (
         <MenuButton
           as={Button}
           leftIcon={<FaSortAmountDown />}
@@ -35,7 +41,7 @@ export function SortMenu(props: Props) {
           Sort
         </MenuButton>
       )}
-      {!isDesktop && (
+      {!useLabel && (
         <MenuButton
           aria-label="Sort"
           as={IconButton}
