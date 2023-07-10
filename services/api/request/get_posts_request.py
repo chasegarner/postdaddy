@@ -39,6 +39,7 @@ class NewGetPostsRequest:
     all: bool = False
     order: Order = "ascending"
     status: Status | None = None
+    file_id: str | None = None
     accounts: list[str] = field(default_factory=list)
     subreddits: list[str] = field(default_factory=list)
     range: DateRange | None = None
@@ -60,6 +61,7 @@ class _GetPostsRequestSchema(Schema):
     status = fields.String(required=False, validate=validate.OneOf(STATUSES))
     accounts = fields.List(fields.String(required=True), required=False)
     subreddits = fields.List(fields.String(required=True), required=False)
+    file_id = fields.String(required=False)
     order = fields.String(required=False, validate=validate.OneOf(ORDERS))
     utc_offset = fields.Integer(
         required=False, validate=validate.Range(min=-12, max=14)

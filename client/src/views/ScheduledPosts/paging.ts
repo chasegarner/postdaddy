@@ -9,6 +9,7 @@ interface PostCursor {
   order: SortOrder;
   selectedAccounts: string[];
   selectedSubreddits: string[];
+  fileId: string | undefined;
   dateRange: DateRange | undefined;
   paginate: boolean;
   status: LifecycleStatus | undefined;
@@ -26,6 +27,7 @@ async function requestMaker(
           cursor.status,
           cursor.selectedAccounts,
           cursor.selectedSubreddits,
+          cursor.fileId,
           cursor.dateRange,
           cursor.paginate
         )
@@ -50,6 +52,7 @@ function cursorBuilder(
   return {
     selectedSubreddits: lastCursor.selectedSubreddits,
     selectedAccounts: lastCursor.selectedAccounts,
+    fileId: lastCursor.fileId,
     order: lastCursor.order,
     dateRange: lastCursor.dateRange,
     cursor: response.cursor,
@@ -86,6 +89,7 @@ function buildQueryArgs(
   status: string | undefined,
   selectedAccounts: string[] | undefined,
   selectedSubreddits: string[] | undefined,
+  fileId: string | undefined,
   dateRange: DateRange | undefined,
   paginate: boolean
 ): Record<string, string | string[]> {
@@ -103,6 +107,10 @@ function buildQueryArgs(
 
   if (selectedSubreddits) {
     queryArgs["subreddits"] = selectedSubreddits;
+  }
+
+  if (fileId) {
+    queryArgs["file_id"] = fileId;
   }
 
   if (dateRange) {

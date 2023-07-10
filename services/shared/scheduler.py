@@ -193,9 +193,11 @@ class PostScheduler:
     def get_posts(
         self,
         principal: SimplePrincipal,
+        *,
         status: str | None,
         accounts: list[str],
         subreddits: list[str],
+        file_id: str | None,
         limit: int,
         order: Literal["ascending", "descending"],
         range_: DateRange | None,
@@ -204,55 +206,43 @@ class PostScheduler:
         status = f"{status.lower()}_" if status else ""
         base_key = f"post_{status}{principal.context_id}_"
 
-        filter_: dynamo_expression.Expression | None
-        if accounts and subreddits:
-            filter_ = dynamo_expression.AndExpression(
-                [
-                    dynamo_expression.OrExpression(
-                        [
-                            dynamo_expression.EqExpression(
-                                "normalized_account", account.lower()
-                            )
-                            for account in accounts
-                        ]
-                    ),
-                    dynamo_expression.OrExpression(
-                        [
-                            dynamo_expression.EqExpression(
-                                "content.normalized_subreddit", subreddit.lower()
-                            )
-                            for subreddit in subreddits
-                        ]
-                    ),
-                ]
+        filters: list[dynamo_expression.Expression] = []
+
+        if accounts:
+            filters.append(
+                dynamo_expression.OrExpression(
+                    [
+                        dynamo_expression.EqExpression(
+                            "normalized_account", account.lower()
+                        )
+                        for account in accounts
+                    ]
+                )
             )
-        elif accounts and not subreddits:
-            filter_ = dynamo_expression.OrExpression(
-                [
-                    dynamo_expression.EqExpression(
-                        "normalized_account", account.lower()
-                    )
-                    for account in accounts
-                ]
+        if subreddits:
+            filters.append(
+                dynamo_expression.OrExpression(
+                    [
+                        dynamo_expression.EqExpression(
+                            "content.normalized_subreddit", subreddit.lower()
+                        )
+                        for subreddit in subreddits
+                    ]
+                )
             )
-        elif subreddits and not accounts:
-            filter_ = dynamo_expression.OrExpression(
-                [
-                    dynamo_expression.EqExpression(
-                        "content.normalized_subreddit", subreddit.lower()
-                    )
-                    for subreddit in subreddits
-                ]
+        if file_id:
+            filters.append(
+                dynamo_expression.EqExpression(
+                    "content.body.info.file_id", file_id.lower()
+                )
             )
-        else:
-            filter_ = None
 
         query_args_builder = QueryArgsBuilder(
             partition_key=_make_standalone_post_partition_key(principal),
             limit=limit,
             index_name="GroupLookupIndex" if status else "CalendarLookupIndex",
             ascending=order == "ascending",
-            filter=filter_,
+            filter=dynamo_expression.AndExpression(filters) if filters else None,
         )
         if range_ is not None:
             query_args = query_args_builder.between(
@@ -503,13 +493,14 @@ class PostScheduler:
     def get_failure_count(self, principal: SimplePrincipal):
         results = self.get_posts(
             principal,
-            LifecycleStatus.ATTENTION,
-            [],
-            [],
-            11,
-            "ascending",
-            None,
-            False,
+            status=LifecycleStatus.ATTENTION,
+            accounts=[],
+            subreddits=[],
+            file_id=None,
+            limit=11,
+            order="ascending",
+            range_=None,
+            all_=False,
         )["posts"]
         return len(results)
 

@@ -77,6 +77,8 @@ interface InnerProps extends Props {
   setSelectedAccounts: (accounts: string[]) => void;
   selectedSubreddits: string[];
   setSelectedSubreddits: (subreddits: string[]) => void;
+  fileId: string | undefined;
+  setFileId: (fileId: string | undefined) => void;
 }
 
 export function BaseView(props: Props) {
@@ -114,6 +116,16 @@ export function BaseView(props: Props) {
     setSearchParams(searchParams);
   };
 
+  let rawFileId = searchParams.get("file");
+
+  const fileId = rawFileId ?? undefined;
+  const setFileId = (fileId: string | undefined) => {
+    fileId === undefined
+      ? searchParams.delete("file")
+      : searchParams.set("file", fileId);
+    setSearchParams(searchParams);
+  };
+
   return (
     <_BaseView
       sortOrder={sortOrder}
@@ -122,6 +134,8 @@ export function BaseView(props: Props) {
       setSelectedAccounts={setSelectedAccounts}
       selectedSubreddits={selectedSubreddits}
       setSelectedSubreddits={setSelectedSubreddits}
+      fileId={fileId}
+      setFileId={setFileId}
       {...props}
     />
   );
@@ -155,6 +169,7 @@ export function _BaseView(props: InnerProps) {
     return {
       selectedAccounts: props.selectedAccounts,
       selectedSubreddits: props.selectedSubreddits,
+      fileId: props.fileId || undefined,
       order: props.sortOrder,
       dateRange: dateRange ?? props.dateRangeOptions?.initialRange,
       cursor: undefined,

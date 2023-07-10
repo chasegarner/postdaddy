@@ -245,6 +245,7 @@ class Controller(metaclass=abc.ABCMeta):
         status: str | None,
         accounts: list[str],
         subreddits: list[str],
+        file_id: str | None,
         limit: int,
         order: Literal["ascending", "descending"],
         date_range: DateRange | None,
@@ -252,13 +253,14 @@ class Controller(metaclass=abc.ABCMeta):
     ):
         posts = self._post_scheduler.get_posts(
             principal,
-            status,
-            accounts,
-            subreddits,
-            limit,
-            order,
-            date_range,
-            no_page,
+            status=status,
+            accounts=accounts,
+            subreddits=subreddits,
+            file_id=file_id,
+            limit=limit,
+            order=order,
+            range_=date_range,
+            all_=no_page,
         )
 
         return {

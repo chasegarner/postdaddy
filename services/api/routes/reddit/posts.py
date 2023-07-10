@@ -45,6 +45,7 @@ def _get_all_posts(principal: Principal, entity: Controller, context: RequestCon
             status=request.status,
             accounts=request.accounts,
             subreddits=request.subreddits,
+            file_id=request.file_id,
             limit=25,
             order=request.order,
             date_range=request.range,
