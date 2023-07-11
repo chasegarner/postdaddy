@@ -6,14 +6,12 @@ import {
   MenuItem,
   MenuList,
   Portal,
-  useToast,
 } from "@chakra-ui/react";
 import React from "react";
 import { FaEllipsisH } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import { ContentFile, updateContentClassification } from "../../api/content";
+import { ContentFile } from "../../api/content";
 import { useActionModal } from "../../components/ActionDialog";
-import { showApiError } from "../../context/NotificationContext";
 import { Paths } from "../../routes";
 import { EditFileTagsModal } from "./EditFileTagsModal";
 import { RenameFileModal } from "./RenameFileModal";
@@ -63,7 +61,16 @@ export function FileActionsMenu(props: Props) {
               navigate(Paths.CreatePost + `?content=${file.id}`);
             }}
           >
-            Create new post...
+            Create new post
+          </MenuItem>
+          <MenuDivider />
+          <MenuItem
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(Paths.ScheduledPosts + `?file=${file.id}`);
+            }}
+          >
+            View scheduled posts
           </MenuItem>
           {/* <MenuItem>Edit image...</MenuItem> */}
           <MenuDivider />

@@ -156,7 +156,9 @@ export function _BaseView(props: InnerProps) {
   );
 
   const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(
-    props.selectedAccounts.length > 0 || props.selectedSubreddits.length > 0
+    props.selectedAccounts.length > 0 ||
+      props.selectedSubreddits.length > 0 ||
+      props.fileId !== undefined
   );
   const toast = useToast();
 
@@ -220,6 +222,7 @@ export function _BaseView(props: InnerProps) {
     props.selectedSubreddits.join(""),
     props.selectedAccounts.join(""),
     props.sortOrder,
+    props.fileId,
   ]);
 
   function promptDeleteRow(row: PostRow, index: number) {
@@ -320,6 +323,8 @@ export function _BaseView(props: InnerProps) {
             updateSelectedAccounts={props.setSelectedAccounts}
             selectedSubreddits={props.selectedSubreddits}
             updateSelectedSubreddits={props.setSelectedSubreddits}
+            fileId={props.fileId}
+            updateFileId={props.setFileId}
             rows={posts}
             lifecycleStatus={props.status}
           />

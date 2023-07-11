@@ -25,15 +25,28 @@ import { ContentPreviewSidebar } from "./ContentPreviewSidebar";
 import { useIsDesktop } from "../../hooks/desktop";
 import { useFileSearchParams, useFiles } from "../../hooks/files";
 import { ContentFile } from "../../api/content";
+import { useSearchParams } from "react-router-dom";
 
 export function MyContentView() {
   const toast = useToast();
   const isDesktop = useIsDesktop();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const { pushModal } = useActionModal();
 
   React.useEffect(() => {
     setPageTitle("My Content");
+  }, []);
+
+  React.useEffect(() => {
+    let uploadParam = searchParams.get("showUpload");
+
+    if (uploadParam === "true") {
+      onUploadClick();
+    }
+
+    searchParams.delete("showUpload");
+    setSearchParams(searchParams);
   }, []);
 
   const onLoadFilesError = React.useCallback(

@@ -35,6 +35,8 @@ import {
   ContentToolbar,
   SmallSortFilter,
 } from "../../MyContent/ContentToolbar";
+import { useNavigate } from "react-router-dom";
+import { Paths } from "../../../routes";
 
 interface OwnProps {
   onSelect: (file: ContentFile, uuid: string) => void;
@@ -200,5 +202,37 @@ function FileView(props: FileViewProps) {
         )}
       />
     </Flex>
+  );
+}
+
+interface SelectOnlyOwnProps {
+  onSelect: (file: ContentFile, uuid: string) => void;
+}
+
+type SelectOnlyProps = ManagableDialogProps & SelectOnlyOwnProps;
+
+export function SelectOnlyChooseFileModal(props: SelectOnlyProps) {
+  const navigate = useNavigate();
+  return (
+    <Modal
+      size="4xl"
+      isOpen={props.isOpen}
+      onClose={props.onClose}
+      onCloseComplete={props.onCloseComplete}
+    >
+      <ModalOverlay />
+      <ModalContent>
+        <ModalHeader>Choose File</ModalHeader>
+        <ModalCloseButton />
+        <ModalBody>
+          <FileView
+            onUploadClick={() => navigate(Paths.MyContent + "?showUpload=true")}
+            onClose={props.onClose}
+            onSelect={props.onSelect}
+          />
+        </ModalBody>
+        <ModalFooter></ModalFooter>
+      </ModalContent>
+    </Modal>
   );
 }

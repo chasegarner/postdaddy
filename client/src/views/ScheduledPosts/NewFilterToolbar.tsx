@@ -4,6 +4,10 @@ import { LifecycleStatus, PostRow } from "../../model/posts";
 import { useIsDesktop } from "../../hooks/desktop";
 import { SingleSelectFilterButton } from "../../components/filter/button/SingleSelectFilterButton";
 import { SubredditSearchableSingleSelectFilterButton } from "../../components/subreddit/SubredditSearchableSingleSelectFilterButton";
+import { ProxyActionFilterButton } from "../../components/filter/button/ProxyActionFilterButton";
+import { useActionModal } from "../../components/ActionDialog";
+import { SelectOnlyChooseFileModal } from "../CreateView/components/ChooseFileModal";
+import { getContentFile } from "../../api/content";
 
 interface Props {
   rows?: PostRow[];
@@ -12,11 +16,35 @@ interface Props {
   updateSelectedAccounts: (s: string[]) => void;
   selectedSubreddits: string[];
   updateSelectedSubreddits: (s: string[]) => void;
+  fileId: string | undefined;
+  updateFileId: (fileId: string | undefined) => void;
   lifecycleStatus: LifecycleStatus | undefined;
 }
 
 export function FilterToolbar(props: Props) {
   const isDesktop = useIsDesktop();
+  const { pushModal } = useActionModal();
+
+  const [selectedFilename, setSelectedFilename] = React.useState<
+    string | undefined
+  >();
+
+  const x = React.useEffect(() => {
+    setInitialFilterFilename();
+  }, []);
+
+  const setInitialFilterFilename = async () => {
+    if (props.fileId === undefined) {
+      return;
+    }
+    const [success, response] = await getContentFile(props.fileId);
+
+    if (success) {
+      setSelectedFilename(response.file.filename);
+    } else {
+      props.updateFileId(undefined);
+    }
+  };
 
   return (
     <HStack
@@ -61,6 +89,29 @@ export function FilterToolbar(props: Props) {
               ? props.updateSelectedSubreddits([])
               : props.updateSelectedSubreddits([subreddit])
           }
+        />
+        <ProxyActionFilterButton
+          unselectedLabel="File"
+          selectedOption={
+            props.fileId !== undefined
+              ? {
+                  label: selectedFilename ?? "selected file",
+                  value: props.fileId,
+                }
+              : undefined
+          }
+          onClick={() =>
+            pushModal(SelectOnlyChooseFileModal, {
+              onSelect: (file, uuid) => {
+                props.updateFileId(file.id);
+                setSelectedFilename(file.filename);
+              },
+            })
+          }
+          onClear={() => {
+            props.updateFileId(undefined);
+            setSelectedFilename(undefined);
+          }}
         />
       </Stack>
     </HStack>
