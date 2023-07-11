@@ -84,15 +84,15 @@ export class RedditIndexingServiceStack extends Stack {
 
     const latest = apiLambda.addAlias("Live");
 
-    if (props.stage === "prod") {
-      const autoScaling = latest.addAutoScaling({
-        maxCapacity: 5,
-      });
+    // if (props.stage === "prod") {
+    //   const autoScaling = latest.addAutoScaling({
+    //     maxCapacity: 5,
+    //   });
 
-      autoScaling.scaleOnUtilization({
-        utilizationTarget: 0.7,
-      });
-    }
+    //   autoScaling.scaleOnUtilization({
+    //     utilizationTarget: 0.7,
+    //   });
+    // }
 
     apiLambda.role?.attachInlinePolicy(
       new Policy(this, "IndexingApiServiceInlinePolicy", {

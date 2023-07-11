@@ -94,15 +94,15 @@ export class AuthenticationServiceStack extends Stack {
 
     const latest = lambda.addAlias("Live");
 
-    if (props.stage === "prod") {
-      const autoScaling = latest.addAutoScaling({
-        maxCapacity: 5,
-      });
+    // if (props.stage === "prod") {
+    //   const autoScaling = latest.addAutoScaling({
+    //     maxCapacity: 5,
+    //   });
 
-      autoScaling.scaleOnUtilization({
-        utilizationTarget: 0.7,
-      });
-    }
+    //   autoScaling.scaleOnUtilization({
+    //     utilizationTarget: 0.7,
+    //   });
+    // }
 
     lambda.role?.attachInlinePolicy(
       new Policy(this, "AuthenticationUserPoolPolicy", {
