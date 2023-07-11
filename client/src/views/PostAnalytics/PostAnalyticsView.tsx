@@ -175,6 +175,7 @@ export function PostAnalyticsView() {
             setFilterToolbarOpen(true);
           }
         }}
+        size={isDesktop ? "md" : "sm"}
       />
     </>
   );

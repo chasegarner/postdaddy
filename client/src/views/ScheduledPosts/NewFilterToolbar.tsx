@@ -19,6 +19,7 @@ interface Props {
   fileId: string | undefined;
   updateFileId: (fileId: string | undefined) => void;
   lifecycleStatus: LifecycleStatus | undefined;
+  buttonSize: "sm" | "md";
 }
 
 export function FilterToolbar(props: Props) {
@@ -49,15 +50,16 @@ export function FilterToolbar(props: Props) {
   return (
     <HStack
       flex={1}
-      mx={isDesktop ? 6 : 4}
-      mb={isDesktop ? 6 : 3}
+      mx={isDesktop ? 0 : 4}
+      mb={isDesktop ? 1 : 3}
+      mt={isDesktop ? 5 : 0}
       spacing={6}
       justify="space-between"
     >
       <Stack direction={isDesktop ? "row" : "column"} spacing={3} flex={1}>
         {/* TODO: Past a certain number of accounts, this should become a search field */}
         <SingleSelectFilterButton
-          size={isDesktop ? "md" : "sm"}
+          size={props.buttonSize}
           unselectedLabel="Reddit account"
           selectedOption={
             props.selectedAccounts.length === 0
@@ -89,6 +91,7 @@ export function FilterToolbar(props: Props) {
               ? props.updateSelectedSubreddits([])
               : props.updateSelectedSubreddits([subreddit])
           }
+          size={"sm"}
         />
         <ProxyActionFilterButton
           unselectedLabel="File"
@@ -112,6 +115,7 @@ export function FilterToolbar(props: Props) {
             props.updateFileId(undefined);
             setSelectedFilename(undefined);
           }}
+          size={props.buttonSize}
         />
       </Stack>
     </HStack>

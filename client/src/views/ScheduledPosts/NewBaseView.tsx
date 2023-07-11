@@ -2,9 +2,13 @@ import React from "react";
 import {
   Box,
   Collapse,
-  Divider,
+  Container,
   HStack,
+  Heading,
   Stack,
+  Tab,
+  TabList,
+  Tabs,
   Text,
   useToast,
 } from "@chakra-ui/react";
@@ -20,7 +24,7 @@ import {
   getSimpleDateFromString,
   makeIsoStringDateRange,
 } from "../../utilities/date";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { SortOrder } from "./PostTableView";
 import { deletePost } from "../../api/post";
 import { FaFilter } from "react-icons/fa";
@@ -40,6 +44,7 @@ import { usePostsPaginator } from "./paging";
 import { useIsDesktop } from "../../hooks/desktop";
 import { SortMenu } from "./components/SortMenu";
 import { getRedditAccountFilters } from "../../api/reddit";
+import { Paths } from "../../routes";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -143,6 +148,7 @@ export function BaseView(props: Props) {
 
 export function _BaseView(props: InnerProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const isDesktop = useIsDesktop();
 
   const { showModal } = useActionModal();
@@ -150,6 +156,13 @@ export function _BaseView(props: InnerProps) {
   const { timezone } = useDatePreferences();
 
   const [loadingPosts, setLoadingPosts] = React.useState(false);
+
+  const pathForTabByIndex = [Paths.ScheduledPosts, Paths.CompletedPosts];
+
+  const pathToTab: Record<string, number> = {
+    [Paths.ScheduledPosts]: 0,
+    [Paths.CompletedPosts]: 1,
+  };
 
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
     props.dateRangeOptions?.initialRange
@@ -276,41 +289,105 @@ export function _BaseView(props: InnerProps) {
       />
     ) : null;
 
+  if (isDesktop) {
+    return (
+      <Container mt="8" maxW={"8xl"}>
+        <HStack align={"center"} justify={"space-between"}>
+          <Heading size="sm">My Schedule</Heading>
+          <HStack>
+            <SortMenu
+              size="md"
+              sortOrder={props.sortOrder}
+              onChangeSortOrder={props.setSortOrder}
+            />
+            <ToggleButton
+              size={"md"}
+              initialState={filterToolbarOpen}
+              icon={<FaFilter />}
+              onOn={() => setFilterToolbarOpen(true)}
+              onOff={() => setFilterToolbarOpen(false)}
+              aria-label={filterToolbarOpen ? "Hide filters" : "Show filters"}
+            >
+              Filter
+            </ToggleButton>
+          </HStack>
+        </HStack>
+        <Stack>
+          <Collapse in={filterToolbarOpen} animateOpacity>
+            <FilterToolbar
+              accounts={
+                redditAccountFilters === "error"
+                  ? []
+                  : redditAccountFilters ?? []
+              }
+              selectedAccounts={props.selectedAccounts}
+              updateSelectedAccounts={props.setSelectedAccounts}
+              selectedSubreddits={props.selectedSubreddits}
+              updateSelectedSubreddits={props.setSelectedSubreddits}
+              fileId={props.fileId}
+              updateFileId={props.setFileId}
+              rows={posts}
+              lifecycleStatus={props.status}
+              buttonSize="sm"
+            />
+          </Collapse>
+        </Stack>
+        <Tabs
+          mt={5}
+          index={pathToTab[location.pathname]}
+          onChange={(index) => {
+            navigate(pathForTabByIndex[index] ?? Paths.ScheduledPosts);
+          }}
+        >
+          <TabList>
+            <Tab>Scheduled Posts</Tab>
+            <Tab>Published Posts</Tab>
+          </TabList>
+          <Box as="section" py={4}>
+            <Box mx="auto">
+              <Box overflowX="auto">
+                {props.children &&
+                  props.children(
+                    posts,
+                    props.sortOrder,
+                    promptDeleteRow,
+                    dateRange !== undefined ? setDateRange : () => {},
+                    toggleSortOrder,
+                    {
+                      isLoadingNextPage: loadingPosts,
+                      hasMorePages: hasNext,
+                      loadNextPage: paginator.loadNext,
+                    }
+                  )}
+              </Box>
+            </Box>
+          </Box>
+        </Tabs>
+      </Container>
+    );
+  }
+
   return (
     <>
       <Stack>
-        {!isDesktop && <SwitchViewLabel />}
-        <HStack
-          px={isDesktop ? 6 : 4}
-          py={isDesktop ? 6 : 2}
-          justify={"space-between"}
-        >
-          {isDesktop && (
-            <HStack>
-              <SwitchViewDropdown />
-              {dateRangePicker}
-            </HStack>
-          )}
-          {!isDesktop && dateRangePicker}
+        <SwitchViewLabel />
+        <HStack px={4} py={2} justify={"space-between"}>
+          {dateRangePicker}
           {props.hideFilters !== true && (
             <HStack>
-              {!isDesktop && (
-                <SortMenu
-                  size="sm"
-                  sortOrder={props.sortOrder}
-                  onChangeSortOrder={props.setSortOrder}
-                />
-              )}
+              <SortMenu
+                size="sm"
+                sortOrder={props.sortOrder}
+                onChangeSortOrder={props.setSortOrder}
+              />
               <ToggleButton
-                size={isDesktop ? "md" : "sm"}
+                size={"sm"}
                 initialState={filterToolbarOpen}
                 icon={<FaFilter />}
                 onOn={() => setFilterToolbarOpen(true)}
                 onOff={() => setFilterToolbarOpen(false)}
                 aria-label={filterToolbarOpen ? "Hide filters" : "Show filters"}
-              >
-                {isDesktop ? "Filters" : undefined}
-              </ToggleButton>
+              />
             </HStack>
           )}
         </HStack>
@@ -327,10 +404,11 @@ export function _BaseView(props: InnerProps) {
             updateFileId={props.setFileId}
             rows={posts}
             lifecycleStatus={props.status}
+            buttonSize="sm"
           />
         </Collapse>
       </Stack>
-      <Box as="section" py={isDesktop ? 4 : 0}>
+      <Box as="section" py={0}>
         <Box mx="auto">
           <Box overflowX="auto">
             {props.children &&

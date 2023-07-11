@@ -1,8 +1,8 @@
 export enum Paths {
   CreatePost = "/posts/create",
   EditPost = "/posts/edit/:postId",
-  ScheduledPosts = "/posts/scheduled",
-  CompletedPosts = "/posts/completed",
+  ScheduledPosts = "/schedule/upcoming",
+  CompletedPosts = "/schedule/published",
   FailedPosts = "/posts/failed",
   // Calendar = "/posts/calendar",
   ImportPosts = "/posts/import",

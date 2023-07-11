@@ -32,7 +32,7 @@ export function CompletedPostView() {
   const useOldReddit = appContext.user.settings.link_to_old_reddit;
 
   React.useEffect(() => {
-    setPageTitle("Completed Posts");
+    setPageTitle("Published Posts");
   }, []);
 
   return (
