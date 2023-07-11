@@ -111,7 +111,7 @@ export function FilterToolbar(props: Props) {
           selectedOption={
             props.fileId !== undefined
               ? {
-                  label: selectedFilename ?? "selected file",
+                  label: selectedFilename ?? "(selected file)",
                   value: props.fileId,
                 }
               : undefined

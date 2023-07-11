@@ -93,8 +93,8 @@ export default function DateRangeFilterButton(props: Props) {
     if (props.selectedRange === undefined) {
       return "(none)";
     }
-    return `${makeShortDate(props.selectedRange.to)} - ${makeShortDate(
-      props.selectedRange.from
+    return `${makeShortDate(props.selectedRange.from)} - ${makeShortDate(
+      props.selectedRange.to
     )}`;
   }
 

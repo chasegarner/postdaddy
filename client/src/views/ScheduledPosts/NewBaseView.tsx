@@ -27,10 +27,6 @@ import { FaFilter } from "react-icons/fa";
 import { ToggleButton } from "../../components/ToggleButton";
 import { useActionModal } from "../../components/ActionDialog";
 import { ApiErrorType } from "../../api/base";
-import {
-  useApplicationContext,
-  useDatePreferences,
-} from "../../context/UserInfoContext";
 import { SwitchViewLabel } from "./components/SwitchViewDropdown";
 import { usePostsPaginator } from "./paging";
 import { useIsDesktop } from "../../hooks/desktop";
@@ -144,8 +140,6 @@ export function _BaseView(props: InnerProps) {
   const isDesktop = useIsDesktop();
 
   const { showModal } = useActionModal();
-  const appContext = useApplicationContext();
-  const { timezone } = useDatePreferences();
 
   const [loadingPosts, setLoadingPosts] = React.useState(false);
 
@@ -160,11 +154,29 @@ export function _BaseView(props: InnerProps) {
     props.dateRangeOptions?.initialRange
   );
 
-  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(
-    props.selectedAccounts.length > 0 ||
-      props.selectedSubreddits.length > 0 ||
-      props.fileId !== undefined
+  const [filterToolbarOpen, _setFilterToolbarOpen] = React.useState(
+    getInitialFilterToolbarState()
   );
+
+  function getInitialFilterToolbarState() {
+    const open =
+      getFiltersOpen() ||
+      props.selectedAccounts.length > 0 ||
+      props.selectedSubreddits.length > 0 ||
+      props.fileId !== undefined;
+
+    if (open) {
+      setFiltersOpen("true");
+    }
+
+    return open;
+  }
+
+  const setFilterToolbarOpen = (value: boolean) => {
+    _setFilterToolbarOpen(value);
+    setFiltersOpen(value === true ? "true" : "false");
+  };
+
   const toast = useToast();
 
   function onError(error: ApiErrorType) {
@@ -319,7 +331,9 @@ export function _BaseView(props: InnerProps) {
           mt={6}
           index={pathToTab[location.pathname]}
           onChange={(index) => {
-            navigate(pathForTabByIndex[index] ?? Paths.ScheduledPosts);
+            navigate(
+              pathForTabByIndex[index] + location.search ?? Paths.ScheduledPosts
+            );
           }}
         >
           <TabList>
@@ -414,4 +428,12 @@ export function _BaseView(props: InnerProps) {
       </Box>
     </>
   );
+}
+
+function getFiltersOpen() {
+  return localStorage.getItem("schedule-filters-open") === "true" ?? false;
+}
+
+function setFiltersOpen(value: string) {
+  localStorage.setItem("schedule-filters-open", value);
 }
