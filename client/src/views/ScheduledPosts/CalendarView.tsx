@@ -23,7 +23,7 @@ export function CalendarView() {
     <BaseView
       status={undefined}
       dateRangeOptions={{
-        mode: "any",
+        mode: "all",
         initialRange: getMonthDateRange(currentMonth, timezone),
         managed: true,
       }}

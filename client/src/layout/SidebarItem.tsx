@@ -10,6 +10,7 @@ interface Props extends ButtonProps {
   badge?: string;
   accentColor?: [string, string];
   location?: string;
+  matchLocation?: string;
   isDesktop: boolean;
 }
 
@@ -21,6 +22,7 @@ export function SidebarItem(props: Props) {
     badge,
     accentColor,
     location,
+    matchLocation,
     isDesktop,
     ...buttonProps
   } = props;
@@ -30,6 +32,7 @@ export function SidebarItem(props: Props) {
       <LinkSidebarButton
         aria-label={`Go to ${label}`}
         location={location}
+        matchLocation={matchLocation}
         icon={icon}
         hoverText={label}
         accentColor={accentColor}
@@ -41,6 +44,7 @@ export function SidebarItem(props: Props) {
     return (
       <SidebarLink
         location={location}
+        matchLocation={matchLocation}
         badge={badge}
         icon={asIcon}
         {...buttonProps}

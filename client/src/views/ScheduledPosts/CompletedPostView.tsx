@@ -40,7 +40,6 @@ export function CompletedPostView() {
       status="completed"
       dateRangeOptions={{
         mode: "past",
-        initialRange: getWeekDateRangeFromStartDate(timezone, -6),
         managed: false,
       }}
       paginate={true}

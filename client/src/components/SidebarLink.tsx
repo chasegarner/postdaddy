@@ -15,6 +15,7 @@ import { Link, useLocation } from "react-router-dom";
 interface SidebarLinkProps extends ButtonProps {
   icon?: As;
   location?: string;
+  matchLocation?: string;
   badge?: string;
 }
 
@@ -23,12 +24,14 @@ export const SidebarLink = (props: SidebarLinkProps) => {
     children,
     icon = BsFillCaretRightFill,
     location,
+    matchLocation,
     badge,
     ...buttonProps
   } = props;
   const activeStyle = { color: "white", bg: mode("blue.700", "gray.600") };
   const currentLocation = useLocation();
-  const active = location && currentLocation.pathname.startsWith(location);
+  const active =
+    location && currentLocation.pathname.startsWith(matchLocation ?? location);
   const innerContent = (
     <HStack width={"100%"} spacing={"3"} alignItems="center">
       <HStack spacing={"3"}>

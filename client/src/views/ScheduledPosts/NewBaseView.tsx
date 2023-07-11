@@ -19,16 +19,11 @@ import {
 } from "../../context/NotificationContext";
 import { LifecycleStatus, PostRow } from "../../model/posts";
 import { FilterToolbar } from "./NewFilterToolbar";
-import {
-  DateRange,
-  getSimpleDateFromString,
-  makeIsoStringDateRange,
-} from "../../utilities/date";
+import { DateRange } from "../../utilities/date";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { SortOrder } from "./PostTableView";
 import { deletePost } from "../../api/post";
 import { FaFilter } from "react-icons/fa";
-import DateRangePickerButton from "../../components/DateRangePickerButton";
 import { ToggleButton } from "../../components/ToggleButton";
 import { useActionModal } from "../../components/ActionDialog";
 import { ApiErrorType } from "../../api/base";
@@ -36,10 +31,7 @@ import {
   useApplicationContext,
   useDatePreferences,
 } from "../../context/UserInfoContext";
-import {
-  SwitchViewDropdown,
-  SwitchViewLabel,
-} from "./components/SwitchViewDropdown";
+import { SwitchViewLabel } from "./components/SwitchViewDropdown";
 import { usePostsPaginator } from "./paging";
 import { useIsDesktop } from "../../hooks/desktop";
 import { SortMenu } from "./components/SortMenu";
@@ -53,8 +45,8 @@ export interface PaginationInfo {
 }
 
 interface DateRangeOptions {
-  mode: "any" | "past" | "future";
-  initialRange: DateRange;
+  mode: "all" | "past" | "future";
+  initialRange?: DateRange;
   managed: boolean;
 }
 
@@ -277,18 +269,6 @@ export function _BaseView(props: InnerProps) {
     });
   }
 
-  const dateRangePicker =
-    dateRange && props.dateRangeOptions?.managed === false ? (
-      <DateRangePickerButton
-        size={isDesktop ? "md" : "sm"}
-        fromDate={getSimpleDateFromString(dateRange.start)}
-        toDate={getSimpleDateFromString(dateRange.end)}
-        onRangeChanged={(range) => {
-          setDateRange(makeIsoStringDateRange(range.from, range.to, timezone));
-        }}
-      />
-    ) : null;
-
   if (isDesktop) {
     return (
       <Container mt="8" maxW={"8xl"}>
@@ -326,6 +306,9 @@ export function _BaseView(props: InnerProps) {
               updateSelectedSubreddits={props.setSelectedSubreddits}
               fileId={props.fileId}
               updateFileId={props.setFileId}
+              dateRange={dateRange}
+              setDateRange={setDateRange}
+              dateMode={props.dateRangeOptions?.mode ?? "all"}
               rows={posts}
               lifecycleStatus={props.status}
               buttonSize="sm"
@@ -333,7 +316,7 @@ export function _BaseView(props: InnerProps) {
           </Collapse>
         </Stack>
         <Tabs
-          mt={5}
+          mt={6}
           index={pathToTab[location.pathname]}
           onChange={(index) => {
             navigate(pathForTabByIndex[index] ?? Paths.ScheduledPosts);
@@ -372,7 +355,6 @@ export function _BaseView(props: InnerProps) {
       <Stack>
         <SwitchViewLabel />
         <HStack px={4} py={2} justify={"space-between"}>
-          {dateRangePicker}
           {props.hideFilters !== true && (
             <HStack>
               <SortMenu
@@ -402,6 +384,9 @@ export function _BaseView(props: InnerProps) {
             updateSelectedSubreddits={props.setSelectedSubreddits}
             fileId={props.fileId}
             updateFileId={props.setFileId}
+            dateRange={dateRange}
+            setDateRange={setDateRange}
+            dateMode={props.dateRangeOptions?.mode ?? "all"}
             rows={posts}
             lifecycleStatus={props.status}
             buttonSize="sm"

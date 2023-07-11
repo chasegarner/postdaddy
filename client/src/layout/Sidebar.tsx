@@ -46,6 +46,7 @@ export function Sidebar(props: Props) {
         <SidebarItem
           onClick={() => props.clickAction?.()}
           location={Paths.ScheduledPosts}
+          matchLocation={Paths.ScheduleBase}
           icon={<FaRegCalendarAlt />}
           asIcon={FaRegCalendarAlt}
           label="Schedule"

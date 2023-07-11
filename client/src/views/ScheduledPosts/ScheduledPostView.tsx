@@ -43,7 +43,6 @@ export function ScheduledPostView() {
       status="scheduled"
       dateRangeOptions={{
         mode: "future",
-        initialRange: getMonthDateRangeFromStartDate(timezone),
         managed: false,
       }}
       paginate={true}

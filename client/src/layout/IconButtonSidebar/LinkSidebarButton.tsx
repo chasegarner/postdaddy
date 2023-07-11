@@ -6,15 +6,17 @@ import { SidebarButton, SidebarButtonProps } from "./SidebarButton";
 interface LinkSidebarButtonProps extends Omit<SidebarButtonProps, "active"> {
   hoverText: string;
   location?: string;
+  matchLocation?: string;
 }
 
 export function LinkSidebarButton(props: LinkSidebarButtonProps) {
-  const { hoverText, location, ...buttonProps } = props;
+  const { hoverText, location, matchLocation, ...buttonProps } = props;
 
   const currentLocation = useLocation();
 
   const active =
-    location !== undefined && currentLocation.pathname.startsWith(location);
+    location !== undefined &&
+    currentLocation.pathname.startsWith(matchLocation ?? location);
   const activeLink = location && !buttonProps.isDisabled;
 
   return (

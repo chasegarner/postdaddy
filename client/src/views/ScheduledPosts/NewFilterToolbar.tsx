@@ -8,6 +8,15 @@ import { ProxyActionFilterButton } from "../../components/filter/button/ProxyAct
 import { useActionModal } from "../../components/ActionDialog";
 import { SelectOnlyChooseFileModal } from "../CreateView/components/ChooseFileModal";
 import { getContentFile } from "../../api/content";
+import DateRangeFilterButton, {
+  DateMode,
+} from "../../components/filter/button/DateRangeFilterButton";
+import {
+  DateRange,
+  getSimpleDateFromString,
+  makeIsoStringDateRange,
+} from "../../utilities/date";
+import { useDatePreferences } from "../../context/UserInfoContext";
 
 interface Props {
   rows?: PostRow[];
@@ -18,6 +27,9 @@ interface Props {
   updateSelectedSubreddits: (s: string[]) => void;
   fileId: string | undefined;
   updateFileId: (fileId: string | undefined) => void;
+  dateRange: DateRange | undefined;
+  setDateRange: (range: DateRange | undefined) => void;
+  dateMode: DateMode;
   lifecycleStatus: LifecycleStatus | undefined;
   buttonSize: "sm" | "md";
 }
@@ -25,6 +37,7 @@ interface Props {
 export function FilterToolbar(props: Props) {
   const isDesktop = useIsDesktop();
   const { pushModal } = useActionModal();
+  const { timezone } = useDatePreferences();
 
   const [selectedFilename, setSelectedFilename] = React.useState<
     string | undefined
@@ -52,7 +65,7 @@ export function FilterToolbar(props: Props) {
       flex={1}
       mx={isDesktop ? 0 : 4}
       mb={isDesktop ? 1 : 3}
-      mt={isDesktop ? 5 : 0}
+      mt={isDesktop ? 6 : 0}
       spacing={6}
       justify="space-between"
     >
@@ -116,6 +129,25 @@ export function FilterToolbar(props: Props) {
             setSelectedFilename(undefined);
           }}
           size={props.buttonSize}
+        />
+        <DateRangeFilterButton
+          selectedRange={
+            props.dateRange != undefined
+              ? {
+                  from: getSimpleDateFromString(props.dateRange.start),
+                  to: getSimpleDateFromString(props.dateRange.end),
+                }
+              : undefined
+          }
+          onRangeChanged={(range) =>
+            props.setDateRange(
+              range === undefined
+                ? undefined
+                : makeIsoStringDateRange(range.from, range.to, timezone)
+            )
+          }
+          mode={props.dateMode}
+          size={"sm"}
         />
       </Stack>
     </HStack>

@@ -244,15 +244,15 @@ class PostScheduler:
             ascending=order == "ascending",
             filter=dynamo_expression.AndExpression(filters) if filters else None,
         )
-        if range_ is not None:
+        if range_ is None:
+            query_args = query_args_builder.begins_with(
+                "composite_key" if status else "calendar_key", base_key
+            )
+        else:
             query_args = query_args_builder.between(
                 "composite_key" if status else "calendar_key",
                 base_key + range_["start"],
                 base_key + range_.get("end", "2100-01-00T00:00:00.000Z"),
-            )
-        else:
-            query_args = query_args_builder.begins_with(
-                "composite_key" if status else "calendar_key", base_key
             )
 
         if all_:

@@ -22,12 +22,12 @@ import { Paths } from "../../../routes";
 
 const buttonData = [
   {
-    label: "Scheduled",
+    label: "Scheduled Posts",
     path: Paths.ScheduledPosts,
     icon: <FaClock />,
   },
   {
-    label: "Completed",
+    label: "Published Posts",
     path: Paths.CompletedPosts,
     icon: <FaCalendarCheck />,
   },
