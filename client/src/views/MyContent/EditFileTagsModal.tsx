@@ -12,6 +12,7 @@ import React from "react";
 import { ContentFile } from "../../api/content";
 import { ManagableDialogProps } from "../../components/ActionDialog";
 import { FileTagSelectionMultiSelect } from "./components/FileTagSelectionMultiSelect";
+import { truncateStringWithEllipsis } from "../../utils";
 
 interface OwnEditFileTagsModalProps {
   file: ContentFile;
@@ -37,7 +38,9 @@ export function EditFileTagsModal(props: EditFileTagsModalProps) {
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader>Tags for {file.filename}</ModalHeader>
+        <ModalHeader>
+          Tags for {truncateStringWithEllipsis(file.filename, 30)}
+        </ModalHeader>
         <ModalCloseButton />
         <ModalBody>
           <Stack>

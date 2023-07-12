@@ -49,6 +49,7 @@ export function FileContentClassificationInlineSelect(props: Props) {
     <FileContentClassificationSelect
       value={visibleClassification}
       size={size ?? "sm"}
+      borderRadius={"md"}
       isReadOnly={loading}
       onChange={async (classification) => {
         await onUpdate(classification);

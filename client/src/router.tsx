@@ -20,7 +20,13 @@ import { PostAnalyticsView } from "./views/PostAnalytics/PostAnalyticsView";
 import { ContentInspirationView } from "./views/Inspiration/ContentInspirationView";
 import { MyContentView } from "./views/MyContent/MyContentView";
 import { ChangeSubscriptionView } from "./views/Subscription/ChangeSubscriptionView";
-import { ChakraProvider, ColorModeScript, extendTheme } from "@chakra-ui/react";
+import {
+  ChakraProvider,
+  ColorModeScript,
+  defineStyleConfig,
+  extendTheme,
+  StyleFunctionProps,
+} from "@chakra-ui/react";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { ApplicationErrorView } from "./views/Errors/ApplicationErrorView";
 import { UserInfoProvider } from "./context/UserInfoContext";
@@ -185,7 +191,23 @@ const theTheme = extendTheme(
     config: {
       initialColorMode: storedColorMode ?? "system",
     },
-    components: { Button: buttonTheme },
+    components: {
+      Button: buttonTheme,
+      Modal: {
+        baseStyle: (props: StyleFunctionProps) => ({
+          dialog: {
+            bg: props.colorMode === "light" ? "white" : "gray.800",
+          },
+        }),
+      },
+      Menu: {
+        baseStyle: (props: StyleFunctionProps) => ({
+          divider: {
+            borderColor: props.colorMode === "light" ? "inherit" : "gray.600",
+          },
+        }),
+      },
+    },
     fonts: {
       heading: `GeoramaVariable, -apple-system, system-ui, sans-serif`,
       body: "InterVariable, -apple-system, system-ui, sans-serif",

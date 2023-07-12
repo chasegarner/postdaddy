@@ -17,6 +17,7 @@ import {
   makeIsoStringDateRange,
 } from "../../utilities/date";
 import { useDatePreferences } from "../../context/UserInfoContext";
+import { truncateStringWithEllipsis } from "../../utils";
 
 interface Props {
   rows?: PostRow[];
@@ -39,9 +40,17 @@ export function FilterToolbar(props: Props) {
   const { pushModal } = useActionModal();
   const { timezone } = useDatePreferences();
 
-  const [selectedFilename, setSelectedFilename] = React.useState<
+  const [selectedFilename, _setSelectedFilename] = React.useState<
     string | undefined
   >();
+
+  const setSelectedFilename = (filename: string | undefined) => {
+    _setSelectedFilename(
+      filename === undefined
+        ? undefined
+        : truncateStringWithEllipsis(filename, 22)
+    );
+  };
 
   const x = React.useEffect(() => {
     setInitialFilterFilename();

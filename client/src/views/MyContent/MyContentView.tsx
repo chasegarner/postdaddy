@@ -9,6 +9,7 @@ import {
   DrawerOverlay,
   HStack,
   Stack,
+  useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
 import React from "react";
@@ -126,6 +127,8 @@ export function MyContentView() {
     [updateFile, onDeleteFile, fileTags, addFileTag, deleteFileTag]
   );
 
+  const sidebarBorderColor = useColorModeValue("gray.200", "gray.700");
+
   return (
     <>
       <Stack height={"100vh"} flex="1" spacing={0}>
@@ -163,7 +166,7 @@ export function MyContentView() {
                 w="sm"
                 p="8"
                 borderLeft={"1px"}
-                borderColor={"gray.200"}
+                borderColor={sidebarBorderColor}
               >
                 <ContentPreviewSidebar
                   files={selectedFiles}

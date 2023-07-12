@@ -11,6 +11,7 @@ import {
   Stack,
   Text,
   Tooltip,
+  useColorModeValue,
 } from "@chakra-ui/react";
 import { NsfwAwareImage } from "../../components/NsfwAwareImage";
 import { formatBytes } from "../../utils";
@@ -68,6 +69,10 @@ export function ContentPreviewSidebar(props: Props) {
     file.classification === "adult" &&
     file.video.duration > 60_000;
 
+  const titleTextColor = useColorModeValue("gray.900", "gray.100");
+  const labelTextColor = useColorModeValue("gray.500", "gray.500");
+  const iconButtonColor = useColorModeValue("gray.400", "gray.600");
+
   return (
     <Stack position={"relative"} spacing="6" pb="16">
       <Stack spacing={"4"}>
@@ -95,7 +100,7 @@ export function ContentPreviewSidebar(props: Props) {
                 as="h2"
                 fontSize={"lg"}
                 fontWeight={"medium"}
-                color={"gray.900"}
+                color={titleTextColor}
               >
                 {file.filename.length > truncateAt
                   ? `${file.filename.substring(0, truncateAt)}...`
@@ -105,7 +110,7 @@ export function ContentPreviewSidebar(props: Props) {
                 {isDesktop && (
                   <Tooltip hasArrow label="Rename" placement="left">
                     <IconButton
-                      color="gray.400"
+                      color={iconButtonColor}
                       aria-label={`Rename ${file.filename}`}
                       icon={<FaEdit />}
                       variant={"ghost"}
@@ -123,7 +128,7 @@ export function ContentPreviewSidebar(props: Props) {
                 )}
                 <Tooltip hasArrow label="Copy filename" placement="left">
                   <IconButton
-                    color="gray.400"
+                    color={iconButtonColor}
                     aria-label={`Copy filename for ${file.filename}`}
                     icon={<FaRegCopy />}
                     variant={"ghost"}
@@ -133,7 +138,7 @@ export function ContentPreviewSidebar(props: Props) {
                 </Tooltip>
               </HStack>
             </HStack>
-            <Text fontSize="sm" fontWeight={"medium"} color={"gray.500"}>
+            <Text fontSize="sm" fontWeight={"medium"} color={labelTextColor}>
               {formatBytes(file.size)}
             </Text>
           </Stack>
@@ -157,10 +162,10 @@ export function ContentPreviewSidebar(props: Props) {
         </HStack>
       )}
       <Stack>
-        <Text fontWeight={"medium"} color="gray.900">
+        <Text fontWeight={"medium"} color={titleTextColor}>
           File Info
         </Text>
-        <Divider color={"gray.200"} />
+        <Divider />
         <Stack pt="1" spacing={"3"}>
           <InfoLabel
             label="Uploaded at"
@@ -200,7 +205,7 @@ export function ContentPreviewSidebar(props: Props) {
         </Stack>
       </Stack>
       <Stack spacing={3}>
-        <Text fontWeight={"medium"} color="gray.900">
+        <Text fontWeight={"medium"} color={titleTextColor}>
           Classification
         </Text>
         <FileContentClassificationInlineSelect
@@ -210,7 +215,7 @@ export function ContentPreviewSidebar(props: Props) {
         />
       </Stack>
       <Stack zIndex={"2"}>
-        <Text fontWeight={"medium"} color="gray.900">
+        <Text fontWeight={"medium"} color={titleTextColor}>
           Tags
         </Text>
         <FileTagSelectionMultiSelect
@@ -222,7 +227,7 @@ export function ContentPreviewSidebar(props: Props) {
         />
       </Stack>
       <Stack>
-        <Text fontWeight={"medium"} color="gray.900">
+        <Text fontWeight={"medium"} color={titleTextColor}>
           Comment
         </Text>
         <HStack mt="2" justify={"space-between"} align={"center"}>
@@ -269,18 +274,22 @@ interface InfoLabelProps {
 
 function InfoLabel(props: InfoLabelProps) {
   const { label, value } = props;
+
+  const titleTextColor = useColorModeValue("gray.900", "gray.100");
+  const dividerColor = useColorModeValue("gray.200", "gray.700");
+
   return (
     <HStack
       pb="3"
       borderBottom={"1px"}
-      color={"gray.200"}
+      color={dividerColor}
       justify={"space-between"}
       align={"center"}
     >
       <Text fontSize={"sm"} fontWeight={"medium"} color="gray.500">
         {label}
       </Text>
-      <Text fontSize={"sm"} fontWeight={"medium"} color="gray.900">
+      <Text fontSize={"sm"} fontWeight={"medium"} color={titleTextColor}>
         {value}
       </Text>
     </HStack>
