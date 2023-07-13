@@ -94,7 +94,7 @@ export function TimeSelect(props: TimeSelectProps) {
       )}
       {!twentyFourHour && (
         <Select
-          value={hour ? convert24HourTo12(hour) : ""}
+          value={hour !== undefined ? convert24HourTo12(hour) : ""}
           placeholder="Hour"
           backgroundColor={"bg-surface"}
           onChange={(event) => {
@@ -105,9 +105,6 @@ export function TimeSelect(props: TimeSelectProps) {
                 : convert12HourTo24(parseInt(newHour), selectedPeriod),
               minute
             );
-            if (selectedPeriod === undefined) {
-              setSelectedPeriod("am");
-            }
           }}
         >
           <option>1</option>
@@ -193,6 +190,7 @@ function getMinuteValue(minute?: number) {
 }
 
 function convert24HourTo12(tfTime: number) {
+  console.log(`Converting 24 to 12 ${tfTime}`);
   if (tfTime === 0) {
     return 12;
   } else if (tfTime >= 1 && tfTime <= 12) {
