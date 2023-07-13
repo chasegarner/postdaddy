@@ -337,7 +337,9 @@ class ContentFilesystem:
         }
 
         if file_attributes["tags"]:
-            base_record["tags"] = set(file_attributes["tags"])
+            base_record["tags"] = set(
+                tag for tag in file_attributes["tags"] if _is_tag_allowed(tag)
+            )
 
         if file_attributes["type"] == "image":
             record: RawFileRecord = {
@@ -1115,6 +1117,14 @@ def _validate_filename(input_filename: str):
         )
 
     return input_filename.strip()[:255]
+
+
+def _is_tag_allowed(tag_name: str):
+    try:
+        validate_tag_value(tag_name)
+    except InvalidInputError:
+        return False
+    return True
 
 
 class TooManyTagsError(Exception):

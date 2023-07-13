@@ -110,6 +110,8 @@ def validate_tag_value(tag_name: str):
         raise InvalidInputError("Tag name cannot be empty")
     if len(tag_name) > 32:
         raise InvalidInputError("Tag name cannot be more than 32 characters long")
+    if any(c.isspace() for c in tag_name):
+        raise InvalidInputError("Tag name cannot contain whitespace")
 
 
 def normalize_tag_value(tag_value: str):

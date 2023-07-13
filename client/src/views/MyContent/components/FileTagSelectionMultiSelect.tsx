@@ -154,9 +154,10 @@ export function FileTagSelectionMultiSelect(props: Props) {
     itemToString(item) {
       return item ? (item.type === "tag" ? item.tag : item.renderer()) : "";
     },
-    inputValue, // Control the input value
+    inputValue,
     onInputValueChange({ inputValue: newInputValue }) {
-      setInputValue(newInputValue || ""); // Update your state when Downshift wants to update its state
+      const cleanedInput = (newInputValue ?? "").replace(/\s+/g, "");
+      setInputValue(cleanedInput);
     },
     defaultHighlightedIndex: 0,
     selectedItem: null,
