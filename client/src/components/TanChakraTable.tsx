@@ -82,8 +82,8 @@ export function TanChakraTable<T>(props: Props<T>) {
             }
             key={row.id}
             onClick={(e) => {
-              if (row.getIsSelected()) {
-              } else {
+              e.stopPropagation();
+              if (!row.getIsSelected()) {
                 row.toggleSelected(true);
               }
             }}

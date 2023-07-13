@@ -85,13 +85,23 @@ export function FilesTableView(props: Props) {
           id: "select",
           cell: ({ row }) => {
             return (
-              <Checkbox
-                size={"lg"}
-                isChecked={row.getIsSelected()}
-                isDisabled={!row.getCanSelect()}
-                isIndeterminate={row.getIsSomeSelected()}
-                onChange={row.getToggleSelectedHandler()}
-              />
+              <div
+                onClick={(e) => {
+                  // This is here since onClick isn't registered by Chakra UI's checkbox
+                  e.stopPropagation();
+                }}
+              >
+                <Checkbox
+                  size={"lg"}
+                  isChecked={row.getIsSelected()}
+                  isDisabled={!row.getCanSelect()}
+                  isIndeterminate={row.getIsSomeSelected()}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    row.toggleSelected(true);
+                  }}
+                />
+              </div>
             );
           },
         });
