@@ -29,7 +29,7 @@ export const HeadingGroup = (props: HeadingGroupProps) => {
 
   return (
     <Stack spacing="1" {...stackProps}>
-      <Heading size={size ?? "md"} fontWeight="semibold">
+      <Heading size={size ?? "sm"} fontWeight="semibold">
         {title}
       </Heading>
       {props.description && (

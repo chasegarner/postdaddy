@@ -186,7 +186,7 @@ export function MyContentView() {
                 onClose={() => setSelectedFiles([])}
               >
                 <DrawerOverlay />
-                <DrawerContent>
+                <DrawerContent backgroundColor={"bg-surface"}>
                   <DrawerCloseButton />
                   <DrawerHeader></DrawerHeader>
                   <DrawerBody mt="6" mb="10">

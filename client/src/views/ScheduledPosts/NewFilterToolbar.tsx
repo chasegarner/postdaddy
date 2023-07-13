@@ -115,6 +115,25 @@ export function FilterToolbar(props: Props) {
           }
           size={"sm"}
         />
+        <DateRangeFilterButton
+          selectedRange={
+            props.dateRange != undefined
+              ? {
+                  from: getSimpleDateFromString(props.dateRange.start),
+                  to: getSimpleDateFromString(props.dateRange.end),
+                }
+              : undefined
+          }
+          onRangeChanged={(range) =>
+            props.setDateRange(
+              range === undefined
+                ? undefined
+                : makeIsoStringDateRange(range.from, range.to, timezone)
+            )
+          }
+          mode={props.dateMode}
+          size={"sm"}
+        />
         <ProxyActionFilterButton
           unselectedLabel="File"
           selectedOption={
@@ -138,25 +157,6 @@ export function FilterToolbar(props: Props) {
             setSelectedFilename(undefined);
           }}
           size={props.buttonSize}
-        />
-        <DateRangeFilterButton
-          selectedRange={
-            props.dateRange != undefined
-              ? {
-                  from: getSimpleDateFromString(props.dateRange.start),
-                  to: getSimpleDateFromString(props.dateRange.end),
-                }
-              : undefined
-          }
-          onRangeChanged={(range) =>
-            props.setDateRange(
-              range === undefined
-                ? undefined
-                : makeIsoStringDateRange(range.from, range.to, timezone)
-            )
-          }
-          mode={props.dateMode}
-          size={"sm"}
         />
       </Stack>
     </HStack>

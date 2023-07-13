@@ -33,6 +33,7 @@ import { useIsDesktop } from "../../hooks/desktop";
 import { SortMenu } from "./components/SortMenu";
 import { getRedditAccountFilters } from "../../api/reddit";
 import { Paths } from "../../routes";
+import { PostGrid } from "../MyContent/components/PostGrid";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -342,7 +343,8 @@ export function _BaseView(props: InnerProps) {
           </TabList>
           <Box as="section" py={4}>
             <Box mx="auto">
-              <Box overflowX="auto">
+              <Box overflowX="auto" pt={5}>
+                <PostGrid posts={posts} />
                 {props.children &&
                   props.children(
                     posts,

@@ -93,9 +93,15 @@ export default function DateRangeFilterButton(props: Props) {
     if (props.selectedRange === undefined) {
       return "(none)";
     }
-    return `${makeShortDate(props.selectedRange.from)} - ${makeShortDate(
-      props.selectedRange.to
-    )}`;
+
+    const fromDate = makeShortDate(props.selectedRange.from);
+    const toDate = makeShortDate(props.selectedRange.to);
+
+    if (fromDate === toDate) {
+      return fromDate;
+    }
+
+    return `${fromDate} - ${toDate}`;
   }
 
   let toDate: Date | undefined = undefined;
@@ -195,7 +201,7 @@ export default function DateRangeFilterButton(props: Props) {
           borderWidth="1px"
           size={props.size}
         >
-          Date
+          Date range
         </Button>
       </Stack>
       {isPopperOpen && popperContent}

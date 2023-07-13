@@ -1,4 +1,4 @@
-import { Box, HStack, Img, Stack, Text } from "@chakra-ui/react";
+import { Box, HStack, Img, Stack, StackProps, Text } from "@chakra-ui/react";
 import * as React from "react";
 import {
   ContentPreview,
@@ -18,6 +18,7 @@ interface Props {
   titleError?: string;
   contentError?: string;
   additionalText?: string;
+  stackProps?: StackProps;
 }
 
 export const PostPreview = (props: Props) => {
@@ -31,13 +32,20 @@ export const PostPreview = (props: Props) => {
     titleError,
     contentError,
     additionalText,
+    stackProps,
   } = props;
   const media = contents.type === "media" && contents.info !== null;
   const brokenMedia = contents.type === "media" && contents.info === null;
   const link = contents.type === "link" ? contents.link : undefined;
   const excerpt = contents.type === "text" ? contents.text : undefined;
   return (
-    <Stack overflow={"hidden"} direction="row" spacing="4" align="center">
+    <Stack
+      overflow={"hidden"}
+      direction="row"
+      spacing="4"
+      align="center"
+      {...stackProps}
+    >
       {showPreview && (
         <Box flexShrink={0} h="10" w="10">
           {media &&
@@ -76,6 +84,7 @@ export const PostPreview = (props: Props) => {
             maxW={"xs"}
             overflow={"hidden"}
             textOverflow={"ellipsis"}
+            whiteSpace={"nowrap"}
           >
             {title}
           </Text>
@@ -89,6 +98,7 @@ export const PostPreview = (props: Props) => {
             overflow={"hidden"}
             textOverflow={"ellipsis"}
             fontWeight={contentError ? "medium" : "normal"}
+            whiteSpace={"nowrap"}
           >
             {subreddit && accountName
               ? `${accountName} → r/${subreddit}`

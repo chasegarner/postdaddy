@@ -182,6 +182,7 @@ export function PostAnalyticsView() {
 
   return (
     <Container p="6" maxWidth={"8xl"}>
+      <Heading size={isDesktop ? "sm" : "xs"}>Post Analytics</Heading>
       <Stack spacing={8}>
         <HStack justify={"space-between"}>
           <DateRangePickerButton

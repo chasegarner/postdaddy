@@ -9,6 +9,7 @@ import {
   Stack,
   Text,
   Tooltip,
+  useColorModeValue,
 } from "@chakra-ui/react";
 import {
   ColumnDef,
@@ -69,6 +70,8 @@ export function FilesTableView(props: Props) {
       Object.entries(selectedRowIndices).map(([_, index]) => [`${index}`, true])
     );
   }, [files, selectedFiles]);
+
+  const borderColor = useColorModeValue("gray.200", "gray.700");
 
   const truncateAt = props.filenameTruncateLength ?? 40;
   const columnHelper = createColumnHelper<ContentFile>();
@@ -189,7 +192,7 @@ export function FilesTableView(props: Props) {
                   flex={1}
                   justify={"space-between"}
                   borderBottom={"1px"}
-                  borderColor={"gray.100"}
+                  borderColor={borderColor}
                   pt="3"
                   pb="11px"
                 >
@@ -283,7 +286,9 @@ export function FilesTableView(props: Props) {
   return (
     <Flex height={"100%"} overflowY={"scroll"} direction={"column"} flex={1}>
       <Flex overflowX={"auto"} direction={"column"}>
-        {files?.length !== 0 && <TanChakraTable table={table} />}
+        {files?.length !== 0 && (
+          <TanChakraTable table={table} stickyHeaders={true} />
+        )}
         {hasNext && (
           <Button
             isLoading={isLoading}

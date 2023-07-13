@@ -13,6 +13,7 @@ import { useIsDesktop } from "../hooks/desktop";
 
 interface Props<T> {
   table: ReturnType<typeof useReactTable<T>>;
+  stickyHeaders?: boolean;
 }
 
 export function TanChakraTable<T>(props: Props<T>) {
@@ -21,6 +22,7 @@ export function TanChakraTable<T>(props: Props<T>) {
 
   const selectedRowBackgroundColor = useColorModeValue("gray.200", "gray.600");
   const hoverRowBackgroundColor = useColorModeValue("gray.50", "gray.700");
+  const borderColor = useColorModeValue("gray.200", "gray.700");
 
   return (
     <Table
@@ -29,11 +31,30 @@ export function TanChakraTable<T>(props: Props<T>) {
       size={"sm"}
       variant={"unstyled"}
     >
-      <Thead>
+      <Thead bgColor={"inherit"}>
         {table.getHeaderGroups().map((headerGroup) => (
-          <Tr key={headerGroup.id}>
+          <Tr bgColor={"inherit"} key={headerGroup.id}>
             {headerGroup.headers.map((header) => (
-              <Th px={isDesktop ? 4 : 0} py={isDesktop ? 2 : 0} key={header.id}>
+              <Th
+                zIndex={1}
+                bgColor={"inherit"}
+                position={props.stickyHeaders ? "sticky" : undefined}
+                top={props.stickyHeaders ? "0" : undefined}
+                px={isDesktop ? 4 : 0}
+                py={isDesktop ? 2 : 0}
+                borderTop={0}
+                borderBottom={0}
+                key={header.id}
+                _after={{
+                  content: '""',
+                  position: "absolute",
+                  left: 0,
+                  bottom: 0,
+                  width: "100%",
+                  borderBottom: "1px",
+                  borderBottomColor: borderColor,
+                }}
+              >
                 {header.isPlaceholder
                   ? null
                   : flexRender(
@@ -66,6 +87,8 @@ export function TanChakraTable<T>(props: Props<T>) {
                 row.toggleSelected(true);
               }
             }}
+            borderBottom={isDesktop ? "1px" : undefined}
+            borderBottomColor={borderColor}
           >
             {row.getVisibleCells().map((cell) => (
               <Td px={isDesktop ? 4 : 0} py={isDesktop ? 2 : 0} key={cell.id}>
