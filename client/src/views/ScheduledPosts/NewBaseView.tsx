@@ -345,16 +345,12 @@ export function _BaseView(props: InnerProps) {
             <Tab>Scheduled Posts</Tab>
             <Tab>Published Posts</Tab>
           </TabList>
-          <Box as="section" py={4}>
-            <Box mx="auto">
-              <Box overflowX="auto" pt={5}>
-                <PostGrid
-                  posts={posts}
-                  onEditClick={editPost}
-                  onDeleteClick={promptDeleteRow}
-                />
-              </Box>
-            </Box>
+          <Box as="section" py={10}>
+            <PostGrid
+              posts={posts}
+              onEditClick={editPost}
+              onDeleteClick={promptDeleteRow}
+            />
           </Box>
         </Tabs>
       </Container>

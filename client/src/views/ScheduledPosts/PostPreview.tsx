@@ -19,6 +19,7 @@ interface Props {
   contentError?: string;
   additionalText?: string;
   stackProps?: StackProps;
+  children?: React.ReactNode;
 }
 
 export const PostPreview = (props: Props) => {
@@ -121,6 +122,7 @@ export const PostPreview = (props: Props) => {
             {additionalText}
           </Text>
         )}
+        {props.children}
       </Box>
     </Stack>
   );

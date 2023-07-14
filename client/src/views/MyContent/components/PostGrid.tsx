@@ -121,7 +121,7 @@ export function PostGridItem(props: PostGridItemProps) {
   const useOldReddit = appContext.user.settings.link_to_old_reddit;
   const spaceOutData = useBreakpointValue({ base: false, lg: true });
   const postWidth = useBreakpointValue({
-    base: "14em",
+    base: undefined,
     lg: "18em",
     xl: "32em",
   });
@@ -141,7 +141,7 @@ export function PostGridItem(props: PostGridItemProps) {
   const innerContent =
     post !== undefined ? (
       <HStack px="8" spacing={6} height={"100%"} justify={"space-between"}>
-        <HStack spacing={10}>
+        <HStack spacing={6}>
           <Text
             whiteSpace={"nowrap"}
             fontSize={"sm"}
@@ -159,12 +159,21 @@ export function PostGridItem(props: PostGridItemProps) {
             textOverflow={"ellipsis"}
             overflow="hidden"
           >
-            <PostPreview
-              title={post.content.title}
-              contents={post.content.body}
-              showPreview={true}
-              nsfw={post.content.nsfw}
-            />
+            <Stack>
+              <PostPreview
+                title={post.content.title}
+                contents={post.content.body}
+                showPreview={true}
+                nsfw={post.content.nsfw}
+                children={
+                  !spaceOutData && (
+                    <Text pt="1" fontWeight={"medium"} fontSize={"sm"}>
+                      {post.account} → r/{post.content.subreddit}
+                    </Text>
+                  )
+                }
+              />
+            </Stack>
           </Box>
           {spaceOutData && (
             <>
@@ -185,26 +194,6 @@ export function PostGridItem(props: PostGridItemProps) {
                 r/{post.content.subreddit}
               </Text>
             </>
-          )}
-          {!spaceOutData && (
-            <Stack spacing={1}>
-              <Text
-                fontWeight={"medium"}
-                fontSize={"sm"}
-                width="28"
-                flexShrink={0}
-              >
-                {post.account} →
-              </Text>
-              <Text
-                fontWeight={"medium"}
-                fontSize={"sm"}
-                width="28"
-                flexShrink={0}
-              >
-                r/{post.content.subreddit}
-              </Text>
-            </Stack>
           )}
         </HStack>
         <Box justifySelf={"flex-end"}>
