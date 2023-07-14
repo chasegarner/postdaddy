@@ -78,7 +78,14 @@ export function FilterToolbar(props: Props) {
       spacing={6}
       justify="space-between"
     >
-      <Stack direction={isDesktop ? "row" : "column"} spacing={3} flex={1}>
+      <Stack
+        direction={isDesktop ? "row" : "column"}
+        spacing={3}
+        flex={1}
+        wrap={"wrap"}
+        alignContent={"stretch"}
+        rowGap={isDesktop ? "10px" : undefined}
+      >
         {/* TODO: Past a certain number of accounts, this should become a search field */}
         <SingleSelectFilterButton
           size={props.buttonSize}

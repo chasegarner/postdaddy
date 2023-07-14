@@ -1,7 +1,6 @@
 import {
   Box,
   HStack,
-  IconButton,
   Skeleton,
   Stack,
   Text,
@@ -11,25 +10,24 @@ import {
 } from "@chakra-ui/react";
 import React from "react";
 import { PostRow } from "../../../model/posts";
-import { PostPreview } from "../../ScheduledPosts/PostPreview";
-import {
-  useApplicationContext,
-  useDatePreferences,
-} from "../../../context/UserInfoContext";
+import { PostPreview } from "../PostPreview";
+import { useDatePreferences } from "../../../context/UserInfoContext";
 import { DateTime } from "luxon";
-import { FiEdit, FiExternalLink, FiTrash2 } from "react-icons/fi";
 import { capitalize } from "../../../utils";
-import { CompletedPostMenu } from "../../ScheduledPosts/components/CompletedPostMenu";
 
 interface Props {
   posts: PostRow[] | undefined;
-  onEditClick: (row: PostRow) => void;
-  onDeleteClick: (row: PostRow) => void;
+  generateEndButtons: (post: PostRow) => React.ReactNode;
+  noContentView?: React.ReactElement;
 }
 
 export function PostGrid(props: Props) {
   const { timezone } = useDatePreferences();
   const postGroups = groupPostsByDate(props.posts ?? [], timezone);
+
+  if (props.posts?.length === 0 && props.noContentView) {
+    return props.noContentView;
+  }
 
   const innerContent =
     props.posts === undefined ? (
@@ -39,18 +37,15 @@ export function PostGrid(props: Props) {
           <Stack spacing={3}>
             <PostGridItem
               post={undefined}
-              onEditClick={props.onEditClick}
-              onDeleteClick={props.onDeleteClick}
+              generateEndButtons={props.generateEndButtons}
             />
             <PostGridItem
               post={undefined}
-              onEditClick={props.onEditClick}
-              onDeleteClick={props.onDeleteClick}
+              generateEndButtons={props.generateEndButtons}
             />
             <PostGridItem
               post={undefined}
-              onEditClick={props.onEditClick}
-              onDeleteClick={props.onDeleteClick}
+              generateEndButtons={props.generateEndButtons}
             />
           </Stack>
         </Stack>
@@ -59,13 +54,11 @@ export function PostGrid(props: Props) {
           <Stack spacing={3}>
             <PostGridItem
               post={undefined}
-              onEditClick={props.onEditClick}
-              onDeleteClick={props.onDeleteClick}
+              generateEndButtons={props.generateEndButtons}
             />
             <PostGridItem
               post={undefined}
-              onEditClick={props.onEditClick}
-              onDeleteClick={props.onDeleteClick}
+              generateEndButtons={props.generateEndButtons}
             />
           </Stack>
         </Stack>
@@ -78,8 +71,7 @@ export function PostGrid(props: Props) {
             {group.map((post) => (
               <PostGridItem
                 post={post}
-                onEditClick={props.onEditClick}
-                onDeleteClick={props.onDeleteClick}
+                generateEndButtons={props.generateEndButtons}
               />
             ))}
           </Stack>
@@ -110,15 +102,12 @@ function DateLabel(props: TextProps) {
 
 interface PostGridItemProps {
   post: PostRow | undefined;
-  onEditClick: (post: PostRow) => void;
-  onDeleteClick: (post: PostRow) => void;
+  generateEndButtons: (post: PostRow) => React.ReactNode;
 }
 
 export function PostGridItem(props: PostGridItemProps) {
-  const { post, onEditClick, onDeleteClick } = props;
+  const { post, generateEndButtons } = props;
   const { timezone, use24HourTime } = useDatePreferences();
-  const appContext = useApplicationContext();
-  const useOldReddit = appContext.user.settings.link_to_old_reddit;
   const spaceOutData = useBreakpointValue({ base: false, lg: true });
   const postWidth = useBreakpointValue({
     base: undefined,
@@ -196,54 +185,7 @@ export function PostGridItem(props: PostGridItemProps) {
             </>
           )}
         </HStack>
-        <Box justifySelf={"flex-end"}>
-          {post.lifecycle !== "completed" && (
-            <HStack spacing="1">
-              <IconButton
-                icon={<FiEdit />}
-                variant="ghost"
-                aria-label="Edit post"
-                onClick={() => {
-                  onEditClick(post);
-                }}
-                size={"sm"}
-                fontSize={"1.25rem"}
-              />
-              <IconButton
-                icon={<FiTrash2 />}
-                variant="ghost"
-                aria-label="Delete post"
-                onClick={() => {
-                  onDeleteClick(post);
-                }}
-                size={"sm"}
-                fontSize={"1.25rem"}
-              />
-            </HStack>
-          )}
-          {post.lifecycle === "completed" && (
-            <HStack spacing={1}>
-              <IconButton
-                // isDisabled={row.status.startsWith("deleted")}
-                variant={"ghost"}
-                aria-label="view on Reddit"
-                icon={<FiExternalLink />}
-                onClick={() =>
-                  post.link &&
-                  window.open(
-                    (useOldReddit
-                      ? "https://old.reddit.com"
-                      : "https://reddit.com") + post.link,
-                    "_blank"
-                  )
-                }
-                size={"sm"}
-                fontSize={"1.25rem"}
-              />
-              <CompletedPostMenu post={post} updatePost={() => {}} />
-            </HStack>
-          )}
-        </Box>
+        <Box justifySelf={"flex-end"}>{generateEndButtons(post)}</Box>
       </HStack>
     ) : null;
 

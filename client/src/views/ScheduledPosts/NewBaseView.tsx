@@ -33,7 +33,6 @@ import { useIsDesktop } from "../../hooks/desktop";
 import { SortMenu } from "./components/SortMenu";
 import { getRedditAccountFilters } from "../../api/reddit";
 import { Paths } from "../../routes";
-import { PostGrid } from "../MyContent/components/PostGrid";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -57,10 +56,13 @@ interface Props {
   children?: (
     rows: PostRow[] | undefined,
     sortOrder: SortOrder,
+    editRow: (post: PostRow) => void,
     promptDeleteRow: (row: PostRow) => void,
     updateDateRange: (range: DateRange) => void,
     toggleSortOrder: () => void,
-    paginationInfo: PaginationInfo
+    paginationInfo: PaginationInfo,
+    filtersEnabled: boolean,
+    clearAllFilters: () => void
   ) => React.ReactNode;
 }
 
@@ -286,6 +288,24 @@ export function _BaseView(props: InnerProps) {
     });
   }
 
+  const innerView =
+    props.children &&
+    props.children(
+      posts,
+      props.sortOrder,
+      editPost,
+      promptDeleteRow,
+      dateRange !== undefined ? setDateRange : () => {},
+      toggleSortOrder,
+      {
+        isLoadingNextPage: loadingPosts,
+        hasMorePages: hasNext,
+        loadNextPage: paginator.loadNext,
+      },
+      true,
+      () => {}
+    );
+
   if (isDesktop) {
     return (
       <Container mt="8" maxW={"8xl"}>
@@ -346,11 +366,7 @@ export function _BaseView(props: InnerProps) {
             <Tab>Published Posts</Tab>
           </TabList>
           <Box as="section" py={10}>
-            <PostGrid
-              posts={posts}
-              onEditClick={editPost}
-              onDeleteClick={promptDeleteRow}
-            />
+            {innerView}
           </Box>
         </Tabs>
       </Container>
@@ -401,23 +417,7 @@ export function _BaseView(props: InnerProps) {
         </Collapse>
       </Stack>
       <Box as="section" py={0}>
-        <Box mx="auto">
-          <Box overflowX="auto">
-            {props.children &&
-              props.children(
-                posts,
-                props.sortOrder,
-                promptDeleteRow,
-                dateRange !== undefined ? setDateRange : () => {},
-                toggleSortOrder,
-                {
-                  isLoadingNextPage: loadingPosts,
-                  hasMorePages: hasNext,
-                  loadNextPage: paginator.loadNext,
-                }
-              )}
-          </Box>
-        </Box>
+        {innerView}
       </Box>
     </>
   );
