@@ -75,7 +75,7 @@ export const PostPreview = (props: Props) => {
             })}
         </Box>
       )}
-      <Box>
+      <Box overflow={"hidden"} textOverflow={"ellipsis"}>
         <HStack>
           <Text
             fontSize="sm"

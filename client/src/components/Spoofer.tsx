@@ -73,7 +73,7 @@ export function Spoofer(props: Props) {
     >
       <Stack spacing={4}>
         <FormControl>
-          <FormLabel>Customer Email Address</FormLabel>
+          <FormLabel userSelect={"none"}>Customer Email Address</FormLabel>
           <Input
             isDisabled={isLoading}
             ref={initialFocusRef}

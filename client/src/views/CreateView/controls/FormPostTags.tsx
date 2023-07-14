@@ -21,7 +21,7 @@ export function FormPostTags(props: Props) {
   const isDesktop = useIsDesktop();
   return (
     <FormControl>
-      <FormLabel>Post Tags</FormLabel>
+      <FormLabel userSelect={"none"}>Post Tags</FormLabel>
       <CheckboxGroup>
         <Stack
           borderWidth="1px"

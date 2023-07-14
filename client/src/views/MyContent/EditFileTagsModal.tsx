@@ -38,7 +38,7 @@ export function EditFileTagsModal(props: EditFileTagsModalProps) {
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader>
+        <ModalHeader userSelect={"none"}>
           Tags for {truncateStringWithEllipsis(file.filename, 30)}
         </ModalHeader>
         <ModalCloseButton />

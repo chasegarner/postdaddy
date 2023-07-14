@@ -337,7 +337,7 @@ function InnerView(props: InnerProps) {
             justify={isDesktop ? "flex-end" : "space-between"}
             flex={0}
           >
-            <Text mr={4} fontSize={"sm"} color={"gray.500"}>
+            <Text userSelect={"none"} mr={4} fontSize={"sm"} color={"gray.500"}>
               {isDesktop ? "Showing rows" : "Rows"}{" "}
               {pendingPostsManager.paging.firstRow}-
               {pendingPostsManager.paging.lastRow} of{" "}

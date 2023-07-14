@@ -36,7 +36,9 @@ export const PeriodSwitcher = (props: PeriodSwitcherProps) => {
         Switch price duration
       </VisuallyHidden>
       <HStack spacing="5">
-        <Text fontWeight="semibold">Monthly</Text>
+        <Text userSelect={"none"} fontWeight="semibold">
+          Monthly
+        </Text>
         <Switch
           defaultChecked={!initialMonthly}
           onChange={(event) =>
@@ -44,10 +46,12 @@ export const PeriodSwitcher = (props: PeriodSwitcherProps) => {
           }
           id="switcher"
         />
-        <Text fontWeight="semibold">Yearly</Text>
+        <Text userSelect={"none"} fontWeight="semibold">
+          Yearly
+        </Text>
       </HStack>
       <Flex color={mode("blue.500", "blue.300")}>
-        <Text fontWeight="bold" mr="2">
+        <Text userSelect={"none"} fontWeight="bold" mr="2">
           Save 16% with yearly
         </Text>
         <Arrow />

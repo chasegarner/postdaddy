@@ -20,7 +20,9 @@ export function FormLinkInput(props: Props) {
         props.formik.errors.link !== undefined
       }
     >
-      <FormLabel htmlFor="link">Post Link</FormLabel>
+      <FormLabel userSelect={"none"} htmlFor="link">
+        Post Link
+      </FormLabel>
       <InputGroup>
         <Input
           autoCapitalize="off"

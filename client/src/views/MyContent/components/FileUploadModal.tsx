@@ -40,7 +40,7 @@ export function FileUploadModal(props: Props) {
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader>Upload Files</ModalHeader>
+        <ModalHeader userSelect={"none"}>Upload Files</ModalHeader>
         {allowClose && <ModalCloseButton />}
         <ModalBody>
           <Uploader

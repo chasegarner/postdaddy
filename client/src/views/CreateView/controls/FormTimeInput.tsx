@@ -44,7 +44,7 @@ export function FormTimeInput(props: Props) {
           props.formik.errors.minute !== undefined)
       }
     >
-      {isDesktop && <FormLabel>&nbsp;</FormLabel>}
+      {isDesktop && <FormLabel userSelect={"none"}>&nbsp;</FormLabel>}
       <Stack
         spacing={isDesktop ? undefined : 4}
         direction={isDesktop ? "row" : "column"}

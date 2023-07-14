@@ -21,7 +21,9 @@ export function FormTitleInput(props: Props) {
         props.formik.errors.title !== undefined
       }
     >
-      <FormLabel htmlFor="title">Post Title</FormLabel>
+      <FormLabel userSelect={"none"} htmlFor="title">
+        Post Title
+      </FormLabel>
       <InputGroup>
         <Input
           autoComplete="off"
@@ -29,7 +31,7 @@ export function FormTitleInput(props: Props) {
           isRequired={true}
           {...props.formik.getFieldProps("title")}
         />
-        <InputRightAddon>
+        <InputRightAddon userSelect={"none"}>
           {props.formik.values.title.trim().length}/300
         </InputRightAddon>
       </InputGroup>

@@ -55,7 +55,9 @@ export function FormImageInput(props: Props) {
         props.formik.errors.fileId !== undefined
       }
     >
-      <FormLabel htmlFor="link">Media Upload</FormLabel>
+      <FormLabel userSelect={"none"} htmlFor="link">
+        Media Upload
+      </FormLabel>
       {props.formik.values.fileId !== "" && selectedFile === undefined && (
         <Spinner size="sm" />
       )}

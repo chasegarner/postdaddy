@@ -12,7 +12,7 @@ export function FormMoreOptions(props: Props) {
 
   return (
     <Flex direction={"column"}>
-      <FormLabel>More Options</FormLabel>
+      <FormLabel userSelect={"none"}>More Options</FormLabel>
       <Stack
         borderWidth="1px"
         backgroundColor="bg-surface"
@@ -22,7 +22,7 @@ export function FormMoreOptions(props: Props) {
         direction={isDesktop ? "row" : "column"}
       >
         <OptionFormControl isDesktop={isDesktop}>
-          <FormLabel htmlFor="send-replies-to-inbox" mb="0">
+          <FormLabel userSelect={"none"} htmlFor="send-replies-to-inbox" mb="0">
             Send Replies to Inbox
           </FormLabel>
           <Switch
@@ -33,7 +33,7 @@ export function FormMoreOptions(props: Props) {
           />
         </OptionFormControl>
         <OptionFormControl isDesktop={isDesktop}>
-          <FormLabel htmlFor="add-a-comment" mb="0">
+          <FormLabel userSelect={"none"} htmlFor="add-a-comment" mb="0">
             Include a Comment
           </FormLabel>
           <Switch
@@ -44,7 +44,7 @@ export function FormMoreOptions(props: Props) {
           />
         </OptionFormControl>
         <OptionFormControl isDesktop={isDesktop}>
-          <FormLabel htmlFor="enable-post-deletion" mb="0">
+          <FormLabel userSelect={"none"} htmlFor="enable-post-deletion" mb="0">
             Use Automatic Post Deletion
           </FormLabel>
           <Switch

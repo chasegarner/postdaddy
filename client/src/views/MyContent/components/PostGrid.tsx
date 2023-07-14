@@ -20,10 +20,20 @@ interface Props {
 }
 
 export function PostGrid(props: Props) {
+  const { timezone } = useDatePreferences();
+  const postGroups = groupPostsByDate(props.posts ?? [], timezone);
+
   return (
-    <Stack spacing={3}>
-      {props.posts?.map((post) => (
-        <PostGridItem post={post} />
+    <Stack spacing={6}>
+      {Array.from(postGroups).map(([date, group]) => (
+        <>
+          <Text fontWeight={"semibold"} fontSize={"xl"}>
+            {date}
+          </Text>
+          {group.map((post) => (
+            <PostGridItem post={post} />
+          ))}
+        </>
       ))}
     </Stack>
   );
@@ -32,6 +42,7 @@ export function PostGrid(props: Props) {
 interface PostGridItemProps {
   post: PostRow;
 }
+``;
 
 export function PostGridItem(props: PostGridItemProps) {
   const { post } = props;
@@ -56,52 +67,55 @@ export function PostGridItem(props: PostGridItemProps) {
       bg="bg-surface"
       boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
     >
-      {/* <HStack px="8" height={"100%"} align={"center"} justify={"space-between"}> */}
-      <Grid
+      {/* <Grid
         px="8"
         height={"100%"}
         templateColumns={"3fr 1fr 1fr 1fr"}
         gap={"5"}
         alignItems={"center"}
-      >
-        <GridItem>
-          <HStack spacing={10} align={"center"}>
-            <Text
-              whiteSpace={"nowrap"}
-              fontSize={"sm"}
-              fontWeight={"medium"}
-              color={"muted"}
-            >
-              {formatTime(post.date_scheduled)}
-            </Text>
+      > */}
+      <HStack px="8" spacing={6} height={"100%"} justify={"space-between"}>
+        <HStack spacing={10}>
+          <Text
+            whiteSpace={"nowrap"}
+            fontSize={"sm"}
+            fontWeight={"medium"}
+            color={"muted"}
+            width={"20"}
+            flexShrink={0}
+          >
+            {formatTime(post.date_scheduled)}
+          </Text>
+          <Box
+            width={"xs"}
+            maxWidth={"xs"}
+            flexShrink={0}
+            textOverflow={"ellipsis"}
+            overflow="hidden"
+          >
             <PostPreview
               title={post.content.title}
               contents={post.content.body}
               showPreview={true}
               nsfw={post.content.nsfw}
             />
-          </HStack>
-        </GridItem>
-        <GridItem>
-          <Text fontWeight={"medium"} fontSize={"sm"}>
+          </Box>
+          <Text fontWeight={"medium"} fontSize={"sm"} width="36" flexShrink={0}>
             {post.account}
           </Text>
-        </GridItem>
-        <GridItem>
-          <Text fontWeight={"medium"} fontSize={"sm"}>
+          <Text fontWeight={"medium"} fontSize={"sm"} flexShrink={0}>
             r/{post.content.subreddit}
           </Text>
-        </GridItem>
-        <GridItem justifySelf={"end"}>
+        </HStack>
+        <Box justifySelf={"flex-end"}>
           {generateEndButtons(
             () => {},
             () => {},
             post,
             0
           )}
-        </GridItem>
-      </Grid>
-      {/* </HStack> */}
+        </Box>
+      </HStack>
     </Box>
   );
 }
@@ -141,4 +155,23 @@ export function generateEndButtons(
       )}
     </HStack>
   );
+}
+
+function groupPostsByDate(posts: PostRow[], timezone: string | undefined) {
+  const postMap: Map<string, PostRow[]> = new Map();
+  const defaultZone = timezone ?? "local";
+
+  posts.forEach((post) => {
+    const date =
+      DateTime.fromISO(post.date_scheduled).setZone(defaultZone).toISODate() ??
+      "unknown";
+
+    if (postMap.has(date)) {
+      postMap.get(date)?.push(post);
+    } else {
+      postMap.set(date, [post]);
+    }
+  });
+
+  return postMap;
 }

@@ -22,7 +22,7 @@ export function FormPostDeletionOptions(props: Props) {
   const isDesktop = useIsDesktop();
   return (
     <Flex direction={"column"}>
-      <FormLabel>Auto-Deletion Options</FormLabel>
+      <FormLabel userSelect={"none"}>Auto-Deletion Options</FormLabel>
       <Stack
         borderWidth="1px"
         backgroundColor="bg-surface"
@@ -34,6 +34,7 @@ export function FormPostDeletionOptions(props: Props) {
         Hours Until Deletion
         <FormControl display="flex" alignItems="center">
           <FormLabel
+            userSelect={"none"}
             whiteSpace={"nowrap"}
             htmlFor="autodeletion-interval-in-hours"
             mb="0"
@@ -62,6 +63,7 @@ export function FormPostDeletionOptions(props: Props) {
         </FormControl>
         <FormControl display="flex" alignItems="center">
           <FormLabel
+            userSelect={"none"}
             whiteSpace={"nowrap"}
             htmlFor="autodeletion-karma-threshold"
             mb="0"

@@ -357,7 +357,7 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
               formik.touched.name === true && formik.errors.name !== undefined
             }
           >
-            <FormLabel>Name</FormLabel>
+            <FormLabel userSelect={"none"}>Name</FormLabel>
             <Input
               isDisabled={isLoading}
               ref={initialFocusRef}
@@ -371,7 +371,7 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
               formik.errors.description !== undefined
             }
           >
-            <FormLabel>Description</FormLabel>
+            <FormLabel userSelect={"none"}>Description</FormLabel>
             <Textarea
               isDisabled={isLoading}
               {...formik.getFieldProps("description")}

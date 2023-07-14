@@ -54,7 +54,7 @@ export function OnboardingModal() {
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader>
+        <ModalHeader userSelect={"none"}>
           <HStack justify={"space-between"} align="center">
             <Text>Connect to Reddit</Text>
             <Button

@@ -63,7 +63,7 @@ export function ChooseFileModal(props: Props) {
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader>Choose File</ModalHeader>
+        <ModalHeader userSelect={"none"}>Choose File</ModalHeader>
         {allowClose && <ModalCloseButton />}
         <ModalBody>
           <Tabs index={tabIndex} onChange={(index) => setTabIndex(index)}>
@@ -222,7 +222,7 @@ export function SelectOnlyChooseFileModal(props: SelectOnlyProps) {
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader>Choose File</ModalHeader>
+        <ModalHeader userSelect={"none"}>Choose File</ModalHeader>
         <ModalCloseButton />
         <ModalBody>
           <FileView

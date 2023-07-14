@@ -22,7 +22,9 @@ export function FormTextBodyInput(props: Props) {
         props.formik.errors.text !== undefined
       }
     >
-      <FormLabel htmlFor="text">Post Content</FormLabel>
+      <FormLabel userSelect={"none"} htmlFor="text">
+        Post Content
+      </FormLabel>
       <Textarea
         id="text"
         backgroundColor={"bg-surface"}

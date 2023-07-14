@@ -18,7 +18,9 @@ interface Props {
 export function FormRedditAccountSelect(props: Props) {
   return (
     <FormControl>
-      <FormLabel htmlFor="account">Reddit Account</FormLabel>
+      <FormLabel userSelect={"none"} htmlFor="account">
+        Reddit Account
+      </FormLabel>
       <RedditAccountSelect
         onChangeCallback={(account) => {
           props.formik.setFieldValue("account", account, true);

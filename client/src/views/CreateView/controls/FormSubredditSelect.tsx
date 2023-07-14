@@ -30,7 +30,9 @@ export function FormSubredditSelect(props: Props) {
       }
       zIndex={2}
     >
-      <FormLabel htmlFor="subreddit">Subreddit</FormLabel>
+      <FormLabel userSelect={"none"} htmlFor="subreddit">
+        Subreddit
+      </FormLabel>
       <SubredditAutoCompleteInput
         isLoading={props.subredditLoading}
         submitOnBlur={true}

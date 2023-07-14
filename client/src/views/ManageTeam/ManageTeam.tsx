@@ -548,7 +548,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
               formik.errors.email !== undefined
             }
           >
-            <FormLabel>Invitee Email Address</FormLabel>
+            <FormLabel userSelect={"none"}>Invitee Email Address</FormLabel>
             <HStack>
               <Input
                 isDisabled={isLoading}

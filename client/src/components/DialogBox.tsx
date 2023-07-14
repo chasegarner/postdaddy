@@ -53,7 +53,7 @@ export function DialogBox(props: Props) {
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader>{props.title}</ModalHeader>
+        <ModalHeader userSelect={"none"}>{props.title}</ModalHeader>
         {!props.shouldRemoveClose && props.awaiting !== true && (
           <ModalCloseButton {...props.closeButtonProps} />
         )}

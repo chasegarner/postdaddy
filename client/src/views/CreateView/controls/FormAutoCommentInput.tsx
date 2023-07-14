@@ -20,7 +20,9 @@ export function FormAutoCommentInput(props: Props) {
         props.formik.errors.comment !== undefined
       }
     >
-      <FormLabel htmlFor="comment">Comment</FormLabel>
+      <FormLabel userSelect={"none"} htmlFor="comment">
+        Comment
+      </FormLabel>
       <Textarea
         id="comment"
         backgroundColor={"bg-surface"}

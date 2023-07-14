@@ -83,7 +83,7 @@ export function SwitchColorModeModal(props: Props) {
     >
       <ModalOverlay />
       <ModalContent>
-        <ModalHeader>Color Mode</ModalHeader>
+        <ModalHeader userSelect={"none"}>Color Mode</ModalHeader>
         <ModalCloseButton />
         <ModalBody>
           <RadioCardGroup defaultValue={initialMode} spacing="3">
@@ -96,10 +96,15 @@ export function SwitchColorModeModal(props: Props) {
                 <HStack pl={2} spacing={5}>
                   <Icon as={option.icon} boxSize={6} />
                   <Stack spacing={0}>
-                    <Text color="emphasized" fontWeight="medium" fontSize="sm">
+                    <Text
+                      userSelect={"none"}
+                      color="emphasized"
+                      fontWeight="medium"
+                      fontSize="sm"
+                    >
                       {option.title}
                     </Text>
-                    <Text color="muted" fontSize="sm">
+                    <Text userSelect={"none"} color="muted" fontSize="sm">
                       {option.description}
                     </Text>
                   </Stack>
