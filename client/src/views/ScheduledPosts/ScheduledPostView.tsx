@@ -20,10 +20,7 @@ import { useDatePreferences } from "../../context/UserInfoContext";
 import { FiArrowDown, FiArrowUp } from "react-icons/fi";
 import { generateEndButtons } from "./common";
 import { DateTime } from "luxon";
-import {
-  getMonthDateRangeFromStartDate,
-  makeShortFormatDate,
-} from "../../utilities/date";
+import { makeShortFormatDate } from "../../utilities/date";
 import { setPageTitle } from "../../utils";
 import { useIsDesktop } from "../../hooks/desktop";
 import { FaEllipsisH } from "react-icons/fa";

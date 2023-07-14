@@ -6,6 +6,7 @@ import {
   Stack,
   Text,
   TextProps,
+  useBreakpointValue,
   useColorModeValue,
 } from "@chakra-ui/react";
 import React from "react";
@@ -33,7 +34,7 @@ export function PostGrid(props: Props) {
   const innerContent =
     props.posts === undefined ? (
       <>
-        <Stack spacing={5}>
+        <Stack spacing={4}>
           <DateLabel children={undefined} />
           <Stack spacing={3}>
             <PostGridItem
@@ -53,7 +54,7 @@ export function PostGrid(props: Props) {
             />
           </Stack>
         </Stack>
-        <Stack spacing={5}>
+        <Stack spacing={4}>
           <DateLabel children={undefined} />
           <Stack spacing={3}>
             <PostGridItem
@@ -71,7 +72,7 @@ export function PostGrid(props: Props) {
       </>
     ) : (
       Array.from(postGroups).map(([date, group]) => (
-        <Stack spacing={5}>
+        <Stack spacing={4}>
           <DateLabel>{createDateLabel(date, timezone)}</DateLabel>
           <Stack spacing={3}>
             {group.map((post) => (
@@ -118,6 +119,12 @@ export function PostGridItem(props: PostGridItemProps) {
   const { timezone, use24HourTime } = useDatePreferences();
   const appContext = useApplicationContext();
   const useOldReddit = appContext.user.settings.link_to_old_reddit;
+  const spaceOutData = useBreakpointValue({ base: false, lg: true });
+  const postWidth = useBreakpointValue({
+    base: "14em",
+    lg: "18em",
+    xl: "32em",
+  });
 
   function formatTime(isoDate: string) {
     const userLang = navigator.language;
@@ -146,8 +153,8 @@ export function PostGridItem(props: PostGridItemProps) {
             {formatTime(post.date_scheduled)}
           </Text>
           <Box
-            width={"xs"}
-            maxWidth={"xs"}
+            width={postWidth}
+            maxWidth={postWidth}
             flexShrink={0}
             textOverflow={"ellipsis"}
             overflow="hidden"
@@ -159,12 +166,46 @@ export function PostGridItem(props: PostGridItemProps) {
               nsfw={post.content.nsfw}
             />
           </Box>
-          <Text fontWeight={"medium"} fontSize={"sm"} width="36" flexShrink={0}>
-            {post.account}
-          </Text>
-          <Text fontWeight={"medium"} fontSize={"sm"} flexShrink={0}>
-            r/{post.content.subreddit}
-          </Text>
+          {spaceOutData && (
+            <>
+              <Text
+                fontWeight={"medium"}
+                fontSize={"sm"}
+                width="28"
+                flexShrink={0}
+              >
+                {post.account}
+              </Text>
+              <Text
+                fontWeight={"medium"}
+                fontSize={"sm"}
+                width="28"
+                flexShrink={0}
+              >
+                r/{post.content.subreddit}
+              </Text>
+            </>
+          )}
+          {!spaceOutData && (
+            <Stack spacing={1}>
+              <Text
+                fontWeight={"medium"}
+                fontSize={"sm"}
+                width="28"
+                flexShrink={0}
+              >
+                {post.account} →
+              </Text>
+              <Text
+                fontWeight={"medium"}
+                fontSize={"sm"}
+                width="28"
+                flexShrink={0}
+              >
+                r/{post.content.subreddit}
+              </Text>
+            </Stack>
+          )}
         </HStack>
         <Box justifySelf={"flex-end"}>
           {post.lifecycle !== "completed" && (
@@ -220,7 +261,7 @@ export function PostGridItem(props: PostGridItemProps) {
   return (
     <Skeleton isLoaded={post !== undefined}>
       <Box
-        height={"20"}
+        py="3"
         borderRadius={"lg"}
         bg="bg-surface"
         boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
