@@ -10,7 +10,7 @@ export const NavbarUserButton = (props: Props) => {
   return (
     <Flex
       align={"center"}
-      flex={1}
+      // flex={1}
       as="button"
       {...buttonProps}
       display="flex"

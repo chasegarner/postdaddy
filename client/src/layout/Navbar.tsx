@@ -3,8 +3,11 @@ import {
   DrawerContent,
   DrawerOverlay,
   Flex,
+  Grid,
+  GridItem,
   HStack,
   Heading,
+  IconButton,
   useColorModeValue,
   useDisclosure,
 } from "@chakra-ui/react";
@@ -13,6 +16,9 @@ import { ToggleButton } from "../components/NavBarToggleButton";
 import { Sidebar } from "./Sidebar";
 import { UserMenu } from "../components/UserMenu";
 import { NavbarUserButton } from "../components/NavbarUserButton";
+import { FiMoon } from "react-icons/fi";
+import { useActionModal } from "../components/ActionDialog";
+import { SwitchColorModeModal } from "../components/SwitchColorModeModal";
 
 interface Props {
   openSpooferWindow: () => void;
@@ -21,6 +27,10 @@ interface Props {
 
 export const Navbar = (props: Props) => {
   const { isOpen, onToggle, onClose } = useDisclosure();
+  const { pushModal } = useActionModal();
+  const backgroundColor = useColorModeValue("bg-accent", "blue.900");
+  const highlightColor = useColorModeValue("blue.700", "gray.600");
+
   return (
     <Flex
       zIndex={1250}
@@ -28,51 +38,72 @@ export const Navbar = (props: Props) => {
       top={0}
       width="full"
       px={{ base: "4", md: "8" }}
-      bg="bg-accent"
+      bg={backgroundColor}
       height={"64px"}
       boxShadow={useColorModeValue("sm", "sm-dark")}
     >
-      <Flex flex={1} justify="space-between" align={"center"}>
-        <ToggleButton
-          isOpen={isOpen}
-          aria-label="Open Menu"
-          onClick={onToggle}
-        />
-        <Heading
-          userSelect={"none"}
-          cursor={"default"}
-          size="xs"
-          color={"white"}
-        >
-          PostDaddy
-        </Heading>
-        <HStack>
-          <UserMenu
-            openSpooferWindow={props.openSpooferWindow}
-            position="navbar"
+      <Grid
+        alignItems={"center"}
+        alignContent={"center"}
+        flex={1}
+        templateColumns={"1fr auto 1fr"}
+      >
+        <GridItem>
+          <ToggleButton
+            isOpen={isOpen}
+            aria-label="Open Menu"
+            onClick={onToggle}
+          />
+        </GridItem>
+        <GridItem>
+          <Heading
+            userSelect={"none"}
+            cursor={"default"}
+            size="xs"
+            color={"white"}
           >
-            <NavbarUserButton />
-          </UserMenu>
-        </HStack>
-        <Drawer
-          isOpen={isOpen}
-          placement="left"
-          onClose={onClose}
-          isFullHeight
-          preserveScrollBarGap
-          // Only disabled for showcase
-          trapFocus={false}
-        >
-          <DrawerOverlay />
-          <DrawerContent>
-            <Sidebar
-              openSpooferWindow={props.openSpooferWindow}
-              clickAction={() => onClose()}
-              isDesktop={props.isDesktop}
+            PostDaddy
+          </Heading>
+        </GridItem>
+        <GridItem justifySelf={"right"}>
+          <HStack spacing={3}>
+            <IconButton
+              _hover={{ backgroundColor: highlightColor }}
+              borderRadius={"full"}
+              fontSize={"1.1rem"}
+              color="white"
+              variant={"ghost"}
+              aria-label="Change color mode"
+              icon={<FiMoon />}
+              onClick={() => pushModal(SwitchColorModeModal, {})}
             />
-          </DrawerContent>
-        </Drawer>
-      </Flex>
+            <UserMenu
+              openSpooferWindow={props.openSpooferWindow}
+              position="navbar"
+            >
+              <NavbarUserButton />
+            </UserMenu>
+          </HStack>
+        </GridItem>
+      </Grid>
+      <Drawer
+        isOpen={isOpen}
+        placement="left"
+        onClose={onClose}
+        isFullHeight
+        preserveScrollBarGap
+        // Only disabled for showcase
+        trapFocus={false}
+      >
+        <DrawerOverlay />
+        <DrawerContent>
+          <Sidebar
+            openSpooferWindow={props.openSpooferWindow}
+            clickAction={() => onClose()}
+            isDesktop={props.isDesktop}
+          />
+        </DrawerContent>
+      </Drawer>
     </Flex>
   );
 };
