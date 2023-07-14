@@ -36,6 +36,8 @@ export function CompletedPostMenu(props: Props) {
         aria-label={`More actions for post "${post.content.title}"`}
         onClick={(e) => e.stopPropagation()}
         variant={"ghost"}
+        size={"sm"}
+        fontSize={"1.25rem"}
       />
       <Portal>
         <MenuList>

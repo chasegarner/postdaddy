@@ -154,9 +154,7 @@ export function FailedPostsView() {
                             >
                               Edit Post...
                             </MenuItem>
-                            <MenuItem
-                              onClick={() => promptDeleteRow(data, index)}
-                            >
+                            <MenuItem onClick={() => promptDeleteRow(data)}>
                               Delete Post...
                             </MenuItem>
                           </MenuList>

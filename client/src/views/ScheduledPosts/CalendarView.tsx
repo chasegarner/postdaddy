@@ -41,7 +41,7 @@ export function CalendarView() {
             }
           }}
           onDeleteClick={(row, index) => {
-            promptDeleteRow(row, index);
+            promptDeleteRow(row);
           }}
           currentMonth={currentMonth}
           setCurrentMonth={(month: DateTime) => {

@@ -57,7 +57,7 @@ interface Props {
   children?: (
     rows: PostRow[] | undefined,
     sortOrder: SortOrder,
-    promptDeleteRow: (row: PostRow, index: number) => void,
+    promptDeleteRow: (row: PostRow) => void,
     updateDateRange: (range: DateRange) => void,
     toggleSortOrder: () => void,
     paginationInfo: PaginationInfo
@@ -243,7 +243,11 @@ export function _BaseView(props: InnerProps) {
     props.fileId,
   ]);
 
-  function promptDeleteRow(row: PostRow, index: number) {
+  function editPost(row: PostRow) {
+    navigate(`/posts/edit/${row["id"]}`, { replace: false });
+  }
+
+  function promptDeleteRow(row: PostRow) {
     showModal({
       title: "Delete this post?",
       children: (
@@ -344,20 +348,11 @@ export function _BaseView(props: InnerProps) {
           <Box as="section" py={4}>
             <Box mx="auto">
               <Box overflowX="auto" pt={5}>
-                <PostGrid posts={posts} />
-                {props.children &&
-                  props.children(
-                    posts,
-                    props.sortOrder,
-                    promptDeleteRow,
-                    dateRange !== undefined ? setDateRange : () => {},
-                    toggleSortOrder,
-                    {
-                      isLoadingNextPage: loadingPosts,
-                      hasMorePages: hasNext,
-                      loadNextPage: paginator.loadNext,
-                    }
-                  )}
+                <PostGrid
+                  posts={posts}
+                  onEditClick={editPost}
+                  onDeleteClick={promptDeleteRow}
+                />
               </Box>
             </Box>
           </Box>

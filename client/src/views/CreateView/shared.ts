@@ -59,7 +59,7 @@ async function createPost(
     generateNotification(
       {
         title: "Post Scheduled",
-        description: "The operation completed successfully.",
+        description: "The post was scheduled successfully.",
         type: NotificationType.Success,
         hasClose: true,
       },
@@ -91,7 +91,7 @@ async function editPost(
     generateNotification(
       {
         title: "Post Updated",
-        description: "The operation completed successfully.",
+        description: "The post was edited successfully.",
         type: NotificationType.Success,
         hasClose: true,
       },

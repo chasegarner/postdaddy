@@ -1,52 +1,123 @@
 import {
   Box,
-  Grid,
-  GridItem,
   HStack,
   IconButton,
+  Skeleton,
   Stack,
   Text,
+  TextProps,
   useColorModeValue,
 } from "@chakra-ui/react";
 import React from "react";
 import { PostRow } from "../../../model/posts";
 import { PostPreview } from "../../ScheduledPosts/PostPreview";
-import { useDatePreferences } from "../../../context/UserInfoContext";
+import {
+  useApplicationContext,
+  useDatePreferences,
+} from "../../../context/UserInfoContext";
 import { DateTime } from "luxon";
-import { FiEdit, FiTrash2 } from "react-icons/fi";
+import { FiEdit, FiExternalLink, FiTrash2 } from "react-icons/fi";
+import { capitalize } from "../../../utils";
+import { CompletedPostMenu } from "../../ScheduledPosts/components/CompletedPostMenu";
 
 interface Props {
   posts: PostRow[] | undefined;
+  onEditClick: (row: PostRow) => void;
+  onDeleteClick: (row: PostRow) => void;
 }
 
 export function PostGrid(props: Props) {
   const { timezone } = useDatePreferences();
   const postGroups = groupPostsByDate(props.posts ?? [], timezone);
 
-  return (
-    <Stack spacing={6}>
-      {Array.from(postGroups).map(([date, group]) => (
-        <>
-          <Text fontWeight={"semibold"} fontSize={"xl"}>
-            {date}
-          </Text>
-          {group.map((post) => (
-            <PostGridItem post={post} />
-          ))}
-        </>
-      ))}
-    </Stack>
-  );
+  const innerContent =
+    props.posts === undefined ? (
+      <>
+        <Stack spacing={5}>
+          <DateLabel children={undefined} />
+          <Stack spacing={3}>
+            <PostGridItem
+              post={undefined}
+              onEditClick={props.onEditClick}
+              onDeleteClick={props.onDeleteClick}
+            />
+            <PostGridItem
+              post={undefined}
+              onEditClick={props.onEditClick}
+              onDeleteClick={props.onDeleteClick}
+            />
+            <PostGridItem
+              post={undefined}
+              onEditClick={props.onEditClick}
+              onDeleteClick={props.onDeleteClick}
+            />
+          </Stack>
+        </Stack>
+        <Stack spacing={5}>
+          <DateLabel children={undefined} />
+          <Stack spacing={3}>
+            <PostGridItem
+              post={undefined}
+              onEditClick={props.onEditClick}
+              onDeleteClick={props.onDeleteClick}
+            />
+            <PostGridItem
+              post={undefined}
+              onEditClick={props.onEditClick}
+              onDeleteClick={props.onDeleteClick}
+            />
+          </Stack>
+        </Stack>
+      </>
+    ) : (
+      Array.from(postGroups).map(([date, group]) => (
+        <Stack spacing={5}>
+          <DateLabel>{createDateLabel(date, timezone)}</DateLabel>
+          <Stack spacing={3}>
+            {group.map((post) => (
+              <PostGridItem
+                post={post}
+                onEditClick={props.onEditClick}
+                onDeleteClick={props.onDeleteClick}
+              />
+            ))}
+          </Stack>
+        </Stack>
+      ))
+    );
+
+  return <Stack spacing={10}>{innerContent}</Stack>;
+}
+
+function DateLabel(props: TextProps) {
+  const isSkeleton = props.children === undefined;
+  const defaultProps: TextProps = {
+    fontWeight: "semibold",
+    fontSize: "xl",
+  };
+
+  if (isSkeleton) {
+    return (
+      <Skeleton>
+        <Text {...defaultProps}>...</Text>
+      </Skeleton>
+    );
+  }
+
+  return <Text {...defaultProps} {...props} />;
 }
 
 interface PostGridItemProps {
-  post: PostRow;
+  post: PostRow | undefined;
+  onEditClick: (post: PostRow) => void;
+  onDeleteClick: (post: PostRow) => void;
 }
-``;
 
 export function PostGridItem(props: PostGridItemProps) {
-  const { post } = props;
+  const { post, onEditClick, onDeleteClick } = props;
   const { timezone, use24HourTime } = useDatePreferences();
+  const appContext = useApplicationContext();
+  const useOldReddit = appContext.user.settings.link_to_old_reddit;
 
   function formatTime(isoDate: string) {
     const userLang = navigator.language;
@@ -60,20 +131,8 @@ export function PostGridItem(props: PostGridItemProps) {
       });
   }
 
-  return (
-    <Box
-      height={"20"}
-      borderRadius={"lg"}
-      bg="bg-surface"
-      boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
-    >
-      {/* <Grid
-        px="8"
-        height={"100%"}
-        templateColumns={"3fr 1fr 1fr 1fr"}
-        gap={"5"}
-        alignItems={"center"}
-      > */}
+  const innerContent =
+    post !== undefined ? (
       <HStack px="8" spacing={6} height={"100%"} justify={"space-between"}>
         <HStack spacing={10}>
           <Text
@@ -108,52 +167,67 @@ export function PostGridItem(props: PostGridItemProps) {
           </Text>
         </HStack>
         <Box justifySelf={"flex-end"}>
-          {generateEndButtons(
-            () => {},
-            () => {},
-            post,
-            0
+          {post.lifecycle !== "completed" && (
+            <HStack spacing="1">
+              <IconButton
+                icon={<FiEdit />}
+                variant="ghost"
+                aria-label="Edit post"
+                onClick={() => {
+                  onEditClick(post);
+                }}
+                size={"sm"}
+                fontSize={"1.25rem"}
+              />
+              <IconButton
+                icon={<FiTrash2 />}
+                variant="ghost"
+                aria-label="Delete post"
+                onClick={() => {
+                  onDeleteClick(post);
+                }}
+                size={"sm"}
+                fontSize={"1.25rem"}
+              />
+            </HStack>
+          )}
+          {post.lifecycle === "completed" && (
+            <HStack spacing={1}>
+              <IconButton
+                // isDisabled={row.status.startsWith("deleted")}
+                variant={"ghost"}
+                aria-label="view on Reddit"
+                icon={<FiExternalLink />}
+                onClick={() =>
+                  post.link &&
+                  window.open(
+                    (useOldReddit
+                      ? "https://old.reddit.com"
+                      : "https://reddit.com") + post.link,
+                    "_blank"
+                  )
+                }
+                size={"sm"}
+                fontSize={"1.25rem"}
+              />
+              <CompletedPostMenu post={post} updatePost={() => {}} />
+            </HStack>
           )}
         </Box>
       </HStack>
-    </Box>
-  );
-}
+    ) : null;
 
-export function generateEndButtons(
-  onEditClick: (row: PostRow) => void,
-  onDeleteClick: (row: PostRow, index: number) => void,
-  data: PostRow,
-  index: number
-) {
-  if (data.lifecycle === "completed") {
-    return null;
-  }
   return (
-    <HStack spacing="1">
-      {onEditClick && (
-        <IconButton
-          size={"sm"}
-          icon={<FiEdit fontSize="1.25rem" />}
-          variant="ghost"
-          aria-label="Edit post"
-          onClick={() => {
-            onEditClick(data);
-          }}
-        />
-      )}
-      {onDeleteClick && (
-        <IconButton
-          size={"sm"}
-          icon={<FiTrash2 fontSize="1.25rem" />}
-          variant="ghost"
-          aria-label="Delete post"
-          onClick={() => {
-            onDeleteClick(data, index);
-          }}
-        />
-      )}
-    </HStack>
+    <Skeleton isLoaded={post !== undefined}>
+      <Box
+        height={"20"}
+        borderRadius={"lg"}
+        bg="bg-surface"
+        boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
+      >
+        {innerContent}
+      </Box>
+    </Skeleton>
   );
 }
 
@@ -174,4 +248,41 @@ function groupPostsByDate(posts: PostRow[], timezone: string | undefined) {
   });
 
   return postMap;
+}
+
+function createDateLabel(isoDateString: string, timezone: string | undefined) {
+  const defaultZone = timezone ?? "local";
+  const userLang = navigator.language;
+  const date = DateTime.fromISO(isoDateString)
+    .setZone(defaultZone)
+    .setLocale(userLang);
+
+  const now = DateTime.now().setZone(defaultZone);
+
+  const isThisYear = date.year !== now.year;
+  const isToday = date.hasSame(now, "day");
+  const isTomorrow =
+    date.startOf("day").diff(now.startOf("day"), "days").days === 1;
+
+  const shortDate = date.toLocaleString({
+    weekday: "long",
+    year: isThisYear ? "numeric" : undefined,
+    day: "numeric",
+    month: "long",
+  });
+
+  const weekDayName = date.toFormat("EEEE");
+
+  if (isToday || isTomorrow) {
+    const relativeDate = date.toRelativeCalendar() ?? "";
+    return `${
+      isCapitalized(weekDayName) ? capitalize(relativeDate) : relativeDate
+    } (${shortDate})`;
+  }
+
+  return shortDate;
+}
+
+function isCapitalized(value: string) {
+  return value.length > 0 && value.charAt(0) === value.charAt(0).toUpperCase();
 }
