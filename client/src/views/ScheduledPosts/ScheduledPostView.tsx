@@ -37,13 +37,19 @@ export function ScheduledPostView() {
             posts={rows}
             noContentView={
               <NoPostsView
-                title="No posts"
+                title={filtersEnabled ? "No results" : "No posts"}
                 message={
                   filtersEnabled
-                    ? "For the current filters least..."
+                    ? "No posts match the selected filters."
                     : "Go schedule some content!"
                 }
                 buttonText="Create new post"
+                secondaryButtonText={
+                  filtersEnabled ? "Clear filters" : undefined
+                }
+                secondaryButtonAction={
+                  filtersEnabled ? clearAllFilters : undefined
+                }
               />
             }
             generateEndButtons={(post) => {

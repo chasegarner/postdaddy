@@ -6,6 +6,7 @@ import { useApplicationContext } from "../../context/UserInfoContext";
 import { setPageTitle } from "../../utils";
 import { CompletedPostMenu } from "./components/CompletedPostMenu";
 import { PostGrid } from "./components/PostGrid";
+import { NoPostsView } from "./components/NoPostsView";
 
 export function CompletedPostView() {
   const appContext = useApplicationContext();
@@ -29,10 +30,13 @@ export function CompletedPostView() {
       {(
         rows,
         sortOrder,
+        editPost,
         promptDeleteRow,
         updateDateRange,
         changeSortOrder,
-        paginationInfo
+        paginationInfo,
+        filtersEnabled,
+        clearAllFilters
       ) => {
         return (
           <PostGrid
@@ -64,6 +68,23 @@ export function CompletedPostView() {
                 </HStack>
               );
             }}
+            noContentView={
+              <NoPostsView
+                title={filtersEnabled ? "No results" : "No posts"}
+                message={
+                  filtersEnabled
+                    ? "No posts match the selected filters."
+                    : "Go schedule some content!"
+                }
+                buttonText="Create new post"
+                secondaryButtonText={
+                  filtersEnabled ? "Clear filters" : undefined
+                }
+                secondaryButtonAction={
+                  filtersEnabled ? clearAllFilters : undefined
+                }
+              />
+            }
           />
         );
       }}

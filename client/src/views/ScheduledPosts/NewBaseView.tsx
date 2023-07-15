@@ -172,6 +172,7 @@ export function _BaseView(props: InnerProps) {
     props.setSelectedAccounts([]);
     props.setSelectedSubreddits([]);
     props.setFileId(undefined);
+    setDateRange(undefined);
   }
 
   function getInitialFilterToolbarState() {
