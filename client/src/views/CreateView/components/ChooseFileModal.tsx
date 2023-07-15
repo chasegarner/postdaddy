@@ -31,10 +31,7 @@ import {
   useFileSearchState,
   useFiles,
 } from "../../../hooks/files";
-import {
-  ContentToolbar,
-  SmallSortFilter,
-} from "../../MyContent/ContentToolbar";
+import { SmallSortFilter } from "../../MyContent/ContentToolbar";
 import { useNavigate } from "react-router-dom";
 import { Paths } from "../../../routes";
 
@@ -152,6 +149,8 @@ function FileView(props: FileViewProps) {
     setTagFilter,
     fileTypeFilter,
     setFileTypeFilter,
+    filtersEnabled,
+    clearAllFilters,
   } = useFileSearchState({ initialSortOrder: "descending" });
 
   const filesData = useFiles({
@@ -180,6 +179,8 @@ function FileView(props: FileViewProps) {
         fileTypeFilter={fileTypeFilter}
         onChangeFileTypeFilter={setFileTypeFilter}
         onChangeTagFilter={setTagFilter}
+        filtersEnabled={filtersEnabled}
+        clearAllFilters={clearAllFilters}
       />
       <FilesTableView
         files={files}

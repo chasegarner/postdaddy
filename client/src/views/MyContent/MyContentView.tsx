@@ -76,6 +76,8 @@ export function MyContentView() {
     setTagFilter,
     fileTypeFilter,
     setFileTypeFilter,
+    filtersEnabled,
+    clearAllFilters,
   } = useFileSearchParams();
 
   const filesData = useFiles({
@@ -145,6 +147,8 @@ export function MyContentView() {
           fileTypeFilter={fileTypeFilter}
           onChangeFileTypeFilter={setFileTypeFilter}
           onChangeTagFilter={setTagFilter}
+          filtersEnabled={filtersEnabled}
+          clearAllFilters={clearAllFilters}
         />
         <Stack overflowY={"scroll"} flex="1" bg={"bg-surface"}>
           <HStack height={"100%"} spacing={0}>

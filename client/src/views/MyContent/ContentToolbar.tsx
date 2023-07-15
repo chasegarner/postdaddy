@@ -55,6 +55,8 @@ interface Props {
   ) => void;
   onChangeFileTypeFilter: (value: ContentFile["type"] | undefined) => void;
   onChangeTagFilter: (value: string | undefined) => void;
+  filtersEnabled: boolean;
+  clearAllFilters: () => void;
 }
 
 export function ContentToolbar(props: Props) {
@@ -117,6 +119,8 @@ export function ContentToolbar(props: Props) {
             }
             onChangeFileTypeFilter={props.onChangeFileTypeFilter}
             onChangeTagFilter={props.onChangeTagFilter}
+            filtersEnabled={props.filtersEnabled}
+            clearAllFilters={props.clearAllFilters}
           />
           <Divider />
         </Collapse>
@@ -135,6 +139,8 @@ interface FilterToolbarProps {
   ) => void;
   onChangeFileTypeFilter: (value: ContentFile["type"] | undefined) => void;
   onChangeTagFilter: (value: string | undefined) => void;
+  filtersEnabled: boolean;
+  clearAllFilters: () => void;
 }
 
 function FilterToolbar(props: FilterToolbarProps) {
@@ -191,6 +197,15 @@ function FilterToolbar(props: FilterToolbarProps) {
             )
           }
         />
+        {props.filtersEnabled && (
+          <Button
+            size={isDesktop ? "md" : "sm"}
+            variant="ghost"
+            onClick={props.clearAllFilters}
+          >
+            Clear all
+          </Button>
+        )}
       </Stack>
     </HStack>
   );
@@ -254,6 +269,11 @@ export function SmallSortFilter(props: Props) {
             )
           }
         />
+        {props.filtersEnabled && (
+          <Button size={"sm"} variant="ghost" onClick={props.clearAllFilters}>
+            Clear all
+          </Button>
+        )}
       </Stack>
       <Stack>
         <SortMenu

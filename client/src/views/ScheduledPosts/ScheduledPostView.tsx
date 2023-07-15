@@ -4,7 +4,7 @@ import { HStack, IconButton } from "@chakra-ui/react";
 import { FiEdit, FiTrash2 } from "react-icons/fi";
 import { setPageTitle } from "../../utils";
 import { PostGrid } from "./components/PostGrid";
-import { NoScheduledPostsView } from "./components/NoScheduledPostsView";
+import { NoPostsView } from "./components/NoPostsView";
 
 export function ScheduledPostView() {
   React.useEffect(() => {
@@ -28,15 +28,21 @@ export function ScheduledPostView() {
         promptDeleteRow,
         updateDateRange,
         changeSortOrder,
-        paginationInfo
+        paginationInfo,
+        filtersEnabled,
+        clearAllFilters
       ) => {
         return (
           <PostGrid
             posts={rows}
             noContentView={
-              <NoScheduledPostsView
+              <NoPostsView
                 title="No posts"
-                message="For the current filters least..."
+                message={
+                  filtersEnabled
+                    ? "For the current filters least..."
+                    : "Go schedule some content!"
+                }
                 buttonText="Create new post"
               />
             }

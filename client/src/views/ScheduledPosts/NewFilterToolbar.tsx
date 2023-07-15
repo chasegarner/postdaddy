@@ -1,4 +1,4 @@
-import { HStack, Stack } from "@chakra-ui/react";
+import { Button, HStack, Stack } from "@chakra-ui/react";
 import React from "react";
 import { LifecycleStatus, PostRow } from "../../model/posts";
 import { useIsDesktop } from "../../hooks/desktop";
@@ -33,6 +33,8 @@ interface Props {
   dateMode: DateMode;
   lifecycleStatus: LifecycleStatus | undefined;
   buttonSize: "sm" | "md";
+  filtersEnabled: boolean;
+  clearAllFilters: () => void;
 }
 
 export function FilterToolbar(props: Props) {
@@ -165,6 +167,15 @@ export function FilterToolbar(props: Props) {
           }}
           size={props.buttonSize}
         />
+        {props.filtersEnabled && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => props.clearAllFilters()}
+          >
+            Clear all
+          </Button>
+        )}
       </Stack>
     </HStack>
   );

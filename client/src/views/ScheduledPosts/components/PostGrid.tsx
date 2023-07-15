@@ -14,6 +14,7 @@ import { PostPreview } from "../PostPreview";
 import { useDatePreferences } from "../../../context/UserInfoContext";
 import { DateTime } from "luxon";
 import { capitalize } from "../../../utils";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
   posts: PostRow[] | undefined;
@@ -108,6 +109,7 @@ interface PostGridItemProps {
 export function PostGridItem(props: PostGridItemProps) {
   const { post, generateEndButtons } = props;
   const { timezone, use24HourTime } = useDatePreferences();
+  const isDesktop = useIsDesktop();
   const spaceOutData = useBreakpointValue({ base: false, lg: true });
   const postWidth = useBreakpointValue({
     base: undefined,
@@ -129,18 +131,25 @@ export function PostGridItem(props: PostGridItemProps) {
 
   const innerContent =
     post !== undefined ? (
-      <HStack px="8" spacing={6} height={"100%"} justify={"space-between"}>
-        <HStack spacing={6}>
-          <Text
-            whiteSpace={"nowrap"}
-            fontSize={"sm"}
-            fontWeight={"medium"}
-            color={"muted"}
-            width={"20"}
-            flexShrink={0}
-          >
-            {formatTime(post.date_scheduled)}
-          </Text>
+      <HStack
+        px={isDesktop ? 8 : 2}
+        spacing={6}
+        height={"100%"}
+        justify={"space-between"}
+      >
+        <HStack spacing={6} overflow={"hidden"} textOverflow={"ellipsis"}>
+          {isDesktop && (
+            <Text
+              whiteSpace={"nowrap"}
+              fontSize={"sm"}
+              fontWeight={"medium"}
+              color={"muted"}
+              width={isDesktop ? "20" : "10"}
+              flexShrink={0}
+            >
+              {formatTime(post.date_scheduled)}
+            </Text>
+          )}
           <Box
             width={postWidth}
             maxWidth={postWidth}
@@ -148,21 +157,19 @@ export function PostGridItem(props: PostGridItemProps) {
             textOverflow={"ellipsis"}
             overflow="hidden"
           >
-            <Stack>
-              <PostPreview
-                title={post.content.title}
-                contents={post.content.body}
-                showPreview={true}
-                nsfw={post.content.nsfw}
-                children={
-                  !spaceOutData && (
-                    <Text pt="1" fontWeight={"medium"} fontSize={"sm"}>
-                      {post.account} → r/{post.content.subreddit}
-                    </Text>
-                  )
-                }
-              />
-            </Stack>
+            <PostPreview
+              title={post.content.title}
+              contents={post.content.body}
+              showPreview={true}
+              nsfw={post.content.nsfw}
+              children={
+                !spaceOutData && (
+                  <Text pt="1" fontWeight={"medium"} fontSize={"sm"}>
+                    {post.account} → r/{post.content.subreddit}
+                  </Text>
+                )
+              }
+            />
           </Box>
           {spaceOutData && (
             <>

@@ -262,8 +262,8 @@ export function useFileSearchParams() {
 
   let rawFileTypeFilter = searchParams.get("type");
   if (
-    rawContentClassificationFilter !== null &&
-    !fileTypes.includes(rawContentClassificationFilter as any)
+    rawFileTypeFilter !== null &&
+    !fileTypes.includes(rawFileTypeFilter as any)
   ) {
     rawFileTypeFilter = null;
   }
@@ -277,6 +277,17 @@ export function useFileSearchParams() {
     setSearchParams(searchParams);
   };
 
+  const filtersEnabled = !(
+    contentClassificationFilter === undefined &&
+    tagFilter === undefined &&
+    fileTypeFilter === undefined
+  );
+  function clearAllFilters() {
+    setContentClassificationFilter(undefined);
+    setTagFilter(undefined);
+    setFileTypeFilter(undefined);
+  }
+
   return {
     sortOrder,
     setSortOrder,
@@ -288,6 +299,8 @@ export function useFileSearchParams() {
     setTagFilter,
     fileTypeFilter,
     setFileTypeFilter,
+    filtersEnabled,
+    clearAllFilters,
   };
 }
 
@@ -317,6 +330,17 @@ export function useFileSearchState(props: UseFileSearchStateProps) {
     ContentFile["type"] | undefined
   >(props.initialFileTypeFilter);
 
+  const filtersEnabled = !(
+    contentClassificationFilter === undefined &&
+    tagFilter === undefined &&
+    fileTypeFilter === undefined
+  );
+  function clearAllFilters() {
+    setContentClassificationFilter(undefined);
+    setTagFilter(undefined);
+    setFileTypeFilter(undefined);
+  }
+
   return {
     sortOrder,
     setSortOrder,
@@ -328,5 +352,7 @@ export function useFileSearchState(props: UseFileSearchStateProps) {
     setTagFilter,
     fileTypeFilter,
     setFileTypeFilter,
+    filtersEnabled,
+    clearAllFilters,
   };
 }

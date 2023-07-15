@@ -161,6 +161,19 @@ export function _BaseView(props: InnerProps) {
     getInitialFilterToolbarState()
   );
 
+  const filtersOff =
+    props.selectedSubreddits.length === 0 &&
+    props.selectedAccounts.length === 0 &&
+    dateRange === undefined &&
+    props.fileId === undefined;
+
+  function clearAllFilters() {
+    props.setFileId(undefined);
+    props.setSelectedAccounts([]);
+    props.setSelectedSubreddits([]);
+    props.setFileId(undefined);
+  }
+
   function getInitialFilterToolbarState() {
     const open =
       getFiltersOpen() ||
@@ -302,13 +315,13 @@ export function _BaseView(props: InnerProps) {
         hasMorePages: hasNext,
         loadNextPage: paginator.loadNext,
       },
-      true,
-      () => {}
+      !filtersOff,
+      clearAllFilters
     );
 
   if (isDesktop) {
     return (
-      <Container mt="8" maxW={"8xl"}>
+      <Container mt="8" maxW={"8xl"} px="16">
         <HStack align={"center"} justify={"space-between"}>
           <Heading size="sm">My Schedule</Heading>
           <HStack>
@@ -349,6 +362,8 @@ export function _BaseView(props: InnerProps) {
               rows={posts}
               lifecycleStatus={props.status}
               buttonSize="sm"
+              filtersEnabled={!filtersOff}
+              clearAllFilters={clearAllFilters}
             />
           </Collapse>
         </Stack>
@@ -374,7 +389,7 @@ export function _BaseView(props: InnerProps) {
   }
 
   return (
-    <>
+    <Box px="6">
       <Stack>
         <SwitchViewLabel />
         <HStack px={4} py={2} justify={"space-between"}>
@@ -413,13 +428,15 @@ export function _BaseView(props: InnerProps) {
             rows={posts}
             lifecycleStatus={props.status}
             buttonSize="sm"
+            filtersEnabled={!filtersOff}
+            clearAllFilters={clearAllFilters}
           />
         </Collapse>
       </Stack>
       <Box as="section" py={0}>
         {innerView}
       </Box>
-    </>
+    </Box>
   );
 }
 
