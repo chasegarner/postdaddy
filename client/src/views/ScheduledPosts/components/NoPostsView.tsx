@@ -34,7 +34,7 @@ export function NoPostsView(props: Props) {
         <Button
           as={Link}
           to={Paths.CreatePost}
-          size={isDesktop ? "sm" : "xs"}
+          size={"sm"}
           colorScheme={"gray"}
           variant={"outline"}
           leftIcon={<BsPencilSquare />}
@@ -43,7 +43,7 @@ export function NoPostsView(props: Props) {
         </Button>
         {props.secondaryButtonText && (
           <Button
-            size={isDesktop ? "sm" : "xs"}
+            size={"sm"}
             variant={"outline"}
             onClick={props.secondaryButtonAction}
           >

@@ -61,7 +61,7 @@ export function FileActionsMenu(props: Props) {
               navigate(Paths.CreatePost + `?content=${file.id}`);
             }}
           >
-            Create new post
+            Create post
           </MenuItem>
           <MenuDivider />
           <MenuItem

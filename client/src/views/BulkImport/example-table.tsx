@@ -8,6 +8,7 @@ import {
   Stack,
   Text,
   TextProps,
+  useColorModeValue,
 } from "@chakra-ui/react";
 import React from "react";
 import { FaMinus, FaQuestionCircle, FaRegQuestionCircle } from "react-icons/fa";
@@ -280,12 +281,13 @@ export function OptionalFieldsTable() {
 
 export function RequiredFieldsList() {
   const { showDrawer } = useManagedDrawer();
+  const dividerColor = useColorModeValue("gray.200", "gray.700");
   return (
     <Stack spacing={0}>
       {requiredRows.map((row) => (
         <HStack
           borderBottom={"1px"}
-          borderColor={"gray.100"}
+          borderColor={dividerColor}
           pt="3"
           pb="11px"
           key={row.columnName}
@@ -323,12 +325,13 @@ export function RequiredFieldsList() {
 
 export function OptionalFieldsList() {
   const { showDrawer } = useManagedDrawer();
+  const dividerColor = useColorModeValue("gray.200", "gray.700");
   return (
     <Stack spacing={0}>
       {optionalRows.map((row) => (
         <HStack
           borderBottom={"1px"}
-          borderColor={"gray.100"}
+          borderColor={dividerColor}
           pt="3"
           pb="11px"
           key={row.columnName}

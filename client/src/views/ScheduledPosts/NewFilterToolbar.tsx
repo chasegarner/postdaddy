@@ -76,7 +76,7 @@ export function FilterToolbar(props: Props) {
       flex={1}
       mx={isDesktop ? 0 : 4}
       mb={isDesktop ? 1 : 3}
-      mt={isDesktop ? 6 : 0}
+      mt={6}
       spacing={6}
       justify="space-between"
     >

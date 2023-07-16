@@ -317,14 +317,20 @@ export function _BaseView(props: InnerProps) {
       clearAllFilters
     );
 
-  if (isDesktop) {
-    return (
-      <Container mt="8" maxW={"8xl"} px="16">
-        <HStack align={"center"} justify={"space-between"}>
-          <Heading size="sm">My Schedule</Heading>
+  return (
+    <Container
+      mt={isDesktop ? 8 : 6}
+      width={isDesktop ? undefined : "100%"}
+      maxW={isDesktop ? "7xl" : undefined}
+      px={isDesktop ? 16 : undefined}
+    >
+      <HStack align={"center"} justify={"space-between"}>
+        {isDesktop && <Heading size="sm">My Schedule</Heading>}
+        {!isDesktop && <SwitchViewLabel />}
+        {props.hideFilters !== true && (
           <HStack>
             <SortMenu
-              size="md"
+              size={"md"}
               sortOrder={props.sortOrder}
               onChangeSortOrder={props.setSortOrder}
             />
@@ -336,105 +342,53 @@ export function _BaseView(props: InnerProps) {
               onOff={() => setFilterToolbarOpen(false)}
               aria-label={filterToolbarOpen ? "Hide filters" : "Show filters"}
             >
-              Filter
+              {isDesktop ? "Filter" : undefined}
             </ToggleButton>
           </HStack>
-        </HStack>
-        <Stack>
-          <Collapse in={filterToolbarOpen} animateOpacity>
-            <FilterToolbar
-              accounts={
-                redditAccountFilters === "error"
-                  ? []
-                  : redditAccountFilters ?? []
-              }
-              selectedAccounts={props.selectedAccounts}
-              updateSelectedAccounts={props.setSelectedAccounts}
-              selectedSubreddits={props.selectedSubreddits}
-              updateSelectedSubreddits={props.setSelectedSubreddits}
-              fileId={props.fileId}
-              updateFileId={props.setFileId}
-              dateRange={dateRange}
-              setDateRange={setDateRange}
-              dateMode={props.dateRangeOptions?.mode ?? "all"}
-              rows={posts}
-              lifecycleStatus={props.status}
-              buttonSize="sm"
-              filtersEnabled={filtersEnabled}
-              clearAllFilters={clearAllFilters}
-            />
-          </Collapse>
-        </Stack>
-        <Tabs
-          mt={6}
-          index={pathToTab[location.pathname]}
-          onChange={(index) => {
-            navigate(
-              pathForTabByIndex[index] + location.search ?? Paths.ScheduledPosts
-            );
-          }}
-        >
-          <TabList>
-            <Tab>Scheduled Posts</Tab>
-            <Tab>Published Posts</Tab>
-          </TabList>
-          <Box as="section" py={10}>
-            {innerView}
-          </Box>
-        </Tabs>
-      </Container>
-    );
-  }
-
-  return (
-    <Box px="6">
-      <Stack>
-        <SwitchViewLabel />
-        <HStack px={4} py={2} justify={"space-between"}>
-          {props.hideFilters !== true && (
-            <HStack>
-              <SortMenu
-                size="sm"
-                sortOrder={props.sortOrder}
-                onChangeSortOrder={props.setSortOrder}
-              />
-              <ToggleButton
-                size={"sm"}
-                initialState={filterToolbarOpen}
-                icon={<FaFilter />}
-                onOn={() => setFilterToolbarOpen(true)}
-                onOff={() => setFilterToolbarOpen(false)}
-                aria-label={filterToolbarOpen ? "Hide filters" : "Show filters"}
-              />
-            </HStack>
-          )}
-        </HStack>
-        <Collapse in={filterToolbarOpen} animateOpacity>
-          <FilterToolbar
-            accounts={
-              redditAccountFilters === "error" ? [] : redditAccountFilters ?? []
-            }
-            selectedAccounts={props.selectedAccounts}
-            updateSelectedAccounts={props.setSelectedAccounts}
-            selectedSubreddits={props.selectedSubreddits}
-            updateSelectedSubreddits={props.setSelectedSubreddits}
-            fileId={props.fileId}
-            updateFileId={props.setFileId}
-            dateRange={dateRange}
-            setDateRange={setDateRange}
-            dateMode={props.dateRangeOptions?.mode ?? "all"}
-            rows={posts}
-            lifecycleStatus={props.status}
-            buttonSize="sm"
-            filtersEnabled={filtersEnabled}
-            clearAllFilters={clearAllFilters}
-          />
-        </Collapse>
-      </Stack>
-      <Box as="section" py={0}>
-        {innerView}
-      </Box>
-    </Box>
+        )}
+      </HStack>
+      <Collapse in={filterToolbarOpen} animateOpacity>
+        <FilterToolbar
+          accounts={
+            redditAccountFilters === "error" ? [] : redditAccountFilters ?? []
+          }
+          selectedAccounts={props.selectedAccounts}
+          updateSelectedAccounts={props.setSelectedAccounts}
+          selectedSubreddits={props.selectedSubreddits}
+          updateSelectedSubreddits={props.setSelectedSubreddits}
+          fileId={props.fileId}
+          updateFileId={props.setFileId}
+          dateRange={dateRange}
+          setDateRange={setDateRange}
+          dateMode={props.dateRangeOptions?.mode ?? "all"}
+          rows={posts}
+          lifecycleStatus={props.status}
+          buttonSize="sm"
+          filtersEnabled={filtersEnabled}
+          clearAllFilters={clearAllFilters}
+        />
+      </Collapse>
+      {isDesktop && (
+        <>
+          <Tabs
+            mt={6}
+            index={pathToTab[location.pathname]}
+            onChange={(index) => {
+              navigate(
+                pathForTabByIndex[index] + location.search ??
+                  Paths.ScheduledPosts
+              );
+            }}
+          >
+            <TabList>
+              <Tab>Scheduled Posts</Tab>
+              <Tab>Published Posts</Tab>
+            </TabList>
+          </Tabs>
+        </>
+      )}
+      <Box as="section">{innerView}</Box>
+    </Container>
   );
 }
 

@@ -58,7 +58,7 @@ export function CreateContentButton(props: Props) {
         location={Paths.CreatePost}
         icon={BsPencilSquare}
       >
-        Create New Post
+        Create Post
       </SidebarLink>
       <SidebarLink
         onClick={() => props.onClick?.()}

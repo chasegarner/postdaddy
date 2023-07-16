@@ -43,7 +43,7 @@ export function ScheduledPostView() {
                     ? "No posts match the selected filters."
                     : "Go schedule some content!"
                 }
-                buttonText="Create new post"
+                buttonText="Create post"
                 secondaryButtonText={
                   filtersEnabled ? "Clear filters" : undefined
                 }

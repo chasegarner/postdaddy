@@ -174,7 +174,7 @@ export function FailedPostsView() {
                 <AlternativeTableContent
                   errorTitle={"All Clear! 😎"}
                   errorMessage={"There are no failed posts to review."}
-                  errorButtonText={"Create new post..."}
+                  errorButtonText={"Create post..."}
                 />
               }
             ></PostTable>

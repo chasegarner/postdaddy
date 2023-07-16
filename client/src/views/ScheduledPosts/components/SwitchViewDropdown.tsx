@@ -22,12 +22,12 @@ import { Paths } from "../../../routes";
 
 const buttonData = [
   {
-    label: "Scheduled Posts",
+    label: "Scheduled",
     path: Paths.ScheduledPosts,
     icon: <FaClock />,
   },
   {
-    label: "Published Posts",
+    label: "Published",
     path: Paths.CompletedPosts,
     icon: <FaCalendarCheck />,
   },
@@ -87,21 +87,11 @@ export function SwitchViewLabel() {
 
   return (
     <Flex flex={1}>
-      <Menu placement="bottom">
+      <Menu placement="bottom-start">
         <MenuButton
           as={Button}
-          flex={1}
-          pt="6"
-          pb="6"
           leftIcon={activeButton?.icon ?? <FaListUl />}
           rightIcon={<ChevronDownIcon />}
-          backgroundColor={"transparent"}
-          borderColor={"chakra-border-color"}
-          borderTopWidth={"0px"}
-          borderLeftWidth={"0px"}
-          borderRightWidth={"0px"}
-          borderBottomWidth={"1px"}
-          borderRadius={"none"}
         >
           {activeButton?.label ?? "(empty)"}
         </MenuButton>

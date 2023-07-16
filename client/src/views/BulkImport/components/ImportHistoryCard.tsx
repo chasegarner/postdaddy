@@ -8,6 +8,7 @@ import {
   Stack,
   Text,
   UnorderedList,
+  useColorModeValue,
   useToast,
 } from "@chakra-ui/react";
 import { Link as ReactRouterLink } from "react-router-dom";
@@ -41,6 +42,7 @@ export function ImportHistoryCard() {
 
   const { timezone, use24HourTime } = useDatePreferences();
   const isDesktop = useIsDesktop();
+  const dividerColor = useColorModeValue("gray.200", "gray.700");
 
   React.useEffect(() => {
     getSessions();
@@ -93,7 +95,7 @@ export function ImportHistoryCard() {
               {openImportSessions.map((session) => (
                 <ListItem
                   borderBottom={"1px"}
-                  borderColor={"gray.100"}
+                  borderColor={dividerColor}
                   pt="3"
                   _first={{
                     pt: "0",
