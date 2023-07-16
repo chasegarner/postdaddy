@@ -157,15 +157,15 @@ export function _BaseView(props: InnerProps) {
     props.dateRangeOptions?.initialRange
   );
 
-  const [filterToolbarOpen, _setFilterToolbarOpen] = React.useState(
-    getInitialFilterToolbarState()
-  );
-
   const filtersEnabled = !(
     props.selectedSubreddits.length === 0 &&
     props.selectedAccounts.length === 0 &&
     dateRange === undefined &&
     props.fileId === undefined
+  );
+
+  const [filterToolbarOpen, _setFilterToolbarOpen] = React.useState(
+    getInitialFilterToolbarState()
   );
 
   function clearAllFilters() {

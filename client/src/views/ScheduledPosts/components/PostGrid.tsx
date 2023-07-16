@@ -81,7 +81,11 @@ export function PostGrid(props: Props) {
       ))
     );
 
-  return <Stack spacing={10}>{innerContent}</Stack>;
+  return (
+    <Stack py={10} spacing={10}>
+      {innerContent}
+    </Stack>
+  );
 }
 
 function DateLabel(props: TextProps) {
@@ -115,8 +119,9 @@ export function PostGridItem(props: PostGridItemProps) {
   const postWidth = useBreakpointValue({
     base: undefined,
     lg: "18em",
-    xl: "32em",
+    xl: "22em",
   });
+  const otherColumnWidth = useBreakpointValue({ base: 28, xl: 48, "2xl": 56 });
 
   function formatTime(isoDate: string) {
     const userLang = navigator.language;
@@ -132,6 +137,19 @@ export function PostGridItem(props: PostGridItemProps) {
 
   const thePost = post === undefined ? dummyPost : post;
 
+  const timeComponent = (
+    <Text
+      whiteSpace={"nowrap"}
+      fontSize={"sm"}
+      fontWeight={"medium"}
+      color={"muted"}
+      width={isDesktop ? "20" : "10"}
+      flexShrink={0}
+    >
+      {formatTime(thePost.date_scheduled)}
+    </Text>
+  );
+
   return (
     <Skeleton isLoaded={post !== undefined}>
       <Box
@@ -146,26 +164,25 @@ export function PostGridItem(props: PostGridItemProps) {
           height={"100%"}
           justify={"space-between"}
         >
-          <HStack spacing={6} overflow={"hidden"} textOverflow={"ellipsis"}>
-            {isDesktop && (
-              <Text
-                whiteSpace={"nowrap"}
-                fontSize={"sm"}
-                fontWeight={"medium"}
-                color={"muted"}
-                width={isDesktop ? "20" : "10"}
-                flexShrink={0}
-              >
-                {formatTime(thePost.date_scheduled)}
-              </Text>
-            )}
-            <Box
-              width={postWidth}
-              maxWidth={postWidth}
-              flexShrink={0}
-              textOverflow={"ellipsis"}
-              overflow="hidden"
+          <HStack
+            spacing={6}
+            overflow={"hidden"}
+            flexShrink={isDesktop ? 0 : undefined}
+            flex={isDesktop ? undefined : 1}
+          >
+            {isDesktop && timeComponent}
+            <Stack
+              width={isDesktop ? postWidth : undefined}
+              maxW={isDesktop ? postWidth : undefined}
+              overflow={"hidden"}
+              flex={1}
             >
+              {!isDesktop && (
+                <HStack px="1" justify={"space-between"}>
+                  {timeComponent}
+                  {generateEndButtons(thePost)}
+                </HStack>
+              )}
               <PostPreview
                 title={thePost.content.title}
                 contents={thePost.content.body}
@@ -173,19 +190,26 @@ export function PostGridItem(props: PostGridItemProps) {
                 nsfw={thePost.content.nsfw}
                 children={
                   !spaceOutData && (
-                    <Text pt="1" fontWeight={"medium"} fontSize={"sm"}>
+                    <Text
+                      pt="1"
+                      fontWeight={"medium"}
+                      fontSize={"sm"}
+                      whiteSpace={"nowrap"}
+                      overflow={"hidden"}
+                      textOverflow={"ellipsis"}
+                    >
                       {thePost.account} → r/{thePost.content.subreddit}
                     </Text>
                   )
                 }
               />
-            </Box>
+            </Stack>
             {spaceOutData && (
               <>
                 <Text
                   fontWeight={"medium"}
                   fontSize={"sm"}
-                  width="28"
+                  width={otherColumnWidth}
                   flexShrink={0}
                 >
                   {thePost.account}
@@ -193,7 +217,7 @@ export function PostGridItem(props: PostGridItemProps) {
                 <Text
                   fontWeight={"medium"}
                   fontSize={"sm"}
-                  width="28"
+                  width={otherColumnWidth}
                   flexShrink={0}
                 >
                   r/{thePost.content.subreddit}
@@ -201,7 +225,9 @@ export function PostGridItem(props: PostGridItemProps) {
               </>
             )}
           </HStack>
-          <Box justifySelf={"flex-end"}>{generateEndButtons(thePost)}</Box>
+          {isDesktop && (
+            <Box justifySelf={"flex-end"}>{generateEndButtons(thePost)}</Box>
+          )}
         </HStack>
       </Box>
     </Skeleton>
