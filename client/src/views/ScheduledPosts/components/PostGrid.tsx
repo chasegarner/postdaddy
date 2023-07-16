@@ -9,7 +9,7 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import React from "react";
-import { PostRow } from "../../../model/posts";
+import { PostRow, ScheduledPostRow } from "../../../model/posts";
 import { PostPreview } from "../PostPreview";
 import { useDatePreferences } from "../../../context/UserInfoContext";
 import { DateTime } from "luxon";
@@ -66,11 +66,12 @@ export function PostGrid(props: Props) {
       </>
     ) : (
       Array.from(postGroups).map(([date, group]) => (
-        <Stack spacing={4}>
+        <Stack key={date} spacing={4}>
           <DateLabel>{createDateLabel(date, timezone)}</DateLabel>
           <Stack spacing={3}>
             {group.map((post) => (
               <PostGridItem
+                key={post.id}
                 post={post}
                 generateEndButtons={props.generateEndButtons}
               />
@@ -129,72 +130,7 @@ export function PostGridItem(props: PostGridItemProps) {
       });
   }
 
-  const innerContent =
-    post !== undefined ? (
-      <HStack
-        px={isDesktop ? 8 : 2}
-        spacing={6}
-        height={"100%"}
-        justify={"space-between"}
-      >
-        <HStack spacing={6} overflow={"hidden"} textOverflow={"ellipsis"}>
-          {isDesktop && (
-            <Text
-              whiteSpace={"nowrap"}
-              fontSize={"sm"}
-              fontWeight={"medium"}
-              color={"muted"}
-              width={isDesktop ? "20" : "10"}
-              flexShrink={0}
-            >
-              {formatTime(post.date_scheduled)}
-            </Text>
-          )}
-          <Box
-            width={postWidth}
-            maxWidth={postWidth}
-            flexShrink={0}
-            textOverflow={"ellipsis"}
-            overflow="hidden"
-          >
-            <PostPreview
-              title={post.content.title}
-              contents={post.content.body}
-              showPreview={true}
-              nsfw={post.content.nsfw}
-              children={
-                !spaceOutData && (
-                  <Text pt="1" fontWeight={"medium"} fontSize={"sm"}>
-                    {post.account} → r/{post.content.subreddit}
-                  </Text>
-                )
-              }
-            />
-          </Box>
-          {spaceOutData && (
-            <>
-              <Text
-                fontWeight={"medium"}
-                fontSize={"sm"}
-                width="28"
-                flexShrink={0}
-              >
-                {post.account}
-              </Text>
-              <Text
-                fontWeight={"medium"}
-                fontSize={"sm"}
-                width="28"
-                flexShrink={0}
-              >
-                r/{post.content.subreddit}
-              </Text>
-            </>
-          )}
-        </HStack>
-        <Box justifySelf={"flex-end"}>{generateEndButtons(post)}</Box>
-      </HStack>
-    ) : null;
+  const thePost = post === undefined ? dummyPost : post;
 
   return (
     <Skeleton isLoaded={post !== undefined}>
@@ -204,7 +140,69 @@ export function PostGridItem(props: PostGridItemProps) {
         bg="bg-surface"
         boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
       >
-        {innerContent}
+        <HStack
+          px={isDesktop ? 8 : 2}
+          spacing={6}
+          height={"100%"}
+          justify={"space-between"}
+        >
+          <HStack spacing={6} overflow={"hidden"} textOverflow={"ellipsis"}>
+            {isDesktop && (
+              <Text
+                whiteSpace={"nowrap"}
+                fontSize={"sm"}
+                fontWeight={"medium"}
+                color={"muted"}
+                width={isDesktop ? "20" : "10"}
+                flexShrink={0}
+              >
+                {formatTime(thePost.date_scheduled)}
+              </Text>
+            )}
+            <Box
+              width={postWidth}
+              maxWidth={postWidth}
+              flexShrink={0}
+              textOverflow={"ellipsis"}
+              overflow="hidden"
+            >
+              <PostPreview
+                title={thePost.content.title}
+                contents={thePost.content.body}
+                showPreview={true}
+                nsfw={thePost.content.nsfw}
+                children={
+                  !spaceOutData && (
+                    <Text pt="1" fontWeight={"medium"} fontSize={"sm"}>
+                      {thePost.account} → r/{thePost.content.subreddit}
+                    </Text>
+                  )
+                }
+              />
+            </Box>
+            {spaceOutData && (
+              <>
+                <Text
+                  fontWeight={"medium"}
+                  fontSize={"sm"}
+                  width="28"
+                  flexShrink={0}
+                >
+                  {thePost.account}
+                </Text>
+                <Text
+                  fontWeight={"medium"}
+                  fontSize={"sm"}
+                  width="28"
+                  flexShrink={0}
+                >
+                  r/{thePost.content.subreddit}
+                </Text>
+              </>
+            )}
+          </HStack>
+          <Box justifySelf={"flex-end"}>{generateEndButtons(thePost)}</Box>
+        </HStack>
       </Box>
     </Skeleton>
   );
@@ -265,3 +263,28 @@ function createDateLabel(isoDateString: string, timezone: string | undefined) {
 function isCapitalized(value: string) {
   return value.length > 0 && value.charAt(0) === value.charAt(0).toUpperCase();
 }
+
+const dummyPost: ScheduledPostRow = {
+  lifecycle: "scheduled",
+  status: "scheduled",
+  id: "",
+  date_created: "...",
+  date_scheduled: "",
+  date_updated: "",
+  deletion_options: null,
+  account: "...",
+  content: {
+    title: "...",
+    subreddit: "...",
+    flair: null,
+    comments: [],
+    original_content: false,
+    send_replies_to_inbox: false,
+    spoilers: false,
+    nsfw: false,
+    body: {
+      type: "text",
+      text: "...",
+    },
+  },
+};
