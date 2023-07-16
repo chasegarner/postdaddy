@@ -106,6 +106,25 @@ export function MyContentView() {
     isLoading,
   } = filesData;
 
+  function getInitialFilterToolbarState() {
+    const open = getFiltersOpen() || filtersEnabled;
+
+    if (open) {
+      setFiltersOpen("true");
+    }
+
+    return open;
+  }
+
+  const [filterToolbarOpen, _setFilterToolbarOpen] = React.useState(
+    getInitialFilterToolbarState()
+  );
+
+  const setFilterToolbarOpen = (value: boolean) => {
+    _setFilterToolbarOpen(value);
+    setFiltersOpen(value === true ? "true" : "false");
+  };
+
   function onUploadClick() {
     pushModal(FileUploadModal, {
       onUploadComplete: () => {
@@ -149,6 +168,8 @@ export function MyContentView() {
           onChangeTagFilter={setTagFilter}
           filtersEnabled={filtersEnabled}
           clearAllFilters={clearAllFilters}
+          filterToolbarOpen={filterToolbarOpen}
+          setFilterToolbarOpen={setFilterToolbarOpen}
         />
         <Stack overflowY={"scroll"} flex="1" bg={"bg-surface"}>
           <HStack height={"100%"} spacing={0}>
@@ -213,4 +234,12 @@ export function MyContentView() {
       </Stack>
     </>
   );
+}
+
+function getFiltersOpen() {
+  return localStorage.getItem("content-filters-open") === "true" ?? false;
+}
+
+function setFiltersOpen(value: string) {
+  localStorage.setItem("content-filters-open", value);
 }

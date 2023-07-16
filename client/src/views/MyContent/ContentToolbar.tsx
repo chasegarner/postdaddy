@@ -57,14 +57,11 @@ interface Props {
   onChangeTagFilter: (value: string | undefined) => void;
   filtersEnabled: boolean;
   clearAllFilters: () => void;
+  filterToolbarOpen: boolean;
+  setFilterToolbarOpen: (open: boolean) => void;
 }
 
 export function ContentToolbar(props: Props) {
-  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(
-    props.contentClassificationFilter !== undefined ||
-      props.fileTypeFilter !== undefined ||
-      props.tagFilter !== undefined
-  );
   const isDesktop = useIsDesktop();
 
   return (
@@ -97,10 +94,10 @@ export function ContentToolbar(props: Props) {
           />
           <ToggleButton
             size={isDesktop ? "md" : "sm"}
-            initialState={filterToolbarOpen}
+            initialState={props.filterToolbarOpen}
             icon={<FaFilter />}
-            onOn={() => setFilterToolbarOpen(true)}
-            onOff={() => setFilterToolbarOpen(false)}
+            onOn={() => props.setFilterToolbarOpen(true)}
+            onOff={() => props.setFilterToolbarOpen(false)}
             aria-label="Filters"
           >
             {isDesktop ? "Filters" : undefined}
@@ -108,7 +105,7 @@ export function ContentToolbar(props: Props) {
         </HStack>
       </HStack>
       <Stack spacing={0}>
-        <Collapse in={filterToolbarOpen} animateOpacity>
+        <Collapse in={props.filterToolbarOpen} animateOpacity>
           <FilterToolbar
             allTags={props.allTags}
             contentClassificationFilter={props.contentClassificationFilter}

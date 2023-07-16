@@ -161,11 +161,12 @@ export function _BaseView(props: InnerProps) {
     getInitialFilterToolbarState()
   );
 
-  const filtersOff =
+  const filtersEnabled = !(
     props.selectedSubreddits.length === 0 &&
     props.selectedAccounts.length === 0 &&
     dateRange === undefined &&
-    props.fileId === undefined;
+    props.fileId === undefined
+  );
 
   function clearAllFilters() {
     props.setFileId(undefined);
@@ -176,11 +177,7 @@ export function _BaseView(props: InnerProps) {
   }
 
   function getInitialFilterToolbarState() {
-    const open =
-      getFiltersOpen() ||
-      props.selectedAccounts.length > 0 ||
-      props.selectedSubreddits.length > 0 ||
-      props.fileId !== undefined;
+    const open = getFiltersOpen() || filtersEnabled;
 
     if (open) {
       setFiltersOpen("true");
@@ -316,7 +313,7 @@ export function _BaseView(props: InnerProps) {
         hasMorePages: hasNext,
         loadNextPage: paginator.loadNext,
       },
-      !filtersOff,
+      filtersEnabled,
       clearAllFilters
     );
 
@@ -363,7 +360,7 @@ export function _BaseView(props: InnerProps) {
               rows={posts}
               lifecycleStatus={props.status}
               buttonSize="sm"
-              filtersEnabled={!filtersOff}
+              filtersEnabled={filtersEnabled}
               clearAllFilters={clearAllFilters}
             />
           </Collapse>
@@ -429,7 +426,7 @@ export function _BaseView(props: InnerProps) {
             rows={posts}
             lifecycleStatus={props.status}
             buttonSize="sm"
-            filtersEnabled={!filtersOff}
+            filtersEnabled={filtersEnabled}
             clearAllFilters={clearAllFilters}
           />
         </Collapse>

@@ -165,6 +165,8 @@ function FileView(props: FileViewProps) {
 
   const { fileTags, files, hasNext, loadNext, isLoading } = filesData;
 
+  const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(true);
+
   return (
     <Flex maxH={"50vh"} overflowY={"scroll"} direction={"column"}>
       <SmallSortFilter
@@ -181,6 +183,8 @@ function FileView(props: FileViewProps) {
         onChangeTagFilter={setTagFilter}
         filtersEnabled={filtersEnabled}
         clearAllFilters={clearAllFilters}
+        filterToolbarOpen={true}
+        setFilterToolbarOpen={setFilterToolbarOpen}
       />
       <FilesTableView
         files={files}
