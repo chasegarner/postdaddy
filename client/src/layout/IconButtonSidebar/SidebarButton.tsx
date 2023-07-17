@@ -1,6 +1,7 @@
 import {
+  Badge,
+  Button,
   forwardRef,
-  IconButton,
   IconButtonProps,
   useColorModeValue,
 } from "@chakra-ui/react";
@@ -19,6 +20,7 @@ export const SidebarButton = forwardRef<SidebarButtonProps, "div">(
       props;
 
     const accentColors = accentColor ?? ["blue.700", "gray.600"];
+    const badgeColor = useColorModeValue("red.500", "red.600");
     const hoverStyle = {
       color: "white",
       bg: useColorModeValue(accentColors[0], accentColors[1]),
@@ -27,9 +29,8 @@ export const SidebarButton = forwardRef<SidebarButtonProps, "div">(
     const activeProps = active ? hoverStyle : {};
 
     return (
-      <IconButton
+      <Button
         ref={ref}
-        icon={props.icon}
         variant="ghost-on-accent"
         rounded="full"
         cursor="pointer"
@@ -37,9 +38,29 @@ export const SidebarButton = forwardRef<SidebarButtonProps, "div">(
         transition="background .1s ease-out"
         size={"xl"}
         fontSize={24}
+        px={0}
+        py={0}
         {...buttonProps}
         {...activeProps}
-      />
+      >
+        {badge !== undefined && (
+          <Badge
+            bg={badgeColor}
+            as="span"
+            cursor={"pointer"}
+            userSelect={"none"}
+            right={"4px"}
+            top={"1px"}
+            position={"absolute"}
+            variant={"solid"}
+            size={"sm"}
+            colorScheme="red"
+          >
+            {badge}
+          </Badge>
+        )}
+        {icon}
+      </Button>
     );
   }
 );

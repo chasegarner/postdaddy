@@ -1,6 +1,8 @@
 import React from "react";
 import {
+  Badge,
   Box,
+  Button,
   Collapse,
   Container,
   HStack,
@@ -8,8 +10,11 @@ import {
   Stack,
   Tab,
   TabList,
+  TabProps,
   Tabs,
   Text,
+  useMultiStyleConfig,
+  useTab,
   useToast,
 } from "@chakra-ui/react";
 import {
@@ -33,6 +38,7 @@ import { useIsDesktop } from "../../hooks/desktop";
 import { SortMenu } from "./components/SortMenu";
 import { getRedditAccountFilters } from "../../api/reddit";
 import { Paths } from "../../routes";
+import { useApplicationContext } from "../../context/UserInfoContext";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -146,11 +152,16 @@ export function _BaseView(props: InnerProps) {
 
   const [loadingPosts, setLoadingPosts] = React.useState(false);
 
-  const pathForTabByIndex = [Paths.ScheduledPosts, Paths.CompletedPosts];
+  const pathForTabByIndex = [
+    Paths.ScheduledPosts,
+    Paths.CompletedPosts,
+    Paths.FailedPosts,
+  ];
 
   const pathToTab: Record<string, number> = {
     [Paths.ScheduledPosts]: 0,
     [Paths.CompletedPosts]: 1,
+    [Paths.FailedPosts]: 2,
   };
 
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
@@ -383,6 +394,7 @@ export function _BaseView(props: InnerProps) {
             <TabList>
               <Tab>Scheduled Posts</Tab>
               <Tab>Published Posts</Tab>
+              <FailedPostsTab>Failed Posts</FailedPostsTab>
             </TabList>
           </Tabs>
         </>
@@ -399,3 +411,29 @@ function getFiltersOpen() {
 function setFiltersOpen(value: string) {
   localStorage.setItem("schedule-filters-open", value);
 }
+
+const FailedPostsTab = React.forwardRef((props: TabProps, ref: any) => {
+  const appContext = useApplicationContext();
+  const tabProps = useTab({ ...props, ref });
+  const styles = useMultiStyleConfig("Tabs", tabProps);
+
+  const failedPostCount = appContext.context.reddit.post_stats.failed;
+
+  return (
+    <Button __css={styles["tab"]} {...tabProps}>
+      {tabProps.children}
+      {failedPostCount > 0 && (
+        <Badge
+          as="span"
+          variant={"solid"}
+          ml="2"
+          px="2"
+          size={"xs"}
+          colorScheme="red"
+        >
+          {failedPostCount}
+        </Badge>
+      )}
+    </Button>
+  );
+});

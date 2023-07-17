@@ -46,7 +46,7 @@ interface InnerContext {
     accounts: RedditAccount[];
     post_stats: {
       scheduled: number;
-      failed: string;
+      failed: number;
     };
   };
   redgifs?: {

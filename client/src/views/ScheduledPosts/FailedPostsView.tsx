@@ -46,10 +46,13 @@ export function FailedPostsView() {
       {(
         rows,
         sortOrder,
+        editPost,
         promptDeleteRow,
         updateDateRange,
         changeSortOrder,
-        paginationInfo
+        paginationInfo,
+        filtersEnabled,
+        clearAllFilters
       ) => {
         const columns: Column<FailedPostRow>[] = isDesktop
           ? [

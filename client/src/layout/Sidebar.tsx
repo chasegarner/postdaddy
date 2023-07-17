@@ -34,6 +34,14 @@ export function Sidebar(props: Props) {
   const inviteCount = getInviteCount(appContext);
   const { logoutUi } = useLoggedIn();
 
+  const failedPostCount = appContext.context.reddit.post_stats.failed;
+  const failedPostsBadge =
+    failedPostCount > 0
+      ? failedPostCount > 10
+        ? "10+"
+        : `${failedPostCount}`
+      : undefined;
+
   const { pushModal } = useActionModal();
 
   const topSidebarContent = (
@@ -51,6 +59,7 @@ export function Sidebar(props: Props) {
           asIcon={FaRegCalendarAlt}
           label="Schedule"
           isDesktop={props.isDesktop}
+          badge={failedPostsBadge}
         />
         <SidebarItem
           onClick={() => props.clickAction?.()}

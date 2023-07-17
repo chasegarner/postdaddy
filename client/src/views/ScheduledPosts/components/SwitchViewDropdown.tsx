@@ -37,7 +37,7 @@ const buttonData = [
   //   icon: <FaCalendar />,
   // },
   {
-    label: "Needs Attention",
+    label: "Failed",
     path: Paths.FailedPosts,
     icon: <FaExclamationTriangle />,
   },
@@ -123,12 +123,13 @@ interface NavItemProps extends Omit<MenuItemProps, "onClick"> {
 function NavItem(props: NavItemProps) {
   const { path, active, children, ...buttonProps } = props;
   const navigate = useNavigate();
+  const location = useLocation();
 
   return (
     <MenuItem
       onClick={() => {
         if (!active) {
-          navigate(path);
+          navigate(path + location.search);
         }
       }}
       {...buttonProps}
