@@ -1,5 +1,6 @@
 import { ChevronDownIcon } from "@chakra-ui/icons";
 import {
+  Badge,
   Box,
   Button,
   Flex,
@@ -9,6 +10,7 @@ import {
   MenuItemProps,
   MenuList,
   Portal,
+  useColorModeValue,
 } from "@chakra-ui/react";
 import React from "react";
 import {
@@ -19,94 +21,90 @@ import {
 } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Paths } from "../../../routes";
+import { useApplicationContext } from "../../../context/UserInfoContext";
 
-const buttonData = [
-  {
+const locationToButtonData: Partial<
+  Record<Paths, { label: string; icon: React.ReactElement }>
+> = {
+  [Paths.ScheduledPosts]: {
     label: "Scheduled",
-    path: Paths.ScheduledPosts,
     icon: <FaClock />,
   },
-  {
+  [Paths.CompletedPosts]: {
     label: "Published",
-    path: Paths.CompletedPosts,
     icon: <FaCalendarCheck />,
   },
-  // {
-  //   label: "Calendar",
-  //   path: Paths.Calendar,
-  //   icon: <FaCalendar />,
-  // },
-  {
+  [Paths.FailedPosts]: {
     label: "Failed",
-    path: Paths.FailedPosts,
     icon: <FaExclamationTriangle />,
   },
-];
-
-export function SwitchViewDropdown() {
-  const currentLocation = useLocation();
-  const activeButton = buttonData.find(
-    (button) => currentLocation.pathname === button.path
-  );
-
-  return (
-    <Menu>
-      <MenuButton
-        as={Button}
-        leftIcon={activeButton?.icon ?? <FaListUl />}
-        rightIcon={<ChevronDownIcon />}
-        backgroundColor={"transparent"}
-        borderColor={"chakra-border-color"}
-        borderWidth="1px"
-      >
-        {activeButton?.label ?? "(empty)"}
-      </MenuButton>
-      <Portal>
-        <MenuList>
-          {buttonData.map((button) => (
-            <NavItem
-              key={button.label}
-              icon={button.icon}
-              path={button.path}
-              active={currentLocation.pathname === button.path}
-            >
-              {button.label}
-            </NavItem>
-          ))}
-        </MenuList>
-      </Portal>
-    </Menu>
-  );
-}
+};
 
 export function SwitchViewLabel() {
+  const appContext = useApplicationContext();
   const currentLocation = useLocation();
-  const activeButton = buttonData.find(
-    (button) => currentLocation.pathname === button.path
-  );
+
+  const badgeColor = useColorModeValue("red.500", "red.600");
+  const failedPostCount = appContext.context.reddit.post_stats.failed;
+  const failedPostLabel =
+    failedPostCount > 0
+      ? failedPostCount > 10
+        ? "10+"
+        : `${failedPostCount}`
+      : undefined;
+
+  const currentData = locationToButtonData[currentLocation.pathname as Paths];
+
+  function buildNavItem(path: Paths, label?: string) {
+    const data = locationToButtonData[path];
+    return (
+      <NavItem
+        icon={data?.icon ?? <FaListUl />}
+        path={path}
+        active={currentLocation.pathname === path}
+        label={label}
+      >
+        {data?.label ?? "(empty)"}
+      </NavItem>
+    );
+  }
 
   return (
     <Flex flex={1}>
       <Menu placement="bottom-start">
         <MenuButton
           as={Button}
-          leftIcon={activeButton?.icon ?? <FaListUl />}
+          leftIcon={currentData?.icon ?? <FaListUl />}
           rightIcon={<ChevronDownIcon />}
+          overflow={"visible"}
         >
-          {activeButton?.label ?? "(empty)"}
+          {currentData?.label ?? "(empty)"}
+          {currentLocation.pathname === Paths.FailedPosts &&
+            failedPostLabel && (
+              <FailedPostsBadge>{failedPostLabel}</FailedPostsBadge>
+            )}
+          {currentLocation.pathname !== Paths.FailedPosts &&
+            failedPostCount > 0 && (
+              <Box
+                bg={badgeColor}
+                as="span"
+                cursor={"pointer"}
+                userSelect={"none"}
+                right={"-4px"}
+                top={"-4px"}
+                position={"absolute"}
+                fontSize={"2xs"}
+                fontWeight={"extrabold"}
+                boxSize={"4"}
+                borderRadius={"full"}
+              />
+            )}
         </MenuButton>
         <Portal>
           <MenuList>
-            {buttonData.map((button) => (
-              <NavItem
-                key={button.label}
-                icon={button.icon}
-                path={button.path}
-                active={currentLocation.pathname === button.path}
-              >
-                {button.label}
-              </NavItem>
-            ))}
+            {buildNavItem(Paths.ScheduledPosts)}
+            {buildNavItem(Paths.CompletedPosts)}
+            {buildNavItem(Paths.FailedPosts, failedPostLabel)}
           </MenuList>
         </Portal>
       </Menu>
@@ -118,12 +116,15 @@ interface NavItemProps extends Omit<MenuItemProps, "onClick"> {
   path: Paths;
   active: boolean;
   children: React.ReactNode;
+  label?: string;
 }
 
 function NavItem(props: NavItemProps) {
-  const { path, active, children, ...buttonProps } = props;
+  const { path, active, label, children, ...buttonProps } = props;
   const navigate = useNavigate();
   const location = useLocation();
+
+  const badgeColor = useColorModeValue("red.500", "red.600");
 
   return (
     <MenuItem
@@ -135,6 +136,27 @@ function NavItem(props: NavItemProps) {
       {...buttonProps}
     >
       {children}
+      {label && <FailedPostsBadge>{label}</FailedPostsBadge>}
     </MenuItem>
+  );
+}
+
+function FailedPostsBadge(props: { children: React.ReactNode }) {
+  const { children } = props;
+  const badgeColor = useColorModeValue("red.500", "red.600");
+
+  return (
+    <Badge
+      as="span"
+      variant={"solid"}
+      bg={badgeColor}
+      ml="2"
+      size={"sm"}
+      colorScheme="red"
+      py="0"
+      display={"inline"}
+    >
+      {children}
+    </Badge>
   );
 }

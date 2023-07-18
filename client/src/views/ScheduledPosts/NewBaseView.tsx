@@ -13,6 +13,7 @@ import {
   TabProps,
   Tabs,
   Text,
+  useColorModeValue,
   useMultiStyleConfig,
   useTab,
   useToast,
@@ -267,6 +268,15 @@ export function _BaseView(props: InnerProps) {
     props.fileId,
   ]);
 
+  React.useEffect(() => {
+    if (location.pathname === Paths.FailedPosts) {
+      setFilterToolbarOpen(false);
+      if (location.search !== "") {
+        navigate(Paths.FailedPosts);
+      }
+    }
+  }, [location]);
+
   function editPost(row: PostRow) {
     navigate(`/posts/edit/${row["id"]}`, { replace: false });
   }
@@ -385,10 +395,8 @@ export function _BaseView(props: InnerProps) {
             mt={6}
             index={pathToTab[location.pathname]}
             onChange={(index) => {
-              navigate(
-                pathForTabByIndex[index] + location.search ??
-                  Paths.ScheduledPosts
-              );
+              const newLocation = pathForTabByIndex[index];
+              navigate(newLocation + location.search ?? Paths.ScheduledPosts);
             }}
           >
             <TabList>
@@ -416,6 +424,7 @@ const FailedPostsTab = React.forwardRef((props: TabProps, ref: any) => {
   const appContext = useApplicationContext();
   const tabProps = useTab({ ...props, ref });
   const styles = useMultiStyleConfig("Tabs", tabProps);
+  const badgeColor = useColorModeValue("red.500", "red.600");
 
   const failedPostCount = appContext.context.reddit.post_stats.failed;
 
@@ -426,6 +435,7 @@ const FailedPostsTab = React.forwardRef((props: TabProps, ref: any) => {
         <Badge
           as="span"
           variant={"solid"}
+          bg={badgeColor}
           ml="2"
           px="2"
           size={"xs"}

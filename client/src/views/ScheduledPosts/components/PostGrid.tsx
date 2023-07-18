@@ -229,6 +229,21 @@ export function PostGridItem(props: PostGridItemProps) {
             <Box justifySelf={"flex-end"}>{generateEndButtons(thePost)}</Box>
           )}
         </HStack>
+        {thePost.lifecycle === "attention" && (
+          <HStack px={isDesktop ? 8 : 2} mt="4">
+            <Text fontSize={"sm"} fontWeight={"medium"} color={"muted"}>
+              <Text
+                as="span"
+                fontSize={"sm"}
+                fontWeight={"bold"}
+                color={"muted"}
+              >
+                Error:{" "}
+              </Text>
+              {thePost.failure_reason}
+            </Text>
+          </HStack>
+        )}
       </Box>
     </Skeleton>
   );

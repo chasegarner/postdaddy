@@ -1,4 +1,12 @@
-import { Box, chakra, IconButton, IconButtonProps } from "@chakra-ui/react";
+import {
+  Badge,
+  Box,
+  Button,
+  chakra,
+  IconButton,
+  IconButtonProps,
+  useColorModeValue,
+} from "@chakra-ui/react";
 import * as React from "react";
 
 const Bar = chakra("span", {
@@ -43,19 +51,41 @@ const ToggleIcon = (props: { active: boolean }) => {
 
 interface ToggleButtonProps extends IconButtonProps {
   isOpen: boolean;
+  showBadge?: boolean;
 }
 
 export const ToggleButton = (props: ToggleButtonProps) => {
-  const { isOpen, ...iconButtonProps } = props;
+  const { isOpen, showBadge, ...iconButtonProps } = props;
+
+  const badgeColor = useColorModeValue("red.500", "red.600");
+
   return (
-    <IconButton
+    <Button
       position="relative"
       variant="unstyled"
       size="sm"
       color="on-accent"
       zIndex="skipLink"
-      icon={<ToggleIcon active={isOpen} />}
+      px="0"
+      py="0"
       {...iconButtonProps}
-    />
+    >
+      <ToggleIcon active={isOpen} />
+      {showBadge && (
+        <Box
+          bg={badgeColor}
+          as="span"
+          cursor={"pointer"}
+          userSelect={"none"}
+          right={"-1px"}
+          top={"-1px"}
+          position={"absolute"}
+          fontSize={"2xs"}
+          fontWeight={"extrabold"}
+          boxSize={"3"}
+          borderRadius={"full"}
+        ></Box>
+      )}
+    </Button>
   );
 };

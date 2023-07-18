@@ -213,7 +213,7 @@ async def post_to_reddit(
         context.scheduler.mark_post_as_failed(
             principal,
             body["sort_key"],
-            f"Application error; code {body['id']}",
+            f"Failed to submit post ({body['id']})",
         )
         raise NonRetryableError(str(e), send_to_dlq=True)
     except Exception as e:
@@ -221,7 +221,7 @@ async def post_to_reddit(
         context.scheduler.mark_post_as_failed(
             principal,
             body["sort_key"],
-            f"Application error; code {body['id']}",
+            f"Failed to submit post ({body['id']})",
         )
         raise NonRetryableError(str(e), send_to_dlq=True)
 

@@ -14,7 +14,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import { FiHelpCircle } from "react-icons/fi";
+import { FiEdit, FiHelpCircle, FiTrash2 } from "react-icons/fi";
 import { FailedPostRow } from "../../model/posts";
 import { useDatePreferences } from "../../context/UserInfoContext";
 import { PostPreview } from "./PostPreview";
@@ -25,6 +25,7 @@ import { DateTime } from "luxon";
 import { setPageTitle } from "../../utils";
 import { useIsDesktop } from "../../hooks/desktop";
 import { FaEllipsisH } from "react-icons/fa";
+import { PostGrid } from "./components/PostGrid";
 
 export function FailedPostsView() {
   const isDesktop = useIsDesktop();
@@ -54,134 +55,37 @@ export function FailedPostsView() {
         filtersEnabled,
         clearAllFilters
       ) => {
-        const columns: Column<FailedPostRow>[] = isDesktop
-          ? [
-              {
-                header: "Content",
-                accessor: "content",
-                transformer: (data: FailedPostRow) => {
-                  return (
-                    <PostPreview
-                      title={data.content.title}
-                      contents={data.content.body}
-                      showPreview={true}
-                      nsfw={data.content.nsfw}
-                    />
-                  );
-                },
-              },
-              {
-                header: "Post Context",
-                accessor: "account",
-                transformer: (row) => {
-                  const date = row.date_scheduled;
-                  const userLang = navigator.language;
-                  return (
-                    <Stack>
-                      <Text>{`${row.account} -> r/${row.content.subreddit}`}</Text>
-                      <Text>
-                        {DateTime.fromISO(date)
-                          .setLocale(userLang)
-                          .setZone(timezone)
-                          .toLocaleString({
-                            weekday: "long",
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                            hour: "numeric",
-                            minute: "numeric",
-                            hour12: !use24HourTime,
-                          })}
-                      </Text>
-                    </Stack>
-                  );
-                },
-              },
-              {
-                header: "Reason",
-                transformer: (row) => {
-                  return (
-                    <HStack alignItems={"center"}>
-                      <Text>{row.failure_reason}</Text>
-                      <IconButton
-                        variant={"ghost"}
-                        aria-label="help with this error"
-                        icon={<FiHelpCircle />}
-                      />
-                    </HStack>
-                  );
-                },
-              },
-              {
-                header: "",
-                transformer: (postData, index) => {
-                  return generateEndButtons(
-                    (row) =>
-                      navigate(`/posts/edit/${row["id"]}`, { replace: false }),
-                    promptDeleteRow,
-                    postData,
-                    index
-                  );
-                },
-              },
-            ]
-          : [
-              {
-                header: "",
-                transformer: (data, index) => {
-                  return (
-                    <HStack justify={"space-between"}>
-                      <PostPreview
-                        title={data.content.title}
-                        contents={data.content.body}
-                        showPreview={true}
-                        nsfw={data.content.nsfw}
-                        subreddit={data.content.subreddit}
-                        accountName={data.account}
-                        additionalText={`Error: ${data.failure_reason}`}
-                      />
-                      <Menu placement="bottom-end">
-                        <MenuButton
-                          as={IconButton}
-                          icon={<FaEllipsisH />}
-                          variant={"ghost"}
-                        ></MenuButton>
-                        <Portal>
-                          <MenuList>
-                            <MenuItem
-                              onClick={() =>
-                                navigate(`/posts/edit/${data["id"]}`, {
-                                  replace: false,
-                                })
-                              }
-                            >
-                              Edit Post...
-                            </MenuItem>
-                            <MenuItem onClick={() => promptDeleteRow(data)}>
-                              Delete Post...
-                            </MenuItem>
-                          </MenuList>
-                        </Portal>
-                      </Menu>
-                    </HStack>
-                  );
-                },
-              },
-            ];
         return (
-          <PostTableView rows={rows} paginationInfo={paginationInfo}>
-            <PostTable
-              columns={columns}
-              posts={rows}
-              alternateContent={
-                <AlternativeTableContent
-                  errorTitle={"All Clear! 😎"}
-                  errorMessage={"There are no failed posts to review."}
-                  errorButtonText={"Create post..."}
-                />
-              }
-            ></PostTable>
-          </PostTableView>
+          <PostGrid
+            posts={rows}
+            noContentView={undefined}
+            generateEndButtons={(post) => {
+              return (
+                <HStack spacing="1">
+                  <IconButton
+                    icon={<FiEdit />}
+                    variant="ghost"
+                    aria-label="Edit post"
+                    onClick={() => {
+                      editPost(post);
+                    }}
+                    size={"sm"}
+                    fontSize={"1.25rem"}
+                  />
+                  <IconButton
+                    icon={<FiTrash2 />}
+                    variant="ghost"
+                    aria-label="Delete post"
+                    onClick={() => {
+                      promptDeleteRow(post);
+                    }}
+                    size={"sm"}
+                    fontSize={"1.25rem"}
+                  />
+                </HStack>
+              );
+            }}
+          />
         );
       }}
     </BaseView>

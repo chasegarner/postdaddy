@@ -19,6 +19,7 @@ import { NavbarUserButton } from "../components/NavbarUserButton";
 import { FiMoon } from "react-icons/fi";
 import { useActionModal } from "../components/ActionDialog";
 import { SwitchColorModeModal } from "../components/SwitchColorModeModal";
+import { useApplicationContext } from "../context/UserInfoContext";
 
 interface Props {
   openSpooferWindow: () => void;
@@ -26,10 +27,13 @@ interface Props {
 }
 
 export const Navbar = (props: Props) => {
+  const applicationContext = useApplicationContext();
   const { isOpen, onToggle, onClose } = useDisclosure();
   const { pushModal } = useActionModal();
   const backgroundColor = useColorModeValue("bg-accent", "blue.900");
   const highlightColor = useColorModeValue("blue.700", "gray.600");
+
+  const showBadge = applicationContext.context.reddit.post_stats.failed > 0;
 
   return (
     <Flex
@@ -51,6 +55,7 @@ export const Navbar = (props: Props) => {
         <GridItem>
           <ToggleButton
             isOpen={isOpen}
+            showBadge={showBadge}
             aria-label="Open Menu"
             onClick={onToggle}
           />
