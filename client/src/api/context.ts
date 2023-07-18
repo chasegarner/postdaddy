@@ -41,13 +41,15 @@ export interface FileStats {
   count: number;
 }
 
+export interface RedditPostContext {
+  scheduled: number;
+  failed: number;
+}
+
 interface InnerContext {
   reddit: {
     accounts: RedditAccount[];
-    post_stats: {
-      scheduled: number;
-      failed: number;
-    };
+    post_stats: RedditPostContext;
   };
   redgifs?: {
     accounts: RedgifsAccount[];
@@ -105,5 +107,16 @@ interface GetFileStatsResponse extends GenericSuccessResponse {
 
 export async function getFileStats(): AsyncApiResponse<GetFileStatsResponse> {
   const response = await runGetRequest(getApiEndpoint("usage/files"));
+  return makeApiResponse(response);
+}
+
+interface GetRedditPostContextResponse extends GenericSuccessResponse {
+  post_stats: RedditPostContext;
+}
+
+export async function getRedditPostContext(): AsyncApiResponse<GetRedditPostContextResponse> {
+  const response = await runGetRequest(
+    getApiEndpoint("context/reddit/post_stats")
+  );
   return makeApiResponse(response);
 }

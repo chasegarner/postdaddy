@@ -7,7 +7,6 @@ import {
   Container,
   HStack,
   Heading,
-  Stack,
   Tab,
   TabList,
   TabProps,
@@ -39,7 +38,12 @@ import { useIsDesktop } from "../../hooks/desktop";
 import { SortMenu } from "./components/SortMenu";
 import { getRedditAccountFilters } from "../../api/reddit";
 import { Paths } from "../../routes";
-import { useApplicationContext } from "../../context/UserInfoContext";
+import {
+  reloadRedditPostContext,
+  useApplicationContext,
+  useContextDispatch,
+} from "../../context/UserInfoContext";
+import { sleep } from "../../utils";
 
 export interface PaginationInfo {
   isLoadingNextPage: boolean;
@@ -148,6 +152,7 @@ export function _BaseView(props: InnerProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
+  const contextDispatch = useContextDispatch();
 
   const { showModal } = useActionModal();
 
@@ -277,6 +282,10 @@ export function _BaseView(props: InnerProps) {
     }
   }, [location]);
 
+  React.useEffect(() => {
+    reloadRedditPostContext(contextDispatch);
+  }, []);
+
   function editPost(row: PostRow) {
     navigate(`/posts/edit/${row["id"]}`, { replace: false });
   }
@@ -309,6 +318,9 @@ export function _BaseView(props: InnerProps) {
           );
           close();
           paginator.deleteItem(row);
+          // Reload post context
+          await sleep(1000);
+          reloadRedditPostContext(contextDispatch);
         } else {
           showApiError(toast, "Failed to delete post.", response);
         }

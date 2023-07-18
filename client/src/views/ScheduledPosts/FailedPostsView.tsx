@@ -26,6 +26,7 @@ import { setPageTitle } from "../../utils";
 import { useIsDesktop } from "../../hooks/desktop";
 import { FaEllipsisH } from "react-icons/fa";
 import { PostGrid } from "./components/PostGrid";
+import { NoPostsView } from "./components/NoPostsView";
 
 export function FailedPostsView() {
   const isDesktop = useIsDesktop();
@@ -58,7 +59,13 @@ export function FailedPostsView() {
         return (
           <PostGrid
             posts={rows}
-            noContentView={undefined}
+            noContentView={
+              <NoPostsView
+                title="All Clear 😎"
+                message="There are no failed posts to review."
+                buttonText="Create post"
+              />
+            }
             generateEndButtons={(post) => {
               return (
                 <HStack spacing="1">

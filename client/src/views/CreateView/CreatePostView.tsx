@@ -1,17 +1,27 @@
 import { useToast } from "@chakra-ui/react";
 import React from "react";
 import { useSearchParams } from "react-router-dom";
-import { useApplicationContext } from "../../context/UserInfoContext";
+import {
+  reloadRedditPostContext,
+  useApplicationContext,
+  useContextDispatch,
+} from "../../context/UserInfoContext";
 import { Paths } from "../../routes";
 import { fromMonthDay, nowWithTimezoneOffset } from "../../utilities/date";
-import { setPageTitle } from "../../utils";
+import { setPageTitle, sleep } from "../../utils";
 import { getPathFromSearch, submitForm } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
+import {
+  NotificationType,
+  generateNotification,
+  showApiError,
+} from "../../context/NotificationContext";
 
 export function CreatePostView() {
   const appContext = useApplicationContext();
   const timezone = appContext.user.settings.timezone ?? undefined;
   const [searchParams] = useSearchParams();
+  const contextDispatch = useContextDispatch();
 
   const initialHour = getInitialHour(searchParams.get("hour"));
   const initialMinutes = getInitialMinutes(searchParams.get("minutes"));
@@ -69,9 +79,33 @@ export function CreatePostView() {
         addComment: false,
         comment: "",
       }}
-      onSubmit={async (state, validationRules) =>
-        await submitForm(state, validationRules, undefined, timezone, toast)
-      }
+      onSubmit={async (state, validationRules) => {
+        const [success, response] = await submitForm(
+          state,
+          validationRules,
+          undefined,
+          timezone
+        );
+        if (success) {
+          // The use of sleep(...) here and below is to allow Dynamo GSIs time to become fully consistent.
+          // I hate it, but it's the best solution outside of additional time and complexity.
+          await sleep(2000);
+          reloadRedditPostContext(contextDispatch);
+          generateNotification(
+            {
+              title: "Post Scheduled",
+              description: "The post was scheduled successfully.",
+              type: NotificationType.Success,
+              hasClose: true,
+            },
+            toast
+          );
+          return true;
+        } else {
+          showApiError(toast, "Failed to schedule post.", response);
+          return false;
+        }
+      }}
       onSubmitLocation={returnTo}
       newPost={true}
     />

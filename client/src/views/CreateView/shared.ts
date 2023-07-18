@@ -1,11 +1,5 @@
-import { useToast } from "@chakra-ui/react";
 import { useFormik } from "formik";
 import { DateTime } from "luxon";
-import {
-  generateNotification,
-  NotificationType,
-  showApiError,
-} from "../../context/NotificationContext";
 import {
   CreateStandalonePostSchema,
   CreateStandalonePostState,
@@ -19,7 +13,6 @@ import {
   editStandalonePost,
 } from "../../api/post";
 import { DeletionOptions } from "../../model/posts";
-import { sleep } from "../../utils";
 
 // TODO: Some things in here are verified by the rules and others are not. Should probably be one way or the other.
 // I've put them in here so I don't have to nuke the contents of the content box in the form if it's a title only
@@ -29,79 +22,41 @@ export async function submitForm(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
   id: string | undefined,
-  timezone: string | undefined,
-  toast: ReturnType<typeof useToast>
+  timezone: string | undefined
 ) {
   if (id === undefined) {
-    return createPost(state, validationRules, timezone, toast);
+    return createPost(state, validationRules, timezone);
   } else {
-    return editPost(state, validationRules, id, timezone, toast);
+    return editPost(state, validationRules, id, timezone);
   }
 }
 
 async function createPost(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
-  timezone: string | undefined,
-  toast: ReturnType<typeof useToast>
+  timezone: string | undefined
 ) {
   const payload = buildCreatePostRequestFromFormState(
     state,
     validationRules,
     timezone
   );
-  const [success, response] = await createStandalonePost(payload);
 
-  if (success) {
-    // The use of sleep(...) here and below is to allow Dynamo GSIs time to become fully consistent.
-    // I hate it, but it's the best solution outside of additional time and complexity.
-    await sleep(2000);
-    generateNotification(
-      {
-        title: "Post Scheduled",
-        description: "The post was scheduled successfully.",
-        type: NotificationType.Success,
-        hasClose: true,
-      },
-      toast
-    );
-    return true;
-  } else {
-    showApiError(toast, "Failed to schedule post.", response);
-    return false;
-  }
+  return await createStandalonePost(payload);
 }
 
 async function editPost(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
   id: string,
-  timezone: string | undefined,
-  toast: ReturnType<typeof useToast>
+  timezone: string | undefined
 ) {
   const payload = buildCreatePostRequestFromFormState(
     state,
     validationRules,
     timezone
   );
-  const [success, response] = await editStandalonePost(id, payload);
-
-  if (success) {
-    await sleep(2000);
-    generateNotification(
-      {
-        title: "Post Updated",
-        description: "The post was edited successfully.",
-        type: NotificationType.Success,
-        hasClose: true,
-      },
-      toast
-    );
-    return true;
-  } else {
-    showApiError(toast, "Failed to update post.", response);
-    return false;
-  }
+  return await editStandalonePost(id, payload);
 }
 
 export function buildCreatePostRequestFromFormState(

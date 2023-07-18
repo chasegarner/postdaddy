@@ -15,14 +15,19 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { getPost } from "../../api/post";
 import {
   useContextDispatch,
-  reloadUserInfo,
   useDatePreferences,
+  reloadRedditPostContext,
 } from "../../context/UserInfoContext";
 import { PostRow } from "../../model/posts";
 import { Paths } from "../../routes";
-import { setPageTitle } from "../../utils";
+import { setPageTitle, sleep } from "../../utils";
 import { getPathFromSearch, submitForm } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
+import {
+  NotificationType,
+  generateNotification,
+  showApiError,
+} from "../../context/NotificationContext";
 
 export function EditPostView() {
   const params = useParams<{ postId: string }>();
@@ -190,17 +195,29 @@ export function EditPostView() {
         flairId: existingPost.content.flair ?? undefined,
       }}
       onSubmit={async (state, validationRules) => {
-        const success = await submitForm(
+        const [success, response] = await submitForm(
           state,
           validationRules,
           params["postId"],
-          timezone,
-          toast
+          timezone
         );
         if (success) {
-          reloadUserInfo(contextDispatch);
+          await sleep(2000);
+          reloadRedditPostContext(contextDispatch);
+          generateNotification(
+            {
+              title: "Post Updated",
+              description: "The post was edited successfully.",
+              type: NotificationType.Success,
+              hasClose: true,
+            },
+            toast
+          );
+          return true;
+        } else {
+          showApiError(toast, "Failed to update post.", response);
+          return false;
         }
-        return success;
       }}
       onSubmitLocation={returnTo}
       newPost={false}

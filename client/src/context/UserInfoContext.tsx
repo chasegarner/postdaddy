@@ -1,10 +1,20 @@
 import * as React from "react";
 import { AsyncApiResponse } from "../api/base";
-import { ApplicationContext, getApplicationContext } from "../api/context";
+import {
+  ApplicationContext,
+  RedditPostContext,
+  getApplicationContext,
+  getRedditPostContext,
+} from "../api/context";
 
 interface LoadUserInfoAction {
   type: "load";
   context: ApplicationContext;
+}
+
+interface ReloadRedditPostContextAction {
+  type: "reddit-posts";
+  context: RedditPostContext;
 }
 
 interface ReloadPageAction {
@@ -21,6 +31,7 @@ interface LogoutAction {
 
 type Action =
   | LoadUserInfoAction
+  | ReloadRedditPostContextAction
   | ReloadPageAction
   | UndoReloadPageAction
   | LogoutAction;
@@ -50,6 +61,21 @@ function userInfoReducer(
         ...state,
         context: action.context,
         loggedIn: true,
+      };
+    }
+    case "reddit-posts": {
+      return {
+        ...state,
+        context: {
+          ...state.context!,
+          context: {
+            ...state.context!.context,
+            reddit: {
+              ...state.context!.context.reddit,
+              post_stats: action.context,
+            },
+          },
+        },
       };
     }
     case "reload": {
@@ -174,6 +200,24 @@ export async function reloadUserInfo(
   dispatch(loadAction);
 
   return [true, response, code];
+}
+
+export async function reloadRedditPostContext(
+  dispatch: Dispatch
+): AsyncApiResponse<RedditPostContext> {
+  const [success, response, code] = await getRedditPostContext();
+
+  if (!success) {
+    return [false, response, code];
+  }
+
+  const loadAction: ReloadRedditPostContextAction = {
+    type: "reddit-posts",
+    context: response.post_stats,
+  };
+  dispatch(loadAction);
+
+  return [true, response.post_stats, code];
 }
 
 export function hasUserMaxxedRedditConnections(context: ApplicationContext) {

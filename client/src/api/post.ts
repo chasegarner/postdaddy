@@ -26,7 +26,7 @@ export interface CreateStandalonePostPayload {
   guardrails?: boolean;
 }
 
-interface CreateStandalonePostResponse extends GenericSuccessResponse {
+export interface CreateStandalonePostResponse extends GenericSuccessResponse {
   created: string;
 }
 
@@ -40,7 +40,7 @@ export async function createStandalonePost(
   return makeApiResponse(response);
 }
 
-interface EditStandalonePostResponse extends GenericSuccessResponse {
+export interface EditStandalonePostResponse extends GenericSuccessResponse {
   updated: string;
 }
 

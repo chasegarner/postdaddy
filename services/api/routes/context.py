@@ -97,6 +97,21 @@ def get_context(_context: RequestContext, principal: AuthenticatedPrincipal):
     )
 
 
+@router.authorized_route("/context/reddit/post_stats", method=HttpMethod.GET)
+def get_reddit_post_stats(_context: RequestContext, principal: AuthenticatedPrincipal):
+    controller = get_controller(principal)
+    return success(
+        {
+            "post_stats": {
+                "scheduled": controller.get_current_month_scheduled_post_count(
+                    principal
+                ),
+                "failed": controller.get_failed_post_count(principal),
+            },
+        }
+    )
+
+
 @router.authorized_route("/settings", method=HttpMethod.PUT)
 def update_account_settings(context: RequestContext, principal: Principal):
     controller = get_controller(principal)
