@@ -341,6 +341,8 @@ class RedditValidationPipeline:
                         info["file_id"], info["transforms"], info["file_type"]
                     ),
                     "file_id": info["file_id"],
+                    "file_type": info["file_type"],
+                    "mime_type": info["mime_type"],
                 }
                 original_display["media_file_info"] = new_info
             else:

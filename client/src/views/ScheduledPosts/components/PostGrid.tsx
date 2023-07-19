@@ -81,11 +81,7 @@ export function PostGrid(props: Props) {
       ))
     );
 
-  return (
-    <Stack py={10} spacing={10}>
-      {innerContent}
-    </Stack>
-  );
+  return <Stack spacing={10}>{innerContent}</Stack>;
 }
 
 function DateLabel(props: TextProps) {

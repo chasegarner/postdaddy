@@ -302,6 +302,8 @@ class DynamoAdapter:
         return cast(type_, result[0])
 
     def batch_read(self, keys: list[Mapping[str, Any]], *, consistent: bool = False):
+        # TODO: Strip duplicates in "keys" as a fallback incase the caller doesn't have duplicate key handling logic
+        # Output a warning log to alert of duplicates
         return [
             item for sublist in self._batch_read(keys, consistent) for item in sublist
         ]

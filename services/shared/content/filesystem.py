@@ -397,7 +397,7 @@ class ContentFilesystem:
                     _PARTITION_KEY_NAME: f"file_{file_id}",
                     _SORT_KEY_NAME: "upload_status",
                 }
-                for file_id in file_ids
+                for file_id in set(file_ids)
             ]
         )
         results = cast(list[UploadStatusRow], results)
@@ -553,7 +553,7 @@ class ContentFilesystem:
                     _PARTITION_KEY_NAME: principal_id,
                     _SORT_KEY_NAME: _make_dependencies_skey_value(file_id),
                 }
-                for file_id in file_ids
+                for file_id in set(file_ids)
             ]
         )
 
@@ -860,7 +860,7 @@ class ContentFilesystem:
                     _PARTITION_KEY_NAME: principal_id,
                     _SORT_KEY_NAME: _make_skey_value(file_id),
                 }
-                for file_id in file_ids
+                for file_id in set(file_ids)
             ]
         )
         raw_results = cast(list[RawFileRecord], raw_results)

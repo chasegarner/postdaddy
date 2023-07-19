@@ -1,3 +1,4 @@
+import React from "react";
 import { ApiErrorType } from "../../api/base";
 import { getPosts, GetPostsResponse } from "../../api/post";
 import { LifecycleStatus } from "../../model/posts";
@@ -65,9 +66,16 @@ export function usePostsPaginator(
   initialCursor: PostCursor,
   onError: (error: ApiErrorType) => boolean
 ) {
+  const [loading, setLoading] = React.useState(false);
+
   const paginator = usePaginator(
     {
-      requestMaker,
+      requestMaker: async (cursor) => {
+        setLoading(true);
+        const result = await requestMaker(cursor);
+        setLoading(false);
+        return result;
+      },
       dataLoader,
       cursorBuilder,
       onError,
@@ -80,6 +88,7 @@ export function usePostsPaginator(
   return {
     posts: paginator.data,
     hasNext: paginator.hasNext,
+    isLoading: loading,
     paginator: paginator.paginator,
   };
 }

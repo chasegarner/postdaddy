@@ -56,6 +56,8 @@ class MediaFileInfo(TypedDict):
 class DisplayMediaFileInfo(TypedDict):
     file_id: str
     url: str
+    file_type: ContentType
+    mime_type: str
 
 
 class _ComputedPostRequestInfoBase(TypedDict, total=False):

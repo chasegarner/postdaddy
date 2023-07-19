@@ -39,6 +39,7 @@ export const PostPreview = (props: Props) => {
   const brokenMedia = contents.type === "media" && contents.info === null;
   const link = contents.type === "link" ? contents.link : undefined;
   const excerpt = contents.type === "text" ? contents.text : undefined;
+
   return (
     <Stack
       overflow={"hidden"}

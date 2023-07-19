@@ -168,8 +168,6 @@ export function _BaseView(props: InnerProps) {
 
   const { showModal } = useActionModal();
 
-  const [loadingPosts, setLoadingPosts] = React.useState(false);
-
   const pathForTabByIndex = [
     Paths.ScheduledPosts,
     Paths.CompletedPosts,
@@ -240,7 +238,7 @@ export function _BaseView(props: InnerProps) {
     };
   }
 
-  const { posts, hasNext, paginator } = usePostsPaginator(
+  const { posts, hasNext, paginator, isLoading } = usePostsPaginator(
     makeInitialCursor(),
     onError
   );
@@ -351,7 +349,7 @@ export function _BaseView(props: InnerProps) {
       dateRange !== undefined ? setDateRange : () => {},
       toggleSortOrder,
       {
-        isLoadingNextPage: loadingPosts,
+        isLoadingNextPage: isLoading,
         hasMorePages: hasNext,
         loadNextPage: paginator.loadNext,
       },
@@ -361,7 +359,7 @@ export function _BaseView(props: InnerProps) {
 
   return (
     <Container
-      mt={isDesktop ? 8 : 6}
+      my={isDesktop ? 8 : 6}
       width={isDesktop ? undefined : "100%"}
       maxW={isDesktop ? "7xl" : undefined}
       px={isDesktop ? 16 : undefined}
@@ -428,7 +426,9 @@ export function _BaseView(props: InnerProps) {
           </Tabs>
         </>
       )}
-      <Box as="section">{innerView}</Box>
+      <Box as="section" mt="8">
+        {innerView}
+      </Box>
     </Container>
   );
 }

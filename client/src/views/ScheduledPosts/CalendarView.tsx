@@ -30,7 +30,17 @@ export function CalendarView() {
       paginate={false}
       initialSortOrder="ascending"
     >
-      {(rows, sortOrder, promptDeleteRow, updateDateRange, changeSortOrder) => (
+      {(
+        rows,
+        sortOrder,
+        editPost,
+        promptDeleteRow,
+        updateDateRange,
+        changeSortOrder,
+        paginationInfo,
+        filtersEnabled,
+        clearAllFilters
+      ) => (
         <CalendarMainView
           posts={rows}
           onEditClick={(row) => {
