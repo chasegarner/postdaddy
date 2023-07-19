@@ -1,16 +1,10 @@
-import {
-  Badge,
-  HStack,
-  Image,
-  Stack,
-  Text,
-  useBreakpointValue,
-} from "@chakra-ui/react";
+import { Badge, HStack, Stack, Text } from "@chakra-ui/react";
 import { DateTime } from "luxon";
 import React from "react";
 import { SubredditAttributes } from "../../../api/subreddits";
 import { Card } from "../../../components/Card";
 import { NsfwAwareImage } from "../../../components/NsfwAwareImage";
+import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props {
   attributes: SubredditAttributes;
@@ -18,11 +12,7 @@ interface Props {
 
 export function BasicSubredditInfoCard(props: Props) {
   const { attributes } = props;
-
-  const isDesktop = useBreakpointValue(
-    { base: false, lg: true },
-    { fallback: "lg" }
-  );
+  const isDesktop = useIsDesktop();
 
   return (
     <Card>
@@ -39,6 +29,7 @@ export function BasicSubredditInfoCard(props: Props) {
             borderRadius: "full",
           }}
           boxProps={{
+            boxSize: "100px",
             flexShrink: 0,
           }}
         />
@@ -49,7 +40,7 @@ export function BasicSubredditInfoCard(props: Props) {
             </Text>
             {attributes.nsfw && <Badge colorScheme={"red"}>NSFW</Badge>}
           </HStack>
-          <Text>{attributes.description}</Text>
+          <Text wordBreak={"break-word"}>{attributes.description}</Text>
           <Stack spacing={0}>
             <HStack spacing={2}>
               <Text fontWeight={"medium"}>Subscribers:</Text>

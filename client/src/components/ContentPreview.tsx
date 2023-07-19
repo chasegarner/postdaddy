@@ -53,7 +53,7 @@ export function ContentPreview(props: Props) {
       return (
         <ContentPopover
           trigger={
-            <Box overflow={"hidden"} borderRadius={"lg"}>
+            <Box overflow={"hidden"} borderRadius={"lg"} flexShrink={0}>
               <Img
                 objectFit="cover"
                 w="10"
