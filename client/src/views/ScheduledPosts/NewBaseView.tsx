@@ -90,6 +90,13 @@ interface InnerProps extends Props {
 
 export function BaseView(props: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+
+  React.useEffect(() => {
+    if (location.pathname === Paths.FailedPosts && location.search !== "") {
+      setSearchParams(undefined);
+    }
+  }, [location]);
 
   const selectedAccounts = searchParams.get("account")?.split(",") ?? [];
   const setSelectedAccounts = (accounts: string[]) => {
@@ -132,6 +139,11 @@ export function BaseView(props: Props) {
       : searchParams.set("file", fileId);
     setSearchParams(searchParams);
   };
+
+  // Don't render the child view until query params are removed from the failed posts view
+  if (location.pathname === Paths.FailedPosts && location.search !== "") {
+    return null;
+  }
 
   return (
     <_BaseView
@@ -276,9 +288,6 @@ export function _BaseView(props: InnerProps) {
   React.useEffect(() => {
     if (location.pathname === Paths.FailedPosts) {
       setFilterToolbarOpen(false);
-      if (location.search !== "") {
-        navigate(Paths.FailedPosts);
-      }
     }
   }, [location]);
 
