@@ -1,19 +1,20 @@
-import { Flex, Stack, useColorModeValue } from "@chakra-ui/react";
+import { Flex, Stack, useColorMode, useColorModeValue } from "@chakra-ui/react";
 import * as React from "react";
-import { FiLogOut, FiMoon, FiSettings, FiTrendingUp } from "react-icons/fi";
+import { FiSettings, FiTrendingUp } from "react-icons/fi";
 import { Paths } from "../routes";
 import {
   getInviteCount,
   useApplicationContext,
   useLoggedIn,
 } from "../context/UserInfoContext";
-import { logout } from "../api/logout";
 import {
   FaChartBar,
   FaImages,
-  FaRegBell,
+  FaMoon,
   FaRegCalendarAlt,
+  FaSun,
 } from "react-icons/fa";
+import { FaGear } from "react-icons/fa6";
 import { RiLayoutMasonryFill } from "react-icons/ri";
 import { CreateContentButton } from "./IconButtonSidebar/CreateContentButton";
 import { SidebarItem } from "./SidebarItem";
@@ -33,6 +34,7 @@ export function Sidebar(props: Props) {
   const appContext = useApplicationContext();
   const inviteCount = getInviteCount(appContext);
   const { logoutUi } = useLoggedIn();
+  const colorMode = useColorMode();
 
   const failedPostCount = appContext.context.reddit.post_stats.failed;
   const failedPostsBadge =
@@ -101,26 +103,26 @@ export function Sidebar(props: Props) {
 
   const bottomSidebarContent = (
     <>
-      <SidebarItem
+      {/* <SidebarItem
         icon={<FaRegBell />}
         asIcon={FaRegBell}
         label="Notifications"
         isDesktop={props.isDesktop}
-      />
+      /> */}
       <SidebarItem
         onClick={() => {
           props.clickAction?.();
           pushModal(SwitchColorModeModal, {});
         }}
-        icon={<FiMoon />}
-        asIcon={FiMoon}
+        icon={colorMode.colorMode === "light" ? <FaMoon /> : <FaSun />}
+        asIcon={colorMode.colorMode === "light" ? FaMoon : FaSun}
         label="Color Mode"
         isDesktop={props.isDesktop}
       />
       <SidebarItem
         onClick={() => props.clickAction?.()}
         location={Paths.Settings}
-        icon={<FiSettings />}
+        icon={<FaGear />}
         asIcon={FiSettings}
         badge={inviteCount === 0 ? undefined : `${inviteCount}`}
         label="Settings"

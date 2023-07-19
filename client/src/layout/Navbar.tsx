@@ -8,6 +8,7 @@ import {
   HStack,
   Heading,
   IconButton,
+  useColorMode,
   useColorModeValue,
   useDisclosure,
 } from "@chakra-ui/react";
@@ -16,10 +17,10 @@ import { ToggleButton } from "../components/NavBarToggleButton";
 import { Sidebar } from "./Sidebar";
 import { UserMenu } from "../components/UserMenu";
 import { NavbarUserButton } from "../components/NavbarUserButton";
-import { FiMoon } from "react-icons/fi";
 import { useActionModal } from "../components/ActionDialog";
 import { SwitchColorModeModal } from "../components/SwitchColorModeModal";
 import { useApplicationContext } from "../context/UserInfoContext";
+import { FaMoon, FaSun } from "react-icons/fa";
 
 interface Props {
   openSpooferWindow: () => void;
@@ -30,6 +31,7 @@ export const Navbar = (props: Props) => {
   const applicationContext = useApplicationContext();
   const { isOpen, onToggle, onClose } = useDisclosure();
   const { pushModal } = useActionModal();
+  const colorMode = useColorMode();
   const backgroundColor = useColorModeValue("bg-accent", "blue.900");
   const highlightColor = useColorModeValue("blue.700", "gray.600");
 
@@ -79,7 +81,7 @@ export const Navbar = (props: Props) => {
               color="white"
               variant={"ghost"}
               aria-label="Change color mode"
-              icon={<FiMoon />}
+              icon={colorMode.colorMode === "light" ? <FaMoon /> : <FaSun />}
               onClick={() => pushModal(SwitchColorModeModal, {})}
             />
             <UserMenu
