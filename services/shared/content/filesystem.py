@@ -270,6 +270,7 @@ _INDEX_NAME_TO_SORT_KEY: dict[str | None, str | None] = {
     "ByLastPostedDate": "last_posted",
 }
 _MAXIMUM_COMMENT_CHARACTERS = 255
+_MAXIMUM_FILENAME_LENGTH = 255
 _MAXIMUM_TAGS_PER_FILE = 20
 _MAXIMUM_TAGS_PER_PRINCIPAL = 1000
 
@@ -302,15 +303,17 @@ class ContentFilesystem:
     ):
         try:
             self._attempt_add_file(principal_id, file_id, file_attributes)
-        except TransactionError:
+        except FilenameInUseError as e:
             original_filename = file_attributes["filename"]
+            date_suffix = f"_{get_iso_time_string()}"
+            file_attributes["filename"] = (
+                original_filename[: (_MAXIMUM_FILENAME_LENGTH - len(date_suffix))]
+                + date_suffix
+            )
             try:
-                file_attributes[
-                    "filename"
-                ] = f"{original_filename}_{get_iso_time_string()}"
                 self._attempt_add_file(principal_id, file_id, file_attributes)
-            except TransactionError:
-                raise FilenameInUseError(original_filename)
+            except FilenameInUseError:
+                raise e
 
     def _attempt_add_file(
         self, principal_id: str, file_id: str, file_attributes: NewFileAttributes
@@ -370,13 +373,15 @@ class ContentFilesystem:
             "file_id": file_id,
         }
 
-        # TODO: Fallback if name is already taken
-        self._table_adapter.transact(
-            put=[
-                (_PARTITION_KEY_NAME, record),
-                (_PARTITION_KEY_NAME, unique_filename_record),
-            ]
-        )
+        try:
+            self._table_adapter.transact(
+                put=[
+                    (_PARTITION_KEY_NAME, record),
+                    (_PARTITION_KEY_NAME, unique_filename_record),
+                ]
+            )
+        except TransactionError:
+            raise FilenameInUseError(record["filename"])
 
     def record_file_upload_status(
         self, file_id: str, filename: str, code: UploadStatusCode
@@ -1116,7 +1121,7 @@ def _validate_filename(input_filename: str):
             + " ".join(invalids)
         )
 
-    return input_filename.strip()[:255]
+    return input_filename.strip()[:_MAXIMUM_FILENAME_LENGTH]
 
 
 def _is_tag_allowed(tag_name: str):
