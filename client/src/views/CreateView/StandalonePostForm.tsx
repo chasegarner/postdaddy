@@ -59,8 +59,6 @@ interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
     state: Yup.InferType<T>,
     rules: RedditPostValidationRules | undefined
   ) => Promise<boolean>;
-  onSubmitLocation: Paths;
-  newPost: boolean;
 }
 
 export function StandalonePostForm<T extends CreateStandalonePostSchema>(
@@ -101,7 +99,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
   if (!managed.formik.isValid && managed.formik.dirty) {
     actionButtonDisabledReason = "Post is incomplete or has errors";
-  } else if (!managed.formik.dirty && !props.newPost) {
+  } else if (!managed.formik.dirty && props.actionType === "edit") {
     actionButtonDisabledReason = "Post not updated";
   }
 
@@ -117,7 +115,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
       managed.validationRules
     );
     if (success) {
-      navigate(props.onSubmitLocation, { replace: true });
+      navigate(getLastView(), { replace: true });
     }
     setSubmitting(false);
   };
@@ -226,7 +224,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
           ? "This post will not be saved."
           : "Changes to the post will not be saved."}
       </DialogBox>
-      <PostingWarnings newPost={props.newPost} />
+      <PostingWarnings newPost={props.actionType === "create"} />
       <Stack
         alignItems={{ base: "stretch", md: "flex-end" }}
         direction={{ base: "column", md: "row" }}
@@ -339,9 +337,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
                 width={isDesktop ? undefined : "100%"}
                 colorScheme={"gray"}
                 isDisabled={submitting}
-                onClick={() =>
-                  navigate(props.onSubmitLocation, { replace: true })
-                }
+                onClick={() => navigate(getLastView(), { replace: true })}
               >
                 {"Cancel"}
               </Button>
@@ -355,4 +351,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
 
 function showIf<T>(state: T, value: T) {
   return state === value ? "flex" : "none";
+}
+
+function getLastView() {
+  return localStorage.getItem("schedule-last-view") ?? Paths.ScheduledPosts;
 }

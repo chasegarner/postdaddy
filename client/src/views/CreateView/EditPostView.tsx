@@ -219,8 +219,6 @@ export function EditPostView() {
           return false;
         }
       }}
-      onSubmitLocation={returnTo}
-      newPost={false}
     />
   );
 }

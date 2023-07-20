@@ -284,6 +284,7 @@ export function _BaseView(props: InnerProps) {
   ]);
 
   React.useEffect(() => {
+    setLastView(location.pathname);
     if (location.pathname === Paths.FailedPosts) {
       setFilterToolbarOpen(false);
     }
@@ -468,3 +469,7 @@ const FailedPostsTab = React.forwardRef((props: TabProps, ref: any) => {
     </Button>
   );
 });
+
+function setLastView(value: string) {
+  localStorage.setItem("schedule-last-view", value);
+}

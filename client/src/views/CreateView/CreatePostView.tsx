@@ -106,8 +106,6 @@ export function CreatePostView() {
           return false;
         }
       }}
-      onSubmitLocation={returnTo}
-      newPost={true}
     />
   );
 }
