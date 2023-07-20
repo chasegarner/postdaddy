@@ -40,11 +40,18 @@ import { PostingWarnings } from "../../components/PostingWarnings";
 import { useActionModal } from "../../components/ActionDialog";
 import { useIsDesktop } from "../../hooks/desktop";
 
+type ActionType = "create" | "edit";
+
+const actionTypeToLabel: Record<ActionType, string> = {
+  create: "Schedule",
+  edit: "Update",
+};
+
 interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   initialValues: Yup.InferType<T>;
   title: string;
   description?: string;
-  actionName: string;
+  actionType: ActionType;
   showSecondaryButton: boolean;
   showCancelButton: boolean;
   showPostType: boolean;
@@ -67,6 +74,8 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   const { showModal } = useActionModal();
 
   const managed = useBasePostEditor(props.initialValues, true);
+
+  const actionLabel = actionTypeToLabel[props.actionType];
 
   const isBlocked = managed.formik.dirty && submitting === false;
   const blocker = useBlocker((routerData) => {
@@ -138,7 +147,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
         close();
         await action();
       },
-      actionButtonText: `${props.actionName} Post`,
+      actionButtonText: `${actionLabel} Post`,
       actionButtonProps: { colorScheme: "yellow" },
     });
   };
@@ -157,7 +166,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
         }
       }}
     >
-      {`${props.actionName} Post`}
+      {`${actionLabel} Post`}
     </Button>
   );
 
@@ -192,15 +201,19 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
         }
       }}
     >
-      {`${props.actionName} + Create New`}
+      {`${actionLabel} + Create New`}
     </Button>
   );
 
   return (
     <Container maxW={"7xl"} my={8}>
       <DialogBox
-        title="Cancel Post?"
-        okButtonTitle="Discard Post"
+        title={
+          props.actionType === "create" ? "Cancel Post?" : "Cancel Editing?"
+        }
+        okButtonTitle={
+          props.actionType === "create" ? "Discard Post" : "Discard Changes"
+        }
         okButtonAction={() => blocker.proceed?.()}
         okButtonProps={{ colorScheme: "red" }}
         cancelButtonTitle="Keep Editing"
@@ -208,7 +221,10 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
         onClose={() => blocker.reset?.()}
         shouldRemoveClose
       >
-        Are you sure you want to quit editing? This post will not be saved.
+        Are you sure you want to quit editing?{" "}
+        {props.actionType === "create"
+          ? "This post will not be saved."
+          : "Changes to the post will not be saved."}
       </DialogBox>
       <PostingWarnings newPost={props.newPost} />
       <Stack

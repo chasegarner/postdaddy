@@ -53,7 +53,7 @@ export function CreatePostView() {
   return (
     <StandalonePostForm
       title="Create Post"
-      actionName="Schedule"
+      actionType="create"
       showPostType={true}
       showSecondaryButton={true}
       showCancelButton={false}

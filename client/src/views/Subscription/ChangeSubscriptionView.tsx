@@ -79,7 +79,9 @@ export function ChangeSubscriptionView() {
             showModal({
               title: "Cancel Subscription?",
               children: (
-                <Text>You will lose access to features on {nextSubDate}.</Text>
+                <Text>
+                  You will lose access to paid features on {nextSubDate}.
+                </Text>
               ),
               action: async (close, setLoading) => {
                 setLoading(true);

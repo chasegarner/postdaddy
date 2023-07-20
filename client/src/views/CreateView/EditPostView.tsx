@@ -118,7 +118,7 @@ export function EditPostView() {
         >
           <Icon color={"gray.600"} boxSize={"16"} as={FiAlertTriangle}></Icon>
           <Heading size={"md"}>Oops.</Heading>
-          <Text pb={2}>This post has already been posted.</Text>
+          <Text pb={2}>This post has already been submitted to Reddit.</Text>
           <Button
             as={Link}
             to={Paths.ScheduledPosts}
@@ -158,7 +158,7 @@ export function EditPostView() {
   return (
     <StandalonePostForm
       title="Edit Post"
-      actionName="Update"
+      actionType="edit"
       showPostType={true}
       showSecondaryButton={false}
       showCancelButton={true}
@@ -178,7 +178,7 @@ export function EditPostView() {
         spoilers: existingPost.content.spoilers,
         originalContent: existingPost.content.original_content,
         repliesToInbox: existingPost.content.send_replies_to_inbox,
-        account: (existingPost as any).account,
+        account: existingPost.account,
         day: day,
         hour: hours,
         minute: minutes,
