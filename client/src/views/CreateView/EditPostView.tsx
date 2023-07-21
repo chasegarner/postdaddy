@@ -11,7 +11,7 @@ import {
 import { DateTime } from "luxon";
 import React from "react";
 import { FiAlertTriangle, FiArrowLeft } from "react-icons/fi";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { getPost } from "../../api/post";
 import {
   useContextDispatch,
@@ -21,7 +21,7 @@ import {
 import { PostRow } from "../../model/posts";
 import { Paths } from "../../routes";
 import { setPageTitle, sleep } from "../../utils";
-import { getPathFromSearch, submitForm } from "./shared";
+import { submitForm } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 import {
   NotificationType,
@@ -36,15 +36,8 @@ export function EditPostView() {
     undefined
   );
 
-  const [searchParams] = useSearchParams();
-
   const { timezone } = useDatePreferences();
   const contextDispatch = useContextDispatch();
-
-  const returnToParam = searchParams.get("returnTo");
-  const returnTo = returnToParam
-    ? getPathFromSearch(returnToParam)
-    : Paths.ScheduledPosts;
 
   const toast = useToast();
 

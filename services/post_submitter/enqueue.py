@@ -7,7 +7,7 @@ from mypy_boto3_sqs import SQSClient
 
 from shared.analytics import PostAnalyticsRow
 from shared.config import LimitsModel
-from shared.dynamo import LastEvaluatedKeyType
+from shared.dynamo import DynamoItemType
 from shared.post_model import DynamoPostDeletion, DynamoStandalonePost
 from shared.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
@@ -48,7 +48,7 @@ class PostEnqueuer:
         self,
         iso_timestamp: str,
         limits_config: LimitsModel,
-        last_key: LastEvaluatedKeyType | None = None,
+        last_key: DynamoItemType | None = None,
     ):
         items, last_key = self._scheduler.get_items_to_enqueue(iso_timestamp, last_key)
 

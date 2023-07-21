@@ -177,7 +177,7 @@ export function DayView(props: Props) {
             as={Link}
             to={
               Paths.CreatePost +
-              `?returnTo=calendar&initialDate=${props.date?.month}-${props.date?.day}`
+              `?initialDate=${props.date?.month}-${props.date?.day}`
             }
           >
             Schedule new post

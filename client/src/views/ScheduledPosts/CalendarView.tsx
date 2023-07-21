@@ -45,7 +45,7 @@ export function CalendarView() {
           posts={rows}
           onEditClick={(row) => {
             if (row.lifecycle !== "completed") {
-              navigate(`/posts/edit/${row["id"]}?returnTo=calendar`, {
+              navigate(`/posts/edit/${row["id"]}`, {
                 replace: false,
               });
             }

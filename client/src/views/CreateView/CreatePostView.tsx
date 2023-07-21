@@ -6,10 +6,9 @@ import {
   useApplicationContext,
   useContextDispatch,
 } from "../../context/UserInfoContext";
-import { Paths } from "../../routes";
 import { fromMonthDay, nowWithTimezoneOffset } from "../../utilities/date";
 import { setPageTitle, sleep } from "../../utils";
-import { getPathFromSearch, submitForm } from "./shared";
+import { submitForm } from "./shared";
 import { StandalonePostForm } from "./StandalonePostForm";
 import {
   NotificationType,
@@ -35,11 +34,6 @@ export function CreatePostView() {
     ) ?? getInitialDate(searchParams.get("initialDate"), timezone);
 
   const initialSubreddit = searchParams.get("subreddit") ?? "";
-
-  const returnToParam = searchParams.get("returnTo");
-  const returnTo = returnToParam
-    ? getPathFromSearch(returnToParam)
-    : Paths.ScheduledPosts;
 
   const contentParam = searchParams.get("content");
   const fileId = contentParam ?? "";

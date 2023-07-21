@@ -31,6 +31,7 @@ class RedditMetadataManager:
             payload,
         )
 
+        # TODO: Should I record all and just check "completed" in the filesystem?
         if post_info["lifecycle"] in _DEPENDENCY_LIFECYCLE_STATUSES:
             self._filesystem.add_post_dependency(
                 principal_id, file_id, post_info["post_id"], post_info["lifecycle"]

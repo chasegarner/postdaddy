@@ -8,8 +8,8 @@ from shared.analytics import PostAnalyticsRow, build_analytics_row_sort_key
 from shared.content.filesystem import UploadcareUrlGetter
 from shared.dynamo import (
     DynamoAdapter,
+    DynamoItemType,
     DynamoKey,
-    LastEvaluatedKeyType,
     QueryArgsBuilder,
     QueryOpArgs,
 )
@@ -335,7 +335,7 @@ class PostScheduler:
     def get_items_to_enqueue(
         self,
         iso_timestamp: str,
-        last_key: LastEvaluatedKeyType | None = None,
+        last_key: DynamoItemType | None = None,
     ):
         query_args_builder = QueryArgsBuilder(
             partition_key={"name": "fire_date", "value": iso_timestamp},

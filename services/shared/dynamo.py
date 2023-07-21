@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 import itertools
 import logging
-from typing import Any, NamedTuple, Sequence, TypedDict, TypeVar, cast
+from typing import Any, Callable, NamedTuple, Sequence, TypedDict, TypeVar, cast
 
 import boto3
 from boto3.dynamodb.types import TypeSerializer
@@ -65,7 +65,7 @@ _DeserializedDynamoTypes = (
     | None
 )
 
-LastEvaluatedKeyType = dict[str, _DeserializedDynamoTypes]
+DynamoItemType = dict[str, _DeserializedDynamoTypes]
 
 UpdateComponents = NamedTuple(
     "UpdateComponents",
@@ -365,10 +365,14 @@ class DynamoAdapter:
         page_size: int,
         *,
         key_names: set[str],
+        filter_func: Callable[[list[DynamoItemType]], list[DynamoItemType]]
+        | None = None,
         consistent: bool = False,
     ):
-        items_generator = self._items_generator(args, page_size, consistent)
-        items: list[dict[str, _DeserializedDynamoTypes]] = []
+        items_generator = self._items_generator(
+            args, page_size, filter_func, consistent
+        )
+        items: list[DynamoItemType] = []
 
         while True:
             try:
@@ -394,14 +398,22 @@ class DynamoAdapter:
         return limited_items, next_args
 
     def _items_generator(
-        self, args: QueryOpArgs, page_size: int, consistent: bool
-    ) -> Generator[dict[str, _DeserializedDynamoTypes], None, bool]:
+        self,
+        args: QueryOpArgs,
+        page_size: int,
+        filter_func: Callable[[list[DynamoItemType]], list[DynamoItemType]] | None,
+        consistent: bool,
+    ) -> Generator[DynamoItemType, None, bool]:
         query_args = args.copy()
         item_count = 0
         query_args["limit"] = None
         while True:
             response = self.query(query_args, consistent=consistent)
-            for item in response["Items"]:
+            if filter_func:
+                items = filter_func(response["Items"])
+            else:
+                items = response["Items"]
+            for item in items:
                 yield item
                 item_count += 1
             if item_count > page_size:
