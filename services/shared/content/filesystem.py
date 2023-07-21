@@ -521,6 +521,32 @@ class ContentFilesystem:
             namespaced_metadata,
         )
 
+    def increment_file_metadata(
+        self,
+        principal_id: str,
+        file_id: str,
+        metadata_key: str,
+        value_to_increment: str,
+    ):
+        self._table_adapter.increment(
+            _make_pkey(principal_id),
+            _make_metadata_skey(file_id, metadata_key),
+            "md__" + value_to_increment,
+        )
+
+    def decrement_file_metadata(
+        self,
+        principal_id: str,
+        file_id: str,
+        metadata_key: str,
+        value_to_decrement: str,
+    ):
+        self._table_adapter.decrement(
+            _make_pkey(principal_id),
+            _make_metadata_skey(file_id, metadata_key),
+            "md__" + value_to_decrement,
+        )
+
     def add_post_dependency(
         self, principal_id: str, file_id: str, post_id: str, dependency_type: str
     ):

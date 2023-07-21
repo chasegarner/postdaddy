@@ -690,24 +690,12 @@ class DynamoAdapter:
         min_value: int | None = None,
         initial_value: int = 0,
     ):
-        attribute_values = {
-            ":delta": delta_by,
-            ":initial_value": initial_value,
-        }
-        if min_value:
-            attribute_values[":min_value"] = min_value
-            kwargs: dict[str, Any] = {
-                "ConditionExpression": "#field + :delta >= :min_value"
-            }
-        else:
-            kwargs = {}
-        return self._table.update_item(
-            Key=_build_keys(partition_key, sort_key),
-            UpdateExpression="SET #field = if_not_exists(#field, :initial_value) + :delta",
-            ExpressionAttributeNames={"#field": value_to_update},
-            ExpressionAttributeValues=attribute_values,
-            ReturnValues="NONE",
-            **kwargs,
+        return self.update_ints_by_delta(
+            partition_key,
+            sort_key,
+            values_to_update={value_to_update: delta_by},
+            min_values={value_to_update: min_value} if min_value is not None else None,
+            initial_values={value_to_update: initial_value},
         )
 
     def update_ints_by_delta(
