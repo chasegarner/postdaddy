@@ -31,6 +31,10 @@ export interface StageConfig {
   baseApiEndpoint: string;
   authApiEndpoint: string;
   applicationSubdomain: string;
+  userPool: {
+    id: string;
+    arn: string;
+  };
   alarmTopicArn: string;
   countryWhitelistPerCapita: string[];
   countryWhitelistForConvenience: string[];

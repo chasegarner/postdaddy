@@ -194,13 +194,18 @@ export class ApplicationStage extends Stage {
       usersTable: sharedResourceStack.usersTable,
     });
 
+    // Even though I could programatically get the user pool ID and ARN via UserPoolStack, it creates dependencies
+    // on other stacks which significantly impacts deployment time.
+    const userPoolId = props.stageConfig.userPool.id;
+    const userPoolArn = props.stageConfig.userPool.arn;
+
     const authorizerServiceStack = new AuthorizerServiceStack(
       this,
       "AuthorizerService",
       {
         stage: props.stage,
         alarmTopic: sharedResourceStack.alarmTopic,
-        userPoolId: userPoolStack.userPool.userPoolId,
+        userPoolId,
         env: props.env,
         appSecretKey: sharedResourceStack.encKeySecret,
         originVerifyToken,
@@ -247,8 +252,8 @@ export class ApplicationStage extends Stage {
       postTable: sharedResourceStack.postTable,
       postTableIndexName: sharedResourceStack.fireDateIndexName,
       teamTable: sharedResourceStack.teamTable,
-      userPoolArn: userPoolStack.userPool.userPoolArn,
-      userPoolId: userPoolStack.userPool.userPoolId,
+      userPoolArn,
+      userPoolId,
       eventTable: sharedResourceStack.scheduledEventsTable,
       redditPostImportTable: sharedResourceStack.redditPostImportTable,
       ucSecret: sharedResourceStack.ucSecret,
@@ -281,14 +286,14 @@ export class ApplicationStage extends Stage {
       api: baseApiStack.api,
       webDomainName,
       baseApiEndpoint,
-      userPoolArn: userPoolStack.userPool.userPoolArn,
+      userPoolArn,
       stage: props.stage,
       alarmTopic: sharedResourceStack.alarmTopic,
       subscriptionsTable: sharedResourceStack.subscriptionsTable,
       usageTrackingTable: sharedResourceStack.usageTrackingTable,
       redditApplicationSecret: sharedResourceStack.redditApplicationSecret,
       cursorEncSecret: sharedResourceStack.encKeySecret,
-      userPoolId: userPoolStack.userPool.userPoolId,
+      userPoolId,
       pendingAuthorizationsTable:
         sharedResourceStack.pendingAuthorizationsTable,
       postTable: sharedResourceStack.postTable,
@@ -389,7 +394,8 @@ export class ApplicationStage extends Stage {
       domainName: webDomainName,
       hostedZone: certificateStack.hostedZone,
       authorizerServiceStack,
-      userPool: userPoolStack.userPool,
+      userPoolId,
+      userPoolArn,
       mainApi: baseApiStack.api,
       redditIndexingQueue: sharedResourceStack.redditIndexingQueue,
       redditIndexingDlq: sharedResourceStack.redditIndexingDlq,
@@ -413,7 +419,7 @@ export class ApplicationStage extends Stage {
 
     new UcHookServiceStack(this, "UploadcareHookService", {
       stage: props.stage,
-      userPoolId: userPoolStack.userPool.userPoolId,
+      userPoolId,
       alarmTopic: sharedResourceStack.alarmTopic,
       contentFilesystemTable: sharedResourceStack.contentFilesystemTable,
       ucSecret: sharedResourceStack.ucSecret,
@@ -437,7 +443,8 @@ export class ApplicationStage extends Stage {
       stage: props.stage,
       webDomainName,
       subscriptionsTable: sharedResourceStack.subscriptionsTable,
-      userPool: userPoolStack.userPool,
+      userPoolId,
+      userPoolArn,
       stripeSecret: sharedResourceStack.stripeSecret,
       mainApi: baseApiStack.api,
       hooksApi: hooksApiStack.api,

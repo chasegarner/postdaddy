@@ -6,6 +6,10 @@
   "authApiEndpoint": "https://auth.pdapp-beta.xyz",
   "hostedZoneId": "Z0634471NVRHJI2HWL84",
   "applicationSubdomain": "app",
+  "userPool": {
+    "id": "us-west-2_vtA8tWT2Z",
+    "arn": "arn:aws:cognito-idp:us-west-2:257527685719:userpool/us-west-2_vtA8tWT2Z"
+  },
   "alarmTopicArn": "arn:aws:sns:us-west-2:257527685719:Default_CloudWatch_Alarms_Topic",
   "stripePublishableKey": "pk_test_51M798IJoq1GE9I9E9xtg7Qo8f2buT5l82mBHqEPRWwIFI6s55EvTn1XPZhvUADgDY0sTyqSiYgiDiEdOxmaxOefj00aD6eJ2RB",
   "codestarRoleArn": "arn:aws:codestar-connections:us-west-2:257527685719:connection/f9efebab-79db-45b3-9104-bea431bb9301",

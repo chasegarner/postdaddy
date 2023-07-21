@@ -24,14 +24,14 @@ import { Construct } from "constructs";
 import path = require("path");
 import { AuthorizerServiceStack } from "./authorizer-service-stack";
 import { Effect, Policy, PolicyStatement } from "aws-cdk-lib/aws-iam";
-import { IUserPool } from "aws-cdk-lib/aws-cognito";
 
 interface Props extends StackProps {
   stage: string;
   domainName: string;
   hostedZone: IHostedZone;
   authorizerServiceStack: AuthorizerServiceStack;
-  userPool: IUserPool;
+  userPoolId: string;
+  userPoolArn: string;
   mainApi: HttpApi;
   redditIndexTable: Table;
   redditIndexingQueue: Queue;
@@ -64,7 +64,7 @@ export class RedditIndexingServiceStack extends Stack {
           STAGE: props.stage,
           INDEX_TABLE_NAME: props.redditIndexTable.tableName,
           EVENT_QUEUE_URL: props.redditIndexingQueue.queueUrl,
-          USER_POOL_ID: props.userPool.userPoolId,
+          USER_POOL_ID: props.userPoolId,
           SETTINGS_TABLE_NAME: props.settingsTable.tableName,
           SOCIAL_ACCOUNTS_TABLE_NAME: props.socialAccountsTable.tableName,
           REDDIT_SECRET_NAME: props.redditSecret.secretName,
@@ -99,7 +99,7 @@ export class RedditIndexingServiceStack extends Stack {
         statements: [
           new PolicyStatement({
             actions: ["cognito-idp:AdminGetUser"],
-            resources: [props.userPool.userPoolArn],
+            resources: [props.userPoolArn],
             effect: Effect.ALLOW,
           }),
           new PolicyStatement({
