@@ -136,6 +136,7 @@ def get_all_content(context: RequestContext, principal: Principal):
         tag=request.get("tag"),
         content_type=request.get("type"),
         content_classification=request.get("classification"),
+        subreddit_filter=None,
     )
     return success(all_files_and_cursor)
 

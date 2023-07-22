@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone, tzinfo
 import decimal
 from hashlib import md5
 import os
-from typing import Any
+from typing import Any, Callable, TypeVar
 import uuid
 from zoneinfo import ZoneInfo
 
@@ -194,3 +194,15 @@ def convert_friendly_interval_to_hours(interval_str: str):
         return 24 * number
 
     raise ValueError
+
+
+T = TypeVar("T", covariant=False)
+
+
+def chain_functions(functions: list[Callable[[T], T]]) -> Callable[[T], T]:
+    def chained_function(data: T):
+        for f in functions:
+            data = f(data)
+        return data
+
+    return chained_function

@@ -1,6 +1,7 @@
 import abc
 from contextlib import contextmanager
 from datetime import datetime
+import functools
 import logging
 from typing import Any, Callable, Literal, Mapping, TypedDict
 from zoneinfo import ZoneInfo
@@ -55,7 +56,10 @@ from shared.reddit.authorization import (
     RedditServiceUnavaliableError,
 )
 from shared.reddit.client import RedditSecret
-from shared.reddit.file_metadata import RedditMetadataManager
+from shared.reddit.file_metadata import (
+    RedditMetadataManager,
+    RedditPostDestinationFilter,
+)
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
@@ -74,6 +78,11 @@ from shared.user import User, UserManager, UserPool
 from shared.util import get_datetime_from_iso_string, get_gravitar, get_iso_time_string
 
 logger = logging.getLogger(__name__)
+
+
+class _InnerFilesCursor(TypedDict):
+    query: QueryOpArgs
+    sr: None
 
 
 class _FilesCursor(TypedDict):
@@ -100,6 +109,7 @@ class Controller(metaclass=abc.ABCMeta):
         user_pool: UserPool,
         uc_authorizer: UcAuthorizer,
         content_manager: ContentFilesystem,
+        reddit_metadata_manager: RedditMetadataManager,
         tag_manager: TagManager,
         content_validator: ContentValidator,
         validation_pipeline: RedditValidationPipeline,
@@ -131,6 +141,7 @@ class Controller(metaclass=abc.ABCMeta):
         self._user_pool = user_pool
         self._uc_authorizer = uc_authorizer
         self._content_manager = content_manager
+        self._reddit_metadata_manager = reddit_metadata_manager
         self._tag_manager = tag_manager
         self._content_validator = content_validator
         self._validation_pipeline = validation_pipeline
@@ -196,10 +207,10 @@ class Controller(metaclass=abc.ABCMeta):
     def _get_post_warnings(self, principal: Principal, post: CreatePostRequest):
         warnings: list[str] = []
         if file_id := post["content"]["file_id"]:
-            duplicates = RedditMetadataManager(
-                self._content_manager
-            ).get_all_file_post_instances_for_subreddit(
-                principal.id, file_id, post["content"]["subreddit"]
+            duplicates = (
+                self._reddit_metadata_manager.get_all_file_post_instances_for_subreddit(
+                    principal.id, file_id, post["content"]["subreddit"]
+                )
             )
             # TODO (PD-15): Make thorough error messaging
             if duplicates:
@@ -915,6 +926,7 @@ class Controller(metaclass=abc.ABCMeta):
         tag: str | None,
         content_type: ContentType | None,
         content_classification: ContentClassification | None,
+        subreddit_filter: RedditPostDestinationFilter | None,
     ) -> _FilesCursor:
         filters: ContentFilters = {}
         if tag:
@@ -924,13 +936,26 @@ class Controller(metaclass=abc.ABCMeta):
         if content_classification:
             filters["classifications"] = [content_classification]
 
+        if subreddit_filter:
+            filter_function = functools.partial(
+                self._reddit_metadata_manager.make_destination_filter, subreddit_filter
+            )
+        else:
+            filter_function = None
+
         files_data = self._content_manager.get_files(
-            principal.id, sort_by, ascending, filters
+            principal.id,
+            sort_by,
+            ascending,
+            filters,
+            {"reddit_destination": filter_function} if filter_function else None,
         )
+
+        cursor = {"query": files_data["next_args"], "sr": subreddit_filter}
 
         return {
             "files": files_data["files"],
-            "cursor": self._cursor_manager.encrypt_cursor(files_data["next_args"])
+            "cursor": self._cursor_manager.encrypt_cursor(cursor)
             if files_data["next_args"] is not None
             else None,
         }
@@ -938,13 +963,19 @@ class Controller(metaclass=abc.ABCMeta):
     def get_all_files_subsequent(
         self, principal: Principal, cursor: str
     ) -> _FilesCursor:
-        files_data = self._content_manager.get_files_subsequent(
-            principal.id, self._cursor_manager.decrypt_cursor(cursor, QueryOpArgs)
+        decrypted_cursor = self._cursor_manager.decrypt_cursor(
+            cursor, _InnerFilesCursor
         )
+
+        files_data = self._content_manager.get_files_subsequent(
+            principal.id, decrypted_cursor["query"], metadata_filters=None
+        )
+
+        next_cursor = {"query": files_data["next_args"], "sr": decrypted_cursor["sr"]}
 
         return {
             "files": files_data["files"],
-            "cursor": self._cursor_manager.encrypt_cursor(files_data["next_args"])
+            "cursor": self._cursor_manager.encrypt_cursor(next_cursor)
             if files_data["next_args"] is not None
             else None,
         }

@@ -30,6 +30,7 @@ from shared.pagination import CursorManager
 from shared.principal import Principal
 from shared.reddit.authorization import RedditConnectionsAccessor, TokenGetter
 from shared.reddit.client import RedditClient, RedditSecret
+from shared.reddit.file_metadata import RedditMetadataManager
 from shared.reddit.filter_tracker import CategoryFilterTracker
 from shared.reddit.subreddits import SubredditManager
 from shared.reddit.validator import ContentValidator
@@ -183,6 +184,7 @@ _tag_manager = TagManager(_content_dynamo_adapter)
 _content_manager = ContentFilesystem(
     _content_dynamo_adapter, _tag_manager, _event_manager
 )
+_reddit_metadata_manager = RedditMetadataManager(_content_manager)
 _content_validator = ContentValidator(_reddit_client, _subreddit_rules_handler)
 _service_token_getter = TokenGetter(_reddit_connections_accessor)
 _subreddit_posts_handler = SubredditPostsHandler(
@@ -281,6 +283,7 @@ def _build_user_controller():
         user_pool=user_pool,
         uc_authorizer=_uc_authorizer,
         content_manager=_content_manager,
+        reddit_metadata_manager=_reddit_metadata_manager,
         tag_manager=_tag_manager,
         content_validator=_content_validator,
         validation_pipeline=_validation_pipeline,
@@ -314,6 +317,7 @@ def _build_team_controller():
         user_pool=user_pool,
         uc_authorizer=_uc_authorizer,
         content_manager=_content_manager,
+        reddit_metadata_manager=_reddit_metadata_manager,
         tag_manager=_tag_manager,
         content_validator=_content_validator,
         validation_pipeline=_validation_pipeline,

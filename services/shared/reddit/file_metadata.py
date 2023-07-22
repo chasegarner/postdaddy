@@ -1,6 +1,6 @@
 import contextlib
 from decimal import Decimal
-from typing import cast
+from typing import Mapping, TypedDict, cast
 
 from shared.content.filesystem import ContentFilesystem
 from shared.events.reddit import PostInfo, PostInstance
@@ -11,10 +11,15 @@ _DEPENDENCY_LIFECYCLE_STATUSES = frozenset(
 )
 
 
+class RedditPostDestinationFilter(TypedDict):
+    subreddit: str
+    status: list[LifecycleStatus]
+    submitted: bool
+
+
 class RedditMetadataManager:
     def __init__(self, filesystem: ContentFilesystem):
         self._filesystem = filesystem
-        self._destination_tracker = RedditPostDestinationTracker(filesystem)
 
     def handle_new_post(self, principal_id: str, post_info: PostInfo):
         file_id = post_info["file_id"]
@@ -39,8 +44,11 @@ class RedditMetadataManager:
                 principal_id, file_id, post_info["post_id"], post_info["lifecycle"]
             )
 
-        self._destination_tracker.handle_new_post(
-            principal_id, file_id, post_info["subreddit"], post_info["lifecycle"]
+        self._filesystem.increment_file_metadata(
+            principal_id,
+            file_id,
+            self._make_destination_metadata_key(post_info["subreddit"]),
+            post_info["lifecycle"],
         )
 
     def handle_update_post(
@@ -64,8 +72,11 @@ class RedditMetadataManager:
                 principal_id, file_id, post_info["post_id"], post_info["lifecycle"]
             )
 
-        self._destination_tracker.handle_delete_post(
-            principal_id, file_id, post_info["subreddit"], post_info["lifecycle"]
+        self._filesystem.decrement_file_metadata(
+            principal_id,
+            file_id,
+            self._make_destination_metadata_key(post_info["subreddit"]),
+            post_info["lifecycle"],
         )
 
     def get_all_file_post_instances(self, principal_id: str, file_id: str):
@@ -85,6 +96,24 @@ class RedditMetadataManager:
     ):
         pass
 
+    def make_destination_filter(
+        self,
+        filter_: RedditPostDestinationFilter,
+        metadata: Mapping[LifecycleStatus, int | Decimal] | None,
+    ):
+        if metadata is None:
+            return False
+
+        destination_count = 0
+
+        for status_filter in filter_["status"]:
+            destination_count += metadata.get(status_filter, 0)
+
+        return destination_count > 0
+
+    def _make_destination_metadata_key(self, subreddit: str):
+        return f"reddit_destination_{subreddit.lower()}"
+
 
 def _build_content_post_record_sort_key(post_info: PostInfo):
     subreddit_name = post_info["subreddit"].lower()
@@ -95,54 +124,3 @@ def _build_content_post_record_sort_key(post_info: PostInfo):
 
 def _build_subreddit_prefix_key(subreddit_name: str):
     return f"reddit_{subreddit_name}"
-
-
-class RedditPostDestinationTracker:
-    def __init__(self, filesystem: ContentFilesystem):
-        self._filesystem = filesystem
-
-    def handle_new_post(
-        self,
-        principal_id: str,
-        file_id: str,
-        subreddit: str,
-        lifecycle_status: LifecycleStatus,
-    ):
-        self._filesystem.increment_file_metadata(
-            principal_id, file_id, self._make_metadata_key(subreddit), lifecycle_status
-        )
-
-    def handle_delete_post(
-        self,
-        principal_id: str,
-        file_id: str,
-        subreddit: str,
-        lifecycle_status: LifecycleStatus,
-    ):
-        self._filesystem.decrement_file_metadata(
-            principal_id, file_id, self._make_metadata_key(subreddit), lifecycle_status
-        )
-
-    def matches_subreddit(
-        self,
-        principal_id: str,
-        file_id: str,
-        subreddit: str,
-        lifecycle_status: LifecycleStatus,
-    ):
-        metadata = cast(
-            dict[LifecycleStatus, int | Decimal] | None,
-            self._filesystem.get_file_metadata(
-                principal_id, file_id, self._make_metadata_key(subreddit)
-            ),
-        )
-
-        if metadata is None:
-            return False
-
-        destination_count = metadata.get(lifecycle_status, 0)
-
-        return destination_count > 0
-
-    def _make_metadata_key(self, subreddit: str):
-        return f"reddit_destination_{subreddit.lower()}"

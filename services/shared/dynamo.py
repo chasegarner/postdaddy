@@ -326,6 +326,7 @@ class DynamoAdapter:
         with futures.ThreadPoolExecutor() as executor:
             results = executor.map(
                 self._batch_read_chunk,
+                # TODO: 100 is not always an appropriate chunk length for "keys"
                 list(_chunk(keys, 100)),
                 itertools.repeat(consistent),
                 timeout=10,

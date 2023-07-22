@@ -1,7 +1,8 @@
 from decimal import Decimal
+import functools
 import logging
 import time
-from typing import Any, Iterable, Literal, TypedDict, cast
+from typing import Any, Callable, Iterable, Literal, Mapping, TypedDict, cast
 
 from shared.content.tags import TagManager, normalize_tag_value, validate_tag_value
 from shared.dynamo import (
@@ -22,7 +23,7 @@ from shared.dynamo_expression import (
 )
 from shared.error import InvalidInputError, PreconditionError
 from shared.event_manager import EventManager
-from shared.util import get_iso_time_string
+from shared.util import chain_functions, get_iso_time_string
 
 _PARTITION_KEY_NAME = "pid"
 _SORT_KEY_NAME = "sk"
@@ -285,6 +286,10 @@ class ContentFilters(TypedDict, total=False):
     # uploaded_date_range: list[str]
     # last_posted_range: list[str]
     # posted_to: list[str]
+
+
+MetadataFilter = Callable[[Mapping[Any, Any] | None], bool]
+MetadataFilters = Mapping[str, MetadataFilter]
 
 
 class ContentFilesystem:
@@ -752,6 +757,20 @@ class ContentFilesystem:
 
         return _unnamespace_metadata(metadata)
 
+    def batch_get_file_metadata(
+        self, principal_id: str, file_ids: list[str], metadata_key: str
+    ):
+        metadata_items = self._table_adapter.batch_read(
+            [
+                {
+                    **_make_pkey(principal_id),
+                    **_make_metadata_skey(file_id, metadata_key),
+                }
+                for file_id in file_ids
+            ]
+        )
+        return [_unnamespace_metadata(metadata) for metadata in metadata_items]
+
     def get_publishing_url_for_file(self, record: FileRecord):
         return _get_publishing_url(record)
 
@@ -793,6 +812,7 @@ class ContentFilesystem:
         sort_by: FileSortBy,
         ascending: bool,
         filters: ContentFilters,
+        metadata_filters: MetadataFilters | None = None,
     ):
         index_info = _SORT_TO_INDEX_NAME[sort_by]
 
@@ -851,9 +871,16 @@ class ContentFilesystem:
         else:
             args = args_builder.all()
 
-        return self._get_files_common(principal_id, args, index_info["sk_name"])
+        return self._get_files_common(
+            principal_id, args, index_info["sk_name"], metadata_filters
+        )
 
-    def get_files_subsequent(self, principal_id: str, query_args: QueryOpArgs):
+    def get_files_subsequent(
+        self,
+        principal_id: str,
+        query_args: QueryOpArgs,
+        metadata_filters: MetadataFilters | None,
+    ):
         query_owner = query_args["partition_key"]["value"]
         if query_owner != principal_id:
             logger.warning(
@@ -864,7 +891,10 @@ class ContentFilesystem:
             raise InvalidInputError("Bad cursor")
 
         return self._get_files_common(
-            principal_id, query_args, _INDEX_NAME_TO_SORT_KEY[query_args["index_name"]]
+            principal_id,
+            query_args,
+            _INDEX_NAME_TO_SORT_KEY[query_args["index_name"]],
+            metadata_filters,
         )
 
     def _get_files_common(
@@ -872,17 +902,67 @@ class ContentFilesystem:
         principal_id: str,
         query_args: QueryOpArgs,
         index_sort_key_name: str | None,
+        metadata_filters: MetadataFilters | None,
     ) -> Files:
         key_names = set([_SORT_KEY_NAME])
         if index_sort_key_name is not None:
             key_names.add(index_sort_key_name)
+
+        if metadata_filters:
+            filter_functions = chain_functions(
+                [
+                    functools.partial(
+                        self._filter_by_metadata,
+                        principal_id,
+                        metadata_key,
+                        metadata_filter,
+                    )
+                    for metadata_key, metadata_filter in metadata_filters.items()
+                ]
+            )
+        else:
+            filter_functions = None
+
         items, next_query_args = self._table_adapter.query_paginated(
-            query_args, query_args["limit"] or 25, key_names=key_names
+            query_args,
+            query_args["limit"] or 25,
+            key_names=key_names,
+            filter_func=cast(Any, filter_functions),
         )
         results = cast(list[RawFileRecord], items)
         results = self._make_user_visible_files(principal_id, results)
 
         return {"files": results, "next_args": next_query_args}
+
+    def _filter_by_metadata(
+        self,
+        principal_id: str,
+        metadata_key: str,
+        metadata_filter: MetadataFilter,
+        files: list[RawFileRecord],
+    ) -> list[RawFileRecord]:
+        file_id_to_file = {_get_file_id(record): record for record in files}
+
+        metadata = self.batch_get_file_metadata(
+            principal_id, [_get_file_id(file) for file in files], metadata_key
+        )
+        file_id_to_metadata: dict[str, dict[str, Any] | None] = {
+            _get_file_id_from_metadata_key(metadata_item[_SORT_KEY_NAME]): metadata_item
+            for metadata_item in metadata
+        }
+
+        files_with_no_metadata = list(
+            set(file_id_to_file.keys() - file_id_to_metadata.keys())
+        )
+
+        for file_id in files_with_no_metadata:
+            file_id_to_metadata[file_id] = None
+
+        return [
+            file_id_to_file[file_id]
+            for file_id, metadata_item in file_id_to_metadata.items()
+            if metadata_filter(metadata_item)
+        ]
 
     def bulk_get_files(self, principal_id: str, file_ids: list[str]):
         raw_results = self._table_adapter.batch_read(
@@ -934,9 +1014,19 @@ class ContentFilesystem:
         return results
 
 
+def _get_file_id(file_record: RawFileRecord):
+    _file_prefix, file_id = file_record[_SORT_KEY_NAME].split("_", maxsplit=1)
+    return file_id
+
+
+def _get_file_id_from_metadata_key(key: str):
+    _md_prefix, file_id, _md_key = key.split("_", maxsplit=2)
+    return file_id
+
+
 def _make_user_visible_file(file_record: RawFileRecord) -> FileRecord:
     url_maker = _UploadcareFileGetter()
-    _file_prefix, file_id = file_record[_SORT_KEY_NAME].split("_", maxsplit=1)
+    file_id = _get_file_id(file_record)
 
     if tags := file_record.get("tags"):
         tags = sorted(tags)
