@@ -61,7 +61,7 @@ export class PipelineStack extends Stack {
           "cd ../home",
           "npm install --force",
           "npm run build-beta",
-          "mv public public-beta",
+          "mv dist dist-beta",
           "npm run build",
           "cd ..",
           "npm install",

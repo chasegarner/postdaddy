@@ -79,9 +79,9 @@ export class HomepageAppStack extends Stack {
     let sources: ISource[];
 
     if (props.stage === "prod") {
-      sources = [Source.asset("home/public")];
+      sources = [Source.asset("home/dist")];
     } else {
-      sources = [Source.asset("home/public-beta")];
+      sources = [Source.asset("home/dist-beta")];
     }
 
     sources.push(
