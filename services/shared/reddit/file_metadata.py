@@ -12,7 +12,7 @@ _DEPENDENCY_LIFECYCLE_STATUSES = frozenset(
 
 
 class RedditPostDestinationFilter(TypedDict):
-    subreddit: str
+    subreddit: str | None
     status: list[LifecycleStatus]
     submitted: bool
 
@@ -47,6 +47,13 @@ class RedditMetadataManager:
         self._filesystem.increment_file_metadata(
             principal_id,
             file_id,
+            self._make_destination_metadata_key(None),
+            post_info["lifecycle"],
+        )
+
+        self._filesystem.increment_file_metadata(
+            principal_id,
+            file_id,
             self._make_destination_metadata_key(post_info["subreddit"]),
             post_info["lifecycle"],
         )
@@ -71,6 +78,13 @@ class RedditMetadataManager:
             self._filesystem.remove_post_dependency(
                 principal_id, file_id, post_info["post_id"], post_info["lifecycle"]
             )
+
+        self._filesystem.decrement_file_metadata(
+            principal_id,
+            file_id,
+            self._make_destination_metadata_key(None),
+            post_info["lifecycle"],
+        )
 
         self._filesystem.decrement_file_metadata(
             principal_id,
@@ -111,7 +125,9 @@ class RedditMetadataManager:
 
         return destination_count > 0
 
-    def _make_destination_metadata_key(self, subreddit: str):
+    def _make_destination_metadata_key(self, subreddit: str | None):
+        if subreddit is None:
+            return "reddit_destination"
         return f"reddit_destination_{subreddit.lower()}"
 
 

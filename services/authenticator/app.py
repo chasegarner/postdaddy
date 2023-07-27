@@ -41,10 +41,7 @@ from .client import (
 )
 from .model import SECONDS_IN_A_MONTH, Credentials, ErrorCodes, Tokens
 from .password_reset import PasswordUpdater
-from .validations import (
-    validate_check_reset_validity_request,
-    validate_reset_password_request,
-)
+from .validations import validate_reset_password_request
 
 STAGE = os.environ.get("STAGE", "prod")
 
@@ -113,17 +110,17 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
         response = router.run(event)
     except PreconditionError:
         # TODO: Metric/alert here
-        response = respond_with_error_message(
+        response = _respond_with_error_message(
             HTTPStatus.INTERNAL_SERVER_ERROR, "Precondition failed"
         )
     except ErrorResponse as e:
-        response = respond_with_error(e.status_code, e.error_code)
+        response = _respond_with_error_code(e.status_code, e.error_code)
     except TextErrorResponse as e:
-        return respond_with_error_message(e.status_code, e.message, exception=e)
+        return _respond_with_error_message(e.status_code, e.message, exception=e)
     except Exception as e:
         logger.exception("Unhandled exception")
         if IN_DEV_STAGE:
-            response = respond_with_error_message(
+            response = _respond_with_error_message(
                 HTTPStatus.INTERNAL_SERVER_ERROR, "Unhandled exception", exception=e
             )
         else:
@@ -132,28 +129,30 @@ def handler(event: LambdaApiGatewayEvent, _context: Any):
     return response
 
 
-def respond_with_error(
+def _respond_with_error_code(
     status_code: HTTPStatus,
-    error_message: ErrorCodes,
+    error_code: ErrorCodes,
     *,
     exception: Exception | None = None,
 ):
     response_body: dict[str, str | list[str]] = {
+        "status": "error",
         "type": "code",
-        "error": error_message,
+        "error": error_code,
     }
     if IN_DEV_STAGE and exception:
         response_body["exception"] = _format_exception(exception)
     return respond(status_code, body=response_body)
 
 
-def respond_with_error_message(
+def _respond_with_error_message(
     status_code: HTTPStatus,
     error_message: str,
     *,
     exception: Exception | None = None,
 ):
     response_body: dict[str, str | list[str]] = {
+        "status": "error",
         "type": "message",
         "error": error_message,
     }
@@ -366,19 +365,6 @@ def initiate_password_reset(context: RequestContext):
     return success()
 
 
-@router.route("/reset-password/verify", method=HttpMethod.GET)
-def check_if_reset_valid(context: RequestContext):
-    try:
-        request = validate_check_reset_validity_request(context.query_params)
-    except ValidationError:
-        raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.OTHER_BAD_INPUT)
-    try:
-        _password_updater.get_password_reset_record(request["code"])
-    except ResourceNotFoundError:
-        return respond(HTTPStatus.NOT_FOUND)
-    return success()
-
-
 @router.route("/reset-password/confirm", method=HttpMethod.POST)
 def complete_password_reset(context: RequestContext):
     try:
@@ -390,7 +376,7 @@ def complete_password_reset(context: RequestContext):
             request["code"], request["new_password"]
         )
     except ResourceNotFoundError:
-        return respond(HTTPStatus.NOT_FOUND)
+        raise ErrorResponse(HTTPStatus.NOT_FOUND, ErrorCodes.PASSWORD_RESET_NOT_FOUND)
     return success()
 
 
@@ -416,12 +402,11 @@ def generate_social_login_link(context: RequestContext):
     # TODO: Add state for CSRF protection
     request = trycast(SocialInitRequest, context.query_params)
     if not request:
-        raise TextErrorResponse(HTTPStatus.BAD_REQUEST, "Missing social login type")
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.SOCIAL_LOGIN_ERROR)
     if request["type"] not in VALID_SOCIAL_LOGIN_TYPES:
-        raise TextErrorResponse(HTTPStatus.BAD_REQUEST, "Invalid social login type")
+        raise ErrorResponse(HTTPStatus.BAD_REQUEST, ErrorCodes.SOCIAL_LOGIN_ERROR)
 
-    return respond(
-        HTTPStatus.OK,
+    return success(
         {"uri": _make_sign_in_uri(request["type"])},
     )
 
