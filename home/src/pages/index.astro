@@ -1,0 +1,20 @@
+---
+import Main from "../layouts/Main.astro";
+import { CallToAction } from "../components/CallToAction";
+import { Faqs } from "../components/Faqs";
+import { Hero } from "../components/Hero";
+import { Pricing } from "../components/Pricing";
+import { PrimaryFeatures } from "../components/PrimaryFeatures";
+import { SecondaryFeatures } from "../components/SecondaryFeatures";
+import { Testimonials } from "../components/Testimonials";
+---
+
+<Main title="PostDaddy" description="The lolz.">
+  <Hero />
+  <PrimaryFeatures client:load />
+  <SecondaryFeatures client:load />
+  <CallToAction />
+  <Testimonials />
+  <Pricing />
+  <Faqs />
+</Main>

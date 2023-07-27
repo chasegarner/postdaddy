@@ -1,0 +1,234 @@
+import { AUTH_ENDPOINT_BASE } from "./config";
+
+type AuthenticationErrorCode =
+  | "INVALID_CREDENTIALS"
+  | "PASSWORD_TOO_SIMPLE"
+  | "BAD_OR_MISSING_CREDENTIALS"
+  | "USERNAME_TAKEN"
+  | "OTHER_BAD_INPUT"
+  | "USER_NOT_PERMITTED"
+  | "SYSTEM_ERROR"
+  | "UNSUPPORTED"
+  | "PASSWORD_RESET_NOT_FOUND"
+  | "SOCIAL_LOGIN_ERROR"
+  | "FETCH"
+  | "UNKNOWN";
+
+export const loginFailedMessagesEnUs: Record<AuthenticationErrorCode, string> =
+  {
+    INVALID_CREDENTIALS:
+      "User with the given username and password does not exist.",
+    PASSWORD_TOO_SIMPLE:
+      "Password is too simple. Must be at least 8 characters long.",
+    BAD_OR_MISSING_CREDENTIALS: "Missing username and/or password.",
+    USERNAME_TAKEN: "An account already exists for this email address.",
+    OTHER_BAD_INPUT: "Login request failed.",
+    USER_NOT_PERMITTED:
+      "User is not allowed to use PostDaddy. For more information, contact support.",
+    SYSTEM_ERROR: "An unknown error occurred. Please try again later.",
+    UNSUPPORTED: "This feature is not available in this stage.",
+    PASSWORD_RESET_NOT_FOUND:
+      "Password reset request expired. Please try again.",
+    SOCIAL_LOGIN_ERROR: "Social login request failed. Please try again later.",
+    FETCH:
+      "Could not connect to PostDaddy. Check your internet connection or try again later.",
+    UNKNOWN: "Could not log in. Check your internet connection.",
+  };
+
+interface CodeAuthenticationError {
+  status: "error";
+  type: "code";
+  error: AuthenticationErrorCode;
+}
+
+interface MessageAuthenticationError {
+  status: "error";
+  type: "message";
+  error: string;
+}
+
+const fetchError: CodeAuthenticationError = {
+  status: "error",
+  type: "code",
+  error: "FETCH",
+};
+
+export type AuthenticationError =
+  | CodeAuthenticationError
+  | MessageAuthenticationError;
+
+type SuccessReponse<T> = [true, T];
+type FailureResponse = [false, AuthenticationError];
+type ApiResponse<T> = SuccessReponse<T> | FailureResponse;
+
+export interface LocalhostLoginResponse {
+  auth: string;
+  refresh: string;
+  csrf: string;
+}
+
+export type SocialProvider = "google" | "facebook";
+
+export async function login(
+  email: string,
+  password: string,
+): Promise<ApiResponse<LocalhostLoginResponse>> {
+  let response: Response;
+  try {
+    response = await fetch(getApiEndpoint("login"), {
+      method: "POST",
+      body: JSON.stringify({
+        username: email,
+        password: password,
+      }),
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+  } catch (e: any) {
+    return [false, fetchError];
+  }
+
+  if (response.ok) {
+    const data: LocalhostLoginResponse = await response.json();
+    return [true, data];
+  } else {
+    const data: AuthenticationError = await response.json();
+    return [false, data];
+  }
+}
+
+export function getApiEndpoint(suffix: string) {
+  return `${AUTH_ENDPOINT_BASE}/${suffix}`;
+}
+
+interface InitiateSocialLoginSuccessResponse {
+  status: "success";
+  uri: string;
+}
+
+type InitiateSocialLoginResponse =
+  | InitiateSocialLoginSuccessResponse
+  | CodeAuthenticationError;
+
+export async function loginWithSocialAccount(
+  serviceName: SocialProvider,
+): Promise<ApiResponse<string>> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiEndpoint("init-social-login")}?type=${encodeURIComponent(
+        serviceName,
+      )}`,
+    );
+  } catch (e: any) {
+    return [false, fetchError];
+  }
+
+  const data: InitiateSocialLoginResponse = await response.json();
+
+  if (data.status === "success") {
+    return [true, data.uri];
+  }
+
+  return [false, data];
+}
+
+export async function createUser(
+  email: string,
+  password: string,
+): Promise<ApiResponse<LocalhostLoginResponse>> {
+  let response: Response;
+  try {
+    response = await fetch(getApiEndpoint("sign-up"), {
+      method: "POST",
+      body: JSON.stringify({
+        username: email,
+        password: password,
+      }),
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+  } catch (e: any) {
+    return [false, fetchError];
+  }
+
+  if (response.ok) {
+    const data: LocalhostLoginResponse = await response.json();
+    return [true, data];
+  }
+
+  const data: AuthenticationError = await response.json();
+  return [false, data];
+}
+
+interface SendPasswordEmailResponse {
+  status: "success";
+}
+
+export async function sendPasswordResetEmail(
+  email: string,
+): Promise<ApiResponse<string>> {
+  let response: Response;
+  try {
+    response = await fetch(getApiEndpoint("reset-password"), {
+      method: "POST",
+      body: JSON.stringify({
+        username: email,
+      }),
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+  } catch (e: any) {
+    return [false, fetchError];
+  }
+
+  const data: SendPasswordEmailResponse | CodeAuthenticationError =
+    await response.json();
+
+  if (response.ok && data.status === "success") {
+    return [true, email];
+  }
+
+  return [false, data.status === "error" ? data : fetchError];
+}
+
+interface ChangePasswordResponse {
+  status: "success";
+}
+
+export async function changePassword(
+  code: string,
+  newPassword: string,
+): Promise<ApiResponse<string>> {
+  let response: Response;
+
+  try {
+    response = await fetch(getApiEndpoint("reset-password/confirm"), {
+      method: "POST",
+      body: JSON.stringify({
+        code,
+        new_password: newPassword,
+      }),
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+  } catch (e: any) {
+    return [false, fetchError];
+  }
+
+  if (response.ok) {
+    const data: ChangePasswordResponse = await response.json();
+    return [true, data.status];
+  }
+
+  const data: AuthenticationError = await response.json();
+  return [false, data];
+}

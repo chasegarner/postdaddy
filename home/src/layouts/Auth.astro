@@ -1,0 +1,42 @@
+---
+import { Toaster } from "@/components/ui/toaster";
+import BaseHead from "../components/BaseHead.astro";
+import LoginHeaderLogo from "../components/LoginHeaderLogo.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  hidePanel?: boolean;
+}
+
+const { title, description, hidePanel } = Astro.props;
+
+const showSidePanel = hidePanel === true;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <BaseHead title={title} description={description} />
+  </head>
+  <body>
+    <main>
+      <div class="flex flex-row min-h-screen">
+        <div
+          class=`flex flex-col ${showSidePanel ? "min-w-md grow" : "grow-[2]"}`
+        >
+          <LoginHeaderLogo />
+          <div class="flex justify-center grow">
+            <div
+              class=`px-4 py-12 max-w-md w-full ${showSidePanel ? "mx-8" : ""}`
+            >
+              <slot />
+            </div>
+          </div>
+        </div>
+        {showSidePanel && <div class="flex grow-[2] bg-blue-500" />}
+      </div>
+      <Toaster client:load />
+    </main>
+  </body>
+</html>

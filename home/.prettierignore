@@ -1,5 +1,4 @@
+.astro
 dist
 node_modules
-.cache
-public
-public-beta
+.vscode
