@@ -117,6 +117,8 @@ class HighLevelCognitoClient:
                 ClientId=self._client_id,
                 UserPoolId=self._pool_id,
             )
+        except self._client.exceptions.InvalidParameterException:
+            raise AuthorizationError
         except self._client.exceptions.NotAuthorizedException:
             raise AuthorizationError
         # Return challenge info if received, else tokens

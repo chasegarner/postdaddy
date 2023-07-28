@@ -23,7 +23,7 @@ async function leaveApp() {
   const scheme = window.location.protocol === "https:" ? "https:" : "http:";
   const port = window.location.port === "8081" ? ":8080" : "";
   const hostname = window.location.hostname.replace("app.", "");
-  window.location.href = `${scheme}//${hostname}${port}/login`;
+  window.location.href = `${scheme}//${hostname}${port}/sign-in`;
 }
 
 function clearLoginCookies() {

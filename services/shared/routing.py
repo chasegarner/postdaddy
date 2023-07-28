@@ -530,20 +530,23 @@ def respond_with_cookies(
     in_dev_stage: bool = False,
     headers: dict[str, str] | None = None,
 ):
+
+    cookies_body = (
+        {cookie_name: cookie_data.value for cookie_name, cookie_data in cookies.items()}
+        if not expire_cookies
+        else {}
+    )
+
     if in_dev_stage:
         return respond(
             status_code,
-            {
-                cookie_name: cookie_data.value
-                for cookie_name, cookie_data in cookies.items()
-            }
-            if not expire_cookies
-            else {},
+            {**cookies_body, "status": "success"},
             headers=headers,
             cookies=make_cookie_strings(cookies),
         )
     return respond(
         status_code,
+        {"status": "success"},
         headers=headers,
         cookies=make_cookie_strings(cookies),
     )
