@@ -18,16 +18,16 @@ export function CallToAction() {
         unoptimized
       />
       <Container className="relative">
-        <div className="mx-auto max-w-lg text-center">
+        <div className="mx-auto max-w-xl text-center">
           <h2 className="font-display text-3xl tracking-tight text-white sm:text-4xl">
-            Get started today
+            Expand your reach on Reddit today
           </h2>
           <p className="mt-4 text-lg tracking-tight text-white">
-            It’s time to take control of your books. Buy our software so you can
-            feel like you’re doing something productive.
+            Try all of PostDaddy's powerful features, and post up to 10 times
+            per month for free. Upgrade whenever you're ready.
           </p>
           <Button href={Paths.SignUp} color="white" className="mt-10">
-            Get 6 months free
+            Use for free
           </Button>
         </div>
       </Container>

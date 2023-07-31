@@ -6,48 +6,48 @@ import { Container } from "./Container";
 import screenshotContacts from "../images/screenshots/contacts.png";
 import screenshotInventory from "../images/screenshots/inventory.png";
 import screenshotProfitLoss from "../images/screenshots/profit-loss.png";
+import { Badge } from "@/components/ui/badge";
 
 const features = [
+  // {
+  //   name: "Post Validation",
+  //   summary: "Never see a failed post again.",
+  //   description:
+  //     "PostDaddy validates posts against their subreddit while composing to reduce the amount of failed posts.",
+  //   image: screenshotProfitLoss,
+  //   icon: function ReportingIcon() {
+  //     let id = useId();
+  //     return (
+  //       <>
+  //         <defs>
+  //           <linearGradient
+  //             id={id}
+  //             x1="11.5"
+  //             y1={18}
+  //             x2={36}
+  //             y2="15.5"
+  //             gradientUnits="userSpaceOnUse"
+  //           >
+  //             <stop offset=".194" stopColor="#fff" />
+  //             <stop offset={1} stopColor="#6692F1" />
+  //           </linearGradient>
+  //         </defs>
+  //         <path
+  //           d="m30 15-4 5-4-11-4 18-4-11-4 7-4-5"
+  //           stroke={`url(#${id})`}
+  //           strokeWidth={2}
+  //           strokeLinecap="round"
+  //           strokeLinejoin="round"
+  //         />
+  //       </>
+  //     );
+  //   },
+  // },
   {
-    name: "Reporting",
-    summary: "Stay on top of things with always up-to-date reporting features.",
+    name: "Bulk Scheduling",
+    summary: "Import posts with a spreadsheet",
     description:
-      "We talked about reporting in the section above but we needed three items here, so mentioning it one more time for posterity.",
-    image: screenshotProfitLoss,
-    icon: function ReportingIcon() {
-      let id = useId();
-      return (
-        <>
-          <defs>
-            <linearGradient
-              id={id}
-              x1="11.5"
-              y1={18}
-              x2={36}
-              y2="15.5"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset=".194" stopColor="#fff" />
-              <stop offset={1} stopColor="#6692F1" />
-            </linearGradient>
-          </defs>
-          <path
-            d="m30 15-4 5-4-11-4 18-4-11-4 7-4-5"
-            stroke={`url(#${id})`}
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </>
-      );
-    },
-  },
-  {
-    name: "Inventory",
-    summary:
-      "Never lose track of what’s in stock with accurate inventory tracking.",
-    description:
-      "We don’t offer this as part of our software but that statement is inarguably true. Accurate inventory tracking would help you for sure.",
+      "Download and fill out our template spreadsheet to schedule up to 500 posts at once!",
     image: screenshotInventory,
     icon: function InventoryIcon() {
       return (
@@ -71,11 +71,37 @@ const features = [
     },
   },
   {
-    name: "Contacts",
-    summary:
-      "Organize all of your contacts, service providers, and invoices in one place.",
+    name: "Optimized Posting Times",
+    summary: "Maximize your views automatically",
     description:
-      "This also isn’t actually a feature, it’s just some friendly advice. We definitely recommend that you do this, you’ll feel really organized and professional.",
+      "When creating a post, select from a list of historical best times to maximize your reach.",
+    image: screenshotInventory,
+    icon: function InventoryIcon() {
+      return (
+        <>
+          <path
+            opacity=".5"
+            d="M8 17a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2Z"
+            fill="#fff"
+          />
+          <path
+            opacity=".3"
+            d="M8 24a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2Z"
+            fill="#fff"
+          />
+          <path
+            d="M8 10a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2Z"
+            fill="#fff"
+          />
+        </>
+      );
+    },
+  },
+  {
+    name: "Automatic Post Removal",
+    summary: "Keep your post history clean",
+    description:
+      "Set a score and time threshold to automatically delete posts if they don't receive enough upvotes.",
     image: screenshotContacts,
     icon: function ContactsIcon() {
       return (
@@ -92,6 +118,97 @@ const features = [
         </>
       );
     },
+  },
+  {
+    name: "First Comment Automation",
+    summary: "Add context to your posts",
+    description:
+      "Include a comment with your post to promote more of your content.",
+    image: screenshotContacts,
+    icon: function ContactsIcon() {
+      return (
+        <>
+          <path
+            opacity=".5"
+            d="M25.778 25.778c.39.39 1.027.393 1.384-.028A11.952 11.952 0 0 0 30 18c0-6.627-5.373-12-12-12S6 11.373 6 18c0 2.954 1.067 5.659 2.838 7.75.357.421.993.419 1.384.028.39-.39.386-1.02.036-1.448A9.959 9.959 0 0 1 8 18c0-5.523 4.477-10 10-10s10 4.477 10 10a9.959 9.959 0 0 1-2.258 6.33c-.35.427-.354 1.058.036 1.448Z"
+            fill="#fff"
+          />
+          <path
+            d="M12 28.395V28a6 6 0 0 1 12 0v.395A11.945 11.945 0 0 1 18 30c-2.186 0-4.235-.584-6-1.605ZM21 16.5c0-1.933-.5-3.5-3-3.5s-3 1.567-3 3.5 1.343 3.5 3 3.5 3-1.567 3-3.5Z"
+            fill="#fff"
+          />
+        </>
+      );
+    },
+  },
+  // {
+  //   name: "Content Inspiration",
+  //   summary:
+  //     "See what's trending immediately",
+  //   description:
+  //     "View the most popular content from any subreddit in an Instagram-style grid layout to get inspired quickly.",
+  //   image: screenshotContacts,
+  //   icon: function ContactsIcon() {
+  //     return (
+  //       <>
+  //         <path
+  //           opacity=".5"
+  //           d="M25.778 25.778c.39.39 1.027.393 1.384-.028A11.952 11.952 0 0 0 30 18c0-6.627-5.373-12-12-12S6 11.373 6 18c0 2.954 1.067 5.659 2.838 7.75.357.421.993.419 1.384.028.39-.39.386-1.02.036-1.448A9.959 9.959 0 0 1 8 18c0-5.523 4.477-10 10-10s10 4.477 10 10a9.959 9.959 0 0 1-2.258 6.33c-.35.427-.354 1.058.036 1.448Z"
+  //           fill="#fff"
+  //         />
+  //         <path
+  //           d="M12 28.395V28a6 6 0 0 1 12 0v.395A11.945 11.945 0 0 1 18 30c-2.186 0-4.235-.584-6-1.605ZM21 16.5c0-1.933-.5-3.5-3-3.5s-3 1.567-3 3.5 1.343 3.5 3 3.5 3-1.567 3-3.5Z"
+  //           fill="#fff"
+  //         />
+  //       </>
+  //     );
+  //   },
+  // },
+  {
+    name: "Clean Posts",
+    summary: "Upload once, share everywhere",
+    description:
+      "All content posts generate unique URLs that won't trigger Reddit's spam filters.",
+    image: screenshotContacts,
+    icon: function ContactsIcon() {
+      return (
+        <>
+          <path
+            opacity=".5"
+            d="M25.778 25.778c.39.39 1.027.393 1.384-.028A11.952 11.952 0 0 0 30 18c0-6.627-5.373-12-12-12S6 11.373 6 18c0 2.954 1.067 5.659 2.838 7.75.357.421.993.419 1.384.028.39-.39.386-1.02.036-1.448A9.959 9.959 0 0 1 8 18c0-5.523 4.477-10 10-10s10 4.477 10 10a9.959 9.959 0 0 1-2.258 6.33c-.35.427-.354 1.058.036 1.448Z"
+            fill="#fff"
+          />
+          <path
+            d="M12 28.395V28a6 6 0 0 1 12 0v.395A11.945 11.945 0 0 1 18 30c-2.186 0-4.235-.584-6-1.605ZM21 16.5c0-1.933-.5-3.5-3-3.5s-3 1.567-3 3.5 1.343 3.5 3 3.5 3-1.567 3-3.5Z"
+            fill="#fff"
+          />
+        </>
+      );
+    },
+    paid: true,
+  },
+  {
+    name: "Multi-Account",
+    summary: "Manage all of your Reddit accounts",
+    description:
+      "Connect up to 5 Reddit accounts to PostDaddy to automate all of your accounts from a single dashboard.",
+    image: screenshotContacts,
+    icon: function ContactsIcon() {
+      return (
+        <>
+          <path
+            opacity=".5"
+            d="M25.778 25.778c.39.39 1.027.393 1.384-.028A11.952 11.952 0 0 0 30 18c0-6.627-5.373-12-12-12S6 11.373 6 18c0 2.954 1.067 5.659 2.838 7.75.357.421.993.419 1.384.028.39-.39.386-1.02.036-1.448A9.959 9.959 0 0 1 8 18c0-5.523 4.477-10 10-10s10 4.477 10 10a9.959 9.959 0 0 1-2.258 6.33c-.35.427-.354 1.058.036 1.448Z"
+            fill="#fff"
+          />
+          <path
+            d="M12 28.395V28a6 6 0 0 1 12 0v.395A11.945 11.945 0 0 1 18 30c-2.186 0-4.235-.584-6-1.605ZM21 16.5c0-1.933-.5-3.5-3-3.5s-3 1.567-3 3.5 1.343 3.5 3 3.5 3-1.567 3-3.5Z"
+            fill="#fff"
+          />
+        </>
+      );
+    },
+    paid: true,
   },
 ];
 
@@ -111,14 +228,17 @@ function Feature({ feature, isActive, className, ...props }) {
           <feature.icon />
         </svg>
       </div>
-      <h3
-        className={clsx(
-          "mt-6 text-sm font-medium",
-          isActive ? "text-blue-600" : "text-slate-600",
-        )}
-      >
-        {feature.name}
-      </h3>
+      <div className="inline-flex flex-row items-end gap-2.5">
+        <h3
+          className={clsx(
+            "mt-6 text-sm font-medium",
+            isActive ? "text-blue-600" : "text-slate-600",
+          )}
+        >
+          {feature.name}
+        </h3>
+        {feature.paid && <Badge variant="secondary">With Subscription</Badge>}
+      </div>
       <p className="mt-2 font-display text-xl text-slate-900">
         {feature.summary}
       </p>
@@ -155,7 +275,7 @@ function FeaturesDesktop() {
     <Tab.Group as="div" className="hidden lg:mt-20 lg:block">
       {({ selectedIndex }) => (
         <>
-          <Tab.List className="grid grid-cols-3 gap-x-8">
+          <Tab.List className="grid grid-cols-3 gap-x-8 gap-y-12">
             {features.map((feature, featureIndex) => (
               <Feature
                 key={feature.name}
@@ -209,17 +329,16 @@ export function SecondaryFeatures() {
   return (
     <section
       id="secondary-features"
-      aria-label="Features for simplifying everyday business tasks"
       className="pb-14 pt-20 sm:pb-20 sm:pt-32 lg:pb-32"
     >
       <Container>
         <div className="mx-auto max-w-2xl md:text-center">
           <h2 className="font-display text-3xl tracking-tight text-slate-900 sm:text-4xl">
-            Simplify everyday business tasks.
+            Save your valuable time.
           </h2>
           <p className="mt-4 text-lg tracking-tight text-slate-700">
-            Because you’d probably be a little confused if we suggested you
-            complicate your everyday business tasks instead.
+            Scheduling content and discovering trends are a breeze with
+            PostDaddy. Reduce your Reddit workflow from hours to minutes.
           </p>
         </div>
         <FeaturesMobile />
