@@ -104,54 +104,49 @@ export function Pricing() {
       <Container>
         <div className="md:text-center">
           <h2 className="font-display text-3xl tracking-tight text-white sm:text-4xl">
-            Fair pricing for all creators.
+            Pricing for all creators.
           </h2>
           <p className="mt-4 text-lg text-slate-400">
-            (...and for a limited time, subscribe to PostDaddy and get
-            introductory pricing for the lifetime of your subscription!)
+            From Reddit power-users to professional marketers, PostDaddy has a
+            plan that fits your needs.
           </p>
         </div>
         <div className="-mx-4 mt-16 grid max-w-2xl grid-cols-1 gap-y-10 sm:mx-auto lg:-mx-8 lg:max-w-none lg:grid-cols-3 xl:mx-0 xl:gap-x-8">
           <Plan
-            name="Starter"
-            price="$9"
-            description="Good for anyone who is self-employed and just getting started."
+            name="Hobbyist"
+            price="$15"
+            description="Ideal for basic self-promotion or for Reddit power users."
             href={Paths.SignUp}
             features={[
-              "Send 10 quotes and invoices",
-              "Connect up to 2 bank accounts",
-              "Track up to 15 expenses per month",
-              "Manual payroll support",
-              "Export up to 3 reports",
+              "Schedule up to 150 posts",
+              "Connect up to 2 Reddit accounts",
+              "Generate unique URLs for all content posts",
+              "Priority support until 2024 (then basic support)",
             ]}
           />
           <Plan
             featured
-            name="Small business"
-            price="$15"
-            description="Perfect for small / medium sized businesses."
+            name="Professional"
+            price="$30"
+            description="Recommended for growing and monitizing a personal brand through Reddit."
             href={Paths.SignUp}
             features={[
-              "Send 25 quotes and invoices",
-              "Connect up to 5 bank accounts",
-              "Track up to 50 expenses per month",
-              "Automated payroll support",
-              "Export up to 12 reports",
-              "Bulk reconcile transactions",
-              "Track in multiple currencies",
+              "Schedule up to 500 posts",
+              "Connect up to 3 Reddit accounts",
+              "Generate unique URLs for all content posts",
+              "Priority support until 2024 (then basic support)",
             ]}
           />
           <Plan
-            name="Enterprise"
-            price="$39"
-            description="For even the biggest enterprise companies."
+            name="Small business"
+            price="$50"
+            description="Great for managing and promoting multiple brands on Reddit."
             href={Paths.SignUp}
             features={[
-              "Send unlimited quotes and invoices",
-              "Connect up to 15 bank accounts",
-              "Track up to 200 expenses per month",
-              "Automated payroll support",
-              "Export up to 25 reports, including TPS",
+              "Schedule up to 2,500 posts",
+              "Connect up to 10 Reddit accounts",
+              "Generate unique URLs for all content posts",
+              "Priority support",
             ]}
           />
         </div>

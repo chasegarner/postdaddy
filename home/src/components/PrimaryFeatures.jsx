@@ -13,25 +13,25 @@ const features = [
   {
     title: "Schedule posts",
     description:
-      "Keep track of everyone's salaries and whether or not they've been paid. Direct deposit not supported.",
+      "Schedule your posts ahead of time to save hours fumbling around on Reddit. Set submission dates on your posts, and PostDaddy will submit them when it's time.",
     image: screenshotPayroll,
   },
   {
-    title: "Organize your content",
+    title: "Manage your content",
     description:
-      "Easily export your data into an Excel spreadsheet where you can do whatever the hell you want with it.",
+      "Upload images and videos to PostDaddy to effortlessly post them to multiple subreddits. Organize files with tags, and easily track where you've posted them before.",
     image: screenshotReporting,
   },
   {
     title: "Track your progress",
     description:
-      "All of your receipts organized into one place, as long as you don't mind typing in the data by hand.",
+      "Review your post engagement over time to help you evolve your content strategy.",
     image: screenshotExpenses,
   },
   {
     title: "Get inspired",
     description:
-      "We only sell our software to companies who don't deal with VAT at all, so technically we do all the VAT stuff they need.",
+      "Quickly look up the most popular post times, keywords, titles, and more. See all of the latest trending content at a glance in an Instagram-style grid.",
     image: screenshotVatReturns,
   },
 ];

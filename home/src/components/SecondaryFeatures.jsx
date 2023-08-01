@@ -165,7 +165,7 @@ const features = [
   //   },
   // },
   {
-    name: "Clean Posts",
+    name: "Clean Links",
     summary: "Upload once, share everywhere",
     description:
       "All content posts generate unique URLs that won't trigger Reddit's spam filters.",
@@ -334,7 +334,7 @@ export function SecondaryFeatures() {
       <Container>
         <div className="mx-auto max-w-2xl md:text-center">
           <h2 className="font-display text-3xl tracking-tight text-slate-900 sm:text-4xl">
-            Save your valuable time.
+            Designed to save your time.
           </h2>
           <p className="mt-4 text-lg tracking-tight text-slate-700">
             Scheduling content and discovering trends are a breeze with

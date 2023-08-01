@@ -63,75 +63,73 @@ export function ResetPasswordConfirmView() {
   const dirty = newPasswordTouched || newPasswordRepeatedTouched;
 
   return (
-    <Center>
-      <Stack spacing={8}>
-        <Stack spacing={3}>
-          <h1 className="font-serif text-3xl font-semibold antialiased">
-            Set New Password
-          </h1>
-          <p className="pr-2 text-slate-500">
-            Update your PostDaddy password. Must be at least 8 characters long.
-          </p>
-          {resetPasswordErrorMessage && (
-            <Alert>{resetPasswordErrorMessage}</Alert>
-          )}
-        </Stack>
-        <div
-          className="mb-6 grid items-center gap-x-10 gap-y-2"
-          style={{ gridTemplateColumns: "1ft 4fr" }}
-        >
-          <div>
-            <Label htmlFor="new-password">New Password</Label>
-          </div>
-          <div>
-            <Input
-              id="new-password"
-              type="password"
-              name="new-password"
-              value={newPassword}
-              disabled={loading}
-              onChange={(f) => setNewPassword(f.target.value)}
-              onBlur={() => setNewPasswordTouched(true)}
-            />
-          </div>
-          <div>
-            <Label htmlFor="confirm-password">Confirm Password</Label>
-          </div>
-          <div>
-            <Input
-              id="confirm-password"
-              type="password"
-              name="confirm-password"
-              value={newPasswordRepeated}
-              disabled={loading}
-              onChange={(f) => setNewPasswordRepeated(f.target.value)}
-              onBlur={() => setNewPasswordRepeatedTouched(true)}
-            />
-          </div>
-        </div>
-        <Button
-          disabled={!dirty || !valid}
-          loadingText="Resetting password..."
-          isLoading={loading}
-          onClick={async () => {
-            const code = new URLSearchParams(location.search).get("code");
-            if (code === null) {
-              return;
-            }
-            setLoading(true);
-            const [success, response] = await changePassword(code, newPassword);
-            if (success) {
-              window.location.href = Paths.LogIn + "?reset=completed";
-            } else {
-              setResetPasswordErrorMessage(response);
-            }
-            setLoading(false);
-          }}
-        >
-          Reset Password
-        </Button>
-        <p className="mt-2 text-xs text-red-400">{passwordFormErrorMessage}</p>
+    <Stack spacing={8} className="min-h-[80%] justify-center">
+      <Stack spacing={3}>
+        <h1 className="font-serif text-3xl font-semibold antialiased">
+          Set New Password
+        </h1>
+        <p className="pr-2 text-slate-500">
+          Update your PostDaddy password. Must be at least 8 characters long.
+        </p>
+        {resetPasswordErrorMessage && (
+          <Alert>{resetPasswordErrorMessage}</Alert>
+        )}
       </Stack>
-    </Center>
+      <div
+        className="mb-6 grid items-center gap-x-10 gap-y-2"
+        style={{ gridTemplateColumns: "1ft 4fr" }}
+      >
+        <div>
+          <Label htmlFor="new-password">New Password</Label>
+        </div>
+        <div>
+          <Input
+            id="new-password"
+            type="password"
+            name="new-password"
+            value={newPassword}
+            disabled={loading}
+            onChange={(f) => setNewPassword(f.target.value)}
+            onBlur={() => setNewPasswordTouched(true)}
+          />
+        </div>
+        <div>
+          <Label htmlFor="confirm-password">Confirm Password</Label>
+        </div>
+        <div>
+          <Input
+            id="confirm-password"
+            type="password"
+            name="confirm-password"
+            value={newPasswordRepeated}
+            disabled={loading}
+            onChange={(f) => setNewPasswordRepeated(f.target.value)}
+            onBlur={() => setNewPasswordRepeatedTouched(true)}
+          />
+        </div>
+      </div>
+      <Button
+        disabled={!dirty || !valid}
+        loadingText="Resetting password..."
+        isLoading={loading}
+        onClick={async () => {
+          const code = new URLSearchParams(location.search).get("code");
+          if (code === null) {
+            return;
+          }
+          setLoading(true);
+          const [success, response] = await changePassword(code, newPassword);
+          if (success) {
+            window.location.href = Paths.LogIn + "?reset=completed";
+          } else {
+            setResetPasswordErrorMessage(response);
+          }
+          setLoading(false);
+        }}
+      >
+        Reset Password
+      </Button>
+      <p className="mt-2 text-xs text-red-400">{passwordFormErrorMessage}</p>
+    </Stack>
   );
 }

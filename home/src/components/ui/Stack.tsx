@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 interface Props {
   children: React.ReactNode;
   spacing?: number;
+  className?: string;
 }
 
 const numbersToColumnGaps: Record<number, string> = {
@@ -21,11 +22,12 @@ const numbersToColumnGaps: Record<number, string> = {
 };
 
 export function Stack(props: Props) {
-  const { children, spacing } = props;
+  const { children, spacing, className } = props;
   return (
     <div
       className={cn(
         "flex flex-col",
+        className,
         spacing ? numbersToColumnGaps[spacing] : "",
       )}
     >
