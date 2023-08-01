@@ -1,11 +1,9 @@
-import { useId } from "react";
 import { Tab } from "@headlessui/react";
 import clsx from "clsx";
 
 import { Container } from "./Container";
 import screenshotContacts from "../images/screenshots/contacts.png";
 import screenshotInventory from "../images/screenshots/inventory.png";
-import screenshotProfitLoss from "../images/screenshots/profit-loss.png";
 import { Badge } from "@/components/ui/badge";
 
 const features = [
@@ -212,7 +210,16 @@ const features = [
   },
 ];
 
-function Feature({ feature, isActive, className, ...props }) {
+function Feature({
+  feature,
+  isActive,
+  className,
+  ...props
+}: {
+  feature: (typeof features)[0];
+  isActive: boolean;
+  className?: string;
+}) {
   return (
     <div
       className={clsx(className, !isActive && "opacity-75 hover:opacity-100")}

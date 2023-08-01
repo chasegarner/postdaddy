@@ -1,10 +1,12 @@
 import clsx from "clsx";
 
-import { Button } from "./Button";
 import { Container } from "./Container";
+import { PromotionBanner } from "@/components/PromotionBanner";
 import { Paths } from "@/lib/paths";
+import { FaFacebook } from "@react-icons/all-files/fa/FaFacebook";
+import { Button } from "./Button";
 
-function SwirlyDoodle({ className }) {
+function SwirlyDoodle({ className }: { className?: string }) {
   return (
     <svg
       aria-hidden="true"
@@ -21,7 +23,7 @@ function SwirlyDoodle({ className }) {
   );
 }
 
-function CheckIcon({ className }) {
+function CheckIcon({ className }: { className?: string }) {
   return (
     <svg
       aria-hidden="true"
@@ -47,7 +49,21 @@ function CheckIcon({ className }) {
   );
 }
 
-function Plan({ name, price, description, href, features, featured = false }) {
+function Plan({
+  name,
+  price,
+  description,
+  href,
+  features,
+  featured = false,
+}: {
+  name: string;
+  price: string;
+  description: string;
+  href: string;
+  features: string[];
+  featured?: boolean;
+}) {
   return (
     <section
       className={clsx(
@@ -111,6 +127,9 @@ export function Pricing() {
             plan that fits your needs.
           </p>
         </div>
+        <PromotionBanner title="Congrats" icon={FaFacebook}>
+          Something
+        </PromotionBanner>
         <div className="-mx-4 mt-16 grid max-w-2xl grid-cols-1 gap-y-10 sm:mx-auto lg:-mx-8 lg:max-w-none lg:grid-cols-3 xl:mx-0 xl:gap-x-8">
           <Plan
             name="Hobbyist"

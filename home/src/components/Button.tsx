@@ -29,6 +29,12 @@ export function Button({
   className,
   href,
   ...props
+}: {
+  variant?: "solid" | "outline";
+  color?: string;
+  className?: string;
+  href: string;
+  children: React.ReactNode;
 }) {
   className = clsx(
     baseStyles[variant],

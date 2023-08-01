@@ -8,15 +8,21 @@ import { Logo } from "./Logo";
 import { NavLink } from "./NavLink";
 import { Paths } from "@/lib/paths";
 
-function MobileNavLink({ href, children }) {
+function MobileNavLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
   return (
-    <Popover.Button as={a} href={href} className="block w-full p-2">
+    <Popover.Button as={"a"} href={href} className="block w-full p-2">
       {children}
     </Popover.Button>
   );
 }
 
-function MobileNavIcon({ open }) {
+function MobileNavIcon({ open }: { open?: boolean }) {
   return (
     <svg
       aria-hidden="true"
