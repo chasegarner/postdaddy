@@ -149,7 +149,12 @@ export const PricingCard = (props: PricingCardProps) => {
       <Stack height={"100%"} justify={"space-between"}>
         <Box mb="6">
           <Flex direction="column" justify="center">
-            <Text fontFamily={"heading"} align="center" fontSize="2xl" fontWeight="bold">
+            <Text
+              fontFamily={"heading"}
+              align="center"
+              fontSize="2xl"
+              fontWeight="bold"
+            >
               {name}
             </Text>
             <PriceDisplay

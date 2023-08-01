@@ -31,7 +31,9 @@ interface PaymentChangeResponse extends GenericSuccessResponse {
 }
 
 export async function getSubscriptionPrices(): AsyncApiResponse<GetSubscriptionPricesResponse> {
-  const response = await runGetRequest(getApiEndpoint("subscription/prices"));
+  const response = await runGetRequest(
+    getApiEndpoint("public/subscription/prices")
+  );
   return makeApiResponse(response);
 }
 

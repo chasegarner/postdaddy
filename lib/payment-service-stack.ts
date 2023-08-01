@@ -1,4 +1,4 @@
-import { HttpApi } from "@aws-cdk/aws-apigatewayv2-alpha";
+import { HttpApi, HttpNoneAuthorizer } from "@aws-cdk/aws-apigatewayv2-alpha";
 import { HttpLambdaIntegration } from "@aws-cdk/aws-apigatewayv2-integrations-alpha";
 import { Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import { AttributeType, BillingMode, Table } from "aws-cdk-lib/aws-dynamodb";
@@ -134,6 +134,13 @@ export class PaymentServiceStack extends Stack {
       path: "/subscription/{proxy+}",
       integration: subscriptionRoutesLambdaIntegration,
       methods: [HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT],
+    });
+
+    props.mainApi.addRoutes({
+      path: "/public/subscription/{proxy+}",
+      integration: subscriptionRoutesLambdaIntegration,
+      methods: [HttpMethod.GET],
+      authorizer: new HttpNoneAuthorizer(),
     });
 
     const stripeListenerLambdaIntegration = new HttpLambdaIntegration(

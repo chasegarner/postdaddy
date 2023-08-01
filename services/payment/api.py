@@ -86,7 +86,7 @@ def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
         raise
 
 
-@router.route("/subscription/prices", method=HttpMethod.GET)
+@router.route("/public/subscription/prices", method=HttpMethod.GET)
 def get_prices(_context: RequestContext):
     price_info = _pricing_manager.get_public_plan_user_facing_price_data(
         _app_config["pricing"], category="personal"
