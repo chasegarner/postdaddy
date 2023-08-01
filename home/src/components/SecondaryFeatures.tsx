@@ -289,7 +289,7 @@ function FeaturesDesktop() {
                 feature={{
                   ...feature,
                   name: (
-                    <Tab className="[&:not(:focus-visible)]:focus:outline-none">
+                    <Tab className="ui-not-focus-visible:outline-none">
                       <span className="absolute inset-0" />
                       {feature.name}
                     </Tab>
@@ -307,7 +307,7 @@ function FeaturesDesktop() {
                   static
                   key={feature.name}
                   className={clsx(
-                    "px-5 transition duration-500 ease-in-out [&:not(:focus-visible)]:focus:outline-none",
+                    "px-5 transition duration-500 ease-in-out ui-not-focus-visible:outline-none",
                     featureIndex !== selectedIndex && "opacity-60",
                   )}
                   style={{ transform: `translateX(-${selectedIndex * 100}%)` }}

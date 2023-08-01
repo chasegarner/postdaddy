@@ -99,7 +99,7 @@ export function PrimaryFeatures() {
                       <h3>
                         <Tab
                           className={clsx(
-                            "font-display text-lg [&:not(:focus-visible)]:focus:outline-none",
+                            "font-display text-lg ui-not-focus-visible:outline-none",
                             selectedIndex === featureIndex
                               ? "text-blue-600 lg:text-white"
                               : "text-blue-100 hover:text-white lg:text-white",
