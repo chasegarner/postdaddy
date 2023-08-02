@@ -14,7 +14,7 @@ interface Prices {
   monthly: Record<string, Price>;
 }
 
-interface SubscriptionFeatures {
+export interface SubscriptionFeatures {
   monthly_posts: number | null;
   reddit_accounts: number | null;
   storage_bytes: number | null;

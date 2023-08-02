@@ -153,6 +153,14 @@ export const PricingCard = (props: PricingCardProps) => {
               price={price}
               salePrice={salePrice}
             />
+            <Text
+              align="center"
+              color={mode("gray.600", "gray.400")}
+              mx="auto"
+              mb="2"
+            >
+              {description}
+            </Text>
             {buttonText && (
               <Button
                 minH="3.5rem"
@@ -167,15 +175,6 @@ export const PricingCard = (props: PricingCardProps) => {
                 {buttonText}
               </Button>
             )}
-            <Text
-              align="center"
-              mt="2"
-              color={mode("gray.600", "gray.400")}
-              maxW="16rem"
-              mx="auto"
-            >
-              {description}
-            </Text>
           </Flex>
 
           <List stylePosition="outside" mt="8" spacing={4}>

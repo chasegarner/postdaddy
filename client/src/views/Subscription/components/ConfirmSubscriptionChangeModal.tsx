@@ -23,7 +23,7 @@ import { PaymentPeriod } from "../../../model/subscriptions";
 import { Paths } from "../../../routes";
 import { formatBillingDate } from "../../../utilities/date";
 import { formatCurrency, sleep } from "../../../utils";
-import { getPlanTypeString } from "./common";
+import { getUserFacingPlanName } from "./common";
 import { StripeElementsWrapper } from "./StripeElementsWrapper";
 
 interface OwnConfirmSubscriptionChangeModalProps {
@@ -163,7 +163,8 @@ export function ConfirmSubscriptionChangeModal(
             <Stack>
               <Text>
                 Your subscription will be upgraded to the{" "}
-                {getPlanTypeString(props.newSubscription.plan)} Plan billed at{" "}
+                {getUserFacingPlanName(props.newSubscription.plan)} Plan billed
+                at{" "}
                 {formatCurrency(
                   subscriptionPreview.total.amount / 100,
                   subscriptionPreview.total.currency
@@ -188,7 +189,8 @@ export function ConfirmSubscriptionChangeModal(
             <Stack>
               <Text>
                 Your subscription will changed to the{" "}
-                {getPlanTypeString(props.newSubscription.plan)} Plan billed at{" "}
+                {getUserFacingPlanName(props.newSubscription.plan)} Plan billed
+                at{" "}
                 {formatCurrency(
                   subscriptionPreview.total.amount / 100,
                   subscriptionPreview.total.currency
@@ -214,7 +216,7 @@ export function ConfirmSubscriptionChangeModal(
             <Stack>
               <Text>
                 Your subscription will be reverted to the{" "}
-                {getPlanTypeString(props.newSubscription.plan)} Plan billed{" "}
+                {getUserFacingPlanName(props.newSubscription.plan)} Plan billed{" "}
                 {props.newSubscription.period === "annual"
                   ? "annually"
                   : "monthly"}

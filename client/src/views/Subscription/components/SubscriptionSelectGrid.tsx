@@ -11,7 +11,11 @@ import { PeriodSwitcher } from "./PeriodSwitcher";
 import { PricingCard } from "./PricingCard";
 import { Prices, SubscriptionPrices } from "../../../model/subscriptions";
 import { capitalize } from "../../../utils";
-import { generateFeaturesList } from "./common";
+import {
+  generateFeaturesList,
+  getUserFacingPlanDescription,
+  getUserFacingPlanName,
+} from "./common";
 
 interface Props {
   prices: SubscriptionPrices | undefined;
@@ -63,8 +67,8 @@ export const SubscriptionSelectGrid = (props: Props) => {
         >
           {knownSubscriptionTypes.map((subscriptionType) => (
             <PricingCard
-              name={capitalize(subscriptionType)}
-              description={""}
+              name={getUserFacingPlanName(subscriptionType)}
+              description={getUserFacingPlanDescription(subscriptionType)}
               key={subscriptionType}
               features={generateFeaturesList(
                 prices?.features[subscriptionType]

@@ -33,7 +33,7 @@ import {
 import { Paths } from "../../../routes";
 import { formatBillingDate } from "../../../utilities/date";
 import { formatCurrency } from "../../../utils";
-import { getPlanTypeString, getPricingTierString } from "./common";
+import { getUserFacingPlanName, getPricingTierString } from "./common";
 import { useIsDesktop } from "../../../hooks/desktop";
 
 interface Props extends BoxProps {}
@@ -143,7 +143,7 @@ export function EditSubscriptionCard(props: Props) {
         <HStack justify={"space-between"} align="flex-start">
           <Stack>
             <Text fontSize="lg" fontWeight={"semibold"}>
-              {getPlanTypeString(subscription.current.plan.value)} Plan
+              {getUserFacingPlanName(subscription.current.plan.value)} Plan
             </Text>
             <Text fontWeight={"medium"}>
               Pricing: {getPricingTierString(subscription.current.pricing_tier)}
@@ -169,8 +169,10 @@ export function EditSubscriptionCard(props: Props) {
           {subscription.renewal?.plan.downgrade && (
             <Text>
               At the end of the billing period, your plan will switch from{" "}
-              {getPlanTypeString(subscription.current.plan.value)} to{" "}
-              {getPlanTypeString(subscription.renewal?.plan.value ?? "unknown")}
+              {getUserFacingPlanName(subscription.current.plan.value)} to{" "}
+              {getUserFacingPlanName(
+                subscription.renewal?.plan.value ?? "unknown"
+              )}
               .
             </Text>
           )}

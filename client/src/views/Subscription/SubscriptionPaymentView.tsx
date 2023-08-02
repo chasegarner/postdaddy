@@ -30,7 +30,11 @@ import { StripeElementsWrapper } from "./components/StripeElementsWrapper";
 import { useStripePayment } from "./hooks";
 import { useApplicationContext } from "../../context/UserInfoContext";
 import { PricingCard } from "./components/PricingCard";
-import { generateFeaturesList } from "./components/common";
+import {
+  generateFeaturesList,
+  getUserFacingPlanDescription,
+  getUserFacingPlanName,
+} from "./components/common";
 import { useIsDesktop } from "../../hooks/desktop";
 
 export function HighLevelSubscriptionPaymentView() {
@@ -169,8 +173,8 @@ interface PriceSummaryViewProps {
 function PriceSummaryView(props: PriceSummaryViewProps) {
   return (
     <PricingCard
-      name={capitalize(props.plan)}
-      description={""}
+      name={getUserFacingPlanName(props.plan)}
+      description={getUserFacingPlanDescription(props.plan)}
       features={generateFeaturesList(props.subscriptionResponse.features)}
       price={props.subscriptionResponse.price}
       salePrice={props.subscriptionResponse.sale_price}
