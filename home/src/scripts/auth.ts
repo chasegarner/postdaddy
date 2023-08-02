@@ -75,7 +75,7 @@ export async function login(
 ): Promise<ApiResponse<LocalhostLoginResponse>> {
   let response: Response;
   try {
-    response = await fetch(getApiEndpoint("login"), {
+    response = await fetch(getAuthEndpoint("login"), {
       method: "POST",
       body: JSON.stringify({
         username: email,
@@ -99,7 +99,7 @@ export async function login(
   }
 }
 
-export function getApiEndpoint(suffix: string) {
+export function getAuthEndpoint(suffix: string) {
   return `${AUTH_ENDPOINT_BASE}/${suffix}`;
 }
 
@@ -118,7 +118,7 @@ export async function loginWithSocialAccount(
   let response: Response;
   try {
     response = await fetch(
-      `${getApiEndpoint("init-social-login")}?type=${encodeURIComponent(
+      `${getAuthEndpoint("init-social-login")}?type=${encodeURIComponent(
         serviceName,
       )}`,
     );
@@ -141,7 +141,7 @@ export async function createUser(
 ): Promise<ApiResponse<LocalhostLoginResponse>> {
   let response: Response;
   try {
-    response = await fetch(getApiEndpoint("sign-up"), {
+    response = await fetch(getAuthEndpoint("sign-up"), {
       method: "POST",
       body: JSON.stringify({
         username: email,
@@ -174,7 +174,7 @@ export async function sendPasswordResetEmail(
 ): Promise<ApiResponse<string>> {
   let response: Response;
   try {
-    response = await fetch(getApiEndpoint("reset-password"), {
+    response = await fetch(getAuthEndpoint("reset-password"), {
       method: "POST",
       body: JSON.stringify({
         username: email,
@@ -209,7 +209,7 @@ export async function changePassword(
   let response: Response;
 
   try {
-    response = await fetch(getApiEndpoint("reset-password/confirm"), {
+    response = await fetch(getAuthEndpoint("reset-password/confirm"), {
       method: "POST",
       body: JSON.stringify({
         code,

@@ -47,12 +47,12 @@ export const PeriodSwitcher = (props: PeriodSwitcherProps) => {
           id="switcher"
         />
         <Text userSelect={"none"} fontWeight="semibold">
-          Yearly
+          Annual
         </Text>
       </HStack>
       <Flex color={mode("blue.500", "blue.300")}>
         <Text userSelect={"none"} fontWeight="bold" mr="2">
-          Save 16% with yearly
+          Save more with annual
         </Text>
         <Arrow />
       </Flex>

@@ -2,7 +2,6 @@ import {
   Box,
   BoxProps,
   Button,
-  createIcon,
   Flex,
   List,
   ListItem,
@@ -10,27 +9,19 @@ import {
   Stack,
   Text,
   useColorModeValue as mode,
+  Icon,
 } from "@chakra-ui/react";
 import * as React from "react";
 import { PriceDisplay } from "./PriceDisplay";
 import { Price } from "../../../api/context";
-
-const CheckIcon = createIcon({
-  viewBox: "0 0 17 12",
-  d: "M0 5.82857L1.64571 4.11429L5.48571 7.2L14.8114 0L16.4571 1.71429L5.48571 12L0 5.82857Z",
-});
+import { FaRegCheckCircle } from "react-icons/fa";
 
 const PricingDetail = (props: ListItemProps) => {
   const { children, ...rest } = props;
   return (
-    <ListItem
-      display="flex"
-      alignItems="flex-start"
-      fontWeight="medium"
-      {...rest}
-    >
-      <CheckIcon mr="4" mt="1" color={mode("blue.500", "blue.300")} />
-      <Text as="span" display="inline-block">
+    <ListItem display="flex" alignItems="center" fontWeight="medium" {...rest}>
+      <Icon as={FaRegCheckCircle} color={mode("blue.500", "blue.300")} />
+      <Text as="span" ml="4" display="inline-block">
         {children}
       </Text>
     </ListItem>

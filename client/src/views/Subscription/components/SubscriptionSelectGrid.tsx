@@ -27,41 +27,7 @@ interface Selected {
   monthly: boolean;
 }
 
-interface PricingData {
-  name: string;
-  description: string;
-  features: string[];
-  keyName: string;
-}
-
-const personalPricingData: PricingData[] = [
-  {
-    name: "Personal",
-    description: "For Reddit power users.",
-    features: [
-      "Schedule up to 150 posts per month",
-      "Link 1 of your personal Reddit accounts",
-      "Access to basic support (within 3 business days)",
-      "Powerful new features on the way",
-    ],
-    keyName: "standard",
-  },
-  {
-    name: "Premium",
-    description: "Ideal for solo entrepreneurs.",
-    features: [
-      "Schedule up to 1,000 posts per month",
-      "Link up to 3 of your personal Reddit accounts",
-      "Access to Smart Campaigns",
-      "Access to basic support (within 3 business days)",
-      "Powerful new features on the way",
-    ],
-    keyName: "premium",
-  },
-];
-
 export const SubscriptionSelectGrid = (props: Props) => {
-  const toast = useToast();
   const [monthly, setMonthly] = React.useState(props.initialMonthly ?? true);
 
   const cadence: keyof Prices = monthly ? "monthly" : "annual";

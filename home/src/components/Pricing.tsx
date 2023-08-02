@@ -1,39 +1,50 @@
+import React from "react";
 import clsx from "clsx";
 
 import { Container } from "./Container";
 import { PromotionBanner } from "@/components/PromotionBanner";
 import { Paths } from "@/lib/paths";
 import { FaStar } from "@react-icons/all-files/fa/FaStar";
+import { FaRegCheckCircle } from "@react-icons/all-files/fa/FaRegCheckCircle";
 import { Button } from "./Button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { capitalize, formatCurrency } from "@/lib/utils";
+import {
+  GetSubscriptionPricesResponse,
+  loadPricingData,
+  type PaymentPeriod,
+  type Price,
+} from "@/scripts/pricing";
 
 interface Plan {
   displayName: string;
 }
 
-function CheckIcon({ className }: { className?: string }) {
+function PriceDisplay({
+  price,
+  salePrice,
+  period,
+}: {
+  price: Price;
+  salePrice?: Price;
+  period: PaymentPeriod;
+}) {
+  const activePrice = salePrice ?? price;
+
   return (
-    <svg
-      aria-hidden="true"
-      className={clsx(
-        "h-6 w-6 flex-none fill-current stroke-current",
-        className,
+    <div className="order-first flex flex-row items-end gap-0.5">
+      <p className="font-display text-5xl font-light text-white">
+        {formatCurrency(activePrice.amount, activePrice.currency, 0)}
+      </p>
+      <p className="font-display text-xl text-white">
+        {period === "monthly" ? "/month" : "/year"}
+      </p>
+      {salePrice && (
+        <s className="ml-6 font-display text-4xl font-light text-white">
+          {formatCurrency(price.amount, price.currency, 0)}
+        </s>
       )}
-    >
-      <path
-        d="M9.307 12.248a.75.75 0 1 0-1.114 1.004l1.114-1.004ZM11 15.25l-.557.502a.75.75 0 0 0 1.15-.043L11 15.25Zm4.844-5.041a.75.75 0 0 0-1.188-.918l1.188.918Zm-7.651 3.043 2.25 2.5 1.114-1.004-2.25-2.5-1.114 1.004Zm3.4 2.457 4.25-5.5-1.187-.918-4.25 5.5 1.188.918Z"
-        strokeWidth={0}
-      />
-      <circle
-        cx={12}
-        cy={12}
-        r={8.25}
-        fill="none"
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    </div>
   );
 }
 
@@ -46,7 +57,7 @@ function Plan({
   featured = false,
 }: {
   name: string;
-  price: string;
+  price: number;
   description: string;
   href: string;
   features: string[];
@@ -68,9 +79,11 @@ function Plan({
       >
         {description}
       </p>
-      <p className="order-first font-display text-5xl font-light tracking-tight text-white">
-        {price}
-      </p>
+      <PriceDisplay
+        price={{ currency: "USD", amount: price }}
+        salePrice={{ currency: "USD", amount: price }}
+        period="monthly"
+      />
       <ul
         role="list"
         className={clsx(
@@ -79,8 +92,13 @@ function Plan({
         )}
       >
         {features.map((feature) => (
-          <li key={feature} className="flex">
-            <CheckIcon className={featured ? "text-white" : "text-slate-400"} />
+          <li key={feature} className="flex items-center">
+            <FaRegCheckCircle
+              className={clsx(
+                "h-4 w-4 flex-none fill-current stroke-current",
+                featured ? "text-white" : "text-slate-400",
+              )}
+            />
             <span className="ml-4">{feature}</span>
           </li>
         ))}
@@ -99,6 +117,34 @@ function Plan({
 }
 
 export function Pricing() {
+  const [paymentPeriod, setPaymentPeriod] =
+    React.useState<PaymentPeriod>("monthly");
+  const [pricingData, setPricingData] = React.useState<
+    GetSubscriptionPricesResponse | "error" | undefined
+  >();
+
+  async function loadData() {
+    const [success, data] = await loadPricingData();
+
+    if (success) {
+      setPricingData(data);
+    } else {
+      setPricingData("error");
+    }
+  }
+
+  React.useEffect(() => {
+    loadData();
+  }, []);
+
+  if (pricingData === "error" || pricingData === undefined) {
+    return <div></div>;
+  }
+
+  const knownSubscriptionTypes = Object.entries(
+    pricingData.subscriptions.prices.annual,
+  ).map(([type, price]) => type);
+
   return (
     <section
       id="pricing"
@@ -106,15 +152,6 @@ export function Pricing() {
       className="bg-slate-900 py-20 sm:py-32"
     >
       <Container>
-        <PromotionBanner
-          title="Save up to 40% off on PostDaddy for a limited time!"
-          icon={FaStar}
-          className="mx-4 mb-10 max-w-2xl  sm:mx-auto lg:max-w-none"
-        >
-          Available now through November 2023, get PostDaddy at introductory
-          pricing for lifetime of your subscription when you sign up.
-        </PromotionBanner>
-
         <div className="md:text-center">
           <h2 className="font-display text-3xl tracking-tight text-white sm:text-4xl">
             Pricing for all creators.
@@ -124,16 +161,33 @@ export function Pricing() {
             plan that fits your needs.
           </p>
         </div>
-        <Tabs defaultValue="monthly">
-          <TabsList className="mx-auto">
-            <TabsTrigger value="monthly">Monthly</TabsTrigger>
-            <TabsTrigger value="annual">Annual</TabsTrigger>
-          </TabsList>
+        <Tabs
+          value={paymentPeriod}
+          onValueChange={(value) => setPaymentPeriod(value as PaymentPeriod)}
+        >
+          <div className="mt-6 flex items-center justify-center">
+            <TabsList variant={"dark"} className="mx-auto">
+              <TabsTrigger variant={"dark"} value="monthly">
+                Monthly Billing
+              </TabsTrigger>
+              <TabsTrigger variant={"dark"} value="annual">
+                Annual Billing
+              </TabsTrigger>
+            </TabsList>
+          </div>
+          <PromotionBanner
+            title="Save up to 40% on PostDaddy for a limited time!"
+            icon={FaStar}
+            className="mx-4 mt-8 max-w-2xl  sm:mx-auto lg:max-w-none"
+          >
+            Available now through November 2023, get PostDaddy at introductory
+            pricing for lifetime of your subscription when you sign up.
+          </PromotionBanner>
           <TabsContent value="monthly">
-            <div className="mx-4 mt-16 grid max-w-2xl grid-cols-1 gap-y-10 sm:mx-auto lg:-mx-8 lg:max-w-none lg:grid-cols-3 xl:mx-0 xl:gap-x-8">
+            <div className="mx-4 mt-8 grid max-w-2xl grid-cols-1 gap-y-10 sm:mx-auto lg:-mx-8 lg:max-w-none lg:grid-cols-3 xl:mx-0 xl:gap-x-8">
               <Plan
                 name="Hobbyist"
-                price="$15"
+                price={15}
                 description="Ideal for basic self-promotion or for Reddit power users."
                 href={Paths.SignUp}
                 features={[
@@ -146,7 +200,7 @@ export function Pricing() {
               <Plan
                 featured
                 name="Professional"
-                price="$30"
+                price={30}
                 description="Recommended for growing and monitizing a personal brand through Reddit."
                 href={Paths.SignUp}
                 features={[
@@ -158,7 +212,7 @@ export function Pricing() {
               />
               <Plan
                 name="Small business"
-                price="$50"
+                price={50}
                 description="Great for managing and promoting multiple brands on Reddit."
                 href={Paths.SignUp}
                 features={[
@@ -176,3 +230,13 @@ export function Pricing() {
     </section>
   );
 }
+
+function getUserFacingPlanName(planName: string) {
+  return planNamesToUserFacingNames[planName] ?? capitalize(planName);
+}
+
+const planNamesToUserFacingNames: Record<string, string> = {
+  basic: "Hobbyist",
+  standard: "Professional",
+  premium: "Small Business",
+};

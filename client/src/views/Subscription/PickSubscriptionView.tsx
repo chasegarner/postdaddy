@@ -11,7 +11,7 @@ import React from "react";
 import { FaStar } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { getSubscriptionPrices } from "../../api/subscriptions";
-import { NiceBanner } from "../../components/NiceBanner";
+import { PromotionBanner } from "../../components/PromotionBanner";
 import { showApiError } from "../../context/NotificationContext";
 import { SubscriptionPrices } from "../../model/subscriptions";
 import { Paths } from "../../routes";
@@ -52,9 +52,9 @@ export function PickSubscriptionView() {
   return (
     <Box>
       {prices && prices.sale !== undefined && (
-        <NiceBanner title={prices.sale.info.title} icon={FaStar} mb="12">
+        <PromotionBanner title={prices.sale.info.title} icon={FaStar} mb="12">
           {prices.sale.info.description}
-        </NiceBanner>
+        </PromotionBanner>
       )}
       <Heading
         as="h1"

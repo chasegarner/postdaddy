@@ -1,0 +1,46 @@
+import {
+  GenericSuccessResponse,
+  getApiEndpoint,
+  runMainApiRequest,
+} from "./api";
+
+export interface Price {
+  amount: number;
+  currency: string;
+}
+
+interface Prices {
+  annual: Record<string, Price>;
+  monthly: Record<string, Price>;
+}
+
+interface SubscriptionFeatures {
+  monthly_posts: number | null;
+  reddit_accounts: number | null;
+  storage_bytes: number | null;
+  support: "none" | "basic" | "premium";
+}
+
+export type PaymentPeriod = keyof Prices;
+
+interface SubscriptionPrices {
+  prices: Prices;
+  sale?: {
+    info: {
+      title: string;
+      description: string;
+    };
+    prices: Prices;
+  };
+  features: Record<string, SubscriptionFeatures>;
+}
+
+export interface GetSubscriptionPricesResponse extends GenericSuccessResponse {
+  subscriptions: SubscriptionPrices;
+}
+
+export async function loadPricingData() {
+  return runMainApiRequest<GetSubscriptionPricesResponse>(
+    fetch(getApiEndpoint("public/subscription/prices")),
+  );
+}

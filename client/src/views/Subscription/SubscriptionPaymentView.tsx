@@ -14,7 +14,7 @@ import {
 } from "@chakra-ui/react";
 import * as React from "react";
 import { FiThumbsUp } from "react-icons/fi";
-import { NiceBanner } from "../../components/NiceBanner";
+import { PromotionBanner } from "../../components/PromotionBanner";
 import { PaymentElement } from "@stripe/react-stripe-js";
 import { PaymentPeriod } from "../../model/subscriptions";
 import {
@@ -201,11 +201,11 @@ export function PaymentInfoColumn(props: Props2) {
     <Container maxW={"container.sm"}>
       <Box as="section">
         {props.percentOff && props.percentOff > 0 && (
-          <NiceBanner mb="6" icon={FiThumbsUp} title="Good timing!">
+          <PromotionBanner mb="6" icon={FiThumbsUp} title="Good timing!">
             You're saving{" "}
             {props.percentOff.toLocaleString(undefined, { style: "percent" })}{" "}
             off the normal price of PostDaddy!
-          </NiceBanner>
+          </PromotionBanner>
         )}
         <form
           id="payment-form"

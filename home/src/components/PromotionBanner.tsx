@@ -15,12 +15,12 @@ export const PromotionBanner = (props: Props) => {
   return (
     <div
       className={cn(
-        "flex flex-row justify-between gap-3 rounded-xl bg-blue-600 px-4 py-4 pb-0.5 text-white sm:flex-col md:gap-2 md:px-3 md:py-2.5",
+        "flex flex-row justify-between gap-3 rounded-xl bg-slate-800 px-4 py-4 text-white sm:flex-col md:gap-2 md:px-3 md:py-2.5",
         className,
       )}
     >
       <div className="flex flex-col items-start gap-4 md:flex-row md:items-center">
-        <div className="hidden h-12 w-12 items-center justify-center rounded-md bg-blue-900 lg:flex">
+        <div className="hidden h-12 w-12 items-center justify-center rounded-md bg-slate-700 lg:flex">
           {icon({
             className: "w-6 h-6",
           })}
