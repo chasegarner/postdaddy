@@ -1,7 +1,7 @@
 ---
 import { Toaster } from "@/components/ui/toaster";
 import BaseHead from "../components/BaseHead.astro";
-import LoginHeaderLogo from "../components/LoginHeaderLogo.astro";
+import { Logo } from "@/components/Logo";
 
 interface Props {
   title: string;
@@ -25,7 +25,9 @@ const showSidePanel = hidePanel === true;
         <div
           class=`flex flex-col ${showSidePanel ? "min-w-md grow" : "grow-[2]"}`
         >
-          <LoginHeaderLogo />
+          <header class="flex px-4 sm:px-12 pt-12">
+            <Logo />
+          </header>
           <div class="flex justify-center grow">
             <div
               class=`px-4 py-12 max-w-md w-full ${showSidePanel ? "mx-8" : ""}`

@@ -21,10 +21,10 @@ export function LinkSidebarButton(props: LinkSidebarButtonProps) {
 
   return (
     <Tooltip
-      fontSize={"18"}
+      fontSize={"16"}
       label={props.hoverText}
       placement="right"
-      px="10"
+      px="8"
       gutter={16}
     >
       <span>

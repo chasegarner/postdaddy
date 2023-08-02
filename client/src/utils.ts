@@ -265,12 +265,19 @@ export function formatCurrency(
   currency: string,
   fractionDigits = 2
 ) {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: currency,
-    maximumFractionDigits: fractionDigits,
-    minimumFractionDigits: fractionDigits,
-  }).format(value);
+  if (Math.floor(value) === value) {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: currency,
+      maximumFractionDigits: fractionDigits,
+      minimumFractionDigits: fractionDigits,
+    }).format(value);
+  } else {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: currency,
+    }).format(value);
+  }
 }
 
 export function formatBytes(a: number, b = 2) {

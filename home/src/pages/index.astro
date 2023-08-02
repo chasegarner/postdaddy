@@ -6,14 +6,13 @@ import { Hero } from "../components/Hero";
 import { Pricing } from "../components/Pricing";
 import { PrimaryFeatures } from "../components/PrimaryFeatures";
 import { SecondaryFeatures } from "../components/SecondaryFeatures";
-import { Testimonials } from "../components/Testimonials";
 ---
 
 <Main title="PostDaddy" description="The lolz.">
   <Hero />
   <PrimaryFeatures client:load />
   <SecondaryFeatures client:idle />
-  <Testimonials />
+  <!-- <Testimonials /> -->
   <Pricing client:idle />
   <Faqs />
   <CallToAction />

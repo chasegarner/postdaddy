@@ -10,13 +10,14 @@ import { Button } from "./Button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { capitalize, formatCurrency } from "@/lib/utils";
 import {
-  GetSubscriptionPricesResponse,
   loadPricingData,
   SubscriptionFeatures,
   type PaymentPeriod,
   type Price,
+  SubscriptionPrices,
 } from "@/scripts/pricing";
 import { Skeleton } from "./ui/skeleton";
+import { fallbackSubscriptionPrices } from "@/data/fallback-pricing";
 
 interface Plan {
   displayName: string;
@@ -228,16 +229,16 @@ export function Pricing() {
 
 function InnerPricing() {
   const [pricingData, setPricingData] = React.useState<
-    GetSubscriptionPricesResponse | "error" | undefined
+    SubscriptionPrices | "error" | undefined
   >();
 
   async function loadData() {
     const [success, data] = await loadPricingData();
 
     if (success) {
-      setPricingData(data);
+      setPricingData(data.subscriptions);
     } else {
-      setPricingData("error");
+      setPricingData(fallbackSubscriptionPrices);
     }
   }
 
@@ -266,19 +267,19 @@ function InnerPricing() {
     );
   }
 
-  const knownSubscriptionTypes = Object.entries(
-    pricingData.subscriptions.prices.annual,
-  ).map(([type]) => type);
+  const knownSubscriptionTypes = Object.entries(pricingData.prices.annual).map(
+    ([type]) => type,
+  );
 
   return (
     <>
-      {pricingData.subscriptions.sale && (
+      {pricingData.sale && (
         <PromotionBanner
-          title={pricingData.subscriptions.sale.info.title}
+          title={pricingData.sale.info.title}
           icon={FaStar}
           className="mx-4 mt-8 max-w-2xl  sm:mx-auto lg:max-w-none"
         >
-          {pricingData.subscriptions.sale.info.description}
+          {pricingData.sale.info.description}
         </PromotionBanner>
       )}
       <TabsContent value="monthly">
@@ -287,16 +288,12 @@ function InnerPricing() {
             <Plan
               key={`monthly-${planName}`}
               featured={planName === "standard"}
-              price={pricingData.subscriptions.prices.monthly[planName]!}
-              salePrice={
-                pricingData.subscriptions.sale?.prices.monthly[planName]
-              }
+              price={pricingData.prices.monthly[planName]!}
+              salePrice={pricingData.sale?.prices.monthly[planName]}
               name={getUserFacingPlanName(planName)}
               description={getUserFacingPlanDescription(planName)}
               href={Paths.SignUp}
-              features={generateFeaturesList(
-                pricingData.subscriptions.features[planName],
-              )}
+              features={generateFeaturesList(pricingData.features[planName])}
               period="monthly"
             />
           ))}
@@ -308,16 +305,12 @@ function InnerPricing() {
             <Plan
               key={`annual-${planName}`}
               featured={planName === "standard"}
-              price={pricingData.subscriptions.prices.annual[planName]!}
-              salePrice={
-                pricingData.subscriptions.sale?.prices.annual[planName]
-              }
+              price={pricingData.prices.annual[planName]!}
+              salePrice={pricingData.sale?.prices.annual[planName]}
               name={getUserFacingPlanName(planName)}
               description={getUserFacingPlanDescription(planName)}
               href={Paths.SignUp}
-              features={generateFeaturesList(
-                pricingData.subscriptions.features[planName],
-              )}
+              features={generateFeaturesList(pricingData.features[planName])}
               period="annual"
             />
           ))}

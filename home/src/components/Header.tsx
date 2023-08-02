@@ -4,9 +4,9 @@ import clsx from "clsx";
 
 import { Button } from "./Button";
 import { Container } from "./Container";
-import { Logo } from "./Logo";
 import { NavLink } from "./NavLink";
 import { Paths } from "@/lib/paths";
+import { Logo } from "./Logo";
 
 function MobileNavLink({
   href,
@@ -101,12 +101,10 @@ export function Header() {
       <Container>
         <nav className="relative z-50 flex justify-between">
           <div className="flex items-center md:gap-x-12">
-            <a href="#" aria-label="Home">
-              <Logo className="h-10 w-auto" />
-            </a>
+            <Logo />
             <div className="hidden md:flex md:gap-x-6">
               <NavLink href="#features">Features</NavLink>
-              <NavLink href="#testimonials">Testimonials</NavLink>
+              {/* <NavLink href="#testimonials">Testimonials</NavLink> */}
               <NavLink href="#pricing">Pricing</NavLink>
             </div>
           </div>

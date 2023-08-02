@@ -23,7 +23,7 @@ export interface SubscriptionFeatures {
 
 export type PaymentPeriod = keyof Prices;
 
-interface SubscriptionPrices {
+export interface SubscriptionPrices {
   prices: Prices;
   sale?: {
     info: {
