@@ -6,7 +6,7 @@ interface Props {
 
 export function Logo(props: Props) {
   return (
-    <a href="/">
+    <a className="inline-block" href="/">
       <p
         className={cn(
           "font-serif text-2xl font-semibold antialiased",

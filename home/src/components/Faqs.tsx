@@ -4,51 +4,54 @@ import backgroundImage from "../images/background-faqs.jpg";
 const faqs = [
   [
     {
-      question: "Does PostDaddy need my Reddit username and password?",
+      question:
+        "Will I get banned or suspended from Reddit for using PostDaddy?",
       answer:
-        "No. PostDaddy authenticates via Reddit as an application and uses the Reddit Data API to perform actions on your accounts' behalf.",
+        "PostDaddy has built-in protections to ensure that your account doesn't violate any of the Reddit API terms of service. However, you may be banned or suspended if you use PostDaddy to submit content disallowed by the Reddit terms of service.",
+    },
+    {
+      question: "Will I get shadowbanned from Reddit for using PostDaddy?",
+      answer:
+        "Using PostDaddy will not get your account shadowbanned. Posting spam or posting excessively may result in a shadowban. To reduce your chances of a shadow ban, only use Reddit accounts with post or comment history. Established accounts are less likely to be flagged for spam. In the unlikely event that your account gets shadowbanned, you can easily appeal the decision on Reddit.",
+    },
+    {
+      question: "Is PostDaddy affected by the recent Reddit API changes?",
+      answer:
+        "PostDaddy is fully compliant with the new terms of the Reddit API. We're not going anywhere!",
+    },
+  ],
+  [
+    {
+      question: "Do I need to give PostDaddy my Reddit username and password?",
+      answer:
+        "No. When you connect an account, Reddit will prompt you to authorize PostDaddy to act on your behalf. You can revoke this permission at any time on the Connected Accounts page or through application settings on Reddit.",
+    },
+    {
+      question: "Is PostDaddy optimized for mobile devices?",
+      answer:
+        "PostDaddy is fully optimized for mobile devices, desktops, and tablets. Use any device that you'd like.",
+    },
+    {
+      question: "Can I upload NSFW content to Reddit with PostDaddy?",
+      answer: "Yes. Uploading NSFW images, GIFs, and videos is supported.",
+    },
+  ],
+  [
+    {
+      question: "Is there a free trial available for PostDaddy?",
+      answer:
+        "Most features are available on the free plan. Feel free to try all the features and post up to 10 times per month before upgrading.",
+    },
+    {
+      question:
+        "Does PostDaddy have subscription plans for larger businesses and agencies?",
+      answer:
+        "We intend to launch plans and features for businesses by the end of 2023. Stay tuned!",
     },
     {
       question: "How does PostDaddy store my payment information?",
       answer:
-        "All payment methods and information are stored securely via the Stripe payment processor. We don't have direct access to your card information.",
-    },
-    {
-      question: "Will using PostDaddy get me shadowbanned on Reddit?",
-      answer:
-        "PostDaddy has some built-in protections to prevent your account from being shadowbanned. However, it is recommended that you use PostDaddy with accounts that already have posting history and some karma build up.",
-    },
-  ],
-  [
-    {
-      question: "Will using PostDaddy get my account banned from Reddit?",
-      answer:
-        "No, using PostDaddy will not get you banned from Reddit. However, using PostDaddy spam post to Reddit will eventually get your account banned.",
-    },
-    {
-      question: "Can I trial the paid features of PostDaddy before purchasing?",
-      answer:
-        "No, but almost all features of PostDaddy are available to free users.",
-    },
-    {
-      question: "Does PostDaddy have plans for teams or agencies?",
-      answer: "Not yet, but this is planned. Stay tuned for updates.",
-    },
-  ],
-  [
-    {
-      question: "How do you generate reports?",
-      answer:
-        "You just tell us what data you need a report for, and we get our kids to create beautiful charts for you using only the finest crayons.",
-    },
-    {
-      question: "Can we expect more inventory features?",
-      answer: "In life it’s really better to never expect anything at all.",
-    },
-    {
-      question: "I lost my password, how do I get into my account?",
-      answer:
-        "Send us an email and we will send you a copy of our latest password spreadsheet so you can find your information.",
+        "PostDaddy uses Stripe, one of the world's most trusted payment processors, for billing. We have no direct access to your payment information.",
     },
   ],
 ];

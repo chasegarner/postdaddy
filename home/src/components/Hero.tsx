@@ -22,7 +22,7 @@ export function Hero() {
       </h1>
       <p className="mx-auto mt-6 max-w-2xl text-xl tracking-tight text-slate-700">
         Effortlessly schedule posts to expand your reach while saving hours of
-        time.
+        time. Fully mobile-optimized.
       </p>
       <div className="mt-10 flex justify-center gap-x-6">
         <Button href={Paths.SignUp}>Use for free</Button>

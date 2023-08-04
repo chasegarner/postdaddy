@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import React from "react";
 import { Popover, Transition } from "@headlessui/react";
 import clsx from "clsx";
 
@@ -7,6 +7,7 @@ import { Container } from "./Container";
 import { NavLink } from "./NavLink";
 import { Paths } from "@/lib/paths";
 import { Logo } from "./Logo";
+import { cn } from "@/lib/utils";
 
 function MobileNavLink({
   href,
@@ -60,7 +61,7 @@ function MobileNavigation() {
       </Popover.Button>
       <Transition.Root>
         <Transition.Child
-          as={Fragment}
+          as={React.Fragment}
           enter="duration-150 ease-out"
           enterFrom="opacity-0"
           enterTo="opacity-100"
@@ -71,7 +72,7 @@ function MobileNavigation() {
           <Popover.Overlay className="fixed inset-0 bg-slate-300/50" />
         </Transition.Child>
         <Transition.Child
-          as={Fragment}
+          as={React.Fragment}
           enter="duration-150 ease-out"
           enterFrom="opacity-0 scale-95"
           enterTo="opacity-100 scale-100"
@@ -96,8 +97,28 @@ function MobileNavigation() {
 }
 
 export function Header() {
+  const [isInInitialPosition, setIsInInitialPosition] = React.useState(false);
+
+  const handleScroll = () => {
+    const offset = window.scrollY;
+    setIsInInitialPosition(offset < 5);
+  };
+
+  React.useEffect(() => {
+    handleScroll();
+    window.addEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
   return (
-    <header className="py-10">
+    <header
+      className={cn(
+        "sticky top-0 z-20 bg-white py-6",
+        isInInitialPosition ? "" : "drop-shadow-md",
+      )}
+    >
       <Container>
         <nav className="relative z-50 flex justify-between">
           <div className="flex items-center md:gap-x-12">
