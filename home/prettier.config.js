@@ -1,7 +1,7 @@
 /** @type {import("prettier").Options} */
 export default {
   plugins: ["prettier-plugin-astro", "prettier-plugin-tailwindcss"],
-  tailwindFunctions: ["clsx", "twJoin", "twMerge"],
+  tailwindFunctions: ["clsx", "twJoin", "twMerge", "cn"],
   overrides: [
     {
       files: "**/*.astro",

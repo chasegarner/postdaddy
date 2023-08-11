@@ -6,7 +6,7 @@ interface Props {
 
 const props = Astro.props;
 
-const className = cn("font-serif text-3xl mb-6", props.class);
+const className = cn("mb-6 font-serif text-3xl", props.class);
 ---
 
 <h2 class={className}><slot /></h2>

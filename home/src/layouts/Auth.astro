@@ -21,14 +21,14 @@ const showSidePanel = hidePanel === true;
   </head>
   <body>
     <main>
-      <div class="flex flex-row min-h-screen">
+      <div class="flex min-h-screen flex-row">
         <div
           class=`flex flex-col ${showSidePanel ? "min-w-md grow" : "grow-[2]"}`
         >
-          <header class="flex px-4 sm:px-12 pt-12">
+          <header class="flex px-4 pt-12 sm:px-12">
             <Logo />
           </header>
-          <div class="flex justify-center grow">
+          <div class="flex grow justify-center">
             <div
               class=`px-4 py-12 max-w-md w-full ${showSidePanel ? "mx-8" : ""}`
             >
