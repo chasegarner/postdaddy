@@ -2,7 +2,6 @@ from collections.abc import Callable
 import functools
 from http import HTTPStatus
 from typing import Any, Literal, TypedDict
-import uuid
 
 from aws_lambda_powertools import Tracer
 import pytz
@@ -12,6 +11,10 @@ from shared.routing import ErrorResponse, RequestContext, RouteHandler
 from shared.settings import UserSettings
 from shared.teams import TeamManager
 from shared.user import User, UserPool
+
+
+_PERSONAL_CONTEXT_UUID_STRING = "00000000-0000-0000-0000-000000000000"
+
 
 tracer = Tracer()
 
@@ -37,7 +40,7 @@ def _build_authorized_user(
     user = user_pool.get_user(auth_token)
     if not user:
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "User not found.")
-    if user.can_spoof() and context.headers.get("x-spoof"):
+    if context.headers.get("x-spoof") and user.can_spoof():
         spoofed_user = user_pool.get_user_via_username(context.headers["x-spoof"])
         if not spoofed_user:
             raise ErrorResponse(HTTPStatus.NOT_FOUND, "User not found.")
@@ -47,34 +50,15 @@ def _build_authorized_user(
 
 def _build_principal(
     user_pool: UserPool,
-    team_manager: TeamManager,
+    _team_manager: TeamManager,
     context: RequestContext,
 ):
     if not (auth_token := context.cookies.get("auth")):
         raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Cookies missing")
     authorized_user = _build_authorized_user(user_pool, auth_token, context)
-    user_id = authorized_user["user"].id
-    try:
-        assumed_entity = context.headers["x-as"]
-    except KeyError:
-        assumed_entity = user_id
-    else:
-        try:
-            uuid.UUID(assumed_entity[1:])
-        except ValueError:
-            raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
 
-    if assumed_entity.startswith("t"):
-        if not team_manager.is_user_in_team(user_id, assumed_entity):
-            raise ErrorResponse(HTTPStatus.FORBIDDEN, "Access denied")
-        # TODO (PD-10): Check that a context is set, and that the user is associated with it
-        context_id = context.headers.get("x-context")
-        if context_id is None:
-            raise ErrorResponse(HTTPStatus.BAD_REQUEST, "Missing context in request")
-    else:
-        if assumed_entity != user_id:
-            raise ErrorResponse(HTTPStatus.UNAUTHORIZED, "Access denied")
-        context_id = "PERSONAL"
+    assumed_entity = authorized_user["user"].id
+    context_id = _PERSONAL_CONTEXT_UUID_STRING
 
     return _build_traced_principal(
         assumed_entity, context_id, authorized_user, auth_token
@@ -87,7 +71,10 @@ def _build_user_principal(user_pool: UserPool, context: RequestContext):
     authorized_user = _build_authorized_user(user_pool, auth_token, context)
 
     return _build_traced_principal(
-        authorized_user["user"].id, "PERSONAL", authorized_user, auth_token
+        authorized_user["user"].id,
+        _PERSONAL_CONTEXT_UUID_STRING,
+        authorized_user,
+        auth_token,
     )
 
 

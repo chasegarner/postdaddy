@@ -87,7 +87,7 @@ class HighLevelCognitoClient:
             self._client.exceptions.InvalidParameterException,
         ):
             raise BadInputError
-        user_id = id_builder.get_unique_id("u")
+        user_id = id_builder.get_unique_id()
         self._client.admin_update_user_attributes(
             UserPoolId=self._pool_id,
             Username=credentials.username,
@@ -258,7 +258,7 @@ class HighLevelCognitoClient:
             Password=password,
             Permanent=True,
         )
-        unique_user_id = id_builder.get_unique_id("u")
+        unique_user_id = id_builder.get_unique_id()
         self._client.admin_update_user_attributes(
             UserPoolId=self._pool_id,
             Username=email_address,

@@ -10,8 +10,8 @@ class UniquenessTestRow(TypedDict):
 
 
 class IdBuilder(metaclass=abc.ABCMeta):
-    def get_unique_id(self, prefix: str) -> str:
-        return f"{prefix}{self._get_unique_id()}"
+    def get_unique_id(self) -> str:
+        return self._get_unique_id()
 
     @abc.abstractmethod
     def _get_unique_id(self) -> str:
