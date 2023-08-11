@@ -21,9 +21,14 @@ export function Footer() {
           </div>
           <nav className="mt-10 text-sm" aria-label="quick links">
             <div className="-my-1 flex justify-center gap-x-6">
-              <NavLink href="#features">Features</NavLink>
+              <NavLink href="/#features">Features</NavLink>
               {/* <NavLink href="#testimonials">Testimonials</NavLink> */}
-              <NavLink href="#pricing">Pricing</NavLink>
+              <NavLink href="/#pricing">Pricing</NavLink>
+              <p className="inline-block select-none rounded-lg px-2 py-1 text-sm text-slate-700">
+                &bull;
+              </p>
+              <NavLink href="/terms-of-service">Terms of Service</NavLink>
+              <NavLink href="/privacy-policy">Privacy Policy</NavLink>
             </div>
           </nav>
         </div>

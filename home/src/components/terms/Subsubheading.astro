@@ -1,0 +1,11 @@
+---
+import { cn } from "@/lib/utils";
+interface Props {
+  class?: string;
+}
+
+const props = Astro.props;
+const className = cn("font-serif text-xl mb-4", props.class);
+---
+
+<h4 class={className}><slot /></h4>

@@ -124,9 +124,9 @@ export function Header() {
           <div className="flex items-center md:gap-x-12">
             <Logo />
             <div className="hidden md:flex md:gap-x-6">
-              <NavLink href="#features">Features</NavLink>
+              <NavLink href="/#features">Features</NavLink>
               {/* <NavLink href="#testimonials">Testimonials</NavLink> */}
-              <NavLink href="#pricing">Pricing</NavLink>
+              <NavLink href="/#pricing">Pricing</NavLink>
             </div>
           </div>
           <div className="flex items-center gap-x-5 md:gap-x-8">
