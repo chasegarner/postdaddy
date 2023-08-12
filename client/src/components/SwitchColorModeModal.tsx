@@ -66,7 +66,7 @@ export function SwitchColorModeModal(props: Props) {
 
     const [success, response] = await updateSettings(
       { color_mode: colorMode },
-      dispatch
+      dispatch,
     );
 
     if (!success) {

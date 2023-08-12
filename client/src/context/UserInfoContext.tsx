@@ -53,7 +53,7 @@ const UserInfoContext = React.createContext<
 
 function userInfoReducer(
   state: ApplicationState,
-  action: Action
+  action: Action,
 ): ApplicationState {
   switch (action.type) {
     case "load": {
@@ -172,7 +172,7 @@ function useDatePreferences() {
 export async function reloadUserInfo(
   dispatch: Dispatch,
   reloadPage = false,
-  onFail?: () => void
+  onFail?: () => void,
 ): AsyncApiResponse<ApplicationContext> {
   if (reloadPage) {
     dispatch({
@@ -203,7 +203,7 @@ export async function reloadUserInfo(
 }
 
 export async function reloadRedditPostContext(
-  dispatch: Dispatch
+  dispatch: Dispatch,
 ): AsyncApiResponse<RedditPostContext> {
   const [success, response, code] = await getRedditPostContext();
 

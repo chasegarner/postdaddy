@@ -18,7 +18,7 @@ export function DateRangePresetSelectionButtons(props: Props) {
       lastThirtyDayRange: getOffsetDateRangeFromToday(-29, timezone),
       lastNinetyDayRange: getOffsetDateRangeFromToday(-89, timezone),
     }),
-    [timezone]
+    [timezone],
   );
 
   function getColorScheme(range: DateRange) {

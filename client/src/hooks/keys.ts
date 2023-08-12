@@ -10,7 +10,7 @@ interface ShortcutCombination {
 export const useKeyPress = (
   shortcut: ShortcutCombination,
   callback: (event: KeyboardEvent) => void,
-  node = null
+  node = null,
 ) => {
   // implement the callback ref pattern
   const callbackRef = useRef(callback);
@@ -27,7 +27,7 @@ export const useKeyPress = (
         }
       }
     },
-    [shortcut]
+    [shortcut],
   );
 
   useEffect(() => {

@@ -72,8 +72,8 @@ export function MultiSelectPopover(props: Props) {
                     if (selected) {
                       onOptionsChange(
                         selectedOptions.filter(
-                          (activeOption) => activeOption !== value
-                        )
+                          (activeOption) => activeOption !== value,
+                        ),
                       );
                     } else {
                       onOptionsChange([...selectedOptions, value]);

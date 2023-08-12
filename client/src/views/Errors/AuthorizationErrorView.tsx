@@ -47,7 +47,7 @@ export function AuthorizationErrorView(props: Props) {
         justify={"center"}
         direction={useBreakpointValue(
           { base: "column", md: "row" },
-          { ssr: false }
+          { ssr: false },
         )}
       >
         <Button

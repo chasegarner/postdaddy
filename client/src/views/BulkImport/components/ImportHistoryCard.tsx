@@ -119,14 +119,14 @@ export function ImportHistoryCard() {
                         <Text title={session.from_filename}>
                           {truncateStringWithEllipsis(
                             session.from_filename,
-                            isDesktop ? 30 : 24
+                            isDesktop ? 30 : 24,
                           )}
                         </Text>
                         <Text fontSize={"xs"} color="chakra-placeholder-color">
                           {makeDateString(
                             session.upload_date,
                             timezone,
-                            use24HourTime
+                            use24HourTime,
                           )}
                         </Text>
                       </Stack>
@@ -167,12 +167,12 @@ export function ImportHistoryCard() {
                                   title: "Deleted saved import session.",
                                   description: `Removed session from file ${truncateStringWithEllipsis(
                                     session.from_filename,
-                                    25
+                                    25,
                                   )} successfully.`,
                                   type: NotificationType.Success,
                                   hasClose: true,
                                 },
-                                toast
+                                toast,
                               );
                               close();
                               await getSessions();
@@ -180,7 +180,7 @@ export function ImportHistoryCard() {
                               showApiError(
                                 toast,
                                 "Failed to delete import session.",
-                                response
+                                response,
                               );
                             }
                             setLoading(false);
@@ -201,7 +201,7 @@ export function ImportHistoryCard() {
 function makeDateString(
   iso_date: string,
   timezone: string | undefined,
-  use24HourTime: boolean
+  use24HourTime: boolean,
 ) {
   const userLang = navigator.language;
   return DateTime.fromISO(iso_date)

@@ -30,7 +30,7 @@ export function CreatePostView() {
       searchParams.get("dayOfWeek"),
       timezone,
       initialHour,
-      initialMinutes
+      initialMinutes,
     ) ?? getInitialDate(searchParams.get("initialDate"), timezone);
 
   const initialSubreddit = searchParams.get("subreddit") ?? "";
@@ -78,7 +78,7 @@ export function CreatePostView() {
           state,
           validationRules,
           undefined,
-          timezone
+          timezone,
         );
         if (success) {
           // The use of sleep(...) here and below is to allow Dynamo GSIs time to become fully consistent.
@@ -92,7 +92,7 @@ export function CreatePostView() {
               type: NotificationType.Success,
               hasClose: true,
             },
-            toast
+            toast,
           );
           return true;
         } else {
@@ -108,7 +108,7 @@ function getNextDayOfWeek(
   dayOfWeekParam: string | null,
   timezone: string | undefined,
   initialHour: number | undefined,
-  initialMinutes: number | undefined
+  initialMinutes: number | undefined,
 ) {
   if (dayOfWeekParam === null) {
     return undefined;
@@ -153,7 +153,7 @@ function getNextDayOfWeek(
 
 function getInitialDate(
   initialDateParam: string | null,
-  timezone: string | undefined
+  timezone: string | undefined,
 ) {
   const defaultDate = nowWithTimezoneOffset(timezone).toJSDate();
 

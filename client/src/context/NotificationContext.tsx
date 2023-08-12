@@ -28,7 +28,7 @@ export interface Notification {
 export function generateNotification(
   notification: Notification,
   toast: ReturnType<typeof useToast>,
-  autoclose: boolean = true
+  autoclose: boolean = true,
 ) {
   toast({
     position: "top-right",
@@ -50,7 +50,7 @@ export function showApiError(
   toast: ReturnType<typeof useToast>,
   title: string,
   error: ApiErrorType,
-  autoclose: boolean = true
+  autoclose: boolean = true,
 ) {
   let description: string;
   if (typeof error === "string") {
@@ -70,12 +70,12 @@ export function showApiError(
       hasClose: true,
     },
     toast,
-    autoclose
+    autoclose,
   );
 }
 
 function buildIcon(
-  notificationType: NotificationType
+  notificationType: NotificationType,
 ): React.ComponentProps<typeof Notification>["icon"] {
   switch (notificationType) {
     case NotificationType.Success:

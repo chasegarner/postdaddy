@@ -116,7 +116,7 @@ interface GetRedditPostContextResponse extends GenericSuccessResponse {
 
 export async function getRedditPostContext(): AsyncApiResponse<GetRedditPostContextResponse> {
   const response = await runGetRequest(
-    getApiEndpoint("context/reddit/post_stats")
+    getApiEndpoint("context/reddit/post_stats"),
   );
   return makeApiResponse(response);
 }

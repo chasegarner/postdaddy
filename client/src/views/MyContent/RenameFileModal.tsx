@@ -25,7 +25,7 @@ export function RenameFileModal(props: RenameFileModalProps) {
     props.setFileLoading(true);
     const [success, response] = await updateContentFilename(
       props.file.id,
-      newFilename.trim()
+      newFilename.trim(),
     );
     if (success) {
       props.onUpdate(response.file);

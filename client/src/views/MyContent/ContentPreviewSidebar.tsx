@@ -172,7 +172,7 @@ export function ContentPreviewSidebar(props: Props) {
             value={makeShortFormatDate(
               file.upload_date,
               timezone,
-              use24HourTime
+              use24HourTime,
             )}
           />
           <InfoLabel

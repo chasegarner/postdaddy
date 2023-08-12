@@ -210,7 +210,7 @@ export function Uploader(props: Props) {
         classification,
       });
     },
-    [params, classification]
+    [params, classification],
   );
 
   async function generateParameters() {

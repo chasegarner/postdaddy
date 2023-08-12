@@ -25,7 +25,7 @@ export const LoadingSelect = <T,>(props: LoadingSelectProps<T>) => {
           const value: string = event.target.value;
           if (props.additionalValues) {
             const match = props.additionalValues.find(
-              (item) => item.value === value
+              (item) => item.value === value,
             );
             if (match && match.onChange) {
               return match.onChange(match.value);

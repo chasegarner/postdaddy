@@ -166,7 +166,7 @@ function InnerView(props: InnerProps) {
 
   const columns = React.useMemo(
     () => buildImportTableColumns(use24HourTime, pendingPostsManager.display),
-    [use24HourTime, pendingPostsManager.display]
+    [use24HourTime, pendingPostsManager.display],
   );
 
   const validCount = pendingPostsManager.posts.stats.valid;
@@ -205,7 +205,7 @@ function InnerView(props: InnerProps) {
         setLoading(true);
         const [success, response] = await confirmPendingPosts(
           importId,
-          normalizedTimezone
+          normalizedTimezone,
         );
         if (!success) {
           showApiError(toast, "Failed to schedule posts.", response);
@@ -267,7 +267,7 @@ function InnerView(props: InnerProps) {
     <ProcessLayout
       title={truncateStringWithEllipsis(
         pendingPostsManager.session.sourceFilename,
-        isDesktop ? 30 : 20
+        isDesktop ? 30 : 20,
       )}
       backButtonText="Finish later"
       backButtonAction={returnHome}
@@ -305,7 +305,7 @@ function InnerView(props: InnerProps) {
                       size={isDesktop ? "md" : "sm"}
                       onClick={async () =>
                         await showConfirmImportDialog(
-                          pendingPostsManager.session.id
+                          pendingPostsManager.session.id,
                         )
                       }
                     >
@@ -321,7 +321,7 @@ function InnerView(props: InnerProps) {
                   size={isDesktop ? "md" : "sm"}
                   onClick={async () =>
                     await showCancelImportDialog(
-                      pendingPostsManager.session.sourceFilename
+                      pendingPostsManager.session.sourceFilename,
                     )
                   }
                 >
@@ -364,7 +364,7 @@ function InnerView(props: InnerProps) {
               leftFloatColumn={buildImportTableFloatingLeftColumn()}
               rightFloatColumn={buildImportTableFloatingRightColumn(
                 onEditClick,
-                onDeleteClick
+                onDeleteClick,
               )}
               stickyHeaders={true}
             ></RPTable>

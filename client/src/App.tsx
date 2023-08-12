@@ -64,7 +64,7 @@ export const App = () => {
       Crisp.setTokenId(userInfo.state.context.user.chat.token);
       Crisp.user.setEmail(
         userInfo.state.context.user.email,
-        userInfo.state.context.user.chat.signature
+        userInfo.state.context.user.chat.signature,
       );
       Crisp.load();
       Crisp.setZIndex(1300);

@@ -53,12 +53,12 @@ export function FileDeleteModal(props: Props) {
           title: "File Deleted",
           description: `File "${truncateStringWithEllipsis(
             props.file.filename,
-            28
+            28,
           )}" was deleted successfully.`,
           type: NotificationType.Success,
           hasClose: true,
         },
-        toast
+        toast,
       );
       props.onDelete();
     } else {

@@ -65,7 +65,7 @@ interface FieldWrapperProps {
 function FieldWrapper(props: FieldWrapperProps) {
   const isDesktop = useBreakpointValue(
     { base: false, lg: true },
-    { fallback: "lg" }
+    { fallback: "lg" },
   );
   return (
     <FormControl isInvalid={props.isInvalid}>

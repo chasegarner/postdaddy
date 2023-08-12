@@ -115,7 +115,7 @@ export function EnagagementChart(props: Props) {
 function buildDailySeries(
   dateRange: DateRange,
   data: Record<string, BaseAnalytics>,
-  timezone: string | undefined
+  timezone: string | undefined,
 ) {
   const dates = getSimpleDatesInRange(dateRange, timezone);
 

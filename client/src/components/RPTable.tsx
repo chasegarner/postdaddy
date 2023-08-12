@@ -34,11 +34,11 @@ interface Props<RowType, ErrorType = void> {
 }
 
 export const RPTable = <RowType, ErrorType = void>(
-  props: Props<RowType, ErrorType>
+  props: Props<RowType, ErrorType>,
 ) => {
   const errorBackgroundColor: BackgroundProps["bgColor"] = useColorModeValue(
     "red.100",
-    "red.900"
+    "red.900",
   );
   const innerContent =
     props.rows === "error" ? (
@@ -56,7 +56,7 @@ export const RPTable = <RowType, ErrorType = void>(
         props.keyGetter,
         errorBackgroundColor,
         props.leftFloatColumn,
-        props.rightFloatColumn
+        props.rightFloatColumn,
       )
     ) : (
       renderSkeletonRows(props.loadingRowCount ?? 5, props.columns)
@@ -68,7 +68,7 @@ export const RPTable = <RowType, ErrorType = void>(
     // the key within the theme, in this case `theme.colors`
     "colors",
     // the subkey(s), resolving to `theme.colors.red.100`
-    ["gray.400"]
+    ["gray.400"],
     // a single fallback or fallback array matching the length of the previous arg
   );
 
@@ -149,7 +149,7 @@ function renderRows<RowType, ErrorType = void>(
   keyGetter: (row: RowType) => string,
   errorBackgroundColor: BackgroundProps["bgColor"],
   leftFloat?: FloatingColumn<RowType>,
-  rightFloat?: FloatingColumn<RowType>
+  rightFloat?: FloatingColumn<RowType>,
 ) {
   const tableRowInfo: [JSX.Element[], RowType, boolean][] = rows.map(
     (row, index) => {
@@ -188,7 +188,7 @@ function renderRows<RowType, ErrorType = void>(
         );
       });
       return [tableData, row, rowValid];
-    }
+    },
   );
 
   return tableRowInfo.map((contents, index) => {
@@ -216,7 +216,7 @@ function renderRows<RowType, ErrorType = void>(
 
 function renderSkeletonRows<RowType, ErrorType = void>(
   rowCount: number,
-  columns: Column<RowType, ErrorType>[]
+  columns: Column<RowType, ErrorType>[],
 ) {
   return [...Array(rowCount)].map((_, index) => (
     <Tr key={`skeleton-row-${index}`}>
@@ -243,7 +243,7 @@ export interface Column<RowType, ErrorType = void> {
   errorTransformer?: (
     row: RowType,
     errors: ErrorType,
-    index: number
+    index: number,
   ) => string | JSX.Element | null;
   fullWidth?: boolean;
 }

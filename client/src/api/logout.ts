@@ -10,7 +10,7 @@ export async function logout() {
       getAuthEndpoint("logout"),
       undefined,
       undefined,
-      false
+      false,
     );
   } catch (e) {
     console.error(e);

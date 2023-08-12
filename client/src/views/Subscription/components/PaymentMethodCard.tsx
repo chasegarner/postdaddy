@@ -88,7 +88,7 @@ export function PaymentMethodCard(props: Props) {
                   hasClose: true,
                 },
                 toast,
-                false
+                false,
               );
               return;
             }

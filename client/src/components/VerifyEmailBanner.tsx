@@ -33,7 +33,7 @@ export function VerifyEmailBanner(props: Props) {
 
   const isMobile = useBreakpointValue(
     { base: true, md: false },
-    { ssr: false }
+    { ssr: false },
   );
 
   async function resendConfirmationEmail() {
@@ -48,7 +48,7 @@ export function VerifyEmailBanner(props: Props) {
           type: NotificationType.Informational,
           hasClose: true,
         },
-        toast
+        toast,
       );
       setUsed(true);
     } else {

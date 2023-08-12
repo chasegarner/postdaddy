@@ -55,13 +55,13 @@ export type GetCreatorInsightsResponse =
   | GetCreatorInsightsUnavailableResponse;
 
 export async function getCreatorData(
-  username: string
+  username: string,
 ): AsyncApiResponse<GetCreatorInsightsResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/data/redditor/all"),
     {
       user: username,
-    }
+    },
   );
   return makeApiResponse(response);
 }

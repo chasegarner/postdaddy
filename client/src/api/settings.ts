@@ -9,7 +9,7 @@ import {
 } from "./base";
 
 async function updateSettingsRaw(
-  settings: Partial<AllSwitches>
+  settings: Partial<AllSwitches>,
 ): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPutRequest(getApiEndpoint("settings"), settings);
   return makeApiResponse(response);
@@ -17,7 +17,7 @@ async function updateSettingsRaw(
 
 export async function updateSettings(
   settings: Partial<AllSwitches>,
-  dispatch: ReturnType<typeof useContextDispatch>
+  dispatch: ReturnType<typeof useContextDispatch>,
 ): AsyncApiResponse<GenericSuccessResponse> {
   const [success, result, code] = await updateSettingsRaw(settings);
   if (success) {

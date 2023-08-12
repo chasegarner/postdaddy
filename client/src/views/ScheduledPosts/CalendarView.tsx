@@ -12,7 +12,7 @@ export function CalendarView() {
   const { timezone } = useDatePreferences();
 
   let [currentMonth, _setCurrentMonth] = React.useState<DateTime>(
-    DateTime.now().startOf("month").setZone(timezone)
+    DateTime.now().startOf("month").setZone(timezone),
   );
 
   React.useEffect(() => {
@@ -39,7 +39,7 @@ export function CalendarView() {
         changeSortOrder,
         paginationInfo,
         filtersEnabled,
-        clearAllFilters
+        clearAllFilters,
       ) => (
         <CalendarMainView
           posts={rows}

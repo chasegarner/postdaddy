@@ -23,7 +23,6 @@ import { ChangeSubscriptionView } from "./views/Subscription/ChangeSubscriptionV
 import {
   ChakraProvider,
   ColorModeScript,
-  defineStyleConfig,
   extendTheme,
   StyleFunctionProps,
 } from "@chakra-ui/react";
@@ -34,8 +33,8 @@ import { StripeProvider } from "./context/StripeContext";
 import { ActionStackProvider } from "./utilities/ActionStack/action-stack.provider";
 import { buttonTheme } from "./styles/button";
 import App from "./App";
-import "@fontsource/georama/variable.css";
-import "@fontsource/inter/variable.css";
+import "@fontsource-variable/georama";
+import "@fontsource-variable/inter";
 import { Crisp } from "crisp-sdk-web";
 import { ConfirmSubscriptionView } from "./views/Subscription/ConfirmSubscriptionView";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -209,11 +208,11 @@ const theTheme = extendTheme(
       },
     },
     fonts: {
-      heading: `GeoramaVariable, -apple-system, system-ui, sans-serif`,
-      body: "InterVariable, -apple-system, system-ui, sans-serif",
+      heading: `"Georama Variable", -apple-system, system-ui, sans-serif`,
+      body: `"Inter Variable", -apple-system, system-ui, sans-serif`,
     },
   },
-  theme
+  theme,
 );
 
 function TopLevelLayout() {

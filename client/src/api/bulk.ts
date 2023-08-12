@@ -81,8 +81,8 @@ export async function uploadAndImportPosts(
   onProgress: (
     percent: number | undefined,
     loaded: number,
-    total: number | undefined
-  ) => void
+    total: number | undefined,
+  ) => void,
 ): AsyncApiResponse<UploadBulkPostsResponse, ServerError> {
   const data = new FormData();
   data.append("file", file);
@@ -94,7 +94,7 @@ export async function uploadAndImportPosts(
       localzone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     },
     true,
-    onProgress
+    onProgress,
   );
 
   return makeApiResponse(response);
@@ -107,7 +107,7 @@ export interface GetImportedPostsResponse extends GenericSuccessResponse {
 
 export async function getPendingPosts(
   importId: string,
-  localzone: string
+  localzone: string,
 ): AsyncApiResponse<GetImportedPostsResponse> {
   const response = await runGetRequest(getApiEndpoint("reddit/posts/import"), {
     import_id: importId,
@@ -123,7 +123,7 @@ interface ReloadPendingPostsResponse extends GenericSuccessResponse {
 export async function reloadPendingPosts(
   sessionId: string,
   entries: number[],
-  localzone: string
+  localzone: string,
 ): AsyncApiResponse<ReloadPendingPostsResponse> {
   const response = await runPostRequest(
     getApiEndpoint("reddit/posts/import/select"),
@@ -131,7 +131,7 @@ export async function reloadPendingPosts(
       session: sessionId,
       entries,
       localzone,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -142,7 +142,7 @@ interface UploadAuthorizationTokenReponse extends GenericSuccessResponse {
 
 export async function getUploadAuthorizationToken(
   filename: string,
-  checksum: string
+  checksum: string,
 ): AsyncApiResponse<UploadAuthorizationTokenReponse, ServerError> {
   const response = await runPutRequest(getApiEndpoint("reddit/posts/import"), {
     filename,
@@ -156,13 +156,13 @@ export interface DeleteImportSessionResponse extends GenericSuccessResponse {
 }
 
 export async function deleteImportSession(
-  importId: string
+  importId: string,
 ): AsyncApiResponse<DeleteImportSessionResponse> {
   const response = await runDeleteRequest(
     getApiEndpoint("reddit/posts/import"),
     {
       import_id: importId,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -174,7 +174,7 @@ export interface UpdatePendingPostResponse extends GenericSuccessResponse {
 export async function updatePendingPost(
   importId: string,
   index: number,
-  post: CreateStandalonePostPayload
+  post: CreateStandalonePostPayload,
 ): AsyncApiResponse<UpdatePendingPostResponse> {
   const response = await runPutRequest(
     getApiEndpoint("reddit/posts/import/update"),
@@ -182,7 +182,7 @@ export async function updatePendingPost(
       import_id: importId,
       index: index,
       post: post,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -193,14 +193,14 @@ export interface DeletePendingPostResponse extends GenericSuccessResponse {
 
 export async function deletePendingPost(
   importId: string,
-  index: number
+  index: number,
 ): AsyncApiResponse<DeletePendingPostResponse> {
   const response = await runPutRequest(
     getApiEndpoint("reddit/posts/import/delete"),
     {
       import_id: importId,
       index: index,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -211,14 +211,14 @@ interface RestorePendingPostResponse extends GenericSuccessResponse {
 
 export async function restorePendingPost(
   importId: string,
-  index: number
+  index: number,
 ): AsyncApiResponse<RestorePendingPostResponse> {
   const response = await runPutRequest(
     getApiEndpoint("reddit/posts/import/restore"),
     {
       import_id: importId,
       index: index,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -230,14 +230,14 @@ interface ConfirmImportedPostsResponse extends GenericSuccessResponse {
 
 export async function confirmPendingPosts(
   importId: string,
-  localzone: string
+  localzone: string,
 ): AsyncApiResponse<ConfirmImportedPostsResponse | GenericSuccessResponse> {
   const response = await runPostRequest(
     getApiEndpoint("reddit/posts/import/accept"),
     {
       import_id: importId,
       localzone,
-    }
+    },
   );
   return makeApiResponse(response, new Set([200, 207]));
 }

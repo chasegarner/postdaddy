@@ -32,14 +32,14 @@ export type SubredditRulesResponse =
 
 export async function getSubredditRules(
   subredditName: string,
-  account: string
+  account: string,
 ): AsyncApiResponse<SubredditRulesResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/subreddit/rules"),
     {
       account,
       subreddit: subredditName,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -74,14 +74,14 @@ export type GetSubredditTimesResponse =
   | GetSubredditTimesUnavailableResponse;
 
 export async function getSubredditBestTimes(
-  subreddit_name: string
+  subreddit_name: string,
 ): AsyncApiResponse<GetSubredditTimesResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/data/subreddit/times"),
     {
       name: subreddit_name,
       localzone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    }
+    },
   );
   return makeApiResponse(response, new Set([200, 202]));
 }
@@ -153,14 +153,14 @@ export type GetSubredditInsightsResponse =
   | GetSubredditInsightsUnavailableResponse;
 
 export async function getSubredditData(
-  subreddit_name: string
+  subreddit_name: string,
 ): AsyncApiResponse<GetSubredditInsightsResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/data/subreddit/all"),
     {
       name: subreddit_name,
       period: "year",
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -196,7 +196,7 @@ export async function getSubredditMedia(
   subredditName: string,
   period: SubredditPeriod,
   pageNumber: number,
-  pageSize: number = 25
+  pageSize: number = 25,
 ): AsyncApiResponse<GetSubredditMediaResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/data/subreddit/inspiration"),
@@ -205,7 +205,7 @@ export async function getSubredditMedia(
       period: period,
       size: pageSize.toString(),
       page: pageNumber.toString(),
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -245,13 +245,13 @@ export type GetSubredditAttributesResponse =
   | GetSubredditAttributesUnavailableResponse;
 
 export async function getSubredditAttributes(
-  subredditName: string
+  subredditName: string,
 ): AsyncApiResponse<GetSubredditAttributesResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/data/subreddit/attributes"),
     {
       name: subredditName,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -288,14 +288,14 @@ export type GetSubredditAutoCompletionsResponse =
 
 export async function getSubredditAutoCompletions(
   query: string,
-  nsfw: boolean
+  nsfw: boolean,
 ): AsyncApiResponse<GetSubredditAutoCompletionsResponse> {
   const response = await runGetRequest(
     getApiEndpoint("public/reddit/data/subreddit/autocomplete"),
     {
       name: query,
       nsfw: `${nsfw}`,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -331,14 +331,14 @@ interface FlairLoadingError {
 
 export async function getSubredditLinkFlair(
   account: string,
-  subreddit: string
+  subreddit: string,
 ): AsyncApiResponse<GetSubredditLinkFlairResponse, FlairLoadingError> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/subreddit/link-flair"),
     {
       account,
       subreddit,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -352,11 +352,11 @@ export interface GetUserSubredditInfoResponse extends GenericSuccessResponse {
 }
 
 export async function getUserSubredditInfo(
-  subreddit: string
+  subreddit: string,
 ): AsyncApiResponse<GetUserSubredditInfoResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/subreddits/info"),
-    { name: subreddit }
+    { name: subreddit },
   );
   return makeApiResponse(response);
 }
@@ -366,11 +366,11 @@ interface FavoriteSubredditResponse extends GenericSuccessResponse {
 }
 
 export async function favoriteSubreddit(
-  subreddit: string
+  subreddit: string,
 ): AsyncApiResponse<FavoriteSubredditResponse> {
   const response = await runPutRequest(
     getApiEndpoint("reddit/subreddits/favorite"),
-    { name: subreddit }
+    { name: subreddit },
   );
   return makeApiResponse(response);
 }
@@ -380,11 +380,11 @@ interface UnfavoriteSubredditResponse extends GenericSuccessResponse {
 }
 
 export async function unfavoriteSubreddit(
-  subreddit: string
+  subreddit: string,
 ): AsyncApiResponse<UnfavoriteSubredditResponse> {
   const response = await runPutRequest(
     getApiEndpoint("reddit/subreddits/unfavorite"),
-    { name: subreddit }
+    { name: subreddit },
   );
   return makeApiResponse(response);
 }
@@ -395,14 +395,14 @@ interface AutocompleteSubredditsResponse extends GenericSuccessResponse {
 
 export async function autocompleteSubreddits(
   query: string,
-  status: LifecycleStatus | undefined
+  status: LifecycleStatus | undefined,
 ): AsyncApiResponse<AutocompleteSubredditsResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/subreddits/autocomplete"),
     {
       query,
       status,
-    }
+    },
   );
   return makeApiResponse(response);
 }

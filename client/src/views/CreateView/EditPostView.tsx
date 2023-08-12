@@ -33,7 +33,7 @@ export function EditPostView() {
   const params = useParams<{ postId: string }>();
   const [error, setError] = React.useState<number | undefined>(undefined);
   const [existingPost, setExistingPost] = React.useState<PostRow | undefined>(
-    undefined
+    undefined,
   );
 
   const { timezone } = useDatePreferences();
@@ -130,7 +130,7 @@ export function EditPostView() {
 
   const { day, hours, minutes } = splitDate(
     existingPost.date_scheduled,
-    timezone
+    timezone,
   );
 
   const selectedDeletionOptions = existingPost.deletion_options;
@@ -192,7 +192,7 @@ export function EditPostView() {
           state,
           validationRules,
           params["postId"],
-          timezone
+          timezone,
         );
         if (success) {
           await sleep(2000);
@@ -204,7 +204,7 @@ export function EditPostView() {
               type: NotificationType.Success,
               hasClose: true,
             },
-            toast
+            toast,
           );
           return true;
         } else {

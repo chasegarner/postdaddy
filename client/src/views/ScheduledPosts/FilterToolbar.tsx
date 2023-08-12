@@ -23,7 +23,7 @@ interface Props {
 export function FilterToolbar(props: Props) {
   const [allSeenSubreddits] = React.useState<Set<string>>(new Set());
   props.rows?.forEach((value) =>
-    allSeenSubreddits.add(value.content.subreddit)
+    allSeenSubreddits.add(value.content.subreddit),
   );
 
   const availableSubreddits = Array.from(allSeenSubreddits).sort();
@@ -61,7 +61,7 @@ export function FilterToolbar(props: Props) {
           value={props.selectedSubreddit}
           onChange={(e) =>
             props.onSubredditChange(
-              e.target.value === "" ? undefined : e.target.value
+              e.target.value === "" ? undefined : e.target.value,
             )
           }
         >

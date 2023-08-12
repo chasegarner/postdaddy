@@ -24,7 +24,7 @@ export function ConfirmSubscriptionView() {
   const [attempts, setAttempts] = React.useState(5);
   const [subscriptionState, setSubscriptionState] =
     React.useState<SubscriptionState>(
-      subscription.current === null ? "waiting" : "confirmed"
+      subscription.current === null ? "waiting" : "confirmed",
     );
 
   useInterval(
@@ -45,7 +45,7 @@ export function ConfirmSubscriptionView() {
         setSubscriptionState("error");
       }
     },
-    subscriptionState === "waiting" ? 2000 : null
+    subscriptionState === "waiting" ? 2000 : null,
   );
 
   if (subscriptionState === "confirmed") {
@@ -64,7 +64,7 @@ export function ConfirmSubscriptionView() {
         type: NotificationType.Error,
         hasClose: true,
       },
-      toast
+      toast,
     );
     return <Navigate to={Paths.ScheduledPosts} />;
   }

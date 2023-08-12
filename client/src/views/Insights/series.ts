@@ -11,7 +11,7 @@ export function generateSeries(
   bestTimeSlots: BestTimeSlot[] | undefined,
   userTimezone: string | undefined,
   use24HourTime: boolean,
-  firstDay: "sunday" | "monday"
+  firstDay: "sunday" | "monday",
 ) {
   const now = DateTime.now();
   const offsetNow = now.setZone(userTimezone);
@@ -95,7 +95,7 @@ function computeHourlySeries(localHeatmapData: number[]) {
 function computeBestTimes(
   localHeatmapData: number[],
   bestTimeSlots: BestTimeSlot[],
-  utcOffset: number
+  utcOffset: number,
 ) {
   return bestTimeSlots.map((slot) => {
     const localSlot = (slot.slot + utcOffset) % localHeatmapData.length;
@@ -110,7 +110,7 @@ function computeBestTimes(
 function sum(values: number[]) {
   return values.reduce(
     (runningTotal, currentNumber) => runningTotal + currentNumber,
-    0
+    0,
   );
 }
 

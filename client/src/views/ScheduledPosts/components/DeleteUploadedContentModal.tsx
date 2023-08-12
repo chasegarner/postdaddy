@@ -41,7 +41,7 @@ export function DeletedUploadedContentModal(props: Props) {
       uploadInfo.provider,
       uploadInfo.url,
       postId,
-      uploadInfo.username
+      uploadInfo.username,
     );
 
     if (success) {
@@ -58,7 +58,7 @@ export function DeletedUploadedContentModal(props: Props) {
       uploadInfo.provider,
       uploadInfo.url,
       postId,
-      uploadInfo.username
+      uploadInfo.username,
     );
 
     if (success) {
@@ -72,7 +72,7 @@ export function DeletedUploadedContentModal(props: Props) {
           hasClose: true,
           type: NotificationType.Success,
         },
-        toast
+        toast,
       );
     } else {
       showApiError(toast, "Upload Delete Failed", response);

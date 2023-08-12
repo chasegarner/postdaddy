@@ -99,7 +99,7 @@ export function FormPostTags(props: Props) {
                   onChange={(event) =>
                     props.formik.setFieldValue(
                       "originalContent",
-                      event.target.checked
+                      event.target.checked,
                     )
                   }
                 >

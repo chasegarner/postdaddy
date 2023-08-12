@@ -24,7 +24,7 @@ export async function getUploadedContentData(
   service: ThirdPartyUploadProvider,
   url: string,
   postId: string,
-  username?: string
+  username?: string,
 ): AsyncApiResponse<
   GetUploadedContentDataResponse,
   ApiErrorType | GetUploadedContentDataNotFoundError
@@ -46,7 +46,7 @@ export async function deleteUploadedContent(
   service: ThirdPartyUploadProvider,
   url: string,
   postId: string,
-  username?: string
+  username?: string,
 ): AsyncApiResponse<DeleteUploadedContentResponse> {
   const response = await runDeleteRequest(getApiEndpoint("upload/delete"), {
     service,

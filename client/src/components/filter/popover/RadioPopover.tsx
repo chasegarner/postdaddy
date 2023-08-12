@@ -101,7 +101,7 @@ export function RadioPopover(props: Props) {
                       checked={selectedOption === undefined}
                       onSelect={(value) => {
                         onOptionChange(
-                          value?.value === undefined ? undefined : value
+                          value?.value === undefined ? undefined : value,
                         );
                         if (closeOnSelect) {
                           onClose();

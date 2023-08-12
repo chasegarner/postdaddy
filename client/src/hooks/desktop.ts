@@ -4,7 +4,7 @@ export function useIsDesktop() {
   return (
     useBreakpointValue(
       { base: false, md: true },
-      { fallback: "md", ssr: false }
+      { fallback: "md", ssr: false },
     ) ?? true
   );
 }

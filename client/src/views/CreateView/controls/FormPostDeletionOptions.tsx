@@ -50,7 +50,7 @@ export function FormPostDeletionOptions(props: Props) {
               await props.formik.setFieldValue(
                 "autodeletionIntervalInHours",
                 intVal,
-                false
+                false,
               )
             }
           >
@@ -81,7 +81,7 @@ export function FormPostDeletionOptions(props: Props) {
               await props.formik.setFieldValue(
                 "autodeletionKarmaThreshold",
                 intVal,
-                false
+                false,
               )
             }
           >

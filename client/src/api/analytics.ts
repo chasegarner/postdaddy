@@ -41,7 +41,7 @@ export interface AnalyticsFilters {
 }
 
 export async function getAllPostAnalytics(
-  filters: AnalyticsFilters
+  filters: AnalyticsFilters,
 ): AsyncApiResponse<GetAllPostAnalyticsResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/posts/analytics"),
@@ -51,7 +51,7 @@ export async function getAllPostAnalytics(
       end_date: filters.range?.endDate,
       accounts: filters.accounts,
       subreddits: filters.subreddits,
-    }
+    },
   );
   return makeApiResponse(response);
 }

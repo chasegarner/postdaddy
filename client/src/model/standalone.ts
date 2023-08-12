@@ -23,13 +23,13 @@ Yup.addMethod(
     return this.test(
       "containsAny",
       `Per subreddit rules, must contain at least one of the following words: ${requiredWords.join(
-        ", "
+        ", ",
       )}`,
       (value, context) =>
         requiredWords.length === 0 ||
-        requiredWords.some((word: string) => contains(word, value as string))
+        requiredWords.some((word: string) => contains(word, value as string)),
     );
-  }
+  },
 );
 
 Yup.addMethod(
@@ -39,9 +39,9 @@ Yup.addMethod(
     return this.test(
       "isAllowed",
       errorMessage,
-      (value, context) => test === true
+      (value, context) => test === true,
     );
-  }
+  },
 );
 
 Yup.addMethod(
@@ -54,9 +54,9 @@ Yup.addMethod(
       (value, context) => {
         const isDefined = value !== null && value != undefined && value != "";
         return (test === true && isDefined) || test === false;
-      }
+      },
     );
-  }
+  },
 );
 
 Yup.addMethod(
@@ -69,9 +69,9 @@ Yup.addMethod(
       (value, context) =>
         (test === true &&
           (value === null || value === undefined || value === "")) ||
-        test === false
+        test === false,
     );
-  }
+  },
 );
 
 Yup.addMethod(
@@ -79,14 +79,14 @@ Yup.addMethod(
   "isInvalidIf",
   function isInvalidIf(
     test: (value: boolean) => boolean,
-    errorMessage: string
+    errorMessage: string,
   ) {
     return this.test(
       "isInvalidIf",
       errorMessage,
-      (value, context) => !(test(value ?? false) === true)
+      (value, context) => !(test(value ?? false) === true),
     );
-  }
+  },
 );
 
 Yup.addMethod(
@@ -96,12 +96,12 @@ Yup.addMethod(
     return this.test(
       "containsNone",
       `Per subreddit rules, must contain none of the following words: ${requiredWords.join(
-        ", "
+        ", ",
       )}`,
       (value, context) =>
-        requiredWords.every((word: string) => !contains(word, value as string))
+        requiredWords.every((word: string) => !contains(word, value as string)),
     );
-  }
+  },
 );
 
 Yup.addMethod(
@@ -114,16 +114,16 @@ Yup.addMethod(
     return this.test(
       "urlStartsWithOneOf",
       `Per subreddit rules, submissions must be from one of the following URLs: ${approvedBaseUrls.join(
-        ", "
+        ", ",
       )}`,
       (value, context) =>
         value === undefined
           ? true
           : approvedBaseUrls.some((baseUrl: string) =>
-              testUrlMembership(value ?? "", baseUrl)
-            )
+              testUrlMembership(value ?? "", baseUrl),
+            ),
     );
-  }
+  },
 );
 
 Yup.addMethod(
@@ -136,16 +136,16 @@ Yup.addMethod(
     return this.test(
       "excludeUrls",
       `Per subreddit rules, submissions cannot be from the following URLs: ${disallowedBaseUrls.join(
-        ", "
+        ", ",
       )}`,
       (value, context) =>
         value === undefined
           ? true
           : !disallowedBaseUrls.some((baseUrl: string) =>
-              testUrlMembership(value ?? "", baseUrl)
-            )
+              testUrlMembership(value ?? "", baseUrl),
+            ),
     );
-  }
+  },
 );
 
 function testUrlMembership(url: string, test: string) {
@@ -169,18 +169,18 @@ Yup.addMethod(
     return this.test(
       "matchesAtLeastOneRegex",
       `Per subreddit rules, content must match one of the following regexes: ${requiredRegexes.join(
-        ", "
+        ", ",
       )}`,
       (value, context) => {
         if (requiredRegexes.length == 0) {
           return true;
         }
         return requiredRegexes.some((regex: string) =>
-          (value as string).match(regex)
+          (value as string).match(regex),
         );
-      }
+      },
     );
-  }
+  },
 );
 
 Yup.addMethod(
@@ -190,12 +190,14 @@ Yup.addMethod(
     return this.test(
       "matchesAllRegexes",
       `Per subreddit rules, content must match all of the following regexes: ${requiredRegexes.join(
-        ", "
+        ", ",
       )}`,
       (value, context) =>
-        requiredRegexes.every((regex: string) => (value as string).match(regex))
+        requiredRegexes.every((regex: string) =>
+          (value as string).match(regex),
+        ),
     );
-  }
+  },
 );
 
 // https://gist.github.com/dperini/729294
@@ -239,7 +241,7 @@ const urlRegex = new RegExp(
     // resource path (optional)
     "(?:[/?#]\\S*)?" +
     "$",
-  "i"
+  "i",
 );
 
 Yup.addMethod(
@@ -249,16 +251,16 @@ Yup.addMethod(
     return this.test(
       "undefinedAllowedButInvalid",
       "Time is required",
-      (value, context) => value !== undefined
+      (value, context) => value !== undefined,
     );
-  }
+  },
 );
 
 export const createStandalonePostSchema = (
   accounts: string[],
   timezone: string | undefined,
   rules: RedditPostValidationRules | undefined,
-  flair: LinkFlair[] | undefined
+  flair: LinkFlair[] | undefined,
 ) => {
   const titleMinLength = rules?.title_min_length ?? 1;
   const titleMaxLength = rules?.title_max_length ?? 300;
@@ -273,11 +275,11 @@ export const createStandalonePostSchema = (
       .trim()
       .min(
         titleMinLength,
-        `Post titles must be at least ${titleMinLength} characters long.`
+        `Post titles must be at least ${titleMinLength} characters long.`,
       )
       .max(
         titleMaxLength,
-        `Post titles cannot be longer than ${titleMaxLength} characters.`
+        `Post titles cannot be longer than ${titleMaxLength} characters.`,
       )
       .containsAny(rules?.title_required_words ?? [])
       .containsNone(rules?.title_blacklist ?? [])
@@ -291,12 +293,12 @@ export const createStandalonePostSchema = (
           schema
             .isAllowed(
               rules?.links_enabled ?? true,
-              "Link posts are not allowed on this subreddit."
+              "Link posts are not allowed on this subreddit.",
             )
             .matches(urlRegex, "Links must be a valid URL")
             .requiredConditionally(
               rules?.links_enabled ?? true,
-              "Link posts must specify a link."
+              "Link posts must specify a link.",
             )
             .urlStartsWithOneOf(rules?.link_whitelist ?? [])
             .excludeUrls(rules?.link_blacklist ?? []),
@@ -307,11 +309,11 @@ export const createStandalonePostSchema = (
         schema
           .isAllowed(
             rules?.images_enabled ?? true,
-            "Media posts are not allowed on this subreddit."
+            "Media posts are not allowed on this subreddit.",
           )
           .requiredConditionally(
             rules?.images_enabled ?? true,
-            "Content must be selected for a media post."
+            "Content must be selected for a media post.",
           ),
     }),
     subreddit: Yup.string()
@@ -324,17 +326,17 @@ export const createStandalonePostSchema = (
       .required()
       .isInvalidIf(
         (value) => rules?.spoilers_enabled === false && value === true,
-        "The Spoilers tag is not enabled for this subreddit."
+        "The Spoilers tag is not enabled for this subreddit.",
       ),
     originalContent: Yup.boolean()
       .required()
       .isInvalidIf(
         (value) => rules?.original_content_enabled === false && value === true,
-        "The Original Content tag is not enabled for this subreddit."
+        "The Original Content tag is not enabled for this subreddit.",
       )
       .isInvalidIf(
         (value) => rules?.original_content_required === true && value === false,
-        "The Original Content tag is required for this subreddit."
+        "The Original Content tag is required for this subreddit.",
       ),
     repliesToInbox: Yup.boolean().required(),
     account: Yup.string().oneOf(accounts).required(),
@@ -376,23 +378,23 @@ export const createStandalonePostSchema = (
             .default("")
             .requiredConditionally(
               rules?.text_body_mode === "required",
-              "Body text is required on this subreddit."
+              "Body text is required on this subreddit.",
             )
             .isAllowed(
               rules?.text_enabled ?? true,
-              "Text posts are not allowed on this subreddit."
+              "Text posts are not allowed on this subreddit.",
             )
             .mustBeEmptyIf(
               rules?.text_body_mode === "title_only",
-              "Body text is not allowed on this subreddit."
+              "Body text is not allowed on this subreddit.",
             )
             .min(
               textMinLength,
-              `Content must be ${textMinLength} characters minimum.`
+              `Content must be ${textMinLength} characters minimum.`,
             )
             .max(
               textMaxLength,
-              `Content can be a maximum of ${textMaxLength} characters.`
+              `Content can be a maximum of ${textMaxLength} characters.`,
             )
             .containsAny(rules?.text_body_required_words ?? [])
             .containsNone(rules?.text_body_blacklist ?? [])
@@ -407,14 +409,14 @@ export const createStandalonePostSchema = (
           schema
             .min(
               commentMinLength,
-              `Comment must be ${commentMinLength} characters minimum.`
+              `Comment must be ${commentMinLength} characters minimum.`,
             )
             .max(
               commentMaxLength,
-              `Comment can be a maximum of ${commentMaxLength} characters.`
+              `Comment can be a maximum of ${commentMaxLength} characters.`,
             )
             .required(
-              "A comment is required when the option to comment is selected."
+              "A comment is required when the option to comment is selected.",
             ),
       }),
     postDeletionEnabled: Yup.boolean().required(),
@@ -429,7 +431,7 @@ export const createStandalonePostSchema = (
       {
         is: true,
         then: (schema) => schema.required(),
-      }
+      },
     ),
     autodeletionKarmaThreshold: Yup.number()
       .min(1, "Autodeletion karma threshold cannot be less than 1.")
@@ -440,7 +442,7 @@ export const createStandalonePostSchema = (
     flairId: Yup.string().requiredConditionally(
       (rules?.flair_required && flair !== undefined && flair.length > 0) ??
         false,
-      "Flair is required on this subreddit."
+      "Flair is required on this subreddit.",
     ),
   });
 };
@@ -458,7 +460,7 @@ function contains(word: string, testValue: string) {
   // TODO (PD-4): Use a lookbehind once Safari 16.4 launches
   const startRegex = new RegExp(
     "(?:(?=\\p{P}|\\p{S})|^|\\s|\\p{P}|\\p{S})(" + sanitize(word) + ").?",
-    "ug"
+    "ug",
   );
   const endRegex = new RegExp(sanitize(word) + "(?:$|\\s|\\p{P}|\\p{S})", "u");
   const matches = [...testValue.toLowerCase().matchAll(startRegex)];

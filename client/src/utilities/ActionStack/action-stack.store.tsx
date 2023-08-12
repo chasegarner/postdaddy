@@ -28,7 +28,7 @@ function createStore(initialState: ActionStackState): ActionStackStore {
   const listeners = new Set<() => void>();
 
   const setState = (
-    setStateFn: (values: ActionStackState) => ActionStackState
+    setStateFn: (values: ActionStackState) => ActionStackState,
   ) => {
     state = setStateFn(state);
     listeners.forEach((l) => l());

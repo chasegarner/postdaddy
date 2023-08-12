@@ -57,12 +57,12 @@ interface StandalonePostFormProps<T extends CreateStandalonePostSchema> {
   showPostType: boolean;
   onSubmit: (
     state: Yup.InferType<T>,
-    rules: RedditPostValidationRules | undefined
+    rules: RedditPostValidationRules | undefined,
   ) => Promise<boolean>;
 }
 
 export function StandalonePostForm<T extends CreateStandalonePostSchema>(
-  props: StandalonePostFormProps<T>
+  props: StandalonePostFormProps<T>,
 ) {
   const navigate = useNavigate();
   const appContext = useApplicationContext();
@@ -88,7 +88,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
   });
   useBeforeUnload(
     "Are you sure you want to quit editing? This post will not be saved.",
-    isBlocked
+    isBlocked,
   );
 
   const actionButtonDisabled =
@@ -112,7 +112,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     }
     const success = await props.onSubmit(
       managed.formik.values,
-      managed.validationRules
+      managed.validationRules,
     );
     if (success) {
       navigate(getLastView(), { replace: true });
@@ -177,7 +177,7 @@ export function StandalonePostForm<T extends CreateStandalonePostSchema>(
     }
     const success = await props.onSubmit(
       managed.formik.values,
-      managed.validationRules!
+      managed.validationRules!,
     );
     if (success) {
       managed.formik.resetForm();

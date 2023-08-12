@@ -66,7 +66,7 @@ const EditUserForm = () => {
           type: NotificationType.Success,
           hasClose: true,
         },
-        toast
+        toast,
       );
     } else {
       showApiError(toast, "Name not updated.", response);
@@ -76,7 +76,7 @@ const EditUserForm = () => {
 
   async function updateUserEmail(
     newEmail: string,
-    previouslyVerified: boolean
+    previouslyVerified: boolean,
   ) {
     const [success, response] = await updateEmailAddress(newEmail);
     if (success) {
@@ -90,7 +90,7 @@ const EditUserForm = () => {
           hasClose: true,
         },
         toast,
-        false
+        false,
       );
       reloadUserInfo(contextDispatch);
     } else {
@@ -101,7 +101,7 @@ const EditUserForm = () => {
           type: NotificationType.Error,
           hasClose: true,
         },
-        toast
+        toast,
       );
       updateEmail(user.email);
     }

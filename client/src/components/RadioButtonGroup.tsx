@@ -23,7 +23,7 @@ interface RadioButtonGroupProps<T>
 }
 
 export const RadioButtonGroup = <T extends string>(
-  props: RadioButtonGroupProps<T>
+  props: RadioButtonGroupProps<T>,
 ) => {
   const { children, name, defaultValue, value, onChange, fullWidth, ...rest } =
     props;
@@ -58,7 +58,7 @@ export const RadioButtonGroup = <T extends string>(
             }),
           });
         }),
-    [children, getRadioProps, props.isDisabled]
+    [children, getRadioProps, props.isDisabled],
   );
   return (
     <ButtonGroup isAttached variant="outline" {...getRootProps(rest)}>

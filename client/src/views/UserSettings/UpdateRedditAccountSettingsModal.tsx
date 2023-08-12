@@ -41,7 +41,7 @@ export function UpdateRedditAccountSettingsModal(props: Props) {
 
   const loadAccountSettings = async () => {
     const [success, response] = await getRedditAccountSettings(
-      account.username
+      account.username,
     );
 
     if (success) {
@@ -59,7 +59,7 @@ export function UpdateRedditAccountSettingsModal(props: Props) {
     setSettingsSaving(true);
     if (redgifsUsername === "" || redgifsUsername === null) {
       const [success, response] = await unlinkRedgifsAccountFromRedditAccount(
-        account.username
+        account.username,
       );
       if (success) {
         onClose();
@@ -67,13 +67,13 @@ export function UpdateRedditAccountSettingsModal(props: Props) {
         showApiError(
           toast,
           "Failed to update Reddit account settings",
-          response
+          response,
         );
       }
     } else {
       const [success, response] = await linkRedgifsAccountToRedditAccount(
         account.username,
-        redgifsUsername
+        redgifsUsername,
       );
       if (success) {
         onClose();
@@ -81,7 +81,7 @@ export function UpdateRedditAccountSettingsModal(props: Props) {
         showApiError(
           toast,
           "Failed to update Reddit account settings",
-          response
+          response,
         );
       }
     }

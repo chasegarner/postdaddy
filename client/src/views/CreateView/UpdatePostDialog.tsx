@@ -32,14 +32,14 @@ import { buildCreatePostRequestFromFormState } from "./shared";
 import { FormImageInput } from "./controls/FormImageInput";
 
 export interface UpdatePostDialogContentsProps<
-  T extends CreateStandalonePostSchema
+  T extends CreateStandalonePostSchema,
 > {
   initialValues: Yup.InferType<T>;
   initialFlair: LinkFlair | null;
   index: number;
   updateRow: (
     payload: CreateStandalonePostPayload,
-    index: number
+    index: number,
   ) => AsyncApiResponse<UpdatePendingPostResponse>;
 }
 
@@ -47,18 +47,18 @@ type Props<T extends CreateStandalonePostSchema> =
   UpdatePostDialogContentsProps<T> & ManagableDialogProps;
 
 export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
-  props: Props<T>
+  props: Props<T>,
 ) {
   const toast = useToast();
   const [loading, setLoading] = React.useState(false);
   const [flair, setFlair] = React.useState<LinkFlair | null>(
-    props.initialFlair
+    props.initialFlair,
   );
 
   async function updatePost(
     state: CreateStandalonePostState,
     validationRules: RedditPostValidationRules,
-    newFlair: LinkFlair | null
+    newFlair: LinkFlair | null,
   ) {
     setLoading(true);
 
@@ -71,7 +71,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
     const payload = buildCreatePostRequestFromFormState(
       state,
       validationRules,
-      "UTC"
+      "UTC",
     );
 
     const [success, response] = await props.updateRow(payload, props.index);
@@ -90,7 +90,7 @@ export function UpdatePostDialogContents<T extends CreateStandalonePostSchema>(
   const isBlocked = managed.formik.dirty;
   useBeforeUnload(
     "Are you sure you want to quit editing? This post will not be saved.",
-    isBlocked
+    isBlocked,
   );
 
   return (

@@ -135,14 +135,14 @@ export function CreatorInsightsView() {
       undefined,
       timezone,
       use24HourTime,
-      firstDay
+      firstDay,
     );
     const commentSeries = generateSeries(
       creatorInsightsResponse.comments.time,
       undefined,
       timezone,
       use24HourTime,
-      firstDay
+      firstDay,
     );
     commentAnalysis = (
       <>

@@ -59,7 +59,7 @@ export function TanChakraTable<T>(props: Props<T>) {
                   ? null
                   : flexRender(
                       header.column.columnDef.header,
-                      header.getContext()
+                      header.getContext(),
                     )}
               </Th>
             ))}

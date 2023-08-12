@@ -37,7 +37,7 @@ const planNamesToUserFacingDescriptions: Record<string, string> = {
 };
 
 export function generateFeaturesList(
-  features: SubscriptionFeatures | undefined
+  features: SubscriptionFeatures | undefined,
 ) {
   if (features === undefined) {
     return [];

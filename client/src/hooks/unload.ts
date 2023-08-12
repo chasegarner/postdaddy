@@ -8,7 +8,7 @@ export function useBeforeUnload(prompt: string, isBlocked: boolean) {
         event.returnValue = prompt;
       }
     },
-    [prompt, isBlocked]
+    [prompt, isBlocked],
   );
 
   React.useEffect(() => {

@@ -10,18 +10,18 @@ type PaginatorState =
 
 interface Props<ResponseType, ErrorType, DataType, CursorType> {
   requestMaker: (
-    cursor: CursorType
+    cursor: CursorType,
   ) => Promise<[true, ResponseType] | [false, ErrorType]>;
   dataLoader: (response: ResponseType) => DataType[];
   cursorBuilder: (
     response: ResponseType,
-    lastCursor: CursorType
+    lastCursor: CursorType,
   ) => CursorType | false;
   onError: (error: ErrorType) => boolean;
   onSuccess: (
     data: DataType[],
     lastCursor: CursorType,
-    hasNext: boolean
+    hasNext: boolean,
   ) => void;
 }
 
@@ -33,7 +33,7 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
 
   constructor(
     props: Props<ResponseType, ErrorType, DataType, CursorType>,
-    initialCursor: CursorType
+    initialCursor: CursorType,
   ) {
     this.reset(initialCursor);
     this.props = props;
@@ -60,7 +60,7 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
     }
 
     const [success, responseData] = await this.props.requestMaker(
-      this.nextCursor
+      this.nextCursor,
     );
     const lastCursor = this.nextCursor;
 
@@ -73,7 +73,7 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
         this.pages = [...this.pages, pageData];
         const nextCursor = this.props.cursorBuilder(
           responseData,
-          this.nextCursor
+          this.nextCursor,
         );
         if (nextCursor === false) {
           this.currentState = "exhausted";
@@ -122,7 +122,7 @@ export class Paginator<ResponseType, ErrorType, DataType, CursorType> {
   }
 
   private findItemPositionForFlattenedIndex(
-    index: number
+    index: number,
   ): [pageNumber: number, indexInPage: number] | undefined {
     if (index < 0) {
       throw Error("Negative index for item update");
@@ -164,7 +164,7 @@ export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
     paginator: Paginator<ResponseType, ErrorType, DataType, CursorType>,
     stateSetter: React.Dispatch<React.SetStateAction<DataType[] | undefined>>,
     hasNextSetter: React.Dispatch<React.SetStateAction<boolean>>,
-    idGetter: (data: DataType) => string
+    idGetter: (data: DataType) => string,
   ) {
     this.paginator = paginator;
     this.stateSetter = stateSetter;
@@ -216,7 +216,7 @@ export class WrappedPaginator<ResponseType, ErrorType, DataType, CursorType> {
 export function usePaginator<ResponseType, ErrorType, DataType, CursorType>(
   props: Props<ResponseType, ErrorType, DataType, CursorType>,
   idGetter: (data: DataType) => string,
-  initialCursor: CursorType
+  initialCursor: CursorType,
 ) {
   const [data, setData] = React.useState<DataType[] | undefined>();
   const [hasNext, setHasNext] = React.useState(false);
@@ -224,7 +224,7 @@ export function usePaginator<ResponseType, ErrorType, DataType, CursorType>(
   function onSuccess(
     data: DataType[],
     lastCursor: CursorType,
-    hasNext: boolean
+    hasNext: boolean,
   ) {
     props.onSuccess(data, lastCursor, hasNext);
     setData(data);
@@ -239,13 +239,13 @@ export function usePaginator<ResponseType, ErrorType, DataType, CursorType>(
             ...props,
             onSuccess,
           },
-          initialCursor
+          initialCursor,
         ),
         setData,
         setHasNext,
-        idGetter
+        idGetter,
       ),
-    []
+    [],
   );
 
   return {

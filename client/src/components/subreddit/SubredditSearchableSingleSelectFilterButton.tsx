@@ -31,7 +31,7 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
     async () => {
       const [success, response] = await autocompleteSubreddits(
         query,
-        lifecycleStatus
+        lifecycleStatus,
       );
 
       if (success) {
@@ -42,7 +42,7 @@ export function SubredditSearchableSingleSelectFilterButton(props: Props) {
     },
     {
       staleTime: 300_000, // 5 minutes
-    }
+    },
   );
 
   const getOptions = (query: string) => {

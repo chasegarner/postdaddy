@@ -50,7 +50,7 @@ export function FilterToolbar(props: Props) {
     _setSelectedFilename(
       filename === undefined
         ? undefined
-        : truncateStringWithEllipsis(filename, 22)
+        : truncateStringWithEllipsis(filename, 22),
     );
   };
 
@@ -105,7 +105,7 @@ export function FilterToolbar(props: Props) {
           })}
           onSelect={(option) =>
             props.updateSelectedAccounts(
-              option === undefined ? [] : [option.value]
+              option === undefined ? [] : [option.value],
             )
           }
         />
@@ -137,7 +137,7 @@ export function FilterToolbar(props: Props) {
             props.setDateRange(
               range === undefined
                 ? undefined
-                : makeIsoStringDateRange(range.from, range.to, timezone)
+                : makeIsoStringDateRange(range.from, range.to, timezone),
             )
           }
           mode={props.dateMode}

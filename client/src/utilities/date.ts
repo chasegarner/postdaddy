@@ -40,7 +40,7 @@ export function getTodayDateRange(): DateRange {
 
 export function getWeekDateRangeFromStartDate(
   timezone?: string,
-  dayOffset = 0
+  dayOffset = 0,
 ): DateRange {
   const startDate = DateTime.now()
     .plus({ days: dayOffset })
@@ -55,7 +55,7 @@ export function getWeekDateRangeFromStartDate(
 
 export function getMonthDateRangeFromStartDate(
   timezone?: string,
-  dayOffset = 0
+  dayOffset = 0,
 ): DateRange {
   const startDate = DateTime.now()
     .plus({ days: dayOffset })
@@ -70,11 +70,11 @@ export function getMonthDateRangeFromStartDate(
 
 export function getMonthDateRange(
   date?: DateTime,
-  timezone?: string
+  timezone?: string,
 ): DateRange {
   return getDateRange(
     date ? date.setZone(timezone) : DateTime.now().setZone(timezone),
-    "month"
+    "month",
   );
 }
 
@@ -89,7 +89,7 @@ function getDateRange(date: DateTime, unit: DateTimeUnit) {
 
 export function getWithinOffsetDateRange(
   date: DateTime,
-  offsetInDays: number
+  offsetInDays: number,
 ): DateRange {
   if (offsetInDays > 0) {
     return {
@@ -107,7 +107,7 @@ export function getWithinOffsetDateRange(
 
 export function getOffsetDateRangeFromToday(
   offsetInDays: number,
-  timezone: string | undefined
+  timezone: string | undefined,
 ) {
   const startDate = DateTime.now().setZone(timezone).startOf("day");
   return getWithinOffsetDateRange(startDate, offsetInDays);
@@ -115,7 +115,7 @@ export function getOffsetDateRangeFromToday(
 
 export function isInDailyPast(
   otherDate: DateTime,
-  timezone: string | undefined
+  timezone: string | undefined,
 ) {
   const today = getToday(timezone);
   return today > otherDate.startOf("day");
@@ -142,7 +142,7 @@ export function nowWithTimezoneOffset(timezone: string | undefined) {
 export function makeIsoStringDateRange(
   start: Date,
   end: Date,
-  timezone: string | undefined
+  timezone: string | undefined,
 ): DateRange {
   const startDate = DateTime.fromJSDate(start).setZone(timezone, {
     keepLocalTime: true,
@@ -165,7 +165,7 @@ export function getSimpleDateFromString(isoDate: string) {
 
 export function getSimpleDatesInRange(
   range: DateRange,
-  timezone: string | undefined
+  timezone: string | undefined,
 ) {
   const startDate = DateTime.fromISO(range.start);
   const endDate = DateTime.fromISO(range.end);
@@ -188,7 +188,7 @@ export function getSimpleDatesInRange(
 export function formatBillingDate(
   date: string,
   timezone: string | undefined,
-  use24HourTime: boolean
+  use24HourTime: boolean,
 ) {
   return DateTime.fromISO(date)
     .setLocale(navigator.language)
@@ -208,7 +208,7 @@ export function formatBillingDate(
 export function makeShortFormatDate(
   iso_date: string,
   timezone: string | undefined,
-  use24HourTime: boolean
+  use24HourTime: boolean,
 ) {
   const userLang = navigator.language;
   return DateTime.fromISO(iso_date)
@@ -227,7 +227,7 @@ export function makeShortFormatDate(
 export function makeVeryShortFormatDate(
   iso_date: string,
   timezone: string | undefined,
-  use24HourTime: boolean
+  use24HourTime: boolean,
 ) {
   const userLang = navigator.language;
   return DateTime.fromISO(iso_date)

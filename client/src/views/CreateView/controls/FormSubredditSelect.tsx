@@ -11,7 +11,7 @@ interface Props {
   changeContext: (
     account: string,
     subreddit: string,
-    formik: FormikType
+    formik: FormikType,
   ) => void;
   subredditError: SubredditAccessError | undefined;
   clearSubredditError: () => void;
@@ -47,7 +47,7 @@ export function FormSubredditSelect(props: Props) {
             props.changeContext(
               props.formik.values.account,
               value,
-              props.formik
+              props.formik,
             );
           }
           await props.formik.setFieldValue("subreddit", value);

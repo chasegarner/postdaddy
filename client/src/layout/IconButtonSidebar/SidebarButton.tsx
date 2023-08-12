@@ -62,5 +62,5 @@ export const SidebarButton = forwardRef<SidebarButtonProps, "div">(
         {icon}
       </Button>
     );
-  }
+  },
 );

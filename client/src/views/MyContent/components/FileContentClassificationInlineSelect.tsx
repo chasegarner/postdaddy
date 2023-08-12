@@ -32,7 +32,7 @@ export function FileContentClassificationInlineSelect(props: Props) {
 
     const [success, response] = await updateContentClassification(
       file.id,
-      newClassification
+      newClassification,
     );
 
     if (!success) {

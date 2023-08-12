@@ -45,7 +45,7 @@ export function useFiles(props: Props) {
     (file: ContentFile) => {
       paginator.updateItemUsingId(file);
     },
-    [paginator]
+    [paginator],
   );
 
   const [fileTags, setFileTags] = React.useState<string[] | undefined>();
@@ -88,7 +88,7 @@ export function useFiles(props: Props) {
         updateFile({ ...latestFile });
       }
     },
-    [fileTags, paginator, updateFile]
+    [fileTags, paginator, updateFile],
   );
 
   const deleteFileTag = React.useCallback(
@@ -102,7 +102,7 @@ export function useFiles(props: Props) {
       }
       const [success, response] = await deleteTagFromContent(
         latestFile.id,
-        tag
+        tag,
       );
       if (success) {
         const deletedTag = response.deleted;
@@ -114,7 +114,7 @@ export function useFiles(props: Props) {
         updateFile({ ...latestFile });
       }
     },
-    [fileTags, paginator, updateFile]
+    [fileTags, paginator, updateFile],
   );
 
   React.useEffect(() => {
@@ -125,7 +125,7 @@ export function useFiles(props: Props) {
     // Should selected files be a computed property based on a stored set of file IDs instead?
     const selectedFileIds = new Set(selectedFiles.map((file) => file.id));
     setSelectedFiles(
-      files?.filter((file) => selectedFileIds.has(file.id)) ?? []
+      files?.filter((file) => selectedFileIds.has(file.id)) ?? [],
     );
   }, [files]);
 
@@ -172,7 +172,7 @@ export function useFiles(props: Props) {
       setSelectedFiles([]);
       paginator.deleteItem(file);
     },
-    [paginator]
+    [paginator],
   );
 
   const loadNext = React.useCallback(() => {
@@ -235,7 +235,7 @@ export function useFileSearchParams() {
   if (
     rawContentClassificationFilter !== null &&
     !CONTENT_CLASSIFICATION_VALUES.includes(
-      rawContentClassificationFilter as any
+      rawContentClassificationFilter as any,
     )
   ) {
     rawContentClassificationFilter = null;
@@ -244,7 +244,7 @@ export function useFileSearchParams() {
   const contentClassificationFilter =
     (rawContentClassificationFilter as ContentClassification) ?? undefined;
   const setContentClassificationFilter = (
-    classification: ContentClassification | undefined
+    classification: ContentClassification | undefined,
   ) => {
     classification === undefined
       ? searchParams.delete("classification")
@@ -314,17 +314,17 @@ interface UseFileSearchStateProps {
 
 export function useFileSearchState(props: UseFileSearchStateProps) {
   const [sortOrder, setSortOrder] = React.useState<ContentSortOrder>(
-    props.initialSortOrder ?? "ascending"
+    props.initialSortOrder ?? "ascending",
   );
   const [sortBy, setSortBy] = React.useState<ContentSortBy>(
-    props.initialSortBy ?? "upload_date"
+    props.initialSortBy ?? "upload_date",
   );
   const [contentClassificationFilter, setContentClassificationFilter] =
     React.useState<ContentClassification | undefined>(
-      props.initialContentClassificationFilter
+      props.initialContentClassificationFilter,
     );
   const [tagFilter, setTagFilter] = React.useState<string | undefined>(
-    props.initialTagFilter
+    props.initialTagFilter,
   );
   const [fileTypeFilter, setFileTypeFilter] = React.useState<
     ContentFile["type"] | undefined

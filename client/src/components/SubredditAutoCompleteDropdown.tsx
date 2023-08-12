@@ -30,7 +30,7 @@ export function SubredditAutoCompleteInput(props: Props) {
   async function loadNewSuggestions(query: string) {
     const [success, response] = await getSubredditAutoCompletions(
       query,
-      props.showNsfw
+      props.showNsfw,
     );
     if (success) {
       if (response.status === "ready") {

@@ -7,7 +7,7 @@ import {
 } from "./base";
 
 export async function updateUserAttributes(
-  name: string
+  name: string,
 ): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPutRequest(getApiEndpoint("user"), {
     name,
@@ -24,20 +24,20 @@ export async function updateEmailAddress(newEmail: string) {
 
 export async function updatePassword(
   oldPassword: string,
-  newPassword: string
+  newPassword: string,
 ): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPostRequest(
     getApiEndpoint("user/password/update"),
     {
       old_password: oldPassword,
       new_password: newPassword,
-    }
+    },
   );
   return makeApiResponse(response);
 }
 
 export async function confirmEmailAddress(
-  authId: string
+  authId: string,
 ): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPostRequest(getApiEndpoint("user/email/confirm"), {
     auth_id: authId,

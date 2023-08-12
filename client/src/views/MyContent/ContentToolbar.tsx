@@ -51,7 +51,7 @@ interface Props {
   onChangeSortBy: (value: ContentSortBy) => void;
   onChangeSortOrder: (value: ContentSortOrder) => void;
   onChangeContentClassificationFilter: (
-    value: ContentClassification | undefined
+    value: ContentClassification | undefined,
   ) => void;
   onChangeFileTypeFilter: (value: ContentFile["type"] | undefined) => void;
   onChangeTagFilter: (value: string | undefined) => void;
@@ -132,7 +132,7 @@ interface FilterToolbarProps {
   fileTypeFilter: ContentFile["type"] | undefined;
   tagFilter: string | undefined;
   onChangeContentClassificationFilter: (
-    value: ContentClassification | undefined
+    value: ContentClassification | undefined,
   ) => void;
   onChangeFileTypeFilter: (value: ContentFile["type"] | undefined) => void;
   onChangeTagFilter: (value: string | undefined) => void;
@@ -175,7 +175,7 @@ function FilterToolbar(props: FilterToolbarProps) {
           unselectedLabel="File type"
           options={typeOptions}
           selectedOption={typeOptions.find(
-            (option) => option.value === props.fileTypeFilter
+            (option) => option.value === props.fileTypeFilter,
           )}
           onSelect={(option) =>
             props.onChangeFileTypeFilter(option?.value as ContentFile["type"])
@@ -186,11 +186,11 @@ function FilterToolbar(props: FilterToolbarProps) {
           unselectedLabel="Content classification"
           options={contentClassifications}
           selectedOption={contentClassifications.find(
-            (option) => option.value === props.contentClassificationFilter
+            (option) => option.value === props.contentClassificationFilter,
           )}
           onSelect={(option) =>
             props.onChangeContentClassificationFilter(
-              option?.value as ContentClassification
+              option?.value as ContentClassification,
             )
           }
         />
@@ -247,7 +247,7 @@ export function SmallSortFilter(props: Props) {
           unselectedLabel="File type"
           options={typeOptions}
           selectedOption={typeOptions.find(
-            (option) => option.value === props.fileTypeFilter
+            (option) => option.value === props.fileTypeFilter,
           )}
           onSelect={(option) =>
             props.onChangeFileTypeFilter(option?.value as ContentFile["type"])
@@ -258,11 +258,11 @@ export function SmallSortFilter(props: Props) {
           unselectedLabel="Content classification"
           options={contentClassifications}
           selectedOption={contentClassifications.find(
-            (option) => option.value === props.contentClassificationFilter
+            (option) => option.value === props.contentClassificationFilter,
           )}
           onSelect={(option) =>
             props.onChangeContentClassificationFilter(
-              option?.value as ContentClassification
+              option?.value as ContentClassification,
             )
           }
         />

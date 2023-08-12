@@ -81,7 +81,7 @@ export function PickSubscriptionView() {
         selectAction={(plan, monthly) => {
           navigate(
             Paths.CreateNewSubscription +
-              `?plan=${plan}&period=${monthly ? "monthly" : "annual"}`
+              `?plan=${plan}&period=${monthly ? "monthly" : "annual"}`,
           );
         }}
       />

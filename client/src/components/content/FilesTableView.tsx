@@ -67,7 +67,10 @@ export function FilesTableView(props: Props) {
         ?.map((file, index) => (selectedRowIds.has(file.id) ? index : -1))
         .filter((index) => index !== -1) ?? [];
     return Object.fromEntries(
-      Object.entries(selectedRowIndices).map(([_, index]) => [`${index}`, true])
+      Object.entries(selectedRowIndices).map(([_, index]) => [
+        `${index}`,
+        true,
+      ]),
     );
   }, [files, selectedFiles]);
 
@@ -131,7 +134,7 @@ export function FilesTableView(props: Props) {
               </HStack>
             );
           },
-        })
+        }),
       );
 
       const hideSize = props.hideColumns?.size === true;
@@ -141,7 +144,7 @@ export function FilesTableView(props: Props) {
           columnHelper.accessor("size", {
             header: () => "Size",
             cell: (info) => formatBytes(info.getValue()),
-          })
+          }),
         );
       }
       columns.push(
@@ -159,10 +162,10 @@ export function FilesTableView(props: Props) {
             return makeShortFormatDate(
               info.getValue(),
               timezone,
-              use24HourTime
+              use24HourTime,
             );
           },
-        })
+        }),
       );
 
       if (lastColumnControls) {
@@ -174,7 +177,7 @@ export function FilesTableView(props: Props) {
                 {lastColumnControls(props.row.original, props.row.index)}
               </HStack>
             ),
-          })
+          }),
         );
       }
     } else {
@@ -213,7 +216,7 @@ export function FilesTableView(props: Props) {
                         {makeVeryShortFormatDate(
                           info.row.original.upload_date,
                           timezone,
-                          use24HourTime
+                          use24HourTime,
                         )}
                       </Text>
                       <Text color="muted" fontSize="6px">
@@ -231,7 +234,7 @@ export function FilesTableView(props: Props) {
               </HStack>
             );
           },
-        })
+        }),
       );
     }
 
@@ -255,18 +258,18 @@ export function FilesTableView(props: Props) {
         return;
       }
       const indices = new Set(
-        Object.keys(newSelection).map((index) => Number(index))
+        Object.keys(newSelection).map((index) => Number(index)),
       );
       if (files) {
         const newSelectedFiles = files.filter((file, index) =>
-          indices.has(index)
+          indices.has(index),
         );
         setSelectedFiles?.(newSelectedFiles);
       } else {
         setSelectedFiles?.([]);
       }
     },
-    [files, setSelectedFiles]
+    [files, setSelectedFiles],
   );
 
   const table = useReactTable({

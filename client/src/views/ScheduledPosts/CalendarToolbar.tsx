@@ -25,7 +25,7 @@ export function CalendarToolbar() {
               DateTime.local()
                 .setZone(timezone)
                 .setZone("local", { keepLocalTime: true })
-                .toJSDate()
+                .toJSDate(),
             )
           }
         >

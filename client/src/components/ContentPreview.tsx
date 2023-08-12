@@ -33,7 +33,7 @@ interface Props {
 
 export function ContentPreview(props: Props) {
   const [contentType, setContentType] = React.useState<ContentType>(
-    props.initialContentType
+    props.initialContentType,
   );
 
   switch (contentType) {

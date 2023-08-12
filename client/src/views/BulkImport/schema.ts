@@ -5,7 +5,7 @@ import { CreateStandalonePostSchema } from "../../model/standalone";
 
 export function convertPostStubToYupFormat(
   stub: ValidatedPostStub,
-  timezone: string
+  timezone: string,
 ): Yup.InferType<CreateStandalonePostSchema> {
   const postData = stub.data;
   const date = postData.scheduled_date;
@@ -56,7 +56,7 @@ export function convertPostStubToYupFormat(
 }
 
 export function buildContentField(
-  stub: ValidatedPostStub
+  stub: ValidatedPostStub,
 ): PostBodyContentsUiLayer {
   if (stub.data.content.link !== null) {
     return {

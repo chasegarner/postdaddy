@@ -22,7 +22,7 @@ export async function submitForm(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
   id: string | undefined,
-  timezone: string | undefined
+  timezone: string | undefined,
 ) {
   if (id === undefined) {
     return createPost(state, validationRules, timezone);
@@ -34,12 +34,12 @@ export async function submitForm(
 async function createPost(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
-  timezone: string | undefined
+  timezone: string | undefined,
 ) {
   const payload = buildCreatePostRequestFromFormState(
     state,
     validationRules,
-    timezone
+    timezone,
   );
 
   return await createStandalonePost(payload);
@@ -49,12 +49,12 @@ async function editPost(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
   id: string,
-  timezone: string | undefined
+  timezone: string | undefined,
 ) {
   const payload = buildCreatePostRequestFromFormState(
     state,
     validationRules,
-    timezone
+    timezone,
   );
   return await editStandalonePost(id, payload);
 }
@@ -62,7 +62,7 @@ async function editPost(
 export function buildCreatePostRequestFromFormState(
   state: CreateStandalonePostState,
   validationRules: RedditPostValidationRules | undefined,
-  timezone: string | undefined
+  timezone: string | undefined,
 ): CreateStandalonePostPayload {
   let link: string | null = null;
   let text: string | null = null;
@@ -120,7 +120,7 @@ export function buildCreatePostRequestFromFormState(
       state.day,
       state.hour!,
       state.minute!,
-      timezone
+      timezone,
     ),
     content: {
       title: state.title,
@@ -144,7 +144,7 @@ function makeDateFromData(
   day: Date,
   hour: number,
   minute: number,
-  timezone: string | undefined
+  timezone: string | undefined,
 ) {
   let date = DateTime.fromJSDate(day).setZone(timezone, {
     keepLocalTime: true,

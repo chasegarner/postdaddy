@@ -39,7 +39,7 @@ export function Spoofer(props: Props) {
     setIsLoading(true);
     const [success, response] = await attemptSpoof(
       formik.values.email,
-      contextDispatch
+      contextDispatch,
     );
     setIsLoading(false);
     if (success) {

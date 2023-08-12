@@ -13,13 +13,13 @@ interface ConnectRedditAccountResponse {
 export type ServiceRedditAccountType = "indexing" | "indexing_sfw";
 
 export async function connectServiceRedditAccount(
-  type: ServiceRedditAccountType
+  type: ServiceRedditAccountType,
 ): AsyncApiResponse<ConnectRedditAccountResponse> {
   const response = await runPostRequest(
     getApiEndpoint("admin/reddit/connect-service-account"),
     {
       type,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -29,13 +29,13 @@ interface DeleteRedditServiceAccountResponse extends GenericSuccessResponse {
 }
 
 export async function deleteRedditServiceAccount(
-  type: ServiceRedditAccountType
+  type: ServiceRedditAccountType,
 ): AsyncApiResponse<DeleteRedditServiceAccountResponse> {
   const response = await runDeleteRequest(
     getApiEndpoint("admin/reddit/account"),
     {
       type,
-    }
+    },
   );
   return makeApiResponse(response);
 }

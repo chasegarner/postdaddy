@@ -47,7 +47,7 @@ export default function DatePickerInput(props: Props) {
   const popperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [popperElement, setPopperElement] = useState<HTMLDivElement | null>(
-    null
+    null,
   );
 
   const numberOfMonths = useBreakpointValue({ base: 1, lg: 2 }, { ssr: false });
@@ -90,14 +90,14 @@ export default function DatePickerInput(props: Props) {
   function attemptParseDate(potentialDate: string) {
     const shortDate = DateTime.fromFormat(
       potentialDate,
-      DateTime.parseFormatForOpts(DateTime.DATE_SHORT) ?? ""
+      DateTime.parseFormatForOpts(DateTime.DATE_SHORT) ?? "",
     );
     if (shortDate.isValid) {
       return shortDate;
     }
     const longDate = DateTime.fromFormat(
       potentialDate,
-      DateTime.parseFormatForOpts(DateTime.DATE_FULL) ?? ""
+      DateTime.parseFormatForOpts(DateTime.DATE_FULL) ?? "",
     );
     if (longDate.isValid) {
       return longDate;

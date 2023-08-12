@@ -140,7 +140,7 @@ export function DayView(props: Props) {
                         props.onEditClick,
                         props.onDeleteClick,
                         row,
-                        index
+                        index,
                       );
                     }
                     if (row.link) {

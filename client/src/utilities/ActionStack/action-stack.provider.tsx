@@ -9,7 +9,7 @@ export const ActionStackProvider = (props: ActionStackProviderProps) => {
   const state = React.useSyncExternalStore(
     actionStackStore.subscribe,
     actionStackStore.getState,
-    actionStackStore.getState
+    actionStackStore.getState,
   );
 
   const length = state.items.length;

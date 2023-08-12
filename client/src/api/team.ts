@@ -47,7 +47,7 @@ export async function getUsers(teamId: string): AsyncApiResponse<User[]> {
 export async function inviteUsers(
   emails: string[],
   teamId: string,
-  contextId: string
+  contextId: string,
 ): AsyncApiResponse<InviteUsersResponse> {
   const response = await runPostRequest(getApiEndpoint("teams/invite"), {
     emails: emails,
@@ -59,7 +59,7 @@ export async function inviteUsers(
 
 export async function deleteUsersFromTeam(
   teamId: string,
-  emails: string[]
+  emails: string[],
 ): AsyncApiResponse<DeleteUsersResponse> {
   const response = await runDeleteRequest(getApiEndpoint("team/users"), {
     team_id: teamId,
@@ -70,7 +70,7 @@ export async function deleteUsersFromTeam(
 
 export async function addTeam(
   name: string,
-  description: string
+  description: string,
 ): AsyncApiResponse<CreateTeamResponse> {
   const response = await runPostRequest(getApiEndpoint("team"), {
     name,
@@ -82,7 +82,7 @@ export async function addTeam(
 export async function updateTeam(
   teamId: string,
   name?: string,
-  description?: string
+  description?: string,
 ) {
   const response = await runPutRequest(getApiEndpoint("team"), {
     team_id: teamId,
@@ -93,7 +93,7 @@ export async function updateTeam(
 }
 
 export async function deleteTeam(
-  teamId: string
+  teamId: string,
 ): AsyncApiResponse<DeleteTeamResponse> {
   const response = await runDeleteRequest(getApiEndpoint("team"), {
     team_id: teamId,
@@ -103,7 +103,7 @@ export async function deleteTeam(
 
 export async function respondToInvite(
   invite: Invite,
-  choice: "accept" | "deny"
+  choice: "accept" | "deny",
 ): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPutRequest(getApiEndpoint("teams/invite"), {
     team_id: invite.id,
@@ -113,7 +113,7 @@ export async function respondToInvite(
 }
 
 export async function leaveTeam(
-  teamId: string
+  teamId: string,
 ): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runDeleteRequest(getApiEndpoint("team/membership"), {
     team_id: teamId,
@@ -127,7 +127,7 @@ interface PromoteUserResponse extends GenericSuccessResponse {
 
 export async function promoteUser(
   userId: string,
-  teamId: string
+  teamId: string,
 ): AsyncApiResponse<PromoteUserResponse> {
   const response = await runPutRequest(getApiEndpoint("team/user/promote"), {
     team_id: teamId,
@@ -142,7 +142,7 @@ interface DemoteUserResponse extends GenericSuccessResponse {
 
 export async function demoteUser(
   userId: string,
-  teamId: string
+  teamId: string,
 ): AsyncApiResponse<DemoteUserResponse> {
   const response = await runPutRequest(getApiEndpoint("team/user/demote"), {
     team_id: teamId,

@@ -82,7 +82,7 @@ const TeamsTable = () => {
   const disclosure = useDisclosure();
   const isMobile = useBreakpointValue(
     { base: true, md: false },
-    { ssr: false }
+    { ssr: false },
   );
 
   const appContext = useApplicationContext();
@@ -129,7 +129,7 @@ const TeamsTable = () => {
                       attemptSwitchTeam(
                         team.id,
                         team.contexts[0]?.id,
-                        contextDispatch
+                        contextDispatch,
                       )
                     }
                   >
@@ -148,7 +148,7 @@ const TeamsTable = () => {
                       await attemptSwitchTeam(
                         team.id,
                         team.contexts[0]?.id,
-                        contextDispatch
+                        contextDispatch,
                       );
                       navigate(Paths.ManageTeam);
                     }}
@@ -168,7 +168,7 @@ const TeamsTable = () => {
                             type: NotificationType.Success,
                             hasClose: true,
                           },
-                          toast
+                          toast,
                         );
                         if (getActiveTeamId() === team.id) {
                           unsetTeam(contextDispatch);
@@ -223,7 +223,7 @@ const TeamsTable = () => {
               type: NotificationType.Success,
               hasClose: true,
             },
-            toast
+            toast,
           );
           if (getActiveTeamId() === team.id) {
             unsetTeam(contextDispatch);
@@ -246,7 +246,7 @@ const TeamsTable = () => {
         boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
         borderRadius={useBreakpointValue(
           { base: "none", md: "lg" },
-          { ssr: false }
+          { ssr: false },
         )}
       >
         <Skeleton isLoaded={appContext.context.reddit.accounts !== undefined}>
@@ -316,7 +316,7 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
           setIsLoading(true);
           const [succeeded, response] = await addTeam(
             formik.values.name,
-            formik.values.description ?? ""
+            formik.values.description ?? "",
           );
           setIsLoading(false);
           if (succeeded) {
@@ -327,7 +327,7 @@ function TeamInfoDialog(props: TeamInfoDialogProps) {
                 type: NotificationType.Success,
                 hasClose: true,
               },
-              toast
+              toast,
             );
             reloadUserInfo(contextDispatch);
             formik.resetForm();
@@ -424,7 +424,7 @@ const InvitesTable = () => {
           type: NotificationType.Success,
           hasClose: true,
         },
-        toast
+        toast,
       );
     } else {
       showApiError(toast, `Could not ${choice} invite.`, response);
@@ -498,7 +498,7 @@ const InvitesTable = () => {
         boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
         borderRadius={useBreakpointValue(
           { base: "none", md: "lg" },
-          { ssr: false }
+          { ssr: false },
         )}
       >
         <Skeleton isLoaded={appContext.context.reddit.accounts !== undefined}>

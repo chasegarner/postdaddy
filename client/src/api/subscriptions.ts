@@ -32,7 +32,7 @@ interface PaymentChangeResponse extends GenericSuccessResponse {
 
 export async function getSubscriptionPrices(): AsyncApiResponse<GetSubscriptionPricesResponse> {
   const response = await runGetRequest(
-    getApiEndpoint("public/subscription/prices")
+    getApiEndpoint("public/subscription/prices"),
   );
   return makeApiResponse(response);
 }
@@ -44,21 +44,21 @@ interface GetSubscriptionUpdatePricesResponse
 
 export async function getSubscriptionUpdatePrices(): AsyncApiResponse<GetSubscriptionUpdatePricesResponse> {
   const response = await runGetRequest(
-    getApiEndpoint("subscription/update/prices")
+    getApiEndpoint("subscription/update/prices"),
   );
   return makeApiResponse(response);
 }
 
 export async function initiatePayment(
   plan: string,
-  period: PaymentPeriod
+  period: PaymentPeriod,
 ): AsyncApiResponse<GetPaymentIntentResponse> {
   const response = await runPostRequest(
     getApiEndpoint("subscription/initiate"),
     {
       plan,
       period,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -70,14 +70,14 @@ export async function cancelSubscription(): AsyncApiResponse<GenericSuccessRespo
 
 export async function undoCancelSubscription(): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPutRequest(
-    getApiEndpoint("subscription/cancel/undo")
+    getApiEndpoint("subscription/cancel/undo"),
   );
   return makeApiResponse(response);
 }
 
 export async function initiatePaymentMethodChange(): AsyncApiResponse<PaymentChangeResponse> {
   const response = await runGetRequest(
-    getApiEndpoint("subscription/payment/change")
+    getApiEndpoint("subscription/payment/change"),
   );
   return makeApiResponse(response);
 }
@@ -141,30 +141,30 @@ export type ChangeSubscriptionResponse =
 
 export async function previewChangeSubscription(
   plan: string,
-  period: PaymentPeriod
+  period: PaymentPeriod,
 ): AsyncApiResponse<PreviewChangeSubscriptionResponse> {
   return _changeSubscription(
     plan,
     period,
-    true
+    true,
   ) as AsyncApiResponse<PreviewChangeSubscriptionResponse>;
 }
 
 export async function changeSubscription(
   plan: string,
-  period: PaymentPeriod
+  period: PaymentPeriod,
 ): AsyncApiResponse<ChangeSubscriptionResponse> {
   return _changeSubscription(
     plan,
     period,
-    false
+    false,
   ) as AsyncApiResponse<ChangeSubscriptionResponse>;
 }
 
 async function _changeSubscription(
   plan: string,
   period: PaymentPeriod,
-  preview: boolean
+  preview: boolean,
 ) {
   const response = await runPutRequest(getApiEndpoint("subscription/update"), {
     plan,
@@ -189,7 +189,7 @@ export interface GetNextPaymentResponse extends GenericSuccessResponse {
 
 export async function getNextPayment(): AsyncApiResponse<GetNextPaymentResponse> {
   const response = await runGetRequest(
-    getApiEndpoint("subscription/payment/next")
+    getApiEndpoint("subscription/payment/next"),
   );
   return makeApiResponse(response);
 }

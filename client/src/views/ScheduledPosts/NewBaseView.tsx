@@ -73,7 +73,7 @@ interface Props {
     toggleSortOrder: () => void,
     paginationInfo: PaginationInfo,
     filtersEnabled: boolean,
-    clearAllFilters: () => void
+    clearAllFilters: () => void,
   ) => React.ReactNode;
 }
 
@@ -181,7 +181,7 @@ export function _BaseView(props: InnerProps) {
   };
 
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>(
-    props.dateRangeOptions?.initialRange
+    props.dateRangeOptions?.initialRange,
   );
 
   const filtersEnabled = !(
@@ -192,7 +192,7 @@ export function _BaseView(props: InnerProps) {
   );
 
   const [filterToolbarOpen, _setFilterToolbarOpen] = React.useState(
-    getInitialFilterToolbarState()
+    getInitialFilterToolbarState(),
   );
 
   function clearAllFilters() {
@@ -240,7 +240,7 @@ export function _BaseView(props: InnerProps) {
 
   const { posts, hasNext, paginator, isLoading } = usePostsPaginator(
     makeInitialCursor(),
-    onError
+    onError,
   );
 
   const [redditAccountFilters, setRedditAccountFilters] = React.useState<
@@ -263,7 +263,7 @@ export function _BaseView(props: InnerProps) {
 
   function toggleSortOrder() {
     props.setSortOrder(
-      props.sortOrder === "ascending" ? "descending" : "ascending"
+      props.sortOrder === "ascending" ? "descending" : "ascending",
     );
   }
 
@@ -322,7 +322,7 @@ export function _BaseView(props: InnerProps) {
               type: NotificationType.Success,
               hasClose: true,
             },
-            toast
+            toast,
           );
           close();
           paginator.deleteItem(row);
@@ -355,7 +355,7 @@ export function _BaseView(props: InnerProps) {
         loadNextPage: paginator.loadNext,
       },
       filtersEnabled,
-      clearAllFilters
+      clearAllFilters,
     );
 
   return (

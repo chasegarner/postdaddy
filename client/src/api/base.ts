@@ -34,7 +34,7 @@ export function getAuthEndpoint(suffix: string) {
 
 export function makeApiResponse<T, E = ApiErrorType>(
   response: request.Response | NoDataError,
-  successCodes: Set<number> = DEFAULT_SUCCESS_CODES
+  successCodes: Set<number> = DEFAULT_SUCCESS_CODES,
 ): ApiResponse<T, E> {
   if (response.status === "no-response") {
     if (response.timeout) {

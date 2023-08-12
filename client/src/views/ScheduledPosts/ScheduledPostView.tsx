@@ -30,7 +30,7 @@ export function ScheduledPostView() {
         changeSortOrder,
         paginationInfo,
         filtersEnabled,
-        clearAllFilters
+        clearAllFilters,
       ) => {
         React.useEffect(() => {
           if (rows?.length === 0 && paginationInfo.hasMorePages) {

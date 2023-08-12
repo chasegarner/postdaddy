@@ -13,7 +13,7 @@ export interface NoDataError {
 
 function makeGetRequest(
   url: string,
-  queryArgs?: Record<string, string | string[] | undefined>
+  queryArgs?: Record<string, string | string[] | undefined>,
 ) {
   const req = makeBaseRequest(request.get(url));
   if (queryArgs) {
@@ -24,7 +24,7 @@ function makeGetRequest(
 
 function makeSimpleGetRequest(
   url: string,
-  queryArgs?: Record<string, string | string[] | undefined>
+  queryArgs?: Record<string, string | string[] | undefined>,
 ) {
   const req = makeSimpleBaseRequest(request.get(url));
   if (queryArgs) {
@@ -35,17 +35,17 @@ function makeSimpleGetRequest(
 
 export async function runGetRequest(
   url: string,
-  queryArgs?: Record<string, string | string[] | undefined>
+  queryArgs?: Record<string, string | string[] | undefined>,
 ) {
   return await runRequest(
     () => makeGetRequest(url, queryArgs),
-    STANDARD_REQUEST_TIMEOUT_IN_MS
+    STANDARD_REQUEST_TIMEOUT_IN_MS,
   );
 }
 
 export async function runSimpleGetRequest(
   url: string,
-  queryArgs?: Record<string, string>
+  queryArgs?: Record<string, string>,
 ) {
   return await runSimpleRequest(() => makeSimpleGetRequest(url, queryArgs));
 }
@@ -54,7 +54,7 @@ function makePostRequest(
   url: string,
   body?: string | object | FormData,
   queryArgs?: Record<string, string>,
-  includeSpoofHeaders: boolean = true
+  includeSpoofHeaders: boolean = true,
 ) {
   return makeBaseRequest(request.post(url), includeSpoofHeaders)
     .query(queryArgs ?? {})
@@ -69,8 +69,8 @@ export async function runPostRequest(
   progressCallback?: (
     percent: number | undefined,
     loaded: number,
-    total: number | undefined
-  ) => void
+    total: number | undefined,
+  ) => void,
 ) {
   return await runRequest(
     () => {
@@ -78,7 +78,7 @@ export async function runPostRequest(
         url,
         body,
         queryArgs,
-        includeSpoofHeaders
+        includeSpoofHeaders,
       );
       if (progressCallback) {
         request.on("progress", function (e) {
@@ -87,31 +87,31 @@ export async function runPostRequest(
       }
       return request;
     },
-    progressCallback ? undefined : STANDARD_REQUEST_TIMEOUT_IN_MS
+    progressCallback ? undefined : STANDARD_REQUEST_TIMEOUT_IN_MS,
   );
 }
 
 function makePutRequest(
   url: string,
   body?: string | object | FormData,
-  queryArgs?: Record<string, string>
+  queryArgs?: Record<string, string>,
 ) {
   return makeBaseRequest(
     request
       .put(url)
       .query(queryArgs ?? {})
-      .send(body)
+      .send(body),
   );
 }
 
 export async function runPutRequest(
   url: string,
   body?: string | object | FormData,
-  queryArgs?: Record<string, string>
+  queryArgs?: Record<string, string>,
 ) {
   return await runRequest(
     () => makePutRequest(url, body, queryArgs),
-    STANDARD_REQUEST_TIMEOUT_IN_MS
+    STANDARD_REQUEST_TIMEOUT_IN_MS,
   );
 }
 
@@ -122,13 +122,13 @@ function makeDeleteRequest(url: string, body: string | object) {
 export async function runDeleteRequest(url: string, body: string | object) {
   return await runRequest(
     () => makeDeleteRequest(url, body),
-    STANDARD_REQUEST_TIMEOUT_IN_MS
+    STANDARD_REQUEST_TIMEOUT_IN_MS,
   );
 }
 
 function makeBaseRequest(
   request: request.SuperAgentRequest,
-  includeSpoofHeaders: boolean = true
+  includeSpoofHeaders: boolean = true,
 ) {
   request
     .set("Authorization", "ok") // Key this per user. May make lookups faster.
@@ -162,7 +162,7 @@ async function refreshTokens() {
       getAuthEndpoint("refresh-token"),
       undefined,
       undefined,
-      false
+      false,
     );
   } catch (e) {
     return false;
@@ -187,7 +187,7 @@ function storeCredentialsIfLocalhost(result: request.Response) {
 
 export async function runRequest(
   requestMaker: () => request.SuperAgentRequest,
-  timeout: number | undefined
+  timeout: number | undefined,
 ) {
   try {
     return await requestMaker().timeout({
@@ -233,7 +233,7 @@ export async function runRequest(
 }
 
 export async function runSimpleRequest(
-  requestMaker: () => request.SuperAgentRequest
+  requestMaker: () => request.SuperAgentRequest,
 ) {
   try {
     return await requestMaker().timeout({
@@ -263,7 +263,7 @@ export function resetPageTitle() {
 export function formatCurrency(
   value: number,
   currency: string,
-  fractionDigits = 2
+  fractionDigits = 2,
 ) {
   if (Math.floor(value) === value) {
     return new Intl.NumberFormat(undefined, {
@@ -297,7 +297,7 @@ export function sleep(ms: number) {
 export function makeGrammaticalList(
   items: string[],
   conjunction: string = "and",
-  quoteItems: boolean = true
+  quoteItems: boolean = true,
 ) {
   if (items.length === 0) {
     return "";
@@ -325,7 +325,7 @@ export function makeGrammaticalList(
 
 export function truncateStringWithEllipsis(
   toShorten: string,
-  targetLength: number
+  targetLength: number,
 ) {
   if (toShorten.length < targetLength) {
     return toShorten;

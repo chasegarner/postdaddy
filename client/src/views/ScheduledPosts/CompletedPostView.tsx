@@ -36,7 +36,7 @@ export function CompletedPostView() {
         changeSortOrder,
         paginationInfo,
         filtersEnabled,
-        clearAllFilters
+        clearAllFilters,
       ) => {
         React.useEffect(() => {
           if (rows?.length === 0 && paginationInfo.hasMorePages) {
@@ -65,7 +65,7 @@ export function CompletedPostView() {
                           (useOldReddit
                             ? "https://old.reddit.com"
                             : "https://reddit.com") + post.link,
-                          "_blank"
+                          "_blank",
                         )
                       }
                       size={"sm"}

@@ -84,7 +84,7 @@ export function ChooseFileModal(props: Props) {
                     setUploaderStatus("completed");
                     if (uuids[0] !== undefined) {
                       const [success, response] = await getContentFile(
-                        uuids[0]
+                        uuids[0],
                       );
                       if (success) {
                         props.onSelect(response.file, uuids[0]);
@@ -128,14 +128,14 @@ function FileView(props: FileViewProps) {
       showApiError(toast, "Failed to load files", error);
       return true;
     },
-    [toast]
+    [toast],
   );
 
   const onLoadTagsError = React.useCallback(
     (error: ApiErrorType) => {
       showApiError(toast, "Failed to load file tags", error);
     },
-    [toast]
+    [toast],
   );
 
   const {

@@ -12,13 +12,13 @@ interface ConnectRedditAccountResponse {
 
 export async function connectRedgifsAccount(): AsyncApiResponse<ConnectRedditAccountResponse> {
   const response = await runPostRequest(
-    getApiEndpoint("redgifs/connect-account")
+    getApiEndpoint("redgifs/connect-account"),
   );
   return makeApiResponse(response);
 }
 
 export async function deleteRedgifsAccount(
-  username: string
+  username: string,
 ): AsyncApiResponse<ConnectRedditAccountResponse> {
   const response = await runDeleteRequest(getApiEndpoint("redgifs/account"), {
     username,
@@ -39,13 +39,13 @@ interface GetRedgifsAccountSettingsResponse extends GenericSuccessResponse {
 }
 
 export async function getRedgifsAccountSettings(
-  username: string
+  username: string,
 ): AsyncApiResponse<GetRedgifsAccountSettingsResponse> {
   const response = await runGetRequest(
     getApiEndpoint("redgifs/account/settings"),
     {
       redgifs: username,
-    }
+    },
   );
   return makeApiResponse(response);
 }

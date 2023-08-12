@@ -24,7 +24,7 @@ interface Props extends BoxProps {}
 export const SpooferBanner = (props: Props) => {
   const isMobile = useBreakpointValue(
     { base: true, md: false },
-    { ssr: false }
+    { ssr: false },
   );
   const spoofedUser = useApplicationContext().user;
   const contextDispatch = useContextDispatch();

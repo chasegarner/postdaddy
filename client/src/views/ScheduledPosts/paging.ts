@@ -18,7 +18,7 @@ interface PostCursor {
 }
 
 async function requestMaker(
-  cursor: PostCursor
+  cursor: PostCursor,
 ): Promise<[true, GetPostsResponse] | [false, ApiErrorType]> {
   const [success, response] = await getPosts(
     cursor.cursor
@@ -30,8 +30,8 @@ async function requestMaker(
           cursor.selectedSubreddits,
           cursor.fileId,
           cursor.dateRange,
-          cursor.paginate
-        )
+          cursor.paginate,
+        ),
   );
   if (success) {
     return [true, response];
@@ -45,7 +45,7 @@ function dataLoader(response: GetPostsResponse) {
 
 function cursorBuilder(
   response: GetPostsResponse,
-  lastCursor: PostCursor
+  lastCursor: PostCursor,
 ): PostCursor | false {
   if (response.cursor === null) {
     return false;
@@ -64,7 +64,7 @@ function cursorBuilder(
 
 export function usePostsPaginator(
   initialCursor: PostCursor,
-  onError: (error: ApiErrorType) => boolean
+  onError: (error: ApiErrorType) => boolean,
 ) {
   const [loading, setLoading] = React.useState(false);
 
@@ -82,7 +82,7 @@ export function usePostsPaginator(
       onSuccess: () => {},
     },
     (post) => post.id,
-    initialCursor
+    initialCursor,
   );
 
   return {
@@ -100,7 +100,7 @@ function buildQueryArgs(
   selectedSubreddits: string[] | undefined,
   fileId: string | undefined,
   dateRange: DateRange | undefined,
-  paginate: boolean
+  paginate: boolean,
 ): Record<string, string | string[]> {
   const queryArgs: Record<string, string | string[]> = {};
 

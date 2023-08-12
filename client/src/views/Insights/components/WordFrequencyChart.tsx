@@ -23,7 +23,7 @@ export function WordFrequencyChart(props: Props) {
   const series = [
     {
       data: slicedData.map((item) =>
-        Math.round((item.frequency / props.total) * 100)
+        Math.round((item.frequency / props.total) * 100),
       ),
     },
   ];

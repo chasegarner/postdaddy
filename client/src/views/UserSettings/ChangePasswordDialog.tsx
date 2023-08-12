@@ -36,7 +36,7 @@ export function ChangePasswordDialog(props: Props) {
             setAwaiting(true);
             const [succeeded, response] = await updatePassword(
               formik.values["oldPassword"],
-              formik.values["newPassword"]
+              formik.values["newPassword"],
             );
             if (succeeded) {
               generateNotification(
@@ -46,7 +46,7 @@ export function ChangePasswordDialog(props: Props) {
                   type: NotificationType.Success,
                   hasClose: true,
                 },
-                toast
+                toast,
               );
               props.onClose();
               formik.resetForm();

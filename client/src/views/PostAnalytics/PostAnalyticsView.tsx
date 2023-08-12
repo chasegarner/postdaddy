@@ -48,7 +48,7 @@ export function PostAnalyticsView() {
   >();
 
   const [dateRange, setDateRange] = React.useState<DateRange>(
-    getOffsetDateRangeFromToday(-6, timezone)
+    getOffsetDateRangeFromToday(-6, timezone),
   );
 
   const [filterToolbarOpen, setFilterToolbarOpen] = React.useState(false);
@@ -68,8 +68,8 @@ export function PostAnalyticsView() {
       setAccountFilters([
         ...new Set(
           response.filters.account.concat(
-            context.reddit.accounts.map((account) => account.username)
-          )
+            context.reddit.accounts.map((account) => account.username),
+          ),
         ),
       ]);
     } else {
@@ -193,7 +193,7 @@ export function PostAnalyticsView() {
             maxDays={90}
             onRangeChanged={(range) => {
               setDateRange(
-                makeIsoStringDateRange(range.from, range.to, timezone)
+                makeIsoStringDateRange(range.from, range.to, timezone),
               );
             }}
             footer={(closeDateOverlay) => (

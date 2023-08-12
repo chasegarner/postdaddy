@@ -41,7 +41,7 @@ export function FileCommentModal(props: Props) {
     <DialogBox
       title={`Edit comment for ${truncateStringWithEllipsis(
         file.filename,
-        25
+        25,
       )}`}
       isOpen={isOpen}
       onClose={onClose}

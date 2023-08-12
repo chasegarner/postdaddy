@@ -43,7 +43,7 @@ export default function DateRangeFilterButton(props: Props) {
   const popperRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [popperElement, setPopperElement] = useState<HTMLDivElement | null>(
-    null
+    null,
   );
 
   const popper = usePopper(popperRef.current, popperElement, {

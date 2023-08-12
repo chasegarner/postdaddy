@@ -66,7 +66,7 @@ export function usePendingPosts(args: UsePendingPostArguments) {
               },
             },
           },
-        ])
+        ]),
       ),
     });
   }
@@ -84,7 +84,7 @@ export function usePendingPosts(args: UsePendingPostArguments) {
       const [success, response] = await reloadPendingPosts(
         args.importId,
         loadingPosts.map((post) => post.data.csv_index),
-        args.normalizedTimezone
+        args.normalizedTimezone,
       );
       if (success) {
         setImportSessionResponse(
@@ -93,9 +93,9 @@ export function usePendingPosts(args: UsePendingPostArguments) {
               response.posts.map((post) => [
                 post.data.csv_index - 1,
                 { $set: post },
-              ])
+              ]),
             ),
-          })
+          }),
         );
         setTimeLoadingRetryCount(timeLoadingRetryCount + 1);
       } else {
@@ -124,7 +124,7 @@ export function usePendingPosts(args: UsePendingPostArguments) {
   async function loadPosts() {
     const [success, response] = await getPendingPosts(
       args.importId,
-      args.normalizedTimezone
+      args.normalizedTimezone,
     );
     if (success) {
       setImportSessionResponse(response);
@@ -140,7 +140,7 @@ export function usePendingPosts(args: UsePendingPostArguments) {
     () => setImportSessionResponse(undefined),
     args,
     pageNumber,
-    _setPageNumber
+    _setPageNumber,
   );
 }
 
@@ -150,7 +150,7 @@ export function usePendingPostsSuccess(
   clearImportSession: () => void,
   args: UsePendingPostArguments,
   pageNumber: number,
-  _setPageNumber: (pageNumber: number) => void
+  _setPageNumber: (pageNumber: number) => void,
 ) {
   // const [pageNumber, _setPageNumber] = React.useState(0);
 
@@ -173,7 +173,7 @@ export function usePendingPostsSuccess(
 
   async function updatePost(
     payload: CreateStandalonePostPayload,
-    index: number
+    index: number,
   ) {
     const result = await updatePendingPost(args.importId, index, payload);
 
@@ -185,7 +185,7 @@ export function usePendingPostsSuccess(
               $set: result[1].updated,
             },
           },
-        })
+        }),
       );
     }
 
@@ -203,11 +203,11 @@ export function usePendingPostsSuccess(
             },
           },
         },
-      })
+      }),
     );
     const result = await deletePendingPost(
       importSession.session.import_id,
-      row.data.csv_index
+      row.data.csv_index,
     );
     if (!result[0]) {
       mutateImportSession(
@@ -220,7 +220,7 @@ export function usePendingPostsSuccess(
               },
             },
           },
-        })
+        }),
       );
     }
     return result;
@@ -232,23 +232,23 @@ export function usePendingPostsSuccess(
   const pendingPosts = importSession.posts.filter(
     (row) =>
       row.data.marked_as_deleted === false &&
-      row.data.marked_as_scheduled === false
+      row.data.marked_as_scheduled === false,
   );
   const pendingPostCount = pendingPosts.length;
   const maxPageNumber = Math.floor((pendingPostCount - 1) / 100);
   const bestTimesLoading = pendingPosts.filter(
-    (post) => post.display?.loading_time === true
+    (post) => post.display?.loading_time === true,
   ).length;
 
   const currentPagePosts = pendingPosts.slice(firstRow, lastRow);
 
   const validCount = pendingPosts.filter(
-    (item) => item.data.errors === undefined || item.data.errors === null
+    (item) => item.data.errors === undefined || item.data.errors === null,
   ).length;
   const invalidCount = pendingPostCount - validCount;
 
   const modifiedPostCount = pendingPosts.filter(
-    (post) => post.data.edited_after_upload === true
+    (post) => post.data.edited_after_upload === true,
   ).length;
 
   const readyString: "ready" = "ready";
@@ -292,21 +292,21 @@ export function usePendingPostsSuccess(
         importSession.posts.find(
           (post) =>
             post.data.content.flair !== null ||
-            post.data.errors?.flair !== undefined
+            post.data.errors?.flair !== undefined,
         ) !== undefined,
       deletion:
         importSession.posts.find(
-          (post) => post.data.deletion_options != null
+          (post) => post.data.deletion_options != null,
         ) !== undefined,
       comments:
         importSession.posts.find((post) =>
           post.data.content.comments
             ? post.data.content.comments.length > 0
-            : false
+            : false,
         ) !== undefined,
       spoilers:
         importSession.posts.find(
-          (post) => post.data.content.spoilers === true
+          (post) => post.data.content.spoilers === true,
         ) !== undefined,
     },
   };

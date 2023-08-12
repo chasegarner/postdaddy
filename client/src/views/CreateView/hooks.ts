@@ -31,7 +31,7 @@ interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   onContextChange: (
     account: string,
     subreddit: string,
-    formikInstance: ReturnType<typeof useFormik<Yup.InferType<T>>>
+    formikInstance: ReturnType<typeof useFormik<Yup.InferType<T>>>,
   ) => void;
   subredditLoading: boolean;
   validationRules: RedditPostValidationRules | undefined;
@@ -47,7 +47,7 @@ interface ManagedEditorState<T extends CreateStandalonePostSchema> {
 export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   initialValues: Yup.InferType<T>,
   formAutoRespondsToValidationRules: boolean,
-  startTouched?: boolean
+  startTouched?: boolean,
 ) {
   const toast = useToast();
   const [validationRules, setValidationRules] = React.useState<
@@ -68,7 +68,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   const { timezone, use24HourTime } = useDatePreferences();
 
   const accounts = useApplicationContext().context.reddit.accounts.map(
-    (account) => account.username
+    (account) => account.username,
   );
 
   const schema = React.useMemo(
@@ -77,9 +77,9 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
         accounts,
         timezone,
         validationRules,
-        linkFlair === "error" ? undefined : linkFlair
+        linkFlair === "error" ? undefined : linkFlair,
       ),
-    [validationRules, timezone]
+    [validationRules, timezone],
   );
 
   async function revalidateForm() {
@@ -102,7 +102,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
   async function onContextChange(
     account: string,
     subreddit: string,
-    formikInstance: typeof formik
+    formikInstance: typeof formik,
   ) {
     if (subreddit.trim() === "" || subreddit.trim().length < 3) {
       setGuardrailsOff(false);
@@ -141,7 +141,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
         setValidationRules(undefined);
         setGuardrailsOff(
           rulesResponse.code === "reddit_error" ||
-            rulesResponse.code === "other"
+            rulesResponse.code === "other",
         );
         setSubredditError(rulesResponse.code);
       } else {
@@ -173,7 +173,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
           type: NotificationType.Warning,
         },
         toast,
-        false
+        false,
       );
     }
   }
@@ -202,7 +202,7 @@ export function useBasePostEditor<T extends CreateStandalonePostSchema>(
 
 function updateFormWithNewRules(
   newRules: RedditPostValidationRules,
-  formik: any
+  formik: any,
 ) {
   if (!newRules.original_content_enabled) {
     formik.setFieldValue("originalContent", false);

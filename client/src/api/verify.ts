@@ -8,7 +8,7 @@ import {
 
 export async function resendVerificationEmail(): AsyncApiResponse<GenericSuccessResponse> {
   const response = await runPostRequest(
-    getApiEndpoint("user/email/resend-verify")
+    getApiEndpoint("user/email/resend-verify"),
   );
   return makeApiResponse(response);
 }

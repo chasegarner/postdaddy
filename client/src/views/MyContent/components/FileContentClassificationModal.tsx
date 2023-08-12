@@ -32,7 +32,7 @@ export function FileContentClassificationModal(props: Props) {
 
     const [success, response] = await updateContentClassification(
       file.id,
-      visibleClassification
+      visibleClassification,
     );
 
     if (!success) {
@@ -49,7 +49,7 @@ export function FileContentClassificationModal(props: Props) {
     <DialogBox
       title={`Update Classification for ${truncateStringWithEllipsis(
         file.filename,
-        24
+        24,
       )}`}
       isOpen={isOpen}
       onClose={onClose}

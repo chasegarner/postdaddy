@@ -38,7 +38,7 @@ export function DeleteRedgifsAccountModal(props: Props) {
 
   const loadAccountSettings = async () => {
     const [success, response] = await getRedgifsAccountSettings(
-      account.username
+      account.username,
     );
 
     if (success) {
@@ -62,7 +62,7 @@ export function DeleteRedgifsAccountModal(props: Props) {
       okButtonAction={async () => {
         setDeleteLoading(true);
         const [success, response] = await deleteRedgifsAccount(
-          account.username
+          account.username,
         );
         setDeleteLoading(false);
         if (success) {
@@ -74,7 +74,7 @@ export function DeleteRedgifsAccountModal(props: Props) {
               type: NotificationType.Success,
               hasClose: true,
             },
-            toast
+            toast,
           );
           onClose();
         } else {
@@ -111,7 +111,7 @@ export function DeleteRedgifsAccountModal(props: Props) {
                   {makeGrammaticalList(
                     accountSettings.linked_reddit_accounts,
                     "and",
-                    false
+                    false,
                   )}
                 </Text>
                 .

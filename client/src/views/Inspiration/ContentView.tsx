@@ -61,7 +61,7 @@ export function ContentView(props: Props) {
   };
 
   async function requestMaker(
-    cursor: ContentCursor
+    cursor: ContentCursor,
   ): Promise<
     | [true, GetSubredditMediaSuccessResponse]
     | [
@@ -71,13 +71,13 @@ export function ContentView(props: Props) {
           | GetSubredditMediaPendingResponse
           | GetSubredditMediaFailedResponse
           | GetSubredditMediaUnavailableResponse
-        )
+        ),
       ]
   > {
     const [success, response] = await getSubredditMedia(
       cursor.subreddit,
       cursor.period as any,
-      cursor.pageNumber
+      cursor.pageNumber,
     );
     if (success) {
       if (response.status === "ready") {
@@ -96,7 +96,7 @@ export function ContentView(props: Props) {
 
   function cursorBuilder(
     response: GetSubredditMediaResponse,
-    lastCursor: ContentCursor
+    lastCursor: ContentCursor,
   ) {
     if (response.status === "ready") {
       return response.next === undefined
@@ -115,7 +115,7 @@ export function ContentView(props: Props) {
       | ApiErrorType
       | GetSubredditMediaPendingResponse
       | GetSubredditMediaFailedResponse
-      | GetSubredditMediaUnavailableResponse
+      | GetSubredditMediaUnavailableResponse,
   ) {
     if (typeof error === "object" && "status" in error) {
       if (error.status === "pending") {
@@ -144,7 +144,7 @@ export function ContentView(props: Props) {
   function onSuccess(
     data: SubredditMediaData[],
     lastCursor: ContentCursor,
-    hasNext: boolean
+    hasNext: boolean,
   ) {
     setIndexing(false);
     props.onComplete();
@@ -162,8 +162,8 @@ export function ContentView(props: Props) {
         onError,
         onSuccess,
       },
-      defaultCursor
-    )
+      defaultCursor,
+    ),
   );
 
   React.useEffect(() => {

@@ -7,7 +7,7 @@ export function generateEndButtons(
   onEditClick: (row: PostRow) => void,
   onDeleteClick: (row: PostRow, index: number) => void,
   data: PostRow,
-  index: number
+  index: number,
 ) {
   if (data.lifecycle === "completed") {
     return null;

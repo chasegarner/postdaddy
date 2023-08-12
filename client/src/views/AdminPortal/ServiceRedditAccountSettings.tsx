@@ -57,7 +57,7 @@ export function ServiceRedditAccountSettings() {
           type: NotificationType.Success,
           hasClose: true,
         },
-        toast
+        toast,
       );
     } else {
       showApiError(toast, "Deletion Failed", response);
@@ -173,7 +173,7 @@ function ConnectStack(props: ConnectStackProps) {
 async function addRedditAccount(
   type: ServiceRedditAccountType,
   setLoading: (loading: boolean) => void,
-  toast: ReturnType<typeof useToast>
+  toast: ReturnType<typeof useToast>,
 ) {
   setLoading(true);
   const [success, response] = await connectServiceRedditAccount(type);

@@ -35,7 +35,7 @@ export function ConfirmEmailView() {
             type: NotificationType.Success,
             hasClose: true,
           },
-          toast
+          toast,
         );
         reloadUserInfo(contextDispatch);
       } else {
@@ -47,7 +47,7 @@ export function ConfirmEmailView() {
               type: NotificationType.Error,
               hasClose: false,
             },
-            toast
+            toast,
           );
         } else if (code === 404) {
           generateNotification(
@@ -59,7 +59,7 @@ export function ConfirmEmailView() {
               hasClose: true,
             },
             toast,
-            false
+            false,
           );
         } else {
           generateNotification(
@@ -69,7 +69,7 @@ export function ConfirmEmailView() {
               type: NotificationType.Error,
               hasClose: false,
             },
-            toast
+            toast,
           );
         }
       }

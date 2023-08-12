@@ -42,7 +42,7 @@ export function DeleteRedditAccountModal(props: Props) {
 
   async function getScheduledPostCount() {
     const [success, response] = await previewDeleteRedditAccount(
-      account.username
+      account.username,
     );
 
     if (success) {
@@ -76,7 +76,7 @@ export function DeleteRedditAccountModal(props: Props) {
               type: NotificationType.Success,
               hasClose: true,
             },
-            toast
+            toast,
           );
           onClose();
         } else {

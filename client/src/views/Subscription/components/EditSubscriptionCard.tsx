@@ -84,7 +84,7 @@ export function EditSubscriptionCard(props: Props) {
   const nextSubDate = formatBillingDate(
     subscription.current.billing_date,
     timezone,
-    use24HourTime
+    use24HourTime,
   );
 
   const subscriptionChangeButton = !subscriptionIsEnding ? (
@@ -118,7 +118,7 @@ export function EditSubscriptionCard(props: Props) {
                   type: NotificationType.Success,
                   hasClose: true,
                 },
-                toast
+                toast,
               );
               close();
             } else {
@@ -171,7 +171,7 @@ export function EditSubscriptionCard(props: Props) {
               At the end of the billing period, your plan will switch from{" "}
               {getUserFacingPlanName(subscription.current.plan.value)} to{" "}
               {getUserFacingPlanName(
-                subscription.renewal?.plan.value ?? "unknown"
+                subscription.renewal?.plan.value ?? "unknown",
               )}
               .
             </Text>
@@ -198,7 +198,7 @@ export function EditSubscriptionCard(props: Props) {
                 method will be charged{" "}
                 {formatCurrency(
                   nextPayment.next.amount / 100,
-                  nextPayment.next.currency
+                  nextPayment.next.currency,
                 )}
                 .
               </Text>

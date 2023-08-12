@@ -47,7 +47,7 @@ interface UploadInfo {
 export function CsvDropzone(props: CsvDropzoneProps) {
   const [uploading, setUploading] = React.useState<boolean>(false);
   const [progress, setProgress] = React.useState<UploadInfo | undefined>(
-    undefined
+    undefined,
   );
 
   const toast = useToast();
@@ -95,7 +95,7 @@ export function CsvDropzone(props: CsvDropzoneProps) {
               percent: percent?.toFixed(0) ?? undefined,
               fileSize: total,
               bytesUploaded: loaded,
-            })
+            }),
         );
 
         if (!uploadSuccess) {
@@ -108,7 +108,7 @@ export function CsvDropzone(props: CsvDropzoneProps) {
 
         props.onUploadComplete(
           uploadResponse.import_id,
-          uploadResponse.truncated
+          uploadResponse.truncated,
         );
         setUploading(false);
       }}
@@ -120,7 +120,7 @@ export function CsvDropzone(props: CsvDropzoneProps) {
           alert(`File "${file.name}" is too large to upload.`);
         } else if (code === ErrorCode.FileInvalidType) {
           alert(
-            `File "${file.name}" cannot be uploaded. Only CSV files can be uploaded.`
+            `File "${file.name}" cannot be uploaded. Only CSV files can be uploaded.`,
           );
         } else if (code === ErrorCode.TooManyFiles) {
           alert("Only one file may be uploaded at at time.");

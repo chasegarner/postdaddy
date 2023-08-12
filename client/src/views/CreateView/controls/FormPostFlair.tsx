@@ -29,7 +29,7 @@ export function FormPostFlair(props: Props) {
 
   function getSelectedFlair(flair: LinkFlair[]) {
     return flair.find(
-      (currentFlair) => currentFlair.id === props.formik.values.flairId
+      (currentFlair) => currentFlair.id === props.formik.values.flairId,
     );
   }
 

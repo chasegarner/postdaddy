@@ -52,7 +52,7 @@ fetch("/config.json")
         rum.config.applicationId,
         rum.config.applicationVersion,
         rum.config.applicationRegion,
-        rum.config.innerConfig
+        rum.config.innerConfig,
       );
     }
 
@@ -60,7 +60,7 @@ fetch("/config.json")
     const root = createRoot(container);
     root.render(
       // <React.StrictMode>
-      <RouterProvider router={router} />
+      <RouterProvider router={router} />,
       // </React.StrictMode>
     );
   });
@@ -69,14 +69,14 @@ function createRum(
   applicationId: string,
   applicationVersion: string,
   applicationRegion: string,
-  config: AwsRumConfig
+  config: AwsRumConfig,
 ) {
   try {
     const awsRum: AwsRum = new AwsRum(
       applicationId,
       applicationVersion,
       applicationRegion,
-      config
+      config,
     );
   } catch (error) {
     console.error(error);

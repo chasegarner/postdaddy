@@ -28,7 +28,7 @@ export function FormTimeInput(props: Props) {
 
   async function onTimeChange(
     hour: number | undefined,
-    minute: number | undefined
+    minute: number | undefined,
   ) {
     await props.formik.setFieldValue("hour", hour, true);
     await props.formik.setFieldValue("minute", minute, true);

@@ -56,5 +56,5 @@ const PopoverButton = React.forwardRef(
         </Box>
       </button>
     );
-  }
+  },
 );

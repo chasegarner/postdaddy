@@ -134,7 +134,7 @@ function SubscriptionPaymentView(props: Props) {
       <Stack
         direction={useBreakpointValue(
           { base: "column", xl: "row" },
-          { ssr: false }
+          { ssr: false },
         )}
         justify={"center"}
         align={"center"}
@@ -255,7 +255,7 @@ export function PaymentInfoColumn(props: Props2) {
               Subscribe & Pay{" "}
               {formatCurrency(
                 (paymentIntent?.amount ?? 0) / 100,
-                paymentIntent?.currency ?? "usd"
+                paymentIntent?.currency ?? "usd",
               )}
             </Button>
           </Stack>

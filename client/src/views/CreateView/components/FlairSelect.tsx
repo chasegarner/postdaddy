@@ -38,7 +38,7 @@ export function FlairSelect(props: Props) {
             ? undefined
             : item.id === "empty"
             ? undefined
-            : item
+            : item,
         );
       }}
       isDisabled={props.flair === undefined || props.flair.length === 0}
@@ -77,7 +77,7 @@ export function buildFlair(flair: LinkFlair) {
             <Text lineHeight={"normal"} key={index}>
               {token.replace(" ", "\u00a0")}
             </Text>
-          )
+          ),
         )}
         <Text lineHeight={"normal"}>{"\u00a0"}</Text>
       </HStack>

@@ -40,7 +40,7 @@ export function CalendarMainView(props: Props) {
 
   const dayViewDisclosure = useDisclosure();
   const [selectedDate, setSelectedDate] = React.useState<DateTime | undefined>(
-    undefined
+    undefined,
   );
 
   // TODO (PD-19): Timezone transform
@@ -79,8 +79,8 @@ export function CalendarMainView(props: Props) {
                     if (data.length > 0) {
                       setSelectedDate(
                         DateTime.fromJSDate(
-                          data[0]?.date ?? new Date()
-                        ).setZone(timezone)
+                          data[0]?.date ?? new Date(),
+                        ).setZone(timezone),
                       );
                     }
                   }}
@@ -105,7 +105,7 @@ export function CalendarMainView(props: Props) {
         posts={posts?.filter(
           (row) =>
             DateTime.fromISO(row.date_scheduled).setZone(timezone).day ===
-            selectedDate?.day
+            selectedDate?.day,
         )}
         date={selectedDate}
         onNextClick={(lastDate) => {

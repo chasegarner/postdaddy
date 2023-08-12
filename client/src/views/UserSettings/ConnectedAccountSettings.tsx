@@ -275,7 +275,7 @@ export const RedditAccountsTable = (props: Props) => {
         boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
         borderRadius={useBreakpointValue(
           { base: "none", md: "lg" },
-          { ssr: false }
+          { ssr: false },
         )}
       >
         <Skeleton isLoaded={props.accounts !== undefined}>
@@ -333,7 +333,7 @@ export const RedditAccountsTable = (props: Props) => {
 
 async function addRedditAccount(
   setLoading: (loading: boolean) => void,
-  toast: ReturnType<typeof useToast>
+  toast: ReturnType<typeof useToast>,
 ) {
   setLoading(true);
   const [success, response] = await connectRedditAccount();
@@ -474,7 +474,7 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
         boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
         borderRadius={useBreakpointValue(
           { base: "none", md: "lg" },
-          { ssr: false }
+          { ssr: false },
         )}
       >
         <Skeleton isLoaded={props.accounts !== undefined}>
@@ -532,7 +532,7 @@ export const RedgifsAccountsTable = (props: RedgifsProps) => {
 
 async function addRedgifsAccount(
   setLoading: (loading: boolean) => void,
-  toast: ReturnType<typeof useToast>
+  toast: ReturnType<typeof useToast>,
 ) {
   setLoading(true);
   const [success, response] = await connectRedgifsAccount();

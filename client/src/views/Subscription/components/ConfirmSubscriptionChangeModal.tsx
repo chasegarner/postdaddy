@@ -37,7 +37,7 @@ type ConfirmSubscriptionChangeModalProps = ManagableDialogProps &
   OwnConfirmSubscriptionChangeModalProps;
 
 export function ConfirmSubscriptionChangeModal(
-  props: ConfirmSubscriptionChangeModalProps
+  props: ConfirmSubscriptionChangeModalProps,
 ) {
   const toast = useToast();
   const navigate = useNavigate();
@@ -59,7 +59,7 @@ export function ConfirmSubscriptionChangeModal(
   async function loadChangePreview() {
     const [success, response] = await previewChangeSubscription(
       props.newSubscription.plan,
-      props.newSubscription.period
+      props.newSubscription.period,
     );
     if (success) {
       setSubscriptionPreview(response);
@@ -91,7 +91,7 @@ export function ConfirmSubscriptionChangeModal(
 
           const [success, response, code] = await changeSubscription(
             props.newSubscription.plan,
-            props.newSubscription.period
+            props.newSubscription.period,
           );
 
           if (success) {
@@ -102,13 +102,13 @@ export function ConfirmSubscriptionChangeModal(
             ) {
               const stripeResult =
                 await stripeContext.state.stripe?.confirmCardPayment(
-                  response.payment_intent
+                  response.payment_intent,
                 );
               if (stripeResult?.error) {
                 showApiError(
                   toast,
                   "Failed to update subscription",
-                  stripeResult.error.message ?? "Unknown error"
+                  stripeResult.error.message ?? "Unknown error",
                 );
               } else {
                 generateNotification(
@@ -118,7 +118,7 @@ export function ConfirmSubscriptionChangeModal(
                     type: NotificationType.Success,
                     hasClose: true,
                   },
-                  toast
+                  toast,
                 );
                 props.onClose();
                 navigate(Paths.Subscription + "?subscription=upgrade");
@@ -135,7 +135,7 @@ export function ConfirmSubscriptionChangeModal(
                 type: NotificationType.Success,
                 hasClose: true,
               },
-              toast
+              toast,
             );
             navigate(Paths.Subscription);
             props.onClose();
@@ -167,7 +167,7 @@ export function ConfirmSubscriptionChangeModal(
                 at{" "}
                 {formatCurrency(
                   subscriptionPreview.total.amount / 100,
-                  subscriptionPreview.total.currency
+                  subscriptionPreview.total.currency,
                 )}{" "}
                 {props.newSubscription.period === "annual"
                   ? "annually"
@@ -178,7 +178,7 @@ export function ConfirmSubscriptionChangeModal(
                 Your card will be charged a prorated amount of{" "}
                 {formatCurrency(
                   subscriptionPreview.proration.amount / 100,
-                  subscriptionPreview.proration.currency
+                  subscriptionPreview.proration.currency,
                 )}
                 {", "}
                 and you'll be upgraded immediately.
@@ -193,7 +193,7 @@ export function ConfirmSubscriptionChangeModal(
                 at{" "}
                 {formatCurrency(
                   subscriptionPreview.total.amount / 100,
-                  subscriptionPreview.total.currency
+                  subscriptionPreview.total.currency,
                 )}{" "}
                 {props.newSubscription.period === "annual"
                   ? "annually"
@@ -206,7 +206,7 @@ export function ConfirmSubscriptionChangeModal(
                 {formatBillingDate(
                   subscriptionPreview.effective_date,
                   timezone,
-                  use24HourTime
+                  use24HourTime,
                 )}
                 ).
               </Text>

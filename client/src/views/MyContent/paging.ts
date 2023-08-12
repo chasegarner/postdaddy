@@ -35,7 +35,7 @@ const initialCursor: FileCursor = {
 } as const;
 
 async function requestMaker(
-  cursor: FileCursor
+  cursor: FileCursor,
 ): Promise<[true, GetAllContentResponse] | [false, ApiErrorType]> {
   const [success, response] =
     cursor.cursor !== undefined
@@ -45,7 +45,7 @@ async function requestMaker(
           cursor.sortOrder,
           cursor.tagFilter,
           cursor.contentClassificationFilter,
-          cursor.fileTypeFilter
+          cursor.fileTypeFilter,
         );
   if (success) {
     return [true, response];
@@ -59,7 +59,7 @@ function dataLoader(response: GetAllContentResponse) {
 
 function cursorBuilder(
   response: GetAllContentResponse,
-  lastCursor: FileCursor
+  lastCursor: FileCursor,
 ) {
   if (response.cursor === null) {
     return false;
@@ -91,7 +91,7 @@ export function useFilePaginator(onError: (error: ApiErrorType) => boolean) {
       onSuccess: () => {},
     },
     (file) => file.id,
-    initialCursor
+    initialCursor,
   );
 
   return {

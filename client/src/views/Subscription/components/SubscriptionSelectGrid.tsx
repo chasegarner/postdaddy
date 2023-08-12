@@ -47,7 +47,7 @@ export const SubscriptionSelectGrid = (props: Props) => {
   }
 
   const knownSubscriptionTypes = Object.entries(prices.prices.annual).map(
-    ([type, price]) => type
+    ([type, price]) => type,
   );
 
   return (
@@ -71,7 +71,7 @@ export const SubscriptionSelectGrid = (props: Props) => {
               description={getUserFacingPlanDescription(subscriptionType)}
               key={subscriptionType}
               features={generateFeaturesList(
-                prices?.features[subscriptionType]
+                prices?.features[subscriptionType],
               )}
               price={prices?.prices[cadence][subscriptionType]!}
               salePrice={prices?.sale?.prices[cadence][subscriptionType]!}

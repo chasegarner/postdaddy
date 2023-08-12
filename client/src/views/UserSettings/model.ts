@@ -12,7 +12,7 @@ interface SwitchSetting<Model> extends BaseSetting<Model> {
   defaultValue: boolean;
   stateAccessor?: (
     state: ApplicationContext,
-    internalName: string
+    internalName: string,
   ) => boolean | undefined;
   beta?: boolean;
 }
@@ -23,7 +23,7 @@ interface SelectSetting<Model> extends BaseSetting<Model> {
   options: { label: string; value: string | undefined }[];
   stateAccessor?: (
     state: ApplicationContext,
-    internalName: string
+    internalName: string,
   ) => string | undefined;
   beta?: boolean;
 }
@@ -55,7 +55,7 @@ type Action<Model, T> = SubmitAction<Model, T> | CompletedAction<Model, T>;
 export function getLoadStateReducer<Model, T>() {
   return function loadStateReducer(
     state: State<Model, T>,
-    action: Action<Model, T>
+    action: Action<Model, T>,
   ): State<Model, T> {
     switch (action.type) {
       case "submit": {

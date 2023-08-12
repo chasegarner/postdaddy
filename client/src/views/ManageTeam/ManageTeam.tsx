@@ -106,7 +106,7 @@ function TeamDetails(props: TeamDetailsProps) {
   const toast = useToast();
   const [updatedName, setUpdatedName] = React.useState(props.team.name);
   const [updatedDescription, setUpdatedDescription] = React.useState(
-    props.team.description
+    props.team.description,
   );
   const contextDispatch = useContextDispatch();
 
@@ -134,7 +134,7 @@ function TeamDetails(props: TeamDetailsProps) {
                   onSubmit={async (updatedName) => {
                     const [success, response] = await updateTeam(
                       props.team.id,
-                      updatedName
+                      updatedName,
                     );
                     if (success) {
                       setUpdatedName(updatedName);
@@ -143,7 +143,7 @@ function TeamDetails(props: TeamDetailsProps) {
                       showApiError(
                         toast,
                         "Failed to update team name.",
-                        response
+                        response,
                       );
                     }
                   }}
@@ -163,7 +163,7 @@ function TeamDetails(props: TeamDetailsProps) {
                     const [success, response] = await updateTeam(
                       props.team.id,
                       undefined,
-                      updatedDescription
+                      updatedDescription,
                     );
                     if (success) {
                       await reloadUserInfo(contextDispatch);
@@ -171,7 +171,7 @@ function TeamDetails(props: TeamDetailsProps) {
                       showApiError(
                         toast,
                         "Failed to update team description.",
-                        response
+                        response,
                       );
                     }
                   }}
@@ -297,7 +297,7 @@ function TeamMembers(props: TeamMembersProps) {
                           setLoading(true);
                           const [success, response] = await promoteUser(
                             user.id,
-                            props.team.id
+                            props.team.id,
                           );
                           if (success) {
                             await getUsers1();
@@ -309,13 +309,13 @@ function TeamMembers(props: TeamMembersProps) {
                                 type: NotificationType.Success,
                                 hasClose: true,
                               },
-                              toast
+                              toast,
                             );
                           } else {
                             showApiError(
                               toast,
                               "Failed to promote user to administrator.",
-                              response
+                              response,
                             );
                           }
                           setLoading(false);
@@ -343,7 +343,7 @@ function TeamMembers(props: TeamMembersProps) {
                           setLoading(true);
                           const [success, response] = await demoteUser(
                             user.id,
-                            props.team.id
+                            props.team.id,
                           );
                           if (success) {
                             await getUsers1();
@@ -355,13 +355,13 @@ function TeamMembers(props: TeamMembersProps) {
                                 type: NotificationType.Success,
                                 hasClose: true,
                               },
-                              toast
+                              toast,
                             );
                           } else {
                             showApiError(
                               toast,
                               "Failed to promote user to administrator.",
-                              response
+                              response,
                             );
                           }
                           setLoading(false);
@@ -376,7 +376,7 @@ function TeamMembers(props: TeamMembersProps) {
                   onClick={async () => {
                     const [success, response] = await deleteUsersFromTeam(
                       props.team.id,
-                      [user.email]
+                      [user.email],
                     );
                     if (success) {
                       generateNotification(
@@ -386,7 +386,7 @@ function TeamMembers(props: TeamMembersProps) {
                           type: NotificationType.Success,
                           hasClose: true,
                         },
-                        toast
+                        toast,
                       );
                       await getUsers1();
                     } else {
@@ -416,7 +416,7 @@ function TeamMembers(props: TeamMembersProps) {
           boxShadow={{ base: "none", md: useColorModeValue("sm", "sm-dark") }}
           borderRadius={useBreakpointValue(
             { base: "none", md: "lg" },
-            { ssr: false }
+            { ssr: false },
           )}
         >
           <Stack spacing="5">
@@ -502,7 +502,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
           const [succeeded, response] = await inviteUsers(
             emails,
             props.team.id,
-            context
+            context,
           );
           setIsLoading(false);
           if (succeeded) {
@@ -513,7 +513,7 @@ function InviteUserDialog(props: InviteUserDialogProps) {
                 type: NotificationType.Success,
                 hasClose: true,
               },
-              toast
+              toast,
             );
             reloadUserInfo(contextDispatch);
             formik.resetForm();

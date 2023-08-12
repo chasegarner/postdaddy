@@ -53,19 +53,19 @@ export function addSpoofHeadersToRequest(request: Request) {
 
 export async function attemptSpoof(
   spoofedEmail: string,
-  dispatch: ReturnType<typeof useContextDispatch>
+  dispatch: ReturnType<typeof useContextDispatch>,
 ) {
   clearAllSpoofing();
   localStorage.setItem("spoofedEmail", spoofedEmail);
   return await reloadUserInfo(dispatch, true, () =>
-    localStorage.removeItem("spoofedEmail")
+    localStorage.removeItem("spoofedEmail"),
   );
 }
 
 export async function attemptSwitchTeam(
   teamId: string | undefined,
   contextId: string | undefined,
-  dispatch: ReturnType<typeof useContextDispatch>
+  dispatch: ReturnType<typeof useContextDispatch>,
 ) {
   if (teamId == getActiveTeamId() && contextId == getActiveContextId()) {
     return;
@@ -84,7 +84,7 @@ export async function attemptSwitchTeam(
 }
 
 export async function unsetTeam(
-  dispatch: ReturnType<typeof useContextDispatch>
+  dispatch: ReturnType<typeof useContextDispatch>,
 ) {
   await attemptSwitchTeam(undefined, undefined, dispatch);
 }

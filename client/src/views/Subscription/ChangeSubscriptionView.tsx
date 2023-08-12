@@ -44,7 +44,7 @@ export function ChangeSubscriptionView() {
   const nextSubDate = formatBillingDate(
     subscription.current.billing_date,
     timezone,
-    use24HourTime
+    use24HourTime,
   );
 
   async function loadSubscriptionPrices() {
@@ -90,7 +90,7 @@ export function ChangeSubscriptionView() {
                   showApiError(
                     toast,
                     "Could not cancel subscription, please reach out to support",
-                    response
+                    response,
                   );
                 } else {
                   await reloadUserInfo(contextDispatch);
@@ -101,7 +101,7 @@ export function ChangeSubscriptionView() {
                       type: NotificationType.Success,
                       hasClose: true,
                     },
-                    toast
+                    toast,
                   );
                   close();
                   returnToSubscriptionSettings();

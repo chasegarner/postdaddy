@@ -32,7 +32,7 @@ type GetContentUploadUrlParametersResponse =
 
 export async function getContentUploadUrlParameters(): AsyncApiResponse<GetContentUploadUrlParametersResponse> {
   const response = await runGetRequest(
-    getApiEndpoint("content/upload/get-link")
+    getApiEndpoint("content/upload/get-link"),
   );
   return makeApiResponse(response, new Set([200, 402]));
 }
@@ -112,7 +112,7 @@ export async function getAllContent(
   order: "ascending" | "descending",
   tag?: string,
   classification?: ContentClassification,
-  type?: ContentFile["type"]
+  type?: ContentFile["type"],
 ): AsyncApiResponse<GetAllContentResponse> {
   const response = await runGetRequest(getApiEndpoint("content/all"), {
     by,
@@ -125,7 +125,7 @@ export async function getAllContent(
 }
 
 export async function getAllContentSubsequent(
-  cursor: string
+  cursor: string,
 ): AsyncApiResponse<GetAllContentResponse> {
   const response = await runGetRequest(getApiEndpoint("content/all/more"), {
     next: cursor,
@@ -138,7 +138,7 @@ export interface GetContentFileResponse {
 }
 
 export async function getContentFile(
-  id: string
+  id: string,
 ): AsyncApiResponse<GetContentFileResponse> {
   const response = await runGetRequest(getApiEndpoint("content"), { id });
   return makeApiResponse(response);
@@ -150,13 +150,13 @@ export interface CheckFilePostDependenciesResponse {
 }
 
 export async function checkFilePostDependencies(
-  ids: string[]
+  ids: string[],
 ): AsyncApiResponse<CheckFilePostDependenciesResponse> {
   const response = await runDeleteRequest(
     getApiEndpoint("content/pre-delete"),
     {
       files: ids,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -166,7 +166,7 @@ interface DeleteContentFilesResponse extends GenericSuccessResponse {
 }
 
 export async function deleteFiles(
-  ids: string[]
+  ids: string[],
 ): AsyncApiResponse<DeleteContentFilesResponse> {
   const response = await runDeleteRequest(getApiEndpoint("content"), {
     files: ids,
@@ -180,28 +180,28 @@ interface UpdateContentFileResponse extends GenericSuccessResponse {
 
 export async function updateContentClassification(
   id: string,
-  classification: ContentClassification
+  classification: ContentClassification,
 ): AsyncApiResponse<UpdateContentFileResponse> {
   const response = await runPutRequest(
     getApiEndpoint("content/update/classification"),
     {
       id,
       classification,
-    }
+    },
   );
   return makeApiResponse(response);
 }
 
 export async function updateContentFilename(
   id: string,
-  name: string
+  name: string,
 ): AsyncApiResponse<UpdateContentFileResponse> {
   const response = await runPutRequest(
     getApiEndpoint("content/update/filename"),
     {
       id,
       name,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -212,14 +212,14 @@ interface UpdateContentCommentResponse extends GenericSuccessResponse {
 
 export async function updateContentComment(
   id: string,
-  comment: string
+  comment: string,
 ): AsyncApiResponse<UpdateContentCommentResponse> {
   const response = await runPutRequest(
     getApiEndpoint("content/update/comment"),
     {
       id,
       comment: comment.slice(0, 255),
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -230,7 +230,7 @@ interface AddTagToContentResponse extends GenericSuccessResponse {
 
 export async function addTagToContent(
   id: string,
-  tag: string
+  tag: string,
 ): AsyncApiResponse<AddTagToContentResponse> {
   const response = await runPostRequest(getApiEndpoint("content/update/tags"), {
     id,
@@ -245,14 +245,14 @@ interface DeleteTagFromContentResponse extends GenericSuccessResponse {
 
 export async function deleteTagFromContent(
   id: string,
-  tag: string
+  tag: string,
 ): AsyncApiResponse<DeleteTagFromContentResponse> {
   const response = await runDeleteRequest(
     getApiEndpoint("content/update/tags"),
     {
       id,
       tag,
-    }
+    },
   );
   return makeApiResponse(response);
 }
@@ -288,13 +288,13 @@ export interface GetUploadStatusResponse {
 }
 
 export async function getUploadStatus(
-  ids: string[]
+  ids: string[],
 ): AsyncApiResponse<GetUploadStatusResponse> {
   const response = await runGetRequest(
     getApiEndpoint("content/upload/status"),
     {
       ids,
-    }
+    },
   );
   return makeApiResponse(response);
 }

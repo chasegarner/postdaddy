@@ -55,14 +55,14 @@ export function MyContentView() {
       showApiError(toast, "Failed to load files", error);
       return true;
     },
-    [toast]
+    [toast],
   );
 
   const onLoadTagsError = React.useCallback(
     (error: ApiErrorType) => {
       showApiError(toast, "Failed to load file tags", error);
     },
-    [toast]
+    [toast],
   );
 
   const {
@@ -117,7 +117,7 @@ export function MyContentView() {
   }
 
   const [filterToolbarOpen, _setFilterToolbarOpen] = React.useState(
-    getInitialFilterToolbarState()
+    getInitialFilterToolbarState(),
   );
 
   const setFilterToolbarOpen = (value: boolean) => {
@@ -145,7 +145,7 @@ export function MyContentView() {
         onDeleteTag={deleteFileTag}
       />
     ),
-    [updateFile, onDeleteFile, fileTags, addFileTag, deleteFileTag]
+    [updateFile, onDeleteFile, fileTags, addFileTag, deleteFileTag],
   );
 
   const sidebarBorderColor = useColorModeValue("gray.200", "gray.700");

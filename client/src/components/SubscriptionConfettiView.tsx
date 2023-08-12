@@ -29,7 +29,7 @@ export function SubscriptionConfettiView() {
           type: NotificationType.Success,
           hasClose: true,
         },
-        toast
+        toast,
       );
     }
 

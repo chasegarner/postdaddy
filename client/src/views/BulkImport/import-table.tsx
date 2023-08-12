@@ -30,7 +30,7 @@ interface ShowTypes {
 
 export function buildImportTableColumns(
   use24HourTime: boolean,
-  show: ShowTypes
+  show: ShowTypes,
 ) {
   const columns: Column<ValidatedPostStub, string[]>[] = [
     {
@@ -283,7 +283,7 @@ export function buildImportTableFloatingLeftColumn() {
 
 export function buildImportTableFloatingRightColumn(
   onEditClick: (stub: ValidatedPostStub) => void,
-  onDeleteClick: (stub: ValidatedPostStub) => void
+  onDeleteClick: (stub: ValidatedPostStub) => void,
 ) {
   const rightFloatingColumn: FloatingColumn<ValidatedPostStub> = {
     builder: (row) => (

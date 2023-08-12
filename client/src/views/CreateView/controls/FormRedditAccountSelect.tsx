@@ -8,7 +8,7 @@ interface Props {
   changeContext: (
     account: string,
     subreddit: string,
-    formik: FormikType
+    formik: FormikType,
   ) => void;
   subredditLoading: boolean;
   showAddNewAccount: boolean;
@@ -27,7 +27,7 @@ export function FormRedditAccountSelect(props: Props) {
           props.changeContext(
             account,
             props.formik.values.subreddit,
-            props.formik
+            props.formik,
           );
         }}
         value={props.formik.values.account}

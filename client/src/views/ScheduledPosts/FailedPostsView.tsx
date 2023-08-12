@@ -54,7 +54,7 @@ export function FailedPostsView() {
         changeSortOrder,
         paginationInfo,
         filtersEnabled,
-        clearAllFilters
+        clearAllFilters,
       ) => {
         return (
           <PostGrid

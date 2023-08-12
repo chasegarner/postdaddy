@@ -141,7 +141,7 @@ export function OptimalTimesPicker(props: Props) {
   }
 
   const formattedDate = DateTime.fromJSDate(props.date).toLocaleString(
-    DateTime.DATE_FULL
+    DateTime.DATE_FULL,
   );
 
   // Make Monday day 0
@@ -206,6 +206,6 @@ function formatTime(time: CondensedBestTime, use24HourTime: boolean) {
   const hour = `${time.h}`.padStart(2, "0");
   const minute = `${time.m}`.padStart(2, "0");
   return DateTime.fromISO(`${hour}:${minute}`).toLocaleString(
-    use24HourTime ? DateTime.TIME_24_SIMPLE : DateTime.TIME_SIMPLE
+    use24HourTime ? DateTime.TIME_24_SIMPLE : DateTime.TIME_SIMPLE,
   );
 }

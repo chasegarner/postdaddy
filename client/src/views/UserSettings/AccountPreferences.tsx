@@ -196,7 +196,7 @@ interface PreferencesCardProps {
 function PreferencesCard(props: PreferencesCardProps) {
   const [state, dispatch] = React.useReducer(
     getLoadStateReducer<AllSettings, string | boolean>(),
-    defaultState
+    defaultState,
   );
   const appContext = useApplicationContext();
   const contextDispatch = useContextDispatch();
@@ -244,7 +244,7 @@ function PreferencesCard(props: PreferencesCardProps) {
                       {
                         [setting.internalName]: event.target.checked,
                       },
-                      contextDispatch
+                      contextDispatch,
                     );
                     generateUpdateNotification(setting, result, toast);
                     dispatch({
@@ -285,7 +285,7 @@ function PreferencesCard(props: PreferencesCardProps) {
                           setting.options[event.target.selectedIndex]?.value ??
                           null,
                       },
-                      contextDispatch
+                      contextDispatch,
                     );
                     generateUpdateNotification(setting, result, toast);
                     dispatch({
@@ -320,7 +320,7 @@ function PreferencesCard(props: PreferencesCardProps) {
 function generateUpdateNotification(
   setting: Setting<AllSettings>,
   result: boolean,
-  toast: ReturnType<typeof useToast>
+  toast: ReturnType<typeof useToast>,
 ) {
   generateNotification(
     {
@@ -331,6 +331,6 @@ function generateUpdateNotification(
       hasClose: true,
       type: result ? NotificationType.Success : NotificationType.Error,
     },
-    toast
+    toast,
   );
 }

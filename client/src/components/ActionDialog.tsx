@@ -34,7 +34,7 @@ export const useActionModal = () => {
 
   function pushModal<OwnProps>(
     modal: (props: ManagableDialogProps & OwnProps) => JSX.Element,
-    ownProps: OwnProps
+    ownProps: OwnProps,
   ) {
     const thisKey = actionStackStore.getNextKey();
     actionStackStore.push({

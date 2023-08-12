@@ -22,7 +22,7 @@ interface RadioCardGroupProps<T> extends Omit<StackProps, "onChange"> {
 }
 
 export const RadioCardGroup = <T extends string>(
-  props: RadioCardGroupProps<T>
+  props: RadioCardGroupProps<T>,
 ) => {
   const { children, name, defaultValue, value, onChange, ...rest } = props;
   const { getRootProps, getRadioProps } = useRadioGroup({
@@ -43,7 +43,7 @@ export const RadioCardGroup = <T extends string>(
             }),
           });
         }),
-    [children, getRadioProps]
+    [children, getRadioProps],
   );
 
   return <Stack {...getRootProps(rest)}>{cards}</Stack>;

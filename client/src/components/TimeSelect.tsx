@@ -41,7 +41,7 @@ type Period = "am" | "pm";
 export function TimeSelect(props: TimeSelectProps) {
   const { hour, minute, twentyFourHour, onTimeChange, ...stackProps } = props;
   const [selectedPeriod, setSelectedPeriod] = React.useState<Period>(
-    hour !== undefined ? (hour > 11 ? "pm" : "am") : "am"
+    hour !== undefined ? (hour > 11 ? "pm" : "am") : "am",
   );
 
   React.useEffect(() => {
@@ -103,7 +103,7 @@ export function TimeSelect(props: TimeSelectProps) {
               newHour === ""
                 ? undefined
                 : convert12HourTo24(parseInt(newHour), selectedPeriod),
-              minute
+              minute,
             );
           }}
         >
@@ -130,7 +130,7 @@ export function TimeSelect(props: TimeSelectProps) {
             hour,
             newMinute.target.value === ""
               ? undefined
-              : parseInt(newMinute.target.value)
+              : parseInt(newMinute.target.value),
           )
         }
       >
@@ -201,7 +201,7 @@ function convert24HourTo12(tfTime: number) {
 
 function convert12HourTo24(
   newTime: number | undefined,
-  selectedPeriod: Period | undefined
+  selectedPeriod: Period | undefined,
 ) {
   if (newTime === undefined) {
     return undefined;

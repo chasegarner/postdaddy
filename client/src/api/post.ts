@@ -31,11 +31,11 @@ export interface CreateStandalonePostResponse extends GenericSuccessResponse {
 }
 
 export async function createStandalonePost(
-  payload: CreateStandalonePostPayload
+  payload: CreateStandalonePostPayload,
 ): AsyncApiResponse<CreateStandalonePostResponse> {
   const response = await runPostRequest(
     getApiEndpoint("reddit/posts"),
-    payload
+    payload,
   );
   return makeApiResponse(response);
 }
@@ -46,12 +46,12 @@ export interface EditStandalonePostResponse extends GenericSuccessResponse {
 
 export async function editStandalonePost(
   id: string,
-  payload: CreateStandalonePostPayload
+  payload: CreateStandalonePostPayload,
 ): AsyncApiResponse<EditStandalonePostResponse> {
   const response = await runPutRequest(
     getApiEndpoint("reddit/posts"),
     payload,
-    { id }
+    { id },
   );
   return makeApiResponse(response);
 }
@@ -69,7 +69,7 @@ interface GetPostResponse extends GenericSuccessResponse {
 }
 
 export async function getPost(
-  postId: string
+  postId: string,
 ): AsyncApiResponse<GetPostResponse> {
   const response = await runGetRequest(getApiEndpoint("reddit/posts"), {
     id: postId,
@@ -99,17 +99,17 @@ export interface GetPostsResponse extends GenericSuccessResponse {
 }
 
 export async function getPosts(
-  args: GetPostsRequestArguments
+  args: GetPostsRequestArguments,
 ): AsyncApiResponse<GetPostsResponse> {
   const response = await runGetRequest(
     getApiEndpoint("reddit/posts"),
-    args as any
+    args as any,
   );
   return makeApiResponse(response);
 }
 
 export async function deletePost(
-  postId: string
+  postId: string,
 ): AsyncApiResponse<DeleteScheduledPostResponse> {
   const response = await runDeleteRequest(getApiEndpoint("reddit/posts"), {
     id: postId,
@@ -120,7 +120,7 @@ export async function deletePost(
 export async function deleteScheduledPosts(): AsyncApiResponse<DeleteScheduledPostsResponse> {
   const response = await runDeleteRequest(
     getApiEndpoint("reddit/posts/all"),
-    {}
+    {},
   );
   return makeApiResponse(response);
 }

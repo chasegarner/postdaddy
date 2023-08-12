@@ -46,7 +46,7 @@ type SubredditInsightsData =
   | SubredditInsightsDataTimedOut;
 
 export function useSubredditInsightsData(
-  subredditName: string
+  subredditName: string,
 ): SubredditInsightsData {
   React.useEffect(() => {
     setInsightsResponse(undefined);

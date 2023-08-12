@@ -193,7 +193,7 @@ function _ContentInspirationView(props: Props) {
                   size="lg"
                   onOn={async () => {
                     const [success, response] = await favoriteSubreddit(
-                      props.subreddit
+                      props.subreddit,
                     );
                     if (success) {
                       return true;
@@ -201,14 +201,14 @@ function _ContentInspirationView(props: Props) {
                       showApiError(
                         toast,
                         "Failed to favorite Subreddit.",
-                        response
+                        response,
                       );
                       return false;
                     }
                   }}
                   onOff={async () => {
                     const [success, response] = await unfavoriteSubreddit(
-                      props.subreddit
+                      props.subreddit,
                     );
                     if (success) {
                       return true;
@@ -216,7 +216,7 @@ function _ContentInspirationView(props: Props) {
                       showApiError(
                         toast,
                         "Failed to unfavorite Subreddit.",
-                        response
+                        response,
                       );
                       return false;
                     }
@@ -275,7 +275,7 @@ interface LocalStateSubredditSelectionInputProps {
 }
 
 function LocalStateSubredditSelectionInput(
-  props: LocalStateSubredditSelectionInputProps
+  props: LocalStateSubredditSelectionInputProps,
 ) {
   // This is split out as an optimization. The entire component won't have to re-render on the intermediate state change.
   const settings = useApplicationContext().user.settings;

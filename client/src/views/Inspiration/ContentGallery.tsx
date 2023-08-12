@@ -28,7 +28,7 @@ export function ContentGallery(props: Props) {
 
   async function processLinks() {
     const resolvedLinks = await Promise.all(
-      props.data.map(async (link) => await transformEmbedLink(link.src))
+      props.data.map(async (link) => await transformEmbedLink(link.src)),
     );
 
     setLinks(resolvedLinks);
@@ -92,7 +92,7 @@ async function transformEmbedLink(link: string) {
     }
     const id = idParts[0];
     const response = await runSimpleGetRequest(
-      `https://api.gfycat.com/v1/gfycats/${id}`
+      `https://api.gfycat.com/v1/gfycats/${id}`,
     );
     if (response.status == 200) {
       const url: string | undefined = response.body?.gfyItem?.mobileUrl;

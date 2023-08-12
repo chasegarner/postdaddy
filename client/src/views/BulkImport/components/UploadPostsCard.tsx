@@ -48,7 +48,7 @@ export function UploadPostsCard() {
                   hasClose: true,
                 },
                 toast,
-                false
+                false,
               );
             }
             navigate(Paths.ImportPostsConfirm + `?session=${sessionId}`);
@@ -63,7 +63,7 @@ export function UploadPostsCard() {
                 hasClose: true,
               },
               toast,
-              false
+              false,
             );
           }}
           onDeleteClick={() => {}}
@@ -84,15 +84,15 @@ function makeFriendlyCsvError(error: ServerError | string, filename: string) {
     title = "Incorrect columns in CSV file";
     if (error.unknown.length > 0 && error.missing.length > 0) {
       description = `The uploaded CSV file "${filename}" is missing required columns (${makeGrammaticalList(
-        error.missing
+        error.missing,
       )}) and contains invalid ones (${makeGrammaticalList(error.unknown)}).`;
     } else if (error.unknown.length > 0) {
       description = `The uploaded CSV file "${filename}" contains invalid columns (${makeGrammaticalList(
-        error.unknown
+        error.unknown,
       )}).`;
     } else {
       description = `The uploaded CSV file "${filename}" is missing required columns (${makeGrammaticalList(
-        error.missing
+        error.missing,
       )}).`;
     }
   } else if (error.type === "badcsv") {
@@ -104,12 +104,12 @@ function makeFriendlyCsvError(error: ServerError | string, filename: string) {
   } else if (error.type === "conflict") {
     title = "Conflicting column headers";
     description = `The uploaded CSV file "${filename}" contains conflicting columns ${makeGrammaticalList(
-      error.fields
+      error.fields,
     )}. Only one may be specified.`;
   } else if (error.type === "duplicate-columns") {
     title = "Duplicate column headers";
     description = `The uploaded CSV file "${filename}" contains duplicate columns.${makeDuplicatesString(
-      error
+      error,
     )}`;
   } else if (error.type === "limit-exceeded") {
     title = "Import Limit Exceeded";

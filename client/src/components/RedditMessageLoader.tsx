@@ -31,7 +31,7 @@ export function RedditMessageLoader() {
           type: NotificationType.Success,
           hasClose: true,
         },
-        toast
+        toast,
       );
     } else if (errorMessage !== null) {
       generateNotification(
@@ -41,7 +41,7 @@ export function RedditMessageLoader() {
           type: NotificationType.Error,
           hasClose: true,
         },
-        toast
+        toast,
       );
     }
 

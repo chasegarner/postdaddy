@@ -18,7 +18,7 @@ interface Props extends StackProps {
 export const PromotionBanner = (props: Props) => {
   const isMobile = useBreakpointValue(
     { base: true, md: false },
-    { ssr: false }
+    { ssr: false },
   );
 
   const { title, icon, children, ...rest } = props;

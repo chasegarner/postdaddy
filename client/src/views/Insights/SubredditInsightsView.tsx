@@ -151,7 +151,7 @@ function _SubredditInsightsView(props: InnerProps) {
               insightsData.statistics.time.best,
               settings.timezone ?? undefined,
               settings.use_24_hour_time,
-              settings.first_day
+              settings.first_day,
             )}
             subredditStats={insightsData.statistics}
             subredditContent={insightsData.content}
@@ -248,8 +248,8 @@ function InsightsView(props: InsightsViewProps) {
                             ? dayOfWeekMappingToSeriesMonday[seriesIndex]!
                             : dayOfWeekMappingToSeriesSunday[seriesIndex]!,
                           dataPointIndex,
-                          0
-                        )
+                          0,
+                        ),
                       )
                     }
                   />
@@ -297,8 +297,8 @@ function InsightsView(props: InsightsViewProps) {
                         subredditName,
                         bestTime.day,
                         bestTime.hour,
-                        bestTime.minute
-                      )
+                        bestTime.minute,
+                      ),
                     )
                   }
                 />
@@ -396,7 +396,7 @@ function makeCreatePostPath(
   subreddit: string,
   dayOfWeek: number,
   hour: number,
-  minute: number
+  minute: number,
 ) {
   return `${Paths.CreatePost}?subreddit=${subreddit}&dayOfWeek=${dayOfWeek}&hour=${hour}&minutes=${minute}`;
 }
@@ -428,7 +428,7 @@ interface LocalStateSubredditSelectionInputProps {
 }
 
 function LocalStateSubredditSelectionInput(
-  props: LocalStateSubredditSelectionInputProps
+  props: LocalStateSubredditSelectionInputProps,
 ) {
   // This is split out as an optimization. The entire component won't have to re-render on the intermediate state change.
   const settings = useApplicationContext().user.settings;
