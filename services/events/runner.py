@@ -2,7 +2,7 @@ from collections.abc import Callable
 from datetime import timedelta
 import json
 import logging
-from typing import Any, cast
+from typing import Any
 
 from aws_lambda_powertools import Tracer
 from codeguru_profiler_agent import with_lambda_profiler  # type: ignore
@@ -158,7 +158,7 @@ def handler(event: LambdaSqsEvent, _context: LambdaContext):
 
 def _is_scheduled_event(event: RawEvents) -> RawScheduledEvent | None:
     if "sort_key" in event:
-        return cast(RawScheduledEvent, event)
+        return event
     return None
 
 

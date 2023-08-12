@@ -418,8 +418,6 @@ class TeamManager:
         for invite in invites:
             if "invited_by" not in invite:
                 continue
-            else:
-                invite = cast(TeamMembershipRow, invite)
             payload: InviteEventPayload = {
                 "app_user_id_or_email": invite[_SORT_KEY_NAME],
                 "team_id": invite[_PARTITION_KEY_NAME].split("_")[-1],

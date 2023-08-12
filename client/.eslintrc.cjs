@@ -1,59 +1,68 @@
 module.exports = {
   root: true,
   parser: "@typescript-eslint/parser",
+  parserOptions: {
+    ecmaVersion: "latest",
+    sourceType: "module",
+  },
   plugins: [
     "@typescript-eslint",
     "jsx-a11y",
-    "jest",
-    "immutable",
-    "no-loops",
-    "this",
     "sonarjs",
+    "unicorn",
   ],
   extends: [
-    "eslint:recommended",
+    "eslint:all",
     "plugin:@typescript-eslint/recommended",
     "plugin:react/recommended",
     "plugin:react-hooks/recommended",
     "plugin:jsx-a11y/strict",
-    "plugin:unicorn/all",
-    "plugin:jest/recommended",
-    "plugin:jest/style",
-    "plugin:import/recommended",
-    "plugin:import/typescript",
+    "plugin:unicorn/recommended",
     "plugin:sonarjs/recommended",
     "plugin:no-unsanitized/DOM",
   ],
   rules: {
-    "immutable/no-let": 2,
-    "immutable/no-this": 2,
-    "immutable/no-mutation": 2,
-    "no-param-reassign": ["error"],
-    "@typescript-eslint/no-unused-vars": [
-      "warn",
-      {
-        argsIgnorePattern: "^_",
-        varsIgnorePattern: "^_",
-        caughtErrorsIgnorePattern: "^_",
-      },
-    ],
-    "unicorn/empty-brace-spaces": ["off"],
-    "unicorn/filename-case": ["off"],
-    "unicorn/prevent-abbreviations": [
+    "array-element-newline": "off",
+    camelcase: "off",
+    "capitalized-comments": "off",
+    "comma-dangle": "off",
+    "dot-location": "off",
+    "func-style": "off",
+    "func-name-matching": "off",
+    "function-call-argument-newline": "off",
+    "function-paren-newline": "off",
+    "id-length": "off",
+    indent: "off",
+    "line-comment-position": "off",
+    "max-len": "off",
+    "max-lines": "off",
+    "max-lines-per-function": "off", // Reconsider later
+    "max-statements": "off", // Reconsider later
+    "multiline-comment-style": "off",
+    "multiline-ternary": "off",
+    "no-inline-comments": "off",
+    "no-shadow": "off", // False positive found
+    "no-ternary": "off",
+    "no-undefined": "off",
+    "no-warning-comments": "off",
+    "object-curly-spacing": "off",
+    "object-property-newline": "off",
+    "one-var": "off",
+    "padded-blocks": "off",
+    "prefer-destructuring": "off",
+    "quote-props": "off",
+    "sort-imports": "off", // Strongly reconsider later
+    "sort-keys": "off", // Strongly reconsider later
+    "space-before-function-paren": "off",
+    "unicorn/filename-case": [
       "error",
       {
-        replacements: {
-          ref: {
-            reference: false,
-          },
-        },
-        allowList: {
-          Props: true,
-          props: true,
+        cases: {
+          kebabCase: true,
+          pascalCase: true,
         },
       },
     ],
-    "no-loops/no-loops": 2,
-    "this/no-this": 2,
+    "unicorn/prevent-abbreviations": "off",
   },
 };
