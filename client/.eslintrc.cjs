@@ -14,7 +14,7 @@ module.exports = {
   extends: [
     "eslint:all",
     "plugin:@typescript-eslint/recommended",
-    "plugin:react/recommended",
+    "plugin:react/all",
     "plugin:react-hooks/recommended",
     "plugin:jsx-a11y/strict",
     "plugin:unicorn/recommended",
@@ -40,6 +40,8 @@ module.exports = {
     "max-statements": "off", // Reconsider later
     "multiline-comment-style": "off",
     "multiline-ternary": "off",
+    "new-cap": ["error", { "capIsNewExceptionPattern": "^Intl\\.." }],
+    "newline-per-chained-call": "off",
     "no-inline-comments": "off",
     "no-shadow": "off", // False positive found
     "no-ternary": "off",
@@ -51,6 +53,20 @@ module.exports = {
     "padded-blocks": "off",
     "prefer-destructuring": "off",
     "quote-props": "off",
+    "react/jsx-filename-extension": "off",
+    "react/jsx-indent": "off",
+    "react/jsx-indent-props": "off",
+    "react/jsx-max-depth": "off", // Reconsider later
+    "react/jsx-max-props-per-line": "off",
+    "react/jsx-newline": "off",
+    "react/jsx-no-leaked-render": "off",
+    "react/jsx-no-literals": "off",
+    "react/jsx-one-expression-per-line": "off",
+    "react/jsx-props-no-spreading": "off", // Strongly reconsider later
+    "react/no-multi-comp": "off",
+    "react/jsx-uses-react": "off",
+    "react/react-in-jsx-scope": "off",
+    "react/require-default-props": "off",
     "sort-imports": "off", // Strongly reconsider later
     "sort-keys": "off", // Strongly reconsider later
     "space-before-function-paren": "off",
@@ -63,6 +79,8 @@ module.exports = {
         },
       },
     ],
+    "unicorn/no-null": "off",
     "unicorn/prevent-abbreviations": "off",
+    "unicorn/switch-case-braces": "off",
   },
 };
