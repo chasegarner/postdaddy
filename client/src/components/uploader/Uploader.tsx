@@ -280,7 +280,7 @@ export function Uploader(props: Props) {
             >
               <Box display={"flex"} flexDir={"row"} minHeight={"30vh"}>
                 <lr-file-uploader-inline
-                  css-src="https://unpkg.com/@uploadcare/blocks@0.20.1/web/file-uploader-inline.min.css"
+                  css-src="https://unpkg.com/@uploadcare/blocks@0.25.4/web/file-uploader-inline.min.css"
                   class={classNames}
                   ctx-name="my-content"
                   style={{
