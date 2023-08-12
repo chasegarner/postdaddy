@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 interface Props {
-  className?: string;
+  readonly className?: string;
 }
 
 export function Logo(props: Props) {

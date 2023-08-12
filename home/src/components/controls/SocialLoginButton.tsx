@@ -1,8 +1,8 @@
 import React from "react";
 import {
   AuthenticationError,
-  loginWithSocialAccount,
   type SocialProvider,
+  loginWithSocialAccount,
 } from "../../scripts/auth";
 import { Button, ButtonProps } from "../ui/button";
 
@@ -11,9 +11,9 @@ interface Props
     ButtonProps,
     "isLoading" | "onClick" | "onError" | "loadingText" | "children"
   > {
-  serviceName: SocialProvider;
-  text: string;
-  onError: (error: AuthenticationError) => void;
+  readonly serviceName: SocialProvider;
+  readonly text: string;
+  readonly onError: (error: AuthenticationError) => void;
 }
 
 export function SocialLoginButton(props: Props) {
@@ -22,6 +22,8 @@ export function SocialLoginButton(props: Props) {
 
   return (
     <Button
+      isLoading={loading}
+      loadingText="Loading..."
       onClick={async () => {
         setLoading(true);
         const error = await initiateSocialLogin(serviceName);
@@ -30,8 +32,6 @@ export function SocialLoginButton(props: Props) {
           onError(error);
         }
       }}
-      isLoading={loading}
-      loadingText={"Loading..."}
       {...buttonProps}
     >
       {text}
@@ -44,7 +44,6 @@ async function initiateSocialLogin(serviceName: SocialProvider) {
   if (success) {
     window.location.href = data;
     return undefined;
-  } else {
-    return data;
   }
+  return data;
 }

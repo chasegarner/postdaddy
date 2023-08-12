@@ -30,11 +30,11 @@ export function Button({
   href,
   ...props
 }: {
-  variant?: "solid" | "outline";
-  color?: string;
-  className?: string;
-  href: string;
-  children: React.ReactNode;
+  readonly variant?: "solid" | "outline";
+  readonly color?: string;
+  readonly className?: string;
+  readonly href: string;
+  readonly children: React.ReactNode;
 }) {
   className = clsx(
     baseStyles[variant],
@@ -43,7 +43,7 @@ export function Button({
   );
 
   return href ? (
-    <a href={href} className={className} {...props} />
+    <a className={className} href={href} {...props} />
   ) : (
     <button className={className} {...props} />
   );

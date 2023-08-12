@@ -1,9 +1,9 @@
 import { twJoin } from "tailwind-merge";
 
 interface Props {
-  children: React.ReactNode;
-  spacing?: string | number;
-  justify?: string;
+  readonly children: React.ReactNode;
+  readonly spacing?: string | number;
+  readonly justify?: string;
 }
 
 // TODO: Complete

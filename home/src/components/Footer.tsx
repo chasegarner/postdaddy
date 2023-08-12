@@ -17,9 +17,9 @@ export function Footer() {
       <Container>
         <div className="py-16">
           <div className="flex items-center justify-center">
-            <Logo className="margin-auto" />
+            <Logo />
           </div>
-          <nav className="mt-10 text-sm" aria-label="quick links">
+          <nav aria-label="quick links" className="mt-10 text-sm">
             <div className="-my-1 flex justify-center gap-x-6">
               <NavLink href="/#features">Features</NavLink>
               {/* <NavLink href="#testimonials">Testimonials</NavLink> */}
@@ -35,25 +35,27 @@ export function Footer() {
         <div className="flex flex-col items-center border-t border-slate-400/10 py-10 sm:flex-row-reverse sm:justify-between">
           <div className="flex gap-x-6">
             <a
-              href="https://www.reddit.com/r/PostDaddy"
-              className="group"
               aria-label="r/PostDaddy on Reddit"
+              className="group"
+              href="https://www.reddit.com/r/PostDaddy"
+              rel="noreferrer"
               target="_blank"
             >
               <FaReddit className="h-6 w-6 fill-slate-500 group-hover:fill-slate-700" />
             </a>
             <a
-              href="https://twitter.com/PostDaddyApp"
-              className="group"
               aria-label="PostDaddy on Twitter"
+              className="group"
+              href="https://twitter.com/PostDaddyApp"
+              rel="noreferrer"
               target="_blank"
             >
               <FaTwitter className="h-6 w-6 fill-slate-500 group-hover:fill-slate-700" />
             </a>
             <a
-              href="mailto:hello@postdaddy.com"
-              className="group"
               aria-label="Email us"
+              className="group"
+              href="mailto:hello@postdaddy.com"
             >
               <FaEnvelope className="h-6 w-6 fill-slate-500 group-hover:fill-slate-700" />
             </a>

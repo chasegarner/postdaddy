@@ -79,7 +79,7 @@ export async function login(
       method: "POST",
       body: JSON.stringify({
         username: email,
-        password: password,
+        password,
       }),
       credentials: "include",
       headers: {
@@ -93,10 +93,9 @@ export async function login(
   if (response.ok) {
     const data: LocalhostLoginResponse = await response.json();
     return [true, data];
-  } else {
-    const data: AuthenticationError = await response.json();
-    return [false, data];
   }
+  const data: AuthenticationError = await response.json();
+  return [false, data];
 }
 
 export function getAuthEndpoint(suffix: string) {
@@ -145,7 +144,7 @@ export async function createUser(
       method: "POST",
       body: JSON.stringify({
         username: email,
-        password: password,
+        password,
       }),
       credentials: "include",
       headers: {

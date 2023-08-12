@@ -1,5 +1,5 @@
 interface CenterProps {
-  children: React.ReactNode;
+  readonly children: React.ReactNode;
 }
 
 export function Center(props: CenterProps) {

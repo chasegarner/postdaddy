@@ -30,15 +30,15 @@ const TabsList = React.forwardRef<
   TabsListProps
 >(({ className, variant, ...props }, ref) => (
   <TabsPrimitive.List
-    ref={ref}
     className={cn(tabsListVariants({ variant }), className)}
+    ref={ref}
     {...props}
   />
 ));
 TabsList.displayName = TabsPrimitive.List.displayName;
 
 const tabsTriggerVariants = cva(
-  "text-md inline-flex w-48 items-center justify-center whitespace-nowrap rounded-lg px-3 py-2 font-serif font-light ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-sm lg:w-72",
+  "inline-flex w-48 items-center justify-center whitespace-nowrap rounded-lg px-3 py-2 font-serif text-base font-light ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:shadow-sm lg:w-72",
   {
     variants: {
       variant: {
@@ -62,8 +62,8 @@ const TabsTrigger = React.forwardRef<
   TabsTriggerProps
 >(({ className, variant, ...props }, ref) => (
   <TabsPrimitive.Trigger
-    ref={ref}
     className={cn(tabsTriggerVariants({ variant }), className)}
+    ref={ref}
     {...props}
   />
 ));
@@ -74,11 +74,11 @@ const TabsContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.Content
-    ref={ref}
     className={cn(
       "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
       className,
     )}
+    ref={ref}
     {...props}
   />
 ));

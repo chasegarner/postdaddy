@@ -4,7 +4,7 @@ module.exports = {
     es2021: true,
   },
   extends: [
-    "eslint:recommended",
+    "eslint:all",
     "plugin:@typescript-eslint/recommended",
     "plugin:tailwindcss/recommended",
     "plugin:unicorn/recommended",
@@ -40,11 +40,22 @@ module.exports = {
     },
     {
       files: ["*.jsx", "*.tsx"],
-      extends: ["plugin:react/recommended", "plugin:jsx-a11y/strict"],
+      extends: ["plugin:react/all", "plugin:jsx-a11y/strict"],
       plugins: ["react"],
       rules: {
+        "react/jsx-filename-extension": "off",
+        "react/jsx-indent": "off",
+        "react/jsx-indent-props": "off",
+        "react/jsx-max-depth": "off", // Reconsider later
+        "react/jsx-max-props-per-line": "off",
+        "react/jsx-newline": "off",
+        "react/jsx-no-leaked-render": "off",
+        "react/jsx-no-literals": "off",
+        "react/jsx-one-expression-per-line": "off",
+        "react/no-multi-comp": "off",
         "react/jsx-uses-react": "off",
         "react/react-in-jsx-scope": "off",
+        "react/require-default-props": "off",
       },
     },
   ],
@@ -55,6 +66,37 @@ module.exports = {
   },
   plugins: ["@typescript-eslint", "jsx-a11y", "unicorn", "sonarjs"],
   rules: {
+    "array-element-newline": "off",
+    camelcase: "off",
+    "capitalized-comments": "off",
+    "comma-dangle": "off",
+    "func-style": "off",
+    "func-name-matching": "off",
+    "function-call-argument-newline": "off",
+    "function-paren-newline": "off",
+    "id-length": "off",
+    indent: "off",
+    "line-comment-position": "off",
+    "max-len": "off",
+    "max-lines": "off",
+    "max-lines-per-function": "off", // Reconsider later
+    "max-statements": "off", // Reconsider later
+    "multiline-comment-style": "off",
+    "multiline-ternary": "off",
+    "no-inline-comments": "off",
+    "no-shadow": "off", // False positive found
+    "no-ternary": "off",
+    "no-undefined": "off",
+    "no-warning-comments": "off",
+    "object-curly-spacing": "off",
+    "object-property-newline": "off",
+    "one-var": "off",
+    "padded-blocks": "off",
+    "prefer-destructuring": "off",
+    "quote-props": "off",
+    "sort-imports": "off", // Strongly reconsider later
+    "sort-keys": "off", // Strongly reconsider later
+    "space-before-function-paren": "off",
     "unicorn/filename-case": [
       "error",
       {

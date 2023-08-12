@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
 
 interface Props {
-  children: React.ReactNode;
-  spacing?: number;
-  className?: string;
+  readonly children: React.ReactNode;
+  readonly spacing?: number;
+  readonly className?: string;
 }
 
 const numbersToColumnGaps: Record<number, string> = {

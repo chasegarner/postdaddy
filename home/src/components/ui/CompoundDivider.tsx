@@ -1,5 +1,5 @@
 interface CompoundDividerProps {
-  text: string;
+  readonly text: string;
 }
 
 export function CompoundDivider(props: CompoundDividerProps) {

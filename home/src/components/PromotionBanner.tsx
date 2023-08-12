@@ -3,13 +3,13 @@ import type { IconType } from "@react-icons/all-files";
 import type React from "react";
 
 interface Props {
-  title: string;
-  children: React.ReactNode;
-  icon: IconType;
-  className?: string;
+  readonly title: string;
+  readonly children: React.ReactNode;
+  readonly icon: IconType;
+  readonly className?: string;
 }
 
-export const PromotionBanner = (props: Props) => {
+export function PromotionBanner(props: Props) {
   const { title, icon, children, className } = props;
 
   return (
@@ -32,4 +32,4 @@ export const PromotionBanner = (props: Props) => {
       </div>
     </div>
   );
-};
+}

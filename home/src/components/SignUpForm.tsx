@@ -20,9 +20,9 @@ import {
   storeCredentialsIfLocalhost,
 } from "@/scripts/redirect";
 
-export const SignUpForm = () => {
-  const [email, changeEmail] = React.useState("");
-  const [password, changePassword] = React.useState("");
+export function SignUpForm() {
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
   const [signUpLoading, setSignUpLoading] = React.useState(false);
   const [loginSuccess, setLoginSuccess] = React.useState(false);
   const [loginErrorMessage, _setLoginErrorMessage] = React.useState<
@@ -63,61 +63,61 @@ export const SignUpForm = () => {
   }
 
   return (
-    <Stack spacing={8} className="min-h-[80%] justify-center">
+    <Stack className="min-h-[80%] justify-center" spacing={8}>
       <Stack spacing={3}>
         <h1 className="font-serif text-3xl font-semibold antialiased">
-          {"Sign up"}
+          Sign up
         </h1>
         <HStack spacing="2">
           <p className="pr-2 text-slate-500">Already have an account?</p>
           <a className={buttonVariants({ variant: "link" })} href={Paths.LogIn}>
-            {"Log in"}
+            Log in
           </a>
         </HStack>
       </Stack>
       <Stack spacing={5}>
         {loginErrorMessage && <Alert>{loginErrorMessage}</Alert>}
         <Stack spacing={2}>
-          <Label htmlFor="email">{"Email"}</Label>
+          <Label htmlFor="email">Email</Label>
           <Input
             autoCapitalize="off"
             autoCorrect="off"
-            spellCheck="false"
             disabled={signUpLoading}
             id="email"
             name="email"
-            value={email}
-            onChange={(f) => changeEmail(f.target.value)}
-            placeholder="Enter your email"
-            type="email"
+            onChange={(f) => setEmail(f.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 signUpEvent();
               }
             }}
+            placeholder="Enter your email"
+            spellCheck="false"
+            type="email"
+            value={email}
           />
         </Stack>
         <Stack spacing={2}>
-          <Label htmlFor="password">{"Password"}</Label>
+          <Label htmlFor="password">Password</Label>
           <Input
+            disabled={signUpLoading}
             id="password"
             name="password"
-            type="password"
-            value={password}
-            disabled={signUpLoading}
-            onChange={(f) => changePassword(f.target.value)}
-            placeholder="8 characters or more"
+            onChange={(f) => setPassword(f.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 signUpEvent();
               }
             }}
+            placeholder="8 characters or more"
+            type="password"
+            value={password}
           />
         </Stack>
       </Stack>
       <Button
-        loadingText="Signing up..."
         isLoading={signUpLoading}
+        loadingText="Signing up..."
         onClick={signUpEvent}
         size="lg"
       >
@@ -126,22 +126,22 @@ export const SignUpForm = () => {
       <CompoundDivider text="or" />
       <Stack spacing={4}>
         <SocialLoginButton
-          variant={"outline"}
           leftIcon={<GoogleIcon />}
-          size="lg"
-          serviceName="google"
-          text="Sign in with Google"
           onError={(error) => setLoginErrorMessage(error)}
+          serviceName="google"
+          size="lg"
+          text="Sign in with Google"
+          variant="outline"
         />
         <SocialLoginButton
-          variant={"outline"}
           leftIcon={<FaFacebook fill="#1877F2" />}
-          size="lg"
-          serviceName="facebook"
-          text="Sign in with Facebook"
           onError={(error) => setLoginErrorMessage(error)}
+          serviceName="facebook"
+          size="lg"
+          text="Sign in with Facebook"
+          variant="outline"
         />
       </Stack>
     </Stack>
   );
-};
+}

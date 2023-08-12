@@ -13,38 +13,38 @@ function MobileNavLink({
   href,
   children,
 }: {
-  href: string;
-  children: React.ReactNode;
+  readonly href: string;
+  readonly children: React.ReactNode;
 }) {
   return (
-    <Popover.Button as={"a"} href={href} className="block w-full p-2">
+    <Popover.Button as="a" className="block w-full p-2" href={href}>
       {children}
     </Popover.Button>
   );
 }
 
-function MobileNavIcon({ open }: { open?: boolean }) {
+function MobileNavIcon({ open }: { readonly open?: boolean }) {
   return (
     <svg
       aria-hidden="true"
       className="h-3.5 w-3.5 overflow-visible stroke-slate-700"
       fill="none"
-      strokeWidth={2}
       strokeLinecap="round"
+      strokeWidth={2}
     >
       <path
-        d="M0 1H14M0 7H14M0 13H14"
         className={clsx(
           "origin-center transition",
           open && "scale-90 opacity-0",
         )}
+        d="M0 1H14M0 7H14M0 13H14"
       />
       <path
-        d="M2 2L12 12M12 2L2 12"
         className={clsx(
           "origin-center transition",
           !open && "scale-90 opacity-0",
         )}
+        d="M2 2L12 12M12 2L2 12"
       />
     </svg>
   );
@@ -54,8 +54,8 @@ function MobileNavigation() {
   return (
     <Popover>
       <Popover.Button
-        className="relative z-10 flex h-8 w-8 items-center justify-center ui-not-focus-visible:outline-none"
         aria-label="Toggle Navigation"
+        className="relative z-10 flex h-8 w-8 items-center justify-center ui-not-focus-visible:outline-none"
       >
         {({ open }) => <MobileNavIcon open={open} />}
       </Popover.Button>
@@ -133,7 +133,7 @@ export function Header() {
             <div className="hidden md:block">
               <NavLink href={Paths.LogIn}>Sign in</NavLink>
             </div>
-            <Button href={Paths.SignUp} color="blue">
+            <Button color="blue" href={Paths.SignUp}>
               <span>
                 Get started <span className="hidden lg:inline">today</span>
               </span>

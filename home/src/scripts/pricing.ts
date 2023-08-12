@@ -40,7 +40,7 @@ export interface GetSubscriptionPricesResponse extends GenericSuccessResponse {
 }
 
 export async function loadPricingData() {
-  return runMainApiRequest<GetSubscriptionPricesResponse>(
+  return await runMainApiRequest<GetSubscriptionPricesResponse>(
     fetch(getApiEndpoint("public/subscription/prices")),
   );
 }

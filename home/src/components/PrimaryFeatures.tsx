@@ -37,10 +37,10 @@ const features = [
 ];
 
 export function PrimaryFeatures() {
-  let [tabOrientation, setTabOrientation] = useState("horizontal");
+  const [tabOrientation, setTabOrientation] = useState("horizontal");
 
   useEffect(() => {
-    let lgMediaQuery = window.matchMedia("(min-width: 1024px)");
+    const lgMediaQuery = window.matchMedia("(min-width: 1024px)");
 
     function onMediaQueryChange({ matches }: { matches?: boolean }) {
       setTabOrientation(matches ? "vertical" : "horizontal");
@@ -56,16 +56,16 @@ export function PrimaryFeatures() {
 
   return (
     <section
-      id="features"
       aria-label="Features for running your books"
       className="relative overflow-hidden bg-blue-600 pb-28 pt-20 sm:py-32"
+      id="features"
     >
       <img
-        className="absolute left-1/2 top-1/2 max-w-none translate-x-[-44%] translate-y-[-42%]"
-        src={backgroundImage}
         alt=""
-        width={2245}
+        className="absolute left-1/2 top-1/2 max-w-none translate-x-[-44%] translate-y-[-42%]"
         height={1636}
+        src={backgroundImage}
+        width={2245}
       />
       <Container className="relative">
         <div className="max-w-2xl md:mx-auto md:text-center xl:max-w-none">

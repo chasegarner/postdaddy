@@ -10,7 +10,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "format": "prettier --write '**/*.ts' '**/*.tsx' '**/*.js' '**/*.jsx' '**/*.cjs' '**/*.mjs' '**/*.astro' '*.json'",
-    "lint": "eslint . --ext .js,.jsx,.ts,.tsx,.mjs,.cjs,.astro"
+    "lint": "eslint . --ext .js,.jsx,.ts,.tsx,.mjs,.cjs,.astro",
+    "lint-fix": "eslint . --fix --ext .js,.jsx,.ts,.tsx,.mjs,.cjs,.astro"
   },
   "dependencies": {
     "@astrojs/react": "^2.2.1",

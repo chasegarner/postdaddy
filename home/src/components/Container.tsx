@@ -4,8 +4,8 @@ export function Container({
   className,
   ...props
 }: {
-  className?: string;
-  children: React.ReactNode;
+  readonly className?: string;
+  readonly children: React.ReactNode;
 }) {
   return (
     <div

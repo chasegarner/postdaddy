@@ -35,7 +35,7 @@ export function ResetPasswordView() {
     setLoading(true);
     const [success, response] = await sendPasswordResetEmail(email);
     if (success) {
-      window.location.href = Paths.LogIn + `?reset-email=${email}`;
+      window.location.href = `${Paths.LogIn}?reset-email=${email}`;
     } else {
       setResetPasswordErrorMessage(response);
     }
@@ -43,7 +43,7 @@ export function ResetPasswordView() {
   }
 
   return (
-    <Stack spacing={8} className="min-h-[80%] justify-center">
+    <Stack className="min-h-[80%] justify-center" spacing={8}>
       <Stack spacing={3}>
         <h1 className="font-serif text-3xl font-semibold antialiased">
           Reset Password
@@ -57,28 +57,28 @@ export function ResetPasswordView() {
       </Stack>
       <Stack spacing={5}>
         <Stack spacing={2}>
-          <Label htmlFor="email">{"Email Address"}</Label>
+          <Label htmlFor="email">Email Address</Label>
           <Input
             autoCapitalize="off"
             autoCorrect="off"
-            spellCheck="false"
             id="email"
-            value={email}
             onChange={(f) => setEmail(f.target.value)}
-            placeholder="Enter your email"
-            type="email"
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 submit();
               }
             }}
+            placeholder="Enter your email"
+            spellCheck="false"
+            type="email"
+            value={email}
           />
         </Stack>
         <Stack spacing={4}>
           <Button
             disabled={email.trim() === ""}
-            loadingText="Sending email..."
             isLoading={loading}
+            loadingText="Sending email..."
             onClick={submit}
             size="lg"
           >

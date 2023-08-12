@@ -1,7 +1,7 @@
 import { FaExclamationTriangle } from "@react-icons/all-files/fa/FaExclamationTriangle";
 
 interface Props {
-  children: React.ReactNode;
+  readonly children: React.ReactNode;
 }
 
 export function Alert(props: Props) {
@@ -9,10 +9,10 @@ export function Alert(props: Props) {
   return (
     <div className="border-l-4 border-yellow-400 bg-yellow-50 p-4">
       <div className="flex">
-        <div className="flex-shrink-0">
+        <div className="shrink-0">
           <FaExclamationTriangle
-            className="h-5 w-5 text-yellow-400"
             aria-hidden="true"
+            className="h-5 w-5 text-yellow-400"
           />
         </div>
         <div className="ml-3">

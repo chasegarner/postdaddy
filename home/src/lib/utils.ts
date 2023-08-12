@@ -12,16 +12,15 @@ export function formatCurrency(
   if (Math.floor(value) === value) {
     return new Intl.NumberFormat(undefined, {
       style: "currency",
-      currency: currency,
+      currency,
       maximumFractionDigits: fractionDigits,
       minimumFractionDigits: fractionDigits,
     }).format(value);
-  } else {
-    return new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency: currency,
-    }).format(value);
   }
+  return new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency,
+  }).format(value);
 }
 
 export function capitalize(value: string) {

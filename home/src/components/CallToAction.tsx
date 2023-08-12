@@ -6,15 +6,15 @@ import { Paths } from "@/lib/paths";
 export function CallToAction() {
   return (
     <section
-      id="get-started-today"
       className="relative overflow-hidden bg-blue-600 py-32"
+      id="get-started-today"
     >
       <img
-        className="absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2"
-        src={backgroundImage}
         alt=""
-        width={2347}
+        className="absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2"
         height={1244}
+        src={backgroundImage}
+        width={2347}
       />
       <Container className="relative">
         <div className="mx-auto max-w-xl text-center">
@@ -25,7 +25,7 @@ export function CallToAction() {
             Try all of PostDaddy's powerful features, and post up to 10 times
             per month for free. Upgrade whenever you're ready.
           </p>
-          <Button href={Paths.SignUp} color="white" className="mt-10">
+          <Button className="mt-10" color="white" href={Paths.SignUp}>
             Use for free
           </Button>
         </div>

@@ -7,9 +7,9 @@ import { Paths } from "@/lib/paths";
 import { Center } from "./ui/Center";
 import { Alert } from "./controls/Alert";
 import {
-  loginFailedMessagesEnUs,
   type AuthenticationError,
   changePassword,
+  loginFailedMessagesEnUs,
 } from "@/scripts/auth";
 
 export function ResetPasswordConfirmView() {
@@ -45,10 +45,10 @@ export function ResetPasswordConfirmView() {
       return [false, "Password must be at least 8 characters long."];
     } else if (
       newPasswordRepeatedTouched &&
-      newPassword != newPasswordRepeated
+      newPassword !== newPasswordRepeated
     ) {
       return [false, "Passwords don't match."];
-    } else if (newPassword != newPasswordRepeated) {
+    } else if (newPassword !== newPasswordRepeated) {
       return [false, undefined];
     }
 
@@ -63,7 +63,7 @@ export function ResetPasswordConfirmView() {
   const dirty = newPasswordTouched || newPasswordRepeatedTouched;
 
   return (
-    <Stack spacing={8} className="min-h-[80%] justify-center">
+    <Stack className="min-h-[80%] justify-center" spacing={8}>
       <Stack spacing={3}>
         <h1 className="font-serif text-3xl font-semibold antialiased">
           Set New Password
@@ -84,13 +84,13 @@ export function ResetPasswordConfirmView() {
         </div>
         <div>
           <Input
-            id="new-password"
-            type="password"
-            name="new-password"
-            value={newPassword}
             disabled={loading}
-            onChange={(f) => setNewPassword(f.target.value)}
+            id="new-password"
+            name="new-password"
             onBlur={() => setNewPasswordTouched(true)}
+            onChange={(f) => setNewPassword(f.target.value)}
+            type="password"
+            value={newPassword}
           />
         </div>
         <div>
@@ -98,20 +98,20 @@ export function ResetPasswordConfirmView() {
         </div>
         <div>
           <Input
-            id="confirm-password"
-            type="password"
-            name="confirm-password"
-            value={newPasswordRepeated}
             disabled={loading}
-            onChange={(f) => setNewPasswordRepeated(f.target.value)}
+            id="confirm-password"
+            name="confirm-password"
             onBlur={() => setNewPasswordRepeatedTouched(true)}
+            onChange={(f) => setNewPasswordRepeated(f.target.value)}
+            type="password"
+            value={newPasswordRepeated}
           />
         </div>
       </div>
       <Button
         disabled={!dirty || !valid}
-        loadingText="Resetting password..."
         isLoading={loading}
+        loadingText="Resetting password..."
         onClick={async () => {
           const code = new URLSearchParams(location.search).get("code");
           if (code === null) {
@@ -120,7 +120,7 @@ export function ResetPasswordConfirmView() {
           setLoading(true);
           const [success, response] = await changePassword(code, newPassword);
           if (success) {
-            window.location.href = Paths.LogIn + "?reset=completed";
+            window.location.href = `${Paths.LogIn}?reset=completed`;
           } else {
             setResetPasswordErrorMessage(response);
           }

@@ -10,11 +10,11 @@ import { Button } from "./Button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { capitalize, formatCurrency } from "@/lib/utils";
 import {
-  loadPricingData,
-  SubscriptionFeatures,
   type PaymentPeriod,
   type Price,
+  SubscriptionFeatures,
   SubscriptionPrices,
+  loadPricingData,
 } from "@/scripts/pricing";
 import { Skeleton } from "./ui/skeleton";
 import { fallbackSubscriptionPrices } from "@/data/fallback-pricing";
@@ -28,9 +28,9 @@ function PriceDisplay({
   salePrice,
   period,
 }: {
-  price: Price;
-  salePrice: Price | undefined;
-  period: PaymentPeriod;
+  readonly price: Price;
+  readonly salePrice: Price | undefined;
+  readonly period: PaymentPeriod;
 }) {
   const activePrice = salePrice ?? price;
 
@@ -61,14 +61,14 @@ function Plan({
   period,
   featured = false,
 }: {
-  name: string;
-  price: Price;
-  salePrice: Price | undefined;
-  description: string;
-  href: string;
-  features: string[];
-  period: PaymentPeriod;
-  featured?: boolean;
+  readonly name: string;
+  readonly price: Price;
+  readonly salePrice: Price | undefined;
+  readonly description: string;
+  readonly href: string;
+  readonly features: string[];
+  readonly period: PaymentPeriod;
+  readonly featured?: boolean;
 }) {
   return (
     <section
@@ -86,16 +86,16 @@ function Plan({
       >
         {description}
       </p>
-      <PriceDisplay price={price} salePrice={salePrice} period={period} />
+      <PriceDisplay period={period} price={price} salePrice={salePrice} />
       <ul
-        role="list"
         className={clsx(
           "order-last mt-10 flex flex-col gap-y-3 text-sm",
           featured ? "text-white" : "text-slate-200",
         )}
+        role="list"
       >
         {features.map((feature) => (
-          <li key={feature} className="flex items-center">
+          <li className="flex items-center" key={feature}>
             <FaRegCheckCircle
               className={clsx(
                 "h-4 w-4 flex-none fill-current stroke-current",
@@ -107,11 +107,11 @@ function Plan({
         ))}
       </ul>
       <Button
+        aria-label={`Get started with the ${name} plan for ${price}`}
+        className="mt-8"
+        color="white"
         href={href}
         variant={featured ? "solid" : "outline"}
-        color="white"
-        className="mt-8"
-        aria-label={`Get started with the ${name} plan for ${price}`}
       >
         Get started
       </Button>
@@ -119,7 +119,7 @@ function Plan({
   );
 }
 
-function SkeletonPlan({ featured = false }: { featured?: boolean }) {
+function SkeletonPlan({ featured = false }: { readonly featured?: boolean }) {
   return (
     <section
       className={clsx(
@@ -137,11 +137,11 @@ function SkeletonPlan({ featured = false }: { featured?: boolean }) {
         <p className="font-display text-xl text-white">/month</p>
       </div>
       <ul
-        role="list"
         className={clsx(
           "order-last mt-10 flex flex-col gap-y-3 text-sm",
           featured ? "text-white" : "text-slate-200",
         )}
+        role="list"
       >
         <li className="flex items-center">
           <FaRegCheckCircle
@@ -175,10 +175,10 @@ function SkeletonPlan({ featured = false }: { featured?: boolean }) {
         </li>
       </ul>
       <Button
+        className="mt-8"
+        color="white"
         href={Paths.SignUp}
         variant={featured ? "solid" : "outline"}
-        color="white"
-        className="mt-8"
       >
         Get started
       </Button>
@@ -192,9 +192,9 @@ export function Pricing() {
 
   return (
     <section
-      id="pricing"
       aria-label="Pricing"
       className="bg-slate-900 py-20 sm:py-32"
+      id="pricing"
     >
       <Container>
         <div className="md:text-center">
@@ -207,15 +207,15 @@ export function Pricing() {
           </p>
         </div>
         <Tabs
-          value={paymentPeriod}
           onValueChange={(value) => setPaymentPeriod(value as PaymentPeriod)}
+          value={paymentPeriod}
         >
           <div className="mt-6 flex items-center justify-center">
-            <TabsList variant={"dark"} className="mx-auto">
-              <TabsTrigger variant={"dark"} value="monthly">
+            <TabsList className="mx-auto" variant="dark">
+              <TabsTrigger value="monthly" variant="dark">
                 Monthly Billing
               </TabsTrigger>
-              <TabsTrigger variant={"dark"} value="annual">
+              <TabsTrigger value="annual" variant="dark">
                 Annual Billing
               </TabsTrigger>
             </TabsList>
@@ -275,9 +275,9 @@ function InnerPricing() {
     <>
       {pricingData.sale && (
         <PromotionBanner
-          title={pricingData.sale.info.title}
-          icon={FaStar}
           className="mx-4 mt-8 max-w-2xl  sm:mx-auto lg:max-w-none"
+          icon={FaStar}
+          title={pricingData.sale.info.title}
         >
           {pricingData.sale.info.description}
         </PromotionBanner>
@@ -286,15 +286,15 @@ function InnerPricing() {
         <div className="mx-4 mt-12 grid max-w-2xl grid-cols-1 gap-y-10 sm:mx-auto lg:-mx-8 lg:max-w-none lg:grid-cols-3 xl:mx-0 xl:gap-x-8">
           {knownSubscriptionTypes.map((planName) => (
             <Plan
-              key={`monthly-${planName}`}
+              description={getUserFacingPlanDescription(planName)}
               featured={planName === "standard"}
+              features={generateFeaturesList(pricingData.features[planName])}
+              href={Paths.SignUp}
+              key={`monthly-${planName}`}
+              name={getUserFacingPlanName(planName)}
+              period="monthly"
               price={pricingData.prices.monthly[planName]!}
               salePrice={pricingData.sale?.prices.monthly[planName]}
-              name={getUserFacingPlanName(planName)}
-              description={getUserFacingPlanDescription(planName)}
-              href={Paths.SignUp}
-              features={generateFeaturesList(pricingData.features[planName])}
-              period="monthly"
             />
           ))}
         </div>
@@ -303,15 +303,15 @@ function InnerPricing() {
         <div className="mx-4 mt-12 grid max-w-2xl grid-cols-1 gap-y-10 sm:mx-auto lg:-mx-8 lg:max-w-none lg:grid-cols-3 xl:mx-0 xl:gap-x-8">
           {knownSubscriptionTypes.map((planName) => (
             <Plan
-              key={`annual-${planName}`}
+              description={getUserFacingPlanDescription(planName)}
               featured={planName === "standard"}
+              features={generateFeaturesList(pricingData.features[planName])}
+              href={Paths.SignUp}
+              key={`annual-${planName}`}
+              name={getUserFacingPlanName(planName)}
+              period="annual"
               price={pricingData.prices.annual[planName]!}
               salePrice={pricingData.sale?.prices.annual[planName]}
-              name={getUserFacingPlanName(planName)}
-              description={getUserFacingPlanDescription(planName)}
-              href={Paths.SignUp}
-              features={generateFeaturesList(pricingData.features[planName])}
-              period="annual"
             />
           ))}
         </div>
@@ -352,10 +352,10 @@ export function generateFeaturesList(
   }
   return [
     features.monthly_posts === null
-      ? `Schedule unlimited posts`
+      ? "Schedule unlimited posts"
       : `Schedule up to ${features.monthly_posts.toLocaleString()} posts`,
     features.reddit_accounts === null
-      ? `Connect unlimited Reddit accounts`
+      ? "Connect unlimited Reddit accounts"
       : `Connect up to ${features.reddit_accounts.toLocaleString()} Reddit accounts`,
     "Generate unique URLs for all content posts",
     features.support === "none"
