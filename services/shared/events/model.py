@@ -41,7 +41,7 @@ class EventType(str, Enum):
     # One-and-done
     DELETE_SUBMISSION_IF_LT_THRESHOLD = "delete-submission-if"
 
-    ROTATE_CONNECTION_TOKEN = "rotate-connection-token"
+    ROTATE_CONNECTION_TOKEN = "rotate-connection-token"  # noqa: S105
 
     UPDATE_ENTITY_START_DATE = "update-entity-start-date"
 

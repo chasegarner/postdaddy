@@ -42,7 +42,7 @@ class _SubscriptionEvent(TypedDict):
     awslogs: _AwsLogs
 
 
-def handler(event: _SubscriptionEvent, context: LambdaContext):
+def handler(event: _SubscriptionEvent, _context: LambdaContext):
     # Decode and decompress the log data
     log_data = base64.b64decode(event["awslogs"]["data"])
     decompressed_logs = gzip.decompress(log_data)
@@ -51,8 +51,8 @@ def handler(event: _SubscriptionEvent, context: LambdaContext):
     log_events = json.loads(decompressed_logs)
 
     # Iterate through the log events
-    for log_event in log_events["logEvents"]:
-        log_event = cast(_DecompressedLogEvent, log_event)
+    for raw_log_event in log_events["logEvents"]:
+        log_event = cast(_DecompressedLogEvent, raw_log_event)
 
         message_prefix, message_content = log_event["message"].split(
             "_TRIGGER_29A7xJ_Uc_Np: ", maxsplit=1

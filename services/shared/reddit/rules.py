@@ -57,7 +57,7 @@ def provide_rules_using_subreddit(
         }
 
     if subreddit_name.lower().startswith("u_"):
-        if username and not subreddit_name.lower() == f"u_{username.lower()}":
+        if username and subreddit_name.lower() != f"u_{username.lower()}":
             return {"code": SubredditErrorCode.USER, "rules": None, "attributes": None}
         return {
             "code": None,

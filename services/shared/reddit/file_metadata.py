@@ -1,6 +1,7 @@
+from collections.abc import Mapping
 import contextlib
 from decimal import Decimal
-from typing import Mapping, TypedDict, cast
+from typing import TypedDict, cast
 
 from shared.content.filesystem import ContentFilesystem
 from shared.events.reddit import PostInfo, PostInstance

@@ -11,12 +11,12 @@ import httpx
 logger = logging.getLogger(__name__)
 
 
-_ACCESS_TOKEN_ENDPOINT = "https://api.redgifs.com/v2/oauth/token"
+_ACCESS_TOKEN_ENDPOINT = "https://api.redgifs.com/v2/oauth/token"  # noqa: S105
 _DELETE_GIF_ENDPOINT_TEMPLATE = "https://api.redgifs.com/v1/me/gifs/{}"
 _DIRECT_IMAGE_LINK_TEMPLATE = "https://i.redgifs.com/i/{}.jpg"
 _GET_GIF_ENDPOINT_TEMPLATE = "https://api.redgifs.com/v2/gifs/{}"
 _GET_GIFS_ENCODE_STATUS_TEMPLATE = "https://api.redgifs.com/v1/gifs/fetch/status/{}"
-_GET_UPLOAD_TOKEN_ENDPOINT = "https://api.redgifs.com/v2/upload"
+_GET_UPLOAD_TOKEN_ENDPOINT = "https://api.redgifs.com/v2/upload"  # noqa: S105
 _GET_UPLOAD_STATUS_ENDPOINT_TEMPLATE = "https://api.redgifs.com/v2/upload/{}/status"
 _GIF_PAGE_TEMPLATE = "https://www.redgifs.com/watch/{}"
 _SUBMIT_GIFS_ENDPOINT = "https://api.redgifs.com/v2/gifs/submit"
@@ -263,7 +263,7 @@ async def _get_file_upload_token(
 
 
 async def _upload_file(client: httpx.AsyncClient, upload_url: str, file_path: Path):
-    with open(file_path, mode="rb") as media_file:
+    with file_path.open(mode="rb") as media_file:
         return await _run_async_request(
             client,
             httpx.Request("PUT", upload_url, content=media_file.read()),

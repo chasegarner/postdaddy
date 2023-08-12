@@ -15,7 +15,7 @@ from shared.pagination import (
 )
 
 _TEST_ENC_KEY = b"Pycu77ctvYmGgJGwveQvAEdGR1BOXQC3y7KQqtfREjk="
-_TEST_HMAC_SECRET = "test_hmac_secret"
+_TEST_HMAC_SECRET = "test_hmac_secret"  # noqa: S105
 
 
 @pytest.fixture

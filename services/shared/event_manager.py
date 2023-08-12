@@ -1,7 +1,7 @@
-from collections.abc import Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime, timedelta
 import logging
-from typing import Any, Callable, Iterable
+from typing import Any
 
 from shared.dynamo import DynamoAdapter, DynamoKey
 from shared.error import PreconditionError

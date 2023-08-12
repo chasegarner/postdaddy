@@ -75,8 +75,8 @@ def test_between_expression():
 
 
 def test_between_expression_precondition_error():
+    expression = BetweenExpression("age", 35, 25)
     with pytest.raises(PreconditionError):
-        expression = BetweenExpression("age", 35, 25)
         build_expression(expression)
 
 

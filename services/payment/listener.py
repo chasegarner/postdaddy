@@ -40,7 +40,7 @@ _pricing_manager = PricingManager(_stripe_manager)
 
 @tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
-    global _app_config
+    global _app_config  # noqa: PLW0603
     _app_config = get_main_configuration()
     records = event["Records"]
 

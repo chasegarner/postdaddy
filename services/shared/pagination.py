@@ -1,6 +1,7 @@
 import base64
+from collections.abc import Mapping
 import json
-from typing import Any, Mapping, TypedDict, TypeVar
+from typing import Any, TypedDict, TypeVar
 
 from shared import simple_enc, simple_hmac
 from shared.tc import trycast

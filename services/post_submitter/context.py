@@ -7,11 +7,7 @@ from shared.scheduler import PostScheduler
 from shared.subscription import SubscriptionManager
 from shared.thirdparty.imgvault.api import ImgvaultKey
 from shared.thirdparty.imgvault.authorizer import ImgvaultConnectionsAccessor
-from shared.thirdparty.imgvault.uploader import (
-    DeletionInfo,
-    ImgvaultKey,
-    ImgvaultUploader,
-)
+from shared.thirdparty.imgvault.uploader import DeletionInfo, ImgvaultUploader
 from shared.thirdparty.redgifs.authorizer import RedgifsConnectionsAccessor
 from shared.thirdparty.redgifs.uploader import RedgifsUploader
 from shared.uploads import UploadHandler

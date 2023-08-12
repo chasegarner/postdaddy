@@ -1,6 +1,6 @@
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from dataclasses import dataclass
-from typing import Any, Generator
+from typing import Any
 
 from indexing.handlers.common import SubredditInfoGetter, raw_reddit_date_getter
 from indexing.handlers.operations.creator_stats import CreatorInfoGetter

@@ -1,7 +1,8 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import Any, Callable, Literal, TypedDict, TypeVar, cast
+from typing import Any, Literal, TypedDict, TypeVar, cast
 
 from indexing.best import (
     BestTimeCondensed,
@@ -86,9 +87,8 @@ class SubredditMetadataHandler:
     def get_normalized_subreddit_name(self, subreddit_name: str) -> str | None:
         # Get the cached name, if available
         metadata = self.get_metadata_and_flair(subreddit_name)
-        if metadata:
-            if sr_attributes := metadata.metadata.get("attributes"):
-                return sr_attributes["display_name"]
+        if metadata and (sr_attributes := metadata.metadata.get("attributes")):
+            return sr_attributes["display_name"]
 
         # Get the name directly from Reddit as a fallback
         try:

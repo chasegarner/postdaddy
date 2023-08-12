@@ -12,7 +12,6 @@ from shared.settings import UserSettings
 from shared.teams import TeamManager
 from shared.user import User, UserPool
 
-
 _PERSONAL_CONTEXT_UUID_STRING = "00000000-0000-0000-0000-000000000000"
 
 

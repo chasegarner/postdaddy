@@ -11,8 +11,6 @@ def use_metrics():
     try:
         logger = create_metrics_logger()
         yield logger
-    except Exception as e:
-        raise e
     finally:
         loop = asyncio.get_event_loop()
         loop.run_until_complete(logger.flush())
@@ -23,8 +21,6 @@ async def use_async_metrics():
     try:
         logger = create_metrics_logger()
         yield logger
-    except Exception as e:
-        raise e
     finally:
         await logger.flush()
 

@@ -159,4 +159,4 @@ class SocialAccountTokenRotationRecord(TypedDict):
     directive: str
 
 
-TOKEN_ROTATION_DIRECTIVE = "token_rotation"
+TOKEN_ROTATION_DIRECTIVE = "token_rotation"  # noqa: S105

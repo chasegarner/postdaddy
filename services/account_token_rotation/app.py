@@ -2,8 +2,6 @@ from datetime import timedelta
 import logging
 from typing import cast
 
-import boto3
-
 from shared.dynamo import DynamoAdapter, QueryArgsBuilder
 from shared.event_manager import EventManager
 from shared.events.account_token_rotation import RotateConnectionTokenEvent

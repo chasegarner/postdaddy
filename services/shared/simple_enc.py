@@ -1,6 +1,7 @@
 import base64
+from collections.abc import Mapping
 import json
-from typing import Any, Mapping
+from typing import Any
 
 from cryptography.fernet import Fernet
 

@@ -171,7 +171,7 @@ class UsageManager:
         }
         global_sort_key: DynamoKey = {
             "name": _SORT_KEY_NAME,
-            "value": f"global",
+            "value": "global",
         }
         self._data_handle.increment(
             username_key,
@@ -199,7 +199,7 @@ class UsageManager:
                 "name": _PARTITION_KEY_NAME,
                 "value": f"{service_name.lower()}_{username.lower()}",
             },
-            {"name": _SORT_KEY_NAME, "value": f"global"},
+            {"name": _SORT_KEY_NAME, "value": "global"},
             _ACTIVE_CONNECTIONS_COLUMN_NAME,
         )
         self._data_handle.decrement(

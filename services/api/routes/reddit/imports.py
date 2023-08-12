@@ -112,7 +112,7 @@ def import_posts_from_csv(context: RequestContext, principal: Principal):
             {"reason": f"{parts[0]} != {principal.entity_id}"},
         )
 
-    checksum = hashlib.md5(context.body.encode("utf-8")).hexdigest()
+    checksum = hashlib.md5(context.body.encode("utf-8")).hexdigest()  # noqa: S324
 
     if parts[2] != checksum:
         raise TypedErrorResponse(HTTPStatus.BAD_REQUEST, "bad-token")

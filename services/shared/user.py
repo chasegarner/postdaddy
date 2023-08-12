@@ -170,9 +170,9 @@ class UserPool:
             response = cb()
         except self._client.exceptions.UserNotFoundException:
             return None
-        except Exception as e:
+        except Exception:
             logger.exception("Failed to lookup user")
-            raise e
+            raise
         attributes = response["UserAttributes"]
         return _make_short_form_attributes(attributes)
 

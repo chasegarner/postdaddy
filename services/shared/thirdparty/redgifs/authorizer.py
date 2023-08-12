@@ -1,7 +1,8 @@
+from collections.abc import Mapping
 from decimal import Decimal
 import logging
 from time import time
-from typing import Any, Literal, Mapping, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from shared.dynamo import DynamoAdapter, DynamoKey, QueryArgsBuilder
 from shared.oauth import InitiateConnectionError, OauthAccountConnectionAdapter
@@ -484,7 +485,7 @@ class RedgifsConnectionsAccessor:
             _make_partition_key(principal),
             _make_settings_sort_key(redgifs_username),
             "connected_reddit_accounts",
-            set([case_sensitive_reddit_username]),
+            {case_sensitive_reddit_username},
             None,
         )
 
@@ -499,7 +500,7 @@ class RedgifsConnectionsAccessor:
             _make_settings_sort_key(redgifs_username),
             "connected_reddit_accounts",
             None,
-            set([case_sensitive_reddit_username]),
+            {case_sensitive_reddit_username},
         )
 
 
@@ -584,7 +585,7 @@ class AuthorizationExpiredError(Exception):
 class _AuthorizationRevokedError(Exception):
     def __init__(self, *args: Any, **kwargs: Any):
         super().__init__(
-            f"Authorization for RedGIFs account was revoked", *args, **kwargs
+            "Authorization for RedGIFs account was revoked", *args, **kwargs
         )
 
 

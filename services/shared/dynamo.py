@@ -1,11 +1,11 @@
-from collections.abc import Generator, Iterable, Mapping
+from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from concurrent import futures
 import contextlib
 from dataclasses import dataclass
 from decimal import Decimal
 import itertools
 import logging
-from typing import Any, Callable, NamedTuple, Sequence, TypedDict, TypeVar, cast
+from typing import Any, NamedTuple, TypedDict, TypeVar, cast
 
 import boto3
 from boto3.dynamodb.types import TypeSerializer
@@ -67,14 +67,11 @@ _DeserializedDynamoTypes = (
 
 DynamoItemType = dict[str, _DeserializedDynamoTypes]
 
-UpdateComponents = NamedTuple(
-    "UpdateComponents",
-    [
-        ("expression", str),
-        ("attribute_names", dict[str, str]),
-        ("attribute_values", dict[str, Any]),
-    ],
-)
+
+class UpdateComponents(NamedTuple):
+    expression: str
+    attribute_names: dict[str, str]
+    attribute_values: dict[str, Any]
 
 
 class DynamoKey(TypedDict):
@@ -905,7 +902,7 @@ class DynamoAdapter:
         self, item: tuple[DynamoKeySet, Mapping[str, Any]]
     ) -> TransactWriteItemTypeDef:
         keys, items_to_update = item
-        set_of_key_names = set([keys["partition_key"]["name"]])
+        set_of_key_names = {keys["partition_key"]["name"]}
         if sort_key := keys["sort_key"]:
             set_of_key_names.add(sort_key["name"])
         components = _build_update_components(items_to_update, set_of_key_names)

@@ -52,8 +52,8 @@ class TagManager:
         # are performed when they are added to a file.
         tags_to_increment: list[str] = []
 
-        for tag_value in tag_values:
-            tag_value = normalize_tag_value(tag_value)
+        for raw_tag_value in tag_values:
+            tag_value = normalize_tag_value(raw_tag_value)
             tags_to_increment.append(f"data.{tag_value}")
 
         self._table_adapter.write_strict(
@@ -79,8 +79,8 @@ class TagManager:
         tags_to_delete: list[str] = []
         tags_to_decrement: list[str] = []
 
-        for tag_value in tag_values:
-            tag_value = normalize_tag_value(tag_value)
+        for raw_tag_value in tag_values:
+            tag_value = normalize_tag_value(raw_tag_value)
 
             try:
                 existing_tag_count = tags["data"][tag_value]

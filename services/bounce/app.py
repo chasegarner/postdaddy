@@ -1,6 +1,7 @@
+from collections.abc import Mapping
 import json
 import logging
-from typing import Any, Mapping, TypedDict
+from typing import Any, TypedDict
 
 from shared.dynamo import DynamoAdapter
 from shared.types import LambdaContext

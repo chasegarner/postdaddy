@@ -114,7 +114,7 @@ _settings_accessor = SettingsAccessor(DynamoAdapter(_SETTINGS_TABLE_NAME))
 
 
 def get_app_config():
-    global _app_config
+    global _app_config  # noqa: PLW0603
     _app_config = get_main_configuration()
     return _app_config
 

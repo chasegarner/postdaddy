@@ -65,9 +65,8 @@ class FileValidator:
     ) -> MediaFileInfo | None:
         if cache:
             return cache[file_id]
-        else:
-            if file := self._content_manager.get_file_info(principal_id, file_id):
-                return _make_media_info(file)
+        elif file := self._content_manager.get_file_info(principal_id, file_id):
+            return _make_media_info(file)
         return None
 
 
@@ -198,7 +197,7 @@ class RedditValidationPipeline:
                         errors = _append_error(
                             errors,
                             "scheduled_date",
-                            f"Best times are unavailable (indexing is disabled)",
+                            "Best times are unavailable (indexing is disabled)",
                         )
                     else:
                         errors = _append_error(

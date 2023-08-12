@@ -264,7 +264,7 @@ class PostScheduler:
         self,
         principal: SimplePrincipal,
     ):
-        base_key = f"post_scheduled_"
+        base_key = "post_scheduled_"
 
         query_args_builder = QueryArgsBuilder(
             partition_key=_make_standalone_post_partition_key(principal),
@@ -291,7 +291,7 @@ class PostScheduler:
         key_name = (
             "composite_key" if index_name == "GroupLookupIndex" else "calendar_key"
         )
-        key_names = set([key_name, _SORT_KEY_NAME])
+        key_names = {key_name, _SORT_KEY_NAME}
         results, next_args = self._engine.query_paginated(
             query, query["limit"] or 25, key_names=key_names
         )

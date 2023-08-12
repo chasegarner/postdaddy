@@ -86,7 +86,7 @@ def validate_jwt(raw_token: str):
         logger.exception("Failed to decode the token due to an internal error")
         raise
 
-    if token["token_use"] != "access":
+    if token["token_use"] != "access":  # noqa: S105
         logger.warning("Token is not configured for access")
         return False
 

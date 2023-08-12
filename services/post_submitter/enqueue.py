@@ -51,11 +51,11 @@ class PostEnqueuer:
         last_key: DynamoItemType | None = None,
     ):
         items, last_key = self._scheduler.get_items_to_enqueue(iso_timestamp, last_key)
+        items = cast(list[dict[str, Any]], items)
 
         logger.warning("%s item(s) found", len(items))
 
         for item in items:
-            item = cast(dict[str, Any], item)
             if item["sort_key"].startswith("standalone_"):
                 self._enqueue_scheduled_post(
                     cast(DynamoStandalonePost, item), limits_config

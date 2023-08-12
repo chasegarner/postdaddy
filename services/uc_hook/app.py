@@ -158,7 +158,7 @@ router = SqsRouter(route_resolver, validator=_validate_hook)
 
 @tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaSqsEvent, _context: LambdaContext):
-    global _app_config
+    global _app_config  # noqa: PLW0603
     _app_config = get_main_configuration()
     return router.run(event)
 

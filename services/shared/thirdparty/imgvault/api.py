@@ -210,7 +210,7 @@ async def _get_signed_post_request(client: httpx.AsyncClient, user_key: Imgvault
 async def _upload_file(
     client: httpx.AsyncClient, url: str, post_payload: dict[str, str], file_path: Path
 ):
-    with open(file_path, mode="rb") as media_file:
+    with file_path.open(mode="rb") as media_file:
         request = httpx.Request(
             "POST", url, data=post_payload, files={"file": media_file}
         )

@@ -92,7 +92,6 @@ function Plan({
           "order-last mt-10 flex flex-col gap-y-3 text-sm",
           featured ? "text-white" : "text-slate-200",
         )}
-        role="list"
       >
         {features.map((feature) => (
           <li className="flex items-center" key={feature}>
@@ -141,7 +140,6 @@ function SkeletonPlan({ featured = false }: { readonly featured?: boolean }) {
           "order-last mt-10 flex flex-col gap-y-3 text-sm",
           featured ? "text-white" : "text-slate-200",
         )}
-        role="list"
       >
         <li className="flex items-center">
           <FaRegCheckCircle

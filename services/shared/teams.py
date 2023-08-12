@@ -1,10 +1,12 @@
-from collections.abc import Callable
+# ruff: noqa
+
+from collections.abc import Callable, Generator
 import contextlib
 from dataclasses import dataclass
 from enum import Enum
 import functools
 import logging
-from typing import Any, Concatenate, Generator, Literal, ParamSpec, TypeVar, cast
+from typing import Any, Concatenate, Literal, ParamSpec, TypeVar, cast
 
 from typing_extensions import TypedDict
 

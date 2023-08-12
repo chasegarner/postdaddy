@@ -74,7 +74,7 @@ router = PrincipalRouter(
 
 @tracer.capture_lambda_handler  # type: ignore
 def handler(event: LambdaApiGatewayEvent, _context: LambdaContext):
-    global _app_config
+    global _app_config  # noqa: PLW0603
     _app_config = get_main_configuration()
     tracer.put_annotation(
         "operation", f'{event["requestContext"]["http"]["method"]} {event["rawPath"]}'
@@ -94,7 +94,7 @@ def get_prices(_context: RequestContext):
     filtered_plans = {
         plan_type: plan_features
         for plan_type, plan_features in _app_config["limits"]["personal"].items()
-        if plan_type in price_info["prices"]["annual"].keys()
+        if plan_type in price_info["prices"]["annual"]
     }
     return success(
         cast(
@@ -115,7 +115,7 @@ def get_prices_for_user(_context: RequestContext, principal: Principal):
     filtered_plans = {
         plan_type: plan_features
         for plan_type, plan_features in _app_config["limits"]["personal"].items()
-        if plan_type in price_info["prices"]["annual"].keys()
+        if plan_type in price_info["prices"]["annual"]
     }
     return success(
         cast(
@@ -480,7 +480,7 @@ def _validate_webhook_data(context: RequestContext) -> dict[str, Any]:
 def _enqueue_item(message: dict[str, Any]):
     serialized_message = json.dumps(message)
 
-    deduplication_id = md5(serialized_message.encode("utf-8")).hexdigest()
+    deduplication_id = md5(serialized_message.encode("utf-8")).hexdigest()  # noqa: S324
 
     sqs_adapter: SQSClient = boto3.client("sqs")  # type: ignore
     sqs_adapter.send_message(

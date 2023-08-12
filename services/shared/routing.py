@@ -142,21 +142,18 @@ class CaseInsensitiveStringMapping(Mapping[str, _VT_co], Generic[_VT_co]):
         return self._raw_headers.values()
 
 
-RequestContext = NamedTuple(
-    "RequestContext",
-    [
-        ("path", str),
-        ("method", HttpMethod),
-        ("query_params", CaseInsensitiveStringMapping[str]),
-        ("body", Any),
-        ("cookies", CaseInsensitiveStringMapping[str]),
-        ("headers", CaseInsensitiveStringMapping[str]),
-        ("raw_body", str),
-        ("is_body_form_data", bool),
-        ("ip", str),
-        ("user_agent", str),
-    ],
-)
+class RequestContext(NamedTuple):
+    path: str
+    method: HttpMethod
+    query_params: CaseInsensitiveStringMapping[str]
+    body: Any
+    cookies: CaseInsensitiveStringMapping[str]
+    headers: CaseInsensitiveStringMapping[str]
+    raw_body: str
+    is_body_form_data: bool
+    ip: str
+    user_agent: str
+
 
 PrincipalType = TypeVar("PrincipalType")
 OtherPrincipalType = TypeVar("OtherPrincipalType")
@@ -165,14 +162,14 @@ OtherPrincipalType = TypeVar("OtherPrincipalType")
 PrincipalBuilder = Callable[[RequestContext], PrincipalType]
 PublicRouteHandler = Callable[[RequestContext], Mapping[str, Any]]
 RouteHandler = Callable[[RequestContext, PrincipalType], Mapping[str, Any]]
-RouteOptions = NamedTuple(
-    "RouteOptions",
-    [
-        ("entry", RouteHandler[Any]),
-        ("user_resolver", PrincipalBuilder[Any] | None),
-        ("authorizer", Callable[[Any], bool] | None),
-    ],
-)
+
+
+class RouteOptions(NamedTuple):
+    entry: RouteHandler[Any]
+    user_resolver: PrincipalBuilder[Any] | None
+    authorizer: Callable[[Any], bool] | None
+
+
 PublicRoutes = dict[str, dict[HttpMethod, PublicRouteHandler]]
 Routes = dict[str, dict[HttpMethod, RouteOptions]]
 RequestValidator = Callable[[RequestContext], tuple[bool, str]]

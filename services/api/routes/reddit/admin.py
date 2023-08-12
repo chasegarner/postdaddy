@@ -49,7 +49,7 @@ def delete_service_reddit_account_connection(
 @router.authorized_route(
     "/admin/reddit/account", method=HttpMethod.GET, authorizer=_is_admin
 )
-def get_service_reddit_accounts(context: RequestContext, principal: Principal):
+def get_service_reddit_accounts(_context: RequestContext, principal: Principal):
     controller = get_controller(principal)
     accounts = controller.get_service_reddit_account_names(["indexing", "indexing_sfw"])
     return success({"accounts": accounts})

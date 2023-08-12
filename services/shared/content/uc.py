@@ -11,7 +11,7 @@ from shared.simple_hmac import generate_hmac
 from shared.util import get_iso_time_string
 
 _THIRTY_MINUTES_IN_SECONDS = 60 * 30
-_USER_TOKEN_SEPARATOR = "_pls-sep_"
+_USER_TOKEN_SEPARATOR = "_pls-sep_"  # noqa: S105
 
 logger = logging.getLogger(__name__)
 

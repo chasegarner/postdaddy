@@ -41,7 +41,7 @@ _post_scheduler = PostScheduler(DynamoAdapter(POST_TABLE_NAME), DATE_INDEX_NAME)
 # TODO: Metric the total time of this operation
 @verify_running_in_eventbridge
 def handler(event: LambdaEventBridgeEvent, _context: LambdaContext):
-    global _app_config
+    global _app_config  # noqa: PLW0603
     _app_config = get_main_configuration()
     event_iso_date = event["time"]
 

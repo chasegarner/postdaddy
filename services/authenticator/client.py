@@ -351,9 +351,9 @@ class ValidationLambdaError(ExpectedError):
 
 
 def _make_basic_authentication_header_value(*, client_id: str, client_secret: str):
-    credentials = base64.b64encode(
-        f"{client_id}:{client_secret}".encode("utf-8")
-    ).decode("ascii")
+    credentials = base64.b64encode(f"{client_id}:{client_secret}".encode()).decode(
+        "ascii"
+    )
     return f"Basic {credentials}"
 
 

@@ -1,8 +1,9 @@
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone, tzinfo
 import decimal
 from hashlib import md5
 import os
-from typing import Any, Callable, TypeVar
+from typing import Any, TypeVar
 import uuid
 from zoneinfo import ZoneInfo
 
@@ -141,7 +142,7 @@ def default_type_error_handler(obj: Any):
 
 
 def get_gravitar(email_address: str):
-    gravitar_hash = md5(email_address.lower().encode("utf-8")).hexdigest()
+    gravitar_hash = md5(email_address.lower().encode("utf-8")).hexdigest()  # noqa: S324
     return f"https://www.gravatar.com/avatar/{gravitar_hash}?d=404&s=200"
 
 

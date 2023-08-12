@@ -11,7 +11,9 @@ from shared.metrics import Timer, use_metrics
 from shared.reddit import MAIN_APP_USER_AGENT
 
 _REDDIT_API_URL_BASE = "https://oauth.reddit.com"
-_REDDIT_ACCESS_TOKEN_ENDPOINT = "https://www.reddit.com/api/v1/access_token"
+_REDDIT_ACCESS_TOKEN_ENDPOINT = (
+    "https://www.reddit.com/api/v1/access_token"  # noqa: S105
+)
 
 logger = logging.getLogger(__name__)
 
@@ -357,31 +359,25 @@ class RedditClient:
             try:
                 with Timer() as timer:
                     response = self._client.send(request)
-            except httpx.TimeoutException as err:
+            except httpx.TimeoutException:
                 metrics.put_metric("Timeout", 1)
                 metrics.put_metric("Failure", 1)
-                logger.exception(
-                    f"Timeout error occurred: {err}, Endpoint: {request.url}"
-                )
+                logger.exception("Timeout error occurred, endpoint: %s", request.url)
                 raise
-            except httpx.TransportError as err:
+            except httpx.TransportError:
                 metrics.put_metric("TransportError", 1)
                 metrics.put_metric("Failure", 1)
-                logger.exception(
-                    f"Connection error occurred: {err}, Endpoint: {request.url}"
-                )
+                logger.exception("Connection error occurred, endpoint: %s", request.url)
                 raise
-            except httpx.HTTPError as err:
+            except httpx.HTTPError:
                 metrics.put_metric("HttpError", 1)
                 metrics.put_metric("Failure", 1)
-                logger.exception(f"HTTP error occurred: {err}, Endpoint: {request.url}")
+                logger.exception("HTTP error occurred, endpoint: %s", request.url)
                 raise
-            except Exception as err:
+            except Exception:
                 metrics.put_metric("OtherError", 1)
                 metrics.put_metric("Failure", 1)
-                logger.exception(
-                    f"Other error occurred: {err}, Endpoint: {request.url}"
-                )
+                logger.exception("Other error occurred, endpoint: %s", request.url)
                 raise
             else:
                 metrics.put_metric("Success", 1)
@@ -416,9 +412,9 @@ class RedditClient:
 def _get_encoded_http_auth_credentials(reddit_secret: RedditSecret):
     client_id = reddit_secret["client_id"]
     client_secret = reddit_secret["client_secret"]
-    credentials = base64.b64encode(
-        f"{client_id}:{client_secret}".encode("utf-8")
-    ).decode("ascii")
+    credentials = base64.b64encode(f"{client_id}:{client_secret}".encode()).decode(
+        "ascii"
+    )
     return f"Basic {credentials}"
 
 

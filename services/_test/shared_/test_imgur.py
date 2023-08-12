@@ -2,6 +2,7 @@
 # pyright: reportOptionalSubscript=false
 # pyright: reportUnknownLambdaType=false
 # pyright: reportUnknownVariableType=false
+# ruff: noqa: ARG005
 
 import pathlib
 from unittest.mock import AsyncMock, MagicMock

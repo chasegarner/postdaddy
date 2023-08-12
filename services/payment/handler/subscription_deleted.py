@@ -69,6 +69,7 @@ def handle(
         if not payment_method_id:
             logger.error(
                 "Could not perform a subscription downgrade for user %s, subscription %s; subscription doesn't have a default payment method",
+                user_id,
                 subscription["id"],
             )
             return

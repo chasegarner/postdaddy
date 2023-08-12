@@ -130,4 +130,4 @@ def _get_ngrams(text: list[str], n: int, limit: int) -> list[NGram]:
 
 
 def _make_ngrams(text: list[str], n: int):
-    return zip(*[text[i:] for i in range(n)])
+    return zip(*[text[i:] for i in range(n)], strict=False)

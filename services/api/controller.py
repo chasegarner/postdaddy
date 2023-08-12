@@ -1,9 +1,10 @@
 import abc
+from collections.abc import Callable, Mapping
 from contextlib import contextmanager
 from datetime import datetime
 import functools
 import logging
-from typing import Any, Callable, Literal, Mapping, TypedDict
+from typing import Any, Literal, TypedDict
 from zoneinfo import ZoneInfo
 
 from api.validate import RedditValidationPipeline
@@ -537,9 +538,7 @@ class Controller(metaclass=abc.ABCMeta):
         except RedditServiceUnavaliableError:
             raise ServiceUnavaliableError("Reddit is unavailable")
         if not session:
-            raise PermissionsError(
-                f"No accounts are linked and authorized to PostDaddy"
-            )
+            raise PermissionsError("No accounts are linked and authorized to PostDaddy")
         return session
 
     def get_subreddit_metadata(
@@ -1188,7 +1187,7 @@ class Controller(metaclass=abc.ABCMeta):
             redgifs_account = self._redgifs_connections_accessor.get_info_for_account(
                 principal, reddit_settings["redgifs_account"]
             )
-        except redgifs_authorizer.AuthorizationNotFoundError as e:
+        except redgifs_authorizer.AuthorizationNotFoundError:
             return
 
         self._reddit_accessor.clear_linked_redgifs_account(

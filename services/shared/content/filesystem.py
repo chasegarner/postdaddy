@@ -1,8 +1,9 @@
+from collections.abc import Callable, Iterable, Mapping
 from decimal import Decimal
 import functools
 import logging
 import time
-from typing import Any, Callable, Iterable, Literal, Mapping, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from shared.content.tags import TagManager, normalize_tag_value, validate_tag_value
 from shared.dynamo import (
@@ -345,9 +346,9 @@ class ContentFilesystem:
         }
 
         if file_attributes["tags"]:
-            base_record["tags"] = set(
+            base_record["tags"] = {
                 tag for tag in file_attributes["tags"] if _is_tag_allowed(tag)
-            )
+            }
 
         if file_attributes["type"] == "image":
             record: RawFileRecord = {
@@ -559,7 +560,7 @@ class ContentFilesystem:
             _make_pkey(principal_id),
             _make_dependencies_skey(file_id),
             dependency_type,
-            set([post_id]),
+            {post_id},
             None,
         )
 
@@ -579,7 +580,7 @@ class ContentFilesystem:
             _make_dependencies_skey(file_id),
             dependency_type,
             None,
-            set([post_id]),
+            {post_id},
         )
 
     def get_post_dependency_counts(self, principal_id: str, file_ids: list[str]):
@@ -592,18 +593,18 @@ class ContentFilesystem:
                 for file_id in set(file_ids)
             ]
         )
+        results = cast(list[dict[str, Any]], results)
 
         all_counts: dict[str, int] = {file_id: 0 for file_id in file_ids}
 
         for deps_row in results:
-            deps_row = cast(dict[str, Any], deps_row)
             del deps_row[_PARTITION_KEY_NAME]
             file_id = deps_row[_SORT_KEY_NAME].removeprefix("dependencies_")
             del deps_row[_SORT_KEY_NAME]
 
             count = 0
-            for _dependency_type, post_id_set in deps_row.items():
-                post_id_set = cast(set[str], post_id_set)
+            for _dependency_type, raw_post_id_set in deps_row.items():
+                post_id_set = cast(set[str], raw_post_id_set)
                 count += len(post_id_set)
 
             all_counts[file_id] = count
@@ -622,16 +623,19 @@ class ContentFilesystem:
         # Note: It's possible to bypass the 1000 tag per principal limit if multiple upload sessions
         # occur at once.
         for tag_to_add in limited_tags:
-            tag_to_add = normalize_tag_value(tag_to_add)
+            normalized_tag_to_add = normalize_tag_value(tag_to_add)
 
             try:
-                validate_tag_value(tag_to_add)
+                validate_tag_value(normalized_tag_to_add)
             except InvalidInputError:
                 continue
 
-            if tag_to_add in all_tags or len(all_tags) < _MAXIMUM_TAGS_PER_PRINCIPAL:
-                tags_to_apply.add(tag_to_add)
-                all_tags.add(tag_to_add)
+            if (
+                normalized_tag_to_add in all_tags
+                or len(all_tags) < _MAXIMUM_TAGS_PER_PRINCIPAL
+            ):
+                tags_to_apply.add(normalized_tag_to_add)
+                all_tags.add(normalized_tag_to_add)
 
         return tags_to_apply if tags_to_apply else None
 
@@ -663,7 +667,7 @@ class ContentFilesystem:
                 _make_pkey(principal_id),
                 _make_skey(file_id),
                 "tags",
-                set([tag_to_add]),
+                {tag_to_add},
                 None,
             )
         else:
@@ -684,7 +688,7 @@ class ContentFilesystem:
             _make_skey(file_id),
             "tags",
             None,
-            set([tag_to_remove]),
+            {tag_to_remove},
         )
 
         return tag_to_remove
@@ -904,7 +908,7 @@ class ContentFilesystem:
         index_sort_key_name: str | None,
         metadata_filters: MetadataFilters | None,
     ) -> Files:
-        key_names = set([_SORT_KEY_NAME])
+        key_names = {_SORT_KEY_NAME}
         if index_sort_key_name is not None:
             key_names.add(index_sort_key_name)
 
@@ -992,7 +996,7 @@ class ContentFilesystem:
         return [_make_user_visible_file(file_record) for file_record in file_records]
 
     def get_file_ids_from_filenames(self, principal_id: str, filenames: Iterable[str]):
-        filenames = set([filename.lower() for filename in filenames])
+        filenames = {filename.lower() for filename in filenames}
 
         results: dict[str, str | None] = {filename: None for filename in filenames}
 

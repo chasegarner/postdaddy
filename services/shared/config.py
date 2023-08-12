@@ -1,7 +1,8 @@
+from collections.abc import Mapping
 from datetime import timedelta
 import json
 import logging
-from typing import Literal, Mapping, TypedDict, cast
+from typing import Literal, TypedDict, cast
 
 import httpx
 

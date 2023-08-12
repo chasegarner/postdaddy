@@ -1,6 +1,6 @@
+from collections.abc import Mapping
 import contextlib
 import logging
-from typing import Mapping
 
 from asyncpraw import exceptions as praw_exceptions
 from asyncprawcore import exceptions as prawcore_exceptions
@@ -26,39 +26,40 @@ async def run_praw_async_reddit_request(
         try:
             with Timer() as timer:
                 yield
-        except praw_exceptions.RedditAPIException as err:
+        except praw_exceptions.RedditAPIException:
             metrics.put_metric("praw.RedditAPIException", 1)
             metrics.put_metric("Failure", 1)
             logger.exception(
-                f"Encountered praw.RedditAPIException, Operation: {operation_name}"
+                "Encountered praw.RedditAPIException, Operation: %s", operation_name
             )
             raise
-        except praw_exceptions.ClientException as err:
+        except praw_exceptions.ClientException:
             metrics.put_metric("praw.ClientException", 1)
             metrics.put_metric("Failure", 1)
             logger.exception(
-                f"Encountered praw.ClientException, Operation: {operation_name}"
+                "Encountered praw.ClientException, Operation: %s", operation_name
             )
             raise
-        except praw_exceptions.AsyncPRAWException as err:
+        except praw_exceptions.AsyncPRAWException:
             metrics.put_metric("praw.AsyncPRAWException", 1)
             metrics.put_metric("Failure", 1)
             logger.exception(
-                f"Encountered other praw.AsyncPRAWException, Operation: {operation_name}"
+                "Encountered other praw.AsyncPRAWException, Operation: %s",
+                operation_name,
             )
             raise
-        except prawcore_exceptions.RequestException as err:
+        except prawcore_exceptions.RequestException:
             metrics.put_metric("prawcore.RequestException", 1)
             metrics.put_metric("Failure", 1)
             logger.exception(
-                f"Encountered prawcore.RequestException, Operation: {operation_name}"
+                "Encountered prawcore.RequestException, Operation: %s", operation_name
             )
             raise
         except prawcore_exceptions.ResponseException as err:
             metrics.put_metric("prawcore.ResponseException", 1)
             metrics.put_metric("Failure", 1)
             logger.exception(
-                f"Encountered prawcore.ResponseException, Operation: {operation_name}"
+                "Encountered prawcore.ResponseException, Operation: %s", operation_name
             )
             response: requests.Response = err.response
             metrics.set_property("StatusCode", response.status_code)
@@ -72,7 +73,8 @@ async def run_praw_async_reddit_request(
             metrics.put_metric("prawcore.AsyncPrawcoreException", 1)
             metrics.put_metric("Failure", 1)
             logger.exception(
-                f"Encountered other prawcore.AsyncPrawcoreException, Operation: {operation_name}"
+                "Encountered other prawcore.AsyncPrawcoreException, Operation: %s",
+                operation_name,
             )
             raise
         except Exception as err:
@@ -80,7 +82,7 @@ async def run_praw_async_reddit_request(
             metrics.put_metric(exception_name, 1)
             metrics.put_metric("Failure", 1)
             logger.exception(
-                f"Encountered {exception_name}, Operation: {operation_name}"
+                "Encountered %s, Operation: %s", exception_name, operation_name
             )
             raise
         else:

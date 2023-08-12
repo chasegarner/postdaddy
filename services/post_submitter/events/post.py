@@ -472,7 +472,7 @@ async def _does_flair_exist(flair_id: str, subreddit: praw_models.Subreddit):
 
 async def _get_file_path_or_download(file_id: str, file_url: str, file_mime_type: str):
     local_filename = f"{file_id}{_get_extension_for_mime_type(file_mime_type)}"
-    local_file_match = pathlib.Path(f"/tmp/{local_filename}")
+    local_file_match = pathlib.Path(f"/tmp/{local_filename}")  # noqa: S108
     if not local_file_match.exists():
         await _download_file(file_url, local_file_match)
     return local_file_match
