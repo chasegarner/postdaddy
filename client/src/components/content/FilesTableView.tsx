@@ -56,6 +56,9 @@ export function FilesTableView(props: Props) {
     hasNext,
     loadNext,
     isLoading,
+    filenameTruncateLength,
+    hideColumns,
+    onUploadClick,
   } = props;
   const { timezone, use24HourTime } = useDatePreferences();
   const isDesktop = useIsDesktop();
@@ -76,14 +79,14 @@ export function FilesTableView(props: Props) {
 
   const borderColor = useColorModeValue("gray.200", "gray.700");
 
-  const truncateAt = props.filenameTruncateLength ?? 40;
+  const truncateAt = filenameTruncateLength ?? 40;
   const columnHelper = createColumnHelper<ContentFile>();
 
   const tableColumns: ColumnDef<any, any>[] = React.useMemo(() => {
     const columns: ColumnDef<any, any>[] = [];
 
     if (isDesktop) {
-      if (props.setSelectedFiles) {
+      if (setSelectedFiles) {
         columns.push({
           id: "select",
           cell: ({ row }) => (
@@ -135,7 +138,7 @@ export function FilesTableView(props: Props) {
         }),
       );
 
-      const hideSize = props.hideColumns?.size === true;
+      const hideSize = hideColumns?.size === true;
 
       if (!hideSize) {
         columns.push(
@@ -170,11 +173,12 @@ export function FilesTableView(props: Props) {
         columns.push(
           columnHelper.display({
             id: "lastColumnControls",
-            cell: (props) => (
-              <HStack>
-                {lastColumnControls(props.row.original, props.row.index)}
-              </HStack>
-            ),
+            cell: (props) => {
+              const { row } = props;
+              return (
+                <HStack>{lastColumnControls(row.original, row.index)}</HStack>
+              );
+            },
           }),
         );
       }
@@ -239,8 +243,8 @@ export function FilesTableView(props: Props) {
     return columns;
   }, [
     isDesktop,
-    props.setSelectedFiles,
-    props.hideColumns,
+    setSelectedFiles,
+    hideColumns,
     truncateAt,
     lastColumnControls,
     timezone,
@@ -289,7 +293,7 @@ export function FilesTableView(props: Props) {
   }
 
   if (files.length === 0) {
-    return <NoFilesView onUploadClick={props.onUploadClick} />;
+    return <NoFilesView onUploadClick={onUploadClick} />;
   }
 
   return (

@@ -35,7 +35,9 @@ export function RadioCardGroup<T extends string>(
   const cards = React.useMemo(
     () =>
       React.Children.toArray(children)
-        .filter<React.ReactElement<RadioCardProps>>(React.isValidElement)
+        .filter<React.ReactElement<RadioCardProps>>(
+          (child): child is React.ReactElement => React.isValidElement(child),
+        )
         .map((card) =>
           React.cloneElement(card, {
             radioProps: getRadioProps({

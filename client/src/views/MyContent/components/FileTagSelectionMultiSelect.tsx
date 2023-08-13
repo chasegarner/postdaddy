@@ -82,9 +82,9 @@ export function FileTagSelectionMultiSelect(props: Props) {
     inputValue: string,
   ) {
     const actionListItems: ActionListItem[] = [];
-    const isInputNew =
-      allTags.find((tag) => tag.toLowerCase() === inputValue.toLowerCase()) ===
-      undefined;
+    const isInputNew = !allTags.some(
+      (tag) => tag.toLowerCase() === inputValue.toLowerCase(),
+    );
     if (isInputNew) {
       actionListItems.push({
         type: "action",
@@ -226,10 +226,9 @@ export function FileTagSelectionMultiSelect(props: Props) {
   return (
     <Stack>
       <InputGroup size={controlSize}>
-        <InputLeftElement
-          children={<Icon as={FiTag} color="gray.300" />}
-          pointerEvents="none"
-        />
+        <InputLeftElement pointerEvents="none">
+          <Icon as={FiTag} color="gray.300" />
+        </InputLeftElement>
         <Input
           autoCapitalize="off"
           autoComplete="off"

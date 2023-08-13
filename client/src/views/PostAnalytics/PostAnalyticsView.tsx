@@ -63,11 +63,10 @@ export function PostAnalyticsView() {
     if (success) {
       setAllAnalytics(response.analytics);
       setAccountFilters([
-        ...new Set(
-          response.filters.account.concat(
-            context.reddit.accounts.map((account) => account.username),
-          ),
-        ),
+        ...new Set([
+          ...response.filters.account,
+          ...context.reddit.accounts.map((account) => account.username),
+        ]),
       ]);
     } else {
       setAllAnalytics("error");

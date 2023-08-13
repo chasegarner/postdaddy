@@ -290,6 +290,7 @@ export function RedditAccountsTable(props: Props) {
                     shouldWrapChildren
                   >
                     <Button
+                      isDisabled={accountsMaxed}
                       isLoading={connectAccountLoading}
                       leftIcon={<BsPlusLg />}
                       loadingText="Connecting to Reddit..."
@@ -298,8 +299,6 @@ export function RedditAccountsTable(props: Props) {
                       }
                       size="sm"
                       variant="solid"
-                      // colorScheme={accountsMaxed ? "gray" : "blue"}
-                      isDisabled={accountsMaxed}
                     >
                       Connect Reddit Account{limits}
                     </Button>

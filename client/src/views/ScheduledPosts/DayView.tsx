@@ -104,18 +104,16 @@ export function DayView(props: Props) {
                 {
                   header: "Post",
                   accessor: "content",
-                  transformer: (data: PostRow) => {
-                    return (
-                      <PostPreview
-                        accountName={data.account}
-                        contents={data.content.body}
-                        nsfw={data.content.nsfw}
-                        showPreview={true}
-                        subreddit={data.content.subreddit}
-                        title={data.content.title}
-                      />
-                    );
-                  },
+                  transformer: (data: PostRow) => (
+                    <PostPreview
+                      accountName={data.account}
+                      contents={data.content.body}
+                      nsfw={data.content.nsfw}
+                      showPreview
+                      subreddit={data.content.subreddit}
+                      title={data.content.title}
+                    />
+                  ),
                 },
                 {
                   header: "Time",

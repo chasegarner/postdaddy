@@ -1,3 +1,6 @@
+/* eslint no-invalid-this: 0 */
+/* eslint unicorn/no-thenable: 0 */
+
 import * as Yup from "yup";
 import {
   getCurrentHour,

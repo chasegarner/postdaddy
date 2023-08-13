@@ -54,7 +54,7 @@ export function FilterToolbar(props: Props) {
     );
   };
 
-  const x = React.useEffect(() => {
+  React.useEffect(() => {
     setInitialFilterFilename();
   }, []);
 

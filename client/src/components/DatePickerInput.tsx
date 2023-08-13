@@ -105,7 +105,7 @@ export default function DatePickerInput(props: Props) {
     return undefined;
   }
 
-  function handleInputBlur(e: any) {
+  function handleInputBlur(_e: any) {
     if (isEnteringManually && value) {
       setIsEnteringManually(false);
     }

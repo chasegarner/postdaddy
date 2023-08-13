@@ -37,7 +37,9 @@ export function RadioButtonGroup<T extends string>(
   const buttons = React.useMemo(
     () =>
       React.Children.toArray(children)
-        .filter<React.ReactElement<RadioButtonProps>>(React.isValidElement)
+        .filter<React.ReactElement<RadioButtonProps>>(
+          (child): child is React.ReactElement => React.isValidElement(child),
+        )
         .map((button, index, array) => {
           const isFirstItem = index === 0;
           const isLastItem = array.length === index + 1;

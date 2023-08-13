@@ -8,13 +8,15 @@ import { setPageTitle } from "../../utils";
 export function AdminView() {
   const { user } = useApplicationContext();
 
+  React.useEffect(() => {
+    if (user.admin) {
+      setPageTitle("Admin Panel");
+    }
+  }, []);
+
   if (!user.admin) {
     return <NotFoundView />;
   }
-
-  React.useEffect(() => {
-    setPageTitle("Admin Panel");
-  }, []);
 
   return (
     <Container maxW="7xl" my={8}>

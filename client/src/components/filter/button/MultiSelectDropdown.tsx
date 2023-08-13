@@ -37,7 +37,7 @@ const PopoverButton = React.forwardRef(
     const { title, ...boxProps } = props;
 
     return (
-      <button style={{ flex: "1", maxWidth: "380px" }}>
+      <button style={{ flex: "1", maxWidth: "380px" }} type="button">
         <Box borderRightWidth="1px" ref={ref} whiteSpace="nowrap" {...boxProps}>
           <HStack justify="space-between" px={4} py={2} spacing={10}>
             <Stack align="start" spacing={1}>
@@ -53,3 +53,4 @@ const PopoverButton = React.forwardRef(
     );
   },
 );
+PopoverButton.displayName = "PopoverButton";

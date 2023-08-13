@@ -53,7 +53,7 @@ export function HighLevelSubscriptionPaymentView() {
   const plan = queryParams.get("plan") as any;
 
   if (!period || !plan) {
-    return <></>;
+    return null;
   }
 
   React.useEffect(() => {

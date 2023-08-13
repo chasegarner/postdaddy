@@ -43,17 +43,28 @@ interface Props {
 }
 
 export function ContentPreviewSidebar(props: Props) {
-  const { files, allTags, onDeleteFile, onAddTag, onDeleteTag, updateFile } =
-    props;
+  const {
+    files,
+    allTags,
+    onDeleteFile,
+    onAddTag,
+    onDeleteTag,
+    updateFile,
+    filenameTruncateLength,
+  } = props;
   const { pushModal } = useActionModal();
   const { timezone, use24HourTime } = useDatePreferences();
   const isDesktop = useIsDesktop();
+
+  const titleTextColor = useColorModeValue("gray.900", "gray.100");
+  const labelTextColor = useColorModeValue("gray.500", "gray.500");
+  const iconButtonColor = useColorModeValue("gray.400", "gray.600");
 
   if (files.length === 0) {
     return null;
   }
 
-  const truncateAt = props.filenameTruncateLength ?? 24;
+  const truncateAt = filenameTruncateLength ?? 24;
 
   // TODO: Handle multiple files
 
@@ -67,10 +78,6 @@ export function ContentPreviewSidebar(props: Props) {
     file.type === "video" &&
     file.classification === "adult" &&
     file.video.duration > 60_000;
-
-  const titleTextColor = useColorModeValue("gray.900", "gray.100");
-  const labelTextColor = useColorModeValue("gray.500", "gray.500");
-  const iconButtonColor = useColorModeValue("gray.400", "gray.600");
 
   return (
     <Stack pb="16" position="relative" spacing="6">

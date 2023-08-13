@@ -81,21 +81,17 @@ export default function DateRangePickerButton(props: Props) {
     }
   }
 
-  let hiddenFunction: ((date: Date) => boolean) | undefined;
   let toDate: Date | undefined;
   let fromDate: Date | undefined;
   const defaultMonth: Date | undefined = internalRange?.from;
 
   if (props.mode === "all") {
-    hiddenFunction = undefined;
     toDate = undefined;
     fromDate = undefined;
   } else if (props.mode === "future") {
-    hiddenFunction = isPastDate;
     toDate = undefined;
     fromDate = new Date();
   } else if (props.mode === "past") {
-    hiddenFunction = isFutureDate;
     toDate = new Date();
     fromDate = undefined;
   }

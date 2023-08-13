@@ -41,26 +41,22 @@ export function RPTable<RowType, ErrorType = void>(
     "red.900",
   );
   const innerContent =
-    props.rows === "error" ? (
-      props.errorView ? (
-        props.errorView
-      ) : (
-        <Center width="100%">
-          <Text>Failed to load table data. Please try again later.</Text>
-        </Center>
-      )
-    ) : props.rows ? (
-      renderRows(
-        props.rows,
-        props.columns,
-        props.keyGetter,
-        errorBackgroundColor,
-        props.leftFloatColumn,
-        props.rightFloatColumn,
-      )
-    ) : (
-      renderSkeletonRows(props.loadingRowCount ?? 5, props.columns)
-    );
+    props.rows === "error"
+      ? props.errorView ?? (
+          <Center width="100%">
+            <Text>Failed to load table data. Please try again later.</Text>
+          </Center>
+        )
+      : props.rows
+      ? renderRows(
+          props.rows,
+          props.columns,
+          props.keyGetter,
+          errorBackgroundColor,
+          props.leftFloatColumn,
+          props.rightFloatColumn,
+        )
+      : renderSkeletonRows(props.loadingRowCount ?? 5, props.columns);
 
   const tableHasNoRows = props.rows && props.rows.length === 0;
 
@@ -218,7 +214,7 @@ function renderSkeletonRows<RowType, ErrorType = void>(
   rowCount: number,
   columns: Column<RowType, ErrorType>[],
 ) {
-  return [...new Array(rowCount)].map((_, index) => (
+  return Array.from({ length: rowCount }).map((_, index) => (
     <Tr key={`skeleton-row-${index}`}>
       {columns.map((column, index) => (
         <Td key={`skeleton-data-${index}`} whiteSpace="nowrap">

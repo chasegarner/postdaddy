@@ -28,28 +28,7 @@ function PricingDetail(props: ListItemProps) {
   );
 }
 
-function PopularBadge(props: BoxProps) {
-  return (
-    <Box
-      bg="blue.500"
-      color="white"
-      fontSize="sm"
-      fontWeight="bold"
-      left="50%"
-      pos="absolute"
-      px="4"
-      py="1"
-      rounded="md"
-      textTransform="uppercase"
-      top="-4"
-      transform="translateX(-50%)"
-      whiteSpace="nowrap"
-      {...props}
-    />
-  );
-}
-
-function SelectedBadge(props: BoxProps) {
+function HighlightBadge(props: BoxProps) {
   return (
     <Box
       bg="blue.500"
@@ -137,9 +116,9 @@ export function PricingCard(props: PricingCardProps) {
 
   return (
     <PricingWrapper height="100%" highlight={popular} {...rest}>
-      {popular && <PopularBadge>Most Popular</PopularBadge>}
-      {current && <SelectedBadge>Current Subscription</SelectedBadge>}
-      {selected && <SelectedBadge>Selected Subscription</SelectedBadge>}
+      {popular && <HighlightBadge>Most Popular</HighlightBadge>}
+      {current && <HighlightBadge>Current Subscription</HighlightBadge>}
+      {selected && <HighlightBadge>Selected Subscription</HighlightBadge>}
 
       <Stack height="100%" justify="space-between">
         <Box mb="6">

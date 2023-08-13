@@ -335,7 +335,7 @@ export function OptionalFieldsList() {
           <Stack spacing={0}>
             <Text fontWeight="medium">{row.columnName}</Text>
             <Text color="gray.500" fontSize="xs">
-              Default: {row.default ? row.default : "(empty)"}
+              Default: {row.default ?? "(empty)"}
             </Text>
           </Stack>
           <IconButton

@@ -17,6 +17,8 @@ interface AppContextFileStatusBarProps {
 export function AppContextFileStatusBar(props: AppContextFileStatusBarProps) {
   const appContext = useApplicationContext();
 
+  const errorTextColor = useColorModeValue("red.300", "red.700");
+
   if (props.stats === undefined) {
     return (
       <Bar>
@@ -34,7 +36,7 @@ export function AppContextFileStatusBar(props: AppContextFileStatusBarProps) {
       <Bar>
         <Text
           align="center"
-          color={useColorModeValue("red.300", "red.700")}
+          color={errorTextColor}
           cursor="default"
           fontSize="sm"
           fontWeight="medium"

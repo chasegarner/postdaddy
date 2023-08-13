@@ -84,7 +84,7 @@ export function ConfirmSubscriptionChangeModal(
         okButtonAction={async () => {
           setLoading(true);
 
-          const [success, response, code] = await changeSubscription(
+          const [success, response] = await changeSubscription(
             props.newSubscription.plan,
             props.newSubscription.period,
           );

@@ -56,6 +56,7 @@ module.exports = {
     "no-confusing-arrow": "off",
     "no-extra-parens": "off",
     "no-inline-comments": "off",
+    "no-plusplus": ["error", { "allowForLoopAfterthoughts": true }],
     "no-shadow": "off", // False positive found
     "no-ternary": "off",
     "no-undefined": "off",
@@ -87,6 +88,7 @@ module.exports = {
     "react/prefer-read-only-props": "off", // Reconsider later
     "react/react-in-jsx-scope": "off",
     "react/require-default-props": "off",
+    "sonarjs/no-small-switch": "off",
     "sort-imports": "off", // Strongly reconsider later
     "sort-keys": "off", // Strongly reconsider later
     "space-before-function-paren": "off",

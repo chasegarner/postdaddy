@@ -34,6 +34,7 @@ export function PostPreview(props: Props) {
     contentError,
     additionalText,
     stackProps,
+    children,
   } = props;
   const media = contents.type === "media" && contents.info !== null;
   const brokenMedia = contents.type === "media" && contents.info === null;
@@ -50,31 +51,35 @@ export function PostPreview(props: Props) {
     >
       {showPreview && (
         <Box flexShrink={0} h="10" w="10">
-          {media &&
-            ContentPreview({
-              initialContentType: typeToContentType[contents.info.file_type],
-              content: contents.info.url,
-              // If the image is NSFW, but the post isn't, NSFW blurring doesn't work
-              nsfw,
-            })}
-          {brokenMedia &&
-            ContentPreview({
-              initialContentType: ContentType.BrokenMedia,
-              content: "",
-              nsfw,
-            })}
-          {contents.type === "link" &&
-            ContentPreview({
-              initialContentType: ContentType.Image,
-              content: contents.link,
-              nsfw,
-            })}
-          {contents.type === "text" &&
-            ContentPreview({
-              initialContentType: ContentType.Text,
-              content: contents.text,
-              nsfw,
-            })}
+          {/* If the image is NSFW, but the post isn't, NSFW blurring doesn't work */}
+          {media && (
+            <ContentPreview
+              content={contents.info.url}
+              initialContentType={typeToContentType[contents.info.file_type]}
+              nsfw={nsfw}
+            />
+          )}
+          {brokenMedia && (
+            <ContentPreview
+              content=""
+              initialContentType={ContentType.BrokenMedia}
+              nsfw={nsfw}
+            />
+          )}
+          {contents.type === "link" && (
+            <ContentPreview
+              content={contents.link}
+              initialContentType={ContentType.Image}
+              nsfw={nsfw}
+            />
+          )}
+          {contents.type === "text" && (
+            <ContentPreview
+              content={contents.text}
+              initialContentType={ContentType.Text}
+              nsfw={nsfw}
+            />
+          )}
         </Box>
       )}
       <Box overflow="hidden" textOverflow="ellipsis">
@@ -123,7 +128,7 @@ export function PostPreview(props: Props) {
             {additionalText}
           </Text>
         )}
-        {props.children}
+        {children}
       </Box>
     </Stack>
   );

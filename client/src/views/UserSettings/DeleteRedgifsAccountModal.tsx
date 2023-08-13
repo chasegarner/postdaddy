@@ -26,7 +26,7 @@ interface OwnProps {
 type Props = ManagableDialogProps & OwnProps;
 
 export function DeleteRedgifsAccountModal(props: Props) {
-  const { account, onClose } = props;
+  const { account, isOpen, onClose, onCloseComplete } = props;
   const toast = useToast();
   const contextDispatch = useContextDispatch();
 
@@ -55,7 +55,7 @@ export function DeleteRedgifsAccountModal(props: Props) {
   return (
     <DialogBox
       awaiting={deleteLoading}
-      isOpen={props.isOpen}
+      isOpen={isOpen}
       modalProps={{
         size: "2xl",
       }}
@@ -86,8 +86,8 @@ export function DeleteRedgifsAccountModal(props: Props) {
         isDisabled: accountSettings === undefined,
       }}
       okButtonTitle={`Disconnect "${account.username}"`}
-      onClose={props.onClose}
-      onCloseComplete={props.onCloseComplete}
+      onClose={onClose}
+      onCloseComplete={onCloseComplete}
       title="Disconnect RedGIFs account?"
     >
       <Stack spacing={3}>

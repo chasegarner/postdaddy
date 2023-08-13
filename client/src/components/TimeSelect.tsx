@@ -75,7 +75,10 @@ export function TimeSelect(props: TimeSelectProps) {
             onTimeChange(
               newHour === ""
                 ? undefined
-                : convert12HourTo24(Number.parseInt(newHour), selectedPeriod),
+                : convert12HourTo24(
+                    Number.parseInt(newHour, 10),
+                    selectedPeriod,
+                  ),
               minute,
             );
           }}
@@ -103,7 +106,7 @@ export function TimeSelect(props: TimeSelectProps) {
             hour,
             newMinute.target.value === ""
               ? undefined
-              : Number.parseInt(newMinute.target.value),
+              : Number.parseInt(newMinute.target.value, 10),
           )
         }
         placeholder="Minute"

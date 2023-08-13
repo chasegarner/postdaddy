@@ -289,8 +289,10 @@ export function formatBytes(a: number, b = 2) {
   }`;
 }
 
-export function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+export async function sleep(ms: number) {
+  return await new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 export function makeGrammaticalList(
@@ -308,7 +310,7 @@ export function makeGrammaticalList(
   let result = "";
 
   for (const index in items) {
-    if (Number.parseInt(index) === items.length - 1) {
+    if (Number.parseInt(index, 10) === items.length - 1) {
       result += `${conjunction} ${quoteItems ? '"' : ""}${items[index]}${
         quoteItems ? '"' : ""
       }`;

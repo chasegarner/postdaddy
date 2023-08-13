@@ -32,18 +32,18 @@ export function CalendarView() {
     >
       {(
         rows,
-        sortOrder,
-        editPost,
+        _sortOrder,
+        _editPost,
         promptDeleteRow,
         updateDateRange,
-        changeSortOrder,
-        paginationInfo,
-        filtersEnabled,
-        clearAllFilters,
+        _changeSortOrder,
+        _paginationInfo,
+        _filtersEnabled,
+        _clearAllFilters,
       ) => (
         <CalendarMainView
           currentMonth={currentMonth}
-          onDeleteClick={(row, index) => {
+          onDeleteClick={(row) => {
             promptDeleteRow(row);
           }}
           onEditClick={(row) => {

@@ -31,7 +31,6 @@ import { getLoadStateReducer, Setting, State } from "./model";
 import { useIsDesktop } from "../../hooks/desktop";
 
 function generateTimezones() {
-  // @ts-ignore
   const svo: any = Intl.supportedValuesOf;
   return svo("timeZone").map((zone: string) => ({
     label: zone,
@@ -244,7 +243,7 @@ function PreferencesCard(props: PreferencesCardProps) {
                       setting: setting.internalName,
                       newValue: event.target.checked,
                     });
-                    const [result, response] = await updateSettings(
+                    const [result] = await updateSettings(
                       {
                         [setting.internalName]: event.target.checked,
                       },
@@ -276,7 +275,7 @@ function PreferencesCard(props: PreferencesCardProps) {
                       setting: setting.internalName,
                       newValue: event.target.value,
                     });
-                    const [result, response] = await updateSettings(
+                    const [result] = await updateSettings(
                       {
                         [setting.internalName]:
                           setting.options[event.target.selectedIndex]?.value ??

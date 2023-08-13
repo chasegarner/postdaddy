@@ -20,11 +20,10 @@ import {
   LinkFlair,
 } from "../../api/subreddits";
 import {
+  NotificationType,
   generateNotification,
-  showApiError,
 } from "../../context/NotificationContext";
 import { useToast } from "@chakra-ui/react";
-import { NotificationType } from "../../context/NotificationContext";
 
 interface ManagedEditorState<T extends CreateStandalonePostSchema> {
   formik: ReturnType<typeof useFormik<Yup.InferType<T>>>;
@@ -227,7 +226,9 @@ function updateFormWithNewRules(
 function markAllAsTouched(obj: object) {
   const touched: any = {};
   for (const k in obj) {
-    touched[k] = true;
+    if (Object.hasOwn(obj, k)) {
+      touched[k] = true;
+    }
   }
   return touched;
 }

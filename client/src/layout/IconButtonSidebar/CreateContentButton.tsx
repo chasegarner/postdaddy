@@ -67,6 +67,9 @@ export function CreateContentButton(props: Props) {
       </SidebarLink>
     </>
   );
+
+  const popoverBackgroundColor = useColorModeValue("bg-accent", "blue.900");
+
   if (!props.isDesktop) {
     return (
       <SidebarGroup id="create" label="Create Posts">
@@ -80,9 +83,7 @@ export function CreateContentButton(props: Props) {
       <PopoverTrigger>{button}</PopoverTrigger>
       <Portal>
         <PopoverContent>
-          <PopoverBody
-            backgroundColor={useColorModeValue("bg-accent", "blue.900")}
-          >
+          <PopoverBody backgroundColor={popoverBackgroundColor}>
             <Stack>{links}</Stack>
           </PopoverBody>
         </PopoverContent>

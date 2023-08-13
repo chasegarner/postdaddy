@@ -19,6 +19,8 @@ export function HeadingGroup(props: HeadingGroupProps) {
   const isDesktop = useIsDesktop();
   const { title, description, size, ...stackProps } = props;
 
+  const descriptionTextColor = useColorModeValue("gray.600", "gray.400");
+
   if (!isDesktop) {
     return (
       <Heading fontWeight="semibold" size={size ?? "xs"}>
@@ -32,11 +34,7 @@ export function HeadingGroup(props: HeadingGroupProps) {
       <Heading fontWeight="semibold" size={size ?? "sm"}>
         {title}
       </Heading>
-      {description && (
-        <Text color={useColorModeValue("gray.600", "gray.400")}>
-          {description}
-        </Text>
-      )}
+      {description && <Text color={descriptionTextColor}>{description}</Text>}
     </Stack>
   );
 }

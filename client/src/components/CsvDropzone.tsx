@@ -1,7 +1,7 @@
 import React from "react";
 import { Dropzone, DropzoneProps } from "./Dropzone";
 import { ErrorCode } from "react-dropzone";
-import { Stack, Text, useToast } from "@chakra-ui/react";
+import { Stack, Text } from "@chakra-ui/react";
 import { md5 } from "hash-wasm";
 import {
   getUploadAuthorizationToken,
@@ -50,8 +50,6 @@ export function CsvDropzone(props: CsvDropzoneProps) {
     undefined,
   );
 
-  const toast = useToast();
-
   return (
     <Dropzone
       acceptedMimeTypes={{ "text/csv": [".csv"] }}
@@ -75,7 +73,8 @@ export function CsvDropzone(props: CsvDropzoneProps) {
         props.onDeleteClick();
       }}
       onFileDrop={async (file, clearData) => {
-        const contents = (await file.text()).trim();
+        const rawContents = await file.text();
+        const contents = rawContents.trim();
 
         const localChecksum = await getFileChecksum(contents);
 

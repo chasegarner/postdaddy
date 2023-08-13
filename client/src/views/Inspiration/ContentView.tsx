@@ -60,38 +60,6 @@ export function ContentView(props: Props) {
     pageNumber: 0,
   };
 
-  async function requestMaker(
-    cursor: ContentCursor,
-  ): Promise<
-    | [true, GetSubredditMediaSuccessResponse]
-    | [
-        false,
-        (
-          | ApiErrorType
-          | GetSubredditMediaPendingResponse
-          | GetSubredditMediaFailedResponse
-          | GetSubredditMediaUnavailableResponse
-        ),
-      ]
-  > {
-    const [success, response] = await getSubredditMedia(
-      cursor.subreddit,
-      cursor.period as any,
-      cursor.pageNumber,
-    );
-    if (success) {
-      if (response.status === "ready") {
-        return [true, response];
-      }
-      return [false, response];
-    }
-    return [false, response];
-  }
-
-  function dataLoader(response: GetSubredditMediaSuccessResponse) {
-    return response.data;
-  }
-
   function cursorBuilder(
     response: GetSubredditMediaResponse,
     lastCursor: ContentCursor,
@@ -251,4 +219,36 @@ export function ContentView(props: Props) {
       )}
     </>
   );
+}
+
+async function requestMaker(
+  cursor: ContentCursor,
+): Promise<
+  | [true, GetSubredditMediaSuccessResponse]
+  | [
+      false,
+      (
+        | ApiErrorType
+        | GetSubredditMediaPendingResponse
+        | GetSubredditMediaFailedResponse
+        | GetSubredditMediaUnavailableResponse
+      ),
+    ]
+> {
+  const [success, response] = await getSubredditMedia(
+    cursor.subreddit,
+    cursor.period as any,
+    cursor.pageNumber,
+  );
+  if (success) {
+    if (response.status === "ready") {
+      return [true, response];
+    }
+    return [false, response];
+  }
+  return [false, response];
+}
+
+function dataLoader(response: GetSubredditMediaSuccessResponse) {
+  return response.data;
 }

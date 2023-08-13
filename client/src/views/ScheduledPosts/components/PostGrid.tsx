@@ -237,13 +237,12 @@ export function PostGridItem(props: PostGridItemProps) {
   );
 }
 
-function groupPostsByDate(posts: PostRow[], timezone: string | undefined) {
+function groupPostsByDate(posts: PostRow[], timezone: string = "local") {
   const postMap: Map<string, PostRow[]> = new Map();
-  const defaultZone = timezone ?? "local";
 
   for (const post of posts) {
     const date =
-      DateTime.fromISO(post.date_scheduled).setZone(defaultZone).toISODate() ??
+      DateTime.fromISO(post.date_scheduled).setZone(timezone).toISODate() ??
       "unknown";
 
     if (postMap.has(date)) {
@@ -256,14 +255,13 @@ function groupPostsByDate(posts: PostRow[], timezone: string | undefined) {
   return postMap;
 }
 
-function createDateLabel(isoDateString: string, timezone: string | undefined) {
-  const defaultZone = timezone ?? "local";
+function createDateLabel(isoDateString: string, timezone: string = "local") {
   const userLang = navigator.language;
   const date = DateTime.fromISO(isoDateString)
-    .setZone(defaultZone)
+    .setZone(timezone)
     .setLocale(userLang);
 
-  const now = DateTime.now().setZone(defaultZone);
+  const now = DateTime.now().setZone(timezone);
 
   const isThisYear = date.year !== now.year;
   const isToday = date.hasSame(now, "day");

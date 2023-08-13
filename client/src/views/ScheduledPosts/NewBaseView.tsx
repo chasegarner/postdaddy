@@ -467,6 +467,7 @@ const FailedPostsTab = React.forwardRef((props: TabProps, ref: any) => {
     </Button>
   );
 });
+FailedPostsTab.displayName = "FailedPostsTab";
 
 function setLastView(value: string) {
   localStorage.setItem("schedule-last-view", value);

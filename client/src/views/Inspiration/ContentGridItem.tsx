@@ -43,7 +43,11 @@ export function ContentGridItem(props: Props) {
   } else if (props.transformedSrc.includes("redgifs.com/")) {
     content = (
       <RedgifsEmbedWrapper>
-        <ResponsiveIFrame orientation="portrait" src={props.transformedSrc} />
+        <ResponsiveIFrame
+          orientation="portrait"
+          src={props.transformedSrc}
+          title={`Video for Reddit post "${props.data.title}" on RedGIFs`}
+        />
       </RedgifsEmbedWrapper>
     );
     // content = <>RedGifs, skipping</>;
@@ -53,8 +57,10 @@ export function ContentGridItem(props: Props) {
     content = (
       <YouTubeEmbedWrapper>
         <ResponsiveIFrame
+          linksEnabled
           orientation="landscape"
           src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`}
+          title={`Video for Reddit post "${props.data.title}" on YouTube`}
         />
       </YouTubeEmbedWrapper>
     );
@@ -64,8 +70,10 @@ export function ContentGridItem(props: Props) {
     content = (
       <YouTubeEmbedWrapper>
         <ResponsiveIFrame
+          linksEnabled
           orientation="landscape"
           src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`}
+          title={`Video for Reddit post "${props.data.title}" on YouTube`}
         />
       </YouTubeEmbedWrapper>
     );
@@ -146,9 +154,14 @@ function isVideo(src: string) {
 interface ResponsiveIFrameProps {
   src: string;
   orientation: "portrait" | "landscape";
+  linksEnabled?: boolean;
+  title: string;
 }
 
 function ResponsiveIFrame(props: ResponsiveIFrameProps) {
+  const defaultSandbox = `allow-scripts allow-same-origin${
+    props.linksEnabled ? " allow-popups" : ""
+  }`;
   return (
     <Box
       height={0}
@@ -159,6 +172,7 @@ function ResponsiveIFrame(props: ResponsiveIFrameProps) {
       <iframe
         allow="autoplay"
         frameBorder="0"
+        sandbox={defaultSandbox}
         scrolling="no"
         src={props.src}
         style={{
@@ -168,6 +182,7 @@ function ResponsiveIFrame(props: ResponsiveIFrameProps) {
           width: "100%",
           height: "100%",
         }}
+        title={props.title}
       />
     </Box>
   );
@@ -179,14 +194,14 @@ interface NsfwWrapperProps {
 }
 
 function NsfwWrapper(props: NsfwWrapperProps) {
-  if (!props.filterOn) {
-    return props.children;
-  }
-
   const [show, setShow] = React.useState(false);
   const backgroundColor = useColorModeValue("blackAlpha.800", "blackAlpha.500");
   const textColor = useColorModeValue("white", "inherit");
   const iconColor = useColorModeValue("red.600", "red.300");
+
+  if (!props.filterOn) {
+    return props.children;
+  }
 
   if (show) {
     return props.children;

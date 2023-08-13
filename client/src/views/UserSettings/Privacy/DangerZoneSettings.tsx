@@ -1,12 +1,10 @@
 import { Stack, StackProps } from "@chakra-ui/react";
 import * as React from "react";
-import { deleteScheduledPosts } from "../../../api/post";
 import {
   ActionOptionStack,
   ActionOption,
 } from "../../../components/ActionOptionStack";
 import { Card } from "../../../components/Card";
-import { runDeleteRequest } from "../../../utils";
 import { HeadingGroup } from "../HeadingGroup";
 
 export function buildOptions(): ActionOption[] {

@@ -107,14 +107,14 @@ export function usePendingPosts(args: UsePendingPostArguments) {
   }, timeLoadingInterval);
 
   if (importSessionResponse === "error") {
-    const errorString: "error" = "error";
+    const errorString = "error" as const;
     return {
       status: errorString,
     };
   }
 
   if (importSessionResponse?.status !== "success") {
-    const loadingString: "loading" = "loading";
+    const loadingString = "loading" as const;
     return {
       status: loadingString,
     };
@@ -248,7 +248,7 @@ export function usePendingPostsSuccess(
     (post) => post.data.edited_after_upload === true,
   ).length;
 
-  const readyString: "ready" = "ready";
+  const readyString = "ready" as const;
   return {
     status: readyString,
     session: {
@@ -285,26 +285,22 @@ export function usePendingPostsSuccess(
       lastRow: Math.min(lastRow, currentPagePosts.length + firstRow),
     },
     display: {
-      flair:
-        importSession.posts.find(
-          (post) =>
-            post.data.content.flair !== null ||
-            post.data.errors?.flair !== undefined,
-        ) !== undefined,
-      deletion:
-        importSession.posts.find(
-          (post) => post.data.deletion_options != null,
-        ) !== undefined,
-      comments:
-        importSession.posts.find((post) =>
-          post.data.content.comments
-            ? post.data.content.comments.length > 0
-            : false,
-        ) !== undefined,
-      spoilers:
-        importSession.posts.find(
-          (post) => post.data.content.spoilers === true,
-        ) !== undefined,
+      flair: importSession.posts.some(
+        (post) =>
+          post.data.content.flair !== null ||
+          post.data.errors?.flair !== undefined,
+      ),
+      deletion: importSession.posts.some(
+        (post) => post.data.deletion_options != null,
+      ),
+      comments: importSession.posts.some((post) =>
+        post.data.content.comments
+          ? post.data.content.comments.length > 0
+          : false,
+      ),
+      spoilers: importSession.posts.some(
+        (post) => post.data.content.spoilers === true,
+      ),
     },
   };
 }

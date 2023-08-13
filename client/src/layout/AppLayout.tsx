@@ -22,9 +22,11 @@ export function CondensedSidebarLayout() {
     }
   }, []);
 
-  if (user.spoofer || user.spoofed) {
-    useHotkeys("meta+shift+p", () => spoofDisclosure.onOpen());
-  }
+  useHotkeys("meta+shift+p", () => {
+    if (user.spoofer || user.spoofed) {
+      spoofDisclosure.onOpen();
+    }
+  });
 
   return (
     <>

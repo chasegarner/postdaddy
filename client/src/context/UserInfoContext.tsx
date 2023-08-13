@@ -105,9 +105,7 @@ function UserInfoProvider({ children }: UserInfoProvider) {
     context: undefined,
     loggedIn: false,
   });
-  // NOTE: you *might* need to memoize this value
-  // Learn more in http://kcd.im/optimize-context
-  const value = { state, dispatch };
+  const value = React.useMemo(() => ({ state, dispatch }), [state, dispatch]);
   return (
     <UserInfoContext.Provider value={value}>
       {children}

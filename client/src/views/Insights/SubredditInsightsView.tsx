@@ -125,8 +125,8 @@ function _SubredditInsightsView(props: InnerProps) {
               <HStack flex={1} spacing="4">
                 <LocalStateSubredditSelectionInput
                   loading={insightsData.status === "pending"}
-                  setSubredditName={props.setSubredditName}
-                  subredditName={props.subredditName}
+                  setSubredditName={setSubredditName}
+                  subredditName={subredditName}
                 />
               </HStack>
               <HStack />

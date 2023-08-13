@@ -63,10 +63,12 @@ export function Dropzone(props: DropzoneProps) {
     multiple: false,
   });
 
+  const backgroundColor = useColorModeValue("white", "gray.800");
+
   if (file !== undefined) {
     return (
       <Center
-        bg={useColorModeValue("white", "gray.800")}
+        bg={backgroundColor}
         borderRadius="lg"
         borderWidth="1px"
         px="6"
@@ -104,7 +106,7 @@ export function Dropzone(props: DropzoneProps) {
 
   return (
     <Center
-      bg={useColorModeValue("white", "gray.800")}
+      bg={backgroundColor}
       borderRadius="lg"
       borderStyle="dashed"
       borderWidth="3px"

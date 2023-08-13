@@ -35,33 +35,34 @@ interface Config {
   rum: RumConfig;
 }
 
-fetch("/config.json")
-  .then((response) => response.json())
-  .then((data: Config) => {
-    window.MAIN_ENDPOINT_BASE = data["main_endpoint"];
-    window.AUTH_ENDPOINT_BASE = data["auth_endpoint"];
-    window.APP_DOMAIN_NAME = data["domain"];
-    window.STRIPE_PUBLISHABLE_KEY = data["stripe_publishable_key"];
+async function loadApplication() {
+  const response = await fetch("/config.json");
+  const data: Config = await response.json();
 
-    const rum = data.rum;
+  window.MAIN_ENDPOINT_BASE = data["main_endpoint"];
+  window.AUTH_ENDPOINT_BASE = data["auth_endpoint"];
+  window.APP_DOMAIN_NAME = data["domain"];
+  window.STRIPE_PUBLISHABLE_KEY = data["stripe_publishable_key"];
 
-    if (rum.enabled) {
-      createRum(
-        rum.config.applicationId,
-        rum.config.applicationVersion,
-        rum.config.applicationRegion,
-        rum.config.innerConfig,
-      );
-    }
+  const rum = data.rum;
 
-    const container = document.querySelector("#root")!;
-    const root = createRoot(container);
-    root.render(
-      // <React.StrictMode>
-      <RouterProvider router={router} />,
-      // </React.StrictMode>
+  if (rum.enabled) {
+    createRum(
+      rum.config.applicationId,
+      rum.config.applicationVersion,
+      rum.config.applicationRegion,
+      rum.config.innerConfig,
     );
-  });
+  }
+
+  const container = document.querySelector("#root")!;
+  const root = createRoot(container);
+  root.render(
+    // <React.StrictMode>
+    <RouterProvider router={router} />,
+    // </React.StrictMode>
+  );
+}
 
 function createRum(
   applicationId: string,
@@ -85,3 +86,5 @@ function createRum(
 // to log results (for example: reportWebVitals(console.log))
 // or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
 // reportWebVitals();
+
+await loadApplication();

@@ -44,7 +44,7 @@ export function StripeProvider({ children }: Props) {
   const [state, dispatch] = React.useReducer(stripeReducer, {
     stripe: undefined,
   });
-  const value = { state, dispatch };
+  const value = React.useMemo(() => ({ state, dispatch }), [state, dispatch]);
   return (
     <StripeContext.Provider value={value}>{children}</StripeContext.Provider>
   );

@@ -21,14 +21,14 @@ export function FailedPostsView() {
     >
       {(
         rows,
-        sortOrder,
+        _sortOrder,
         editPost,
         promptDeleteRow,
-        updateDateRange,
-        changeSortOrder,
-        paginationInfo,
-        filtersEnabled,
-        clearAllFilters,
+        _updateDateRange,
+        _changeSortOrder,
+        _paginationInfo,
+        _filtersEnabled,
+        _clearAllFilters,
       ) => (
         <PostGrid
           generateEndButtons={(post) => (

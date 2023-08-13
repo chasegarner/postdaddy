@@ -37,6 +37,12 @@ export function ChangeSubscriptionView() {
   const { timezone, use24HourTime } = useDatePreferences();
   const isDesktop = useIsDesktop();
 
+  React.useEffect(() => {
+    if (subscription.current !== null) {
+      loadSubscriptionPrices();
+    }
+  }, []);
+
   if (subscription.current === null) {
     return <Navigate to={Paths.Subscription} />;
   }
@@ -56,10 +62,6 @@ export function ChangeSubscriptionView() {
       showApiError(toast, "Failed to load subscription prices", data);
     }
   }
-
-  React.useEffect(() => {
-    loadSubscriptionPrices();
-  }, []);
 
   function returnToSubscriptionSettings() {
     navigate(Paths.Subscription);
